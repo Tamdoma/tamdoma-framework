@@ -1,6 +1,6 @@
 # Diff vs Prior Run Fixture
 
-Nine deterministic cases for `analysis/diff-vs-prior-run`. Each case contains a `current-run/` folder, and non-baseline cases contain a `prior-pack/` folder shaped like the promoted canonical pack.
+Ten deterministic cases for `analysis/diff-vs-prior-run`. Each case contains a `current-run/` folder, and non-baseline cases contain a `prior-pack/` folder shaped like the promoted canonical pack.
 
 | case | expected result |
 |---|---|
@@ -13,5 +13,6 @@ Nine deterministic cases for `analysis/diff-vs-prior-run`. Each case contains a 
 | `07-toxic-tail-changes` | Toxic-tail set diff produces new, resolved, and persistent domains. |
 | `08-missing-current-run-id` | `current findings.json missing run_id` |
 | `09-segmented-benchmark-migration` | Segmented current benchmark against blended prior benchmark returns a migration baseline. |
+| `10-unavailable-coverage` | `unavailable` on either side reports as unavailable, never as a change; a cluster absent from a side's coverage map is `unavailable` on that side. |
 
-Fixture JSON and CSV values are synthetic `.test` examples only.
+Fixture JSON and CSV values are synthetic `.test` examples only. Coverage findings use the real `coverage_findings` key (the `service_page_coverage` name is the RunDiff output dimension, not the findings key); cases 02, 09 and 10 were re-keyed under `coverage-unavailable-guard`.

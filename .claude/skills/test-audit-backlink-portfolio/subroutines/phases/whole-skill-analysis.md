@@ -53,7 +53,7 @@ Run the analysis phase in one canonical order so the reports, disavow artifacts,
 8. Execute `analysis/patent-source-topicality` for target and competitors.
 9. Execute `analysis/patent-branded-share` for target and competitors.
 10. Execute `analysis/ahrefs-spam-signals` with target and competitor pulls.
-11. Execute `analysis/service-page-coverage` for the target pull.
+11. Execute `analysis/service-page-coverage` with `manifest_path` and the resolved `shared_pack_root`; consume `analysis/coverage-findings.json`.
 12. Execute `validation/temporal-distribution-sanity` against `analysis/patent-surge-detection` output.
 13. Execute `analysis/diff-vs-prior-run` with current run artifacts and `site_slug`.
 14. Execute `analysis/findings-consolidate` and write `[run_root]/findings.json`.

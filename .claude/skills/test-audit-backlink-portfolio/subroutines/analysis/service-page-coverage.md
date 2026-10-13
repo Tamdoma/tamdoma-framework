@@ -4,43 +4,46 @@ parent_skill: test-audit-backlink-portfolio
 version: "1.0.0"
 subroutine_kind: "analysis"
 description: |
-  Cross-reference exact-match service clusters against the target's service pages.
-  Emit one structured CoverageFinding per cluster.
+  Invoke the coverage entry to emit one CoverageFinding per cluster.csv row;
+  coverage evaluation runs in scripts/service-page-coverage.ts and reports
+  unavailable while no declared page_inventory exists in the shared pack.
 inputs:
   required:
-    - key: "clustered_anchors"
-      type: "ClusteredAnchorSummaryRow[]"
-      description: "Classified anchors with service-intent cluster IDs from analysis/anchor-cluster-keywords."
-    - key: "backlink_pull"
-      type: "BacklinkPull"
-      description: |
-        Canonical in-memory BacklinkPull. The subroutine derives target_url and
-        site_slug from backlink_pull.manifest, and reads
-        backlink_pull.manifest.target_site_tokens.cluster_taxonomy using the same
-        three-state precedence rule documented in analysis/anchor-cluster-keywords.
+    - key: "manifest_path"
+      type: "path"
+      description: "Path to the per-run backlink audit manifest."
   optional:
     - key: "shared_pack_root"
       type: "path"
       description: "Override of the default shared pack root for testing. Default: .spec/shared/deliverables/seo/technical-seo-audit/<site_slug>/."
-outputs_written: []
+outputs_written:
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/analysis/coverage-findings.json"
+    description: "Bare CoverageFinding[] array written by the coverage entry."
 outputs:
   - key: "coverage_findings"
-    type: "CoverageFinding[]"
-    description: "In-memory per-cluster coverage observations."
+    type: "array"
+    description: "CoverageFinding values the entry wrote to analysis/coverage-findings.json."
 ---
 
 # Subroutine: analysis/service-page-coverage
 
 ## Purpose
 
-Cross-reference exact-match service clusters against service-page URL evidence. This subroutine emits one structured `CoverageFinding` per cluster and does not crawl or write artifacts.
+Emit one structured `CoverageFinding` per `cluster.csv` row. The entry is deterministic and performs no network access. Every finding reports `coverage_status: "unavailable"` while no declared `page_inventory` exists in the shared technical SEO pack.
+
+The agent does not cross-reference by hand. Coverage evaluation is code in `scripts/service-page-coverage.ts`:
+
+```text
+bun .claude/skills/test-audit-backlink-portfolio/scripts/service-page-coverage.ts --manifest <manifest_path> [--shared-pack-root <path>]
+```
+
+The entry writes `<run_root>/analysis/coverage-findings.json` and prints the same bare array on stdout. The subroutine reads the written file and returns it. A refusal exits non-zero with `CODE: <path>` on stderr and is propagated.
 
 ## Required Inputs
 
 | Input | Type | Description |
 |-------|------|-------------|
-| `clustered_anchors` | `ClusteredAnchorSummaryRow[]` | Classified anchors with service-intent cluster IDs from `analysis/anchor-cluster-keywords`. |
-| `backlink_pull` | `BacklinkPull` | Canonical backlink pull used to derive target identity and cluster vocabulary. |
+| `manifest_path` | path | Path to the per-run backlink audit manifest; `manifest.site_slug` resolves the default shared pack root when no override is passed. |
 
 Optional input:
 
@@ -53,19 +56,20 @@ Optional input:
 ```typescript
 interface CoverageFinding {
   detector_id: "service-page-coverage";
-  severity: "info" | "low" | "medium" | "high";
+  severity?: "info" | "low" | "medium" | "high";
   cluster_id: string;
+  cluster_signature: string;
   cluster_anchor_count: number;
   coverage_status: "zero" | "one" | "covered" | "unavailable";
   service_page_count: number;
   service_page_urls: string[];
-  source_used: "technical-seo-audit" | "sitemap-fallback" | "unavailable";
+  source_used: "technical-seo-audit" | "unavailable";
   unavailable_reason?: string;
   recommendation_seed?: string;
 }
 ```
 
-`unavailable_reason` is populated only when `source_used === "unavailable"`. `recommendation_seed` is populated only for `zero` and `one`.
+`cluster_id`, `cluster_signature`, and `cluster_anchor_count` come from the `normalized_label`, `cluster_signature`, and `link_count` columns of `cluster.csv`, the canonical cluster file produced by `analysis/anchor-cluster-keywords`. `unavailable_reason` is populated only when `source_used === "unavailable"`. `recommendation_seed` is populated only for `zero` and `one` findings from the phrase set `add-service-page-small-cluster`, `add-service-page-medium-cluster`, `add-service-page-large-cluster`, `expand-thin-coverage-small-cluster`, `expand-thin-coverage-medium-cluster`, `expand-thin-coverage-large-cluster`. Both `severity` and `recommendation_seed` are omitted on `unavailable` findings.
 
 ## Severity
 
@@ -78,80 +82,48 @@ interface CoverageFinding {
 | `one` | `[3, 10]` | `low` |
 | `one` | `< 3` | `info` |
 | `covered` | any | `info` |
-| `unavailable` | any | `info` |
 
-## Sourcing
+`unavailable` findings carry no `severity` value; the current entry emits only `unavailable` rows.
 
-Try sources in order:
+## Unavailable Reasons
 
-1. Technical SEO shared pack: resolve `${shared_pack_root | default}/findings.json`. The pack is usable when it parses, contains URL-scoped findings whose required `address` resolves to the target domain, and produces at least one apex or first-level `address` after filtering. Build candidates from distinct `address` values across URL-scoped findings, restricted to apex or first-level path depth.
-2. Sitemap fallback: fetch `<target_url>/sitemap.xml`. If 404 or unreachable, fetch `<target_url>/robots.txt` and parse any `Sitemap:` directive only to decide whether sitemap evidence exists for this target; do not fetch any robots-declared third URL. Apply the same apex or first-level filter to fetched sitemap entries.
-3. Unavailable: if neither source yields candidates, emit one `CoverageFinding` per exact-match cluster with `coverage_status: "unavailable"`, `source_used: "unavailable"`, populated `unavailable_reason`, and no `recommendation_seed`. Do not block the phase.
+`unavailable_reason` strings the entry emits:
 
-Excluded prefixes:
-
-- `/blog/`
-- `/blogs/`
-- `/news/`
-- `/tag/`
-- `/tags/`
-- `/category/`
-- `/categories/`
-- `/author/`
-- `/authors/`
-- `/feed/`
-- `/feeds/`
-- `/rss/`
-- `/sitemap`
-- `/robots`
-
-`unavailable_reason` values:
-
-- `shared-pack-missing`: the shared pack file did not exist or did not parse and the sitemap branch was not attempted.
-- `shared-pack-no-usable-evidence`: the shared pack parsed but produced no usable URL-scoped evidence after filtering, and the sitemap branch was not attempted.
-- `sitemap-unreachable`: `sitemap.xml` was unreachable and `robots.txt` did not provide directly usable sitemap evidence within the two-fetch limit.
-- `sitemap-no-usable-evidence`: sitemap was fetched but produced no candidates after the apex or first-level filter and exclusion list.
-
-When sitemap was attempted, sitemap-prefixed reasons win. Shared-pack-prefixed reasons win only when the sitemap branch was not entered.
-
-## Token Matching
-
-Resolve cluster vocabulary from `backlink_pull.manifest.target_site_tokens.cluster_taxonomy` using the three-state precedence documented in `analysis/anchor-cluster-keywords`; that subroutine is the canonical owner of the rule.
-
-Lowercase and tokenize candidate URL path segments and cluster vocabulary terms. A candidate matches a cluster when any normalized path segment exactly equals any normalized cluster vocabulary token. One candidate URL can match multiple clusters.
+- `shared-pack-missing-findings: no findings.json at <shared_pack_root>` - the shared pack has no readable `findings.json`.
+- `shared-pack-no-page-inventory: no declared page_inventory in <shared_pack_root>/findings.json` - the pack's `findings.json` parsed and declared no `page_inventory`.
+- `page-inventory-not-implemented: page_inventory declared in <shared_pack_root>/findings.json` - a declared `page_inventory` exists; evaluating it is the page-inventory leaf's scope, and this entry still reports `unavailable`.
 
 ## Procedure
 
-1. Validate `clustered_anchors`; otherwise HALT `MISSING_INPUT: clustered_anchors`.
-2. Validate `backlink_pull`; otherwise HALT `MISSING_INPUT: backlink_pull`.
-3. Group `clustered_anchors` by populated `cluster_id` to compute `cluster_anchor_count` per exact-match cluster.
-4. Try the technical SEO shared pack source. If usable, set `source_used = "technical-seo-audit"` and continue with its candidate list.
-5. Try the sitemap fallback source when the shared pack is not usable. If usable, set `source_used = "sitemap-fallback"` and continue with its candidate list.
-6. If neither source is usable, set `source_used = "unavailable"`, populate `unavailable_reason` from the enumeration, and continue with an empty candidate list.
-7. For each cluster, compute `service_page_urls` by intersecting candidates with the cluster vocabulary; derive `service_page_count = service_page_urls.length`.
-8. Derive `coverage_status`: `zero` when `service_page_count == 0 && source_used != "unavailable"`, `one` when `service_page_count == 1 && source_used != "unavailable"`, `covered` when `service_page_count >= 2 && source_used != "unavailable"`, and `unavailable` when `source_used == "unavailable"`.
-9. Look up severity from the severity table.
-10. Populate `recommendation_seed` only for `zero` and `one` using this phrase set: `add-service-page-small-cluster`, `add-service-page-medium-cluster`, `add-service-page-large-cluster`, `expand-thin-coverage-small-cluster`, `expand-thin-coverage-medium-cluster`, `expand-thin-coverage-large-cluster`.
-11. Sort findings by `cluster_id`.
-12. Return `coverage_findings` to the caller. Do not write to disk.
+1. Validate `manifest_path`; otherwise HALT `MISSING_INPUT: manifest_path`.
+2. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/service-page-coverage.ts --manifest <manifest_path>`; pass `--shared-pack-root <shared_pack_root>` only when the override is bound.
+3. The entry reads `<run_root>/cluster.csv` (the manifest's directory; owned and written by `analysis/anchor-cluster-keywords`), probes the shared pack, writes `<run_root>/analysis/coverage-findings.json` with one `CoverageFinding` per cluster row sorted by `cluster_signature`, and prints the same array on stdout.
+4. Read `<run_root>/analysis/coverage-findings.json` and return it as `coverage_findings`.
+5. Propagate any refusal (`CODE: <path>` on stderr, non-zero exit) unchanged.
 
 ## Outputs
 
-Returns `coverage_findings` to the caller. Does not write the value to disk.
+Writes `seo/[site_slug]/backlink-pulls/[run_id]/analysis/coverage-findings.json` (bare `CoverageFinding[]`). Returns `coverage_findings`, the same array the entry wrote.
 
 ## Verification
 
 After completion, verify:
 
-- [ ] Cluster vocabulary is read from `backlink_pull.manifest.target_site_tokens.cluster_taxonomy` using the precedence rule cited from `analysis/anchor-cluster-keywords`, not re-derived from anchor text and not independently restated.
-- [ ] Apex or first-level path filter is applied; excluded prefixes are listed.
-- [ ] No HTTP fetch beyond `sitemap.xml` and `robots.txt`.
-- [ ] `coverage_status == "unavailable"` does not block the phase.
-- [ ] `unavailable_reason` is one of the four enumerated values.
-- [ ] Severity table matches the contract.
-- [ ] `recommendation_seed` is populated only on `zero` and `one`.
+- [ ] The entry was invoked with `--manifest`; `--shared-pack-root` was passed only when the override was bound.
+- [ ] One `CoverageFinding` exists per `cluster.csv` row, sorted by `cluster_signature`.
+- [ ] Every emitted finding reports `coverage_status: "unavailable"`, `source_used: "unavailable"`, a populated `unavailable_reason`, and empty `service_page_urls`.
+- [ ] `severity` and `recommendation_seed` are omitted on `unavailable` findings.
+- [ ] No network fetch was performed.
+- [ ] `analysis/coverage-findings.json` exists at the run root after a successful invocation.
 
-## HALT Conditions
+## Refusal Conditions
 
-- `HALT: MISSING_INPUT: clustered_anchors` - Required input missing.
-- `HALT: MISSING_INPUT: backlink_pull` - Required input missing.
+The entry exits non-zero with `CODE: <path>` on stderr and writes no outputs. Codes:
+
+- `MISSING_INPUT: manifest_path` - Required input missing.
+- `USAGE` - Missing flag value, duplicate flag, unexpected argument, or missing required `--manifest`.
+- `MISSING_MANIFEST` - The manifest path does not exist or does not parse.
+- `MANIFEST_MISSING_SITE_SLUG` - `--shared-pack-root` was omitted and `manifest.site_slug` is absent.
+- `MISSING_CLUSTER_CSV` - `<run_root>/cluster.csv` does not exist.
+- `CLUSTER_CSV_HEADER_MISSING` - `cluster.csv` lacks one or more of `cluster_signature`, `normalized_label`, `link_count`.
+- `MALFORMED_CSV` - `cluster.csv` contains an unterminated quoted field.

@@ -1,0 +1,195 @@
+{
+  "$schema": "handoff-v1",
+  "id": "coverage-guard-render-client-report",
+  "skill": "test-audit-backlink-portfolio",
+  "mode": "direct",
+  "route": "render-client-report",
+  "objective": "Execute the resolved route render-client-report for the seeded coverage-unavailable-guard run: read the routed subroutine doc(s), invoke the scripted entry they name or follow their procedure, write their declared outputs, and log DONE or propagate a refusal/HALT.",
+  "inputs": {
+    "manifest_path": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json",
+    "site_slug": "fixture-heating.test",
+    "run_id": "2026-10-13T00-00-00Z",
+    "run_artifacts": {
+      "run_root": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z",
+      "findings_json": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/findings.json",
+      "classification_csv": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/classification.csv",
+      "cluster_csv": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/cluster.csv"
+    },
+    "run_diff": {
+      "baseline": true,
+      "prior_run_id": null,
+      "current_run_id": "2026-10-13T00-00-00Z"
+    },
+    "coverage_findings": [
+      {
+        "detector_id": "service-page-coverage",
+        "cluster_id": "heat pump",
+        "cluster_signature": "01013a7f9a9d412629aa441648c2e4f756e4ad3e",
+        "cluster_anchor_count": 4,
+        "coverage_status": "unavailable",
+        "service_page_count": 0,
+        "service_page_urls": [],
+        "source_used": "unavailable",
+        "unavailable_reason": "shared-pack-no-page-inventory: no declared page_inventory in /tmp/coverage-guard-capture-b0CcRp/consumer/.temp/capture-pack/findings.json"
+      },
+      {
+        "detector_id": "service-page-coverage",
+        "cluster_id": "generator",
+        "cluster_signature": "043c0ba4bf9f90b40e703fad85f9ba8c1be2803b",
+        "cluster_anchor_count": 1,
+        "coverage_status": "unavailable",
+        "service_page_count": 0,
+        "service_page_urls": [],
+        "source_used": "unavailable",
+        "unavailable_reason": "shared-pack-no-page-inventory: no declared page_inventory in /tmp/coverage-guard-capture-b0CcRp/consumer/.temp/capture-pack/findings.json"
+      },
+      {
+        "detector_id": "service-page-coverage",
+        "cluster_id": "ductless mini split",
+        "cluster_signature": "437acec60aba16e8d888e35d9397ecd527156489",
+        "cluster_anchor_count": 1,
+        "coverage_status": "unavailable",
+        "service_page_count": 0,
+        "service_page_urls": [],
+        "source_used": "unavailable",
+        "unavailable_reason": "shared-pack-no-page-inventory: no declared page_inventory in /tmp/coverage-guard-capture-b0CcRp/consumer/.temp/capture-pack/findings.json"
+      },
+      {
+        "detector_id": "service-page-coverage",
+        "cluster_id": "ac repair",
+        "cluster_signature": "7eaa41ce34ae821d7e11b091873df5ea031ce2c6",
+        "cluster_anchor_count": 1,
+        "coverage_status": "unavailable",
+        "service_page_count": 0,
+        "service_page_urls": [],
+        "source_used": "unavailable",
+        "unavailable_reason": "shared-pack-no-page-inventory: no declared page_inventory in /tmp/coverage-guard-capture-b0CcRp/consumer/.temp/capture-pack/findings.json"
+      },
+      {
+        "detector_id": "service-page-coverage",
+        "cluster_id": "hvac maintenance",
+        "cluster_signature": "86cf21b46dc4f7b1f2a58cc9875befa08317b1f5",
+        "cluster_anchor_count": 6,
+        "coverage_status": "unavailable",
+        "service_page_count": 0,
+        "service_page_urls": [],
+        "source_used": "unavailable",
+        "unavailable_reason": "shared-pack-no-page-inventory: no declared page_inventory in /tmp/coverage-guard-capture-b0CcRp/consumer/.temp/capture-pack/findings.json"
+      },
+      {
+        "detector_id": "service-page-coverage",
+        "cluster_id": "cooling",
+        "cluster_signature": "d0e7967c903fbae17866768093d659b015c55e56",
+        "cluster_anchor_count": 5,
+        "coverage_status": "unavailable",
+        "service_page_count": 0,
+        "service_page_urls": [],
+        "source_used": "unavailable",
+        "unavailable_reason": "shared-pack-no-page-inventory: no declared page_inventory in /tmp/coverage-guard-capture-b0CcRp/consumer/.temp/capture-pack/findings.json"
+      },
+      {
+        "detector_id": "service-page-coverage",
+        "cluster_id": "plumbing",
+        "cluster_signature": "fd3ffa88d18f0b7d1f7eca6eb8a84b6882bee0fb",
+        "cluster_anchor_count": 1,
+        "coverage_status": "unavailable",
+        "service_page_count": 0,
+        "service_page_urls": [],
+        "source_used": "unavailable",
+        "unavailable_reason": "shared-pack-no-page-inventory: no declared page_inventory in /tmp/coverage-guard-capture-b0CcRp/consumer/.temp/capture-pack/findings.json"
+      }
+    ],
+    "patent_findings": [
+      {
+        "detector_id": "patent-source-topicality",
+        "finding_id": "pt-1",
+        "pattern_name": "topic mismatch",
+        "severity": "info",
+        "evidence": {
+          "citation_key": "us-6285999",
+          "metrics": {
+            "flagged_referring_domains": []
+          }
+        }
+      }
+    ],
+    "link_grade_findings": [],
+    "link_grade_summary": {
+      "grade_counts": {
+        "clean": 0,
+        "low": 0,
+        "medium": 0,
+        "high": 0,
+        "critical": 0,
+        "ungraded": 0
+      }
+    },
+    "toxic_links_csv": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/raw/toxic-links.csv",
+    "toxic_links_summary": {
+      "tier_counts": {
+        "Tier 0": 0,
+        "Tier 1": 0,
+        "Tier 2": 0,
+        "Tier 3": 1
+      }
+    },
+    "competitor_benchmark": {
+      "schema_version": 2,
+      "target_slug": "fixture-heating.test",
+      "cohorts": {
+        "sig-alpha": {
+          "cluster_id": "sig-alpha",
+          "cohort_source": "serp",
+          "target": {
+            "branded": 0,
+            "naked_url": 0,
+            "exact_match": 0,
+            "generic": 0,
+            "other_spam": 0,
+            "total": 0
+          },
+          "competitors": {},
+          "cluster_shape": {},
+          "observations": [],
+          "competitor_count": 0,
+          "lens": {
+            "service_tokens": [],
+            "cluster_taxonomy": {},
+            "location_tokens": [],
+            "body_scrape_sentinels": []
+          }
+        }
+      }
+    },
+    "disavow_summary": {
+      "per_domain_count": 0,
+      "url_count": 0,
+      "tld_aggressive_count": 0,
+      "cumulative_count": 0,
+      "rendered_candidates": [],
+      "single_detector_candidates": []
+    }
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "site_slug",
+    "run_id",
+    "run_artifacts",
+    "run_diff",
+    "coverage_findings",
+    "patent_findings",
+    "link_grade_findings",
+    "link_grade_summary",
+    "toxic_links_csv",
+    "toxic_links_summary",
+    "competitor_benchmark",
+    "disavow_summary"
+  ],
+  "outputs": {
+    "log_path": ".temp/coverage-guard-capture/render-client-report.log.md",
+    "deliverable_dir": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

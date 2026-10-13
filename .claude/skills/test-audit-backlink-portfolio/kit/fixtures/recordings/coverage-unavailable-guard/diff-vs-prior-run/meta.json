@@ -1,0 +1,7 @@
+{
+  "source": "live claude -p session, skill dispatch test-audit-backlink-portfolio route diff-vs-prior-run",
+  "revision_hint": "276b8d3e288b9b20c51f9f9867d1b7dc45017bf3",
+  "captured_at": "2026-10-13T15:56:32.253Z",
+  "command": "bun .claude/skills/test-audit-backlink-portfolio/kit/fixtures/recordings/coverage-unavailable-guard/capture.ts --stage diff-vs-prior-run",
+  "consumer_root": "/tmp/akr-1000/6855/dd7c9212/coverage-guard-capture-Btowse/consumer"
+}

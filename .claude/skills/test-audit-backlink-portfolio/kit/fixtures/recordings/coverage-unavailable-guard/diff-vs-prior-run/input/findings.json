@@ -1,0 +1,55 @@
+{
+  "run_id": "2026-10-13T00-00-00Z",
+  "schema_version": 1,
+  "brand_share": 0.428571,
+  "patent_findings": [
+    {
+      "finding_id": "surge-current",
+      "detector_id": "patent-surge-detection",
+      "pattern_name": "holiday exact-match surge",
+      "evidence": {
+        "metrics": {
+          "window_start": "2025-11-24",
+          "window_link_count": 16
+        }
+      }
+    },
+    {
+      "finding_id": "toxic-current",
+      "detector_id": "patent-source-topicality",
+      "pattern_name": "off-topic source",
+      "evidence": {
+        "metrics": {
+          "flagged_referring_domains": [
+            "new-toxic.test",
+            "persistent-toxic.test"
+          ]
+        }
+      }
+    }
+  ],
+  "coverage_findings": [
+    {
+      "detector_id": "service-page-coverage",
+      "cluster_id": "core service",
+      "cluster_signature": "sig-alpha",
+      "cluster_anchor_count": 12,
+      "coverage_status": "unavailable",
+      "service_page_count": 0,
+      "service_page_urls": [],
+      "source_used": "unavailable",
+      "unavailable_reason": "shared-pack-no-page-inventory: no declared page_inventory in pack findings.json"
+    },
+    {
+      "detector_id": "service-page-coverage",
+      "cluster_id": "new service",
+      "cluster_signature": "sig-now-unavailable",
+      "cluster_anchor_count": 3,
+      "coverage_status": "unavailable",
+      "service_page_count": 0,
+      "service_page_urls": [],
+      "source_used": "unavailable",
+      "unavailable_reason": "shared-pack-no-page-inventory: no declared page_inventory in pack findings.json"
+    }
+  ]
+}

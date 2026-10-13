@@ -1,0 +1,15 @@
+{
+  "target_slug": "fixture-heating.test",
+  "target": {
+    "branded": 16,
+    "naked_url": 34,
+    "exact_match": 21,
+    "generic": 10,
+    "other_spam": 8,
+    "total": 89
+  },
+  "competitors": {},
+  "cluster_shape": {},
+  "observations": [],
+  "competitor_count": 0
+}

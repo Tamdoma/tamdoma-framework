@@ -15,38 +15,38 @@ inputs:
       type: "path"
       description: "Per-run manifest containing site_slug, disavow_summary, disavow_justification."
     - key: "run_artifacts"
-      type: "RunArtifacts"
+      type: "object"
       description: "Current run's findings.json, classification.csv, cluster.csv, etc."
     - key: "run_diff"
-      type: "RunDiff"
+      type: "object"
       description: "Diff value from analysis/diff-vs-prior-run."
     - key: "link_grade_summary"
-      type: "LinkGradeSummary"
+      type: "object"
       description: "[15] vendor-signal grade summary."
     - key: "link_grade_findings"
-      type: "LinkGradeFinding[]"
+      type: "array"
       description: "[15] normalized vendor-signal findings."
     - key: "toxic_links_csv"
       type: "path"
       description: "[16] raw/toxic-links.csv."
     - key: "toxic_links_summary"
-      type: "ToxicLinkSummary"
+      type: "object"
       description: "[16] tier summary."
     - key: "patent_findings"
-      type: "PatentFinding[]"
+      type: "array"
       description: "[08] patent-source-topicality findings."
     - key: "coverage_findings"
-      type: "CoverageFinding[]"
+      type: "array"
       description: "[09] service-page-coverage findings."
     - key: "competitor_benchmark"
-      type: "CompetitorBenchmark"
+      type: "object"
       description: "[07] competitor benchmark."
     - key: "disavow_summary"
-      type: "DisavowSummary"
+      type: "object"
       description: "[11] per-run disavow summary."
 outputs_written:
   - path: "seo/[site_slug]/backlink-pulls/[run_id]/report-client.md"
-    type: "MarkdownReport"
+    type: "object"
 outputs:
   - key: "report_client_path"
     type: "path"
@@ -101,11 +101,12 @@ Render the client-facing markdown audit report. This subroutine composes already
    15. Limitations
    16. Sources
 8. Select findings from upstream `recommendation_seed`, coverage findings, disavow summary, citation-bound rule provenance, and competitor benchmark observations. For `SegmentedCompetitorBenchmark`, choose benchmark observations by cycling across targeted lines in ascending `cluster_id`, then the existing selection order within each line, until the five `### Finding N` slots are filled. Do not invent recommendations or paraphrase finding text beyond the client voice required for readability.
-9. Block unsupported prescription language: `should be at`, `industry standard of`, `target range`, `recommended distribution`, `ideal mix`, and unsupported numeric thresholds.
-10. In `Link Quality and Toxicity`, render a `Link quality reference frame` paragraph using counts only from `link_grade_summary`: total graded links, clean, low, medium, high, critical, and ungraded. Do not render percentages, Ahrefs spam-score wording, ideal ranges, or target ranges in this paragraph.
-11. Keep [15] link-quality counts separate from [16] toxic-link 4-tier counts and from [11] disavow upload counts.
-12. If `disavow_summary.per_domain_count == 0`, render `No disavow candidates identified this run.` in Disavow Review and Recommended Actions.
-13. Write only `seo/[site_slug]/backlink-pulls/[run_id]/report-client.md` after all citation checks pass.
+9. A `coverage_status: "unavailable"` coverage finding never occupies a `### Finding N` slot and never produces add-page or expand-page advice. Every unavailable cluster is still shown with its reason: the Limitations section renders one `unavailable` line per unavailable cluster naming `cluster_id` and `unavailable_reason` verbatim (a shared sentence may prefix them).
+10. Block unsupported prescription language: `should be at`, `industry standard of`, `target range`, `recommended distribution`, `ideal mix`, and unsupported numeric thresholds.
+11. In `Link Quality and Toxicity`, render a `Link quality reference frame` paragraph using counts only from `link_grade_summary`: total graded links, clean, low, medium, high, critical, and ungraded. Do not render percentages, Ahrefs spam-score wording, ideal ranges, or target ranges in this paragraph.
+12. Keep [15] link-quality counts separate from [16] toxic-link 4-tier counts and from [11] disavow upload counts.
+13. If `disavow_summary.per_domain_count == 0`, render `No disavow candidates identified this run.` in Disavow Review and Recommended Actions.
+14. Write only `seo/[site_slug]/backlink-pulls/[run_id]/report-client.md` after all citation checks pass.
 
 ## Outputs
 

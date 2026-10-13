@@ -1,0 +1,7 @@
+{
+  "source": "live claude -p session, skill dispatch test-audit-backlink-portfolio route render-client-report",
+  "revision_hint": "723fd406e82b3a4d30fb8543522c9a2aeefaf234",
+  "captured_at": "2026-10-13T20:02:30.018Z",
+  "command": "bun .claude/skills/test-audit-backlink-portfolio/kit/fixtures/recordings/coverage-unavailable-guard/capture.ts --stage render-client-report",
+  "consumer_root": "/tmp/coverage-guard-capture-b0CcRp/consumer"
+}

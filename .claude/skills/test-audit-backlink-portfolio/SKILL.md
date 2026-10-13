@@ -106,8 +106,7 @@ context_loading:
         libraries:
           - libraries/patent-finding-contract.md
       analysis/service-page-coverage:
-        libraries:
-          - libraries/url-normalisation.md
+        libraries: []
       analysis/toxicity-tiering:
         libraries:
           - libraries/free-text-stripping.md
@@ -208,6 +207,14 @@ routes:
     - analysis/anchor-cluster-keywords
   competitor-discovery:
     - analysis/competitor-discovery
+  diff-vs-prior-run:
+    - analysis/diff-vs-prior-run
+  render-client-report:
+    - report/render-client-report
+  render-team-report:
+    - report/render-team-report
+  service-page-coverage:
+    - analysis/service-page-coverage
   review:
     - phases/whole-skill-review
 ---
@@ -255,7 +262,7 @@ This skill dispatches setup, pull, analysis, and review through the subroutine t
 | `analysis/patent-context-fingerprint` | Cluster backlinks by repeated rare-token surrounding context per US 8,577,893. | Downstream report needs context-fingerprint findings for [12] and [11]. | ordered-only | BacklinkPull, ClusteredAnchorSummaryRow[] | PatentFinding[] |
 | `analysis/patent-source-topicality` | Flag anchor-vs-source topic mismatches per US 7,603,345 + US 10,235,423. | Downstream report needs source-topicality findings; [11] disavow tail consumes as augmenter. | ordered-only | BacklinkPull, ClusteredAnchorSummaryRow[] | PatentFinding[] |
 | `analysis/patent-surge-detection` | Detect inbound link surge clusters per US 8,407,231 + US 8,577,893. | Downstream report needs temporal-surge findings for [12] and [10]. | ordered-only | BacklinkPull, ClusteredAnchorSummaryRow[] | PatentFinding[] |
-| `analysis/service-page-coverage` | Cross-reference exact-match service clusters against the target's service pages. | Downstream analysis needs structured coverage observations for [10] and [12]. | ordered-only | ClusteredAnchorSummaryRow[], BacklinkPull | CoverageFinding[] |
+| `analysis/service-page-coverage` | Invoke the coverage entry to emit one CoverageFinding per cluster.csv row. | Downstream analysis needs structured coverage observations for [10] and [12]. | ordered-only | manifest_path, shared_pack_root? | CoverageFinding[], analysis/coverage-findings.json |
 | `data/ahrefs-anchors-pull` | Pull Ahrefs v3 aggregate anchor rows and write `raw/anchors.csv`. | Pull scope runs in API mode. | ordered-only | manifest_path, AHREFS_API_KEY | raw/anchors.csv, quota metadata |
 | `data/ahrefs-backlinks-pull` | Pull Ahrefs v3 per-link backlink rows and write `raw/backlinks.csv`. | Pull scope runs in API mode. | ordered-only | manifest_path, AHREFS_API_KEY | raw/backlinks.csv, quota metadata |
 | `data/ahrefs-competitor-pull` | Pull Ahrefs raw CSVs for discovered competitors through the existing endpoint leaves. | API-mode discovery has populated `manifest.competitors[]`. | ordered-only | manifest_path, AHREFS_API_KEY | raw/competitors/<slug>/*.csv, quota metadata |
