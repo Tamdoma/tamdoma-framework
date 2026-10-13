@@ -106,9 +106,9 @@ test('pause persistence observes the page re-entry callback inside the window', 
   let browser: IsolatedBrowser | undefined;
   try {
     browser = await launchIsolatedBrowser();
-    let target: string = await openBlankTab(browser);
+    const target: string = await openBlankTab(browser);
     await setViewport(browser, target, 360);
-    target = await navigateTab(browser, target, server.origin + '/page.html');
+    await navigateTab(browser, target, server.origin + '/page.html');
     // Headless re-hides the tab between ops and a hidden document gets no
     // IntersectionObserver delivery (same note as the probe's scrolled
     // pass). Poll Node-side: activate, then one instant-condition eval per

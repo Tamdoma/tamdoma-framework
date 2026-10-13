@@ -405,11 +405,11 @@ async function measureLoads(browser, url, item) {
     ['js_off', 'set_script_enabled', 'false', 'set_script_enabled', 'true', true],
   ];
   for (const [key, op, arg, restoreOp, restoreArg, sync] of modes) {
-    let target = await openBlankTab(browser);
+    const target = await openBlankTab(browser);
     try {
       await setViewport(browser, target, PROBE_WIDTH);
       await bcOk(browser.runtimeDir, [op, target, arg]);
-      target = await navigateTab(browser, target, url);
+      await navigateTab(browser, target, url);
       const state = await loadState(browser, target, item, sync);
       loads[key] = state.status;
       waitMs += state.wait_ms;
@@ -440,7 +440,7 @@ async function probeItem(browser, url, item) {
     };
   }
 
-  let target = await openBlankTab(browser);
+  const target = await openBlankTab(browser);
   const itemRecord = {
     id: item.id,
     source: item.source,
@@ -452,7 +452,7 @@ async function probeItem(browser, url, item) {
   };
   try {
     await setViewport(browser, target, PROBE_WIDTH);
-    target = await navigateTab(browser, target, url);
+    await navigateTab(browser, target, url);
     const beforeRes = await measureTarget(browser, target, item.target, false);
     itemRecord.wait_ms += beforeRes.wait_ms;
     const before = beforeRes.snap;
@@ -501,7 +501,7 @@ async function probeItem(browser, url, item) {
  */
 // Same respawn class as playback-probe: a dropped tab fails every
 // target-bound op with target_not_found, so the item re-runs once.
-const TARGET_GONE = /target_not_found|No open page with target ID/;
+const TARGET_GONE = /target_not_found|No open page with target ID|websocket_dropped|port_unreachable|connection_refused|cdp_timeout|event_timeout|action_failed|daemon_start_failed|browser_launch_failed/;
 
 export async function runMotionProbe(browser, url, map) {
   const errs = validateProbeMap(map);

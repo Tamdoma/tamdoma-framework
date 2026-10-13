@@ -196,7 +196,7 @@ export const PAUSE_PERSIST_EXPR = (sel) => '(async () => {'
   + ' let back = null;'
   + ' let reentered = false;'
   + ' let resumed = null;'
-  + ' const bp = await __ppPoll(1200, () => {'
+  + ' const bp = await __ppPoll(' + WAIT_DEADLINE_MS + ', () => {'
   + '   back = v.getBoundingClientRect();'
   + '   if (back.bottom > 0 && back.top < innerHeight) reentered = true;'
   + '   if (v.paused === false) resumed = Date.now();'
@@ -420,12 +420,12 @@ async function reducedMotionPass(browser, url, item, requests) {
     reduced_motion_matches: null,
   };
   let waitMs = 0;
-  let target = await openBlankTab(browser);
+  const target = await openBlankTab(browser);
   try {
     await setViewport(browser, target, PROBE_WIDTH);
     await bcOk(browser.runtimeDir, ['emulate_media', target, 'reduced-motion']);
     const base = Array.isArray(requests) ? requests.length : -1;
-    target = await navigateTab(browser, target, url);
+    await navigateTab(browser, target, url);
     const rm = await evalOnPage(browser, target, RM_STATE_EXPR(item.selector));
     waitMs += rm.wait_ms;
     const state = rm.snap;
@@ -470,10 +470,10 @@ async function probeBackground(browser, url, item, requests) {
     decode_failure: false,
   };
   let waitMs = 0;
-  let target = await openBlankTab(browser);
+  const target = await openBlankTab(browser);
   try {
     await setViewport(browser, target, PROBE_WIDTH);
-    target = await navigateTab(browser, target, url);
+    await navigateTab(browser, target, url);
     const initWait = await waitForState(browser, target, item.selector, (s) => s.found === true);
     waitMs += initWait.wait_ms;
     const initial = initWait.snap;
@@ -591,10 +591,10 @@ async function probeContent(browser, url, item) {
     decode_failure: false,
   };
   let waitMs = 0;
-  let target = await openBlankTab(browser);
+  const target = await openBlankTab(browser);
   try {
     await setViewport(browser, target, PROBE_WIDTH);
-    target = await navigateTab(browser, target, url);
+    await navigateTab(browser, target, url);
     const initWait = await waitForState(browser, target, item.selector, (s) => s.found === true);
     waitMs += initWait.wait_ms;
     const initial = initWait.snap;
@@ -716,7 +716,7 @@ async function probeItem(browser, url, item, requests) {
 // inside one item then fails target_not_found. The item's measurement is
 // invalid at that point, so the whole item re-runs once on a fresh tab
 // rather than surviving as a wrong record.
-const TARGET_GONE = /target_not_found|No open page with target ID/;
+const TARGET_GONE = /target_not_found|No open page with target ID|websocket_dropped|port_unreachable|connection_refused|cdp_timeout|event_timeout|action_failed|daemon_start_failed|browser_launch_failed/;
 
 export async function runPlaybackProbe(browser, url, map, requests = null) {
   const errs = validatePlaybackMap(map);

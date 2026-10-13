@@ -305,7 +305,7 @@ function bcRetryable(result) {
   return false;
 }
 
-async function bcOnceOnLaunch(runtimeDir, args) {
+async function bcTransient(runtimeDir, args) {
   let r = await bc(runtimeDir, args);
   // Under load a daemon respawn storm can eat consecutive attempts; two
   // retries with a short settle absorb the burst while staying bounded.
@@ -317,8 +317,18 @@ async function bcOnceOnLaunch(runtimeDir, args) {
   return r;
 }
 
+// Setup/read ops whose dispatch has no page effect may retry a blepsis
+// retryable failure. Mutating ops (eval, click, click_xy, press_key,
+// scroll, reload, emulate_media, set_script_enabled) never retry: a lost
+// response does not prove the command never ran, so a retry could apply
+// it twice. Their ambiguous completions are handled by the caller's
+// measurement-boundary restart (runPlaybackProbe/runMotionProbe).
+const TRANSIENT_RETRY_OPS = new Set(['open_tab', 'navigate', 'list_tabs', 'new_tab']);
+
 export async function bcOk(runtimeDir, args) {
-  const r = await bcOnceOnLaunch(runtimeDir, args);
+  const r = TRANSIENT_RETRY_OPS.has(args[0])
+    ? await bcTransient(runtimeDir, args)
+    : await bc(runtimeDir, args);
   if (r.status !== 0) {
     throw new Error('blepsis ' + args[0] + ' failed: ' + (r.stderr || r.stdout || 'exit ' + r.status).trim());
   }
@@ -373,7 +383,7 @@ async function launchBrowser(binary, runtimeDir) {
       const lines = readFileSync(portFile, 'utf8').trim().split(/\r?\n/);
       if (lines[0] && lines[1]) {
         const port = Number(lines[0]);
-        const pin = await bcOnceOnLaunch(runtimeDir, ['--port', String(port), 'list_tabs']);
+        const pin = await bcTransient(runtimeDir, ['--port', String(port), 'list_tabs']);
         if (pin.status === 0) return { child, port, blepsisMissing: false };
         if (pin.spawnError === true) {
           await stopBrowser(child);
@@ -481,27 +491,16 @@ export async function openBlankTab(browser) {
   return target;
 }
 
-/** Navigate an open tab. Split from openPage so callers can set viewport
- * first. Returns the target id actually navigated: when a daemon-side
- * browser respawn dropped the tab the navigate gets target_not_found, so
- * a fresh tab is opened and navigated once and its id is returned. */
+/** Navigate an open tab. Split from openPage so callers can set viewport first. */
 export async function navigateTab(browser, target, url) {
-  try {
-    await bcOk(browser.runtimeDir, ['navigate', target, url]);
-    return target;
-  } catch (e) {
-    if (!/target_not_found|No open page with target ID/.test(String(e && e.message || e))) throw e;
-    process.stderr.write('page-measure: target ' + target + ' gone after respawn; reopening tab\n');
-    const reopened = await openBlankTab(browser);
-    await bcOk(browser.runtimeDir, ['navigate', reopened, url]);
-    return reopened;
-  }
+  await bcOk(browser.runtimeDir, ['navigate', target, url]);
 }
 
 /** Open a tab on url and bring it to the front. Returns the target id. */
 export async function openPage(browser, url) {
   const target = await openBlankTab(browser);
-  return navigateTab(browser, target, url);
+  await navigateTab(browser, target, url);
+  return target;
 }
 
 export async function closePage(browser, target) {
@@ -653,10 +652,10 @@ export async function captureAnchor(browser, url, anchorId, width, height, pngPa
   // scroll-margin) must resolve at final layout. Navigating first and
   // resizing after reflows content under a settled scroll position and
   // misplaces the target under the sticky header (live-replay #18).
-  let target = await openBlankTab(browser);
+  const target = await openBlankTab(browser);
   try {
     await setViewport(browser, target, width, height);
-    target = await navigateTab(browser, target, url + '#' + anchorId);
+    await navigateTab(browser, target, url + '#' + anchorId);
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
     return await evalOnPage(browser, target, EXPR_ANCHOR_STATE);
   } finally {
