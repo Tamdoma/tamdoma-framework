@@ -679,9 +679,19 @@
       "test:local-business-coverage",
       "test:sb-lens-meta"
     ],
+    ".claude/skills/test-audit-backlink-portfolio/scripts/": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage"
+    ],
     ".claude/skills/test-audit-backlink-portfolio/scripts/kit-smoke-check.py": [
       "integrations:verify",
       "test:backlink-kit-smoke",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage"
+    ],
+    ".claude/skills/test-audit-backlink-portfolio/scripts/verify-analysis-completion.ts": [
+      "integrations:verify",
       "test:canonical-section-coherence",
       "test:local-business-coverage"
     ],

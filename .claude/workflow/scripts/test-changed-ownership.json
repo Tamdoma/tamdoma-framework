@@ -109,6 +109,7 @@
   "test:cf-workers-setup": "always",
   "test:sb-offer-reporting": "always",
   "test:backlink-promotion-smoke": "always",
+  "test:backlink-analysis-completion": "always",
   "test:analytics-selftest-aggregation": "always",
   "test:cast-draft-changelog": "always"
 }
