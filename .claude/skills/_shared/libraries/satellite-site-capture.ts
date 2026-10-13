@@ -18,18 +18,12 @@ import {
   capturePage,
   captureScrolled,
   measureHeaderFit,
+  openCaseBrowser,
+  closeCaseBrowser,
   type IsolatedBrowser,
 } from "./page-measure.mjs";
-import * as pageMeasure from "./page-measure.mjs";
 import { serveStatic } from "./static-http.mjs";
 import { treeHash } from "./tree-hash";
-
-// Case-browser ops live in page-measure.mjs but are not yet declared in
-// page-measure.d.mts (W1 owns it); mirror the d.mts surface locally.
-const { openCaseBrowser, closeCaseBrowser } = pageMeasure as unknown as {
-  openCaseBrowser: (browser: IsolatedBrowser) => Promise<IsolatedBrowser>;
-  closeCaseBrowser: (caseBrowser: IsolatedBrowser) => Promise<void>;
-};
 
 export const CAPTURE_WIDTHS = [360, 1440] as const;
 const CAPTURE_SCHEMA_VERSION = "1.0.0";
