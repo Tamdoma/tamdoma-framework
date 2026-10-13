@@ -307,6 +307,22 @@ describe('test-changed shared-file selection and reference check', () => {
 
 const emptyPaths = { skip: [], map: {} };
 
+test('repository-root computed reads remain repoAll across direct, deferred and subprocess reads', async () => {
+  const { computeReadSets } = await import('./test-changed-reads');
+  const repo = mkRepo2('test-changed-root-read-', alwaysOwnership, emptyPaths);
+  const entry = path.join(repo.root, '.claude/skills/dev-cf-pages-deploy/scripts/check.ts');
+  const sources = [
+    `import * as fs from 'fs'; import * as path from 'path'; const root = process.cwd(); fs.existsSync(path.join(root, getName()));`,
+    `import * as fs from 'fs'; import * as path from 'path'; function read(root: string) { fs.readFileSync(path.join(root, getName())); } read(process.cwd());`,
+    `import * as path from 'path'; import { spawnSync } from 'child_process'; const root = process.cwd(); spawnSync('bun', [path.join(root, getName())]);`
+  ];
+  for (const source of sources) {
+    fs.writeFileSync(entry, source, 'utf8');
+    const sets = computeReadSets(fixtureScripts('passing'), repo.root);
+    expect(sets.get('test:suite-pages')!.repoAll, source).toBe(true);
+  }
+});
+
 // Criterion 1: a change to a skip-listed path alone selects only `always` owners.
 test('skip-listed change alone selects only always owners', () => {
   const repo = mkRepo2('test-changed-skip-', alwaysOwnership, {
