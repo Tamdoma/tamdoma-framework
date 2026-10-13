@@ -203,26 +203,33 @@ export const PAUSE_BACK_EXPR = (sel) => 'JSON.stringify((() => {'
   + ' return { reentered: back.bottom > 0 && back.top < innerHeight, paused: v.paused };'
   + '})())';
 
-// Scroll exit, Node-side re-activation loop, re-entry, observation window:
-// the page's re-entry handlers (IntersectionObserver play() retry) fire
-// after the geometry changes, so a persisting pause must still read paused
-// once those handlers have had the window to run.
+// A daemon/browser death or dropped transport mid-measure leaves dispatch
+// state unknown, but the page's paused state survives on the tab: the
+// whole measure (scrolls are idempotent) restarts once instead of
+// retrying an op.
 export async function measurePausePersist(browser, target, sel) {
-  const away = await evalOnPage(browser, target, PAUSE_AWAY_EXPR(sel));
-  if (away.ran !== true) return { ran: false, wait_ms: 0 };
-  const t0 = Date.now();
-  let reentered = false;
-  let resumed = null;
-  while (Date.now() - t0 < WAIT_DEADLINE_MS) {
-    // A hidden document gets no IO delivery; re-activate each round so the
-    // page's own scroll-exit/re-entry callbacks land inside the window.
-    await activateTab(browser.port, target);
-    const back = await evalOnPage(browser, target, PAUSE_BACK_EXPR(sel));
-    if (back.reentered === true) reentered = true;
-    if (back.paused === false) { resumed = Date.now(); break; }
-    await sleep(100);
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    try {
+      const away = await evalOnPage(browser, target, PAUSE_AWAY_EXPR(sel));
+      if (away.ran !== true) return { ran: false, wait_ms: 0 };
+      const t0 = Date.now();
+      let reentered = false;
+      let resumed = null;
+      while (Date.now() - t0 < WAIT_DEADLINE_MS) {
+        // A hidden document gets no IO delivery; re-activate each round so the
+        // page's own scroll-exit/re-entry callbacks land inside the window.
+        await activateTab(browser.port, target);
+        const back = await evalOnPage(browser, target, PAUSE_BACK_EXPR(sel));
+        if (back.reentered === true) reentered = true;
+        if (back.paused === false) { resumed = Date.now(); break; }
+        await sleep(100);
+      }
+      return { ran: reentered, paused: resumed === null, resumed: resumed !== null, wait_ms: Date.now() - t0 };
+    } catch (e) {
+      if (attempt >= 2 || !TRANSPORT_LOST.test(String(e && e.message || e))) throw e;
+      process.stderr.write('playback-probe: persist measure lost transport; restarting measurement\n');
+    }
   }
-  return { ran: reentered, paused: resumed === null, resumed: resumed !== null, wait_ms: Date.now() - t0 };
 }
 
 const CONTENT_PAUSE_POINT_EXPR = (sel) => 'JSON.stringify((() => {'
@@ -734,19 +741,22 @@ async function probeItem(browser, url, item, requests) {
 // inside one item then fails target_not_found. The item's measurement is
 // invalid at that point, so the whole item re-runs once on a fresh tab
 // rather than surviving as a wrong record.
-const TARGET_GONE = /target_not_found|No open page with target ID|websocket_dropped|port_unreachable|connection_refused|cdp_timeout|event_timeout|action_failed|daemon_start_failed|browser_launch_failed/;
+const TRANSPORT_LOST = /target_not_found|No open page with target ID|websocket_dropped|port_unreachable|connection_refused|cdp_timeout|event_timeout|action_failed|daemon_start_failed|browser_launch_failed|failed: exit 1/;
 
 export async function runPlaybackProbe(browser, url, map, requests = null) {
   const errs = validatePlaybackMap(map);
   if (errs.length > 0) throw new Error('INVALID_PROBE_MAP: ' + errs.join('; '));
   const items = [];
   for (const item of map.items) {
-    try {
-      items.push(await probeItem(browser, url, item, requests));
-    } catch (e) {
-      if (!TARGET_GONE.test(String(e && e.message || e))) throw e;
-      process.stderr.write('playback-probe: ' + item.id + ' lost its tab to a browser respawn; re-running the item\n');
-      items.push(await probeItem(browser, url, item, requests));
+    let attempts = 3;
+    for (;;) {
+      try {
+        items.push(await probeItem(browser, url, item, requests));
+        break;
+      } catch (e) {
+        if (--attempts <= 0 || !TRANSPORT_LOST.test(String(e && e.message || e))) throw e;
+        process.stderr.write('playback-probe: ' + item.id + ' lost its tab to a browser respawn; re-running the item\n');
+      }
     }
   }
   return {

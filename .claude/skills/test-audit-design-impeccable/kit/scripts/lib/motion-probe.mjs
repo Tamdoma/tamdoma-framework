@@ -501,19 +501,22 @@ async function probeItem(browser, url, item) {
  */
 // Same respawn class as playback-probe: a dropped tab fails every
 // target-bound op with target_not_found, so the item re-runs once.
-const TARGET_GONE = /target_not_found|No open page with target ID|websocket_dropped|port_unreachable|connection_refused|cdp_timeout|event_timeout|action_failed|daemon_start_failed|browser_launch_failed/;
+const TRANSPORT_LOST = /target_not_found|No open page with target ID|websocket_dropped|port_unreachable|connection_refused|cdp_timeout|event_timeout|action_failed|daemon_start_failed|browser_launch_failed|failed: exit 1/;
 
 export async function runMotionProbe(browser, url, map) {
   const errs = validateProbeMap(map);
   if (errs.length > 0) throw new Error('INVALID_PROBE_MAP: ' + errs.join('; '));
   const items = [];
   for (const item of map.items) {
-    try {
-      items.push(await probeItem(browser, url, item));
-    } catch (e) {
-      if (!TARGET_GONE.test(String(e && e.message || e))) throw e;
-      process.stderr.write('motion-probe: ' + item.id + ' lost its tab to a browser respawn; re-running the item\n');
-      items.push(await probeItem(browser, url, item));
+    let attempts = 3;
+    for (;;) {
+      try {
+        items.push(await probeItem(browser, url, item));
+        break;
+      } catch (e) {
+        if (--attempts <= 0 || !TRANSPORT_LOST.test(String(e && e.message || e))) throw e;
+        process.stderr.write('motion-probe: ' + item.id + ' lost its tab to a browser respawn; re-running the item\n');
+      }
     }
   }
   return {
