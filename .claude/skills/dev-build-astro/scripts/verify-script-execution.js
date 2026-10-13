@@ -380,14 +380,23 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
     }
     target = targetMatch[1];
 
-    const navigated = await runAdapter(['navigate', target, url]);
-    if (navigated.status !== 0) {
+    // navigate rides the same daemon as open_tab: a retryable envelope
+    // (daemon_start_failed after a respawn, port_unreachable) gets the
+    // same bounded retry instead of killing the gate.
+    let navigated = null;
+    for (let attempt = 1; attempt <= OPEN_TAB_MAX_ATTEMPTS; attempt += 1) {
+      navigated = await runAdapter(['navigate', target, url]);
+      if (navigated.status === 0) break;
       const code = adapterErrorCode(navigated.stderr) || 'adapter_failed';
-      return finish(
-        baseReport({ provider: container.type, id, url, verdict: 'fail', reason: code }),
-        1,
-        `SCRIPT_EXECUTION_ADAPTER_FAILED: navigate: ${code}: ${navigated.stderr.trim().slice(0, 500)}`
-      );
+      if (attempt >= OPEN_TAB_MAX_ATTEMPTS || !adapterRetryable(navigated.stderr)) {
+        return finish(
+          baseReport({ provider: container.type, id, url, verdict: 'fail', reason: code }),
+          1,
+          `SCRIPT_EXECUTION_ADAPTER_FAILED: navigate: ${code} (attempt ${attempt}/${OPEN_TAB_MAX_ATTEMPTS}): ${navigated.stderr.trim().slice(0, 500)}`
+        );
+      }
+      console.error(`SCRIPT_EXECUTION_ADAPTER_RETRY: navigate: ${code}: retrying (attempt ${attempt}/${OPEN_TAB_MAX_ATTEMPTS})`);
+      await new Promise((resolve) => setTimeout(resolve, 2000));
     }
 
     const deadline = Date.now() + POLL_DEADLINE_MS;
