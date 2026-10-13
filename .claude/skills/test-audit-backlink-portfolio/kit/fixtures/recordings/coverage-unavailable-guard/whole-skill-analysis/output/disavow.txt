@@ -1,0 +1,2 @@
+# Disavow candidates for fixture-heating.test, run 2026-10-13T00-00-00Z
+# Rendered lines require two distinct detector families. Rendered: 0.

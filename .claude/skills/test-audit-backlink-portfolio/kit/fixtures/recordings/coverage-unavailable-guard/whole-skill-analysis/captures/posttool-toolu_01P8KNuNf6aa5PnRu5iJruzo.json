@@ -1,0 +1,25 @@
+{
+  "session_id": "cf3b7b79-1472-4713-96ae-69f10cae4b5a",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-1000-6855-dd7c9212-coverage-guard-capture-bm4e5c-consumer/cf3b7b79-1472-4713-96ae-69f10cae4b5a.jsonl",
+  "cwd": "/tmp/akr-1000/6855/dd7c9212/coverage-guard-capture-bm4e5c/consumer",
+  "prompt_id": "5ac42a0a-1dca-4c8f-b7d4-eee9433fc19a",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-backlink-portfolio",
+    "args": ".temp/coverage-guard-capture/whole-skill-analysis-handoff.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-audit-backlink-portfolio",
+    "status": "forked",
+    "agentId": "a0290ef1e1acc9f26",
+    "result": "HALT: VALIDATION_BLOCKED: anti-ai-smell: pass-2 runtime cannot enforce structured output\n\nSteps 1 to 18 finished. Step 19 stopped the phase, so nothing moves on to review or promotion. The log records `result: PARTIAL`. Its residue is the pass-2 check and the two pass-2 note files.\n\n**Step 11, the coverage step this capture is testing, worked as specified.**\n- I ran `service-page-coverage.ts --manifest … --shared-pack-root .temp/capture-pack`. It exited 0.\n- It wrote 7 findings, one per `cluster.csv` row, sorted by signature.\n- All 7 are `unavailable` with the reason `shared-pack-no-page-inventory: no declared page_inventory in .temp/capture-pack/findings.json`.\n- None has a severity, recommendation seed or service page URLs.\n- `findings.json` includes them. The team report shows them as reason rows in section 9, and the client report mentions them only once, in Limitations. Neither report advises adding pages.\n\n**Other results:**\n- **Rebuild:** exited 0 with 60 target links and 0 competitor pulls.\n- **Toxicity tiering:** no links fall in the 90-day window. The newest link was first seen 2026-06-07 and the window starts 2026-07-15. The CSV has a header only, and the summary went to both the JSON file and the manifest.\n- **Patent signals:** the surge detector flagged a critical surge: 18 links between 2022-07-04 and 2022-07-17, against a median of 0 in the 90 days before. Branded share produced one info finding. Context fingerprint and source topicality found nothing.\n- **Link grades:** 2 clean, 4 low, 51 medium, 3 high, 0 critical.\n- **Temporal sanity check:** passed (`SANITY_OK`).\n- **Diff:** no prior pack exists, so it returned the first-run baseline.\n- **Disavow:** 0 lines written. `src-073.test` is held back because only one detector flagged it.\n- **Source-citation check:** passed. Every citation key used resolves to its kit entry.\n- **Anti-AI-smell check:** pass 1 is clean on both reports. Pass 2 stopped because nothing available here can force the model's output to match the required schema, which the subroutine says must cause a stop.\n\n**Findings:**\n- **F1:** The manifest lists competitor `fixture-rival-test` and its pull endpoints, but `raw/competitors/` doesn't exist. `pull-rebuild.ts:775` only reads that folder when it is present, so it returned `competitors: {}` without refusing. The benchmark and all detectors therefore ran on the target only.\n- **F2:** The surge subroutine doesn't say which 14-day window to test, or what to do when the earlier median is 0. I tested the window with the most links and recorded `surge_ratio: \"Infinity\"`, graded critical.\n- **F3:** Branded share counts anchor rows (10 of 37, as the subroutine specifies). The bucket table counts referring domains (16 of 89). The team report labels both.\n\nFiles are in `/tmp/akr-1000/6855/dd7c9212/coverage-guard-capture-bm4e5c/consumer/`:\n- `.temp/coverage-guard-capture/whole-skill-analysis.log.md`\n- In `seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/`:\n  - `findings.json`\n  - `report-team.md`\n  - `report-client.md`\n  - `analysis/coverage-findings.json`\n  - `analysis/link-grades.json`\n  - `analysis/diff.json`\n  - `analysis/competitor-benchmark.json`\n  - `competitor-benchmark.csv`\n  - `raw/toxic-links.csv`\n  - `raw/toxic-links-summary.json`\n  - `disavow.txt`, `disavow-tld-aggressive.txt`, `disavow-cumulative.txt`\n  - `manifest.json`, updated with `toxicity_summary` and `disavow_summary`"
+  },
+  "tool_use_id": "toolu_01P8KNuNf6aa5PnRu5iJruzo",
+  "duration_ms": 456325
+}

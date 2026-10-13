@@ -142,5 +142,87 @@
       "endpoint": "data/ahrefs-backlinks-pull@competitor:fixture-rival-test",
       "cost": null
     }
-  ]
+  ],
+  "toxicity_window_days": 90,
+  "disavow_justification": {
+    "status": "justified",
+    "actor": "capture",
+    "rationale": "fixture seed"
+  },
+  "toxicity_summary": {
+    "generated_at": "2026-10-13T00:00:00Z",
+    "toxicity_window_days": 90,
+    "total_in_window": 0,
+    "by_tier": {
+      "Tier 0": 0,
+      "Tier 1": 0,
+      "Tier 2": 0,
+      "Tier 3": 0
+    },
+    "by_cluster": {},
+    "by_reason": {}
+  },
+  "disavow_summary": {
+    "per_domain_count": 0,
+    "url_count": 0,
+    "tld_aggressive_count": 0,
+    "cumulative_count": 0,
+    "disavow_paths": {
+      "per_domain": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/disavow.txt",
+      "tld_aggressive": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/disavow-tld-aggressive.txt",
+      "cumulative": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/disavow-cumulative.txt"
+    },
+    "source_breakdown": {
+      "tier_1": 0,
+      "tier_2": 0,
+      "tier_3": 0,
+      "link_grade_high": 3,
+      "link_grade_critical": 0,
+      "topicality": 0
+    },
+    "detector_breakdown": {
+      "toxicity_tiering": 0,
+      "ahrefs_spam_signals": 1,
+      "patent_source_topicality": 0
+    },
+    "rendered_candidates": [],
+    "single_detector_candidates": [
+      {
+        "entry_type": "domain",
+        "entry": "src-073.test",
+        "source_ids": [
+          "ahrefs-domain-rating",
+          "ahrefs-link-attributes",
+          "ahrefs-traffic",
+          "ahrefs-url-rating"
+        ],
+        "rule_ids": [
+          "link-grade-target-scope-consensus"
+        ],
+        "detector_ids": [
+          "ahrefs-spam-signals"
+        ],
+        "provenance": [
+          {
+            "detector_id": "ahrefs-spam-signals",
+            "source_ids": [
+              "457b93ea20a0a13f8486ec65f91e4bdc59f673ba",
+              "97dbf98993e0c3611882e28759267b63a2092e82",
+              "f988367c5ea5ee430605f9ca3ea77b5abe25500d"
+            ],
+            "rule_ids": [
+              "high-multi-weak-source-followed"
+            ],
+            "source_scope": "target"
+          }
+        ],
+        "confidence": "candidate-only",
+        "section": "single-detector",
+        "withheld_reason": "single-detector"
+      }
+    ],
+    "justification_status": "justified",
+    "tld_syntax_status": "pinned-domain-abc",
+    "prior_disavow_source": "baseline"
+  }
 }

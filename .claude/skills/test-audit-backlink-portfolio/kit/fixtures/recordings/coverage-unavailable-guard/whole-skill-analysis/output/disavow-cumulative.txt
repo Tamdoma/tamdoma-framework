@@ -1,0 +1,2 @@
+# Cumulative disavow for fixture-heating.test, run 2026-10-13T00-00-00Z
+# Baseline: no prior disavow source. Prior count: 0. New count: 0. Final count: 0.
