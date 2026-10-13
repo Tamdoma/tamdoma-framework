@@ -37,7 +37,7 @@ export function launchIsolatedBrowser(): Promise<IsolatedBrowser>; // throws Bro
 export function closeBrowser(browser: IsolatedBrowser): Promise<void>;
 export function activateTab(port: number, targetPrefix: string): Promise<void>;
 export function openBlankTab(browser: IsolatedBrowser): Promise<string>;
-export function navigateTab(browser: IsolatedBrowser, target: string, url: string): Promise<void>;
+export function navigateTab(browser: IsolatedBrowser, target: string, url: string): Promise<string>;
 export function openPage(browser: IsolatedBrowser, url: string): Promise<string>;
 export function closePage(browser: IsolatedBrowser, target: string): Promise<void>;
 export function setViewport(browser: IsolatedBrowser, target: string, width: number, height?: number): Promise<void>;
