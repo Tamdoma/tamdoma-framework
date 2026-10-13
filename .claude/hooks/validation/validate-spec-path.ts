@@ -657,7 +657,7 @@ function closestSiblingCategory(category: string, siblings: string[]): string | 
 }
 
 function siblingCategoryAdvisory(result: SpecPathResult): string | null {
-  if (result.category === undefined || result.categoryParent === undefined) {
+  if (result.categoryFamily === 'logs' || result.category === undefined || result.categoryParent === undefined) {
     return null;
   }
   const parent = result.categoryParent;
