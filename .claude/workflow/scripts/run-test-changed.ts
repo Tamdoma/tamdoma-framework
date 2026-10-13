@@ -17,6 +17,7 @@ import * as path from 'path';
 import { spawnSync } from 'child_process';
 import { reachableScriptNames } from './contracts-verify';
 import { assert, defaultRoot, normalizeRepoPath } from './shared-utils';
+import { ensureRunOwner } from '../../skills/_shared/libraries/browser-owner/index.mjs';
 
 export type OwnershipEntry = 'always' | string | string[];
 export type OwnershipMap = Record<string, OwnershipEntry>;
@@ -422,6 +423,8 @@ function runCli(argv: string[]): number {
     console.log('test:changed: nothing selected');
     return 0;
   }
+
+  ensureRunOwner();
 
   if (selection.selected.length === leaves.length) {
     console.log(`test:changed: all ${leaves.length} leaf scripts selected by:`);

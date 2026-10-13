@@ -13,6 +13,7 @@ import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { browserEnvTags, ensureBrowserOwner } from './browser-owner/index.mjs';
 
 const BLEPSIS_INSTALL = 'Install blepsis: `git clone https://github.com/Tamdoma/blepsis && cd blepsis && ./blepsis install` (Node 22+, Chrome-family browser).';
 const OP_TIMEOUT_MS = 30000;
@@ -306,11 +307,17 @@ async function stopBrowser(child) {
 async function launchBrowser(binary, runtimeDir) {
   const profileDir = join(runtimeDir, 'browser-profile');
   mkdirSync(profileDir, { recursive: true });
+  // The google-chrome wrapper sets CHROME_WRAPPER, which makes chrome
+  // re-exec itself when a session dbus address is present; the re-exec
+  // rebuilds environ from the command line and drops the injected
+  // TAMDOMA_BROWSER_* tags. Strip it so /proc environ keeps the tags.
+  const env = { ...process.env, TMPDIR: runtimeDir, ...browserEnvTags(runtimeDir) };
+  delete env.DBUS_SESSION_BUS_ADDRESS;
   const child = spawn(binary, [
     '--headless=new', '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',
     '--user-data-dir=' + profileDir, '--no-first-run', '--no-default-browser-check', '--disable-gpu',
     'about:blank',
-  ], { stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, TMPDIR: runtimeDir } });
+  ], { stdio: ['ignore', 'ignore', 'pipe'], env });
   const portFile = join(profileDir, 'DevToolsActivePort');
   const deadline = Date.now() + LAUNCH_TIMEOUT_MS;
   let stderrTail = '';
@@ -369,6 +376,7 @@ function makeRuntimeDir() {
 }
 
 export async function launchIsolatedBrowser() {
+  ensureBrowserOwner();
   const runtimeDir = makeRuntimeDir();
   process.stderr.write('page-measure: runtime ' + runtimeDir + '\n');
   const requestedVar = process.env.CDP_BROWSER_BINARY?.trim() ? 'CDP_BROWSER_BINARY' : 'CHROME_PATH';

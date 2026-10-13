@@ -1,0 +1,81 @@
+// Browser ownership library (browser-dies-with-run D1, D2). Two tag chains:
+// ensureRunOwner() sets TAMDOMA_RUN_ID on process.env (inherited by lanes) and
+// watches it under TAMDOMA_BROWSER_RUN; ensureBrowserOwner() sets
+// TAMDOMA_BROWSER_OWNER keyed to this pid and watches it under the same name.
+// Each watcher is a detached reaper.mjs that kills every tagged process once
+// the watched owner dies (D7); browser-spawn envs carry the tags via
+// browserEnvTags()/launchOptionsEnv(), never ambient on process.env.
+import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+export const RUN_ENV = 'TAMDOMA_RUN_ID';
+export const OWNER_ENV = 'TAMDOMA_BROWSER_OWNER';
+export const RUN_TAG = 'TAMDOMA_BROWSER_RUN';
+export const DIR_TAG = 'TAMDOMA_BROWSER_DIR';
+
+const REAPER = fileURLToPath(new URL('./reaper.mjs', import.meta.url));
+
+// (envName=envValue) pairs this process already spawned a reaper for.
+const watched = new Set();
+
+// /proc/<pid>/stat field 22, or 'dead' so the reaper sweeps immediately when
+// the owner pid cannot be read (already gone or reparented away).
+function procStarttime(pid) {
+  try {
+    const stat = readFileSync('/proc/' + pid + '/stat', 'utf8');
+    return stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19];
+  } catch {
+    return 'dead';
+  }
+}
+
+function ensureWatcher(envName, envValue) {
+  const pid = Number(envValue.split('.')[0]);
+  if (!Number.isInteger(pid) || pid <= 0) return;
+  const key = envName + '=' + envValue;
+  if (watched.has(key)) return;
+  watched.add(key);
+  const reaper = spawn(process.execPath, [REAPER, String(pid), procStarttime(pid), envName, envValue], {
+    detached: true,
+    stdio: 'ignore',
+  });
+  reaper.unref();
+}
+
+export function ensureRunOwner() {
+  if (!process.env[RUN_ENV]) {
+    process.env[RUN_ENV] = process.pid + '.' + randomUUID();
+  }
+  ensureWatcher(RUN_TAG, process.env[RUN_ENV]);
+  return process.env[RUN_ENV];
+}
+
+export function ensureBrowserOwner() {
+  if (!process.env[OWNER_ENV]) {
+    process.env[OWNER_ENV] = process.pid + '.' + randomUUID();
+  }
+  ensureWatcher(OWNER_ENV, process.env[OWNER_ENV]);
+  return process.env[OWNER_ENV];
+}
+
+export function browserEnvTags(runtimeDir) {
+  const tags = { [OWNER_ENV]: ensureBrowserOwner() };
+  if (process.env[RUN_ENV]) tags[RUN_TAG] = process.env[RUN_ENV];
+  if (runtimeDir !== undefined) tags[DIR_TAG] = runtimeDir;
+  return tags;
+}
+
+export function launchOptionsEnv() {
+  return browserEnvTags();
+}
+
+export function launchTestBrowser(chromium, options) {
+  ensureBrowserOwner();
+  // A set DBUS_SESSION_BUS_ADDRESS makes distro chrome wrappers re-exec the
+  // browser with environ rebuilt from the command line, dropping the tags.
+  const env = { ...process.env, ...(options?.env ?? {}), ...browserEnvTags() };
+  delete env.DBUS_SESSION_BUS_ADDRESS;
+  return chromium.launch({ ...(options ?? {}), env });
+}
