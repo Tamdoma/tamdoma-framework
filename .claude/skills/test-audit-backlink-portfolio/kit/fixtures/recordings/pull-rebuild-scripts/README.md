@@ -33,8 +33,9 @@ committed HEAD by `createReplayConsumer`
     `rebuild-analysis-inputs.ts` invocation.
   - `captures/` — hook captures for the dispatch when present.
   - `output/` — `classification.csv`, `cluster.csv`,
-    `analysis/shares.json`, `analysis/clustered-anchors.json` for target and
-    `raw/competitors/fixture-rival-test/` exactly as the stage wrote them.
+    `analysis/shares.json`, `analysis/clustered-anchors.json` for the target
+    exactly as the stage wrote them (competitor pulls stay on the in-memory
+    `RebuildResult`; `writeTargetOutputs` writes target files only).
   - `meta.json` — `source`, `revision_hint`, `captured_at`, `command`.
 
 `pull-rebuild.test.ts` replays `input/` through the committed

@@ -226,7 +226,7 @@ async function main(): Promise<void> {
     try {
       const replayRun = path.join(replayDir, 'run');
       for (const rel of SEED_FILES) copyFile(path.join(FIXTURE, rel), path.join(replayRun, rel));
-      writeTargetOutputs(replayRun, rebuild(path.join(replayRun, 'manifest.json')));
+      writeTargetOutputs(replayRun, rebuild(path.join(replayRun, 'manifest.json'), {}));
       for (const rel of OUT_FILES) {
         const a = fs.readFileSync(path.join(replayRun, rel), 'utf8');
         const b = fs.readFileSync(path.join(REC_DIR, 'output', rel), 'utf8');
