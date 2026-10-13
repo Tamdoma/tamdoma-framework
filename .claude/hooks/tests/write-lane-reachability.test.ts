@@ -584,6 +584,46 @@ test('blocked subroutine and blueprint probes each produce a labelled violation 
   }
 });
 
+test('live collectors report blocked declarations at their source file lines', () => {
+  const sources = [
+    {
+      file: '.claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md',
+      original: '.spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/report-team.md',
+      blocked: '.spec/orchestrator/blocked-subroutine.md',
+      label: 'writer contract'
+    },
+    {
+      file: '.claude/workspaces/seo/blueprints/technical-seo-audit.md',
+      original: '.spec/workspaces/seo/deliverables/seo/technical-seo-audit/<site-slug>/',
+      blocked: '.spec/workspaces/seo/orchestrator/blocked-blueprint.md',
+      label: 'blueprint'
+    }
+  ];
+  for (const source of sources) {
+    const file = path.join(tempRoot, source.file);
+    const content = fs.readFileSync(file, 'utf8');
+    const changed = content.replace(source.original, source.blocked);
+    expect(changed).not.toBe(content);
+    fs.writeFileSync(file, changed);
+    try {
+      const result = scanLiveWriteLaneReachability();
+      const violation = result.violations.find((entry) => entry.path === source.blocked);
+      expect(violation).toEqual({
+        code: 'PATH_ALLOWLIST_REJECTED',
+        skill: source.label === 'blueprint' ? '<blueprint>' : 'test-audit-backlink-portfolio',
+        path: source.blocked,
+        label: source.label,
+        source: {
+          file: source.file,
+          line: changed.split('\n').findIndex((line) => line.includes(source.blocked)) + 1
+        }
+      });
+    } finally {
+      fs.writeFileSync(file, content);
+    }
+  }
+});
+
 test('placeholder-rooted declarations are counted once and never probed', () => {
   const contracts: WriteLaneContract[] = [
     { name: 'fixture', category: 'testing', outputType: null, produces: [
