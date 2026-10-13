@@ -11,6 +11,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 async function startFixtureServer() {
   const child = spawn('node', [path.join(HERE, 'serve.mjs')], { stdio: ['pipe', 'pipe', 'inherit'] });
+  child.stdout.pipe(process.stdout, { end: false });
   const origin = await new Promise((resolve, reject) => {
     let buf = '';
     child.stdout.on('data', (d) => {
