@@ -194,7 +194,8 @@ async function main() {
   console.log('mpa-navigation: serving dist on ' + baseUrl + ' (/about no-store)');
 
   console.log('mpa-navigation: playwright test...');
-  const spec = await run('bunx', ['playwright', 'test', '--project=chromium'], { cwd: here, env: { ...process.env, MPA_BASE_URL: baseUrl, TAMDOMA_BROWSER_HELPER: process.env.TAMDOMA_BROWSER_HELPER ?? path.resolve(sourceDir, '../../../_shared/libraries/browser-owner/index.mjs'), } });
+  const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mpa-e2e-'));
+  const spec = await run('bunx', ['playwright', 'test', '--project=chromium', '--output=' + outputDir], { cwd: here, env: { ...process.env, MPA_BASE_URL: baseUrl, TAMDOMA_BROWSER_HELPER: process.env.TAMDOMA_BROWSER_HELPER ?? path.resolve(sourceDir, '../../../_shared/libraries/browser-owner/index.mjs'), } });
   process.stdout.write(spec.stdout);
   process.stderr.write(spec.stderr);
   if (spec.code !== 0) { console.error('mpa-navigation: playwright spec failed'); failed = true; }
@@ -371,9 +372,9 @@ async function main() {
     }
   }
 
-  const traces = findTraces(path.join(here, 'test-results'));
+  const traces = findTraces(outputDir);
   console.log('mpa-navigation: trace artifacts:');
-  if (traces.length === 0) console.log('  (none found under test-results/)');
+  if (traces.length === 0) console.log('  (none found under ' + outputDir + ')');
   for (const t of traces) console.log('  ' + t);
 
   console.log('mpa-navigation: gates: ' + gateOutputs.map((g) => g.name + '=' + (g.code === 0 ? 'pass' : 'FAIL')).join(' '));

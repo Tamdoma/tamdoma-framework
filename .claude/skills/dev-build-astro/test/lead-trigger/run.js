@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -154,9 +155,9 @@ function createServer(distDir) {
   });
 }
 
-async function serveSpec(distDir, spec, name) {
+async function serveSpec(distDir, spec, name, outputRoot) {
   // playwright empties the output dir per invocation; per-phase dirs keep every trace.
-  const outputDir = 'test-results/' + name.replace(/[^a-z0-9_-]+/gi, '-');
+  const outputDir = path.join(outputRoot, name.replace(/[^a-z0-9_-]+/gi, '-'));
   const server = createServer(distDir);
   await new Promise((resolve, reject) => {
     server.once('error', reject);
@@ -191,7 +192,7 @@ function findTraces(dir) {
 async function main() {
   let failed = false;
   console.log('lead-trigger: fixture ' + here);
-  fs.rmSync(path.join(here, 'test-results'), { recursive: true, force: true });
+  const outputRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'lead-e2e-'));
 
   for (const p of PROJECTS) {
     const projectDir = path.join(here, 'projects', p.name);
@@ -225,7 +226,7 @@ async function main() {
     }
 
     await build(projectDir, p.name);
-    const ok = await serveSpec(path.join(projectDir, 'dist'), p.spec, p.name);
+    const ok = await serveSpec(path.join(projectDir, 'dist'), p.spec, p.name, outputRoot);
     if (!ok) { console.error('lead-trigger: ' + p.name + ' spec failed'); failed = true; }
   }
 
@@ -239,15 +240,15 @@ async function main() {
     sink.defer_gtm = true;
     fs.writeFileSync(sinkPath, JSON.stringify(sink, null, 2) + '\n');
     await build(gtmProjectDir, 'shared-gtm[defer_gtm]');
-    const ok = await serveSpec(path.join(gtmProjectDir, 'dist'), 'e2e/shared-gtm-deferred.spec.ts', 'shared-gtm[defer_gtm]');
+    const ok = await serveSpec(path.join(gtmProjectDir, 'dist'), 'e2e/shared-gtm-deferred.spec.ts', 'shared-gtm[defer_gtm]', outputRoot);
     if (!ok) { console.error('lead-trigger: shared-gtm deferred spec failed'); failed = true; }
   } finally {
     fs.writeFileSync(sinkPath, sinkBefore);
   }
 
-  const traces = findTraces(path.join(here, 'test-results'));
+  const traces = findTraces(outputRoot);
   console.log('lead-trigger: trace artifacts:');
-  if (traces.length === 0) console.log('  (none found under test-results/)');
+  if (traces.length === 0) console.log('  (none found under ' + outputRoot + ')');
   for (const t of traces) console.log('  ' + t);
 
   if (failed) { console.error('lead-trigger: FAILED'); process.exit(1); }

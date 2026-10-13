@@ -105,6 +105,7 @@ async function main() {
   fs.mkdirSync(evidenceDir, { recursive: true });
   const outputDir = fs.mkdtempSync(path.join(evidenceDir, 'hero-e2e-'));
   let code = 1;
+  const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hero-e2e-'));
   try {
     const spec = await run('bunx', ['playwright', 'test', 'e2e/hero.spec.ts', '--project=chromium', '--output=' + outputDir], {
       cwd: here,
