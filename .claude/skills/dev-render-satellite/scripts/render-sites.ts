@@ -51,6 +51,13 @@ import {
 	runNetworkComparison,
 	runPerSite,
 } from "../../test-audit-satellite-network/scripts/audit-core";
+import {
+	commitFavicon,
+	type FaviconPlanEntry,
+	faviconRecordPath,
+	planFavicons,
+	verifyFaviconRecord,
+} from "./favicon-assign";
 import { renderSiteDist, SiteRenderHalt } from "./site-dist";
 import {
 	ensureNetworkAssignments,
@@ -87,6 +94,7 @@ export interface RenderSitesOptions {
 	frozen_time_iso?: string;
 	network_dir?: string; // default <networkArtifactRoot>/09-network
 	report_path?: string; // default <networkArtifactRoot>/reports/<networkId>-render-sites.md
+	favicon_reassign?: string[]; // site ids whose recorded mark is reassigned this render
 }
 
 export interface SiteRenderReceipt {
@@ -218,7 +226,7 @@ async function runFrozenBundle(
 	siteRoot: string,
 	siteUrl: string,
 	seed: string,
-): Promise<RenderedSite> {
+): Promise<Omit<RenderedSite, "outputHash">> {
 	const requestPath = path.join(siteRoot, "07-build", ".render-request.json");
 	mkdirSync(path.dirname(requestPath), { recursive: true });
 	writeFileSync(
@@ -251,14 +259,12 @@ async function runFrozenBundle(
 		const line = proc.stdout.trim().split("\n").pop() ?? "";
 		const out = JSON.parse(line) as { renderer_version?: string };
 		const distDir = path.join(siteRoot, "07-build", "dist");
-		const outputHash = await treeHash(distDir, []);
 		return {
 			rendererVersion:
 				typeof out.renderer_version === "string"
 					? out.renderer_version
 					: versionName,
 			distDir,
-			outputHash,
 		};
 	} finally {
 		rmSync(requestPath, { force: true });
@@ -273,9 +279,23 @@ async function renderSiteRecorded(input: {
 	rendererVersion: string;
 	devSource: boolean;
 	now?: string;
-}): Promise<RenderedSite & { inputHashes: BuildInputHashes | null }> {
+	favicon: FaviconPlanEntry | undefined;
+}): Promise<
+	RenderedSite & { inputHashes: BuildInputHashes | null; faviconCommitted: boolean }
+> {
 	const seed = readSiteSeed(input.siteRoot, input.siteId);
+	// Favicon records render only on the current renderer; older pins ship no
+	// favicon (criterion: a site pinned to an old renderer must not gain one).
+	const verified =
+		input.rendererVersion === RENDERER_VERSION
+			? await verifyFaviconRecord({
+					siteId: input.siteId,
+					siteRoot: input.siteRoot,
+					favicon: input.favicon,
+				})
+			: null;
 	let rendered: RenderedSite;
+	let faviconCommitted = false;
 	if (input.devSource) {
 		const out = await renderSiteDist({
 			siteId: input.siteId,
@@ -283,15 +303,25 @@ async function renderSiteRecorded(input: {
 			siteUrl: input.siteUrl,
 			seed,
 		});
+		faviconCommitted =
+			(input.rendererVersion === RENDERER_VERSION
+				? await commitFavicon({
+						siteId: input.siteId,
+						siteRoot: input.siteRoot,
+						distDir: out.distDir,
+						favicon: input.favicon,
+						verified,
+					})
+				: null) !== null;
 		rendered = {
 			rendererVersion: out.rendererVersion,
 			distDir: out.distDir,
 			outputHash: await treeHash(out.distDir, []),
 		};
-		return { ...rendered, inputHashes: null };
+		return { ...rendered, inputHashes: null, faviconCommitted };
 	}
 	const version = versionDirFor(input.rendererVersion, input.siteId);
-	rendered = await runFrozenBundle(
+	const partial = await runFrozenBundle(
 		input.rendererVersion,
 		version,
 		input.siteId,
@@ -299,6 +329,17 @@ async function renderSiteRecorded(input: {
 		input.siteUrl,
 		seed,
 	);
+	faviconCommitted =
+		(input.rendererVersion === RENDERER_VERSION
+			? await commitFavicon({
+					siteId: input.siteId,
+					siteRoot: input.siteRoot,
+					distDir: partial.distDir,
+					favicon: input.favicon,
+					verified,
+				})
+			: null) !== null;
+	rendered = { ...partial, outputHash: await treeHash(partial.distDir, []) };
 	const inputHashes = await currentBuildInputHashes(input.siteRoot);
 	const record: BuildRecord = {
 		_schema_version: "1.0.0",
@@ -310,7 +351,7 @@ async function renderSiteRecorded(input: {
 		built_at: input.now ?? new Date().toISOString(),
 	};
 	await writeBuildRecord(input.siteRoot, record);
-	return { ...rendered, inputHashes };
+	return { ...rendered, inputHashes, faviconCommitted };
 }
 
 /**
@@ -463,6 +504,16 @@ export async function renderSites(
 			),
 		),
 	);
+	// Favicon plan: before any write. Held marks come from committed records;
+	// exhaustion and bad reassignment flags halt here with a clean tree.
+	const faviconPlan = planFavicons({
+		networkId,
+		config,
+		ledger,
+		targets: versionBySiteId,
+		currentVersion: RENDERER_VERSION,
+		favicon_reassign: options.favicon_reassign ?? [],
+	});
 	try {
 		await ensureNetworkAssignments({
 			networkId,
@@ -496,7 +547,10 @@ export async function renderSites(
 			await migrateVariantAssignment({ siteId, siteRoot, toVersion: rendererVersion });
 		}
 		const started = options.frozen_time_iso ?? new Date().toISOString();
-		let rendered: RenderedSite & { inputHashes: BuildInputHashes | null };
+		let rendered: RenderedSite & {
+			inputHashes: BuildInputHashes | null;
+			faviconCommitted: boolean;
+		};
 		try {
 			rendered = await renderSiteRecorded({
 				siteId,
@@ -505,6 +559,7 @@ export async function renderSites(
 				rendererVersion,
 				devSource,
 				now: options.frozen_time_iso,
+				favicon: faviconPlan.get(siteId),
 			});
 		} catch (error) {
 			if (error instanceof RenderNetworkHalt) throw error;
@@ -539,7 +594,9 @@ export async function renderSites(
 					status: "completed",
 					input_hash: sha256Hex(JSON.stringify(rendered.inputHashes)),
 					output_hash: rendered.outputHash,
-					deliverables: [buildRecordPath(siteRoot)],
+					deliverables: rendered.faviconCommitted
+						? [buildRecordPath(siteRoot), faviconRecordPath(siteRoot)]
+						: [buildRecordPath(siteRoot)],
 					error: null,
 				},
 				siteId,

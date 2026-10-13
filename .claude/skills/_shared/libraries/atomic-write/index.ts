@@ -13,7 +13,7 @@ const assertValidSchema = <T>(schema: object, value: T, label: string): void => 
   }
 };
 
-const writeAtomic = async (filePath: string, contents: string): Promise<void> => {
+export const writeAtomic = async (filePath: string, contents: string | Buffer | Uint8Array): Promise<void> => {
   await mkdir(path.dirname(filePath), { recursive: true });
   const tempPath = `${filePath}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
   await writeFile(tempPath, contents);

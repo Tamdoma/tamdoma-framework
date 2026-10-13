@@ -263,9 +263,10 @@ function fabricateHeldSites(
 	if (siteIds.length === 0)
 		throw new Error("held-site fabrication requires --sites");
 	const configPath = join(ctx.controlRoot, "satellite-network-config.json");
-	const config = readJson<{ sites: Array<Record<string, unknown>> }>(
-		configPath,
-	);
+	const config = readJson<{
+		sites: Array<Record<string, unknown>>;
+		strategy: Record<string, unknown>;
+	}>(configPath);
 	const template = config.sites.find(
 		(site) => site.site_id === "site-4",
 	) as Record<string, unknown>;
@@ -273,14 +274,30 @@ function fabricateHeldSites(
 	const ledger = readJson<{
 		sites: Array<{ site_id: string; current_state: string }>;
 	}>(ledgerPath);
+	const maxId = Math.max(
+		...config.sites.map((site) => {
+			const match = /^site-(\d+)$/.exec(String(site.site_id));
+			return match === null ? 0 : Number(match[1]);
+		}),
+	);
+	// local_qa is count-capped by site_type_distribution if/then clauses;
+	// info_or_blog is uncapped. The distribution count must track the clones
+	// or the config fails schema validation.
+	const distribution = (
+		config.strategy as { site_type_distribution: Record<string, number> }
+	).site_type_distribution;
+	distribution.info_or_blog =
+		(distribution.info_or_blog ?? 0) + marks.length;
 	const held: Record<string, string> = {};
 	marks.forEach((mark, index) => {
-		const fakeId = `site-held-${index}`;
+		const fakeId = `site-${maxId + 1 + index}`;
 		const entry = JSON.parse(JSON.stringify(template)) as Record<
 			string,
 			unknown
 		>;
 		entry.site_id = fakeId;
+		entry.site_type = "info_or_blog";
+		delete entry.entity_intake;
 		(entry.domain as Record<string, unknown>).preferred_name =
 			`${fakeId.replaceAll("-", "")}.fixture.test`;
 		config.sites.push(entry);
@@ -299,10 +316,78 @@ function fabricateHeldSites(
 function archiveHeldSite(ctx: RunRoot, fakeId: string): void {
 	const ledgerPath = join(ctx.controlRoot, "ledger.json");
 	const ledger = readJson<{
-		sites: Array<{ site_id: string; current_state: string }>;
+		sites: Array<Record<string, unknown>>;
 	}>(ledgerPath);
-	ledger.sites.push({ site_id: fakeId, current_state: "archived" });
-	writeJson(ledgerPath, ledger);
+	const template = ledger.sites.find(
+		(site) => site.site_id === "site-4",
+	) as Record<string, unknown>;
+	const row = JSON.parse(JSON.stringify(template)) as Record<
+		string,
+		unknown
+	>;
+	row.site_id = fakeId;
+	row.current_state = "archived";
+	row.artifact_root = `seo/satellite-network/${NETWORK_ID}/${fakeId}`;
+	writeJson(ledgerPath, { ...ledger, sites: [...ledger.sites, row] });
+}
+
+/**
+ * Rewriting the config or a persona changes what the audit's identity check
+ * derives (config canonical hash seeds siteSeed; persona_id feeds the
+ * binding), so every rendered site's 02-schema _identity_binding_hash is
+ * re-derived and rewritten to stay audit-consistent.
+ */
+async function reconcileIdentityBindings(
+	ctx: RunRoot,
+	siteIds: string[] | undefined,
+): Promise<void> {
+	const configPath = join(ctx.controlRoot, "satellite-network-config.json");
+	const config = readJson<{
+		sites: Array<Record<string, unknown>>;
+		geography: { country?: string };
+	}>(configPath);
+	const { sha256: sha256Hex } = await import(
+		join(REPO, ".claude", "hooks", "infrastructure", "hash-canonical.ts")
+	);
+	const { stableJsonForHash } = await import(
+		join(REPO, ".claude", "hooks", "infrastructure", "hash-canonical.ts")
+	);
+	const { identityBindingHash } = await import(
+		join(
+			REPO,
+			".claude",
+			"skills",
+			"arch-plan-satellite-network",
+			"scripts",
+			"schema-mapper.ts",
+		)
+	);
+	const configHash = sha256Hex(stableJsonForHash(config as never));
+	for (const siteId of siteIds ?? config.sites.map((s) => String(s.site_id))) {
+		const schemaPath = join(
+			siteRootOf(ctx, siteId),
+			"02-schema",
+			"schema.json",
+		);
+		if (!existsSync(schemaPath)) continue;
+		const site = config.sites.find((entry) => entry.site_id === siteId);
+		if (site === undefined) continue;
+		const persona = readJson<Record<string, unknown>>(
+			join(siteRootOf(ctx, siteId), "01-persona", "persona.json"),
+		);
+		const schema = readJson<Record<string, unknown>>(schemaPath);
+		schema._identity_binding_hash = identityBindingHash(
+			(site.entity_intake as never) ?? null,
+			String(persona.persona_id),
+			{
+				city: String(site.target_city),
+				region: String(site.region),
+				country: String(config.geography?.country),
+			} as never,
+			`${configHash}|${siteId}` as never,
+		);
+		writeJson(schemaPath, schema);
+	}
 }
 
 /** Audit-internal sampling, replicated so evidence files line up with what runPerSite expects. */
@@ -1036,6 +1121,7 @@ async function main(): Promise<void> {
 
 	// Favicon held-set fabrications land before the first render so the plan
 	// phase sees them; every fake site is a non-target.
+	let configMutated = false;
 	if (opts.faviconHeld !== null) {
 		const letter = letterOf(ctx, opts.faviconHeld);
 		const candidates = faviconCandidates(letter);
@@ -1044,8 +1130,9 @@ async function main(): Promise<void> {
 			opts.sites ?? [],
 			candidates.slice(0, 2),
 		);
-		archiveHeldSite(ctx, "site-held-0");
+		archiveHeldSite(ctx, Object.keys(fake.held)[0] as string);
 		result.faviconHeld = fake.held;
+		configMutated = true;
 	}
 	// With --rerender + --favicon-reassign the exhaustion is deferred to the
 	// second render (the reassigned site's letter pool is drained there).
@@ -1059,6 +1146,7 @@ async function main(): Promise<void> {
 			opts.sites ?? [],
 			faviconCandidates(letter),
 		).held;
+		configMutated = true;
 	}
 
 	let lastPreTree: Record<string, string> | null = null;
@@ -1101,6 +1189,7 @@ async function main(): Promise<void> {
 			opts.twoVersionUpgrade,
 		);
 	} else {
+		if (configMutated) await reconcileIdentityBindings(ctx, renderIds);
 		result.first = await callRender({});
 		result.favicons = faviconsOf(ctx);
 	}
@@ -1132,10 +1221,31 @@ async function main(): Promise<void> {
 			);
 			const persona = readJson<Record<string, string>>(personaPath);
 			const id = persona.persona_id as string;
-			persona.persona_id = `${id.slice(0, -1)}${id.endsWith("0") ? "1" : "0"}`;
+			// Regenerated tokens must stay on the same theme_mode or the audit's
+			// recorded contrast evidence mismatches; suffix-walk until the mode
+			// digest lands on the original theme.
+			const { satelliteThemeMode } = await import(
+				join(
+					REPO,
+					".claude",
+					"skills",
+					"design-create-design-system",
+					"scripts",
+					"generate-satellite-tokens.ts",
+				)
+			);
+			const mode = satelliteThemeMode(id);
+			const suffixes = "0123456789abcdef".split("");
+			const suffix = suffixes.find(
+				(char) => satelliteThemeMode(`${id.slice(0, -1)}${char}`) === mode && char !== id.slice(-1),
+			);
+			if (suffix === undefined)
+				throw new Error(`no same-theme persona_id suffix for ${id}`);
+			persona.persona_id = `${id.slice(0, -1)}${suffix}`;
 			persona.business_name = `${persona.business_name} II`;
 			writeJson(personaPath, persona);
 		}
+		if (opts.mutatePersona !== null) configMutated = true;
 		if (opts.faviconMismatch !== null) {
 			const recordPath = join(
 				siteRootOf(ctx, opts.faviconMismatch),
@@ -1179,7 +1289,9 @@ async function main(): Promise<void> {
 					(mark) => mark !== record.mark_id,
 				),
 			);
+			configMutated = true;
 		}
+		if (configMutated) await reconcileIdentityBindings(ctx, renderIds);
 		if (opts.faviconReassignNotTarget) {
 			const configIds = (config.sites as Array<{ site_id: string }>).map(
 				(site) => site.site_id,

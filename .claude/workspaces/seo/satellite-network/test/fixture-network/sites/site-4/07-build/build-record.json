@@ -1,21 +1,22 @@
 {
   "_schema_version": "1.0.0",
   "site_id": "site-4",
-  "renderer_version": "1.4.0",
+  "renderer_version": "1.7.0",
   "site_url": "https://abqplumbinganswers.example",
-  "dist_tree_hash": "804bb799a164a1a715635aa7628443decb94093f6c595e0049a9f308f751eec8",
+  "dist_tree_hash": "c2a80b8c66d7935dfd0f5622acb8421f1d9a5484a8a98c89f6052759c545560e",
   "input_hashes": {
     "persona": "7021cceac25687394a2e9cda94c9cbcdbcb32b853f8e77364bfd26638b653e6b",
-    "sitemap": "34363c9eeae74f4ff60624cfc09dc8c343b6420b850de50fa113a31f28737f89",
+    "sitemap": "0ef9eadb44021c107c8de8783a75c7200b5bcc4aae5faa9e4f2f38ad135a34d4",
     "page_schema": "092ad74dde7dc32c42fa5492738e84ce92cd5572e66b6ed1d4d853070299e6a1",
     "link_plan": "b92324ad8eaba06b2d589cff772ac2d6051aed5f3cfac110d44168ba0fb7c3ae",
     "dilutors": "30ecf94552dd75b4b73c8e6fd5ba7ef20461035535f655afbe22e2f288532452",
     "content": "a66d8d5f0e188f018b913eb5a7112c932544c957300232011d834d5a7295108b",
     "weave_manifest": "742eaae53d31f73634ff2b7bae7549caf20505f6aa1f47d467033dec14d9f348",
     "tokens": "a1be8b22db41c9f7ea815465b5b308c963d8f0aee2fdf56931baba1df06a024d",
-    "images": "540bca921acac7bad9480c5c615c973bbf7c3e7c1577de9fac76b88630cb5198",
-    "variant_assignment": "dd7d2d08432929bee2d3237c2bee8ae0c677939451289059e66dc7634b00bfd6",
-    "chrome": "26ef3bfd47564ca029b8f9219f54a6d03c52765c1ebedd6f2893071edaf29efc"
+    "images": "dd7e333a469b1e70176d0a54993164ab6a8fa804a7fc927102f2faff02cd730a",
+    "variant_assignment": "459df7370063f9c1e337f1f1840f6f7bb28488502a0d0e17106d7078dfb8ccb6",
+    "chrome": "26ef3bfd47564ca029b8f9219f54a6d03c52765c1ebedd6f2893071edaf29efc",
+    "chrome_plan": "c36805090fab627db10c161dd0a6e2041774f9e0ec39e6a2aac9def787110ad5"
   },
   "built_at": "2026-05-10T12:00:00.000Z"
 }

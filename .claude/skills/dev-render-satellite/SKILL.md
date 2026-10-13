@@ -127,6 +127,7 @@ The CLI writes the render report under the network artifact root and appends the
 
 - `07-build/dist/` per rendered site (HTML, hashed assets, sitemap.xml, robots.txt, 404.html).
 - `07-build/build-record.json`, `07-build/variant-assignment.json` per site.
+- `07-build/favicon-assignment.json` per site: the site's permanent mark (`<shape>:<accent>:<letter>` from `.claude/shared/favicon-marks/`) plus the full draw recipe. It is authoritative for re-renders; the PNG at `dist/favicon.png` is byte-derivable from it. Marks are unique across the live network and change only via `run-sites.ts --favicon-reassign <site-id>`.
 - `08-audit/` per site (produced by the audit skill during the run).
 - `09-network/` network comparison artifacts and `reports/<network>-render-sites.md`.
 - Ledger: `site-render` entry per site, `network-build` entry per run.
