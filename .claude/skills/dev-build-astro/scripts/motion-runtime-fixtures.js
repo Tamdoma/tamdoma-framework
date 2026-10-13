@@ -1,10 +1,11 @@
 // Shared headless-Chromium runner for kit/fixtures/motion-runtime fixtures.
 // Serves the kit directory over HTTP (ES modules need it), runs each fixture,
-// records a Playwright trace per fixture under fixtures/motion-runtime/test-results/.
+// records a Playwright trace per fixture under a per-run os.tmpdir() root.
 
 const assert = require('node:assert');
 const fs = require('node:fs');
 const http = require('node:http');
+const os = require('node:os');
 const path = require('node:path');
 const { chromium } = require('@playwright/test');
 const { launchTestBrowser } = require('../../_shared/libraries/browser-owner/index.mjs');
@@ -83,10 +84,8 @@ function createServer(rootDir) {
 }
 
 async function runMotionRuntimeFixtures(kitDir) {
-  const fixtureDir = path.join(kitDir, 'fixtures', 'motion-runtime');
-  const resultsDir = path.join(fixtureDir, 'test-results');
-  fs.rmSync(resultsDir, { recursive: true, force: true });
-  fs.mkdirSync(resultsDir, { recursive: true });
+  const resultsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'motion-runtime-results-'));
+  process.on('exit', () => fs.rmSync(resultsDir, { recursive: true, force: true }));
 
   const server = createServer(kitDir);
   await new Promise((resolve, reject) => {
