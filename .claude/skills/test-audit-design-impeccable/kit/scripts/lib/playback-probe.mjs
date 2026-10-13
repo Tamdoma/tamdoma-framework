@@ -42,7 +42,7 @@ import { fileURLToPath } from 'node:url';
 import { serveStatic } from '../../../../_shared/libraries/static-http.mjs';
 import {
   activateTab, bcOk, closeBrowser, closePage, evalOnPage, launchIsolatedBrowser,
-  navigateTab, openBlankTab, setViewport,
+  navigateTab, openBlankTab, preferRealChrome, setViewport,
 } from '../../../../_shared/libraries/page-measure.mjs';
 import { assertMapBinding, POLL_HELPER, WAIT_DEADLINE_MS } from './motion-probe.mjs';
 
@@ -800,6 +800,10 @@ async function cli(argv) {
   const server = await serveStatic(args.serve, null);
   let browser = null;
   try {
+    // The codec lane pins real Chrome (playability proof needs its codecs);
+    // with no override and no Chrome on PATH it falls back to page-measure's
+    // managed Chromium, which the record's reason fields report honestly.
+    preferRealChrome();
     browser = await launchIsolatedBrowser();
     const url = server.origin + '/' + urlPath.split('/').map(encodeURIComponent).join('/');
     const record = await runPlaybackProbe(browser, url, map, server.requests);

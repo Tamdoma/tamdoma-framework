@@ -70,8 +70,9 @@ test("launchIsolatedBrowser launches with no browser binary on PATH", () => {
       timeout: 120000,
       env: { ...process.env, PATH: bin, CDP_BROWSER_BINARY: "", CHROME_PATH: "" },
     });
-    expect(run.stderr).toBe("");
-    expect(run.status).toBe(0);
+    // launchIsolatedBrowser logs runtime dir lines to stderr by design
+    // (page-measure-full-id.test.ts asserts them); status+stdout carry it.
+    expect(run.status, run.stderr).toBe(0);
     expect(run.stdout).toBe(pageMeasure.managedChromiumPath());
   } finally {
     rmSync(bin, { recursive: true, force: true });

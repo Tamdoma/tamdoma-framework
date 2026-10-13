@@ -5,10 +5,13 @@
 // callers serving final bytes pass null and probe fields come back empty.
 // Page ops spawn `blepsis` from PATH (BLEPSIS_RUNTIME_DIR pins the daemon's
 // runtime dir). Binary resolution: CDP_BROWSER_BINARY, then CHROME_PATH, then
-// PATH probe. Requires blepsis >= 8f3ec8e (full 32-hex target ids).
+// the Playwright-managed Chromium of the installed @playwright/test — never a
+// desktop browser found on PATH. Requires blepsis >= 8f3ec8e (full 32-hex
+// target ids).
 // No usable browser -> throws BrowserUnavailableError; uncaught it
 // prints "BROWSER_UNAVAILABLE" on stderr and the process exits non-zero.
 import { spawn, spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -18,7 +21,10 @@ import { browserEnvTags, ensureBrowserOwner } from './browser-owner/index.mjs';
 const BLEPSIS_INSTALL = 'Install blepsis: `git clone https://github.com/Tamdoma/blepsis && cd blepsis && ./blepsis install` (Node 22+, Chrome-family browser).';
 const OP_TIMEOUT_MS = 30000;
 const LAUNCH_TIMEOUT_MS = 15000;
-const BROWSER_NAMES = ['google-chrome-stable', 'google-chrome', 'chromium', 'chromium-browser', 'brave-browser', 'microsoft-edge'];
+// Only google-chrome names probe PATH: the codec lane pins real Chrome, and
+// every other lane resolves the Playwright-managed Chromium so no desktop
+// binary or its extensions ever enter a test profile.
+const CHROME_NAMES = ['google-chrome-stable', 'google-chrome'];
 const STDERR_TAIL_BYTES = 8192;
 
 export class BrowserUnavailableError extends Error {
@@ -251,14 +257,48 @@ function probePath(name) {
   return r.stdout.split(/\r?\n/).map((l) => l.trim()).find(Boolean);
 }
 
-export function resolveBrowserBinary(env) {
-  const override = env.CDP_BROWSER_BINARY?.trim() || env.CHROME_PATH?.trim();
-  if (override) return existsSync(override) ? override : null;
-  for (const name of BROWSER_NAMES) {
+const require = createRequire(import.meta.url);
+
+// The Playwright-managed Chromium of the installed @playwright/test: path
+// comes from its own API so no test names a user cache path. Null when the
+// dependency or its browser registry is absent; existence is the caller's
+// check so the path itself can be named in failure output.
+export function managedChromiumPath() {
+  try {
+    return require('@playwright/test').chromium.executablePath();
+  } catch {
+    return null;
+  }
+}
+
+// Real Chrome on PATH for the codec lane; null when only Chromium builds or
+// no Chrome-family binary exists. Never used as a default-lane fallback.
+export function realChromeBinary() {
+  for (const name of CHROME_NAMES) {
     const found = probePath(name);
     if (found) return found;
   }
   return null;
+}
+
+// Pin CDP_BROWSER_BINARY to a real Chrome when no override is set. Returns
+// the binary it pinned or an existing override, null when neither exists.
+export function preferRealChrome(env = process.env) {
+  const existing = env.CDP_BROWSER_BINARY?.trim();
+  if (existing) return existing;
+  const binary = realChromeBinary();
+  if (binary) {
+    env.CDP_BROWSER_BINARY = binary;
+    return binary;
+  }
+  return null;
+}
+
+export function resolveBrowserBinary(env) {
+  const override = env.CDP_BROWSER_BINARY?.trim() || env.CHROME_PATH?.trim();
+  if (override) return existsSync(override) ? override : null;
+  const managed = managedChromiumPath();
+  return managed !== null && existsSync(managed) ? managed : null;
 }
 
 // Async spawn: the in-process HTTP server must stay responsive while
@@ -362,6 +402,7 @@ async function launchBrowser(binary, runtimeDir) {
   const child = spawn(binary, [
     '--headless=new', '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',
     '--user-data-dir=' + profileDir, '--no-first-run', '--no-default-browser-check', '--disable-gpu',
+    '--disable-extensions',
     'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe'], env });
   const portFile = join(profileDir, 'DevToolsActivePort');
@@ -435,7 +476,8 @@ export async function launchIsolatedBrowser() {
   const binary = resolveBrowserBinary(process.env);
   if (!binary) {
     if (requested) fail(requested, requestedVar + '=' + requested + ' does not exist');
-    fail(null, 'no browser binary resolved (probed ' + BROWSER_NAMES.join(', ') + ' on PATH)');
+    const managed = managedChromiumPath();
+    fail(null, 'Playwright-managed Chromium not installed (' + (managed ?? 'no @playwright/test resolved') + '); run `bun playwright install chromium` or set CHROME_PATH to a Chrome binary path');
   }
   // Transient launch failures (the browser exits mid-start, never writes
   // DevToolsActivePort before the timeout, or blepsis reports its own
