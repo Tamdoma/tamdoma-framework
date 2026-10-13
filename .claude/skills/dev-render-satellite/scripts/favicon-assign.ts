@@ -217,8 +217,6 @@ export function planFavicons(input: {
 				siteId,
 				`site ${siteId} is not an eligible favicon reassignment target (live config site, current-version render target, recorded mark required)`,
 			);
-		// The site's own mark is released: it is a candidate source only for itself.
-		heldMarks.delete(recordedMark.get(siteId)?.mark_id as string);
 	}
 
 	const plan = new Map<string, FaviconPlanEntry>();
