@@ -272,54 +272,73 @@ describe("rebuild-analysis-inputs", () => {
     expect(pulledAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/);
   });
 
-  // Review C3 replay: the committed csv-normalise recording is evidence of a
-  // real 'claude -p' stage run. Replaying the recorded input tree through the
-  // committed entry must reproduce the recorded outputs byte-for-byte, and the
-  // recorded session must carry exactly one test-audit-backlink-portfolio
-  // dispatch on the csv-normalise route.
-  test("recorded csv-normalise stage replays byte-equal through the committed entry", () => {
-    const rec = join(skillRoot, "kit", "fixtures", "recordings", "pull-rebuild-scripts", "csv-normalise");
-    const inputDir = join(rec, "input");
-    const outputDir = join(rec, "output");
-    expect(existsSync(join(rec, "session.json"))).toBe(true);
-    expect(existsSync(join(rec, "transcript-child.jsonl"))).toBe(true);
+  // Review C3 replay: each committed recording is evidence of a real
+  // 'claude -p' run of a changed stage. Replaying the recorded input tree
+  // through the committed entry must reproduce the recorded entry-owned
+  // outputs byte-for-byte; the recorded session must carry exactly one
+  // test-audit-backlink-portfolio dispatch on the stage's route.
+  const RECORDED_STAGES: Array<{ name: string; route: string; tokens: string[]; entryOwned: string[] }> = [
+    { name: "csv-normalise", route: "csv-normalise", tokens: ["rebuild-analysis-inputs.ts"], entryOwned: ["classification.csv", "cluster.csv", "analysis/shares.json", "analysis/clustered-anchors.json"] },
+    { name: "anchor-classification", route: "anchor-classification", tokens: ["rebuild-analysis-inputs.ts"], entryOwned: ["classification.csv", "cluster.csv", "analysis/shares.json", "analysis/clustered-anchors.json"] },
+    { name: "anchor-cluster-keywords", route: "anchor-cluster-keywords", tokens: ["rebuild-analysis-inputs.ts"], entryOwned: ["classification.csv", "cluster.csv", "analysis/shares.json", "analysis/clustered-anchors.json"] },
+    { name: "whole-skill-pull", route: "pull", tokens: ["rebuild-analysis-inputs.ts", "--record-pulled-at"], entryOwned: ["classification.csv", "cluster.csv", "analysis/shares.json", "analysis/clustered-anchors.json"] },
+    { name: "whole-skill-analysis", route: "analysis", tokens: ["rebuild-analysis-inputs.ts"], entryOwned: ["classification.csv", "cluster.csv", "analysis/shares.json", "analysis/clustered-anchors.json"] },
+    { name: "competitor-discovery", route: "competitor-discovery", tokens: ["competitor-discovery", "clustered-anchors.json"], entryOwned: [] },
+  ];
 
-    const session = JSON.parse(readFileSync(join(rec, "session.json"), "utf8")) as {
-      dispatches: Array<{ skill: string; handoff_path: string }>;
-    };
-    expect(session.dispatches.length).toBe(1);
-    expect(session.dispatches[0].skill).toBe("test-audit-backlink-portfolio");
+  const collect = (dir: string): string[] =>
+    !existsSync(dir) ? [] : readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
+      d.isDirectory() ? collect(join(dir, d.name)).map((p) => join(d.name, p)) : [d.name],
+    );
 
-    const handoff = JSON.parse(readFileSync(join(rec, "handoff.json"), "utf8")) as {
-      $schema: string;
-      route: string;
-    };
-    expect(handoff.$schema).toBe("handoff-v1");
-    expect(handoff.route).toBe("csv-normalise");
+  for (const stage of RECORDED_STAGES) {
+    test(`recorded ${stage.name} stage replays through the committed entry`, () => {
+      const rec = join(skillRoot, "kit", "fixtures", "recordings", "pull-rebuild-scripts", stage.name);
+      const inputDir = join(rec, "input");
+      const outputDir = join(rec, "output");
+      expect(existsSync(join(rec, "session.json"))).toBe(true);
+      expect(existsSync(join(rec, "transcript-child.jsonl"))).toBe(true);
 
-    const transcript = readFileSync(join(rec, "transcript-child.jsonl"), "utf8");
-    expect(transcript).toContain("rebuild-analysis-inputs.ts");
+      const session = JSON.parse(readFileSync(join(rec, "session.json"), "utf8")) as {
+        dispatches: Array<{ skill: string; handoff_path: string }>;
+      };
+      expect(session.dispatches.length).toBe(1);
+      expect(session.dispatches[0].skill).toBe("test-audit-backlink-portfolio");
 
-    const meta = JSON.parse(readFileSync(join(rec, "meta.json"), "utf8")) as Record<string, unknown>;
-    for (const key of ["source", "revision_hint", "captured_at", "command"]) {
-      expect(typeof meta[key]).toBe("string");
-    }
+      const handoff = JSON.parse(readFileSync(join(rec, "handoff.json"), "utf8")) as {
+        $schema: string;
+        route: string;
+      };
+      expect(handoff.$schema).toBe("handoff-v1");
+      expect(handoff.route).toBe(stage.route);
 
-    const runRoot = join(mkdtempSync(join(tmpdir(), "pull-rebuild-replay-")), "run");
-    tempRoots.push(runRoot);
-    mkdirSync(runRoot, { recursive: true });
-    cpSync(inputDir, runRoot, { recursive: true });
-    const result = runEntry(join(runRoot, "manifest.json"));
-    expect(result.status).toBe(0);
+      const transcript = readFileSync(join(rec, "transcript-child.jsonl"), "utf8");
+      for (const token of stage.tokens) expect(transcript).toContain(token);
 
-    const collect = (dir: string): string[] =>
-      readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
-        d.isDirectory() ? collect(join(dir, d.name)).map((p) => join(d.name, p)) : [d.name],
-      );
-    for (const rel of collect(outputDir)) {
-      const produced = join(runRoot, rel);
-      expect(existsSync(produced)).toBe(true);
-      expect(readFileSync(produced, "utf8")).toBe(readFileSync(join(outputDir, rel), "utf8"));
-    }
-  });
+      const meta = JSON.parse(readFileSync(join(rec, "meta.json"), "utf8")) as Record<string, unknown>;
+      for (const key of ["source", "revision_hint", "captured_at", "command"]) {
+        expect(typeof meta[key]).toBe("string");
+      }
+
+      if (stage.entryOwned.length === 0) return;
+
+      const runRoot = join(mkdtempSync(join(tmpdir(), "pull-rebuild-replay-")), "run");
+      tempRoots.push(runRoot);
+      mkdirSync(runRoot, { recursive: true });
+      cpSync(inputDir, runRoot, { recursive: true });
+      const result = runEntry(join(runRoot, "manifest.json"));
+      expect(result.status).toBe(0);
+
+      for (const rel of stage.entryOwned) {
+        const produced = join(runRoot, rel);
+        expect(existsSync(produced)).toBe(true);
+        expect(readFileSync(produced, "utf8")).toBe(readFileSync(join(outputDir, rel), "utf8"));
+      }
+      // Agent-authored non-entry files are recorded evidence, not replayed
+      // bytes; assert nothing about them beyond their capture above.
+      for (const rel of collect(outputDir)) {
+        expect(stage.entryOwned.includes(rel) || rel === "manifest.json" || !rel.startsWith("raw/")).toBe(true);
+      }
+    });
+  }
 });

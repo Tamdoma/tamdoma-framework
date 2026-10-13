@@ -202,6 +202,12 @@ routes:
     - phases/whole-skill-analysis
   csv-normalise:
     - data/csv-normalise
+  anchor-classification:
+    - analysis/anchor-classification
+  anchor-cluster-keywords:
+    - analysis/anchor-cluster-keywords
+  competitor-discovery:
+    - analysis/competitor-discovery
   review:
     - phases/whole-skill-review
 ---
