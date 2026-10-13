@@ -101,8 +101,8 @@ Invoke immediately after `validation/spider-findings-ingest` in the SEO audit bl
 | `structured-data-summary` | validation errors or parse failures | `error` | Broken schema implementation. |
 | `structured-data-summary` | warnings only | `info` | Enhancement opportunity. |
 | `structured-data-summary` | summary-only type inventory or zero-error coverage note | `info` | Informational unless the export includes concrete error counts. |
-| `structured-data-detail` | row severity is `error` or parse failure | `error` | Concrete validation failure. |
-| `structured-data-detail` | row severity is `warning` | `info` | Non-blocking schema improvement. |
+| `structured-data-detail` | row `Issue Severity` is `Error` in any case, or a parse failure | `error` | Concrete validation failure. |
+| `structured-data-detail` | row `Issue Severity` is `Warning` in any case | `info` | Non-blocking schema improvement. |
 | `sitemap-membership` | non-indexable, redirected, or broken URL is in sitemap | `error` | Sitemap should not advertise bad URLs. |
 | `sitemap-membership` | indexable URL missing from sitemap or orphan URL only found in sitemap | `warning` | Discoverability problem. |
 | `security-header` | explicit mixed-content evidence or explicit missing HSTS on an HTTPS page | `error` | Security-critical issue with SEO trust implications. |

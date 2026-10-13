@@ -33,7 +33,7 @@ Checks that everything is set up correctly: your `.env` file, SSH connection to 
 Runs a crawl on the VPS and downloads the results to your local project. This is the main command you will use.
 
 Options:
-- `--config <name>` — use a saved crawl profile (see [spider-config.md](docs/spider-config.md))
+- `--config <name>` — use a saved crawl profile (see [spider-config.md](docs/spider-config.md)). A name listed in `settings.approved_profiles` uploads the committed `profiles/<name>.seospiderconfig` into the run's `profile\` folder and binds `structured_data_extraction`; any other name resolves on the VPS as before.
 - `--export-tier <core|extended|full>` — control how much data to export (default: `full`)
 - `--skip-crawl <run-id>` — reuse a named prior run: download that run and write the manifest from its original `provenance.json`; a bare `--skip-crawl` or a missing remote run fails.
 
@@ -110,6 +110,10 @@ seo/
           page_titles_all.csv
           ...
 ```
+
+On the VPS the run folder also holds `profile\<name>.seospiderconfig` — the uploaded copy when `--config` names an approved profile. Only `crawl/` (downloaded as `raw/`) and `provenance.json` come back locally.
+
+`manifest.json` `structured_data_extraction` is `enabled` when the run's own provenance digest is in `approved_profiles` and both `structured_data_all.csv` and `structured_data_error_report.csv` downloaded; otherwise it stays `not_captured`.
 
 The site name in the folder (`your-site-com`) is automatically derived from the URL you pass to `--url`.
 

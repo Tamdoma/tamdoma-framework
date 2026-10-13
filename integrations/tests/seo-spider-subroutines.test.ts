@@ -159,7 +159,7 @@ describe('seo-spider blueprint and subroutine contracts', () => {
     const recordedColumns = header.split(',').map((entry) => entry.trim().replace(/^"|"$/g, ''));
 
     const ingest = fs.readFileSync(ingestPath, 'utf8');
-    const detailRow = ingest.split(/\r?\n/).find((line) => line.includes('`structured-data-detail`'));
+    const detailRow = ingest.split(/\r?\n/).find((line) => line.startsWith('| `structured-data-detail`'));
     expect(detailRow).toBeDefined();
     for (const column of ['Address', 'Issue Severity', 'Issue Message']) {
       expect(recordedColumns).toContain(column);

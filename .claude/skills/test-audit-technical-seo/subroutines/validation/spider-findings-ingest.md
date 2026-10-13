@@ -85,7 +85,7 @@ Invoke after `bun run integration seo-spider pull` or `bun run integration seo-s
 7. Write `findings.json` to `[deliverable_dir]/findings.json`.
 8. Merge the page inventory by running `bun .claude/skills/test-audit-technical-seo/scripts/build-page-inventory.ts --manifest-path <manifest_path> --findings-path [deliverable_dir]/findings.json`. The mapper owns the merge and exits 0 on data gaps; see Page inventory below.
 
-If the `structured-data` export is present and `manifest.structured_data_extraction` is `not_captured`, emit one `category: "data_not_available"` finding with handler `structured-data`, reason `structured-data extraction not captured`, and the export's `source_file`, then skip the `structured-data` summary handler for that file. When `manifest.structured_data_extraction` is `enabled`, preserve the existing summary behavior: populated rows emit `structured-data-summary`, while a genuinely empty export may emit the legitimate confirmed-zero coverage note.
+If a `structured-data` or `structured-data-detail` export is present and `manifest.structured_data_extraction` is `not_captured`, emit one `category: "data_not_available"` finding per gated file with that file's handler, reason `structured-data extraction not captured`, and the export's `source_file` — for a `structured_data_all` export that is handler `structured-data`, reason `structured-data extraction not captured`; a `structured_data_error_report` export uses handler `structured-data-detail` the same way — then skip the `structured-data` summary handler for that file and skip the `structured-data-detail` handler likewise. When `manifest.structured_data_extraction` is `enabled`, preserve the existing summary behavior: populated rows emit `structured-data-summary`, while a genuinely empty export may emit the legitimate confirmed-zero coverage note. The confirmed-zero case also covers an export whose rows all carry `Total Types` 0 — a schema-free page still produces a summary row with zero types, so zero-populated types is not the same as a missing file.
 
 ## Handler Registry
 
@@ -124,7 +124,7 @@ Relationship and multi-row exports. Do not flatten away source-destination conte
 
 | Handler | Pattern Family | Required Columns | Optional Columns | Output Categories | Extraction Notes |
 |---------|----------------|------------------|------------------|------------------|------------------|
-| `structured-data-detail` | `structured_data_validation` | `URL`, `Severity`, `Message` | `Format`, `Validation Type`, `Property Name` | `structured-data-detail` | Preserve one finding per validation row with the original validation message. |
+
 | `links-inlinks` | `all_inlinks`, `links_all_inlinks` | `Source`, `Destination` | `Anchor`, `Type`, `Status Code`, `Status`, `Follow`, `Target`, `Link Position`, `Link Origin` | `internal-link` | Emit internal-link graph facts, redirected inlinks, dead-end candidates, and non-indexable-only inlinks. |
 | `links-outlinks` | `all_outlinks`, `links_all_outlinks` | `Source`, `Destination` | `Anchor`, `Type`, `Status Code`, `Status`, `Follow`, `Target`, `Link Position`, `Link Origin` | `external-link` | Emit external link health, localhost/staging outlinks, and destination-status facts. |
 | `redirects-3xx-inlinks` | `redirection_3xx_inlinks`, `response_codes_redirection_3xx_inlinks` | `Source`, `Destination` | `Status Code`, `Status`, `Anchor`, `Target`, `Link Position`, `Link Origin` | `redirected-inlink` | Emit pages still linking to redirected URLs. Match the actual full-tier export filename `redirection_(3xx)_inlinks.csv` after normalization. |
@@ -138,6 +138,7 @@ These are not ordinary per-URL tables. Keep their aggregate or chain shape visib
 | `crawl-overview` | `crawl_overview` | site aggregate | `site-overview` | Emit one site-scoped overview finding used for remediation-plan summary context. |
 | `redirect-all` | `redirects`, `redirects_all_redirects` | relationship rows | `redirect` | Emit redirect inventory facts, preserving source and destination. Match the actual saved-report filename `redirects.csv` when present. |
 | `redirect-chains` | `redirect_chains`, `redirects_redirect_chains` | chain rows | `redirect-chain` | Emit chain length, loops, and final-target facts without collapsing the chain. Match the actual saved-report filename `redirect_chains.csv` when present. |
+| `structured-data-detail` | `structured_data_error_report` | one finding per validation row | `structured-data-detail` | Written by the `Structured Data:Validation Errors & Warnings` saved report. Required columns `Address`, `Issue Severity`, `Issue Message`; optional `Name`, `Format`, `Validation Type` kept as enrichment. Emit one URL-scoped finding per data row using `Address` as the URL and carrying the `Issue Severity` text as written. Gate on `manifest.structured_data_extraction` like the summary handler. |
 
 ### Page inventory
 

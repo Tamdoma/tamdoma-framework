@@ -1007,7 +1007,7 @@ describe('seo-spider pull and resolve', () => {
 
     const result = await pull(
       makeContext({
-        args: { url: 'https://example.com', config: APPROVED_PROFILE },
+        args: { url: 'https://example.com', config: APPROVED_PROFILE, 'export-tier': 'full' },
         settings: approvedSettings()
       })
     );
@@ -1027,8 +1027,9 @@ describe('seo-spider pull and resolve', () => {
     expect(decoded[0]).not.toContain('--crawl');
 
     const crawlScript = decoded[decoded.length - 1];
-    expect(crawlScript).toContain(`--config '${crawl.runId}`);
-    expect(crawlScript).toContain(`\\${crawl.runId}\\profile\\technical-audit-v1.seospiderconfig'`);
+    expect(crawlScript).toContain(
+      `--config 'C:\\data\\crawls\\example-com\\${crawl.runId}\\profile\\technical-audit-v1.seospiderconfig'`
+    );
     expect(crawlScript).not.toContain('.ScreamingFrogSEOSpider\\technical-audit-v1.seospiderconfig');
     expect(crawlScript).toContain('Structured Data:Validation Errors & Warnings');
 
