@@ -1,0 +1,27 @@
+{
+  "$schema": "handoff-v1",
+  "id": "coverage-guard-service-page-coverage",
+  "skill": "test-audit-backlink-portfolio",
+  "mode": "direct",
+  "route": "service-page-coverage",
+  "objective": "Execute the resolved route service-page-coverage for the seeded coverage-unavailable-guard run: read the routed subroutine doc(s), invoke the scripted entry they name or follow their procedure, write their declared outputs, and log DONE or propagate a refusal/HALT.",
+  "inputs": {
+    "manifest_path": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json",
+    "site_slug": "fixture-heating.test",
+    "run_id": "2026-10-13T00-00-00Z",
+    "shared_pack_root": ".temp/capture-pack"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "site_slug",
+    "run_id",
+    "shared_pack_root"
+  ],
+  "outputs": {
+    "log_path": ".temp/coverage-guard-capture/service-page-coverage.log.md",
+    "deliverable_dir": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

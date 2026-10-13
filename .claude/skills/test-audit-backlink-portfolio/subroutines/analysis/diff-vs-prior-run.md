@@ -11,7 +11,7 @@ description: |
 inputs:
   required:
     - key: "current_run_artifacts"
-      type: "RunArtifacts"
+      type: "object"
       description: |
         Current run's in-memory findings.json, classification.csv, cluster.csv,
         competitor-benchmark.csv, and the active toxic-tail source before
@@ -23,10 +23,10 @@ inputs:
         (prep/target-resolution's output). Never re-normalized locally.
 outputs_written:
   - path: "seo/[site_slug]/backlink-pulls/[run_id]/analysis/diff.json"
-    type: "RunDiff"
+    type: "object"
 outputs:
   - key: "run_diff"
-    type: "RunDiff"
+    type: "object"
     description: "In-memory RunDiff value; same content as diff.json."
 ---
 
