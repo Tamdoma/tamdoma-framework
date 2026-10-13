@@ -715,6 +715,13 @@
       "test:canonical-section-coherence",
       "test:local-business-coverage"
     ],
+    ".claude/skills/test-audit-backlink-portfolio/test/coverage-unavailable.test.ts": [
+      "integrations:verify",
+      "test:backlink-coverage",
+      "test:backlink-pull-rebuild",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage"
+    ],
     ".claude/skills/test-audit-backlink-portfolio/test/pull-rebuild.test.ts": [
       "integrations:verify",
       "test:backlink-pull-rebuild",
