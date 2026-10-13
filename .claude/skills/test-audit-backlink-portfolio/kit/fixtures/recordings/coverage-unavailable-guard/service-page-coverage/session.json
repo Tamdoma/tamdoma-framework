@@ -12,18 +12,18 @@
     "--allowedTools",
     "Skill"
   ],
-  "cwd": "/tmp/akr-1000/6855/dd7c9212/coverage-guard-capture-Btowse/consumer",
-  "session_id": "4dfc9a32-e2ea-44fc-9632-534b0266d3f2",
+  "cwd": "/tmp/coverage-guard-capture-U3ABCE/consumer",
+  "session_id": "77b48dc6-90ab-44ed-b03d-d9769caba7ab",
   "dispatches": [
     {
-      "session_id": "4dfc9a32-e2ea-44fc-9632-534b0266d3f2",
+      "session_id": "77b48dc6-90ab-44ed-b03d-d9769caba7ab",
       "skill": "test-audit-backlink-portfolio",
       "handoff_path": ".temp/coverage-guard-capture/service-page-coverage-handoff.json",
-      "tool_use_id": "toolu_01CpM34VQR2U2s325BUwDYGE",
-      "agent_id": "a31e269ab067f4347",
-      "child_transcript_path": "/home/ivan/.claude/projects/-tmp-akr-1000-6855-dd7c9212-coverage-guard-capture-Btowse-consumer/4dfc9a32-e2ea-44fc-9632-534b0266d3f2/subagents/agent-a31e269ab067f4347.jsonl",
-      "dispatched_at": "2026-10-13T15:55:07.911Z",
-      "stopped_at": "2026-10-13T15:55:36.689Z"
+      "tool_use_id": "toolu_0158q25cTySp74xrWtCjL89a",
+      "agent_id": "a57eeef00fab456d2",
+      "child_transcript_path": "/home/ivan/.claude/projects/-tmp-coverage-guard-capture-U3ABCE-consumer/77b48dc6-90ab-44ed-b03d-d9769caba7ab/subagents/agent-a57eeef00fab456d2.jsonl",
+      "dispatched_at": "2026-10-13T19:52:45.532Z",
+      "stopped_at": "2026-10-13T19:53:04.062Z"
     }
   ]
 }

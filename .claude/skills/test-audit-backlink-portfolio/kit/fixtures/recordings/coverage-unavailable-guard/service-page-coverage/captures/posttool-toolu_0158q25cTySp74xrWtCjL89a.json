@@ -1,0 +1,25 @@
+{
+  "session_id": "77b48dc6-90ab-44ed-b03d-d9769caba7ab",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-coverage-guard-capture-U3ABCE-consumer/77b48dc6-90ab-44ed-b03d-d9769caba7ab.jsonl",
+  "cwd": "/tmp/coverage-guard-capture-U3ABCE/consumer",
+  "prompt_id": "ce7e465f-5236-46f9-8ac3-ce6aadd4de4e",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-backlink-portfolio",
+    "args": ".temp/coverage-guard-capture/service-page-coverage-handoff.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-audit-backlink-portfolio",
+    "status": "forked",
+    "agentId": "a57eeef00fab456d2",
+    "result": "DONE\nLog: .temp/coverage-guard-capture/service-page-coverage.log.md\n\nI ran the coverage script with `--manifest` and `--shared-pack-root .temp/capture-pack`, because the handoff set that override. It exited 0 and wrote `/tmp/coverage-guard-capture-U3ABCE/consumer/seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/coverage-findings.json`.\n\nThe file has 7 findings, one per row in `cluster.csv`, sorted by `cluster_signature`. All 7 are `unavailable` because the shared pack's `findings.json` declares no `page_inventory`. None has `severity` or `recommendation_seed`, and every `service_page_urls` list is empty. Nothing went over the network.\n\nThe log at `/tmp/coverage-guard-capture-U3ABCE/consumer/.temp/coverage-guard-capture/service-page-coverage.log.md` records `result: DONE` and `coverage: complete`, with this one subroutine as a done unit."
+  },
+  "tool_use_id": "toolu_0158q25cTySp74xrWtCjL89a",
+  "duration_ms": 18453
+}
