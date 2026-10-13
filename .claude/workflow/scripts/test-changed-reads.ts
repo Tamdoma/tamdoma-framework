@@ -355,7 +355,7 @@ class Resolver {
       const dir = this.existingDirPrefix(res.rel);
       if (dir !== '') { out.dirs.add(`${dir}/`); scan.claimedDirs.add(dir); return; }
     }
-    if (res.t === 'root') { out.repoAll = true; return; }
+    if (res.t === 'root' || res.t === 'pbound') { out.repoAll = true; return; }
     if (res.t === 'unknown' || res.t === 'under') {
       // Fallback union (unchanged): dirs this file resolved through reads.
       const dirs = new Set<string>([...scan.claimedDirs].filter((d) => !d.startsWith('..')));
@@ -392,7 +392,7 @@ class Resolver {
     if (bad) { this.record(UNKNOWN, ownerScan, out); return; }
     const res = this.resolveExpr(deferred.expr, ownerScan.env, ownerScan.envCache, ownerScan.dir, binds, new Set());
     const tagged = this.pointTag(res, deferred.point);
-    this.record(tagged.t === 'pbound' ? UNKNOWN : tagged, ownerScan, out);
+    this.record(tagged, ownerScan, out);
   }
 
   // Fixpoint over call sites: a function's path parameter domain is the union
@@ -617,6 +617,8 @@ class Resolver {
       const open = (match.index ?? 0) + match[0].lastIndexOf('(');
       const group = parenGroup(text, open);
       if (group === null) continue;
+      if (scan.funcs.some((func) => func.name === name && func.bodyStart > group.end
+        && /^[^{;=]*\{$/.test(text.slice(group.end, func.bodyStart)))) continue;
       const owner = scan.funcs.find((f) => (match.index ?? 0) > f.bodyStart && (match.index ?? 0) < f.bodyEnd);
       scan.calls.push({ name, args: splitTop(group.inner, ','), scan, owner: owner?.name ?? null });
     }
@@ -655,7 +657,7 @@ class Resolver {
     for (const expr of exprs) {
       if (expr.trim() === '') continue;
       const res = this.resolveExpr(expr, scan.env, scan.envCache, scan.dir, new Map(), new Set());
-      if (res.t === 'path' || res.t === 'under' || res.t === 'root') scan.reads.push(res);
+      if (res.t === 'path' || res.t === 'under' || res.t === 'root' || res.t === 'pbound') scan.reads.push(res);
     }
   }
 
