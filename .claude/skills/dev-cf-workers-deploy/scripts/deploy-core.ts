@@ -93,6 +93,7 @@ import { commitExactFiles, pushProductionBranch, resolveGithubToken, resolveTran
 import { createGithubRestClient, type GithubRestClient } from "./libraries/github-rest";
 import { deployModeFor, HUB_CHECK_FILE_NAME, runHubCheck, writeHubCheck, type HubCheckResult } from "./libraries/hub-check";
 import { buildAtCommit, captureSite, compareSites, discardBuildTree, normalizeRoute, type DeclaredAdditions, type GateResult, type SiteCapture } from "./libraries/unchanged-output";
+import type { Browser } from "@playwright/test";
 
 type WranglerStaticAssetsConfig = Omit<WorkersStaticAssetsConfig, "routes" | "workers_dev">;
 type WranglerGoLiveConfig = WorkersStaticAssetsConfig;
@@ -1625,6 +1626,7 @@ export const runJoinPrep = async (
   const gateResultPath = path.join(evidenceDir, UNCHANGED_OUTPUT_NAME);
   let liveDist: string | null = null;
   let candidateDist: string | null = null;
+  let captureBrowser: Browser | undefined;
   let live: SiteCapture;
   let candidate: SiteCapture;
   let gate: GateResult;
@@ -1632,11 +1634,13 @@ export const runJoinPrep = async (
   try {
     liveDist = await buildAtCommit(handoff.inputs.project_root, liveCommitSha);
     candidateDist = await buildAtCommit(handoff.inputs.project_root, candidateSha);
-    live = await captureSite({ distDir: liveDist });
-    candidate = await captureSite({ distDir: candidateDist });
+    captureBrowser = await (await import("@playwright/test")).chromium.launch({ headless: true });
+    live = await captureSite({ distDir: liveDist, browser: captureBrowser });
+    candidate = await captureSite({ distDir: candidateDist, browser: captureBrowser });
     candidateRoutes = Object.keys(candidate.routes);
     gate = compareSites(live, candidate, declaredAdditionsFor(offer), joinRoutesFor(config, offers, offerSlug, handoff.inputs.project_config_path).required);
   } finally {
+    await captureBrowser?.close();
     if (candidateDist !== null) await discardBuildTree(candidateDist);
     if (liveDist !== null) await discardBuildTree(liveDist);
   }
