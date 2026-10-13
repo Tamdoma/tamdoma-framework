@@ -17,8 +17,12 @@ inputs:
       description: "Rendered report-client.md to validate."
     - key: "run_root"
       type: "path"
-      description: "Current run root containing findings.json and link-grade artifacts."
-outputs_written: []
+      description: "Current run root containing findings.json and link-grade artifacts; result files are written under its analysis/ subtree."
+outputs_written:
+  - path: "[run_root]/analysis/source-citation-team.json"
+    type: "JSON"
+  - path: "[run_root]/analysis/source-citation-client.json"
+    type: "JSON"
 outputs: []
 ---
 
@@ -194,12 +198,13 @@ Any failure blocks the phase.
 4. Validate `report-team.md` and `report-client.md` independently.
 5. Validate disavow-safety integrity when disavow fixture data exists.
 6. Emit all failures found for both reports and disavow outputs.
-7. HALT `VALIDATION_FAIL: source-citation-check` when any failure exists.
-8. Emit `VALIDATION_OK: source-citation-check` when both reports and disavow outputs pass.
+7. Write `[run_root]/analysis/source-citation-team.json` and `[run_root]/analysis/source-citation-client.json`, each with shape `{"report": "report-<side>.md", "status": "pass"|"fail", "findings": [<SourceCitationCheckFailure>...], "report_sha256": "<64-hex of report-<side>.md>"}`. `status` is `"pass"` only when `findings` is empty.
+8. HALT `VALIDATION_FAIL: source-citation-check` when any failure exists.
+9. Emit `VALIDATION_OK: source-citation-check` when both reports and disavow outputs pass.
 
 ## Outputs
 
-Returns nothing. Emits no findings on success.
+Returns nothing. Writes the per-report result files under `[run_root]/analysis/`; they record `status` and `findings` so the analysis completion gate can verify a clean run.
 
 ## Implementation Notes
 

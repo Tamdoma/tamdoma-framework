@@ -60,9 +60,10 @@ Run the analysis phase in one canonical order so the reports, disavow artifacts,
 15. Execute `analysis/disavow-tail-build` on target-scope inputs only.
 16. Execute `report/render-team-report`.
 17. Execute `report/render-client-report`.
-18. Execute `validation/source-citation-check` against both reports.
-19. Execute `validation/anti-ai-smell` against both reports.
-20. Write the analysis log entry to `handoff.outputs.log_path`.
+18. Execute `validation/source-citation-check` against both reports; it writes `analysis/source-citation-team.json` and `analysis/source-citation-client.json` under the run root.
+19. Execute `validation/anti-ai-smell` against both reports; it writes `analysis/validation-pass-1-team.json`, `analysis/validation-pass-1-client.json`, and the advisory `pass-2-note-team.md` / `pass-2-note-client.md`.
+20. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/check-analysis-completion.ts --run-root <run_root>` as the analysis exit gate. A non-zero exit prints one `FAIL <kind>: <path>` line per failing artifact; propagate those lines and do not proceed to review.
+21. Write the analysis log entry to `handoff.outputs.log_path`.
 
 ## Scope Rules
 
@@ -85,4 +86,5 @@ After completion, verify:
 - [ ] `analysis/findings-consolidate` writes `findings.json` before report rendering.
 - [ ] Segmented competitor benchmarks are passed unchanged to both report renderers and `analysis/diff-vs-prior-run`.
 - [ ] Both validators clear before the phase returns `analysis_summary`.
+- [ ] `check-analysis-completion.ts` exits 0: both reports exist, all four `analysis/` result files record `status: "pass"` bound to the reports' sha256, and both pass-2 notes exist non-empty and sha256-bound.
 - [ ] No competitor toxic-link CSV or competitor disavow file is produced.

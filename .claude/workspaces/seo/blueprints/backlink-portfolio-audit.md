@@ -162,6 +162,7 @@ The promoted pack never contains:
 - `pass-2-note-client.md`
 - `manifest.json`
 - `raw/**/*`
+- `analysis/**/*`
 
 `finalize/promote-deliverable` owns staging, snapshot, flip, exclusion verification, unknown top-level artifact detection, and rollback.
 
@@ -188,7 +189,8 @@ The orchestrator binds run identity before every dispatch through `bun .claude/s
 - `resolve-run-identity.ts --manifest <manifest_path>` binds `site_slug`, `run_id`, and `manifest_path` for the review-scope dispatch that follows approval.
 - `findings.json`, `report-team.md`, `report-client.md`, `classification.csv`, `cluster.csv`, `competitor-benchmark.csv`, `diff.json`, `link-grades.json`, and `toxic-links-summary.json` exist at the run path.
 - `disavow.txt`, `disavow-tld-aggressive.txt`, and `disavow-cumulative.txt` exist at the raw run path when disavow candidates exist.
-- `validation/source-citation-check` and `validation/anti-ai-smell` have cleared.
+- `validation/source-citation-check` and `validation/anti-ai-smell` have cleared, and `check-analysis-completion.ts` exits 0 for the run root.
+- `pass-2-note-team.md` and `pass-2-note-client.md` exist at the run path, sha256-bound to their reports; the operator reads both notes with the reports before approving.
 - Promotion has not run before user approval.
 
 ### Review -> Promotion

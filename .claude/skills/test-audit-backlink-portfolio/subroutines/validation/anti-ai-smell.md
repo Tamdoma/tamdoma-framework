@@ -5,8 +5,8 @@ version: "1.0.0"
 subroutine_kind: "validation"
 description: |
   Blocking report validator that runs the humanizer contract pass 1 against
-  rendered team and client reports and runs a separate structured pass-2
-  self-prompt for medium/high AI-writing tells.
+  rendered team and client reports, writes the per-report pass-1 result file,
+  and writes advisory pass-2 review notes for the operator.
 inputs:
   required:
     - key: "report_team_path"
@@ -19,6 +19,10 @@ inputs:
       type: "path"
       description: "Current run root where pass-2 note files are written."
 outputs_written:
+  - path: "[run_root]/analysis/validation-pass-1-team.json"
+    type: "JSON"
+  - path: "[run_root]/analysis/validation-pass-1-client.json"
+    type: "JSON"
   - path: "[run_root]/pass-2-note-team.md"
     type: "Markdown"
   - path: "[run_root]/pass-2-note-client.md"
@@ -30,7 +34,7 @@ outputs: []
 
 ## Purpose
 
-Hard-fail the analysis phase when rendered reports contain kit-defined hard-fail prose tells, exceed calibrated density caps, or receive a structured pass-2 verdict with medium/high AI-writing tells. The validator runs against `report-team.md` and `report-client.md` independently.
+Hard-fail the analysis phase when rendered reports contain kit-defined hard-fail prose tells or exceed calibrated density caps, and write advisory pass-2 review notes the operator reads with the reports before approval. The validator runs against `report-team.md` and `report-client.md` independently.
 
 ## Required Inputs
 
@@ -42,7 +46,13 @@ Hard-fail the analysis phase when rendered reports contain kit-defined hard-fail
 
 ## Pass 1 Contract
 
-Load `.claude/skills/_shared/libraries/humanizer-contract/INDEX.md` and every rule where `binds_to_pass == 1`.
+Load `.claude/skills/_shared/libraries/humanizer-contract/INDEX.md` and every rule where `binds_to_pass == 1`. On completion write the per-report result file:
+
+```text
+[run_root]/analysis/validation-pass-1-<side>.json
+```
+
+with shape `{"report": "report-<side>.md", "status": "pass"|"fail", "findings": [<AntiAiSmellFailure>...], "report_sha256": "<64-hex of report-<side>.md>"}`. `status` is `"pass"` only when `findings` is empty.
 
 Pass 1 severity tracks the kit verbatim:
 
@@ -70,27 +80,7 @@ Loaded pass-1 rules at implementation time:
 
 ## Pass 2 Contract
 
-Pass 2 is separate from the humanizer kit's advisory pass-2 rules. The kit advisory rules remain advisory; this validator's self-prompt verdict blocks only when its own structured output contains a tell with `severity` in `{medium, high}`.
-
-Use the live skill model alias:
-
-```yaml
-model: sonnet
-temperature: 0
-max_tokens: report_word_count + 900
-structured_output: required
-invalid_output_policy: fail-fast
-```
-
-No runtime path currently enforces the structured-output schema, so pass 2 starts in HALT mode in this worktree. The validator must execute pass 2 only inside an explicit subroutine handoff where model invocation is available and structured output is enforced. If that runtime is unavailable, HALT:
-
-```text
-HALT: VALIDATION_BLOCKED: anti-ai-smell: pass-2 runtime cannot enforce structured output
-```
-
-If structured output is enforced and the response is invalid, emit blocking `pass-2-structured-output-invalid` on first occurrence. No implicit retry is declared.
-
-Activation condition: replace the HALT-mode fixture proof with a runtime-capture proof only after the pass-2 handoff can enforce the schema above for the `sonnet` model alias. Until then, fixtures that exercise pass 2 record `VALIDATION_BLOCKED`, not medium/high verdict stability.
+Pass 2 is the validator's own judgment pass: the analysis agent reads each finished report and writes one advisory review note per report. Severity is advisory; nothing in pass 2 blocks. Pass-1 failures still block.
 
 Pass 2 writes notes for both reports regardless of pass or fail:
 
@@ -99,9 +89,19 @@ Pass 2 writes notes for both reports regardless of pass or fail:
 [run_root]/pass-2-note-client.md
 ```
 
-## Pass 2 Prompt
+Each note opens with a `---` frontmatter block recording the sha256 of the report it reviews, then lists located concerns with suggested rewrites, or states an explicit no-concerns conclusion. A missing or empty note fails analysis completion.
 
-Use this prompt verbatim for each report:
+```yaml
+---
+report_sha256: <64-hex sha256 of the reviewed report file>
+---
+```
+
+Notes are never promoted. If a report changes before approval, mechanical checks rerun and its note is refreshed, so the recorded sha256 always binds the note to the report the operator reads.
+
+## Pass 2 Review Instructions
+
+Apply these instructions verbatim to each report:
 
 ```text
 You are validating a finished backlink audit report for AI-writing residue.
@@ -121,41 +121,17 @@ Do not flag:
 - plain repetition of stable entity names;
 - low-severity style roughness that does not make the report feel generated.
 
-For every finding, include the report location, a short reason, and severity.
-Severity must be one of: low, medium, high.
+For every concern, record the report location, a short reason, a suggested
+rewrite, and severity. Severity must be one of: low, medium, high.
 Medium or high means the report would look machine-shaped to a client or analyst.
-Low means the sentence could be improved but should not block the phase.
-```
-
-Structured output schema:
-
-```typescript
-interface Pass2Finding {
-  rule_id?: string;
-  category:
-    | "flat-rhythm"
-    | "elegant-variation"
-    | "trailing-ing"
-    | "significance-inflation"
-    | "assistant-residue"
-    | "other-ai-smell";
-  severity: "low" | "medium" | "high";
-  source_location: string;
-  reason: string;
-  suggested_rewrite?: string;
-}
-
-interface Pass2Verdict {
-  target_report: "report-team.md" | "report-client.md";
-  findings: Pass2Finding[];
-}
+Low means the sentence could be improved but stays advisory either way.
 ```
 
 ## Reconciliation With Kit
 
 Pass 1 is the mechanical kit gate. It loads kit rules where `binds_to_pass == 1` and honors kit severities exactly.
 
-Pass 2 is the validator's independent self-prompt gate. It may block on medium/high verdicts, but that does not change `.claude/skills/_shared/libraries/humanizer-contract/INDEX.md`, does not promote kit advisory rules, and does not rewrite rule severity. Future changes to kit severity or pass binding belong in [03], not here.
+Pass 2 is the validator's advisory review note. It never blocks, does not change `.claude/skills/_shared/libraries/humanizer-contract/INDEX.md`, does not promote kit advisory rules, and does not rewrite rule severity. Future changes to kit severity or pass binding belong in [03], not here.
 
 ## Failure Record
 
@@ -166,9 +142,7 @@ interface AntiAiSmellFailure {
   case:
     | "RULE_SCHEMA_MISMATCH"
     | "HARD_FAIL_MATCH"
-    | "DENSITY_CAP_EXCEEDED"
-    | "PASS_2_MEDIUM_HIGH"
-    | "PASS_2_STRUCTURED_OUTPUT_INVALID";
+    | "DENSITY_CAP_EXCEEDED";
   rule_id: string;
   matched_text: string;
   detail: Record<string, string>;
@@ -183,26 +157,20 @@ Any failure blocks the phase.
 2. Load `.claude/skills/_shared/libraries/humanizer-contract/INDEX.md`.
 3. Load all pass-1 rule files and validate their shape.
 4. Run pass 1 against both reports independently.
-5. Run pass 2 against both reports independently only when structured output enforcement is available; otherwise HALT with the explicit pass-2 runtime message.
-6. Write pass-2 notes for both reports.
-7. Emit all failures found for both reports.
+5. Write `[run_root]/analysis/validation-pass-1-team.json` and `[run_root]/analysis/validation-pass-1-client.json`.
+6. Review each report under the pass-2 review instructions and write `pass-2-note-team.md` and `pass-2-note-client.md` with the `report_sha256` frontmatter.
+7. Emit all pass-1 failures found for both reports.
 8. HALT `VALIDATION_FAIL: anti-ai-smell` when any failure exists.
 9. Emit `VALIDATION_OK: anti-ai-smell` when both reports pass.
 
 ## Outputs
 
-Returns nothing. Writes pass-2 note files for both reports.
-
-## Cost Note
-
-Pass 2 costs two model calls per validator run: one for `report-team.md` and one for `report-client.md`.
+Returns nothing. Writes the per-report pass-1 result files and the advisory pass-2 note files.
 
 ## Implementation Notes
 
 Phase 1 audit, 2026-05-04:
 
-- The live skill frontmatter uses `model: sonnet`; no supported full model-version id is pinned in the local runtime contracts.
-- No runtime path could enforce structured output at execution time; pass 2 must run only through an explicit runtime path that can enforce it. If that runtime is unavailable, HALT rather than ship a non-deterministic prompted-JSON gate.
 - The humanizer index lists two hard-fail pass-1 rules, seven density-capped pass-1 rules requiring calibration, and two advisory pass-2 rules. Kit advisory rules remain advisory.
 - Density-capped rules requiring calibration at execution time were `em-dash`, `banned-words`, `formulaic-sentences`, `promotional-tone`, `vague-attribution`, `hedging`, and `formatting-tells`.
 - Live kit roots at execution time are `patent-reference`, `data-studies`, `disavow-rules`, `humanizer-contract`, and `fixtures`. Live roots for `ahrefs-signal-reference`, `toxicity-rules`, and `spam-signals` are absent; fixture-local mocks are used by source-citation fixtures.
@@ -212,20 +180,23 @@ Phase 1 audit, 2026-05-04:
 - No per-fixture sibling-surface metadata convention was found. Cross-cutting sibling provenance is centralized in `kit/fixtures/validation/INDEX.md`.
 - No local historical sample run artifact was found; no dedicated Metro regression fixture is created.
 
+pass-two-review-notes, 2026-10-12:
+
+- The blocking structured pass-2 verdict was removed (report-validation 1a): pass 2 is now the agent-written advisory note contract above. The former sonnet runtime block, schema gate, and pass-2 HALT mode no longer exist.
+- Per-report pass-1 result files moved to `[run_root]/analysis/validation-pass-1-<side>.json`; `check-analysis-completion.ts` is the analysis exit gate that binds notes and results to the reports' sha256.
+
 ## Verification
 
 - [ ] Both reports are validated independently.
 - [ ] Pass 1 loads only `binds_to_pass == 1` rules.
 - [ ] Pass 1 severities match the kit verbatim.
 - [ ] Density caps are calibrated and no plain `TBD` remains in density-capped rule files.
-- [ ] Pass 2 writes note files for both reports.
-- [ ] Pass 2 starts in HALT mode when structured output enforcement is unavailable.
-- [ ] Pass 2 blocks only medium/high self-prompt tells after a structured-output runtime is available.
-- [ ] Pass 2 low-severity-only findings do not block after a structured-output runtime is available.
+- [ ] Pass-1 result files are written for both reports.
+- [ ] Pass 2 writes a non-empty note file for each report with a `report_sha256` frontmatter line.
+- [ ] Pass-2 notes stay advisory: no pass-2 outcome blocks the phase.
 - [ ] Kit advisory rules remain advisory in the kit.
 
 ## HALT Conditions
 
 - `HALT: MISSING_INPUT: [key]`
-- `HALT: VALIDATION_BLOCKED: anti-ai-smell: pass-2 runtime cannot enforce structured output`
 - `HALT: VALIDATION_FAIL: anti-ai-smell`
