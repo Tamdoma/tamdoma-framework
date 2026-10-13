@@ -7,7 +7,8 @@
     "isolatedModules": true
   },
   "include": [
-    ".claude/skills/**/*.ts"
+    ".claude/skills/**/*.ts",
+    ".claude/shared/**/*.ts"
   ],
   "exclude": [
     "node_modules"

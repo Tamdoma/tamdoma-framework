@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/shared/favicon-assignment.schema.json",
+  "title": "Favicon Assignment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "site_id",
+    "shape",
+    "accent",
+    "letter",
+    "mark_id",
+    "recipe",
+    "svg_sha256",
+    "png_href",
+    "png_sha256",
+    "png_size"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0.0" },
+    "site_id": { "type": "string", "minLength": 1 },
+    "shape": {
+      "type": "string",
+      "enum": ["roundel", "rounded-square", "hexagon", "shield", "diamond", "chamfer"]
+    },
+    "accent": { "type": "string", "enum": ["ring", "dot", "bar", "tick"] },
+    "letter": { "type": "string", "minLength": 1, "maxLength": 1 },
+    "mark_id": { "type": "string", "minLength": 1 },
+    "recipe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "catalog_version",
+        "library_version",
+        "size",
+        "colors",
+        "font_file",
+        "font_sha256",
+        "sharp_version",
+        "libvips_version"
+      ],
+      "properties": {
+        "catalog_version": { "type": "string" },
+        "library_version": { "type": "string" },
+        "size": { "type": "integer", "const": 96 },
+        "colors": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["bg", "ink", "accent"],
+          "properties": {
+            "bg": { "type": "string", "pattern": "^#[0-9a-f]{6}$" },
+            "ink": { "type": "string", "pattern": "^#[0-9a-f]{6}$" },
+            "accent": { "type": "string", "pattern": "^#[0-9a-f]{6}$" }
+          }
+        },
+        "font_file": { "type": "string" },
+        "font_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "sharp_version": { "type": "string" },
+        "libvips_version": { "type": "string" }
+      }
+    },
+    "svg_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "png_href": { "type": "string", "const": "/favicon.png" },
+    "png_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "png_size": { "type": "integer", "const": 96 }
+  }
+}
