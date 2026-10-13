@@ -709,6 +709,18 @@
       "test:canonical-section-coherence",
       "test:local-business-coverage"
     ],
+    ".claude/skills/test-audit-backlink-portfolio/test/": [
+      "integrations:verify",
+      "test:backlink-pull-rebuild",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage"
+    ],
+    ".claude/skills/test-audit-backlink-portfolio/test/pull-rebuild.test.ts": [
+      "integrations:verify",
+      "test:backlink-pull-rebuild",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage"
+    ],
     ".claude/skills/test-audit-journey-strategy/scripts/": [
       "integrations:verify",
       "test:ahrefs-client",
