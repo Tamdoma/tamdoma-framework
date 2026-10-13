@@ -982,7 +982,7 @@ export async function executeCrawlAndFetch(options: CrawlExecutionOptions): Prom
         await runtime.sshExec({
           ...sshParams,
           command: buildPowerShellCommand(
-            `New-Item -ItemType Directory -Force -Path ${quoteForPowerShell(remoteRunRoot)} | Out-Null`
+            `New-Item -ItemType Directory -Force -Path ${quoteForPowerShell(`${remoteRunRoot}\\profile`)} | Out-Null`
           )
         })
       );
