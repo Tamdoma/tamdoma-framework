@@ -101,7 +101,7 @@ describe('seo-spider blueprint and subroutine contracts', () => {
     const ingest = fs.readFileSync(ingestPath, 'utf8');
     const triage = fs.readFileSync(triagePath, 'utf8');
 
-    expect(ingest).toContain('Emit `data_not_available` when these handlers are absent: `structured-data`, `content`, `pagination`, `hreflang`, `javascript`, `pagespeed`.');
+    expect(ingest).toContain('Emit `data_not_available` when these handlers are absent: `structured-data`, `content`, `pagination`, `hreflang`, `javascript`.');
     expect(ingest).toContain('Every emitted `category` must be covered by triage severity and fixability rules.');
     expect(triage).toContain('Build a `Data Gaps` section from `data_not_available` findings');
     expect(triage).toContain('emit a visible `unclassified-finding` defect marker in the remediation plan');
@@ -134,7 +134,40 @@ describe('seo-spider blueprint and subroutine contracts', () => {
     const tableRows = runArtifactsSection
       .split(/\r?\n/)
       .filter((line) => line.trim().startsWith('|') && !/^\|[-\s|]+$/.test(line.trim()) && !line.includes('Handler | File'));
-    expect(tableRows).toEqual([]);
+    expect(tableRows).toHaveLength(1);
+    expect(tableRows[0]).toContain('`pagespeed`');
+    expect(tableRows[0]).toContain('pagespeed.json');
+    expect(tableRows[0]).toContain('site-wide');
+
+    const tabExportsSection = ingest.split('### Tab Exports')[1].split(/\n### /)[0];
+    expect(tabExportsSection).not.toContain('pagespeed_all');
+
+    expect(ingest).toContain('lab');
+    expect(ingest).toContain('field');
+  });
+
+  test('whole-skill-crawl runs pagespeed collect with the pull run id after the artifact check', () => {
+    const crawlDoc = fs.readFileSync(
+      path.join(
+        repoRoot,
+        '.claude',
+        'skills',
+        'test-audit-technical-seo',
+        'subroutines',
+        'phases',
+        'whole-skill-crawl.md'
+      ),
+      'utf8'
+    );
+
+    const collectIndex = crawlDoc.indexOf('bun run integration pagespeed collect');
+    expect(collectIndex).toBeGreaterThan(-1);
+    const verifyIndex = crawlDoc.indexOf('manifest.json');
+    expect(verifyIndex).toBeGreaterThan(-1);
+    expect(collectIndex).toBeGreaterThan(verifyIndex);
+    expect(crawlDoc).toContain('--site <site-slug>');
+    expect(crawlDoc).toContain('--run');
+    expect(crawlDoc).toMatch(/run[ -]?id/i);
   });
 
   test('triage preserves severity expectations for the previously handled finding types', () => {
