@@ -32,7 +32,7 @@ const checkoutRoot = path.resolve(__dirname, '../../..');
 // (import.meta.dir), not cwd: running the live batch-lane.ts resolves skills
 // against this checkout. Copy the module closure into tmpDir under the same
 // relative layout so import.meta.dir anchors the build at tmpDir, where
-// u4-skill and the slot pool already live. The shared constants are skipped:
+// test-u4-skill and the slot pool already live. The shared constants are skipped:
 // the fixture pool below must stay the copy this tree resolves.
 fs.cpSync(path.join(checkoutRoot, '.claude', 'skills', '_shared'),
   path.join(tmpDir, '.claude', 'skills', '_shared'),
@@ -54,7 +54,7 @@ fs.cpSync(path.join(checkoutRoot, 'integrations', 'lens', 'mockup-types.ts'),
 fs.symlinkSync(path.join(checkoutRoot, 'node_modules'), path.join(tmpDir, 'node_modules'), 'dir');
 
 // batch-lane.ts create reads the slot pool and the worker's SKILL.md pin
-// under the repo it runs in: u4-skill pins opus/medium, matching group 'opus'.
+// under the repo it runs in: test-u4-skill pins opus/medium, matching group 'opus'.
 const constantsDir = path.join(tmpDir, '.claude', 'skills', '_shared', 'constants');
 fs.mkdirSync(constantsDir, { recursive: true });
 fs.writeFileSync(path.join(constantsDir, 'batch-slot-pool.json'), JSON.stringify({
@@ -64,16 +64,16 @@ fs.writeFileSync(path.join(constantsDir, 'batch-slot-pool.json'), JSON.stringify
     { name: 'sonnet', model: 'claude-sonnet-5-5', effort: 'high', members: ['meta-batch-slot-6'], capacity: 5 }
   ]
 }, null, 2) + '\n');
-const u4SkillDir = path.join(tmpDir, '.claude', 'skills', 'u4-skill');
+const u4SkillDir = path.join(tmpDir, '.claude', 'skills', 'test-u4-skill');
 fs.mkdirSync(u4SkillDir, { recursive: true });
 // The emitHandoffs backstop renders the candidate batch against the worker's
 // SKILL.md, so the fixture worker now declares batch: frontmatter with a unit
 // type that maps to a real write-content subroutine.
 const U4_SKILL_MD =
-  '---\nname: u4-skill\ndescription: "Fixture worker"\nmodel: claude-opus-5-5\neffort: medium\nargument-kind: handoff\noutput-type: log\n' +
-  'batch:\n  parent: write-content\n  libraries: []\n  units:\n    page: units/service-page\n---\n\n# u4-skill\n\n' +
+  '---\nname: test-u4-skill\ndescription: "Fixture worker"\nmodel: claude-opus-5-5\neffort: medium\nargument-kind: handoff\noutput-type: log\n' +
+  'batch:\n  parent: write-content\n  libraries: []\n  units:\n    page: units/service-page\n---\n\n# test-u4-skill\n\n' +
   Array.from({ length: 10 }, (_, i) =>
-    '!`bun "' + path.join(tmpDir, '.claude', 'skills', '_shared', 'scripts', 'inject-context.ts') + '" u4-skill "$ARGUMENTS" --page ' + (i + 1) + '`').join('\n') + '\n';
+    '!`bun "' + path.join(tmpDir, '.claude', 'skills', '_shared', 'scripts', 'inject-context.ts') + '" test-u4-skill "$ARGUMENTS" --page ' + (i + 1) + '`').join('\n') + '\n';
 fs.writeFileSync(path.join(u4SkillDir, 'SKILL.md'), U4_SKILL_MD);
 
 // Init git repo
@@ -301,7 +301,7 @@ test('batch isolation: each handoff commits only its assigned files', () => {
   const proc = Bun.spawnSync(['bun', batchLane, 'create',
     'batchfix/manifest.yaml', 'batchfix/assignments.yaml', 'batchfix/handoffs',
     'u4t', '1', 'batchfix/objective.txt',
-    '.spec/testing/logs/u4-skill', 'u4-phase', 'u4-skill'],
+    '.spec/testing/logs/test-u4-skill', 'u4-phase', 'test-u4-skill'],
     { cwd: tmpDir, stdout: 'pipe', stderr: 'pipe', env: { ...process.env } });
   expect(proc.exitCode, 'batch-lane exited ' + proc.exitCode + ': ' + proc.stderr.toString()).toBe(0);
 
