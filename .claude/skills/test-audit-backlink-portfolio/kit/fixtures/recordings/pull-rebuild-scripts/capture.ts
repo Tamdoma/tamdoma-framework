@@ -315,6 +315,11 @@ async function runStage(stage: Stage, consumer: ReplayConsumer): Promise<void> {
   console.log('capture: stage ' + stage.name + ' — seeding');
   seedRun(consumer.root, stage);
 
+  // A finished claude -p session leaves its orchestration lease behind in the
+  // consumer; the next stage's Skill dispatch would be blocked on it. Clear
+  // stale leases between serial stage sessions (csp-spine does the same).
+  fs.rmSync(path.join(consumer.root, '.spec', 'orchestrator', 'session-lease.json'), { force: true });
+
   // Pre-materialized entry outputs for stages that read them as inputs; keep a
   // pristine copy to record under input/.
   if (stage.seedEntryOutputs === true) {
@@ -393,7 +398,7 @@ async function runStage(stage: Stage, consumer: ReplayConsumer): Promise<void> {
 
 async function main(): Promise<void> {
   const stageArg = process.argv.indexOf('--stage');
-  const wanted = stageArg === -1 ? STAGES : STAGES.filter((s) => s.name === process.argv[stageArg + 1]);
+  const wanted = stageArg === -1 ? STAGES : STAGES.filter((s) => process.argv.slice(stageArg + 1).includes(s.name));
   if (wanted.length === 0) fail('unknown --stage; expected one of ' + STAGES.map((s) => s.name).join(', '));
 
   // Untracked leftovers from a failed run would trip the dirty-tree refusal;

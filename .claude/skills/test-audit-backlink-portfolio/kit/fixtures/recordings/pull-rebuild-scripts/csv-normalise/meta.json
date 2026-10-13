@@ -1,7 +1,7 @@
 {
   "source": "live claude -p session, skill dispatch test-audit-backlink-portfolio route csv-normalise",
-  "revision_hint": "57d538c1474e206667ae679b030c025f7d441f77",
-  "captured_at": "2026-10-13T04:13:27.777Z",
-  "command": "bun .claude/skills/test-audit-backlink-portfolio/kit/fixtures/recordings/pull-rebuild-scripts/capture.ts",
-  "consumer_root": "/tmp/akr-1000/6855/e03ace47/pull-rebuild-capture-jpwo0Z/consumer"
+  "revision_hint": "df8904f8d4b1854ffe9a83bcfe917929b216db1b",
+  "captured_at": "2026-10-13T06:27:51.663Z",
+  "command": "bun .claude/skills/test-audit-backlink-portfolio/kit/fixtures/recordings/pull-rebuild-scripts/capture.ts --stage csv-normalise",
+  "consumer_root": "/tmp/akr-1000/6855/e03ace47/pull-rebuild-capture-nddoyN/consumer"
 }
