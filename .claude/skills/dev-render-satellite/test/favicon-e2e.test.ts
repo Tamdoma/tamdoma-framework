@@ -14,6 +14,7 @@ import {
 	readdirSync,
 	readFileSync,
 	rmSync,
+	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -294,6 +295,30 @@ describe("favicon e2e", () => {
 			expect(result.second?.ok).toBe(false);
 			expect(result.second?.code).toBe("FAVICON_REASSIGN_NOT_TARGET");
 			expect(result.treeBeforeHalt).toEqual(result.treeAfterHalt);
+		},
+		TIMEOUT,
+	);
+
+	test(
+		"exhausted upgrade leaves the ledger and all artifacts unchanged",
+		() => {
+			const upgradePath: string = join(RUNS, "exhausted-upgrade.json");
+			writeFileSync(
+				upgradePath,
+				JSON.stringify({ to_version: "1.7.0", site_ids: ["site-1"] }),
+			);
+			const { result } = runChild("fav-exhausted-upgrade", [
+				"--sites",
+				"site-1",
+				"--favicon-exhausted",
+				"site-1",
+				"--upgrade",
+				upgradePath,
+			]);
+			expect(result.first.ok).toBe(false);
+			expect(result.first.code).toBe("FAVICON_MARKS_EXHAUSTED");
+			expect(result.treeBeforeHalt).toBeDefined();
+			expect(result.treeAfterHalt).toEqual(result.treeBeforeHalt);
 		},
 		TIMEOUT,
 	);
