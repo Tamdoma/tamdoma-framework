@@ -624,6 +624,23 @@ test('live collectors report blocked declarations at their source file lines', (
   }
 });
 
+test('live scan counts each blueprint template once without probing it', () => {
+  const file = path.join(tempRoot, '.claude/workspaces/global/blueprints/_template.md');
+  const content = fs.readFileSync(file, 'utf8');
+  const baseline = scanLiveWriteLaneReachability();
+  fs.unlinkSync(file);
+  try {
+    const withoutTemplate = scanLiveWriteLaneReachability();
+    expect(baseline.placeholderRooted).toBe(withoutTemplate.placeholderRooted + 1);
+    fs.writeFileSync(file, '.spec/orchestrator/blocked-template.md\n.spec/orchestrator/another-blocked-template.md\n');
+    const blockedTemplate = scanLiveWriteLaneReachability();
+    expect(blockedTemplate.placeholderRooted).toBe(baseline.placeholderRooted);
+    expect(blockedTemplate.violations).toEqual(baseline.violations);
+  } finally {
+    fs.writeFileSync(file, content);
+  }
+});
+
 test('placeholder-rooted declarations are counted once and never probed', () => {
   const contracts: WriteLaneContract[] = [
     { name: 'fixture', category: 'testing', outputType: null, produces: [
