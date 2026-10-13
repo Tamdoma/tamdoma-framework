@@ -6,6 +6,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
+import { create as createFont, type Font } from "fontkitten";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -134,5 +135,22 @@ describe("drawFaviconPng", () => {
 		expect(svg).toContain("<path");
 		expect(svg).not.toContain("<text");
 		expect(svg).not.toContain("font-family");
+	});
+
+	test("the letter is drawn from the character's cmap glyph, not a glyph id", () => {
+		const font = createFont(
+			readFileSync(join(LIB_DIR, "fonts", "LiberationSans-Bold.ttf")),
+		) as Font;
+		for (const letter of ["T", "A", "B", "Q", "Z"]) {
+			const expected = font.glyphForCodePoint(
+				letter.codePointAt(0) as number,
+			).path.toSVG();
+			const wrongId = font.getGlyph(
+				letter.codePointAt(0) as number,
+			).path.toSVG();
+			expect(expected).not.toBe(wrongId);
+			const svg = drawFaviconSvg(drawInput("roundel", "ring", letter));
+			expect(svg).toContain(`d="${expected}"`);
+		}
 	});
 });
