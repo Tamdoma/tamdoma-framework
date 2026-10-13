@@ -2,6 +2,10 @@
   "run_id": "2026-04-29T12-00-00Z",
   "site_slug": "fixture-serviceco.test",
   "target_url": "https://fixture-serviceco.test/",
+  "competitors": [
+    { "competitor_slug": "acme-services-test", "host": "acme-services.test" },
+    { "competitor_slug": "northside-services-test", "host": "northside-services.test" }
+  ],
   "pulled_at": "2026-04-29T12:00:00Z",
   "input_source": "user-csv",
   "quota_cost": null,

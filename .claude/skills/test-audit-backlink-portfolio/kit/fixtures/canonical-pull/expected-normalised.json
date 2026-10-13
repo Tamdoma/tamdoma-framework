@@ -8032,6 +8032,16 @@
     }
   ],
   "manifest": {
+    "competitors": [
+      {
+        "competitor_slug": "acme-services-test",
+        "host": "acme-services.test"
+      },
+      {
+        "competitor_slug": "northside-services-test",
+        "host": "northside-services.test"
+      }
+    ],
     "discovery": {
       "query_location": "Riverside"
     },
