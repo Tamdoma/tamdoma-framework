@@ -306,7 +306,8 @@ describe('scratch-root inventory', () => {
       ...review.map(fmt),
     ].join('\n');
     expect(violations.map(fmt).join('\n'), report).toBe('');
-  });
+    // ~1.2s quiet; ~88s measured inside a saturated selftest lane.
+  }, { timeout: 120000 });
 
   test('run-fixtures.ts does not expose a symlinked .claude escape into the checkout', () => {
     const file = path.join(ROOT, '.claude', 'skills', 'test-audit-satellite-network', 'test', 'run-fixtures.ts');
