@@ -548,18 +548,23 @@ check("stale.clean", stale.length === 0, JSON.stringify(stale));
 
 const pageMeasure = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "page-measure.mjs"));
 const capture = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "satellite-site-capture.ts"));
-// One isolated browser per site, all captures in parallel: each blepsis
-// op is a spawned subprocess, so sequential capture of ten sites would run
-// an order of magnitude past the harness timeout. Sites share nothing here.
+// One isolated browser for all ten sites, one CDP browser context per site
+// opened inside captureSite (site-nav D6): captures stay parallel because
+// each blepsis op is a spawned subprocess, and contexts keep cookies,
+// storage and service workers private per site.
 const manifestPaths: Record<string, string> = {};
-await Promise.all(ALL_SITES.map(async (siteId) => {
-  const browser = await pageMeasure.launchIsolatedBrowser();
-  try {
-    manifestPaths[siteId] = await capture.captureSite(siteRoot(siteId), browser) as string;
-  } finally {
-    await pageMeasure.closeBrowser(browser);
-  }
-}));
+const captureBrowser = await pageMeasure.launchIsolatedBrowser();
+try {
+  await Promise.all(ALL_SITES.map(async (siteId) => {
+    manifestPaths[siteId] = await capture.captureSite(siteRoot(siteId), captureBrowser) as string;
+  }));
+} finally {
+  await pageMeasure.closeBrowser(captureBrowser);
+}
+check("browser.capture_launches", pageMeasure.launchStats.launches === 1,
+  "launches=" + String(pageMeasure.launchStats.launches));
+check("browser.capture_contexts", capture.captureStats.contexts === ALL_SITES.length,
+  "contexts=" + String(capture.captureStats.contexts));
 const manifestHash = (siteId: string) => sha256(readFileSync(manifestPaths[siteId]!));
 
 interface ManifestCapture {
@@ -636,7 +641,10 @@ const staticHttp = await import(join(REPO, ".claude", "skills", "_shared", "libr
 // Playwright-managed Chromium (headless shell): no desktop binary, no
 // desktop extensions, no user cache path named in test code. launchTestBrowser
 // adds the browser-owner tags so a killed run leaves no browser behind.
+let pwLaunches = 0;
 const pw: ChromiumBrowser = await launchTestBrowser(chromium, { headless: true } as Record<string, unknown>);
+pwLaunches += 1;
+check("browser.pw_launches", pwLaunches === 1, "launches=" + String(pwLaunches));
 // Interaction traces are diagnostic: only a TAMDOMA_DIAGNOSTIC_RERUN=1 run records them.
 const traceDir: string | null = process.env.TAMDOMA_DIAGNOSTIC_RERUN === "1" ? join(runRoot, "traces") : null;
 if (traceDir !== null) mkdirSync(traceDir, { recursive: true });
