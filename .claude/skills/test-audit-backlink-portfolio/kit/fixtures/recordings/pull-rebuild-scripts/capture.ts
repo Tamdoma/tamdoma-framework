@@ -50,15 +50,13 @@ const SEED_FILES = [
   'raw/competitors/fixture-rival-test/referring-domains.csv',
   'raw/competitors/fixture-rival-test/backlinks.csv',
 ];
+// writeTargetOutputs writes target-scope files only; competitor pulls live on
+// the in-memory RebuildResult, not on disk.
 const OUT_FILES = [
   'classification.csv',
   'cluster.csv',
   'analysis/shares.json',
   'analysis/clustered-anchors.json',
-  'raw/competitors/fixture-rival-test/classification.csv',
-  'raw/competitors/fixture-rival-test/cluster.csv',
-  'raw/competitors/fixture-rival-test/analysis/shares.json',
-  'raw/competitors/fixture-rival-test/analysis/clustered-anchors.json',
 ];
 const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: false } as const;
 
