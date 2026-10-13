@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: "@playwright/test chromium.launch() default options"
+    command: "bun ./.hs-proof.mjs (framework root, scratch script removed)"
+    identity: "local user ivan, no credentials"
+    target: "Playwright-managed Chromium ~/.cache/ms-playwright/chromium-1243"
+    version: "@playwright/test 1.63.0, Chromium 153.0.8010.12"
+    date: "2026-10-13"
+    result: "1 browser root with --disable-extensions; H.264 canPlayType probably"
+    cleanup: "browser closed, scratch script removed"
+    record: "issues/chart/test-cost/forks/browser-cost.md#proof-playwright-launch-flags"
+    limits: "does not prove per-lane headless-shell choice, real codec playback, or page-measure's own spawn flags"

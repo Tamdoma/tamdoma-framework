@@ -1,0 +1,7 @@
+slug: deploy-test-setup
+phase: plan.synthesis
+created: '2026-10-13'
+repo: framework
+debate: 'no'
+blocked-by: [shared-test-browser]
+sources: []

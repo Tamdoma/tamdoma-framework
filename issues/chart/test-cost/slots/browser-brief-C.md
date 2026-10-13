@@ -1,0 +1,6 @@
+# Brief for slot C: browser cost, RUNTIME side (blind)
+Write /home/ivan/Work/infra/tamdoma/framework/issues/chart/test-cost/slots/browser-C.md. Write under 70 lines, file:line or measured source per claim. Do NOT run test suites (a sweep is running in ~/.cache/akrogon-sweep and live leaves are testing); reading code, kept logs and sampling ps/proc of already-running processes is fine. Question and operator words: forks/browser-cost.md in this chart. Context: forks/always-floor.md Findings and Taken, slots/scope-merged.md.
+1. Sample live processes now (ps, /proc/<pid>/cgroup, ancestry to the bun lane, cmdline flags) a few times over ~5 min: Chrome processes per lane, CPU and RSS per lane, browser vs renderer vs GPU process split. Note --enable-unsafe-swiftshader (software GL on CPU) and whether GPU/compositing work dominates.
+2. Explain "thousands": processes per browser launch (browser, zygote, renderer per page, GPU, utility) x launches; is the count churn over time or concurrent?
+3. From kept check logs (framework issues/open/**/check-test_changed-*.log), which lanes print browser launches or captures, and how many.
+4. Runtime-side options: headless shell flags (disable GPU, single-process renderer limits), fewer pages, lower viewport/screenshots, worker caps. What each could hide. Your pick, top 5 by gain.
