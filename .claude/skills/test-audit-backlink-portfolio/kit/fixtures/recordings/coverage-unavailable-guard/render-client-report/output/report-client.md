@@ -4,32 +4,31 @@
 
 Site: fixture-heating.test
 Run: 2026-10-13T00-00-00Z
-Prior run: none (baseline run)
 
 ## Executive Summary
 
-This is the first audit run for fixture-heating.test, so it sets the baseline for future comparisons. One backlink was placed in the Tier 3 toxic tier for analyst review. No disavow candidates were identified this run. Service-page coverage could not be assessed because no page inventory was available.
+Baseline backlink review completed with no prior canonical pack available for comparison. One informational source-topicality finding was recorded with no flagged referring domains. Service-page coverage could not be assessed this run. No disavow candidates were identified.
 
 ## What We Reviewed
 
-We reviewed the site's anchor text, referring domains, and individual backlinks, along with vendor link-quality grades, toxic-tier placement, source topicality [us-6285999], one competitor (fixture-rival.test), and disavow posture.
+We reviewed link quality, toxic-tier evidence, service-page coverage, competitor context, disavow posture, and citation-bound source material.
 
 ## Diff vs Prior Run
 
-Baseline run: no prior run exists for this site, so there are no run-over-run changes to report. Future runs will compare against this one.
+Baseline run: no prior canonical pack was available for comparison.
 
 ## Portfolio Health Snapshot
 
 | signal | client-safe summary |
 |---|---|
-| Service-intent anchor clusters | 7 clusters identified (hvac maintenance, cooling, heat pump, ac repair, ductless mini split, generator, plumbing). |
-| Toxic-tier placement | 1 link in Tier 3, none in Tiers 0, 1, or 2. |
-| Source topicality | No referring domains were flagged for topic mismatch [us-6285999]. |
-| Competitor context | No competitor benchmark observations were produced this run. |
+| Source topicality | One informational finding, zero flagged referring domains. |
+| Toxic-link tiers | Tier 0: 0, Tier 1: 0, Tier 2: 0, Tier 3: 1 [toxicity-tier-3]. |
+| Service-page coverage | Unavailable for all 7 clusters. See Limitations. |
+| Disavow candidates | None this run. |
 
 ### Finding 1
 
-One backlink, from a.test, was placed in Tier 3 of the toxic-link review. This is a single link and is listed for analyst review, not as a disavow candidate.
+The source-topicality check recorded a "topic mismatch" pattern at informational severity, with no referring domains flagged [us-6285999].
 
 ### Finding 2
 
@@ -49,13 +48,13 @@ No additional material finding identified for this slot.
 
 ## Link Quality and Toxicity
 
-Link quality reference frame: 0 graded links in total, with 0 clean, 0 low, 0 medium, 0 high, 0 critical, and 0 ungraded.
+Link quality reference frame: 0 graded links in total. Clean: 0. Low: 0. Medium: 0. High: 0. Critical: 0. Ungraded: 0.
 
-Toxic-link review, tracked separately from the link-quality grades above: 0 links in Tier 0, 0 in Tier 1, 0 in Tier 2, and 1 in Tier 3.
+Toxic-link tiering is reported separately from link-quality grades. This run recorded Tier 0: 0, Tier 1: 0, Tier 2: 0, and Tier 3: 1 [toxicity-tier-3].
 
 ## Pages Needing Support
 
-Service-page coverage was not assessed this run, so no page recommendations are made here. See Limitations.
+Service-page coverage was unavailable for every cluster this run, so no page-support assessment is made. The reasons are listed under Limitations.
 
 ## Disavow Review
 
@@ -65,19 +64,29 @@ No disavow candidates identified this run.
 
 ## Recommended Actions
 
-No disavow candidates identified this run.
-
-Have an analyst review the single Tier 3 link from a.test against the run evidence.
+No disavow candidates identified this run. Continue analyst review of newly discovered links before client delivery.
 
 ## Limitations
 
-Service-page coverage was unavailable for all 7 clusters: shared-pack-no-page-inventory, because the shared pack declared no page_inventory. This is the first run, so no trends are shown. The report does not set thresholds or portfolio mix targets.
+This baseline report has no prior run, so trend language is limited to current-run observations. Service-page coverage was unavailable for the following clusters:
+
+- unavailable: heat pump: shared-pack-no-page-inventory: no declared page_inventory in /tmp/coverage-guard-capture-b0CcRp/consumer/.temp/capture-pack/findings.json
+- unavailable: generator: shared-pack-no-page-inventory: no declared page_inventory in /tmp/coverage-guard-capture-b0CcRp/consumer/.temp/capture-pack/findings.json
+- unavailable: ductless mini split: shared-pack-no-page-inventory: no declared page_inventory in /tmp/coverage-guard-capture-b0CcRp/consumer/.temp/capture-pack/findings.json
+- unavailable: ac repair: shared-pack-no-page-inventory: no declared page_inventory in /tmp/coverage-guard-capture-b0CcRp/consumer/.temp/capture-pack/findings.json
+- unavailable: hvac maintenance: shared-pack-no-page-inventory: no declared page_inventory in /tmp/coverage-guard-capture-b0CcRp/consumer/.temp/capture-pack/findings.json
+- unavailable: cooling: shared-pack-no-page-inventory: no declared page_inventory in /tmp/coverage-guard-capture-b0CcRp/consumer/.temp/capture-pack/findings.json
+- unavailable: plumbing: shared-pack-no-page-inventory: no declared page_inventory in /tmp/coverage-guard-capture-b0CcRp/consumer/.temp/capture-pack/findings.json
 
 ## Sources
 
 ### patent-reference
 
 - [us-6285999] US 6,285,999 B1 — Method for node ranking in a linked database
+
+### toxicity-rules
+
+- [toxicity-tier-3] Toxicity Rules, Tier 3 direct spam review, backlink audit tiering contract
 
 ### disavow-rules
 

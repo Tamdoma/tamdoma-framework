@@ -1,0 +1,17 @@
+{
+  "session_id": "6de11f73-0aab-40f2-b843-a3090112fb84",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-coverage-guard-capture-b0CcRp-consumer/6de11f73-0aab-40f2-b843-a3090112fb84.jsonl",
+  "cwd": "/tmp/coverage-guard-capture-b0CcRp/consumer",
+  "prompt_id": "335fa8cb-1fea-4322-b9f0-52b8e34d5dc0",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-backlink-portfolio",
+    "args": ".temp/coverage-guard-capture/render-client-report-handoff.json"
+  },
+  "tool_use_id": "toolu_01WfHpUyprRiqrDqR9wR1V3s"
+}
