@@ -321,9 +321,10 @@ function expectPrepared(id: string): void {
 	expect(assignment.renderer_version).toBe(RENDERER_VERSION);
 	const previewDir = join(imagesDir(id), "preview");
 	for (const page of sitemapOf(id)) {
-		expect(
-			readFileSync(join(previewDir, `${page.slug}.html`), "utf8"),
-		).toContain("<!doctype html>");
+		const html = readFileSync(join(previewDir, `${page.slug}.html`), "utf8");
+		expect(html).toContain("<!doctype html>");
+		// Photo-gate preview pages carry no favicon link (favicon-render criterion 1).
+		expect(html).not.toContain('rel="icon"');
 	}
 }
 

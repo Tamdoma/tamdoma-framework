@@ -102,10 +102,14 @@ export function linkOrSandboxClaude(
 	ctx: RunRoot,
 	realRepo: string,
 	copiedSkills: string[] | null,
+	copiedSharedDirs: string[] | null = null,
 ): void {
 	const claudeTarget = join(realRepo, ".claude");
 	const claudeLink = join(ctx.runRoot, ".claude");
-	if (copiedSkills === null || copiedSkills.length === 0) {
+	const hasCopies =
+		(copiedSkills !== null && copiedSkills.length > 0) ||
+		(copiedSharedDirs !== null && copiedSharedDirs.length > 0);
+	if (!hasCopies) {
 		if (!existsSync(claudeLink)) symlinkSync(claudeTarget, claudeLink, "dir");
 	} else if (!existsSync(claudeLink)) {
 		mkdirSync(claudeLink, { recursive: true });
@@ -116,9 +120,21 @@ export function linkOrSandboxClaude(
 				const skillsSrc = join(claudeTarget, "skills");
 				for (const skill of readdirSync(skillsSrc)) {
 					const dst = join(linkPath, skill);
-					if (copiedSkills.includes(skill))
+					if ((copiedSkills ?? []).includes(skill))
 						copyTree(join(skillsSrc, skill), dst);
 					else symlinkSync(join(skillsSrc, skill), dst, "dir");
+				}
+			} else if (
+				entry.name === "shared" &&
+				(copiedSharedDirs ?? []).length > 0
+			) {
+				mkdirSync(linkPath, { recursive: true });
+				const sharedSrc = join(claudeTarget, "shared");
+				for (const dir of readdirSync(sharedSrc)) {
+					const dst = join(linkPath, dir);
+					if ((copiedSharedDirs ?? []).includes(dir))
+						copyTree(join(sharedSrc, dir), dst);
+					else symlinkSync(join(sharedSrc, dir), dst, "dir");
 				}
 			} else {
 				symlinkSync(
@@ -502,7 +518,9 @@ export function labelOf(route: string, siteId: string): string {
 		label = next;
 	}
 	if (label === "") label = words.join(" ").slice(0, Math.max(budget, 0));
-	return label === "" ? siteId.slice(0, MAX_LABEL_LENGTH) : label + " " + siteId;
+	return label === ""
+		? siteId.slice(0, MAX_LABEL_LENGTH)
+		: label + " " + siteId;
 }
 
 /** Deterministic site_url for expectation renders (no ledger lookup needed). */
