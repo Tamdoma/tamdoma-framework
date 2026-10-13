@@ -100,16 +100,17 @@ Render the team-facing markdown audit report. This subroutine is a pure composit
    16. Sources
 7. Render full tables for analyst review. Escape markdown table cells by replacing `|` with `\|`, converting embedded newlines to `<br>`, and wrapping embedded backticks in code-safe text before table insertion.
 8. In section 7, legacy `CompetitorBenchmark` renders the existing blended benchmark table. `SegmentedCompetitorBenchmark` renders one cohort table per `cluster_id` in ascending order, including `cohort_source`, `competitor_count`, and the lens fields (`service_tokens`, `cluster_taxonomy`, `location_tokens`, `body_scrape_sentinels`) before the cohort observations.
-9. Keep [15] vocabulary separate from [16] vocabulary. [15] grades are `clean`, `low`, `medium`, `high`, `critical`, and `ungraded`; [16] tiers are `Tier 0`, `Tier 1`, `Tier 2`, and `Tier 3`.
-10. In section 12, render the [15] link quality audit with:
+9. In section 9, a `coverage_status: "unavailable"` finding renders one row showing `cluster_id` and `unavailable_reason` verbatim; no `service_page_urls`, no `recommendation_seed`, no `severity`, and no action or add-page wording. When every coverage finding is `unavailable`, the section may render one line naming that state.
+10. Keep [15] vocabulary separate from [16] vocabulary. [15] grades are `clean`, `low`, `medium`, `high`, `critical`, and `ungraded`; [16] tiers are `Tier 0`, `Tier 1`, `Tier 2`, and `Tier 3`.
+11. In section 12, render the [15] link quality audit with:
    - one grade-summary table from `link_grade_summary` counts;
    - one per-link table preserving each finding's grade, source URL, target URL, detector ID, rule IDs, citation chain, and full `ahrefs_signals` snapshot;
    - one sponsored/UGC subset table for findings whose `link_summary.link_type` is `sponsored` or `ugc`;
    - one optional table labelled `User-supplied CSV enrichment (not Ahrefs API)` for sourced `spam_score_raw` values only;
    - no rendered Ahrefs spam-score claim outside that explicit CSV-enrichment label.
-11. In section 14, render upload-line provenance from `disavow_summary.rendered_candidates`, including entry, detector IDs, rule IDs, and source IDs. Render a separate `Single-detector candidates` sub-table from `disavow_summary.single_detector_candidates`. For [15]-only rows, render the exact withheld note `No corroborating [16] or [08] signal - disavow withheld.`.
-12. If `disavow_summary.per_domain_count == 0`, render `No disavow candidates identified this run.` in the Disavow Candidates section.
-13. Write only `seo/[site_slug]/backlink-pulls/[run_id]/report-team.md` after all citation checks pass.
+12. In section 14, render upload-line provenance from `disavow_summary.rendered_candidates`, including entry, detector IDs, rule IDs, and source IDs. Render a separate `Single-detector candidates` sub-table from `disavow_summary.single_detector_candidates`. For [15]-only rows, render the exact withheld note `No corroborating [16] or [08] signal - disavow withheld.`.
+13. If `disavow_summary.per_domain_count == 0`, render `No disavow candidates identified this run.` in the Disavow Candidates section.
+14. Write only `seo/[site_slug]/backlink-pulls/[run_id]/report-team.md` after all citation checks pass.
 
 ## Outputs
 

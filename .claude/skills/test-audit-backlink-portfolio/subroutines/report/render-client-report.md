@@ -101,11 +101,12 @@ Render the client-facing markdown audit report. This subroutine composes already
    15. Limitations
    16. Sources
 8. Select findings from upstream `recommendation_seed`, coverage findings, disavow summary, citation-bound rule provenance, and competitor benchmark observations. For `SegmentedCompetitorBenchmark`, choose benchmark observations by cycling across targeted lines in ascending `cluster_id`, then the existing selection order within each line, until the five `### Finding N` slots are filled. Do not invent recommendations or paraphrase finding text beyond the client voice required for readability.
-9. Block unsupported prescription language: `should be at`, `industry standard of`, `target range`, `recommended distribution`, `ideal mix`, and unsupported numeric thresholds.
-10. In `Link Quality and Toxicity`, render a `Link quality reference frame` paragraph using counts only from `link_grade_summary`: total graded links, clean, low, medium, high, critical, and ungraded. Do not render percentages, Ahrefs spam-score wording, ideal ranges, or target ranges in this paragraph.
-11. Keep [15] link-quality counts separate from [16] toxic-link 4-tier counts and from [11] disavow upload counts.
-12. If `disavow_summary.per_domain_count == 0`, render `No disavow candidates identified this run.` in Disavow Review and Recommended Actions.
-13. Write only `seo/[site_slug]/backlink-pulls/[run_id]/report-client.md` after all citation checks pass.
+9. A `coverage_status: "unavailable"` coverage finding never occupies a `### Finding N` slot and never produces add-page or expand-page advice; the Limitations section may carry one coverage-unavailable sentence naming the `unavailable_reason`.
+10. Block unsupported prescription language: `should be at`, `industry standard of`, `target range`, `recommended distribution`, `ideal mix`, and unsupported numeric thresholds.
+11. In `Link Quality and Toxicity`, render a `Link quality reference frame` paragraph using counts only from `link_grade_summary`: total graded links, clean, low, medium, high, critical, and ungraded. Do not render percentages, Ahrefs spam-score wording, ideal ranges, or target ranges in this paragraph.
+12. Keep [15] link-quality counts separate from [16] toxic-link 4-tier counts and from [11] disavow upload counts.
+13. If `disavow_summary.per_domain_count == 0`, render `No disavow candidates identified this run.` in Disavow Review and Recommended Actions.
+14. Write only `seo/[site_slug]/backlink-pulls/[run_id]/report-client.md` after all citation checks pass.
 
 ## Outputs
 
