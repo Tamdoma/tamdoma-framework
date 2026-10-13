@@ -75,7 +75,7 @@ test('real recorded background controls must be reachable to prove visitor pause
       expectUnknownsReasoned(item, entry.source + ' ' + JSON.stringify(record));
     }
   });
-}, { timeout: 120000 });
+}, { timeout: 240000 });
 
 // Pause persistence must observe the page's re-entry response, not just
 // viewport geometry: the dock-ledger page's IntersectionObserver fires its
@@ -184,7 +184,7 @@ test('pause persistence observes the page re-entry callback inside the window', 
     await server.close();
     rmSync(root, { recursive: true });
   }
-}, { timeout: 120000 });
+}, { timeout: 240000 });
 
 test('autoplay rejection records the reason instead of passing the toggle proof', async (): Promise<void> => {
   const entry: ProbeCase = { source: 'regressions/variant-01-autoplay-rejected.html', artifact: 'variant-01-rejected.html' };
@@ -198,7 +198,7 @@ test('autoplay rejection records the reason instead of passing the toggle proof'
     expect(item.paused_persists_reason, JSON.stringify(record)).toBe('video_never_playing');
     expectUnknownsReasoned(item, JSON.stringify(record));
   });
-}, { timeout: 120000 });
+}, { timeout: 240000 });
 
 test('a page with no matching video records unknown with a reason and wait time', async (): Promise<void> => {
   const entry: ProbeCase = { source: 'regressions/variant-01-no-video.html', artifact: 'variant-01-novideo.html' };
@@ -210,4 +210,4 @@ test('a page with no matching video records unknown with a reason and wait time'
     expect(typeof item.reason === 'string' && (item.reason as string).length > 0, JSON.stringify(record)).toBe(true);
     expectUnknownsReasoned(item, JSON.stringify(record));
   });
-}, { timeout: 120000 });
+}, { timeout: 240000 });

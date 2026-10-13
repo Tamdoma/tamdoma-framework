@@ -281,17 +281,19 @@ function bc(runtimeDir, args) {
   });
 }
 
-// Any blepsis op can trigger a daemon-side browser respawn; when the
-// browser dies mid-start blepsis reports a retryable browser_launch_failed
-// envelope and the op itself never ran, so a single retry is safe.
-function bcLaunchRetryable(result) {
+// blepsis marks its transient class retryable in the error envelope:
+// launch/connect/daemon-start failures and mid-session transport drops
+// (port_unreachable, websocket_dropped, cdp_timeout, event_timeout,
+// action_failed). Any op can hit them under parallel lane load, so one
+// bounded retry applies the daemon's own classification.
+function bcRetryable(result) {
   if (result.status === 0 || result.spawnError === true) return false;
   for (const line of String(result.stderr).split('\n')) {
     const trimmed = line.trim();
     if (!trimmed.startsWith('{')) continue;
     try {
       const parsed = JSON.parse(trimmed);
-      if (parsed && parsed.retryable === true && parsed.code === 'browser_launch_failed') return true;
+      if (parsed && parsed.retryable === true) return true;
     } catch {
       // not an envelope line
     }
@@ -301,8 +303,8 @@ function bcLaunchRetryable(result) {
 
 async function bcOnceOnLaunch(runtimeDir, args) {
   const r = await bc(runtimeDir, args);
-  if (!bcLaunchRetryable(r)) return r;
-  process.stderr.write('page-measure: retryable blepsis ' + args[0] + ' launch failure; retrying once\n');
+  if (!bcRetryable(r)) return r;
+  process.stderr.write('page-measure: retryable blepsis ' + args[0] + ' failure; retrying once\n');
   return bc(runtimeDir, args);
 }
 
