@@ -160,7 +160,7 @@ test('pure checker exposes all four violation codes', () => {
   const unmaterializable = checkSkillWriteLanes([{
     ...RESUME_CONTRACT,
     outputType: null,
-    produces: [{ key: 'bad', output_path_pattern: '/.spec/[slug]/file.md' }]
+    produces: [{ key: 'bad', output_path_pattern: '/.spec/x-[kind]-y/file.md' }]
   }], allowEvaluator);
   expect(unmaterializable.violations[0]?.code === 'DECLARATION_UNMATERIALIZABLE', 'Expected unmaterializable declaration').toBe(true);
   const reasons = ['path-rejected', 'direct-log-missing', 'authority-only'] as const;
@@ -540,7 +540,7 @@ test('unused category names are accepted in every open lane shape', () => {
     expect(result.advisory, `Expected matched lane to stay silent: ${path}`).toBeUndefined();
   }
   const unmatched = decideSpecPath('.spec/not-real/deliverables/example/file.md', 'website', LOG_CATEGORIES);
-  expect(unmatched.allowed && unmatched.advisory?.includes('ADVISORY') === true, 'Expected non-reserved unmatched root to allow with advisory').toBe(true);
+  expect(unmatched.allowed && unmatched.advisory === undefined, 'Expected non-reserved category-first root to allow silently through the open lane').toBe(true);
 });
 
 test('log lanes keep the registered-category check naming the log contract', () => {
