@@ -218,6 +218,33 @@ describe('seo-spider shared helpers', () => {
     const settings = getSeoSpiderSettings(makeContext().settings);
     expect(settings.defaultExportTier).toBe('extended');
     expect(settings.defaultOutputDir).toBe('C:/data/crawls');
+    expect(settings.approvedProfiles).toEqual({});
+  });
+
+  test('reads approved_profiles digests and rejects malformed entries', () => {
+    const ctx = makeContext();
+    const settings = getSeoSpiderSettings({
+      ...ctx.settings,
+      approved_profiles: {
+        'technical-audit-v1': '1b7235725d932ddf29b99c28b050cd31d0b791e546d36d920ac5a0be3ea3f511'
+      }
+    });
+    expect(settings.approvedProfiles).toEqual({
+      'technical-audit-v1': '1b7235725d932ddf29b99c28b050cd31d0b791e546d36d920ac5a0be3ea3f511'
+    });
+
+    expect(() =>
+      getSeoSpiderSettings({
+        ...ctx.settings,
+        approved_profiles: { 'technical-audit-v1': 'not-a-digest' }
+      })
+    ).toThrow(/approved_profiles/);
+    expect(() =>
+      getSeoSpiderSettings({
+        ...ctx.settings,
+        approved_profiles: 'technical-audit-v1'
+      })
+    ).toThrow(/approved_profiles/);
   });
 
   test('resolves the remote Screaming Frog config dir from the SSH user placeholder', () => {
@@ -252,6 +279,24 @@ describe('seo-spider shared helpers', () => {
     expect(command).toContain('--save-report');
     expect(command).not.toContain('--timestamped-output');
     expect(command).not.toContain('--export-format');
+  });
+
+  test('uses the run profile path verbatim for an approved uploaded profile', () => {
+    const settings = getSeoSpiderSettings(makeContext().settings);
+    const command = buildScreamingFrogCommand({
+      settings,
+      sshUser: 'crawlbot',
+      url: 'https://example.com',
+      remoteCrawlDir: 'C:/data/crawls/example-com/run-id/crawl',
+      exportTier: 'full',
+      configName: 'technical-audit-v1',
+      configPath: 'C:\\data\\crawls\\example-com\\run-id\\profile\\technical-audit-v1.seospiderconfig'
+    });
+
+    expect(command).toContain(
+      `--config 'C:\\data\\crawls\\example-com\\run-id\\profile\\technical-audit-v1.seospiderconfig'`
+    );
+    expect(command).not.toContain('.ScreamingFrogSEOSpider\\technical-audit-v1.seospiderconfig');
   });
 
   test('keeps core and extended export tiers stable while extending full', () => {
@@ -301,6 +346,7 @@ describe('seo-spider shared helpers', () => {
     expect(command).toContain('Links:All Outlinks');
     expect(command).toContain('Response Codes:Redirection (3xx) Inlinks');
     expect(command).toContain('Redirects:Redirect Chains');
+    expect(command).toContain('Structured Data:Validation Errors & Warnings');
     expect(command).not.toContain('Content:All');
     expect(command).not.toContain('Pagination:All');
     expect(command).not.toContain('JavaScript:All');
