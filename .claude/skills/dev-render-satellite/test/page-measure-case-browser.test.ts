@@ -24,12 +24,12 @@ const READER_JS =
   "}))()";
 
 const serve = async (
-  handler: (pathname: string) => { status: number; body: string },
+  handler: (pathname: string) => { status: number; body: string; type?: string },
 ): Promise<{ origin: string; close: () => Promise<void> }> => {
   const server = http.createServer((req, res) => {
     const pathname = new URL(req.url ?? "/", "http://127.0.0.1").pathname;
     const r = handler(pathname);
-    res.writeHead(r.status, { "content-type": "text/html; charset=utf-8" }).end(r.body);
+    res.writeHead(r.status, { "content-type": r.type ?? "text/html; charset=utf-8" }).end(r.body);
   });
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
@@ -58,7 +58,9 @@ interface CaseBrowserLike {
 const readState = async (browser: CaseBrowserLike, origin: string): Promise<ProbeState> => {
   const target = await pageMeasure.openBlankTab(browser);
   try {
-    await pageMeasure.navigateTab(browser, target, `${origin}/`);
+    // /read is a same-origin blank page: navigating to / would re-run the
+    // setter script inside this very context and fake isolation failure.
+    await pageMeasure.navigateTab(browser, target, `${origin}/read`);
     await new Promise((resolve) => setTimeout(resolve, 300));
     return (await pageMeasure.evalOnPage(browser, target, READER_JS)) as ProbeState;
   } finally {
@@ -69,12 +71,12 @@ const readState = async (browser: CaseBrowserLike, origin: string): Promise<Prob
 test(
   "state set in one case browser is invisible to the next case browser",
   async () => {
-    const setter = await serve((pathname) =>
-      pathname === "/sw.js"
-        ? { status: 200, body: SW_JS }
-        : { status: 200, body: SETTER_HTML },
-    );
-    const reader = await serve(() => ({ status: 200, body: "<!doctype html>" }));
+    const setter = await serve((pathname) => {
+      // Chrome rejects service-worker scripts served text/html.
+      if (pathname === "/sw.js") return { status: 200, body: SW_JS, type: "text/javascript" };
+      if (pathname === "/read") return { status: 200, body: "<!doctype html>" };
+      return { status: 200, body: SETTER_HTML };
+    });
     const browser = await pageMeasure.launchIsolatedBrowser();
     try {
       const first = (await pageMeasure.openCaseBrowser(browser)) as CaseBrowserLike;
@@ -107,7 +109,6 @@ test(
     } finally {
       await pageMeasure.closeBrowser(browser);
       await setter.close();
-      await reader.close();
     }
   },
   240000,
