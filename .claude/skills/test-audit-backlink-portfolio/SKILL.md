@@ -200,6 +200,8 @@ routes:
     - phases/whole-skill-pull
   analysis:
     - phases/whole-skill-analysis
+  csv-normalise:
+    - data/csv-normalise
   review:
     - phases/whole-skill-review
 ---

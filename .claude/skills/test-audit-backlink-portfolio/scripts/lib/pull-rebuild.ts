@@ -122,6 +122,7 @@ export interface ClusteredAnchorSummaryRow extends ClassifiedAnchorSummaryRow {
 }
 
 export interface RebuiltPull extends BacklinkPull {
+  classified_anchors: ClassifiedAnchorSummaryRow[];
   clustered_anchors: ClusteredAnchorSummaryRow[];
 }
 
@@ -697,7 +698,8 @@ const buildPull = (
   const tokens = tokensFor();
   const anchors = buildAnchorRows(tables.anchors);
   const taxonomy = resolveClusterTaxonomy(tokens);
-  const clustered = clusterAnchors(classifyAnchors(anchors, tokens), taxonomy);
+  const classified = classifyAnchors(anchors, tokens);
+  const clustered = clusterAnchors(classified, taxonomy);
   const pullManifest = baseManifest(manifest, unknownHeaders, tokens);
   if (slug !== undefined) pullManifest.competitor_slug = slug;
   return {
@@ -705,6 +707,7 @@ const buildPull = (
     anchors,
     referring_domains: buildReferringDomainRows(tables.referring_domains),
     links: buildBacklinkRows(tables.backlinks),
+    classified_anchors: classified,
     clustered_anchors: clustered,
   };
 };

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
@@ -75,6 +75,8 @@ interface NormalizedPull {
   anchors: Array<Record<string, unknown>>;
   referring_domains: Array<Record<string, unknown>>;
   links: Array<Record<string, unknown>>;
+  classified_anchors: Array<Record<string, unknown>>;
+  clustered_anchors: Array<Record<string, unknown>>;
 }
 
 interface RebuildResult {
@@ -105,6 +107,22 @@ describe("rebuild-analysis-inputs", () => {
     expect(rebuilt.target.links.length).toBeGreaterThan(0);
     expect(rebuilt.target.referring_domains.length).toBeGreaterThan(0);
     expect(Object.keys(rebuilt.competitors)).toContain("fixture-rival-test");
+
+    // documented contract: every pull carries classified_anchors (pre-cluster
+    // classified rows) and clustered_anchors (the clustered superset). The
+    // consumer patent-branded-share reads classified_anchors directly.
+    const assertClassified = (pull: NormalizedPull): void => {
+      expect(Array.isArray(pull.classified_anchors)).toBe(true);
+      expect(pull.classified_anchors.length).toBe(pull.anchors.length);
+      for (const row of pull.classified_anchors) {
+        expect(typeof row.bucket).toBe("string");
+        expect(row.cluster_id).toBeUndefined();
+      }
+      expect(Array.isArray(pull.clustered_anchors)).toBe(true);
+      expect(pull.clustered_anchors.length).toBe(pull.classified_anchors.length);
+    };
+    assertClassified(rebuilt.target);
+    assertClassified(rebuilt.competitors["fixture-rival-test"]);
 
     const classification = readFileSync(join(runRoot, "classification.csv"), "utf8");
     const cluster = readFileSync(join(runRoot, "cluster.csv"), "utf8");
@@ -252,5 +270,56 @@ describe("rebuild-analysis-inputs", () => {
     const pulledAt = readManifest(manifestPath).pulled_at as string;
     expect(pulledAt).not.toBe(before);
     expect(pulledAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/);
+  });
+
+  // Review C3 replay: the committed csv-normalise recording is evidence of a
+  // real 'claude -p' stage run. Replaying the recorded input tree through the
+  // committed entry must reproduce the recorded outputs byte-for-byte, and the
+  // recorded session must carry exactly one test-audit-backlink-portfolio
+  // dispatch on the csv-normalise route.
+  test("recorded csv-normalise stage replays byte-equal through the committed entry", () => {
+    const rec = join(skillRoot, "kit", "fixtures", "recordings", "pull-rebuild-scripts", "csv-normalise");
+    const inputDir = join(rec, "input");
+    const outputDir = join(rec, "output");
+    expect(existsSync(join(rec, "session.json"))).toBe(true);
+    expect(existsSync(join(rec, "transcript-child.jsonl"))).toBe(true);
+
+    const session = JSON.parse(readFileSync(join(rec, "session.json"), "utf8")) as {
+      dispatches: Array<{ skill: string; handoff_path: string }>;
+    };
+    expect(session.dispatches.length).toBe(1);
+    expect(session.dispatches[0].skill).toBe("test-audit-backlink-portfolio");
+
+    const handoff = JSON.parse(readFileSync(join(rec, "handoff.json"), "utf8")) as {
+      $schema: string;
+      route: string;
+    };
+    expect(handoff.$schema).toBe("handoff-v1");
+    expect(handoff.route).toBe("csv-normalise");
+
+    const transcript = readFileSync(join(rec, "transcript-child.jsonl"), "utf8");
+    expect(transcript).toContain("rebuild-analysis-inputs.ts");
+
+    const meta = JSON.parse(readFileSync(join(rec, "meta.json"), "utf8")) as Record<string, unknown>;
+    for (const key of ["source", "revision_hint", "captured_at", "command"]) {
+      expect(typeof meta[key]).toBe("string");
+    }
+
+    const runRoot = join(mkdtempSync(join(tmpdir(), "pull-rebuild-replay-")), "run");
+    tempRoots.push(runRoot);
+    mkdirSync(runRoot, { recursive: true });
+    cpSync(inputDir, runRoot, { recursive: true });
+    const result = runEntry(join(runRoot, "manifest.json"));
+    expect(result.status).toBe(0);
+
+    const collect = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
+        d.isDirectory() ? collect(join(dir, d.name)).map((p) => join(d.name, p)) : [d.name],
+      );
+    for (const rel of collect(outputDir)) {
+      const produced = join(runRoot, rel);
+      expect(existsSync(produced)).toBe(true);
+      expect(readFileSync(produced, "utf8")).toBe(readFileSync(join(outputDir, rel), "utf8"));
+    }
   });
 });
