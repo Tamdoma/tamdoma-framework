@@ -5,9 +5,18 @@ import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const MOTION_RUN = '.claude/skills/test-audit-design-impeccable/test/motion-probe/run.js';
 const FORMSPARK = '.claude/skills/_shared/subroutines/validation/fixtures/formspark';
+
+// Playwright refuses to run inside a test runner when it sees runner worker
+// envs; spawned product commands must not inherit them.
+function spawnEnv(): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  delete env.JEST_WORKER_ID;
+  delete env.BUN_TEST_WORKER_ID;
+  return env;
+}
 
 interface RunResult { code: number; output: string }
 
@@ -27,8 +36,8 @@ function boundPorts(output: string): Set<string> {
 describe('two concurrent runs serve on distinct ports', () => {
   test('two motion-probe runs pass concurrently on different ports', async () => {
     const [r1, r2] = await Promise.all([
-      spawnCapture(['bun', MOTION_RUN], ROOT, process.env),
-      spawnCapture(['bun', MOTION_RUN], ROOT, process.env),
+      spawnCapture(['bun', MOTION_RUN], ROOT, spawnEnv()),
+      spawnCapture(['bun', MOTION_RUN], ROOT, spawnEnv()),
     ]);
     for (const r of [r1, r2]) {
       expect(r.code, r.output.slice(-4000)).toBe(0);
@@ -52,8 +61,8 @@ describe('two concurrent runs serve on distinct ports', () => {
         copies.push(dir);
       }
       const [r1, r2] = await Promise.all([
-        spawnCapture(['bunx', 'playwright', 'test', '--output=test-results/run1'], copies[0], process.env),
-        spawnCapture(['bunx', 'playwright', 'test', '--output=test-results/run2'], copies[1], process.env),
+        spawnCapture(['bunx', 'playwright', 'test', '--output=test-results/run1'], copies[0], spawnEnv()),
+        spawnCapture(['bunx', 'playwright', 'test', '--output=test-results/run2'], copies[1], spawnEnv()),
       ]);
       for (const r of [r1, r2]) {
         expect(r.code, r.output.slice(-4000)).toBe(0);
