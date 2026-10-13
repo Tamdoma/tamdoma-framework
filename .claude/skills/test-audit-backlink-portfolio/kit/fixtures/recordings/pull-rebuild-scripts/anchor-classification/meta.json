@@ -1,0 +1,7 @@
+{
+  "source": "live claude -p session, skill dispatch test-audit-backlink-portfolio route anchor-classification",
+  "revision_hint": "aa7e193584658292822d724f312320a8a372c50e",
+  "captured_at": "2026-10-13T06:30:23.442Z",
+  "command": "bun .claude/skills/test-audit-backlink-portfolio/kit/fixtures/recordings/pull-rebuild-scripts/capture.ts --stage anchor-classification",
+  "consumer_root": "/tmp/akr-1000/6855/e03ace47/pull-rebuild-capture-4RjDdY/consumer"
+}

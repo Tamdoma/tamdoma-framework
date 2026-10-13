@@ -320,6 +320,13 @@ async function runStage(stage: Stage, consumer: ReplayConsumer): Promise<void> {
   // stale leases between serial stage sessions (csp-spine does the same).
   fs.rmSync(path.join(consumer.root, '.spec', 'orchestrator', 'session-lease.json'), { force: true });
 
+  // The previous stage's hooks may rewrite .spec/orchestrator/state.md and
+  // drop the workspace key; re-seed it so deliverable_dir keeps resolving to
+  // the seo artifact root at pretool validation time.
+  const stateMd = path.join(consumer.root, '.spec', 'orchestrator', 'state.md');
+  fs.mkdirSync(path.dirname(stateMd), { recursive: true });
+  fs.writeFileSync(stateMd, '---\nworkspace: seo\n---\n');
+
   // Pre-materialized entry outputs for stages that read them as inputs; keep a
   // pristine copy to record under input/.
   if (stage.seedEntryOutputs === true) {
@@ -417,12 +424,6 @@ async function main(): Promise<void> {
   let consumer: ReplayConsumer | null = null;
   try {
     consumer = await createReplayConsumer(evidenceDir, { root: ROOT });
-    // deliverable_dir may target the active named workspace artifact root
-    // derived from .spec/orchestrator/state.md; name the seo workspace.
-    const stateMd = path.join(consumer.root, '.spec', 'orchestrator', 'state.md');
-    fs.mkdirSync(path.dirname(stateMd), { recursive: true });
-    fs.writeFileSync(stateMd, '---\nworkspace: seo\n---\n');
-
     for (const stage of wanted) {
       await runStage(stage, consumer);
     }
