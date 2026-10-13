@@ -467,29 +467,6 @@ export async function renderSites(
 		);
 	}
 	const upgrade = options.renderer_upgrade;
-	if (upgrade !== undefined && !devSource) {
-		const fromVersions: string[] = [];
-		for (const siteId of upgrade.site_ids) {
-			fromVersions.push(
-				`${siteId}:${await resolveRendererVersion({ siteRoot: siteArtifactRoot(networkId, siteId), siteId })}`,
-			);
-		}
-		await updateNetworkLedger(networkLedgerPath(networkId), (current) => {
-			const intents = Array.isArray(current.operator_intents)
-				? [...current.operator_intents]
-				: [];
-			intents.push({
-				intent_id: "renderer_upgrade",
-				requested_at: options.frozen_time_iso ?? new Date().toISOString(),
-				requested_by: "dev-render-satellite",
-				status: "requested",
-				notes: `to_version=${upgrade.to_version} ${fromVersions.join(",")}`,
-			});
-			current.operator_intents = intents;
-			return current;
-		});
-	}
-
 	const versionBySiteId = new Map(
 		await Promise.all(
 			targets.map(
@@ -517,6 +494,28 @@ export async function renderSites(
 		currentVersion: RENDERER_VERSION,
 		favicon_reassign: options.favicon_reassign ?? [],
 	});
+	if (upgrade !== undefined && !devSource) {
+		const fromVersions: string[] = [];
+		for (const siteId of upgrade.site_ids) {
+			fromVersions.push(
+				`${siteId}:${await resolveRendererVersion({ siteRoot: siteArtifactRoot(networkId, siteId), siteId })}`,
+			);
+		}
+		await updateNetworkLedger(networkLedgerPath(networkId), (current) => {
+			const intents = Array.isArray(current.operator_intents)
+				? [...current.operator_intents]
+				: [];
+			intents.push({
+				intent_id: "renderer_upgrade",
+				requested_at: options.frozen_time_iso ?? new Date().toISOString(),
+				requested_by: "dev-render-satellite",
+				status: "requested",
+				notes: `to_version=${upgrade.to_version} ${fromVersions.join(",")}`,
+			});
+			current.operator_intents = intents;
+			return current;
+		});
+	}
 	try {
 		await ensureNetworkAssignments({
 			networkId,
