@@ -15,10 +15,11 @@ Synthetic backlink pull fixture for `test-audit-backlink-portfolio`. All domains
 | `raw/competitors/acme-services-test/backlinks.csv` | 3 | Per-link competitor records for CSV-mode envelope verification. |
 | `raw/competitors/acme-services-test/anchors.csv` | 3 | Aggregate competitor anchor rows with sidecar brand token override. |
 | `raw/competitors/acme-services-test/referring-domains.csv` | 3 | Competitor referring-domain rows. |
-| `raw/competitors/acme-services-test/manifest.json` | 1 | Competitor sidecar with `brand_tokens`. |
+| `raw/competitors/acme-services-test/manifest.json` | 1 | Competitor sidecar with `brand_tokens` and `target_url` host record. |
 | `raw/competitors/northside-services-test/backlinks.csv` | 3 | Per-link competitor records for fallback brand token verification. |
 | `raw/competitors/northside-services-test/anchors.csv` | 3 | Aggregate competitor anchor rows without sidecar override. |
 | `raw/competitors/northside-services-test/referring-domains.csv` | 3 | Competitor referring-domain rows. |
+| `raw/competitors/northside-services-test/manifest.json` | 1 | Competitor sidecar with `target_url` host record; brand falls back to the host's second-level label. |
 | `serp-mocks/top-clusters.json` | 1 | Offline SERP discovery fixture with self-filter, aggregator filter, filter override, and slug dedupe cases. |
 | `manifest.json` | 1 | Synthetic run manifest for CSV mode. |
 | `expected-normalised.json` | 1 | Test oracle only; not a runtime artifact. |
