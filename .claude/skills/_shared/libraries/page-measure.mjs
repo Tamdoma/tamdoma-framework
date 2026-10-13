@@ -416,12 +416,14 @@ export async function launchIsolatedBrowser() {
     if (requested) fail(requested, requestedVar + '=' + requested + ' does not exist');
     fail(null, 'no browser binary resolved (probed ' + BROWSER_NAMES.join(', ') + ' on PATH)');
   }
-  // Transient launch failures (the browser exits mid-start or never writes
-  // DevToolsActivePort before the timeout) get one retry with a fresh
-  // profile dir; a persistent failure reports the second attempt's
-  // diagnostics unchanged.
+  // Transient launch failures (the browser exits mid-start, never writes
+  // DevToolsActivePort before the timeout, or blepsis reports its own
+  // retryable browser_launch_failed envelope pinning a port) get one retry
+  // with a fresh profile dir; a persistent failure reports the second
+  // attempt's diagnostics unchanged.
   const transient = (d) => /exited -?\d+ during launch/.test(d)
-    || /timeout after \d+ ms waiting for DevToolsActivePort/.test(d);
+    || /timeout after \d+ ms waiting for DevToolsActivePort/.test(d)
+    || /browser_launch_failed/.test(d);
   let launched = await launchBrowser(binary, runtimeDir);
   if (launched.diagnostic !== undefined && transient(launched.diagnostic)) {
     process.stderr.write('page-measure: transient launch failure (' + launched.diagnostic + '); retrying once\n');
