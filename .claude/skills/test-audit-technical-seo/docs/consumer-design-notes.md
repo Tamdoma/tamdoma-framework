@@ -1,6 +1,6 @@
 # SEO Consumer Design Notes
 
-`schema_version: "2.0.0"`
+`schema_version: "2.1.0"`
 
 This document defines the downstream contract for the SEO audit pack promoted from `/.spec/workspaces/seo/deliverables/seo/technical-seo-audit/<site-slug>/` to `/.spec/shared/deliverables/seo/technical-seo-audit/<site-slug>/`.
 
@@ -80,6 +80,22 @@ The current ingest contract exposes 31 categories:
 - `structured-data-summary`
 - `unrecognized-export`
 - `url-hygiene`
+
+## Page inventory
+
+`findings.json` may carry a root `page_inventory` section written by `build-page-inventory.ts` after ingest. Fields:
+
+- `crawl_root`: absolute directory of the crawl manifest
+- `site`: `manifest.site`
+- `crawl_date`: `manifest.crawl_end`
+- `manifest_status`: `manifest.status`
+- `rooted_at_site_root`: true when the site URL path is `/` or empty
+- `source_file`: `"internal_all.csv"`
+- `pages`: one row per `internal_all.csv` data row in export order
+
+Each page row carries `address`, `status_code`, `content_type`, `indexability`, `canonical` (`state` of `none` | `self` | `other` | `conflicting` plus `target`), `title`, `h1`, and `incomplete` (missing mapped fact names; empty cells map to null and a flag).
+
+The section rides inside `findings.json`, so pack promotion and the `findings.json` sha256 fingerprint cover it.
 
 ## Astro Remediation Mapping
 

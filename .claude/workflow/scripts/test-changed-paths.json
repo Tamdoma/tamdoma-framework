@@ -763,6 +763,60 @@
       "test:journey-diffusion",
       "test:local-business-coverage"
     ],
+    ".claude/skills/test-audit-technical-seo/kit/fixtures/internal-all-robert/manifest.json": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage",
+      "test:technical-page-inventory"
+    ],
+    ".claude/skills/test-audit-technical-seo/kit/fixtures/internal-all-robert/raw/internal_all.csv": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage",
+      "test:technical-page-inventory"
+    ],
+    ".claude/skills/test-audit-technical-seo/kit/fixtures/recordings/technical-page-inventory/": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage",
+      "test:technical-page-inventory"
+    ],
+    ".claude/skills/test-audit-technical-seo/kit/fixtures/recordings/technical-page-inventory/01-ingest/output/findings.json": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage",
+      "test:technical-page-inventory"
+    ],
+    ".claude/skills/test-audit-technical-seo/kit/fixtures/recordings/technical-page-inventory/01-ingest/session.json": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage",
+      "test:technical-page-inventory"
+    ],
+    ".claude/skills/test-audit-technical-seo/kit/fixtures/recordings/technical-page-inventory/meta.json": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage",
+      "test:technical-page-inventory"
+    ],
+    ".claude/skills/test-audit-technical-seo/scripts/": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage",
+      "test:technical-page-inventory"
+    ],
+    ".claude/skills/test-audit-technical-seo/scripts/build-page-inventory.ts": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage",
+      "test:technical-page-inventory"
+    ],
+    ".claude/skills/test-audit-technical-seo/test/": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage",
+      "test:technical-page-inventory"
+    ],
     ".claude/skills/test-verify/kit/fixtures/invariant-adherence/": [
       "integrations:verify",
       "test:canonical-section-coherence",

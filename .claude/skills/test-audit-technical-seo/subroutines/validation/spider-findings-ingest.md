@@ -1,7 +1,7 @@
 ---
 name: validation/spider-findings-ingest
 parent_skill: test-audit-technical-seo
-version: "2.0.0"
+version: "2.1.0"
 description: Normalize available Screaming Frog crawl exports into factual findings for SEO workspace review.
 inputs:
   required:
@@ -83,6 +83,7 @@ Invoke after `bun run integration seo-spider pull` or `bun run integration seo-s
    - when both `Internal:All` and a dedicated export describe the same fact surface, prefer the dedicated export and use `Internal:All` only as join enrichment or fallback context
 6. For conditional handlers, if the export is absent, emit one `category: "data_not_available"` finding naming the missing handler.
 7. Write `findings.json` to `[deliverable_dir]/findings.json`.
+8. Merge the page inventory by running `bun .claude/skills/test-audit-technical-seo/scripts/build-page-inventory.ts --manifest-path <manifest_path> --findings-path [deliverable_dir]/findings.json`. The mapper owns the merge and exits 0 on data gaps; see Page inventory below.
 
 If the `structured-data` export is present and `manifest.structured_data_extraction` is `not_captured`, emit one `category: "data_not_available"` finding with handler `structured-data`, reason `structured-data extraction not captured`, and the export's `source_file`, then skip the `structured-data` summary handler for that file. When `manifest.structured_data_extraction` is `enabled`, preserve the existing summary behavior: populated rows emit `structured-data-summary`, while a genuinely empty export may emit the legitimate confirmed-zero coverage note.
 
@@ -137,6 +138,26 @@ These are not ordinary per-URL tables. Keep their aggregate or chain shape visib
 | `crawl-overview` | `crawl_overview` | site aggregate | `site-overview` | Emit one site-scoped overview finding used for remediation-plan summary context. |
 | `redirect-all` | `redirects`, `redirects_all_redirects` | relationship rows | `redirect` | Emit redirect inventory facts, preserving source and destination. Match the actual saved-report filename `redirects.csv` when present. |
 | `redirect-chains` | `redirect_chains`, `redirects_redirect_chains` | chain rows | `redirect-chain` | Emit chain length, loops, and final-target facts without collapsing the chain. Match the actual saved-report filename `redirect_chains.csv` when present. |
+
+### Page inventory
+
+`build-page-inventory.ts` is a deterministic mapper, not a handler: run it once after `findings.json` is written. It resolves `internal_all.csv` from `manifest.files[].name` or a `raw/` scan, merges one `page_inventory` section into `findings.json`, replaces a pre-existing `page_inventory` key, and appends at most one gap finding.
+
+Section fields:
+
+- `crawl_root`: absolute directory of the manifest
+- `site`: `manifest.site`
+- `crawl_date`: `manifest.crawl_end`
+- `manifest_status`: `manifest.status`
+- `rooted_at_site_root`: true when the site URL path is `/` or empty
+- `source_file`: `"internal_all.csv"`
+- `pages`: one row per export data row in export order
+
+Row fields: `address`, `status_code`, `content_type`, `indexability`, `canonical` (`state` + `target`), `title`, `h1`, and `incomplete` (fact names missing on that row: `address`, `status_code`, `content_type`, `indexability`, `title`, `h1`, `canonical`; `title`/`h1` checked only for `text/html` rows).
+
+Canonical states compared as trimmed verbatim strings: `none` (element 1 empty), `self` (element 1 equals the row address), `other` (element 1 differs), `conflicting` (elements 1 and 2 both present and different; `target` is null and `incomplete` includes `canonical`).
+
+Required columns: `Address`, `Status Code`, `Content Type`, `Indexability`, `Title 1`, `H1-1`, `Canonical Link Element 1`. A missing column or a missing `internal_all.csv` writes no `page_inventory` and appends one `data_not_available` finding with handler `page-inventory`, source file `internal_all.csv`, and the missing names in evidence.
 
 ### Run Artifacts
 
