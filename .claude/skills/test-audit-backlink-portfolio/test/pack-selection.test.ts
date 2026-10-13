@@ -168,6 +168,19 @@ test("select reports none and names legacy/excluded packs when nothing matches",
   }
 });
 
+test("select reports none before any technical audit pack has been promoted", () => {
+  const root: string = workspace();
+  try {
+    const packRoot: string = join(root, ".spec/shared/deliverables/seo/technical-seo-audit");
+    const result: RunResult = select(packRoot, recordedHost);
+    expect(result.code, `none should exit clean: ${result.stderr}`).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual({ status: "none", packs: [] });
+    expect(existsSync(packRoot)).toBe(false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("select never matches a legacy pack by folder spelling", () => {
   const root = workspace();
   try {
