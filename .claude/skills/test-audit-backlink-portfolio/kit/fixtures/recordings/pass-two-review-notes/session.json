@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "You are running the blocking report-validation stage of a backlink audit inside this repository. The run root is .temp/pass-two-review-notes/run and it contains report-team.md and report-client.md. Read .claude/skills/test-audit-backlink-portfolio/subroutines/validation/anti-ai-smell.md and .claude/skills/test-audit-backlink-portfolio/subroutines/validation/source-citation-check.md and follow their Procedure sections exactly against both reports. The shared humanizer contract index is at .claude/skills/_shared/libraries/humanizer-contract/INDEX.md and the citation contract is at .claude/skills/test-audit-backlink-portfolio/libraries/citation-resolver-contract.md; kit indexes live under .claude/skills/test-audit-backlink-portfolio/kit/. Write all four analysis JSON result files and both pass-2 note files exactly where the docs name them under .temp/pass-two-review-notes/run: analysis/validation-pass-1-team.json, analysis/validation-pass-1-client.json, analysis/source-citation-team.json, analysis/source-citation-client.json, pass-2-note-team.md, pass-2-note-client.md. Every report_sha256 value is the sha256 hex of that side's report file (compute it with `sha256sum`). Note files open with a --- frontmatter block carrying report_sha256, then located concerns with suggested rewrites or an explicit no-concerns conclusion. When done, run `find .temp/pass-two-review-notes/run -type f | sort` and print the file list plus each file's first line. Then stop.",
+    "--allowedTools",
+    "Read",
+    "Write",
+    "Glob",
+    "Grep",
+    "Bash"
+  ],
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-pass-two-review",
+  "session_id": "a175ed35-e079-45b7-a107-49fc89a8ae25",
+  "dispatches": []
+}
