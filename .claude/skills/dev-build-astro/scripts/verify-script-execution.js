@@ -11,7 +11,7 @@ const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
 const REPORT_NAME = '.script-execution-report.json';
 const POLL_INTERVAL_MS = 500;
 const POLL_DEADLINE_MS = 10000;
-const OPEN_TAB_MAX_ATTEMPTS = 2;
+const OPEN_TAB_MAX_ATTEMPTS = 3;
 const BLEPSIS_INSTALL = 'Install blepsis: \`git clone https://github.com/Tamdoma/blepsis && cd blepsis && ./blepsis install\` (Node 22+, Chrome-family browser).';
 
 // Prepended to PATH for adapter spawns: '' normally, the fixture bin dir
@@ -351,9 +351,10 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
   try {
     const url = new URL(entryPathname, origin).href;
 
-    // open_tab spawns the daemon and browser: blepsis marks launch-class
-    // failures retryable (browser_launch_failed, daemon-start/timeout), so a
-    // single bounded retry absorbs transient launches under parallel lanes.
+    // open_tab spawns the daemon and browser: blepsis marks its whole
+    // transient class retryable (launch, daemon-start, port_unreachable),
+    // and under parallel lanes two consecutive starts can die, so a
+    // bounded three-attempt run with a short settle absorbs the burst.
     let opened = null;
     for (let attempt = 1; attempt <= OPEN_TAB_MAX_ATTEMPTS; attempt += 1) {
       opened = await runAdapter(['open_tab']);
@@ -367,6 +368,7 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
         );
       }
       console.error(`SCRIPT_EXECUTION_ADAPTER_RETRY: open_tab: ${code}: retrying launch (attempt ${attempt}/${OPEN_TAB_MAX_ATTEMPTS})`);
+      await new Promise((resolve) => setTimeout(resolve, 2000));
     }
     const targetMatch = opened.stdout.match(/Opened new tab:\s+(\S+)/);
     if (!targetMatch) {
@@ -495,9 +497,9 @@ async function selfTest() {
   const cases = [
     ['gtm-pass', { exit: 0, artifact: { verdict: 'pass', containerGlobal: true, loaderRequest: true } }],
     // One retryable launch failure: the single retry must recover the pass.
-    ['open-tab-retry-pass', { exit: 0, fixture: 'gtm-pass', stubOpenTabFailures: 1, artifact: { verdict: 'pass' } }],
+    ['open-tab-retry-pass', { exit: 0, fixture: 'gtm-pass', stubOpenTabFailures: 2, artifact: { verdict: 'pass' } }],
     // Two retryable launch failures: exactly one retry, so the run must fail.
-    ['open-tab-retry-exhausted', { exit: 1, fixture: 'gtm-pass', stubOpenTabFailures: 2, artifact: { verdict: 'fail' } }],
+    ['open-tab-retry-exhausted', { exit: 1, fixture: 'gtm-pass', stubOpenTabFailures: 3, artifact: { verdict: 'fail' } }],
     // A non-retryable open_tab failure: never retried, still fails.
     ['open-tab-nonretryable-fail', { exit: 1, fixture: 'gtm-pass', stubOpenTabFailures: 1, stubOpenTabRetryable: false, artifact: { verdict: 'fail' } }],
     ['gtm-missing-fail', { exit: 1, artifact: { verdict: 'fail' } }],
