@@ -53,7 +53,11 @@ export function ensureRunOwner() {
 }
 
 export function ensureBrowserOwner() {
-  if (!process.env[OWNER_ENV]) {
+  // An inherited key names the ancestor that launched browsers, not this
+  // process: a playwright-test lane must re-key to itself so its death reaps
+  // its browsers instead of waiting on the still-alive parent runner.
+  const current = process.env[OWNER_ENV];
+  if (current === undefined || Number(current.split('.')[0]) !== process.pid) {
     process.env[OWNER_ENV] = process.pid + '.' + randomUUID();
   }
   ensureWatcher(OWNER_ENV, process.env[OWNER_ENV]);

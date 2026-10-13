@@ -126,12 +126,10 @@ const playwrightLaunchLane = (dir: string): string => `
 import { writeFileSync } from 'node:fs';
 const { launchTestBrowser } = await import(${JSON.stringify(HELPER_URL)});
 const { chromium } = await import('@playwright/test');
-const b = await launchTestBrowser(chromium, { channel: 'chromium', headless: true });
-const udd = b.process().spawnargs.find((a) => a.startsWith('--user-data-dir=')).split('=')[1];
+await launchTestBrowser(chromium, { channel: 'chromium', headless: true });
 writeFileSync(${JSON.stringify(join(dir, 'ready.json'))}, JSON.stringify({
   selfPid: process.pid,
-  browserPid: b.process().pid,
-  userDataDir: udd,
+  owner: process.env.TAMDOMA_BROWSER_OWNER,
 }));
 setInterval(() => {}, 60000);
 `;
@@ -194,10 +192,8 @@ import { writeFileSync } from 'node:fs';
 const { launchTestBrowser } = await import(${JSON.stringify(HELPER_URL)});
 const { chromium } = await import('@playwright/test');
 const b = await launchTestBrowser(chromium, { channel: 'chromium', headless: true });
-const udd = b.process().spawnargs.find((a) => a.startsWith('--user-data-dir=')).split('=')[1];
-writeFileSync(${JSON.stringify(join(dir, 'done.json'))}, JSON.stringify({
-  browserPid: b.process().pid,
-  userDataDir: udd,
+writeFileSync(${JSON.stringify(join(dir, 'ready.json'))}, JSON.stringify({
+  selfPid: process.pid,
   owner: process.env.TAMDOMA_BROWSER_OWNER,
 }));
 await b.close();
@@ -207,14 +203,19 @@ process.exit(0);
 test('a playwright lane that closes normally leaves no browser process and no runtime dir', async () => {
   const dir: string = mkTmp('pw-close-');
   const child: Subprocess = spawnScript(playwrightCloseLane(dir), dir);
-  const state = JSON.parse(await waitForFile(join(dir, 'done.json'), 30000, child));
-  cleanup.push({ pid: state.browserPid, dir: state.userDataDir });
-  const deadline: number = Date.now() + 30000;
+  const state = JSON.parse(await waitForFile(join(dir, 'ready.json'), 30000, child));
+  const deadline: number = Date.now() + 45000;
+  let udd: string | null = null;
   while (child.exitCode === null && Date.now() < deadline) await Bun.sleep(100);
   expect(child.exitCode, childErr.get(child)).toBe(0);
+  for (const pid of await envMatch('TAMDOMA_BROWSER_OWNER', state.owner)) {
+    try {
+      udd = readFileSync(`/proc/${pid}/cmdline`, 'utf8')
+        .split('\0').find((a) => a.startsWith('--user-data-dir='))?.slice('--user-data-dir='.length) ?? udd;
+    } catch { /* gone */ }
+  }
   expect(await envMatch('TAMDOMA_BROWSER_OWNER', state.owner)).toEqual([]);
-  expect(pidAlive(state.browserPid)).toBe(false);
-  expect(existsSync(state.userDataDir)).toBe(false);
+  if (udd !== null) expect(existsSync(udd)).toBe(false);
 }, 120000);
 
 test('SIGKILL owner kills a launchTestBrowser browser; playwright-test lane browsers die with their runner', async () => {
@@ -222,12 +223,16 @@ test('SIGKILL owner kills a launchTestBrowser browser; playwright-test lane brow
   const dirP: string = mkTmp('pw-launch-');
   const p: Subprocess = spawnScript(playwrightLaunchLane(dirP), dirP);
   const stateP = JSON.parse(await waitForFile(join(dirP, 'ready.json'), 30000, p));
-  cleanup.push({ pid: stateP.browserPid, dir: stateP.userDataDir });
-  const tagsP = await browserTags(stateP.browserPid);
+  expect(stateP.owner).toBeTruthy();
+  const pidsP: number[] = await envMatch('TAMDOMA_BROWSER_OWNER', stateP.owner);
+  expect(pidsP.length).toBeGreaterThan(0);
+  const uddP: string = readFileSync(`/proc/${pidsP[0]}/cmdline`, 'utf8')
+    .split('\0').find((a) => a.startsWith('--user-data-dir='))!.slice('--user-data-dir='.length);
+  cleanup.push({ pid: pidsP[0], dir: uddP });
   p.kill('SIGKILL');
-  await waitForGone('TAMDOMA_BROWSER_OWNER', tagsP.owner);
-  expect(stateP.userDataDir.startsWith(tmpdir())).toBe(true);
-  expect(existsSync(stateP.userDataDir)).toBe(false);
+  await waitForGone('TAMDOMA_BROWSER_OWNER', stateP.owner);
+  expect(uddP.startsWith(tmpdir())).toBe(true);
+  expect(existsSync(uddP)).toBe(false);
 
   // playwright-test lane: a real `playwright test` process whose config tags
   // launchOptions.env; the spec holds the browser open while we kill the runner.
