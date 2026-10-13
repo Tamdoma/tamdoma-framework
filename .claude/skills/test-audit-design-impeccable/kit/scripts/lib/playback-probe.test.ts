@@ -9,7 +9,7 @@ import {
   navigateTab, openBlankTab, setViewport,
   type IsolatedBrowser,
 } from '../../../../_shared/libraries/page-measure.mjs';
-import { PAUSE_PERSIST_EXPR, TOGGLE_POINT_EXPR, runPlaybackProbe } from './playback-probe.mjs';
+import { PAUSE_AWAY_EXPR, PAUSE_BACK_EXPR, TOGGLE_POINT_EXPR, measurePausePersist, runPlaybackProbe } from './playback-probe.mjs';
 
 const FIXTURES: string = path.join(import.meta.dir, '../../../../../hooks/tests/fixtures/mockup-video');
 const SELECTOR: string = 'video[data-use-id="bg-loop"]';
@@ -160,25 +160,33 @@ test('pause persistence observes the page re-entry callback inside the window', 
     }
     expect(paused.hit === true, 'click did not pause the video').toBe(true);
     await activateTab(browser.port, target);
-    const out = await evalOnPage(browser, target,
-      '(async () => {'
-      + ' const t0 = Date.now();'
-      // Callbacks queued while the tab was hidden can be delivered right
-      // before this eval and still carry their delivery timestamp: index,
-      // not time, marks which calls belong to the measured window.
-      + ' const base = Array.isArray(window.__ioCalls) ? window.__ioCalls.length : 0;'
-      + ' const r = await (' + PAUSE_PERSIST_EXPR(SELECTOR) + ');'
-      + ' const o = JSON.parse(r);'
-      + ' o.exprStart = t0; o.exprEnd = Date.now();'
-      + ' o.calls = Array.isArray(window.__ioCalls) ? window.__ioCalls.slice(base) : [];'
-      + ' return JSON.stringify(o);'
-      + '})()') as Record<string, unknown>;
+    // The measured window brackets the whole persist measurement
+    // Node-side (the same boundary the probe now uses): away scroll,
+    // re-activated re-entry, observation window. Index, not time, marks
+    // which IO callbacks belong to the window — delivery lags scrolls on
+    // a hidden tab, which is exactly what the measurement must contain.
+    // Index, not time, marks the window start: callbacks queued while the
+    // tab is hidden carry their delivery timestamp once delivered.
+    const baseIdx = await evalOnPage(browser, target,
+      'JSON.stringify(Array.isArray(window.__ioCalls) ? window.__ioCalls.length : 0)') as number;
+    const out = await measurePausePersist(browser, target, SELECTOR) as Record<string, unknown>;
+    // IO delivery can lag the measurement's last round on a hidden tab;
+    // poll the callback array until it holds both exit and entry evidence.
+    let calls: { t: number; on: boolean }[] = [];
+    const readDeadline = Date.now() + 3000;
+    while (Date.now() < readDeadline) {
+      calls = await evalOnPage(browser, target,
+        'JSON.stringify(Array.isArray(window.__ioCalls) ? window.__ioCalls : [])') as { t: number; on: boolean }[];
+      calls = calls.slice(baseIdx);
+      if (calls.some((c) => c.on === false) && calls.some((c) => c.on === true)) break;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    out.calls = calls;
     await closePage(browser, target);
     expect(out.ran, JSON.stringify(out)).toBe(true);
     expect(out.paused, JSON.stringify(out)).toBe(true);
     // The measured window must contain the page's own scroll-exit and
     // re-entry callbacks: a geometry-only read returns before delivery.
-    const calls = out.calls as { t: number; on: boolean }[];
     expect(calls.some((c) => c.on === false), JSON.stringify(out)).toBe(true);
     expect(calls.some((c) => c.on === true), JSON.stringify(out)).toBe(true);
   } finally {

@@ -15,5 +15,7 @@ export interface PlaybackProbeRecord {
 
 export function validatePlaybackMap(map: unknown): string[];
 export const TOGGLE_POINT_EXPR: (sel: string) => string;
-export const PAUSE_PERSIST_EXPR: (sel: string) => string;
+export const PAUSE_AWAY_EXPR: (sel: string) => string;
+export const PAUSE_BACK_EXPR: (sel: string) => string;
+export function measurePausePersist(browser: unknown, target: string, sel: string): Promise<Record<string, unknown>>;
 export function runPlaybackProbe(browser: unknown, url: string, map: PlaybackProbeMap, requests?: unknown): Promise<PlaybackProbeRecord>;
