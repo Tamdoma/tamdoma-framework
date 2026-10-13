@@ -5,6 +5,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
 
 // browser-dies-with-run plan (D1-D8): every browser a test run launches is
 // env-tagged with its owner and watched by a detached reaper; killing the
@@ -17,6 +18,9 @@ const HELPER_URL: string = pathToFileURL(HELPER).href;
 const PAGE_MEASURE_URL: string = pathToFileURL(join(LIB_DIR, '..', 'page-measure.mjs')).href;
 const RUN_CHANGED_URL: string = pathToFileURL(join(LIB_DIR, '..', '..', '..', '..', 'workflow', 'scripts', 'run-test-changed.ts')).href;
 const REPO_ROOT: string = join(LIB_DIR, '..', '..', '..', '..', '..');
+// /tmp lanes must import the repo's own @playwright/test copy — a bare
+// specifier resolves a different (global) playwright with no matching browser.
+const PW_URL: string = pathToFileURL(createRequire(join(REPO_ROOT, 'package.json')).resolve('@playwright/test')).href;
 
 const spawned: Subprocess[] = [];
 const tmpDirs: string[] = [];
@@ -125,7 +129,7 @@ setInterval(() => {}, 60000);
 const playwrightLaunchLane = (dir: string): string => `
 import { writeFileSync } from 'node:fs';
 const { launchTestBrowser } = await import(${JSON.stringify(HELPER_URL)});
-const { chromium } = await import('@playwright/test');
+const { chromium } = await import(${JSON.stringify(PW_URL)});
 await launchTestBrowser(chromium, { channel: 'chromium', headless: true });
 writeFileSync(${JSON.stringify(join(dir, 'ready.json'))}, JSON.stringify({
   selfPid: process.pid,
@@ -190,7 +194,7 @@ setInterval(() => {}, 60000);
 const playwrightCloseLane = (dir: string): string => `
 import { writeFileSync } from 'node:fs';
 const { launchTestBrowser } = await import(${JSON.stringify(HELPER_URL)});
-const { chromium } = await import('@playwright/test');
+const { chromium } = await import(${JSON.stringify(PW_URL)});
 const b = await launchTestBrowser(chromium, { channel: 'chromium', headless: true });
 writeFileSync(${JSON.stringify(join(dir, 'ready.json'))}, JSON.stringify({
   selfPid: process.pid,
@@ -214,7 +218,7 @@ test('a playwright lane that closes normally leaves no browser process and no ru
         .split('\0').find((a) => a.startsWith('--user-data-dir='))?.slice('--user-data-dir='.length) ?? udd;
     } catch { /* gone */ }
   }
-  expect(await envMatch('TAMDOMA_BROWSER_OWNER', state.owner)).toEqual([]);
+  await waitForGone('TAMDOMA_BROWSER_OWNER', state.owner);
   if (udd !== null) expect(existsSync(udd)).toBe(false);
 }, 120000);
 
@@ -253,7 +257,7 @@ export default defineConfig({
 });
 `);
   writeFileSync(join(laneDir, 'hold.spec.ts'), `
-import { test } from '@playwright/test';
+import { test } from ${JSON.stringify(PW_URL)};
 test('hold the browser', async ({ page }) => {
   await page.goto('about:blank');
   await new Promise((r) => setTimeout(r, 30000));
