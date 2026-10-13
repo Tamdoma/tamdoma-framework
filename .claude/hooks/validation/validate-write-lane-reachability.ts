@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { getSkillRegistry } from '../infrastructure/skill-registry';
-import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
+import { extractFrontmatter, isFrontmatterError, normalizeNewlines } from '../infrastructure/frontmatter-utils';
 import { claudeDir } from '../infrastructure/paths';
 import type { ProducesEntry, SkillOutputType } from '../types/contracts';
 import { classifyDeclaredBusinessPath, resolveBusinessRealPath } from './business-write-gate';
@@ -336,7 +336,8 @@ function collectSubroutineProbes(counted: { value: number }): WriteLaneProbe[] {
     if (!entry.isDirectory()) return [];
     const subroutinesDir = path.join(skillsDir, entry.name, 'subroutines');
     return listMarkdownFiles(subroutinesDir).flatMap((file) => {
-      const frontmatter = extractFrontmatter(fs.readFileSync(file, 'utf8'));
+      const content = normalizeNewlines(fs.readFileSync(file, 'utf8'));
+      const frontmatter = extractFrontmatter(content);
       if (!frontmatter || isFrontmatterError(frontmatter)) return [];
       const outputs = (frontmatter as Record<string, unknown>).outputs_written;
       if (!Array.isArray(outputs)) return [];
@@ -347,11 +348,11 @@ function collectSubroutineProbes(counted: { value: number }): WriteLaneProbe[] {
         outputType: null,
         produces: null
       };
-      const hits = outputs.flatMap((output, index): LiteralHit[] => {
+      const hits = outputs.flatMap((output): LiteralHit[] => {
         const record = output as Record<string, unknown>;
         const raw = record?.path;
         return typeof raw === 'string' && raw !== ''
-          ? [{ file: `.claude/${relFile}`, line: index + 1, raw }]
+          ? [{ file: `.claude/${relFile}`, line: content.slice(0, content.indexOf(raw, content.indexOf('\noutputs_written:'))).split('\n').length, raw }]
           : [];
       });
       return literalProbes(hits, 'subroutine-output', contract, FIXTURE_WORKSPACE, counted);
