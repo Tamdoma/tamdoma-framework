@@ -306,10 +306,15 @@ function bcRetryable(result) {
 }
 
 async function bcOnceOnLaunch(runtimeDir, args) {
-  const r = await bc(runtimeDir, args);
-  if (!bcRetryable(r)) return r;
-  process.stderr.write('page-measure: retryable blepsis ' + args[0] + ' failure (exit ' + r.status + '); retrying once\n');
-  return bc(runtimeDir, args);
+  let r = await bc(runtimeDir, args);
+  // Under load a daemon respawn storm can eat consecutive attempts; two
+  // retries with a short settle absorb the burst while staying bounded.
+  for (let attempt = 1; attempt <= 2 && bcRetryable(r); attempt += 1) {
+    process.stderr.write('page-measure: retryable blepsis ' + args[0] + ' failure (exit ' + r.status + '); retry ' + attempt + '/2\n');
+    await new Promise((res) => setTimeout(res, 2000));
+    r = await bc(runtimeDir, args);
+  }
+  return r;
 }
 
 export async function bcOk(runtimeDir, args) {
@@ -431,9 +436,10 @@ export async function launchIsolatedBrowser() {
     || /timeout after \d+ ms waiting for DevToolsActivePort/.test(d)
     || /browser_launch_failed/.test(d);
   let launched = await launchBrowser(binary, runtimeDir);
-  if (launched.diagnostic !== undefined && transient(launched.diagnostic)) {
-    process.stderr.write('page-measure: transient launch failure (' + launched.diagnostic + '); retrying once\n');
+  for (let attempt = 1; attempt <= 2 && launched.diagnostic !== undefined && transient(launched.diagnostic); attempt += 1) {
+    process.stderr.write('page-measure: transient launch failure (' + launched.diagnostic + '); retry ' + attempt + '/2\n');
     rmSync(join(runtimeDir, 'browser-profile'), { recursive: true, force: true });
+    await new Promise((res) => setTimeout(res, 2000));
     launched = await launchBrowser(binary, runtimeDir);
   }
   if (launched.blepsisMissing === true) fail(binary, 'blepsis could not be spawned. ' + BLEPSIS_INSTALL);
