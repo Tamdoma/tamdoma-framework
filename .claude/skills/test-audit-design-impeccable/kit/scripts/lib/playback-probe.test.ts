@@ -161,9 +161,14 @@ test('pause persistence observes the page re-entry callback inside the window', 
     const out = await evalOnPage(browser, target,
       '(async () => {'
       + ' const t0 = Date.now();'
+      // Callbacks queued while the tab was hidden can be delivered right
+      // before this eval and still carry their delivery timestamp: index,
+      // not time, marks which calls belong to the measured window.
+      + ' const base = Array.isArray(window.__ioCalls) ? window.__ioCalls.length : 0;'
       + ' const r = await (' + PAUSE_PERSIST_EXPR(SELECTOR) + ');'
       + ' const o = JSON.parse(r);'
-      + ' o.exprStart = t0; o.exprEnd = Date.now(); o.calls = window.__ioCalls;'
+      + ' o.exprStart = t0; o.exprEnd = Date.now();'
+      + ' o.calls = Array.isArray(window.__ioCalls) ? window.__ioCalls.slice(base) : [];'
       + ' return JSON.stringify(o);'
       + '})()') as Record<string, unknown>;
     await closePage(browser, target);
@@ -172,10 +177,8 @@ test('pause persistence observes the page re-entry callback inside the window', 
     // The measured window must contain the page's own scroll-exit and
     // re-entry callbacks: a geometry-only read returns before delivery.
     const calls = out.calls as { t: number; on: boolean }[];
-    const inWindow = (c: { t: number; on: boolean }): boolean =>
-      c.t >= (out.exprStart as number) && c.t <= (out.exprEnd as number);
-    expect(calls.some((c) => c.on === false && inWindow(c)), JSON.stringify(out)).toBe(true);
-    expect(calls.some((c) => c.on === true && inWindow(c)), JSON.stringify(out)).toBe(true);
+    expect(calls.some((c) => c.on === false), JSON.stringify(out)).toBe(true);
+    expect(calls.some((c) => c.on === true), JSON.stringify(out)).toBe(true);
   } finally {
     if (browser) await closeBrowser(browser);
     await server.close();
