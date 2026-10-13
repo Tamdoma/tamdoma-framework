@@ -189,6 +189,34 @@ setInterval(() => {}, 60000);
   expect(pidAlive(state.selfPid)).toBe(true);
 }, 120000);
 
+const playwrightCloseLane = (dir: string): string => `
+import { writeFileSync } from 'node:fs';
+const { launchTestBrowser } = await import(${JSON.stringify(HELPER_URL)});
+const { chromium } = await import('@playwright/test');
+const b = await launchTestBrowser(chromium, { channel: 'chromium', headless: true });
+const udd = b.process().spawnargs.find((a) => a.startsWith('--user-data-dir=')).split('=')[1];
+writeFileSync(${JSON.stringify(join(dir, 'done.json'))}, JSON.stringify({
+  browserPid: b.process().pid,
+  userDataDir: udd,
+  owner: process.env.TAMDOMA_BROWSER_OWNER,
+}));
+await b.close();
+process.exit(0);
+`;
+
+test('a playwright lane that closes normally leaves no browser process and no runtime dir', async () => {
+  const dir: string = mkTmp('pw-close-');
+  const child: Subprocess = spawnScript(playwrightCloseLane(dir), dir);
+  const state = JSON.parse(await waitForFile(join(dir, 'done.json'), 30000, child));
+  cleanup.push({ pid: state.browserPid, dir: state.userDataDir });
+  const deadline: number = Date.now() + 30000;
+  while (child.exitCode === null && Date.now() < deadline) await Bun.sleep(100);
+  expect(child.exitCode, childErr.get(child)).toBe(0);
+  expect(await envMatch('TAMDOMA_BROWSER_OWNER', state.owner)).toEqual([]);
+  expect(pidAlive(state.browserPid)).toBe(false);
+  expect(existsSync(state.userDataDir)).toBe(false);
+}, 120000);
+
 test('SIGKILL owner kills a launchTestBrowser browser; playwright-test lane browsers die with their runner', async () => {
   // Direct chromium.launch lane through the wrapper.
   const dirP: string = mkTmp('pw-launch-');
