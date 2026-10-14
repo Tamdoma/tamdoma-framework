@@ -188,14 +188,17 @@ function baseTree(root: string, ref: string): TreeAccess {
   };
 }
 
-// A base script whose every `bun <file>` target is gone from the worktree was
+// A base script whose every runner file target is gone from the worktree was
 // retired together with its files, not dropped from the verify closure.
+// `bun` and `python3` runner words count; the target is the first token after
+// the runner that names a path.
 function runsOnlyDeletedFiles(body: string, tree: TreeAccess): boolean {
   const targets: string[] = body
     .split('&&')
     .map((segment) => segment.trim().split(/\s+/))
-    .filter((tokens) => tokens[0] === 'bun' && tokens.length > 1 && tokens[1].includes('/'))
-    .map((tokens) => normalizeTestArg(tokens[1]));
+    .map((tokens) => (tokens[0] === 'bun' || tokens[0] === 'python3' ? tokens.slice(1).find((token) => token.includes('/')) : undefined))
+    .filter((target): target is string => target !== undefined)
+    .map((target) => normalizeTestArg(target));
   return targets.length > 0 && targets.every((target) => !tree.isFile(target));
 }
 
@@ -341,6 +344,9 @@ test('a dropped base script is excused only when every file it runs is deleted',
   expect(runsOnlyDeletedFiles('bun ./t/kept-runner.ts', tree)).toBe(false);
   expect(runsOnlyDeletedFiles('bun ./t/deleted-runner.ts && bun ./t/kept-runner.ts', tree)).toBe(false);
   expect(runsOnlyDeletedFiles('bun run other-script', tree)).toBe(false);
+  expect(runsOnlyDeletedFiles('python3 ./t/deleted-runner.py', tree)).toBe(true);
+  expect(runsOnlyDeletedFiles('python3 ./t/kept-runner.ts', tree)).toBe(false);
+  expect(runsOnlyDeletedFiles('python3 -I ./t/deleted-runner.py', tree)).toBe(true);
 });
 
 test('sequential no-exit-on-error run names every failing step and exits non-zero', () => {
