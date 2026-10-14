@@ -87,6 +87,10 @@ function findTraces(dir) {
   return out;
 }
 
+// TAMDOMA_DIAGNOSTIC_RERUN=1 turns Playwright tracing on (playwright.config.ts);
+// default runs record nothing.
+const diagnostic = process.env.TAMDOMA_DIAGNOSTIC_RERUN === '1';
+
 async function main() {
   await build();
   const server = createServer();
@@ -110,8 +114,12 @@ async function main() {
   }
   const traces = findTraces(path.join(here, 'test-results'));
   console.log('hero-small-h1: trace artifacts: ' + (traces.length > 0 ? traces.join(', ') : 'none'));
-  if (code !== 0) process.exit(1);
-  if (traces.length === 0) { console.error('hero-small-h1: no trace.zip produced'); process.exit(1); }
+  if (diagnostic && traces.length === 0) { console.error('hero-small-h1: diagnostic rerun produced no trace.zip'); process.exit(1); }
+  if (!diagnostic && traces.length > 0) { console.error('hero-small-h1: default run recorded a trace.zip'); process.exit(1); }
+  if (code !== 0) {
+    console.error('hero-small-h1: ' + (diagnostic ? 'diagnostic rerun failed; traces listed above' : 'spec failed; rerun with TAMDOMA_DIAGNOSTIC_RERUN=1 to record a trace'));
+    process.exit(1);
+  }
 }
 
 main().catch((error) => {
