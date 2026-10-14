@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test';
+import { dlopen, FFIType } from 'bun:ffi';
 import { execFileSync, spawnSync, type SpawnSyncReturns } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, delimiter, join, relative, resolve } from 'node:path';
+import { delimiter, join, relative, resolve } from 'node:path';
+import { createLinkedRepo, type LinkedRepo } from './harness/linked-repo';
 
 /**
  * driver-failure-mode Test — review-B F5 round-3 proofs for the live
@@ -23,9 +25,9 @@ import { basename, delimiter, join, relative, resolve } from 'node:path';
  *    removed. Caller --scratch-root: consumers survive verbatim.
  *  - Every case asserts git status --porcelain --ignored is unchanged.
  *
- * Recorder cases copy the actual source into a private repository, binding
- * only CONSUMER_ROOT to an owned consumer. Fixture writes and cleanup stay
- * inside the test root, including when two worktree suites overlap.
+ * Recorder cases run against a private linked repository (createLinkedRepo),
+ * binding only CONSUMER_ROOT to an owned consumer. Fixture writes and cleanup
+ * stay inside the test root, including when two worktree suites overlap.
  */
 
 const repoRoot: string = resolve(import.meta.dir, '../../..');
@@ -90,40 +92,59 @@ const recorders: readonly RecorderCase[] = [
   },
 ];
 
-function prepareRecorder(scratch: string): { root: string; consumer: string } {
-  const root: string = join(scratch, 'repo');
-  mkdirSync(root);
-  cpSync(join(repoRoot, '.claude'), join(root, '.claude'), {
-    recursive: true,
-    filter: (source: string): boolean => basename(source) !== '.env' && !basename(source).startsWith('.env.'),
+// Linked scratch repo: declared trees are symlink entries, so spawned entry
+// points and every write target that must not reach the checkout are declared
+// real. Entry scripts are realFiles because bun resolves __dirname through
+// symlinked scripts — a linked entry would re-derive ROOT at the checkout.
+// .claude/skills is a realDir because materializeScratchAssets creates new
+// skill dirs inside the consumer's extracted tree; a linked dir would write
+// into the checkout. Fixture dirs are realDirs because the recorder rmSyncs
+// their entries (links drop the link, never the source bytes).
+function buildRepo(): LinkedRepo {
+  return createLinkedRepo('driver-failure-repo-', {
+    dirs: ['.claude', 'integrations'],
+    links: ['node_modules'],
+    realDirs: [
+      '.claude/skills',
+      '.claude/hooks/tests/fixtures/mockup-bundle',
+      '.claude/hooks/tests/fixtures/mockup-video',
+    ],
+    realFiles: [
+      '.claude/workflow/scripts/lib/context-acceptance-consumer.ts',
+      '.claude/workflow/scripts/record-mockup-bundle.ts',
+      '.claude/workflow/scripts/record-mockup-video.ts',
+      '.claude/workflow/scripts/run-batch-lane-trace.ts',
+      '.claude/hooks/tests/driver-failure-mode.test.ts',
+      'package.json', 'bun.lock', '.gitignore',
+    ],
+    commit: true,
   });
-  cpSync(join(repoRoot, 'integrations'), join(root, 'integrations'), { recursive: true });
-  for (const file of ['.gitignore', 'package.json', 'bun.lock']) {
-    cpSync(join(repoRoot, file), join(root, file));
-  }
-  symlinkSync(join(repoRoot, 'node_modules'), join(root, 'node_modules'), 'dir');
+}
+
+function prepareRecorder(scratch: string): { repo: LinkedRepo; consumer: string } {
+  const repo: LinkedRepo = buildRepo();
   const consumer: string = join(scratch, 'consumer');
-  const helper: string = join(root, '.claude/workflow/scripts/lib/context-acceptance-consumer.ts');
+  const helper: string = join(repo.root, '.claude/workflow/scripts/lib/context-acceptance-consumer.ts');
   writeFileSync(helper, readFileSync(helper, 'utf8').replace(
     /export const CONSUMER_ROOT = [^;]+;/,
     'export const CONSUMER_ROOT = ' + JSON.stringify(consumer) + ';',
   ));
+  // The consumer builder refuses a dirty worktree and archives HEAD, so the
+  // CONSUMER_ROOT binding has to be committed into the fixture.
+  execFileSync('git', ['add', '-u'], { cwd: repo.root });
+  execFileSync('git', ['-c', 'user.name=Linked Fixture', '-c', 'user.email=linked@example.invalid', 'commit', '-qm', 'bind consumer root'], { cwd: repo.root });
   const home: string = join(scratch, 'home');
   mkdirSync(home);
   writeFileSync(join(home, '.claude.json'), JSON.stringify({ projects: { [consumer]: { hasTrustDialogAccepted: true } } }));
-  execFileSync('git', ['init', '-q', root]);
-  writeFileSync(join(root, '.git/info/exclude'), 'node_modules\n');
-  execFileSync('git', ['add', '.claude', 'integrations', '.gitignore', 'package.json', 'bun.lock'], { cwd: root });
-  execFileSync('git', ['-c', 'user.name=Scratch Fixture', '-c', 'user.email=scratch@example.invalid', 'commit', '-qm', 'fixture'], { cwd: root });
-  return { root, consumer };
+  return { repo, consumer };
 }
 
 for (const recorder of recorders) {
   test(recorder.name + ': claude exit 1 removes owned scratch, the consumer link, and releases the flock', () => {
     const scratch: string = mkdtempSync(join(tmpdir(), 'driver-failure-'));
     const statusBefore: string = gitStatus();
+    const fixture: { repo: LinkedRepo; consumer: string } = prepareRecorder(scratch);
     try {
-      const fixture: { root: string; consumer: string } = prepareRecorder(scratch);
       const bin: string = stubBin(join(scratch, 'bin'), { claude: STUB_CLAUSE_FAIL, bun: STUB_BUN_OK });
       const env: NodeJS.ProcessEnv = {
         ...process.env,
@@ -134,7 +155,7 @@ for (const recorder of recorders) {
       const first: SpawnSyncReturns<string> = spawnSync(
         process.execPath,
         [recorder.script],
-        { cwd: fixture.root, env, encoding: 'utf8', timeout: 280000 },
+        { cwd: fixture.repo.root, env, encoding: 'utf8', timeout: 280000 },
       );
       expect(first.status, first.stdout + first.stderr).toBe(1);
       expect(first.stdout + first.stderr).toContain('claude exited 1');
@@ -149,20 +170,21 @@ for (const recorder of recorders) {
         .filter((rel) => !rel.startsWith('.claude/') && !rel.startsWith('.spec/'));
       expect(stray).toEqual([]);
 
-      execFileSync('git', ['restore', '--worktree', '--', recorder.fixtureRoot], { cwd: fixture.root });
+      execFileSync('git', ['restore', '--worktree', '--', recorder.fixtureRoot], { cwd: fixture.repo.root });
 
-      // The flock is released: a second run proceeds past the lock and
-      // fails at the same claude boundary instead of blocking.
-      const second: SpawnSyncReturns<string> = spawnSync(
-        process.execPath,
-        [recorder.script],
-        { cwd: fixture.root, env, encoding: 'utf8', timeout: 280000 },
-      );
-      expect(second.status, second.stdout + second.stderr).toBe(1);
-      expect(second.stdout + second.stderr).toContain('claude exited 1');
-      expect(readdirSync(scratch).filter((entry) => entry.startsWith(recorder.scratchPrefix))).toEqual([]);
-      expect(existsSync(join(fixture.consumer, recorder.linkRel))).toBe(false);
+      // The lane flock is released: a nonblocking LOCK_EX probe takes it,
+      // then LOCK_UN frees the probe's own hold so nothing leaks.
+      const libc = dlopen('libc.so.6', {
+        flock: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 },
+      });
+      const lockFd: number = openSync(fixture.consumer + '.flock', 'a', 0o600);
+      const acquired: number = libc.symbols.flock(lockFd, 2 | 4); // LOCK_EX | LOCK_NB
+      if (acquired === 0) libc.symbols.flock(lockFd, 8); // LOCK_UN
+      libc.close();
+      closeSync(lockFd);
+      expect(acquired, 'consumer lane flock still held after driver exit').toBe(0);
     } finally {
+      fixture.repo.cleanup();
       rmSync(scratch, { recursive: true, force: true });
     }
     expectNoNewEntries(statusBefore);
@@ -174,25 +196,12 @@ for (const recorder of recorders) {
 test('run-batch-lane-trace: claude failure keeps the caller-named debug root and creates no default root', () => {
   const scratch: string = mkdtempSync(join(tmpdir(), 'driver-failure-'));
   const statusBefore: string = gitStatus();
+  const repo: LinkedRepo = buildRepo();
   try {
     // Sibling suite tests legitimately dirty the shared checkout mid-run,
     // which would trip assertCleanTree before the failure path. The driver
     // resolves ROOT from its own script location, so run the real script
     // from a private clean repo (same recorder-proof-isolation pattern).
-    const repo: string = join(scratch, 'repo');
-    mkdirSync(repo);
-    cpSync(join(repoRoot, '.claude'), join(repo, '.claude'), {
-      recursive: true,
-      filter: (source: string): boolean => basename(source) !== '.env' && !basename(source).startsWith('.env.'),
-    });
-    cpSync(join(repoRoot, 'integrations'), join(repo, 'integrations'), { recursive: true });
-    for (const file of ['.gitignore', 'package.json', 'bun.lock']) {
-      cpSync(join(repoRoot, file), join(repo, file));
-    }
-    symlinkSync(join(repoRoot, 'node_modules'), join(repo, 'node_modules'), 'dir');
-    execFileSync('git', ['init', '-q'], { cwd: repo });
-    execFileSync('git', ['add', '-A'], { cwd: repo });
-    execFileSync('git', ['-c', 'user.name=Scratch Fixture', '-c', 'user.email=scratch@example.invalid', 'commit', '-qm', 'fixture'], { cwd: repo });
     const bin: string = stubBin(join(scratch, 'bin'), { claude: STUB_CLAUSE_FAIL, bun: STUB_BUN_OK });
     const holder: string = join(scratch, 'caller-holder');
     const env: NodeJS.ProcessEnv = {
@@ -204,7 +213,7 @@ test('run-batch-lane-trace: claude failure keeps the caller-named debug root and
     const run: SpawnSyncReturns<string> = spawnSync(
       process.execPath,
       ['./.claude/workflow/scripts/run-batch-lane-trace.ts', '--scratch-root', holder],
-      { cwd: repo, env, encoding: 'utf8', timeout: 280000 },
+      { cwd: repo.root, env, encoding: 'utf8', timeout: 280000 },
     );
     expect(run.status, run.stdout + run.stderr).toBe(1);
     expect(run.stdout + run.stderr).toContain('claude exited 1');
@@ -219,13 +228,14 @@ test('run-batch-lane-trace: claude failure keeps the caller-named debug root and
     expect(existsSync(consumer)).toBe(false);
     const failure: { exit_code: number; source_revision: string } = JSON.parse(readFileSync(join(runDir, 'failure.json'), 'utf8'));
     expect(failure.exit_code).toBe(1);
-    expect(failure.source_revision).toBe(execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim());
+    expect(failure.source_revision).toBe(execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo.root, encoding: 'utf8' }).trim());
     expect(existsSync(join(runDir, 'failure-state/workspaces/trace/orchestrator/state.md'))).toBe(true);
     expect(existsSync(join(runDir, 'failure-state/workspaces/trace/orchestrator/handoffs/trace-prep-001.json'))).toBe(true);
 
     // No owned batch-lane-trace-* default root appeared in the TMPDIR.
     expect(readdirSync(scratch).filter((entry) => entry.startsWith('batch-lane-trace-'))).toEqual([]);
   } finally {
+    repo.cleanup();
     rmSync(scratch, { recursive: true, force: true });
   }
   expectNoNewEntries(statusBefore);
