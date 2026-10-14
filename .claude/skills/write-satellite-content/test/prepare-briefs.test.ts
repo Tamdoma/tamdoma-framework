@@ -57,21 +57,13 @@ interface RepoFixture {
   root: string;
   control: string;
   artifact: string;
-  gitdir: string;
 }
 
 // A tmp repo: runMain binds the root in-process via setRepoRootOverride plus
-// TAMDOMA_TEST_SPEC_ROOT. The gitdir skeleton (HEAD + objects + refs, no git
-// init spawn) is pinned per run through GIT_DIR/GIT_WORK_TREE so
-// check-batch-reads' `git rev-parse --show-toplevel` resolves repo.root the
-// way the old spawned cwd did.
+// TAMDOMA_TEST_SPEC_ROOT.
 function makeRepo(): RepoFixture {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'prep-briefs-')));
   tmpRoots.push(root);
-  const gitdir = path.join(root, 'gitdir');
-  fs.mkdirSync(path.join(gitdir, 'objects'), { recursive: true });
-  fs.mkdirSync(path.join(gitdir, 'refs'), { recursive: true });
-  fs.writeFileSync(path.join(gitdir, 'HEAD'), 'ref: refs/heads/main\n');
   const control = path.join(root, '.spec/workspaces/seo/satellite-network', NETWORK_ID);
   const artifact = path.join(root, 'seo/satellite-network', NETWORK_ID);
   fs.mkdirSync(control, { recursive: true });
@@ -86,7 +78,7 @@ function makeRepo(): RepoFixture {
   // batch-lane resolves the worker's pool group from its SKILL.md pin.
   writeFile(path.join(root, '.claude/skills/write-satellite-batch/SKILL.md'),
     '---\nname: write-satellite-batch\ndescription: "Fixture batch worker"\nmodel: claude-sonnet-5-5\neffort: high\nargument-kind: handoff\noutput-type: log\n---\n\n# write-satellite-batch\n');
-  return { root, control, artifact, gitdir };
+  return { root, control, artifact };
 }
 
 function writeConfig(repo: RepoFixture, siteIds: string[], suppliedFacts?: Record<string, Record<string, string>>): void {
@@ -321,30 +313,24 @@ interface RunResult {
   stderr: string;
 }
 
-// GIT_DIR/GIT_WORK_TREE pin the fixture gitdir so check-batch-reads'
-// `git rev-parse --show-toplevel` inside batch-lane resolves repo.root
-// instead of the test's own checkout (the spawned cwd's old job).
 function runSync(repo: RepoFixture): Promise<RunResult> {
   return runMain(batchLaneMain, ['sync', path.join(repo.artifact, '_content-manifest.yaml')], {
     repoRoot: repo.root,
-    specRoot: path.join(repo.root, '.spec'),
-    env: { GIT_DIR: repo.gitdir, GIT_WORK_TREE: repo.root }
+    specRoot: path.join(repo.root, '.spec')
   });
 }
 
 function runScript(repo: RepoFixture, main: (args: string[]) => number | Promise<number>, args: string[]): Promise<RunResult> {
   return runMain(main, args, {
     repoRoot: repo.root,
-    specRoot: path.join(repo.root, '.spec'),
-    env: { GIT_DIR: repo.gitdir, GIT_WORK_TREE: repo.root }
+    specRoot: path.join(repo.root, '.spec')
   });
 }
 
 function runPrep(repo: RepoFixture): Promise<RunResult> {
   return runMain(prepareBriefsMain, [NETWORK_ID], {
     repoRoot: repo.root,
-    specRoot: path.join(repo.root, '.spec'),
-    env: { GIT_DIR: repo.gitdir, GIT_WORK_TREE: repo.root }
+    specRoot: path.join(repo.root, '.spec')
   });
 }
 

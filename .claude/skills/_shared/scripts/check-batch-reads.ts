@@ -2,16 +2,15 @@
 // Usage: bun check-batch-reads.ts <skill> <items-json-file>
 // Exit 0 on pass or passthrough (missing SKILL.md/batch/reads); exit 1 on failure.
 // Imports for library use have no side effects; the CLI body runs only as main.
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { extractFrontmatter, isFrontmatterError } from '../../../hooks/infrastructure/frontmatter-utils';
+import { repoRoot } from '../libraries/repo-paths/index';
 
-// Same repo root as batch-lane (git rev-parse): handoffs resolve paths against
-// the repo the command runs in, not the tree the script file lives in. Resolved
-// lazily: importing for deriveUnitMode must not exec git (module import is not
-// the CLI, and callers may run from a non-git cwd).
-const root = (): string => execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+// Same repo root as batch-lane (repoRoot): handoffs resolve paths against the
+// bound repo, not the tree the script file lives in. Resolved lazily: importing
+// for deriveUnitMode must not touch the root (module import is not the CLI).
+const root = (): string => repoRoot();
 
 type Mode = 'create' | 'review' | 'repair';
 
