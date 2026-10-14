@@ -55,7 +55,7 @@ const expandScripts = (pkg: Record<string, string>, seed: string[], seen = new S
   return out;
 };
 
-// Entry files of a leaf script: bun test <globs>, bun|node <path>, playwright test <path>.
+// Entry files of a leaf script: bun test <globs>, bun|node <path>, a Playwright `test` subcommand with a path.
 const entryFilesOf = (command: string): string[] => {
   const args = shellWords(command);
   const files: string[] = [];
@@ -237,7 +237,14 @@ const scanFile = (file: string, bindings: Map<string, AnchorClass>): Finding[] =
     if (outM && !inTemplate[i]) {
       const target = outM[1].replace(/['"`]/g, '');
       if (/\$\{?\w+\}?|tmpdir|TMPDIR|mktemp/.test(target)) return;
-      if (target.startsWith('.claude/') || /^test-results/.test(target)) push('checkout-output-dir', 'violation');
+      if (target.startsWith('.claude/')) push('checkout-output-dir', 'violation');
+      else if (/^test-results/.test(target)) {
+        // A relative --output resolves against the spawn cwd: `cwd: X` or the argument after the args array.
+        const cwdM = line.match(/cwd:\s*([A-Za-z_$][\w$.()]*)/) ?? line.match(/\]\s*,\s*([A-Za-z_$][\w$.()]*)/);
+        const cls = cwdM ? classifyAnchor(cwdM[1], false, bindings, line) : 'checkout';
+        if (cls === 'checkout') push('checkout-output-dir', 'violation');
+        else if (cls === 'review') push('unresolved-output-dir', 'review');
+      }
     }
   });
 
