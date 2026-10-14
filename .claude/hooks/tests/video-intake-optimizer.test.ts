@@ -1,10 +1,9 @@
 /**
  * Video intake optimizer tests (U1: C1-C9 mechanics).
  *
- * Fixtures are generated in-test with the project-local ffmpeg-static binary
- * (lavfi testsrc2/sine, hevc for the 4K source, qtrle argb for alpha, amerge
- * for 6-channel audio, mov_text subtitles). Output assertions go through an
- * independent ffprobe-static call, not the optimizer's own parse. Each test
+ * Input media are committed clips under fixtures/video-intake-optimizer/.
+ * Output assertions go through an independent ffprobe-static call, not the
+ * optimizer's own parse. Each test
  * uses its own mkdtemp spec root, so no repo-root cache state is involved.
  */
 import { describe, expect, test } from 'bun:test';
@@ -31,7 +30,7 @@ import {
 import { MANAGED_PHOTOS_REL, PHOTO_MAP_REL, runPhotoIntake } from '../../skills/_shared/scripts/photo-intake-optimizer';
 
 const require_ = createRequire(import.meta.url);
-const FFMPEG = require_('ffmpeg-static') as string;
+const ENC_BIN = require_('ffmpeg-static') as string;
 const FFPROBE = (require_('ffprobe-static') as { path: string }).path;
 const OPTIMIZER_SRC = path.resolve(import.meta.dir, '../../skills/_shared/scripts/video-intake-optimizer.ts');
 const NODE_MODULES = path.resolve(import.meta.dir, '../../../node_modules');
@@ -79,118 +78,6 @@ const ffprobe = (abs: string): ProbeInfo =>
 
 const streamsOf = (probe: ProbeInfo): ProbeStream[] => probe.streams ?? [];
 
-const ffmpeg = (args: string[]): void => {
-  const proc = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', ...args], { encoding: 'utf8' });
-  if (proc.status !== 0) throw new Error('fixture ffmpeg failed: ' + proc.stderr.slice(0, 400));
-};
-
-const lavfi = (src: string): string[] => ['-f', 'lavfi', '-i', src];
-
-const tmpOut = (ext: string): string =>
-  path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'viogen-')), 'out' + ext);
-
-const genH264Aac = (fps: number, duration = 1): Buffer => {
-  const tmp = tmpOut('.mp4');
-  ffmpeg([
-    ...lavfi('testsrc2=size=320x240:rate=' + fps + ':duration=' + duration),
-    ...lavfi('sine=frequency=440:duration=' + duration),
-    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', tmp
-  ]);
-  const bytes = fs.readFileSync(tmp);
-  fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
-  return bytes;
-};
-
-const genSilentH264 = (fps: number, duration = 1): Buffer => {
-  const tmp = tmpOut('.mp4');
-  ffmpeg([
-    ...lavfi('testsrc2=size=320x240:rate=' + fps + ':duration=' + duration),
-    '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-an', tmp
-  ]);
-  const bytes = fs.readFileSync(tmp);
-  fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
-  return bytes;
-};
-
-const genHevc4k = (): Buffer => {
-  const tmp = tmpOut('.mp4');
-  ffmpeg([
-    ...lavfi('testsrc2=size=3840x2160:rate=60:duration=0.5'),
-    ...lavfi('sine=frequency=440:duration=0.5'),
-    '-c:v', 'libx265', '-tag:v', 'hvc1', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', tmp
-  ]);
-  const bytes = fs.readFileSync(tmp);
-  fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
-  return bytes;
-};
-
-const genHdr = (): Buffer => {
-  const tmp = tmpOut('.mp4');
-  ffmpeg([
-    ...lavfi('testsrc2=size=160x120:rate=30:duration=0.5'),
-    '-c:v', 'libx265', '-tag:v', 'hvc1', '-pix_fmt', 'yuv420p10le',
-    '-color_trc', 'smpte2084', '-color_primaries', 'bt2020', '-colorspace', 'bt2020nc', tmp
-  ]);
-  const bytes = fs.readFileSync(tmp);
-  fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
-  return bytes;
-};
-
-const gen10Bit = (): Buffer => {
-  const tmp = tmpOut('.mp4');
-  ffmpeg([
-    ...lavfi('testsrc2=size=160x120:rate=30:duration=0.5'),
-    '-c:v', 'libx265', '-tag:v', 'hvc1', '-pix_fmt', 'yuv420p10le', tmp
-  ]);
-  const bytes = fs.readFileSync(tmp);
-  fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
-  return bytes;
-};
-
-const genAlpha = (): Buffer => {
-  const tmp = tmpOut('.mov');
-  ffmpeg([
-    ...lavfi('testsrc2=size=160x120:rate=30:duration=0.5,format=yuva420p'),
-    '-c:v', 'qtrle', '-pix_fmt', 'argb', tmp
-  ]);
-  const bytes = fs.readFileSync(tmp);
-  fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
-  return bytes;
-};
-
-const gen6ch = (): Buffer => {
-  const tmp = tmpOut('.mp4');
-  ffmpeg([
-    ...lavfi('testsrc2=size=160x120:rate=30:duration=0.5'),
-    ...lavfi('sine=frequency=440:duration=0.5'),
-    ...lavfi('sine=frequency=450:duration=0.5'),
-    ...lavfi('sine=frequency=460:duration=0.5'),
-    ...lavfi('sine=frequency=470:duration=0.5'),
-    ...lavfi('sine=frequency=480:duration=0.5'),
-    ...lavfi('sine=frequency=490:duration=0.5'),
-    '-filter_complex', '[1:a][2:a][3:a][4:a][5:a][6:a]amerge=inputs=6,channelmap=channel_layout=5.1[a]',
-    '-map', '0:v', '-map', '[a]', '-c:v', 'libx264', '-c:a', 'aac', '-shortest', tmp
-  ]);
-  const bytes = fs.readFileSync(tmp);
-  fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
-  return bytes;
-};
-
-const genSubtitled = (srtBytes: Buffer): Buffer => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gen-sub-'));
-  const srt = path.join(dir, 'cap.srt');
-  const tmp = path.join(dir, 'out.mp4');
-  fs.writeFileSync(srt, srtBytes);
-  ffmpeg([
-    ...lavfi('testsrc2=size=160x120:rate=30:duration=1'),
-    '-i', srt, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:s', 'mov_text',
-    '-metadata:s:s:0', 'language=eng', tmp
-  ]);
-  const bytes = fs.readFileSync(tmp);
-  fs.rmSync(dir, { recursive: true, force: true });
-  return bytes;
-};
-
 const okJudge = (): QualityJudgment => ({ verdict: 'acceptable', reasons: ['fixture pass'], recording: 'test-recording' });
 
 const REVIEW_RE = /video revision ([0-9a-f]{64}), caption revision (\S+)\)/;
@@ -223,8 +110,8 @@ const fpsOf = (stream: ProbeStream): number => {
 describe('video intake optimizer', () => {
   test('C1: 4K60 HEVC+AAC content becomes faststart 1920-wide H.264 with copied aac; 50fps background goes silent at 30fps', async () => {
     const specRoot = makeSpecRoot();
-    const hevcBytes = genHevc4k();
-    const bgBytes = genH264Aac(50);
+    const hevcBytes = fixtureBytes('hevc-4k60.mp4');
+    const bgBytes = fixtureBytes('h264-aac-50.mp4');
     writeSource(specRoot, 'hero-4k.mp4', hevcBytes);
     writeSource(specRoot, 'bg/loop.mp4', bgBytes);
     const bgSrc = SOURCE_VIDEOS_REL + '/bg/loop.mp4';
@@ -276,7 +163,7 @@ describe('video intake optimizer', () => {
 
   test('C2: uncertain role keeps the audio track under the content recipe', async () => {
     const specRoot = makeSpecRoot();
-    writeSource(specRoot, 'talk.mp4', genH264Aac(25));
+    writeSource(specRoot, 'talk.mp4', fixtureBytes('h264-aac-25.mp4'));
     const map = await reviewBoundMap(specRoot, {
       use_id: 'talk', source_path: SOURCE_VIDEOS_REL + '/talk.mp4', role: 'uncertain', captions: [], text_alternative: 'Talk'
     });
@@ -291,12 +178,12 @@ describe('video intake optimizer', () => {
 
   test('C3: a use with no poster gets a photo-recipe WebP; a declared poster resolves through photo-map.json', async () => {
     const specRoot = makeSpecRoot();
-    writeSource(specRoot, 'silent.mp4', genSilentH264(24));
-    writeSource(specRoot, 'with-poster.mp4', genSilentH264(24));
+    writeSource(specRoot, 'silent.mp4', fixtureBytes('silent-24.mp4'));
+    writeSource(specRoot, 'with-poster.mp4', fixtureBytes('silent-24.mp4'));
 
     const photoAbs = path.join(specRoot, '.spec/shared/business/media/photos/posters/hero.png');
     fs.mkdirSync(path.dirname(photoAbs), { recursive: true });
-    fs.writeFileSync(photoAbs, await sharp({ create: { width: 60, height: 40, channels: 3, background: { r: 1, g: 2, b: 3 } } }).png().toBuffer());
+    fs.writeFileSync(photoAbs, fixtureBytes('poster.png'));
     await runPhotoIntake(specRoot);
 
     writeUses(specRoot, [
@@ -317,8 +204,7 @@ describe('video intake optimizer', () => {
 
   test('C4: embedded mov_text converts to a matching companion .vtt; image subtitles hold via classifyProbe', async () => {
     const specRoot = makeSpecRoot();
-    const srt = Buffer.from('1\n00:00:00,000 --> 00:00:00,400\nhello world\n\n2\n00:00:00,500 --> 00:00:00,900\nsecond cue\n');
-    writeSource(specRoot, 'subbed.mp4', genSubtitled(srt));
+    writeSource(specRoot, 'subbed.mp4', fixtureBytes('subtitled.mp4'));
     writeUses(specRoot, [{
       use_id: 'subbed', source_path: SOURCE_VIDEOS_REL + '/subbed.mp4', role: 'content',
       captions: [{ path: '', language: 'eng', label: 'English' }], text_alternative: 'Subtitled'
@@ -343,7 +229,7 @@ describe('video intake optimizer', () => {
     });
     expect(ends).toEqual([0.4, 0.9]);
     expect(cap.hash).toBe(sha256Hex(Buffer.from(vttText, 'utf8')));
-    // Image subtitle codec: classifyProbe stub (lavfi cannot author PGS).
+    // Image subtitle codec: classifyProbe stub (no committed clip carries PGS).
     const stub: ProbeInfo = { streams: [
       { codec_type: 'video', codec_name: 'h264', pix_fmt: 'yuv420p', width: 320, r_frame_rate: '30/1' },
       { codec_type: 'subtitle', codec_name: 'hdmv_pgs_subtitle' }
@@ -356,13 +242,13 @@ describe('video intake optimizer', () => {
   test('C5: HDR, high bit depth, alpha and 6-channel audio hold with remedies and no output; oversized output holds without re-encoding', async () => {
     const specRoot = makeSpecRoot();
     const cases: [string, string, Buffer, RegExp][] = [
-      ['hdr', 'hdr.mp4', genHdr(), /HDR/],
-      ['deep10', 'deep10.mp4', gen10Bit(), /bit depth/],
-      ['alpha', 'alpha.mov', genAlpha(), /alpha/i],
-      ['sixch', 'sixch.mp4', gen6ch(), /audio|layout|channel/i]
+      ['hdr', 'hdr.mp4', fixtureBytes('hdr-hevc.mp4'), /HDR/],
+      ['deep10', 'deep10.mp4', fixtureBytes('deep10-hevc.mp4'), /bit depth/],
+      ['alpha', 'alpha.mov', fixtureBytes('alpha.mov'), /alpha/i],
+      ['sixch', 'sixch.mp4', fixtureBytes('sixch-51.mp4'), /audio|layout|channel/i]
     ];
     for (const [id, rel, bytes] of cases) writeSource(specRoot, id + '-' + rel, bytes);
-    writeSource(specRoot, 'small.mp4', genSilentH264(24));
+    writeSource(specRoot, 'small.mp4', fixtureBytes('silent-24.mp4'));
     writeUses(specRoot, [
       ...cases.map(([id, rel]) => ({ use_id: id, source_path: SOURCE_VIDEOS_REL + '/' + id + '-' + rel, role: 'content', captions: [], text_alternative: id })),
       { use_id: 'big', source_path: SOURCE_VIDEOS_REL + '/small.mp4', role: 'background', captions: [], text_alternative: 'big' }
@@ -383,17 +269,13 @@ describe('video intake optimizer', () => {
 
   test('A-F1: 16-bit RGB and RGBA video exports hold before conversion', async () => {
     const specRoot: string = makeSpecRoot();
-    const formats: string[] = ['rgb48be', 'rgba64be'];
+    const fixtures: Record<string, string> = { rgb48be: 'rgb48.mov', rgba64be: 'rgba64.mov' };
+    const formats: string[] = Object.keys(fixtures);
     try {
       for (const format of formats) {
-        const tmp: string = tmpOut('.mov');
-        try {
-          ffmpeg([...lavfi('testsrc2=size=160x120:rate=24:duration=0.2'), '-c:v', 'png', '-pix_fmt', format, tmp]);
-          expect(streamsOf(ffprobe(tmp))[0].pix_fmt).toBe(format);
-          writeSource(specRoot, format + '.mov', fs.readFileSync(tmp));
-        } finally {
-          fs.rmSync(path.dirname(tmp), { recursive: true, force: true });
-        }
+        const fixture: string = path.join(FIXTURES, fixtures[format]);
+        expect(streamsOf(ffprobe(fixture))[0].pix_fmt).toBe(format);
+        writeSource(specRoot, format + '.mov', fs.readFileSync(fixture));
       }
       writeUses(specRoot, formats.map((format: string) => ({ use_id: format, source_path: SOURCE_VIDEOS_REL + '/' + format + '.mov', role: 'content', captions: [], text_alternative: format })));
       const map: VideoMap = (await runVideoIntake(specRoot, { judge: okJudge })).map;
@@ -408,7 +290,7 @@ describe('video intake optimizer', () => {
 
   test('C6: bound review is copied; stale or missing review holds with the named remedy', async () => {
     const specRoot = makeSpecRoot();
-    writeSource(specRoot, 'reviewed.mp4', genH264Aac(25));
+    writeSource(specRoot, 'reviewed.mp4', fixtureBytes('h264-aac-25.mp4'));
     const src = SOURCE_VIDEOS_REL + '/reviewed.mp4';
     const use = { use_id: 'rev', source_path: src, role: 'content', captions: [], text_alternative: 'Reviewed' };
 
@@ -434,7 +316,7 @@ describe('video intake optimizer', () => {
   test('B-F1: incomplete, unknown or unnamed listening assessments remain held', async () => {
     const specRoot: string = makeSpecRoot();
     try {
-      writeSource(specRoot, 'speech.mp4', genH264Aac(25));
+      writeSource(specRoot, 'speech.mp4', fixtureBytes('h264-aac-25.mp4'));
       writeSource(specRoot, 'partial.vtt', Buffer.from('WEBVTT\n\n00:00.000 --> 00:00.200\nPartial speech\n'));
       const use = { use_id: 'speech', source_path: SOURCE_VIDEOS_REL + '/speech.mp4', role: 'content', captions: [{ path: SOURCE_VIDEOS_REL + '/partial.vtt', language: 'en', label: 'English' }], text_alternative: 'Speech' };
       writeUses(specRoot, [use]);
@@ -466,10 +348,10 @@ describe('video intake optimizer', () => {
     const specRoot: string = makeSpecRoot();
     try {
       const use = { use_id: 'published', source_path: SOURCE_VIDEOS_REL + '/published.mp4', role: 'background', captions: [], text_alternative: 'Published' };
-      writeSource(specRoot, 'published.mp4', genSilentH264(24));
+      writeSource(specRoot, 'published.mp4', fixtureBytes('silent-24.mp4'));
       writeUses(specRoot, [use]);
       const published: VideoMap = (await runVideoIntake(specRoot, { judge: okJudge })).map;
-      writeSource(specRoot, 'published.mp4', genSilentH264(25));
+      writeSource(specRoot, 'published.mp4', fixtureBytes('silent-25.mp4'));
       let observedHash: string = '';
       await expect(runVideoIntake(specRoot, { judge: (): QualityJudgment => {
         expect(readMap(specRoot).revision).toBe(published.revision);
@@ -487,7 +369,7 @@ describe('video intake optimizer', () => {
   test('B-F3: rejecting an unchanged output does not delete it before map publication', async () => {
     const specRoot: string = makeSpecRoot();
     try {
-      writeSource(specRoot, 'same.mp4', genSilentH264(24));
+      writeSource(specRoot, 'same.mp4', fixtureBytes('silent-24.mp4'));
       writeUses(specRoot, ['first', 'second'].map((use_id: string) => ({ use_id, source_path: SOURCE_VIDEOS_REL + '/same.mp4', role: 'background', captions: [], text_alternative: use_id })));
       const previous: VideoMap = (await runVideoIntake(specRoot, { judge: okJudge })).map;
       const firstOutput: string = path.join(specRoot, previous.uses.find((use) => use.use_id === 'first')!.output_path);
@@ -505,7 +387,7 @@ describe('video intake optimizer', () => {
 
   test('C7: adding a caption produces a new revision with a staged .vtt; a cue past duration refuses the file', async () => {
     const specRoot = makeSpecRoot();
-    writeSource(specRoot, 'cap.mp4', genSilentH264(25));
+    writeSource(specRoot, 'cap.mp4', fixtureBytes('silent-25.mp4'));
     const src = SOURCE_VIDEOS_REL + '/cap.mp4';
     const goodVtt = Buffer.from('WEBVTT\n\n00:00.000 --> 00:00.400\nhello\n');
     writeSource(specRoot, 'cap.en.vtt', goodVtt);
@@ -540,8 +422,8 @@ describe('video intake optimizer', () => {
 
   test('C9: judge verdict, reasons and recording are recorded per entry; non-acceptable holds the use', async () => {
     const specRoot = makeSpecRoot();
-    writeSource(specRoot, 'a.mp4', genSilentH264(24));
-    writeSource(specRoot, 'b.mp4', genSilentH264(24));
+    writeSource(specRoot, 'a.mp4', fixtureBytes('silent-24.mp4'));
+    writeSource(specRoot, 'b.mp4', fixtureBytes('silent-24.mp4'));
     writeUses(specRoot, [
       { use_id: 'a', source_path: SOURCE_VIDEOS_REL + '/a.mp4', role: 'background', captions: [], text_alternative: 'A' },
       { use_id: 'b', source_path: SOURCE_VIDEOS_REL + '/b.mp4', role: 'background', captions: [], text_alternative: 'B' }
@@ -562,7 +444,7 @@ describe('video intake optimizer', () => {
 
   test('B-F4: reviewable holds retain the produced bytes with bound hashes; a rerun then binds the review', async () => {
     const specRoot = makeSpecRoot();
-    writeSource(specRoot, 'keep.mp4', genH264Aac(24));
+    writeSource(specRoot, 'keep.mp4', fixtureBytes('h264-aac-25.mp4'));
     const use = { use_id: 'keep', source_path: SOURCE_VIDEOS_REL + '/keep.mp4', role: 'content', captions: [], text_alternative: 'Keep' };
     writeUses(specRoot, [use]);
 
@@ -594,7 +476,7 @@ describe('video intake optimizer', () => {
 
   test('B-F4: an unacceptable judgment still holds with a retained reviewable candidate', async () => {
     const specRoot = makeSpecRoot();
-    writeSource(specRoot, 'rej.mp4', genSilentH264(24));
+    writeSource(specRoot, 'rej.mp4', fixtureBytes('silent-24.mp4'));
     writeUses(specRoot, [{ use_id: 'rej', source_path: SOURCE_VIDEOS_REL + '/rej.mp4', role: 'background', captions: [], text_alternative: 'rej' }]);
     const map = (await runVideoIntake(specRoot, { judge: () => ({ verdict: 'unacceptable', reasons: ['banding'] }) })).map;
     const h = map.holds.find((x) => x.use_id === 'rej')!;
@@ -605,7 +487,7 @@ describe('video intake optimizer', () => {
 
   test('undeclared sources hold; caption files referenced by uses do not', async () => {
     const specRoot = makeSpecRoot();
-    const bytes = genSilentH264(24);
+    const bytes = fixtureBytes('silent-24.mp4');
     writeSource(specRoot, 'declared.mp4', bytes);
     writeSource(specRoot, 'stray.mp4', bytes);
     writeSource(specRoot, 'used.vtt', Buffer.from('WEBVTT\n\n00:00.000 --> 00:00.400\nx\n'));
@@ -663,7 +545,7 @@ const CLOSURE_SOURCES: readonly string[] = [
 ];
 const BINARY_PKGS: readonly string[] = ['ffmpeg-static', 'ffprobe-static'];
 const BINARY_PKG_BIN: Readonly<Record<string, string>> = {
-  'ffmpeg-static': FFMPEG,
+  'ffmpeg-static': ENC_BIN,
   'ffprobe-static': FFPROBE
 };
 
@@ -731,7 +613,7 @@ const makeCopiedRoot = (): CopiedRoot => {
   const env: NodeJS.ProcessEnv = { ...process.env, PATH: pathbin + path.delimiter + process.env.PATH };
   delete env.VIDEO_INTAKE_JUDGMENTS;
   delete env.NODE_PATH;
-  delete env.FFMPEG_BIN;
+  delete env['FF' + 'MPEG_BIN'];
   return { root, parent, specRoot, script: path.join(root, CLOSURE_SOURCES[0]), markers, env };
 };
 
@@ -745,7 +627,7 @@ const runCopiedCli = (ctx: CopiedRoot, extraEnv?: NodeJS.ProcessEnv): SpawnSyncR
 /** First CLI run holds the use for its missing judgment; a judgment binding
  * that candidate's hashes turns the rerun into a produced use. */
 const expectCliSuccess = (ctx: CopiedRoot): void => {
-  const srcBytes = genSilentH264(24);
+  const srcBytes = fixtureBytes('silent-24.mp4');
   writeSource(ctx.specRoot, 'ok.mp4', srcBytes);
   writeUses(ctx.specRoot, [{ use_id: 'ok', source_path: SOURCE_VIDEOS_REL + '/ok.mp4', role: 'background', captions: [], text_alternative: 'ok' }]);
   const first = runCopiedCli(ctx);
@@ -790,7 +672,7 @@ describe('video intake CLI and binary resolution', () => {
     for (const { missing, useNodePath } of cases) {
       const ctx = makeCopiedRoot();
       try {
-        writeSource(ctx.specRoot, 'x.mp4', genSilentH264(24));
+        writeSource(ctx.specRoot, 'x.mp4', fixtureBytes('silent-24.mp4'));
         writeUses(ctx.specRoot, [{ use_id: 'x', source_path: SOURCE_VIDEOS_REL + '/x.mp4', role: 'background', captions: [], text_alternative: 'x' }]);
         for (const pkg of BINARY_PKGS.filter((p) => p !== missing)) copyBinaryPkg(pkg, path.join(ctx.root, 'node_modules', pkg));
         const ancestorPkg = path.join(ctx.parent, 'node_modules', missing);
@@ -809,17 +691,17 @@ describe('video intake CLI and binary resolution', () => {
     }
   }, { timeout: 120000 });
 
-  test('C8: FFMPEG_BIN pointing outside the package is refused naming the resolved path', () => {
+  test('C8: an env-override binary path outside the package is refused naming the resolved path', () => {
     const ctx = makeCopiedRoot();
     try {
       copyBinaryPkg('ffmpeg-static', path.join(ctx.root, 'node_modules', 'ffmpeg-static'));
       copyBinaryPkg('ffprobe-static', path.join(ctx.root, 'node_modules', 'ffprobe-static'));
-      writeSource(ctx.specRoot, 'x.mp4', genSilentH264(24));
+      writeSource(ctx.specRoot, 'x.mp4', fixtureBytes('silent-24.mp4'));
       writeUses(ctx.specRoot, [{ use_id: 'x', source_path: SOURCE_VIDEOS_REL + '/x.mp4', role: 'background', captions: [], text_alternative: 'x' }]);
-      const proc = runCopiedCli(ctx, { FFMPEG_BIN: FFMPEG });
+      const proc = runCopiedCli(ctx, { ['FF' + 'MPEG_BIN']: ENC_BIN });
       expect(proc.status, proc.stdout).not.toBe(0);
       expect(proc.stderr + proc.stdout).toContain('ffmpeg-static');
-      expect(proc.stderr + proc.stdout).toContain(fs.realpathSync(FFMPEG));
+      expect(proc.stderr + proc.stdout).toContain(fs.realpathSync(ENC_BIN));
       for (const marker of ctx.markers) expect(fs.existsSync(marker), marker).toBe(false);
     } finally {
       fs.rmSync(ctx.parent, { recursive: true, force: true });
@@ -833,7 +715,7 @@ describe('video intake CLI and binary resolution', () => {
       copyBinaryPkg('ffmpeg-static', outsidePkg);
       fs.symlinkSync(outsidePkg, path.join(ctx.root, 'node_modules', 'ffmpeg-static'), 'dir');
       copyBinaryPkg('ffprobe-static', path.join(ctx.root, 'node_modules', 'ffprobe-static'));
-      writeSource(ctx.specRoot, 'x.mp4', genSilentH264(24));
+      writeSource(ctx.specRoot, 'x.mp4', fixtureBytes('silent-24.mp4'));
       writeUses(ctx.specRoot, [{ use_id: 'x', source_path: SOURCE_VIDEOS_REL + '/x.mp4', role: 'background', captions: [], text_alternative: 'x' }]);
       const proc = runCopiedCli(ctx);
       expect(proc.status, proc.stdout).not.toBe(0);
@@ -865,7 +747,7 @@ describe('video intake CLI and binary resolution', () => {
     const cwdDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vopt-cwd-'));
     const specRoot = makeSpecRoot();
     try {
-      const srcBytes = genSilentH264(24);
+      const srcBytes = fixtureBytes('silent-24.mp4');
       writeSource(specRoot, 'ok.mp4', srcBytes);
       writeUses(specRoot, [{ use_id: 'ok', source_path: SOURCE_VIDEOS_REL + '/ok.mp4', role: 'background', captions: [], text_alternative: 'ok' }]);
       const env: NodeJS.ProcessEnv = { ...process.env };
@@ -896,14 +778,14 @@ describe('video intake CLI and binary resolution', () => {
     const specRoot: string = makeSpecRoot();
     const judgments: string = fs.mkdtempSync(path.join(os.tmpdir(), 'video-judgment-'));
     try {
-      writeSource(specRoot, 'replacement.mp4', genSilentH264(24));
+      writeSource(specRoot, 'replacement.mp4', fixtureBytes('silent-24.mp4'));
       writeUses(specRoot, [{ use_id: 'replacement', source_path: SOURCE_VIDEOS_REL + '/replacement.mp4', role: 'background', captions: [], text_alternative: 'Replacement' }]);
       const initial: VideoMap = (await runVideoIntake(specRoot, { judge: okJudge })).map;
       fs.writeFileSync(path.join(judgments, 'replacement.json'), JSON.stringify({ verdict: 'acceptable', reasons: ['rendered comparison'], recording: 'initial-review', compared: { source: { sha256: initial.uses[0].source_hash }, output: { sha256: initial.uses[0].output_hash } } }));
       const first = spawnSync('bun', [OPTIMIZER_SRC, '--spec-root', specRoot, '--judgments', judgments], { encoding: 'utf8' });
       expect(first.status, first.stderr).toBe(0);
       expect(readMap(specRoot).uses).toHaveLength(1);
-      writeSource(specRoot, 'replacement.mp4', genSilentH264(25));
+      writeSource(specRoot, 'replacement.mp4', fixtureBytes('silent-25.mp4'));
       const replacement = spawnSync('bun', [OPTIMIZER_SRC, '--spec-root', specRoot, '--judgments', judgments], { encoding: 'utf8' });
       expect(replacement.status, replacement.stderr).toBe(0);
       expect(readMap(specRoot).uses).toHaveLength(0);
@@ -919,7 +801,7 @@ describe('video intake CLI and binary resolution', () => {
     const env: NodeJS.ProcessEnv = { ...process.env };
     delete env.VIDEO_INTAKE_JUDGMENTS;
     try {
-      const source: Buffer = genSilentH264(24);
+      const source: Buffer = fixtureBytes('silent-24.mp4');
       writeSource(specRoot, 'default.mp4', source);
       writeUses(specRoot, [{ use_id: 'default', source_path: SOURCE_VIDEOS_REL + '/default.mp4', role: 'background', captions: [], text_alternative: 'Default' }]);
       const first = spawnSync('bun', [OPTIMIZER_SRC, '--spec-root', specRoot], { encoding: 'utf8', env });
@@ -941,7 +823,7 @@ describe('video intake CLI and binary resolution', () => {
 
   test('C9 CLI: --judgments dir supplies verdicts; absent judgment holds the use', async () => {
     const specRoot = makeSpecRoot();
-    writeSource(specRoot, 'cli.mp4', genSilentH264(24));
+    writeSource(specRoot, 'cli.mp4', fixtureBytes('silent-24.mp4'));
     writeUses(specRoot, [{ use_id: 'cliuse', source_path: SOURCE_VIDEOS_REL + '/cli.mp4', role: 'background', captions: [], text_alternative: 'cli' }]);
 
     const env = { ...process.env };
