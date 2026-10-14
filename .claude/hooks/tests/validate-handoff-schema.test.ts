@@ -1621,7 +1621,6 @@ describe('input-manifest-vocabulary', () => {
     'write-network-link-plan:dilutor_count_range',
     'write-network-link-plan:geography',
     'write-network-link-plan:link_payload_config',
-    'test-audit-backlink-portfolio/analysis/diff-vs-prior-run:current_run_artifacts',
     'test-audit-backlink-portfolio/report/render-client-report:competitor_benchmark',
     'test-audit-backlink-portfolio/report/render-client-report:disavow_summary',
     'test-audit-backlink-portfolio/report/render-client-report:link_grade_summary',
