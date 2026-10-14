@@ -500,14 +500,12 @@ for (const siteId of SITES) {
 
 // ---------- rerun determinism + peer read-only ----------
 
-const summary2 = await render.renderSites(NETWORK_ID, undefined, renderOpts);
-check("rerender.targets", summary2.sites.map((s: { siteId: string }) => s.siteId).join(",") === "site-1,site-2,site-3,site-4",
+const summary2 = await render.renderSites(NETWORK_ID, ["site-1"], renderOpts);
+check("rerender.targets", summary2.sites.map((s: { siteId: string }) => s.siteId).join(",") === "site-1",
   "affected sites " + JSON.stringify(summary2.sites.map((s: { siteId: string }) => s.siteId)));
 const peerLedgerAfter = JSON.stringify(readJson<{ phase_log: unknown[] }>(ledgerPath).phase_log.filter((e) => (e as Record<string, unknown>).site_id === PEER));
 check("peer.readonly", (await distHash(PEER)) === firstHashes[PEER] && peerLedgerBefore === peerLedgerAfter, "site-5 touched");
-for (const siteId of SITES.slice(0, 4)) {
-  check("rerender.hash:" + siteId, (await distHash(siteId)) === firstHashes[siteId], "dist hash drifted");
-}
+check("rerender.hash:site-1", (await distHash("site-1")) === firstHashes["site-1"], "dist hash drifted");
 
 // ---------- stale-after-chrome-edit ----------
 

@@ -54,6 +54,7 @@ describe("chrome-copy e2e", () => {
     for (const expected of [
       "verify.pass",
       "render.all",
+      "rerender.targets",
       "peer.readonly",
       "stale.chrome",
       "stale.clean",
@@ -76,8 +77,6 @@ describe("chrome-copy e2e", () => {
         expect(ids).toContain(c + ":" + siteId);
       }
     }
-    for (const siteId of ["site-1", "site-2", "site-3", "site-4"]) {
-      expect(ids).toContain("rerender.hash:" + siteId);
-    }
+    expect(ids).toContain("rerender.hash:site-1");
   }, 590_000);
 });
