@@ -280,7 +280,9 @@ async function capture(consumer: ReplayConsumer): Promise<void> {
     verified_inputs: ["manifest_path", "site_slug", "run_id", "scope"],
     outputs: {
       log_path: LOG_REL,
-      deliverable_dir: RUN_REL,
+      // The handoff-schema gate requires deliverable_dir to cover the route's
+      // declared outputs_written, which for whole-skill-review is the pack dir.
+      deliverable_dir: PACK_REL,
     },
     user_confirmation: { proceed: true },
   };
