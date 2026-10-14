@@ -47,8 +47,7 @@ function missingPrereq(name: string): string {
 }
 
 /** PATH holding only git/bun/which/node plus an empty Playwright browsers dir, so no browser resolves anywhere. */
-function pathWithoutChrome(): NodeJS.ProcessEnv {
-  const bin = mkdtempSync(path.join(tmpdir(), 'prereq-fails-bin-'));
+function pathWithoutChrome(bin: string): NodeJS.ProcessEnv {
   for (const tool of ['git', 'bun', 'which', 'node']) {
     symlinkSync(execFileSync('which', [tool], { encoding: 'utf8' }).trim(), path.join(bin, tool));
   }
@@ -57,11 +56,15 @@ function pathWithoutChrome(): NodeJS.ProcessEnv {
 
 describe('required proofs fail naming the missing prerequisite', () => {
   test('run-fixtures headless-chrome case fails MISSING_PREREQ with no resolvable browser', () => {
-    const env: NodeJS.ProcessEnv = pathWithoutChrome();
-    const r = run([BUN, RUN_FIXTURES, '--only', 'headless chrome'], env, 240_000);
-    expect(r.status).not.toBe(0);
-    expect(r.output).toContain(missingPrereq('headless Chrome'));
-    expect(existsSync(env.PATH!)).toBe(false);
+    const bin: string = mkdtempSync(path.join(tmpdir(), 'prereq-fails-bin-'));
+    try {
+      const r = run([BUN, RUN_FIXTURES, '--only', 'headless chrome'], pathWithoutChrome(bin), 240_000);
+      expect(r.status).not.toBe(0);
+      expect(r.output).toContain(missingPrereq('headless Chrome'));
+    } finally {
+      rmSync(bin, { recursive: true, force: true });
+    }
+    expect(existsSync(bin)).toBe(false);
   }, 240_000);
 
   test('csp-spine stage-1 prereq throws MISSING_PREREQ for an absent recording path', () => {
