@@ -471,6 +471,23 @@ describe("backlink-audit-spine promotion stage", () => {
     expect(existsSync(join(target, ".staging-prior"))).toBe(false);
   });
 
+  test("a destination entry outside the promoted nine refuses and restores the pack", () => {
+    const { root, runRoot, manifestPath } = seededRunThroughCompletion();
+    const first = runPromote(manifestPath);
+    expect(first.status).toBe(0);
+    const target = packDir(root);
+    // A leftover entry from outside the map simulates a pack polluted by a
+    // hand-placed or stale file: the pack contract is exactly nine artifacts.
+    writeFileSync(join(target, "extra-report.json"), "{}\n", "utf8");
+    const before = snapshotTree(target);
+    const repromote = runPromote(manifestPath);
+    expect(repromote.status).toBe(1);
+    expect(repromote.stderr).toContain("extra-report.json");
+    expect(Object.fromEntries(snapshotTree(target))).toEqual(Object.fromEntries(before));
+    expect(existsSync(join(target, ".staging"))).toBe(false);
+    expect(existsSync(join(target, ".staging-prior"))).toBe(false);
+  });
+
   test("a manifest whose path disagrees with its recorded identity refuses with the destination unchanged", () => {
     const { root, manifestPath } = seededRunThroughCompletion();
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, unknown>;
