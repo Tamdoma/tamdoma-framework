@@ -136,6 +136,7 @@ Canonical analysis order:
 ### backlink-promote
 - Runs `test-audit-backlink-portfolio` with `scope: review` only after `backlink-review` approval.
 - Dispatches `phases/whole-skill-review`.
+- On operator-confirmed upload, the run's cumulative disavow list is recorded at the fixed place `seo/<site_slug>/disavow/` via `record-prior-upload.ts`.
 - Promotes exactly the curated nine-artifact analytical pack to `.spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/`.
 
 ## Promotion Contract

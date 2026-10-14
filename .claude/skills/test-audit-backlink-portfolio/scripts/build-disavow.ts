@@ -12,6 +12,7 @@ import {
   writeJsonAtomic,
   writeTextAtomic,
 } from "./lib/pull-rebuild.ts";
+import { PriorDisavowError, parseFlags, priorDisavowDir, readPriorPlace } from "./lib/prior-disavow.ts";
 import type {
   BacklinkPull,
   BacklinkRow,
@@ -29,8 +30,11 @@ import type {
 // hard-coded here.
 //
 // CLI:
-//   bun scripts/build-disavow.ts --manifest <manifest_path>
-//     [--prior-file <path>] [--rules-path <path>]
+//   bun scripts/build-disavow.ts --manifest <manifest_path> [--rules-path <path>]
+//
+// The prior disavow list is read only from the fixed per-site place
+// seo/<slug>/disavow/ (sibling of backlink-pulls/), derived from the manifest
+// path; there is no caller-supplied prior path.
 //
 // Exit: 0 on success with one JSON summary line. On failure it prints
 // `HALT: <code> - <detail>` and exits 2; callers propagate the line.
@@ -51,10 +55,10 @@ const DETECTOR_LABELS: Record<string, string> = {
   "patent-source-topicality": "08",
 };
 
-const fail = (code: string, detail: string): never => {
+function fail(code: string, detail: string): never {
   process.stderr.write(`HALT: ${code}${detail === "" ? "" : ` - ${detail}`}\n`);
   process.exit(2);
-};
+}
 
 const asStringArray = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
@@ -462,16 +466,11 @@ const buildObservations = (
 // ---------------------------------------------------------------------------
 
 const main = (): void => {
-  const args = process.argv.slice(2);
-  const flag = (name: string): string | null => {
-    const index = args.indexOf(name);
-    return index === -1 ? null : (args[index + 1] ?? null);
-  };
-  const manifestPath = flag("--manifest");
-  if (manifestPath === null) fail("missing-manifest-arg", "--manifest <path> required");
-  const rulesPath = flag("--rules-path") ?? RULES_DEFAULT;
-  const priorPath = flag("--prior-file");
-  const rules = loadRules(rulesPath);
+  const flags = parseFlags(process.argv.slice(2), ["--manifest", "--rules-path"]);
+  const manifestArg = flags.get("--manifest");
+  if (manifestArg === undefined) fail("missing-manifest-arg", "--manifest <path> required");
+  const manifestPath: string = manifestArg;
+  const rules = loadRules(flags.get("--rules-path") ?? RULES_DEFAULT);
 
   const result = (() => {
     try {
@@ -639,12 +638,22 @@ const main = (): void => {
     }
   }
 
-  // Prior file: validated entries and comment lines carry verbatim into the
-  // cumulative list; a prior line covering a protected host halts.
+  // Prior list: read only from the derived fixed place seo/<slug>/disavow/.
+  // Validated entries and comment lines carry verbatim into the cumulative
+  // list; a prior line covering a protected host halts. A txt-only place (no
+  // prior.yaml) is malformed; absent place or recorded status:none both render
+  // an explicit baseline.
+  const priorPlace = readPriorPlace(priorDisavowDir(manifestPath));
+  const priorMeta =
+    priorPlace.state === "absent" ? null
+    : priorPlace.meta === null ? fail("prior-meta-malformed", `${priorPlace.dir}: prior.txt without prior.yaml`)
+    : priorPlace.meta;
+  const priorStatus = priorMeta === null ? "absent" : priorMeta.status;
+  const priorSource = priorMeta === null ? "none recorded" : priorMeta.source;
+  const priorPath = priorPlace.state === "present" ? priorPlace.priorFile : null;
   const priorLines: string[] = [];
   const priorComments: string[] = [];
   if (priorPath !== null) {
-    if (!existsSync(priorPath)) fail("prior-disavow-malformed", `${priorPath}: not found`);
     for (const rawLine of readFileSync(priorPath, "utf8").split(/\r?\n/)) {
       const line = rawLine.trim();
       if (line === "") continue;
@@ -700,6 +709,8 @@ const main = (): void => {
   const mergedEntries: string[] = [...entriesByIdentity.values()].sort((a, b) => a.localeCompare(b));
   const cumulativeLines = [
     ...headerOf("disavow-cumulative.txt"),
+    `# prior status: ${priorStatus}`,
+    `# prior source: ${priorSource}`,
     `# prior count: ${priorLines.length}`,
     `# new count: ${uploadable.length}`,
     `# final count: ${mergedEntries.length}`,
@@ -763,6 +774,8 @@ const main = (): void => {
     rendered_candidates: rendered,
     single_detector_candidates: singleDetector,
     tld_review: tldReview,
+    prior_status: priorStatus,
+    prior_source: priorSource,
     prior_file: priorPath === null ? null : basename(priorPath),
     prior_lines: priorLines.length,
     cumulative_count: mergedEntries.length,
@@ -788,6 +801,7 @@ const main = (): void => {
 try {
   main();
 } catch (error) {
+  if (error instanceof PriorDisavowError) fail(error.code, error.detail);
   if (error instanceof RebuildRefusal) fail(error.code.toLowerCase(), error.detail);
   throw error;
 }
