@@ -11,12 +11,13 @@ import {
 import { unknownProperNoun } from '../scripts/assemble-page';
 import { networkPoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { evaluateAttempt } from '../../_shared/scripts/unit-outcomes';
-import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
+import { resetRepoRootCache, setRepoRootOverride } from '../../_shared/libraries/repo-paths';
+import { main as prepareBriefsMain } from '../scripts/prepare-briefs';
+import { main as batchLaneMain } from '../../_shared/scripts/batch-lane';
+import { run as injectRun } from '../../_shared/scripts/inject-context';
+import { runMain } from './run-in-process';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
-const PREP = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts/prepare-briefs.ts');
-const BATCH_LANE = path.join(WORKTREE, '.claude/skills/_shared/scripts/batch-lane.ts');
-const INJECT = path.join(WORKTREE, '.claude/skills/_shared/scripts/inject-context.ts');
 const FIXTURE_CONFIG = path.join(
   WORKTREE,
   '.claude/workspaces/seo/satellite-network/test/fixture-network/control/satellite-network-config.json'
@@ -56,14 +57,21 @@ interface RepoFixture {
   root: string;
   control: string;
   artifact: string;
+  gitdir: string;
 }
 
-// A tmp repo: git init gives spawned batch-lane its REPO root; CLAUDE_PROJECT_DIR
-// plus TAMDOMA_TEST_SPEC_ROOT point the in-process path helpers at the same root.
+// A tmp repo: runMain binds the root in-process via setRepoRootOverride plus
+// TAMDOMA_TEST_SPEC_ROOT. The gitdir skeleton (HEAD + objects + refs, no git
+// init spawn) is pinned per run through GIT_DIR/GIT_WORK_TREE so
+// check-batch-reads' `git rev-parse --show-toplevel` resolves repo.root the
+// way the old spawned cwd did.
 function makeRepo(): RepoFixture {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'prep-briefs-')));
   tmpRoots.push(root);
-  Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: root });
+  const gitdir = path.join(root, 'gitdir');
+  fs.mkdirSync(path.join(gitdir, 'objects'), { recursive: true });
+  fs.mkdirSync(path.join(gitdir, 'refs'), { recursive: true });
+  fs.writeFileSync(path.join(gitdir, 'HEAD'), 'ref: refs/heads/main\n');
   const control = path.join(root, '.spec/workspaces/seo/satellite-network', NETWORK_ID);
   const artifact = path.join(root, 'seo/satellite-network', NETWORK_ID);
   fs.mkdirSync(control, { recursive: true });
@@ -78,7 +86,7 @@ function makeRepo(): RepoFixture {
   // batch-lane resolves the worker's pool group from its SKILL.md pin.
   writeFile(path.join(root, '.claude/skills/write-satellite-batch/SKILL.md'),
     '---\nname: write-satellite-batch\ndescription: "Fixture batch worker"\nmodel: claude-sonnet-5-5\neffort: high\nargument-kind: handoff\noutput-type: log\n---\n\n# write-satellite-batch\n');
-  return { root, control, artifact };
+  return { root, control, artifact, gitdir };
 }
 
 function writeConfig(repo: RepoFixture, siteIds: string[], suppliedFacts?: Record<string, Record<string, string>>): void {
@@ -313,49 +321,31 @@ interface RunResult {
   stderr: string;
 }
 
-function runSync(repo: RepoFixture): RunResult {
-  const proc = Bun.spawnSync({
-    cmd: [process.execPath, BATCH_LANE, 'sync', path.join(repo.artifact, '_content-manifest.yaml')],
-    cwd: repo.root,
-    env: {
-      ...process.env,
-      CLAUDE_PROJECT_DIR: repo.root,
-      TAMDOMA_TEST_SPEC_ROOT: path.join(repo.root, '.spec')
-    },
-    stdout: 'pipe',
-    stderr: 'pipe'
+// GIT_DIR/GIT_WORK_TREE pin the fixture gitdir so check-batch-reads'
+// `git rev-parse --show-toplevel` inside batch-lane resolves repo.root
+// instead of the test's own checkout (the spawned cwd's old job).
+function runSync(repo: RepoFixture): Promise<RunResult> {
+  return runMain(batchLaneMain, ['sync', path.join(repo.artifact, '_content-manifest.yaml')], {
+    repoRoot: repo.root,
+    specRoot: path.join(repo.root, '.spec'),
+    env: { GIT_DIR: repo.gitdir, GIT_WORK_TREE: repo.root }
   });
-  return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
 }
 
-function runScript(repo: RepoFixture, args: string[]): RunResult {
-  const proc = Bun.spawnSync({
-    cmd: [process.execPath, ...args],
-    cwd: repo.root,
-    env: {
-      ...process.env,
-      CLAUDE_PROJECT_DIR: repo.root,
-      TAMDOMA_TEST_SPEC_ROOT: path.join(repo.root, '.spec')
-    },
-    stdout: 'pipe',
-    stderr: 'pipe'
+function runScript(repo: RepoFixture, main: (args: string[]) => number | Promise<number>, args: string[]): Promise<RunResult> {
+  return runMain(main, args, {
+    repoRoot: repo.root,
+    specRoot: path.join(repo.root, '.spec'),
+    env: { GIT_DIR: repo.gitdir, GIT_WORK_TREE: repo.root }
   });
-  return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
 }
 
-function runPrep(repo: RepoFixture): RunResult {
-  const proc = Bun.spawnSync({
-    cmd: [process.execPath, PREP, NETWORK_ID],
-    cwd: repo.root,
-    env: {
-      ...process.env,
-      CLAUDE_PROJECT_DIR: repo.root,
-      TAMDOMA_TEST_SPEC_ROOT: path.join(repo.root, '.spec')
-    },
-    stdout: 'pipe',
-    stderr: 'pipe'
+function runPrep(repo: RepoFixture): Promise<RunResult> {
+  return runMain(prepareBriefsMain, [NETWORK_ID], {
+    repoRoot: repo.root,
+    specRoot: path.join(repo.root, '.spec'),
+    env: { GIT_DIR: repo.gitdir, GIT_WORK_TREE: repo.root }
   });
-  return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
 }
 
 function expectOk(r: RunResult): void {
@@ -408,7 +398,8 @@ interface SeedOutcome {
 
 // Records a worker outcome through the real evaluator: a synthetic handoff
 // bound to the content manifest plus a log-facts frontmatter log. repoRoot()
-// caches per process, so the fixture env rebind brackets the cache reset.
+// caches per process, so the fixture binds the root via setRepoRootOverride
+// and brackets the TAMDOMA_TEST_SPEC_ROOT pin between cache resets.
 function recordOutcomes(repo: RepoFixture, units: SeedOutcome[]): void {
   const requestManifest = path.join(repo.artifact, '_content-manifest.yaml');
   const handoff = path.join(repo.control, 'seeded-handoff.json');
@@ -440,24 +431,19 @@ function recordOutcomes(repo: RepoFixture, units: SeedOutcome[]): void {
       '    findings: []',
     ]),
   ].join('\n') + '\n---\n\n# seeded\n');
-  const prevDir = process.env.CLAUDE_PROJECT_DIR;
   const prevSpec = process.env.TAMDOMA_TEST_SPEC_ROOT;
-  const prevCwd = process.cwd();
   try {
-    process.env.CLAUDE_PROJECT_DIR = repo.root;
     process.env.TAMDOMA_TEST_SPEC_ROOT = path.join(repo.root, '.spec');
     resetRepoRootCache();
-    // repo.root is git-inited; cwd must resolve to the same checkout so the
-    // env/cwd repo-root guard accepts the in-process evaluateAttempt calls.
-    process.chdir(repo.root);
+    // The override binds repo.root ahead of env/cwd detection and is exempt
+    // from the checkout guard, so the evaluator resolves the fixture repo
+    // without a chdir.
+    setRepoRootOverride(repo.root);
     const outcomes = evaluateAttempt(handoff, log);
     if (!outcomes.every((o) => o.disposition === 'complete')) {
       throw new Error('seeded outcome not complete: ' + JSON.stringify(outcomes));
     }
   } finally {
-    process.chdir(prevCwd);
-    if (prevDir === undefined) delete process.env.CLAUDE_PROJECT_DIR;
-    else process.env.CLAUDE_PROJECT_DIR = prevDir;
     if (prevSpec === undefined) delete process.env.TAMDOMA_TEST_SPEC_ROOT;
     else process.env.TAMDOMA_TEST_SPEC_ROOT = prevSpec;
     resetRepoRootCache();
@@ -490,7 +476,7 @@ function baseRepo(siteIds: string[], pagesPerSite: number): RepoFixture {
 }
 
 describe('prepare-briefs', () => {
-  test('D11 sitemap subject projects into the brief; absent subject stays absent', () => {
+  test('D11 sitemap subject projects into the brief; absent subject stays absent', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -499,7 +485,7 @@ describe('prepare-briefs', () => {
       { slug: 'plain-page', page_kind: 'article', display_title: 'Plain Page' }
     ]);
     writePools(repo);
-    const r = runPrep(repo);
+    const r = await runPrep(repo);
     expectOk(r);
     const withSubject = JSON.parse(
       fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/record-page.json'), 'utf8')
@@ -513,7 +499,7 @@ describe('prepare-briefs', () => {
     expect(validateBriefSchema(withoutSubject)).toBe(true);
   });
 
-  test('D7/D8 place-titled service_city page gains its subject; sibling and foreign nouns stay flagged', () => {
+  test('D7/D8 place-titled service_city page gains its subject; sibling and foreign nouns stay flagged', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -522,7 +508,7 @@ describe('prepare-briefs', () => {
       { slug: 'plain-page', page_kind: 'article', display_title: 'Plain Page' }
     ]);
     writePools(repo);
-    const r = runPrep(repo);
+    const r = await runPrep(repo);
     expectOk(r);
     const ritaBrief = JSON.parse(
       fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/rita-ranch.json'), 'utf8')
@@ -544,11 +530,11 @@ describe('prepare-briefs', () => {
     expect(validateBriefSchema(siblingBrief)).toBe(true);
   });
 
-  test('AC4.1 pool smell failure halts before any write', () => {
+  test('AC4.1 pool smell failure halts before any write', async () => {
     const repo = baseRepo(['site-1'], 3);
     writePools(repo, false);
     const ledgerBefore = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
-    const r = runPrep(repo);
+    const r = await runPrep(repo);
     expect(r.code).toBe(1);
     expect(r.stdout + r.stderr).toContain('POOL_SMELL_FAILED');
     expect(r.stdout + r.stderr).toContain('neighborhoods');
@@ -559,10 +545,10 @@ describe('prepare-briefs', () => {
     expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(ledgerBefore);
   });
 
-  test('AC4.2 ten sites by twelve pages yields twenty single-site batches capped at eight', () => {
+  test('AC4.2 ten sites by twelve pages yields twenty single-site batches capped at eight', async () => {
     const siteIds = Array.from({ length: 10 }, (_, i) => 'site-' + (i + 1));
     const repo = baseRepo(siteIds, 12);
-    const r = runPrep(repo);
+    const r = await runPrep(repo);
     expectOk(r);
     expect(r.stderr).toBe('');
 
@@ -607,13 +593,13 @@ describe('prepare-briefs', () => {
     }
   });
 
-  test('AC4.3 supplied_facts {} prep does not halt and emits no supplied_facts key', () => {
+  test('AC4.3 supplied_facts {} prep does not halt and emits no supplied_facts key', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1'], { 'site-1': {} });
     writeLedger(repo, ['site-1'], null);
     writeSite(repo, 'site-1', pages(2));
     writePools(repo);
-    const r = runPrep(repo);
+    const r = await runPrep(repo);
     expectOk(r);
     const briefsDir = path.join(repo.artifact, 'site-1', '04-content', 'briefs');
     for (const file of fs.readdirSync(briefsDir).filter((f) => f.endsWith('.json'))) {
@@ -622,7 +608,7 @@ describe('prepare-briefs', () => {
     }
   });
 
-  test('AC4.2 literal design manifest: one unit through create resolves once-prefixed paths', () => {
+  test('AC4.2 literal design manifest: one unit through create resolves once-prefixed paths', async () => {
     const repo = makeRepo();
     const manifestFile = path.join(repo.artifact, '_content-manifest.yaml');
     const unitPath = 'site-3/04-content/pages/best-botox-clinics.md';
@@ -648,8 +634,8 @@ describe('prepare-briefs', () => {
     writeFile(objective, 'Write each unit body and evidence draft per its spec_path brief.\n');
     const handoffsDir = path.join(repo.control, 'content-handoffs', 'round-1');
 
-    const r = runScript(repo, [
-      BATCH_LANE, 'create',
+    const r = await runScript(repo, batchLaneMain, [
+      'create',
       manifestFile, assignmentsFile, handoffsDir,
       'content-' + NETWORK_ID, '1', objective,
       '.spec/writing/logs/write-satellite-batch', 'content-writing', 'write-satellite-batch'
@@ -673,12 +659,12 @@ describe('prepare-briefs', () => {
     );
   });
 
-  test('AC4.3 rerun adds no duplicate units and rewrites byte-identical assignments', () => {
+  test('AC4.3 rerun adds no duplicate units and rewrites byte-identical assignments', async () => {
     const repo = baseRepo(['site-1', 'site-2'], 10);
-    expectOk(runPrep(repo));
+    expectOk(await runPrep(repo));
     const manifestFirst = fs.readFileSync(path.join(repo.artifact, '_content-manifest.yaml'), 'utf8');
     const assignmentsFirst = fs.readFileSync(path.join(repo.artifact, '_batch-assignments.yaml'), 'utf8');
-    expectOk(runPrep(repo));
+    expectOk(await runPrep(repo));
     expect(fs.readFileSync(path.join(repo.artifact, '_content-manifest.yaml'), 'utf8')).toBe(manifestFirst);
     expect(fs.readFileSync(path.join(repo.artifact, '_batch-assignments.yaml'), 'utf8')).toBe(assignmentsFirst);
     const manifest = readManifest(repo);
@@ -688,9 +674,9 @@ describe('prepare-briefs', () => {
   // Criterion 5: a rerun over an unchanged request resumes it — prepared
   // inputs stay byte-identical and round-2 handoffs cover only the units the
   // evaluator store still calls unfinished.
-  test('request.json match resumes: briefs untouched, round-2 emits only unfinished units', () => {
+  test('request.json match resumes: briefs untouched, round-2 emits only unfinished units', async () => {
     const repo = baseRepo(['site-1'], 3);
-    expectOk(runPrep(repo));
+    expectOk(await runPrep(repo));
 
     const requestFile = path.join(repo.control, 'content-handoffs', 'request.json');
     expect(fs.existsSync(requestFile)).toBe(true);
@@ -709,7 +695,7 @@ describe('prepare-briefs', () => {
         .map((f) => [f, { mtime: fs.statSync(path.join(briefsDir, f)).mtimeMs, body: fs.readFileSync(path.join(briefsDir, f), 'utf8') }])
     );
 
-    const second = runPrep(repo);
+    const second = await runPrep(repo);
     expectOk(second);
     expect(second.stdout).not.toContain('-r1-');
 
@@ -734,9 +720,9 @@ describe('prepare-briefs', () => {
     expect(statusByUnit.get('site-1/page-02')).toBe('pending');
   });
 
-  test('F1.1 canonical manifest style feeds real batch-lane sync end to end', () => {
+  test('F1.1 canonical manifest style feeds real batch-lane sync end to end', async () => {
     const repo = baseRepo(['site-1'], 3);
-    expectOk(runPrep(repo));
+    expectOk(await runPrep(repo));
     const manifestPath = path.join(repo.artifact, '_content-manifest.yaml');
     const raw = fs.readFileSync(manifestPath, 'utf8');
     // The style sync parses: column-0 items, two-space keys, plain scalars.
@@ -745,28 +731,28 @@ describe('prepare-briefs', () => {
     expect(raw).toMatch(/^  status: pending$/m);
     expect(raw).toMatch(/^updated: '/m);
 
-    const first = runSync(repo);
+    const first = await runSync(repo);
     expect(first.code, first.stderr).toBe(0);
     expect(first.stdout).toContain('3 pending');
     for (const p of pages(3)) writePage(repo, 'site-1', p.slug, p.page_kind, PAGE_BODY);
     recordOutcomes(repo, pages(3).map((p) => pageOutcome('site-1', p.slug)));
-    const second = runSync(repo);
+    const second = await runSync(repo);
     expect(second.code, second.stderr).toBe(0);
     expect(second.stdout).toContain('3 complete');
     expect(second.stdout).not.toContain('pending');
     expect(fs.readFileSync(manifestPath, 'utf8')).toMatch(/^  status: complete$/m);
   });
 
-  test('F1.2 rerun with unchanged input rewrites byte-identical assignments and updates only statuses', () => {
+  test('F1.2 rerun with unchanged input rewrites byte-identical assignments and updates only statuses', async () => {
     const repo = baseRepo(['site-1'], 3);
-    expectOk(runPrep(repo));
+    expectOk(await runPrep(repo));
     const manifestPath = path.join(repo.artifact, '_content-manifest.yaml');
     const assignmentsPath = path.join(repo.artifact, '_batch-assignments.yaml');
     const firstManifest = fs.readFileSync(manifestPath, 'utf8');
     const firstAssignments = fs.readFileSync(assignmentsPath, 'utf8');
     writePage(repo, 'site-1', 'page-01', 'article', PAGE_BODY);
     recordOutcomes(repo, [pageOutcome('site-1', 'page-01')]);
-    expectOk(runPrep(repo));
+    expectOk(await runPrep(repo));
     const secondManifest = fs.readFileSync(manifestPath, 'utf8');
     expect(fs.readFileSync(assignmentsPath, 'utf8')).toBe(firstAssignments);
     const strip = (s: string) => s.split('\n').filter((l) => !/^updated:|^  status:/.test(l)).join('\n');
@@ -775,21 +761,21 @@ describe('prepare-briefs', () => {
     expect(secondManifest.match(/^  status: pending$/gm)?.length).toBe(2);
   });
 
-  test('AC4.4 empty pending set prints NO_UNITS and skips create', () => {
+  test('AC4.4 empty pending set prints NO_UNITS and skips create', async () => {
     const repo = baseRepo(['site-1'], 4);
-    expectOk(runPrep(repo));
+    expectOk(await runPrep(repo));
     const done = pages(4).map((p) => {
       writePage(repo, 'site-1', p.slug, p.page_kind, PAGE_BODY);
       return pageOutcome('site-1', p.slug);
     });
     recordOutcomes(repo, done);
-    const r = runPrep(repo);
+    const r = await runPrep(repo);
     expect(r.code).toBe(0);
     expect(r.stdout).toContain('NO_UNITS');
     expect(fs.existsSync(handoffDir(repo, 2))).toBe(false);
   });
 
-  test('AC4.5 refresh idea yields one review_only unit, peer site untouched', () => {
+  test('AC4.5 refresh idea yields one review_only unit, peer site untouched', async () => {
     const sitePages = pages(3);
     const repo = makeRepo();
     writeConfig(repo, ['site-1', 'site-2']);
@@ -819,7 +805,7 @@ describe('prepare-briefs', () => {
         gate_intent: null
       }
     ]);
-    const r = runPrep(repo);
+    const r = await runPrep(repo);
     expectOk(r);
     const manifest = readManifest(repo);
     expect(manifest.units.length).toBe(1);
@@ -840,7 +826,7 @@ describe('prepare-briefs', () => {
     expect(manifest.units.every((u) => (u.unit_id as string).startsWith('site-1/'))).toBe(true);
   });
 
-  test('new_article brief uses the authored slug, records planned_slug and carries subject', () => {
+  test('new_article brief uses the authored slug, records planned_slug and carries subject', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeSite(repo, 'site-1', pages(1));
@@ -866,7 +852,7 @@ describe('prepare-briefs', () => {
         gate_intent: null
       }
     ]);
-    const r = runPrep(repo);
+    const r = await runPrep(repo);
     expectOk(r);
     const manifest = readManifest(repo);
     expect(manifest.units.length).toBe(1);
@@ -884,12 +870,12 @@ describe('prepare-briefs', () => {
     const briefFile: string = path.join(repo.artifact, 'site-1/04-content/briefs/custom-authored-slug.json');
     const preparedBrief: string = fs.readFileSync(briefFile, 'utf8');
     const preparedMtime: number = fs.statSync(briefFile).mtimeMs;
-    expectOk(runPrep(repo));
+    expectOk(await runPrep(repo));
     expect(fs.readFileSync(briefFile, 'utf8')).toBe(preparedBrief);
     expect(fs.statSync(briefFile).mtimeMs).toBe(preparedMtime);
   });
 
-  test('AC4.5 two ideas on one page yield one unit', () => {
+  test('AC4.5 two ideas on one page yield one unit', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeSite(repo, 'site-1', pages(3));
@@ -924,7 +910,7 @@ describe('prepare-briefs', () => {
         gate_intent: null
       }
     ]);
-    const r = runPrep(repo);
+    const r = await runPrep(repo);
     expectOk(r);
     const manifest = readManifest(repo);
     expect(manifest.units.length).toBe(1);
@@ -934,7 +920,7 @@ describe('prepare-briefs', () => {
     expect(brief.update.ideas.map((entry) => entry.idea.idea_id)).toEqual(['idea-1', 'idea-2']);
   });
 
-  test('AC4.5 rerun after worker finished emits no new unit', () => {
+  test('AC4.5 rerun after worker finished emits no new unit', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeSite(repo, 'site-1', pages(3));
@@ -962,16 +948,16 @@ describe('prepare-briefs', () => {
         gate_intent: null
       }
     ]);
-    expectOk(runPrep(repo));
+    expectOk(await runPrep(repo));
     writeEvidence(repo, 'site-1', 'page-01', 'cycle-1', ['idea-1'], bound);
-    const r = runPrep(repo);
+    const r = await runPrep(repo);
     expectOk(r);
     expect(r.stdout).toContain('NO_UNITS');
     const manifest = readManifest(repo);
     expect(manifest.units.length).toBe(0);
   });
 
-  test('AC4.5 same positional idea_id applies in each cycle', () => {
+  test('AC4.5 same positional idea_id applies in each cycle', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeSite(repo, 'site-1', pages(3));
@@ -1021,7 +1007,7 @@ describe('prepare-briefs', () => {
         gate_intent: null
       }
     ]);
-    const r = runPrep(repo);
+    const r = await runPrep(repo);
     expectOk(r);
     const manifest = readManifest(repo);
     expect(manifest.units.length).toBe(1);
@@ -1031,7 +1017,7 @@ describe('prepare-briefs', () => {
     expect(brief.update.cycle_id).toBe('cycle-2');
   });
 
-  test('AC4.5 SOURCE_MISSING and SOURCE_CHANGED rejections do not halt', () => {
+  test('AC4.5 SOURCE_MISSING and SOURCE_CHANGED rejections do not halt', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeSite(repo, 'site-1', pages(3));
@@ -1076,7 +1062,7 @@ describe('prepare-briefs', () => {
         gate_intent: null
       }
     ]);
-    const r = runPrep(repo);
+    const r = await runPrep(repo);
     expectOk(r);
     const ideas = readLedgerIdeas(repo);
     const byId = new Map(ideas.map((entry) => [entry.idea.idea_id as string, entry.outcome]));
@@ -1088,7 +1074,7 @@ describe('prepare-briefs', () => {
     expect(manifest.units[0].unit_id).toBe('site-1/page-01');
   });
 
-  test('AC4.5 dilutor idea yields one dilutor_choice unit carrying source bodies', () => {
+  test('AC4.5 dilutor idea yields one dilutor_choice unit carrying source bodies', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeSite(repo, 'site-1', pages(3));
@@ -1114,7 +1100,7 @@ describe('prepare-briefs', () => {
         gate_intent: null
       }
     ]);
-    const r = runPrep(repo);
+    const r = await runPrep(repo);
     expectOk(r);
     const manifest = readManifest(repo);
     expect(manifest.units.length).toBe(1);
@@ -1142,7 +1128,7 @@ describe('prepare-briefs', () => {
     expect(brief.update.sources[0].body).toContain('https://old.example/resource');
   });
 
-  test('AC4.5 stale choice file is deleted so the unit re-emits; valid choice suppresses', () => {
+  test('AC4.5 stale choice file is deleted so the unit re-emits; valid choice suppresses', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeSite(repo, 'site-1', pages(3));
@@ -1186,7 +1172,7 @@ describe('prepare-briefs', () => {
       session_id: 'session-1',
       tool_use_id: 'toolu_1'
     });
-    const stale = runPrep(repo);
+    const stale = await runPrep(repo);
     expectOk(stale);
     expect(fs.existsSync(choicePath)).toBe(false);
     const items = allItems(repo, 1);
@@ -1206,13 +1192,13 @@ describe('prepare-briefs', () => {
       session_id: 'session-1',
       tool_use_id: 'toolu_1'
     });
-    const rerun = runPrep(repo);
+    const rerun = await runPrep(repo);
     expectOk(rerun);
     expect(rerun.stdout).toContain('NO_UNITS');
     expect(fs.existsSync(choicePath)).toBe(true);
   });
 
-  test('R2.3 a refresh idea and a dilutor idea on one page yield one page unit plus one choice unit', () => {
+  test('R2.3 a refresh idea and a dilutor idea on one page yield one page unit plus one choice unit', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeSite(repo, 'site-1', pages(3));
@@ -1246,7 +1232,7 @@ describe('prepare-briefs', () => {
         gate_intent: null
       }
     ]);
-    const r = runPrep(repo);
+    const r = await runPrep(repo);
     expectOk(r);
     const manifest = readManifest(repo);
     expect(manifest.units.length).toBe(2);
@@ -1261,7 +1247,7 @@ describe('prepare-briefs', () => {
     expect(pageBrief.update.ideas.map((entry) => entry.idea.idea_id)).toEqual(['idea-1']);
   });
 
-  test('R2.4 a dilutor idea with zero source occurrences rejects SOURCE_MISSING', () => {
+  test('R2.4 a dilutor idea with zero source occurrences rejects SOURCE_MISSING', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeSite(repo, 'site-1', pages(3));
@@ -1301,7 +1287,7 @@ describe('prepare-briefs', () => {
         gate_intent: null
       }
     ]);
-    const r = runPrep(repo);
+    const r = await runPrep(repo);
     expectOk(r);
     const ideas = readLedgerIdeas(repo);
     const byId = new Map(ideas.map((entry) => [entry.idea.idea_id as string, entry.outcome]));
@@ -1312,7 +1298,7 @@ describe('prepare-briefs', () => {
     expect(r.stdout).toContain('NO_UNITS');
   });
 
-  test('AC1.1 provenance-stamped dilutors project to {url, title} and every brief validates', () => {
+  test('AC1.1 provenance-stamped dilutors project to {url, title} and every brief validates', async () => {
     const sitePages = pages(3);
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
@@ -1345,7 +1331,7 @@ describe('prepare-briefs', () => {
         ]
       }))
     });
-    const r = runPrep(repo);
+    const r = await runPrep(repo);
     expectOk(r);
     const briefsDir = path.join(repo.artifact, 'site-1/04-content/briefs');
     const files = fs.readdirSync(briefsDir).sort();
@@ -1367,14 +1353,14 @@ describe('prepare-briefs', () => {
     }
   });
 
-  test('QK-O1 briefs carry planned_topn_slug from the link plan or null when absent', () => {
+  test('QK-O1 briefs carry planned_topn_slug from the link plan or null when absent', async () => {
     const repo = baseRepo(['site-1'], 2);
     const planFile = path.join(repo.artifact, 'site-1/04-content/link-plan.json');
     const plan = JSON.parse(fs.readFileSync(planFile, 'utf8')) as Record<string, unknown>;
     plan.planned_topn_slug = 'page-01';
     writeJson(planFile, plan);
 
-    expectOk(runPrep(repo));
+    expectOk(await runPrep(repo));
     const briefsDir = path.join(repo.artifact, 'site-1/04-content/briefs');
     for (const file of fs.readdirSync(briefsDir).sort()) {
       const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as Record<string, unknown>;
@@ -1385,14 +1371,14 @@ describe('prepare-briefs', () => {
     // Rerun without the link-plan field: every brief carries an explicit null.
     delete plan.planned_topn_slug;
     writeJson(planFile, plan);
-    expectOk(runPrep(repo));
+    expectOk(await runPrep(repo));
     for (const file of fs.readdirSync(briefsDir).sort()) {
       const brief = JSON.parse(fs.readFileSync(path.join(briefsDir, file), 'utf8')) as Record<string, unknown>;
       expect(brief.planned_topn_slug).toBe(null);
     }
   });
 
-  test('B1.1 prep maps only planned body links and drops body_link_planning', () => {
+  test('B1.1 prep maps only planned body links and drops body_link_planning', async () => {
     const sitePages = pages(3);
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
@@ -1421,7 +1407,7 @@ describe('prepare-briefs', () => {
     };
     delete plan.pages[1].client_link;
     writeJson(planPath, plan);
-    const r = runPrep(repo);
+    const r = await runPrep(repo);
     expectOk(r);
     const briefsDir = path.join(repo.artifact, 'site-1/04-content/briefs');
     const files = fs.readdirSync(briefsDir).sort();
@@ -1448,7 +1434,7 @@ describe('prepare-briefs', () => {
     }
   });
 
-  test('AC3.3 provider_context carries the active dossier geography with GBP into briefs', () => {
+  test('AC3.3 provider_context carries the active dossier geography with GBP into briefs', async () => {
     const sitePages = pages(2);
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
@@ -1500,7 +1486,7 @@ describe('prepare-briefs', () => {
       }]
     });
 
-    const r = runPrep(repo);
+    const r = await runPrep(repo);
     expectOk(r);
     const briefsDir = path.join(repo.artifact, 'site-1/04-content/briefs');
     const files = fs.readdirSync(briefsDir).sort();
@@ -1531,7 +1517,7 @@ describe('prepare-briefs', () => {
   // exceed the 10-page budget while staying under the handoff cap: fit refuses
   // context-over-limit, the script bisects, and only the accepted 4+4 batches
   // publish.
-  test('F1/F3 dilutor-choice batch over the page budget regroups and publishes only accepted batches', () => {
+  test('F1/F3 dilutor-choice batch over the page budget regroups and publishes only accepted batches', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeSite(repo, 'site-1', pages(3));
@@ -1555,7 +1541,7 @@ describe('prepare-briefs', () => {
         gate_intent: null
       }
     ]);
-    const r = runPrep(repo);
+    const r = await runPrep(repo);
     expectOk(r);
     expect(r.stderr).toBe('');
 
@@ -1578,7 +1564,7 @@ describe('prepare-briefs', () => {
     const handoffs = emittedHandoffs(repo, 1);
     expect(handoffs.length).toBe(assignments.batches.length);
     for (const handoff of handoffs) {
-      const render = runScript(repo, [INJECT, 'write-satellite-batch', path.join(handoffDir(repo, 1), handoff.file)]);
+      const render = await runScript(repo, injectRun, ['write-satellite-batch', path.join(handoffDir(repo, 1), handoff.file)]);
       expect(render.code, 'render ' + handoff.file + ': ' + render.stderr).toBe(0);
     }
   });
@@ -1587,13 +1573,13 @@ describe('prepare-briefs', () => {
   // than one page refuses unit-over-limit (line-over-page mapped). The refusal
   // publishes nothing: the candidate is removed, the previously published
   // canonical file stays byte-identical, and no handoff is emitted.
-  test('F1/F3 a terminal fit refusal removes the candidate and preserves the published assignments', () => {
+  test('F1/F3 a terminal fit refusal removes the candidate and preserves the published assignments', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeSite(repo, 'site-1', pages(3));
     writePools(repo);
     writeLedger(repo, ['site-1'], null);
-    const first = runPrep(repo);
+    const first = await runPrep(repo);
     expectOk(first);
     const assignmentsFile = path.join(repo.artifact, '_batch-assignments.yaml');
     const published = fs.readFileSync(assignmentsFile, 'utf8');
@@ -1618,7 +1604,7 @@ describe('prepare-briefs', () => {
         gate_intent: null
       }
     ]);
-    const r = runPrep(repo);
+    const r = await runPrep(repo);
     expect(r.code).toBe(1);
     expect(r.stderr).toContain('reason=unit-over-limit');
     expect(r.stderr).toContain('unit=site-1/dilutor-choice-');
@@ -1627,14 +1613,14 @@ describe('prepare-briefs', () => {
     expect(emittedHandoffs(repo, 2)).toEqual([]);
   });
 
-  test('AC1.3 an uppercase sitemap slug halts PREP_BRIEF_SCHEMA_INVALID and writes nothing', () => {
+  test('AC1.3 an uppercase sitemap slug halts PREP_BRIEF_SCHEMA_INVALID and writes nothing', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
     writeSite(repo, 'site-1', [{ slug: 'Bad-Slug', page_kind: 'article', display_title: 'Bad Slug' }]);
     writePools(repo);
     const ledgerBefore = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
-    const r = runPrep(repo);
+    const r = await runPrep(repo);
     expect(r.code).toBe(1);
     expect(r.stderr).toContain('PREP_BRIEF_SCHEMA_INVALID: site-1/Bad-Slug: /slug');
     expect(r.stderr).toContain('(schema: #/properties/slug/pattern)');
