@@ -198,6 +198,9 @@ writeFileSync(${JSON.stringify(join(dir, 'ready.json'))}, JSON.stringify({
   selfPid: process.pid,
   browserPid: b.child.pid,
   runtimeDir: b.runtimeDir,
+  // Read here, not by the parent: after a lane exit the reaper may kill the
+  // browser before the parent wakes, leaving no /proc entry to read.
+  udd: readFileSync('/proc/' + b.child.pid + '/cmdline', 'utf8').split('\0').find((a) => a.startsWith('--user-data-dir='))?.slice('--user-data-dir='.length) ?? null,
   tags: {
     owner: pick('TAMDOMA_BROWSER_OWNER'),
     run: pick('TAMDOMA_BROWSER_RUN'),
@@ -397,7 +400,7 @@ test('SIGTERM and a normal exit that skipped closeBrowser leave no browser and n
     cleanup.push({ pid: state.browserPid, dir: state.runtimeDir });
     expect(state.tags.owner, 'browser carries its owner tag').toBeTruthy();
     const tags = state.tags;
-    const udd: string | null = await browserUdd(state.browserPid);
+    const udd: string | null = state.udd;
     expect(udd, 'browser carries --user-data-dir').toBeTruthy();
     await Bun.sleep(1500);
     if (signal !== null) child.kill(signal);
