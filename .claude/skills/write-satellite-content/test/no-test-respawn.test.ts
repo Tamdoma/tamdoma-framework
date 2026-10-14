@@ -4,8 +4,8 @@
 // A literal counts only when it appears inside a spawn call's argument list
 // (spawn/spawnSync/Bun.spawn*/exec*, and the run()/runBunScript() wrappers the
 // run.js lanes use). Product script paths, hooks, git and plain flags stay.
-// run.js files are exempt from the spec-file ban: their 'playwright test'
-// step with an e2e spec is the lane's own browser boundary, not a rerun.
+// run.js files are exempt from the spec-file ban: their e2e-spec runner
+// step is the lane's own browser boundary, not a rerun.
 
 import { describe, expect, test } from 'bun:test';
 import * as fs from 'node:fs';
@@ -93,9 +93,9 @@ function argLiterals(callText: string): string[] {
   return lits;
 }
 
-// run.js files carry their own 'playwright test <lane>.spec' step; spec-file
-// literals inside their run() calls are the lane body, so the spec ban skips
-// them. The --self-test and test-file bans apply everywhere.
+// run.js files carry their own e2e-spec runner step; spec-file literals
+// inside their run() calls are the lane body, so the spec ban skips them.
+// The --self-test and test-file bans apply everywhere.
 function bannedInCall(rel: string, callText: string): string[] {
   const isRunJs = /\/run\.js$/.test(rel);
   const hits: string[] = [];
