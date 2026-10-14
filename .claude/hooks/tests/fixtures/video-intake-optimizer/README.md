@@ -31,9 +31,9 @@ $FF -f lavfi -i testsrc2=size=320x240:rate=50:duration=0.25 \
   -f lavfi -i sine=frequency=440:duration=0.25 \
   -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest h264-aac-50.mp4
 
-# hevc-4k60.mp4 — hevc hvc1 + aac, 3840x2160, 60 fps, 0.12 s
-$FF -f lavfi -i testsrc2=size=3840x2160:rate=60:duration=0.12 \
-  -f lavfi -i sine=frequency=440:duration=0.12 \
+# hevc-4k60.mp4 — hevc hvc1 + aac, 3840x2160, 60 fps, 0.05 s
+$FF -f lavfi -i testsrc2=size=3840x2160:rate=60:duration=0.05 \
+  -f lavfi -i sine=frequency=440:duration=0.05 \
   -c:v libx265 -tag:v hvc1 -pix_fmt yuv420p -c:a aac -shortest hevc-4k60.mp4
 
 # hdr-hevc.mp4 — hevc yuv420p10le, smpte2084 transfer, bt2020 primaries
