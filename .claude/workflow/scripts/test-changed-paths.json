@@ -909,12 +909,6 @@
       "test:check-extracted-entries",
       "test:local-business-coverage"
     ],
-    ".claude/skills/dev-build-astro/test/emdash-kit/site/": [
-      "integrations:verify",
-      "test:canonical-section-coherence",
-      "test:local-business-coverage",
-      "test:version-migration"
-    ],
     ".claude/skills/dev-build-astro/test/hero-small-h1/": [
       "integrations:verify",
       "test:canonical-section-coherence",
