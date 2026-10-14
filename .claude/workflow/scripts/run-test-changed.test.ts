@@ -493,6 +493,13 @@ test('de-always lanes select on their owned paths and skip unrelated changes', a
   const migration = pick(['.claude/skills/dev-build-astro/scripts/migrate-to-baseline.js']);
   expect(migration).toContain('test:version-migration');
   expect(migration).toContain('test:e2e:emdash-kit');
+  // The spawned motion-probe engine reads shared-library files the resolver
+  // cannot see (spawn() arg, not an import); file-level ownership selects it.
+  expect(pick(['.claude/skills/_shared/libraries/static-http.mjs'])).toContain('test:motion-probe');
+  expect(pick(['.claude/skills/_shared/libraries/page-measure.mjs'])).toContain('test:motion-probe');
+  expect(pick(['integrations/lens/mockup-types.ts'])).toContain('test:motion-probe');
+  // A neighboring shared-library file (accounted via its map key) must not select it.
+  expect(pick(['.claude/skills/_shared/libraries/markdown-leak-walker/index.js'])).not.toContain('test:motion-probe');
 });
 
 // bounded-lane-ownership C3: dropping a lane from a real map key makes the
