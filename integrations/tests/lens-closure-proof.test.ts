@@ -51,6 +51,12 @@ function makeTempDir(): string {
   return tempDir;
 }
 
+function makeRunnerRepoRoot(): string {
+  const repoRoot = makeTempDir();
+  fs.symlinkSync(path.join(process.cwd(), 'integrations'), path.join(repoRoot, 'integrations'), 'dir');
+  return repoRoot;
+}
+
 function repoRelative(filePath: string): string {
   return path.relative(process.cwd(), filePath).replace(/\\/g, '/');
 }
@@ -837,7 +843,7 @@ describe('Lens resolve closure boundary', () => {
     ];
     const requests = mockResolveRunnerFetch();
     const result = await runIntegrationCli(runnerArgs, {
-      cwd: process.cwd(),
+      cwd: makeRunnerRepoRoot(),
       ambientEnv: runnerEnvironment
     });
     expect(requests.map((request) => request.method)).toEqual(['POST', 'PATCH']);
@@ -863,7 +869,7 @@ describe('Lens resolve closure boundary', () => {
       '--agent-acknowledged-write',
       'true'
     ], {
-      cwd: process.cwd(),
+      cwd: makeRunnerRepoRoot(),
       ambientEnv: runnerEnvironment
     }));
     expect(error.code).toBe('LENS_CLOSURE_PROOF_REQUIRED');
