@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { existsSync } from "fs";
 import { mkdtemp, readFile, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import path from "path";
@@ -42,5 +43,6 @@ test("concurrent ledger writes keep valid JSON on Windows", async () => {
     expect(parsed.config_hash.startsWith("hash-")).toBe(true);
   } finally {
     await rm(root, { recursive: true, force: true });
+    expect(existsSync(root)).toBe(false);
   }
 });

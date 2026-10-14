@@ -1,4 +1,5 @@
-import { afterEach } from "bun:test";
+import { afterEach, expect } from "bun:test";
+import { existsSync } from "fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "fs/promises";
 import os from "os";
 import path from "path";
@@ -19,7 +20,10 @@ import {
 export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "..");
 const fixtureRoots: string[] = [];
 afterEach(async () => {
-  for (const root of fixtureRoots.splice(0)) await rm(root, { recursive: true, force: true });
+  for (const root of fixtureRoots.splice(0)) {
+    await rm(root, { recursive: true, force: true });
+    expect(existsSync(root)).toBe(false);
+  }
 });
 const CONTROL_CONFIG_PATH = path.join(
   REPO_ROOT,
