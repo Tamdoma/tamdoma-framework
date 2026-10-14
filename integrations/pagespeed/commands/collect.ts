@@ -163,7 +163,7 @@ function parsePsiMeasured(body: string, apiKey: string): LabSlot {
   try {
     parsed = JSON.parse(body);
   } catch (error) {
-    throw new HoldError(`PSI 200 response failed schema validation: invalid JSON (${describeError(error)})`);
+    throw new HoldError(`PSI 200 response failed schema validation: invalid JSON (${redact(describeError(error), apiKey)})`);
   }
   const root = isRecord(parsed) && isRecord(parsed.lighthouseResult) ? parsed.lighthouseResult : null;
   if (root === null) {
@@ -221,12 +221,12 @@ function p75Number(value: unknown, metricId: string): number {
   return parsed;
 }
 
-function parseCruxMeasured(body: string): FieldSlot {
+function parseCruxMeasured(body: string, apiKey: string): FieldSlot {
   let parsed: unknown;
   try {
     parsed = JSON.parse(body);
   } catch (error) {
-    throw new HoldError(`CrUX 200 response failed schema validation: invalid JSON (${describeError(error)})`);
+    throw new HoldError(`CrUX 200 response failed schema validation: invalid JSON (${redact(describeError(error), apiKey)})`);
   }
   const record = isRecord(parsed) && isRecord(parsed.record) ? parsed.record : null;
   if (record === null || !isRecord(record.collectionPeriod)) {
@@ -328,7 +328,7 @@ async function runCruxSlot(
     }
   }
   if (outcome.status === 200) {
-    return parseCruxMeasured(outcome.body);
+    return parseCruxMeasured(outcome.body, apiKey);
   }
   return {
     status: 'api_error',
