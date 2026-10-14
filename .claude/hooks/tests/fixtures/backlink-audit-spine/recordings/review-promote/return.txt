@@ -1,14 +1,10 @@
-DONE
-Log: <consumer>/.temp/backlink-spine-capture/review-promote.log.md
+DONE. The review promotion worked: the script exited 0 and copied 9 artifacts.
 
-The review step promoted all 9 artifacts for `fixture-heating.test`, run `2026-10-13T00-00-00Z`.
+- **Approval:** the handoff has `user_confirmation.proceed: true`, so there was no `REVIEW_NOT_APPROVED` halt.
+- **What ran:** `phases/whole-skill-review` called `finalize/promote-deliverable`, which ran `bun .claude/skills/test-audit-backlink-portfolio/scripts/promote-deliverable.ts --manifest seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json`. There were no HALTs.
+- **Output:** the script returned this `promotion_summary`: `{"site_slug":"fixture-heating.test","run_id":"2026-10-13T00-00-00Z","artifact_count":9,"verified_at":"2026-10-14T18:40:47.357Z"}`
+- **Checked:** I listed the target folder. It holds exactly the 9 mapped files: report-team.md, report-client.md, findings.json, classification.csv, cluster.csv, competitor-benchmark.csv, diff.json, link-grades.json and toxic-links-summary.json. None of the excluded files are there: no disavow files, pass-2 notes, manifest, `raw/` or `analysis/`.
 
-- **Approval:** the handoff records it as `user_confirmation.proceed: true`.
-- **Promotion:** `promote-deliverable.ts --manifest seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json` exited 0 with no HALT. It reported `artifact_count: 9` at `verified_at: 2026-10-14T18:22:06.813Z`.
-- **Target check:** I listed `<consumer>/.spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test/`. It holds exactly the 9 files in the promotion map:
-  - `report-team.md`, `report-client.md`, `findings.json`
-  - `classification.csv`, `cluster.csv`, `competitor-benchmark.csv`
-  - `diff.json`, `link-grades.json`, `toxic-links-summary.json`
-
-  No disavow files, `raw/` or `analysis/` folders, pass-2 notes, or `manifest.json` were promoted.
-- **Log:** the frontmatter records `result: DONE` and `coverage: complete`, with one unit, `finalize/promote-deliverable`, marked `done`.
+Files are in <consumer>:
+- Target: .spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test/
+- Log: .temp/backlink-spine-capture/review-promote.log.md (`result: DONE`, `coverage: complete`)

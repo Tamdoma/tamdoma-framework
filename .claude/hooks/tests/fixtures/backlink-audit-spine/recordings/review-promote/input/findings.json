@@ -1802,114 +1802,6 @@
         "referring_domain_rows": [],
         "backlink_rows": [
           {
-            "link_id": "bef7f961180534aa9e6ab7a091084d235893afed",
-            "url_from": "https://src-115.test/",
-            "url_from_domain": "src-115.test",
-            "url_to": "https://src-075.test/",
-            "anchor": "fixturerival-fs",
-            "link_type": "text",
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            },
-            "is_redirect": false,
-            "is_spam": false,
-            "domain_rating_source": 95,
-            "url_rating_source": 50,
-            "traffic": 0,
-            "first_seen_link": "2022-12-16T08:20:51Z",
-            "last_visited": "2023-02-08T09:51:29Z",
-            "last_seen": "2023-02-09T06:04:47Z",
-            "link_status": "",
-            "extra": {
-              "is_dofollow": "true"
-            },
-            "snippet_left": "eco-boulevard leatherworksinc",
-            "snippet_right": "texasmetalroofingcompany chartior"
-          },
-          {
-            "link_id": "a898c29923b054ab2ae34a0070d1ae86766434c0",
-            "url_from": "https://src-122.test/",
-            "url_from_domain": "src-122.test",
-            "url_to": "https://src-075.test/",
-            "anchor": "fixturerival-fs",
-            "link_type": "text",
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            },
-            "is_redirect": false,
-            "is_spam": false,
-            "domain_rating_source": 95,
-            "url_rating_source": 50,
-            "traffic": 0,
-            "first_seen_link": "2022-12-16T09:22:04Z",
-            "last_visited": "2023-02-08T05:55:24Z",
-            "last_seen": "2023-02-09T09:38:11Z",
-            "link_status": "",
-            "extra": {
-              "is_dofollow": "true"
-            },
-            "snippet_left": "eco-boulevard leatherworksinc",
-            "snippet_right": "texasmetalroofingcompany chartior"
-          },
-          {
-            "link_id": "579ace5cbcea14a185d856c404f5f8d158d3a527",
-            "url_from": "https://src-113.test/",
-            "url_from_domain": "src-113.test",
-            "url_to": "https://src-075.test/",
-            "anchor": "fixturerival-fs",
-            "link_type": "text",
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            },
-            "is_redirect": false,
-            "is_spam": false,
-            "domain_rating_source": 95,
-            "url_rating_source": 50,
-            "traffic": 0,
-            "first_seen_link": "2022-12-16T09:26:31Z",
-            "last_visited": "2023-01-17T09:29:07Z",
-            "last_seen": "2023-02-25T08:01:52Z",
-            "link_status": "",
-            "extra": {
-              "is_dofollow": "true"
-            },
-            "snippet_left": "eco-boulevard leatherworksinc",
-            "snippet_right": "texasmetalroofingcompany chartior"
-          },
-          {
-            "link_id": "d7437ef6e2a382bd98f912e37570b1d33a2f8e9c",
-            "url_from": "https://src-119.test/",
-            "url_from_domain": "src-119.test",
-            "url_to": "https://src-075.test/",
-            "anchor": "fixturerival-fs",
-            "link_type": "text",
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            },
-            "is_redirect": false,
-            "is_spam": false,
-            "domain_rating_source": 95,
-            "url_rating_source": 50,
-            "traffic": 0,
-            "first_seen_link": "2022-12-16T09:50:10Z",
-            "last_visited": "2023-02-08T14:01:33Z",
-            "last_seen": "2023-02-09T02:05:41Z",
-            "link_status": "",
-            "extra": {
-              "is_dofollow": "true"
-            },
-            "snippet_left": "eco-boulevard leatherworksinc",
-            "snippet_right": "texasmetalroofingcompany chartior"
-          },
-          {
             "link_id": "2a3fd2d63fd1f89078876cfa3427d3f96eb2f86a",
             "url_from": "https://src-097.test/",
             "url_from_domain": "src-097.test",
@@ -1937,36 +1829,9 @@
             "snippet_right": "texasmetalroofingcompany chartior"
           },
           {
-            "link_id": "648e68fa4de00f4c6ceea04984b6232269f8bea0",
-            "url_from": "https://src-114.test/",
-            "url_from_domain": "src-114.test",
-            "url_to": "https://src-075.test/",
-            "anchor": "fixturerival-fs",
-            "link_type": "text",
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            },
-            "is_redirect": false,
-            "is_spam": false,
-            "domain_rating_source": 95,
-            "url_rating_source": 0,
-            "traffic": 0,
-            "first_seen_link": "2022-12-16T11:03:08Z",
-            "last_visited": "2023-02-08T06:46:58Z",
-            "last_seen": "2023-02-09T04:11:43Z",
-            "link_status": "",
-            "extra": {
-              "is_dofollow": "true"
-            },
-            "snippet_left": "eco-boulevard leatherworksinc",
-            "snippet_right": "texasmetalroofingcompany chartior"
-          },
-          {
-            "link_id": "3884daf3667ff033bfd464accbc473ab1af6c0d4",
-            "url_from": "https://src-118.test/",
-            "url_from_domain": "src-118.test",
+            "link_id": "ab58d125687baab630eca50310f31b5ddb23af12",
+            "url_from": "https://src-098.test/",
+            "url_from_domain": "src-098.test",
             "url_to": "https://src-075.test/",
             "anchor": "fixturerival-fs",
             "link_type": "text",
@@ -1980,117 +1845,9 @@
             "domain_rating_source": 95,
             "url_rating_source": 50,
             "traffic": 0,
-            "first_seen_link": "2022-12-16T11:15:30Z",
-            "last_visited": "2023-02-08T17:19:56Z",
-            "last_seen": "2023-02-09T13:01:16Z",
-            "link_status": "",
-            "extra": {
-              "is_dofollow": "true"
-            },
-            "snippet_left": "eco-boulevard leatherworksinc",
-            "snippet_right": "texasmetalroofingcompany chartior"
-          },
-          {
-            "link_id": "2da0c6a1148fd553cc1bbc1e167af00db30bd7cc",
-            "url_from": "https://src-116.test/",
-            "url_from_domain": "src-116.test",
-            "url_to": "https://src-075.test/",
-            "anchor": "fixturerival-fs",
-            "link_type": "text",
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            },
-            "is_redirect": false,
-            "is_spam": false,
-            "domain_rating_source": 95,
-            "url_rating_source": 50,
-            "traffic": 0,
-            "first_seen_link": "2022-12-16T14:02:16Z",
-            "last_visited": "2023-02-08T19:05:50Z",
-            "last_seen": "2023-02-09T06:57:04Z",
-            "link_status": "",
-            "extra": {
-              "is_dofollow": "true"
-            },
-            "snippet_left": "eco-boulevard leatherworksinc",
-            "snippet_right": "texasmetalroofingcompany chartior"
-          },
-          {
-            "link_id": "68bce0324d275f9236bef837f38f5397160fc4de",
-            "url_from": "https://src-106.test/",
-            "url_from_domain": "src-106.test",
-            "url_to": "https://src-075.test/",
-            "anchor": "fixturerival-fs",
-            "link_type": "text",
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            },
-            "is_redirect": false,
-            "is_spam": false,
-            "domain_rating_source": 95,
-            "url_rating_source": 50,
-            "traffic": 0,
-            "first_seen_link": "2022-12-16T14:28:44Z",
-            "last_visited": "2023-02-07T16:22:26Z",
-            "last_seen": "2023-02-09T00:47:44Z",
-            "link_status": "",
-            "extra": {
-              "is_dofollow": "true"
-            },
-            "snippet_left": "eco-boulevard leatherworksinc",
-            "snippet_right": "texasmetalroofingcompany chartior"
-          },
-          {
-            "link_id": "2d5b17c07e888536d16cbf6ba25f118c14ef0b30",
-            "url_from": "https://src-110.test/",
-            "url_from_domain": "src-110.test",
-            "url_to": "https://src-075.test/",
-            "anchor": "fixturerival-fs",
-            "link_type": "text",
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            },
-            "is_redirect": false,
-            "is_spam": false,
-            "domain_rating_source": 95,
-            "url_rating_source": 35,
-            "traffic": 0,
-            "first_seen_link": "2022-12-16T14:47:29Z",
-            "last_visited": "2022-12-30T11:30:14Z",
-            "last_seen": "2023-05-15T07:48:31Z",
-            "link_status": "",
-            "extra": {
-              "is_dofollow": "true"
-            },
-            "snippet_left": "eco-boulevard leatherworksinc",
-            "snippet_right": "texasmetalroofingcompany chartior"
-          },
-          {
-            "link_id": "a584cfedd4c3740220ad29beb55a49551561b607",
-            "url_from": "https://src-102.test/",
-            "url_from_domain": "src-102.test",
-            "url_to": "https://src-075.test/",
-            "anchor": "fixturerival-fs",
-            "link_type": "text",
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            },
-            "is_redirect": false,
-            "is_spam": false,
-            "domain_rating_source": 95,
-            "url_rating_source": 50,
-            "traffic": 0,
-            "first_seen_link": "2022-12-16T14:47:35Z",
-            "last_visited": "2023-02-08T19:26:31Z",
-            "last_seen": "2023-02-09T05:09:23Z",
+            "first_seen_link": "2022-12-16T21:22:46Z",
+            "last_visited": "2023-02-08T19:26:29Z",
+            "last_seen": "2023-02-09T02:55:16Z",
             "link_status": "",
             "extra": {
               "is_dofollow": "true"
@@ -2153,9 +1910,9 @@
             "snippet_right": "texasmetalroofingcompany chartior"
           },
           {
-            "link_id": "0af440f13c8a016ed6b22e493a873c764cba3295",
-            "url_from": "https://src-108.test/",
-            "url_from_domain": "src-108.test",
+            "link_id": "a584cfedd4c3740220ad29beb55a49551561b607",
+            "url_from": "https://src-102.test/",
+            "url_from_domain": "src-102.test",
             "url_to": "https://src-075.test/",
             "anchor": "fixturerival-fs",
             "link_type": "text",
@@ -2169,144 +1926,9 @@
             "domain_rating_source": 95,
             "url_rating_source": 50,
             "traffic": 0,
-            "first_seen_link": "2022-12-16T15:50:59Z",
-            "last_visited": "2023-02-08T17:49:48Z",
-            "last_seen": "2023-02-08T23:37:35Z",
-            "link_status": "",
-            "extra": {
-              "is_dofollow": "true"
-            },
-            "snippet_left": "eco-boulevard leatherworksinc",
-            "snippet_right": "texasmetalroofingcompany chartior"
-          },
-          {
-            "link_id": "8ec343f616373434caa6955c2047bd64e33f29b8",
-            "url_from": "https://src-117.test/",
-            "url_from_domain": "src-117.test",
-            "url_to": "https://src-075.test/",
-            "anchor": "fixturerival-fs",
-            "link_type": "text",
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            },
-            "is_redirect": false,
-            "is_spam": false,
-            "domain_rating_source": 95,
-            "url_rating_source": 50,
-            "traffic": 0,
-            "first_seen_link": "2022-12-16T18:15:32Z",
-            "last_visited": "2023-02-07T15:15:41Z",
-            "last_seen": "2023-02-09T15:09:03Z",
-            "link_status": "",
-            "extra": {
-              "is_dofollow": "true"
-            },
-            "snippet_left": "eco-boulevard leatherworksinc",
-            "snippet_right": "texasmetalroofingcompany chartior"
-          },
-          {
-            "link_id": "b1c7b36d6171ef5cf2b57a06aff78ddc8a0c6af4",
-            "url_from": "https://src-105.test/",
-            "url_from_domain": "src-105.test",
-            "url_to": "https://src-075.test/",
-            "anchor": "fixturerival-fs",
-            "link_type": "text",
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            },
-            "is_redirect": false,
-            "is_spam": false,
-            "domain_rating_source": 95,
-            "url_rating_source": 50,
-            "traffic": 0,
-            "first_seen_link": "2022-12-16T18:43:09Z",
-            "last_visited": "2023-02-08T22:00:30Z",
-            "last_seen": "2023-02-09T13:43:45Z",
-            "link_status": "",
-            "extra": {
-              "is_dofollow": "true"
-            },
-            "snippet_left": "eco-boulevard leatherworksinc",
-            "snippet_right": "texasmetalroofingcompany chartior"
-          },
-          {
-            "link_id": "ab58d125687baab630eca50310f31b5ddb23af12",
-            "url_from": "https://src-098.test/",
-            "url_from_domain": "src-098.test",
-            "url_to": "https://src-075.test/",
-            "anchor": "fixturerival-fs",
-            "link_type": "text",
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            },
-            "is_redirect": false,
-            "is_spam": false,
-            "domain_rating_source": 95,
-            "url_rating_source": 50,
-            "traffic": 0,
-            "first_seen_link": "2022-12-16T21:22:46Z",
-            "last_visited": "2023-02-08T19:26:29Z",
-            "last_seen": "2023-02-09T02:55:16Z",
-            "link_status": "",
-            "extra": {
-              "is_dofollow": "true"
-            },
-            "snippet_left": "eco-boulevard leatherworksinc",
-            "snippet_right": "texasmetalroofingcompany chartior"
-          },
-          {
-            "link_id": "0a368e181f6e480a8a79cfb8aa52844e9dc70bcd",
-            "url_from": "https://src-104.test/",
-            "url_from_domain": "src-104.test",
-            "url_to": "https://src-075.test/",
-            "anchor": "fixturerival-fs",
-            "link_type": "text",
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            },
-            "is_redirect": false,
-            "is_spam": false,
-            "domain_rating_source": 95,
-            "url_rating_source": 50,
-            "traffic": 0,
-            "first_seen_link": "2022-12-17T01:38:59Z",
-            "last_visited": "2023-02-08T18:33:12Z",
-            "last_seen": "2023-02-09T00:20:48Z",
-            "link_status": "",
-            "extra": {
-              "is_dofollow": "true"
-            },
-            "snippet_left": "eco-boulevard leatherworksinc",
-            "snippet_right": "texasmetalroofingcompany chartior"
-          },
-          {
-            "link_id": "0ca73570748c1197f30bf38ea27d053cb80f7b73",
-            "url_from": "https://src-120.test/",
-            "url_from_domain": "src-120.test",
-            "url_to": "https://src-075.test/",
-            "anchor": "fixturerival-fs",
-            "link_type": "text",
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            },
-            "is_redirect": false,
-            "is_spam": false,
-            "domain_rating_source": 95,
-            "url_rating_source": 50,
-            "traffic": 0,
-            "first_seen_link": "2022-12-17T01:40:01Z",
-            "last_visited": "2023-02-08T21:52:34Z",
-            "last_seen": "2023-02-09T01:21:16Z",
+            "first_seen_link": "2022-12-16T14:47:35Z",
+            "last_visited": "2023-02-08T19:26:31Z",
+            "last_seen": "2023-02-09T05:09:23Z",
             "link_status": "",
             "extra": {
               "is_dofollow": "true"
@@ -2342,9 +1964,9 @@
             "snippet_right": "texasmetalroofingcompany chartior"
           },
           {
-            "link_id": "e735ddc0f5cf6ce7a09f01e958d310e8cabf5575",
-            "url_from": "https://src-112.test/",
-            "url_from_domain": "src-112.test",
+            "link_id": "0a368e181f6e480a8a79cfb8aa52844e9dc70bcd",
+            "url_from": "https://src-104.test/",
+            "url_from_domain": "src-104.test",
             "url_to": "https://src-075.test/",
             "anchor": "fixturerival-fs",
             "link_type": "text",
@@ -2356,11 +1978,146 @@
             "is_redirect": false,
             "is_spam": false,
             "domain_rating_source": 95,
-            "url_rating_source": 52,
+            "url_rating_source": 50,
             "traffic": 0,
-            "first_seen_link": "2022-12-17T04:36:45Z",
-            "last_visited": "2023-02-08T15:42:40Z",
-            "last_seen": "2023-02-09T01:44:49Z",
+            "first_seen_link": "2022-12-17T01:38:59Z",
+            "last_visited": "2023-02-08T18:33:12Z",
+            "last_seen": "2023-02-09T00:20:48Z",
+            "link_status": "",
+            "extra": {
+              "is_dofollow": "true"
+            },
+            "snippet_left": "eco-boulevard leatherworksinc",
+            "snippet_right": "texasmetalroofingcompany chartior"
+          },
+          {
+            "link_id": "b1c7b36d6171ef5cf2b57a06aff78ddc8a0c6af4",
+            "url_from": "https://src-105.test/",
+            "url_from_domain": "src-105.test",
+            "url_to": "https://src-075.test/",
+            "anchor": "fixturerival-fs",
+            "link_type": "text",
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            },
+            "is_redirect": false,
+            "is_spam": false,
+            "domain_rating_source": 95,
+            "url_rating_source": 50,
+            "traffic": 0,
+            "first_seen_link": "2022-12-16T18:43:09Z",
+            "last_visited": "2023-02-08T22:00:30Z",
+            "last_seen": "2023-02-09T13:43:45Z",
+            "link_status": "",
+            "extra": {
+              "is_dofollow": "true"
+            },
+            "snippet_left": "eco-boulevard leatherworksinc",
+            "snippet_right": "texasmetalroofingcompany chartior"
+          },
+          {
+            "link_id": "68bce0324d275f9236bef837f38f5397160fc4de",
+            "url_from": "https://src-106.test/",
+            "url_from_domain": "src-106.test",
+            "url_to": "https://src-075.test/",
+            "anchor": "fixturerival-fs",
+            "link_type": "text",
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            },
+            "is_redirect": false,
+            "is_spam": false,
+            "domain_rating_source": 95,
+            "url_rating_source": 50,
+            "traffic": 0,
+            "first_seen_link": "2022-12-16T14:28:44Z",
+            "last_visited": "2023-02-07T16:22:26Z",
+            "last_seen": "2023-02-09T00:47:44Z",
+            "link_status": "",
+            "extra": {
+              "is_dofollow": "true"
+            },
+            "snippet_left": "eco-boulevard leatherworksinc",
+            "snippet_right": "texasmetalroofingcompany chartior"
+          },
+          {
+            "link_id": "0af440f13c8a016ed6b22e493a873c764cba3295",
+            "url_from": "https://src-108.test/",
+            "url_from_domain": "src-108.test",
+            "url_to": "https://src-075.test/",
+            "anchor": "fixturerival-fs",
+            "link_type": "text",
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            },
+            "is_redirect": false,
+            "is_spam": false,
+            "domain_rating_source": 95,
+            "url_rating_source": 50,
+            "traffic": 0,
+            "first_seen_link": "2022-12-16T15:50:59Z",
+            "last_visited": "2023-02-08T17:49:48Z",
+            "last_seen": "2023-02-08T23:37:35Z",
+            "link_status": "",
+            "extra": {
+              "is_dofollow": "true"
+            },
+            "snippet_left": "eco-boulevard leatherworksinc",
+            "snippet_right": "texasmetalroofingcompany chartior"
+          },
+          {
+            "link_id": "4d9092c9164c0a9ef8bd8abb8a9460337a9ee6ef",
+            "url_from": "https://src-109.test/",
+            "url_from_domain": "src-109.test",
+            "url_to": "https://src-075.test/",
+            "anchor": "fixturerival-fs",
+            "link_type": "text",
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            },
+            "is_redirect": false,
+            "is_spam": false,
+            "domain_rating_source": 95,
+            "url_rating_source": 50,
+            "traffic": 0,
+            "first_seen_link": "2022-12-27T08:41:32Z",
+            "last_visited": "2023-02-08T22:10:39Z",
+            "last_seen": "2023-02-09T01:32:22Z",
+            "link_status": "",
+            "extra": {
+              "is_dofollow": "true"
+            },
+            "snippet_left": "eco-boulevard leatherworksinc",
+            "snippet_right": "texasmetalroofingcompany chartior"
+          },
+          {
+            "link_id": "2d5b17c07e888536d16cbf6ba25f118c14ef0b30",
+            "url_from": "https://src-110.test/",
+            "url_from_domain": "src-110.test",
+            "url_to": "https://src-075.test/",
+            "anchor": "fixturerival-fs",
+            "link_type": "text",
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            },
+            "is_redirect": false,
+            "is_spam": false,
+            "domain_rating_source": 95,
+            "url_rating_source": 35,
+            "traffic": 0,
+            "first_seen_link": "2022-12-16T14:47:29Z",
+            "last_visited": "2022-12-30T11:30:14Z",
+            "last_seen": "2023-05-15T07:48:31Z",
             "link_status": "",
             "extra": {
               "is_dofollow": "true"
@@ -2396,6 +2153,249 @@
             "snippet_right": "texasmetalroofingcompany chartior"
           },
           {
+            "link_id": "e735ddc0f5cf6ce7a09f01e958d310e8cabf5575",
+            "url_from": "https://src-112.test/",
+            "url_from_domain": "src-112.test",
+            "url_to": "https://src-075.test/",
+            "anchor": "fixturerival-fs",
+            "link_type": "text",
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            },
+            "is_redirect": false,
+            "is_spam": false,
+            "domain_rating_source": 95,
+            "url_rating_source": 52,
+            "traffic": 0,
+            "first_seen_link": "2022-12-17T04:36:45Z",
+            "last_visited": "2023-02-08T15:42:40Z",
+            "last_seen": "2023-02-09T01:44:49Z",
+            "link_status": "",
+            "extra": {
+              "is_dofollow": "true"
+            },
+            "snippet_left": "eco-boulevard leatherworksinc",
+            "snippet_right": "texasmetalroofingcompany chartior"
+          },
+          {
+            "link_id": "579ace5cbcea14a185d856c404f5f8d158d3a527",
+            "url_from": "https://src-113.test/",
+            "url_from_domain": "src-113.test",
+            "url_to": "https://src-075.test/",
+            "anchor": "fixturerival-fs",
+            "link_type": "text",
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            },
+            "is_redirect": false,
+            "is_spam": false,
+            "domain_rating_source": 95,
+            "url_rating_source": 50,
+            "traffic": 0,
+            "first_seen_link": "2022-12-16T09:26:31Z",
+            "last_visited": "2023-01-17T09:29:07Z",
+            "last_seen": "2023-02-25T08:01:52Z",
+            "link_status": "",
+            "extra": {
+              "is_dofollow": "true"
+            },
+            "snippet_left": "eco-boulevard leatherworksinc",
+            "snippet_right": "texasmetalroofingcompany chartior"
+          },
+          {
+            "link_id": "648e68fa4de00f4c6ceea04984b6232269f8bea0",
+            "url_from": "https://src-114.test/",
+            "url_from_domain": "src-114.test",
+            "url_to": "https://src-075.test/",
+            "anchor": "fixturerival-fs",
+            "link_type": "text",
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            },
+            "is_redirect": false,
+            "is_spam": false,
+            "domain_rating_source": 95,
+            "url_rating_source": 0,
+            "traffic": 0,
+            "first_seen_link": "2022-12-16T11:03:08Z",
+            "last_visited": "2023-02-08T06:46:58Z",
+            "last_seen": "2023-02-09T04:11:43Z",
+            "link_status": "",
+            "extra": {
+              "is_dofollow": "true"
+            },
+            "snippet_left": "eco-boulevard leatherworksinc",
+            "snippet_right": "texasmetalroofingcompany chartior"
+          },
+          {
+            "link_id": "bef7f961180534aa9e6ab7a091084d235893afed",
+            "url_from": "https://src-115.test/",
+            "url_from_domain": "src-115.test",
+            "url_to": "https://src-075.test/",
+            "anchor": "fixturerival-fs",
+            "link_type": "text",
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            },
+            "is_redirect": false,
+            "is_spam": false,
+            "domain_rating_source": 95,
+            "url_rating_source": 50,
+            "traffic": 0,
+            "first_seen_link": "2022-12-16T08:20:51Z",
+            "last_visited": "2023-02-08T09:51:29Z",
+            "last_seen": "2023-02-09T06:04:47Z",
+            "link_status": "",
+            "extra": {
+              "is_dofollow": "true"
+            },
+            "snippet_left": "eco-boulevard leatherworksinc",
+            "snippet_right": "texasmetalroofingcompany chartior"
+          },
+          {
+            "link_id": "2da0c6a1148fd553cc1bbc1e167af00db30bd7cc",
+            "url_from": "https://src-116.test/",
+            "url_from_domain": "src-116.test",
+            "url_to": "https://src-075.test/",
+            "anchor": "fixturerival-fs",
+            "link_type": "text",
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            },
+            "is_redirect": false,
+            "is_spam": false,
+            "domain_rating_source": 95,
+            "url_rating_source": 50,
+            "traffic": 0,
+            "first_seen_link": "2022-12-16T14:02:16Z",
+            "last_visited": "2023-02-08T19:05:50Z",
+            "last_seen": "2023-02-09T06:57:04Z",
+            "link_status": "",
+            "extra": {
+              "is_dofollow": "true"
+            },
+            "snippet_left": "eco-boulevard leatherworksinc",
+            "snippet_right": "texasmetalroofingcompany chartior"
+          },
+          {
+            "link_id": "8ec343f616373434caa6955c2047bd64e33f29b8",
+            "url_from": "https://src-117.test/",
+            "url_from_domain": "src-117.test",
+            "url_to": "https://src-075.test/",
+            "anchor": "fixturerival-fs",
+            "link_type": "text",
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            },
+            "is_redirect": false,
+            "is_spam": false,
+            "domain_rating_source": 95,
+            "url_rating_source": 50,
+            "traffic": 0,
+            "first_seen_link": "2022-12-16T18:15:32Z",
+            "last_visited": "2023-02-07T15:15:41Z",
+            "last_seen": "2023-02-09T15:09:03Z",
+            "link_status": "",
+            "extra": {
+              "is_dofollow": "true"
+            },
+            "snippet_left": "eco-boulevard leatherworksinc",
+            "snippet_right": "texasmetalroofingcompany chartior"
+          },
+          {
+            "link_id": "3884daf3667ff033bfd464accbc473ab1af6c0d4",
+            "url_from": "https://src-118.test/",
+            "url_from_domain": "src-118.test",
+            "url_to": "https://src-075.test/",
+            "anchor": "fixturerival-fs",
+            "link_type": "text",
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            },
+            "is_redirect": false,
+            "is_spam": false,
+            "domain_rating_source": 95,
+            "url_rating_source": 50,
+            "traffic": 0,
+            "first_seen_link": "2022-12-16T11:15:30Z",
+            "last_visited": "2023-02-08T17:19:56Z",
+            "last_seen": "2023-02-09T13:01:16Z",
+            "link_status": "",
+            "extra": {
+              "is_dofollow": "true"
+            },
+            "snippet_left": "eco-boulevard leatherworksinc",
+            "snippet_right": "texasmetalroofingcompany chartior"
+          },
+          {
+            "link_id": "d7437ef6e2a382bd98f912e37570b1d33a2f8e9c",
+            "url_from": "https://src-119.test/",
+            "url_from_domain": "src-119.test",
+            "url_to": "https://src-075.test/",
+            "anchor": "fixturerival-fs",
+            "link_type": "text",
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            },
+            "is_redirect": false,
+            "is_spam": false,
+            "domain_rating_source": 95,
+            "url_rating_source": 50,
+            "traffic": 0,
+            "first_seen_link": "2022-12-16T09:50:10Z",
+            "last_visited": "2023-02-08T14:01:33Z",
+            "last_seen": "2023-02-09T02:05:41Z",
+            "link_status": "",
+            "extra": {
+              "is_dofollow": "true"
+            },
+            "snippet_left": "eco-boulevard leatherworksinc",
+            "snippet_right": "texasmetalroofingcompany chartior"
+          },
+          {
+            "link_id": "0ca73570748c1197f30bf38ea27d053cb80f7b73",
+            "url_from": "https://src-120.test/",
+            "url_from_domain": "src-120.test",
+            "url_to": "https://src-075.test/",
+            "anchor": "fixturerival-fs",
+            "link_type": "text",
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            },
+            "is_redirect": false,
+            "is_spam": false,
+            "domain_rating_source": 95,
+            "url_rating_source": 50,
+            "traffic": 0,
+            "first_seen_link": "2022-12-17T01:40:01Z",
+            "last_visited": "2023-02-08T21:52:34Z",
+            "last_seen": "2023-02-09T01:21:16Z",
+            "link_status": "",
+            "extra": {
+              "is_dofollow": "true"
+            },
+            "snippet_left": "eco-boulevard leatherworksinc",
+            "snippet_right": "texasmetalroofingcompany chartior"
+          },
+          {
             "link_id": "68a14b7820ffd18ca33ac4224e87b5ecbfccc45a",
             "url_from": "https://src-121.test/",
             "url_from_domain": "src-121.test",
@@ -2415,6 +2415,33 @@
             "first_seen_link": "2022-12-19T03:19:11Z",
             "last_visited": "2023-02-08T21:59:30Z",
             "last_seen": "2023-02-09T04:52:39Z",
+            "link_status": "",
+            "extra": {
+              "is_dofollow": "true"
+            },
+            "snippet_left": "eco-boulevard leatherworksinc",
+            "snippet_right": "texasmetalroofingcompany chartior"
+          },
+          {
+            "link_id": "a898c29923b054ab2ae34a0070d1ae86766434c0",
+            "url_from": "https://src-122.test/",
+            "url_from_domain": "src-122.test",
+            "url_to": "https://src-075.test/",
+            "anchor": "fixturerival-fs",
+            "link_type": "text",
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            },
+            "is_redirect": false,
+            "is_spam": false,
+            "domain_rating_source": 95,
+            "url_rating_source": 50,
+            "traffic": 0,
+            "first_seen_link": "2022-12-16T09:22:04Z",
+            "last_visited": "2023-02-08T05:55:24Z",
+            "last_seen": "2023-02-09T09:38:11Z",
             "link_status": "",
             "extra": {
               "is_dofollow": "true"
@@ -2448,39 +2475,14 @@
             },
             "snippet_left": ". .",
             "snippet_right": ". ."
-          },
-          {
-            "link_id": "4d9092c9164c0a9ef8bd8abb8a9460337a9ee6ef",
-            "url_from": "https://src-109.test/",
-            "url_from_domain": "src-109.test",
-            "url_to": "https://src-075.test/",
-            "anchor": "fixturerival-fs",
-            "link_type": "text",
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            },
-            "is_redirect": false,
-            "is_spam": false,
-            "domain_rating_source": 95,
-            "url_rating_source": 50,
-            "traffic": 0,
-            "first_seen_link": "2022-12-27T08:41:32Z",
-            "last_visited": "2023-02-08T22:10:39Z",
-            "last_seen": "2023-02-09T01:32:22Z",
-            "link_status": "",
-            "extra": {
-              "is_dofollow": "true"
-            },
-            "snippet_left": "eco-boulevard leatherworksinc",
-            "snippet_right": "texasmetalroofingcompany chartior"
           }
         ],
         "metrics": {
-          "window_start": "2022-12-16",
-          "window_end": "2022-12-29",
+          "window_start": "2022-12-14",
+          "window_end": "2022-12-27",
           "daily_counts": [
+            0,
+            0,
             17,
             4,
             1,
@@ -2492,9 +2494,7 @@
             0,
             0,
             0,
-            1,
-            0,
-            0
+            1
           ],
           "input_row_count": 30,
           "first_seen_row_count": 25,
@@ -2549,31 +2549,6 @@
         "referring_domain_rows": [],
         "backlink_rows": [
           {
-            "link_id": "59edc6d7933f4933ef63e22dc991e9c8a192b25f",
-            "url_from": "https://src-065.test/",
-            "url_from_domain": "src-065.test",
-            "url_to": "https://fixture-heating.test/",
-            "anchor": "",
-            "link_type": "image",
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            },
-            "is_redirect": false,
-            "is_spam": false,
-            "domain_rating_source": 28,
-            "url_rating_source": 0,
-            "traffic": 870,
-            "first_seen_link": "2022-07-04T11:07:23Z",
-            "last_visited": "2022-07-07T20:02:38Z",
-            "last_seen": "2022-07-15T10:47:47Z",
-            "link_status": "",
-            "extra": {
-              "is_dofollow": "true"
-            }
-          },
-          {
             "link_id": "78aa4ebbb442e134c4c5355251790db74d0d42d0",
             "url_from": "https://src-064.test/",
             "url_from_domain": "src-064.test",
@@ -2599,10 +2574,10 @@
             }
           },
           {
-            "link_id": "53308c10ca66730667cde59ecc270a28c9d56266",
-            "url_from": "https://src-065.test/category/Cliffside-fs/",
+            "link_id": "59edc6d7933f4933ef63e22dc991e9c8a192b25f",
+            "url_from": "https://src-065.test/",
             "url_from_domain": "src-065.test",
-            "url_to": "https://www.fixture-heating.test/",
+            "url_to": "https://fixture-heating.test/",
             "anchor": "",
             "link_type": "image",
             "rel_attributes": {
@@ -2613,11 +2588,11 @@
             "is_redirect": false,
             "is_spam": false,
             "domain_rating_source": 28,
-            "url_rating_source": 5,
-            "traffic": 10,
-            "first_seen_link": "2022-07-07T07:13:28Z",
-            "last_visited": "2024-11-22T17:48:07Z",
-            "last_seen": "2024-12-06T14:15:29Z",
+            "url_rating_source": 0,
+            "traffic": 870,
+            "first_seen_link": "2022-07-04T11:07:23Z",
+            "last_visited": "2022-07-07T20:02:38Z",
+            "last_seen": "2022-07-15T10:47:47Z",
             "link_status": "",
             "extra": {
               "is_dofollow": "true"
@@ -2649,35 +2624,10 @@
             }
           },
           {
-            "link_id": "97dbf98993e0c3611882e28759267b63a2092e82",
-            "url_from": "https://src-073.test/",
-            "url_from_domain": "src-073.test",
-            "url_to": "https://www.fixture-heating.test/",
-            "anchor": "Fixture Heat Logo (1)",
-            "link_type": "image",
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            },
-            "is_redirect": false,
-            "is_spam": false,
-            "domain_rating_source": 8,
-            "url_rating_source": 6,
-            "traffic": 13,
-            "first_seen_link": "2022-07-07T09:38:17Z",
-            "last_visited": "2026-06-07T13:26:07Z",
-            "last_seen": "",
-            "link_status": "",
-            "extra": {
-              "is_dofollow": "true"
-            }
-          },
-          {
-            "link_id": "48ac17e9bbb9adde9f826de80c7961139660fdc5",
-            "url_from": "https://src-065.test/page/2/",
+            "link_id": "885d15ac9c70983feb24013137f9107e45084148",
+            "url_from": "https://src-065.test/",
             "url_from_domain": "src-065.test",
-            "url_to": "https://www.fixture-heating.test/",
+            "url_to": "https://www.fixture-heating.test/electrical/generators/",
             "anchor": "",
             "link_type": "image",
             "rel_attributes": {
@@ -2688,61 +2638,11 @@
             "is_redirect": false,
             "is_spam": false,
             "domain_rating_source": 28,
-            "url_rating_source": 0,
-            "traffic": 10,
-            "first_seen_link": "2022-07-07T14:49:09Z",
-            "last_visited": "2022-07-14T10:51:54Z",
-            "last_seen": "2022-07-17T15:35:57Z",
-            "link_status": "",
-            "extra": {
-              "is_dofollow": "true"
-            }
-          },
-          {
-            "link_id": "bdb8973132e3332201d9ca42c82caf0ebadbe727",
-            "url_from": "https://src-065.test/2019/01/15/raising-canes-now-in-Fakestate-and-im-so-dang-happy-about-it/",
-            "url_from_domain": "src-065.test",
-            "url_to": "https://www.fixture-heating.test/",
-            "anchor": "",
-            "link_type": "image",
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            },
-            "is_redirect": false,
-            "is_spam": false,
-            "domain_rating_source": 28,
-            "url_rating_source": 1.9,
-            "traffic": 11,
-            "first_seen_link": "2022-07-08T02:44:25Z",
-            "last_visited": "2024-11-22T22:22:13Z",
-            "last_seen": "2024-12-06T15:34:54Z",
-            "link_status": "",
-            "extra": {
-              "is_dofollow": "true"
-            }
-          },
-          {
-            "link_id": "9ac7d618d5ce44be23a2ff1d236c5de2c7c3aa59",
-            "url_from": "https://src-065.test/tag/murder/",
-            "url_from_domain": "src-065.test",
-            "url_to": "https://www.fixture-heating.test/",
-            "anchor": "",
-            "link_type": "image",
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            },
-            "is_redirect": false,
-            "is_spam": false,
-            "domain_rating_source": 28,
-            "url_rating_source": 0,
-            "traffic": 15,
-            "first_seen_link": "2022-07-08T13:59:44Z",
-            "last_visited": "2022-07-08T13:59:44Z",
-            "last_seen": "2022-07-21T00:41:01Z",
+            "url_rating_source": 10,
+            "traffic": 870,
+            "first_seen_link": "2022-07-15T10:47:47Z",
+            "last_visited": "2024-02-17T00:49:52Z",
+            "last_seen": "2024-02-18T16:19:20Z",
             "link_status": "",
             "extra": {
               "is_dofollow": "true"
@@ -2774,31 +2674,6 @@
             }
           },
           {
-            "link_id": "827d634bfd9651dd3b608769bcc8735e2e81abe9",
-            "url_from": "https://src-065.test/tag/tracy-carter/",
-            "url_from_domain": "src-065.test",
-            "url_to": "https://www.fixture-heating.test/",
-            "anchor": "",
-            "link_type": "image",
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            },
-            "is_redirect": false,
-            "is_spam": false,
-            "domain_rating_source": 28,
-            "url_rating_source": 0,
-            "traffic": 32,
-            "first_seen_link": "2022-07-11T08:43:32Z",
-            "last_visited": "2022-07-11T08:43:32Z",
-            "last_seen": "2022-07-19T18:55:16Z",
-            "link_status": "",
-            "extra": {
-              "is_dofollow": "true"
-            }
-          },
-          {
             "link_id": "2db8c74f4c64c833743f4e761af39ec48ad4478a",
             "url_from": "https://src-065.test/tag/shooting/",
             "url_from_domain": "src-065.test",
@@ -2824,10 +2699,10 @@
             }
           },
           {
-            "link_id": "885d15ac9c70983feb24013137f9107e45084148",
-            "url_from": "https://src-065.test/",
+            "link_id": "827d634bfd9651dd3b608769bcc8735e2e81abe9",
+            "url_from": "https://src-065.test/tag/tracy-carter/",
             "url_from_domain": "src-065.test",
-            "url_to": "https://www.fixture-heating.test/electrical/generators/",
+            "url_to": "https://www.fixture-heating.test/",
             "anchor": "",
             "link_type": "image",
             "rel_attributes": {
@@ -2838,61 +2713,11 @@
             "is_redirect": false,
             "is_spam": false,
             "domain_rating_source": 28,
-            "url_rating_source": 10,
-            "traffic": 870,
-            "first_seen_link": "2022-07-15T10:47:47Z",
-            "last_visited": "2024-02-17T00:49:52Z",
-            "last_seen": "2024-02-18T16:19:20Z",
-            "link_status": "",
-            "extra": {
-              "is_dofollow": "true"
-            }
-          },
-          {
-            "link_id": "6e1d0d380bfb5030c99e545d4ee5c98af0124e97",
-            "url_from": "https://src-065.test/obituaries/",
-            "url_from_domain": "src-065.test",
-            "url_to": "https://www.fixture-heating.test/electrical/generators/",
-            "anchor": "",
-            "link_type": "image",
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            },
-            "is_redirect": false,
-            "is_spam": false,
-            "domain_rating_source": 28,
-            "url_rating_source": 2.7,
-            "traffic": 12,
-            "first_seen_link": "2022-07-15T10:49:45Z",
-            "last_visited": "2024-02-16T01:25:48Z",
-            "last_seen": "2024-02-18T05:35:35Z",
-            "link_status": "",
-            "extra": {
-              "is_dofollow": "true"
-            }
-          },
-          {
-            "link_id": "6c0686d2d312c866da4154b78ec50eb6c814a1d2",
-            "url_from": "https://src-065.test/2019/01/15/raising-canes-now-in-Fakestate-and-im-so-dang-happy-about-it/",
-            "url_from_domain": "src-065.test",
-            "url_to": "https://www.fixture-heating.test/electrical/generators/",
-            "anchor": "",
-            "link_type": "image",
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            },
-            "is_redirect": false,
-            "is_spam": false,
-            "domain_rating_source": 28,
-            "url_rating_source": 1.1,
-            "traffic": 11,
-            "first_seen_link": "2022-07-16T04:11:52Z",
-            "last_visited": "2024-02-13T12:39:26Z",
-            "last_seen": "2024-03-09T03:17:19Z",
+            "url_rating_source": 0,
+            "traffic": 32,
+            "first_seen_link": "2022-07-11T08:43:32Z",
+            "last_visited": "2022-07-11T08:43:32Z",
+            "last_seen": "2022-07-19T18:55:16Z",
             "link_status": "",
             "extra": {
               "is_dofollow": "true"
@@ -2953,8 +2778,58 @@
             "snippet_right": "/ this month's special includes free WiFi device and one"
           },
           {
-            "link_id": "a82aa92ee935b81d0d22c2882cb49771ea3cd02b",
-            "url_from": "https://src-065.test/page/2/",
+            "link_id": "9ac7d618d5ce44be23a2ff1d236c5de2c7c3aa59",
+            "url_from": "https://src-065.test/tag/murder/",
+            "url_from_domain": "src-065.test",
+            "url_to": "https://www.fixture-heating.test/",
+            "anchor": "",
+            "link_type": "image",
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            },
+            "is_redirect": false,
+            "is_spam": false,
+            "domain_rating_source": 28,
+            "url_rating_source": 0,
+            "traffic": 15,
+            "first_seen_link": "2022-07-08T13:59:44Z",
+            "last_visited": "2022-07-08T13:59:44Z",
+            "last_seen": "2022-07-21T00:41:01Z",
+            "link_status": "",
+            "extra": {
+              "is_dofollow": "true"
+            }
+          },
+          {
+            "link_id": "97dbf98993e0c3611882e28759267b63a2092e82",
+            "url_from": "https://src-073.test/",
+            "url_from_domain": "src-073.test",
+            "url_to": "https://www.fixture-heating.test/",
+            "anchor": "Fixture Heat Logo (1)",
+            "link_type": "image",
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            },
+            "is_redirect": false,
+            "is_spam": false,
+            "domain_rating_source": 8,
+            "url_rating_source": 6,
+            "traffic": 13,
+            "first_seen_link": "2022-07-07T09:38:17Z",
+            "last_visited": "2026-06-07T13:26:07Z",
+            "last_seen": "",
+            "link_status": "",
+            "extra": {
+              "is_dofollow": "true"
+            }
+          },
+          {
+            "link_id": "6e1d0d380bfb5030c99e545d4ee5c98af0124e97",
+            "url_from": "https://src-065.test/obituaries/",
             "url_from_domain": "src-065.test",
             "url_to": "https://www.fixture-heating.test/electrical/generators/",
             "anchor": "",
@@ -2967,11 +2842,61 @@
             "is_redirect": false,
             "is_spam": false,
             "domain_rating_source": 28,
-            "url_rating_source": 2.2,
-            "traffic": 10,
-            "first_seen_link": "2022-07-17T15:35:57Z",
-            "last_visited": "2024-02-13T20:18:06Z",
-            "last_seen": "2024-03-06T02:42:08Z",
+            "url_rating_source": 2.7,
+            "traffic": 12,
+            "first_seen_link": "2022-07-15T10:49:45Z",
+            "last_visited": "2024-02-16T01:25:48Z",
+            "last_seen": "2024-02-18T05:35:35Z",
+            "link_status": "",
+            "extra": {
+              "is_dofollow": "true"
+            }
+          },
+          {
+            "link_id": "6c0686d2d312c866da4154b78ec50eb6c814a1d2",
+            "url_from": "https://src-065.test/2019/01/15/raising-canes-now-in-Fakestate-and-im-so-dang-happy-about-it/",
+            "url_from_domain": "src-065.test",
+            "url_to": "https://www.fixture-heating.test/electrical/generators/",
+            "anchor": "",
+            "link_type": "image",
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            },
+            "is_redirect": false,
+            "is_spam": false,
+            "domain_rating_source": 28,
+            "url_rating_source": 1.1,
+            "traffic": 11,
+            "first_seen_link": "2022-07-16T04:11:52Z",
+            "last_visited": "2024-02-13T12:39:26Z",
+            "last_seen": "2024-03-09T03:17:19Z",
+            "link_status": "",
+            "extra": {
+              "is_dofollow": "true"
+            }
+          },
+          {
+            "link_id": "bdb8973132e3332201d9ca42c82caf0ebadbe727",
+            "url_from": "https://src-065.test/2019/01/15/raising-canes-now-in-Fakestate-and-im-so-dang-happy-about-it/",
+            "url_from_domain": "src-065.test",
+            "url_to": "https://www.fixture-heating.test/",
+            "anchor": "",
+            "link_type": "image",
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            },
+            "is_redirect": false,
+            "is_spam": false,
+            "domain_rating_source": 28,
+            "url_rating_source": 1.9,
+            "traffic": 11,
+            "first_seen_link": "2022-07-08T02:44:25Z",
+            "last_visited": "2024-11-22T22:22:13Z",
+            "last_seen": "2024-12-06T15:34:54Z",
             "link_status": "",
             "extra": {
               "is_dofollow": "true"
@@ -2997,6 +2922,81 @@
             "first_seen_link": "2022-07-17T19:24:58Z",
             "last_visited": "2024-02-15T03:45:34Z",
             "last_seen": "2024-02-26T23:40:10Z",
+            "link_status": "",
+            "extra": {
+              "is_dofollow": "true"
+            }
+          },
+          {
+            "link_id": "53308c10ca66730667cde59ecc270a28c9d56266",
+            "url_from": "https://src-065.test/category/Cliffside-fs/",
+            "url_from_domain": "src-065.test",
+            "url_to": "https://www.fixture-heating.test/",
+            "anchor": "",
+            "link_type": "image",
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            },
+            "is_redirect": false,
+            "is_spam": false,
+            "domain_rating_source": 28,
+            "url_rating_source": 5,
+            "traffic": 10,
+            "first_seen_link": "2022-07-07T07:13:28Z",
+            "last_visited": "2024-11-22T17:48:07Z",
+            "last_seen": "2024-12-06T14:15:29Z",
+            "link_status": "",
+            "extra": {
+              "is_dofollow": "true"
+            }
+          },
+          {
+            "link_id": "48ac17e9bbb9adde9f826de80c7961139660fdc5",
+            "url_from": "https://src-065.test/page/2/",
+            "url_from_domain": "src-065.test",
+            "url_to": "https://www.fixture-heating.test/",
+            "anchor": "",
+            "link_type": "image",
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            },
+            "is_redirect": false,
+            "is_spam": false,
+            "domain_rating_source": 28,
+            "url_rating_source": 0,
+            "traffic": 10,
+            "first_seen_link": "2022-07-07T14:49:09Z",
+            "last_visited": "2022-07-14T10:51:54Z",
+            "last_seen": "2022-07-17T15:35:57Z",
+            "link_status": "",
+            "extra": {
+              "is_dofollow": "true"
+            }
+          },
+          {
+            "link_id": "a82aa92ee935b81d0d22c2882cb49771ea3cd02b",
+            "url_from": "https://src-065.test/page/2/",
+            "url_from_domain": "src-065.test",
+            "url_to": "https://www.fixture-heating.test/electrical/generators/",
+            "anchor": "",
+            "link_type": "image",
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            },
+            "is_redirect": false,
+            "is_spam": false,
+            "domain_rating_source": 28,
+            "url_rating_source": 2.2,
+            "traffic": 10,
+            "first_seen_link": "2022-07-17T15:35:57Z",
+            "last_visited": "2024-02-13T20:18:06Z",
+            "last_seen": "2024-03-06T02:42:08Z",
             "link_status": "",
             "extra": {
               "is_dofollow": "true"
@@ -3331,7 +3331,7 @@
       "service_page_count": 0,
       "service_page_urls": [],
       "source_used": "unavailable",
-      "unavailable_reason": "shared-pack-missing-findings: no findings.json at .temp/backlink-spine-capture/absent-pack"
+      "unavailable_reason": "shared-pack-none: no technical_pack recorded; no pack consulted"
     },
     {
       "detector_id": "service-page-coverage",
@@ -3342,7 +3342,7 @@
       "service_page_count": 0,
       "service_page_urls": [],
       "source_used": "unavailable",
-      "unavailable_reason": "shared-pack-missing-findings: no findings.json at .temp/backlink-spine-capture/absent-pack"
+      "unavailable_reason": "shared-pack-none: no technical_pack recorded; no pack consulted"
     },
     {
       "detector_id": "service-page-coverage",
@@ -3353,7 +3353,7 @@
       "service_page_count": 0,
       "service_page_urls": [],
       "source_used": "unavailable",
-      "unavailable_reason": "shared-pack-missing-findings: no findings.json at .temp/backlink-spine-capture/absent-pack"
+      "unavailable_reason": "shared-pack-none: no technical_pack recorded; no pack consulted"
     },
     {
       "detector_id": "service-page-coverage",
@@ -3364,7 +3364,7 @@
       "service_page_count": 0,
       "service_page_urls": [],
       "source_used": "unavailable",
-      "unavailable_reason": "shared-pack-missing-findings: no findings.json at .temp/backlink-spine-capture/absent-pack"
+      "unavailable_reason": "shared-pack-none: no technical_pack recorded; no pack consulted"
     },
     {
       "detector_id": "service-page-coverage",
@@ -3375,7 +3375,7 @@
       "service_page_count": 0,
       "service_page_urls": [],
       "source_used": "unavailable",
-      "unavailable_reason": "shared-pack-missing-findings: no findings.json at .temp/backlink-spine-capture/absent-pack"
+      "unavailable_reason": "shared-pack-none: no technical_pack recorded; no pack consulted"
     },
     {
       "detector_id": "service-page-coverage",
@@ -3386,7 +3386,7 @@
       "service_page_count": 0,
       "service_page_urls": [],
       "source_used": "unavailable",
-      "unavailable_reason": "shared-pack-missing-findings: no findings.json at .temp/backlink-spine-capture/absent-pack"
+      "unavailable_reason": "shared-pack-none: no technical_pack recorded; no pack consulted"
     },
     {
       "detector_id": "service-page-coverage",
@@ -3397,7 +3397,7 @@
       "service_page_count": 0,
       "service_page_urls": [],
       "source_used": "unavailable",
-      "unavailable_reason": "shared-pack-missing-findings: no findings.json at .temp/backlink-spine-capture/absent-pack"
+      "unavailable_reason": "shared-pack-none: no technical_pack recorded; no pack consulted"
     }
   ],
   "link_grade_findings": [
@@ -3413,9 +3413,7 @@
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {
-            "is_spam": false
-          }
+          "matched_signals": {}
         }
       ],
       "link_summary": {
@@ -3451,9 +3449,7 @@
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {
-            "is_spam": false
-          }
+          "matched_signals": {}
         }
       ],
       "link_summary": {
@@ -3492,15 +3488,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -3540,15 +3530,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -3588,15 +3572,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -3636,15 +3614,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -3684,15 +3656,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -3732,15 +3698,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 51,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -3780,15 +3740,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 35,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -3828,15 +3782,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -3876,15 +3824,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -3924,15 +3866,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -3972,15 +3908,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -4020,15 +3950,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -4068,15 +3992,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -4116,15 +4034,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -4164,15 +4076,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -4212,15 +4118,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -4260,15 +4160,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -4308,15 +4202,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -4356,15 +4244,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -4404,15 +4286,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -4452,15 +4328,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 51,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -4500,15 +4370,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 51,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -4548,15 +4412,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -4596,15 +4454,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -4644,15 +4496,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -4692,15 +4538,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -4740,15 +4580,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -4788,15 +4622,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 52,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -4928,7 +4756,6 @@
             "ahrefs-link-attributes"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 8,
             "traffic": 13,
@@ -4976,7 +4803,6 @@
             "ahrefs-link-attributes"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 6,
             "domain_rating_source": 8,
             "traffic": 13,
@@ -5024,7 +4850,6 @@
             "ahrefs-link-attributes"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 6,
             "domain_rating_source": 8,
             "traffic": 13,
@@ -5068,9 +4893,7 @@
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {
-            "is_spam": false
-          }
+          "matched_signals": {}
         }
       ],
       "link_summary": {
@@ -5105,9 +4928,7 @@
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {
-            "is_spam": false
-          }
+          "matched_signals": {}
         }
       ],
       "link_summary": {
@@ -5144,7 +4965,6 @@
             "ahrefs-url-rating"
           ],
           "matched_signals": {
-            "is_spam": false,
             "domain_rating_source": 28,
             "url_rating_source": 16
           }
@@ -5182,9 +5002,7 @@
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {
-            "is_spam": false
-          }
+          "matched_signals": {}
         }
       ],
       "link_summary": {
@@ -5222,15 +5040,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 12,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 12
           }
         }
       ],
@@ -5269,15 +5081,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 10,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -5316,15 +5122,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0.4,
             "domain_rating_source": 43,
-            "traffic": 58,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 58
           }
         }
       ],
@@ -5363,15 +5163,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 36,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 36
           }
         }
       ],
@@ -5410,15 +5204,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -5457,15 +5245,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -5504,15 +5286,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 7,
             "domain_rating_source": 28,
-            "traffic": 12,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 12
           }
         }
       ],
@@ -5551,15 +5327,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 36,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 36
           }
         }
       ],
@@ -5598,15 +5368,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 8,
             "domain_rating_source": 29,
-            "traffic": 74,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 74
           }
         }
       ],
@@ -5645,15 +5409,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0.4,
             "domain_rating_source": 43,
-            "traffic": 58,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 58
           }
         }
       ],
@@ -5692,15 +5450,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -5739,15 +5491,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 870,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 870
           }
         }
       ],
@@ -5786,15 +5532,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -5833,15 +5573,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 32,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 32
           }
         }
       ],
@@ -5880,15 +5614,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 4.7,
             "domain_rating_source": 66,
-            "traffic": 23,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 23
           }
         }
       ],
@@ -5927,15 +5655,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 5,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -5974,15 +5696,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 5,
             "domain_rating_source": 28,
-            "traffic": 12,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 12
           }
         }
       ],
@@ -6021,15 +5737,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 1.1,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -6068,15 +5778,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 870,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 870
           }
         }
       ],
@@ -6115,15 +5819,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 36,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 36
           }
         }
       ],
@@ -6162,15 +5860,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 12,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 12
           }
         }
       ],
@@ -6209,15 +5901,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 1.1,
             "domain_rating_source": 28,
-            "traffic": 11,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 11
           }
         }
       ],
@@ -6256,15 +5942,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -6303,15 +5983,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 2.7,
             "domain_rating_source": 28,
-            "traffic": 12,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 12
           }
         }
       ],
@@ -6350,15 +6024,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 870,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 870
           }
         }
       ],
@@ -6397,15 +6065,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 32,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 32
           }
         }
       ],
@@ -6444,15 +6106,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 2.3,
             "domain_rating_source": 28,
-            "traffic": 32,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 32
           }
         }
       ],
@@ -6491,15 +6147,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 21,
-            "traffic": 18,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 18
           }
         }
       ],
@@ -6538,15 +6188,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 32,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 32
           }
         }
       ],
@@ -6585,15 +6229,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 4.4,
             "domain_rating_source": 31,
-            "traffic": 43,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 43
           }
         }
       ],
@@ -6632,15 +6270,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 10,
             "domain_rating_source": 28,
-            "traffic": 870,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 870
           }
         }
       ],
@@ -6679,15 +6311,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 11,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 11
           }
         }
       ],
@@ -6726,15 +6352,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 4.5,
             "domain_rating_source": 28,
-            "traffic": 32,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 32
           }
         }
       ],
@@ -6773,15 +6393,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 15,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 15
           }
         }
       ],
@@ -6820,15 +6434,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 4.4,
             "domain_rating_source": 31,
-            "traffic": 43,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 43
           }
         }
       ],
@@ -6867,15 +6475,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 15,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 15
           }
         }
       ],
@@ -6914,15 +6516,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 11,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 11
           }
         }
       ],
@@ -6961,15 +6557,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -7008,15 +6598,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 2.2,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -7055,15 +6639,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 11,
             "domain_rating_source": 28,
-            "traffic": 870,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 870
           }
         }
       ],
@@ -7102,15 +6680,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 11,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 11
           }
         }
       ],
@@ -7149,15 +6721,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 1.9,
             "domain_rating_source": 28,
-            "traffic": 11,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 11
           }
         }
       ],
@@ -7196,15 +6762,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 32,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 32
           }
         }
       ],
@@ -7243,15 +6803,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 36,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 36
           }
         }
       ],
@@ -7290,15 +6844,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -7337,15 +6885,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 15,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 15
           }
         }
       ],
@@ -7384,15 +6926,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 15,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 15
           }
         }
       ],
@@ -7431,15 +6967,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -7478,15 +7008,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 12,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 12
           }
         }
       ],
@@ -7525,15 +7049,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -7572,15 +7090,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 21,
-            "traffic": 18,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 18
           }
         }
       ],
@@ -7607,7 +7119,7 @@
     }
   ],
   "toxicity_summary": {
-    "generated_at": "2026-10-14T08:59:11Z",
+    "generated_at": "2026-10-14T15:53:42Z",
     "toxicity_window_days": 90,
     "total_in_window": 0,
     "by_tier": {
@@ -7693,9 +7205,8 @@
       {
         "observation_id": "branded_share_vs_competitor_median",
         "facts": {
-          "target_share": 0.1798,
+          "target_share": 0.1797752808988764,
           "competitor_median_share": 0,
-          "delta": 0.1798,
           "competitor_count": 1
         },
         "applicable_reports": [
@@ -7706,9 +7217,8 @@
       {
         "observation_id": "naked_url_share_vs_competitor_median",
         "facts": {
-          "target_share": 0.382,
+          "target_share": 0.38202247191011235,
           "competitor_median_share": 0,
-          "delta": 0.382,
           "competitor_count": 1
         },
         "applicable_reports": [
@@ -7719,9 +7229,8 @@
       {
         "observation_id": "exact_match_share_vs_competitor_median",
         "facts": {
-          "target_share": 0.236,
-          "competitor_median_share": 0.061,
-          "delta": 0.175,
+          "target_share": 0.23595505617977527,
+          "competitor_median_share": 0.06097560975609756,
           "competitor_count": 1
         },
         "applicable_reports": [

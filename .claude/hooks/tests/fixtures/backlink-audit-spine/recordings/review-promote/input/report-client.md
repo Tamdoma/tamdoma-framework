@@ -8,11 +8,13 @@ Run: 2026-10-13T00-00-00Z
 
 ## Executive Summary
 
-This first review sets the baseline for future runs. We found one burst of new links in July 2022 [us-8407231] and three weak links from a single site [ahrefs-domain-rating]. Neither result justifies a disavow upload today [disavow-justification-stance]. We also compared the link profile with fixture-rival-test. We could not check service-page coverage because the technical audit pack was not available.
+This is the first backlink review for this site, so there is no earlier report to compare against.
+
+The link profile shows no spam flags from Ahrefs and nothing that needs a disavow file today. Three weak links from one site are listed for a manual look, and one past burst of new links is noted for context [ahrefs-is-spam-field] [us-8407231].
 
 ## What We Reviewed
 
-We reviewed 60 backlinks, 60 referring domains and 45 anchor texts pulled for fixture-heating.test. We also reviewed 30 backlinks and 30 anchor texts for one competitor, fixture-rival-test.
+We reviewed 60 backlinks and 45 distinct anchor texts pointing to https://fixture-heating.test/, plus 30 backlinks for one competitor, fixture-rival.test. The data comes from Ahrefs, pulled on 2026-10-13.
 
 ## Diff vs Prior Run
 
@@ -20,80 +22,98 @@ Baseline run: no prior canonical pack was available for comparison.
 
 ## Portfolio Health Snapshot
 
-| signal | summary |
+| signal | client-safe summary |
 |---|---|
-| anchor mix | 10 of 37 legitimate anchor texts use the brand name [us-6285999] |
-| link quality | 2 clean, 4 low, 51 medium, 3 high, 0 critical [ahrefs-domain-rating] |
-| recent toxic links | 0 links first seen in the last 90 days [toxicity-tier-0] |
-| disavow file | no upload lines this run [disavow-justification-stance] |
-| competitor | fixture-rival-test: 30 links reviewed, 0 clean, 2 low, 28 medium, 0 high, 0 critical [ahrefs-domain-rating] |
+| Backlinks reviewed | 60 |
+| Links flagged as spam by Ahrefs | 0 |
+| Links held for manual review | 3, all from one site |
+| Disavow lines prepared | 0 |
+| Branded anchor share of referring domains | 18.0% |
 
 ### Finding 1
 
-Between 2022-07-04 and 2022-07-17, 18 new links appeared, against a usual rate of near zero. A burst like this is worth a look, but the patent behind this check does not treat every spike as harmful [us-8407231].
+Three links from src-073.test come from a site with very low authority and little traffic. Ahrefs does not flag them as spam, and their anchor text names your brand. We listed the site for review only and did not add it to a disavow file, because no second check supports removal [ahrefs-domain-rating] [ahrefs-traffic].
 
 ### Finding 2
 
-51 of 60 links come from pages with low URL Rating or a low Domain Rating. These are graded medium and marked for monitoring, not removal [ahrefs-url-rating].
+Between 2022-07-04 and 2022-07-17, Ahrefs first recorded 18 new links to the site, after a 90 day stretch in which the typical day had no new links. Thirteen of them come from one site, src-065.test. Google patents describe link timing as a ranking input, but they do not call a burst harmful by itself. We note it for context and propose no action [us-8407231] [us-8577893].
 
 ### Finding 3
 
-Three links from src-073.test are graded high: the site has Domain Rating 8 and very little traffic. Only one check flagged them, so they stay off the disavow file until a second check agrees [ahrefs-domain-rating].
+Your anchor text mix is broader than the competitor we reviewed. Brand names and plain web addresses make up about 18.0% and 38.2% of your referring domains. The competitor shows neither in its classified anchors [us-6285999].
 
 ### Finding 4
 
-Brand-name anchors make up 10 of 37 legitimate anchor texts. We report this as context. The source patent sets no target mix [us-6285999].
+Five service topics have anchor text pointing to your site and none pointing to the competitor: AC Repair; Ductless Mini-Split; Generator; HVAC Maintenance; Heat Pump. The competitor has links for Heating Repair, a topic with no matching anchors on your side [us-6285999].
 
 ### Finding 5
 
-fixture-rival-test gained 25 links between 2022-12-16 and 2022-12-29, against a usual rate of near zero [us-8407231]. Five service groups have keyword anchors pointing to fixture-heating.test and none pointing to fixture-rival-test: AC Repair; Ductless Mini-Split; Generator; HVAC Maintenance; Heat Pump. This is a description of the two profiles, not a goal [ahrefs-anchor-study-2020-04-03].
+Most of your links (51 of 60) are followed links from sources with modest authority or traffic. This is a monitoring note, not a problem to fix [ahrefs-url-rating] [ahrefs-domain-rating].
 
 ## Link Quality and Toxicity
 
-Link quality reference frame: 60 graded links, 2 clean, 4 low, 51 medium, 3 high, 0 critical and 0 ungraded [ahrefs-url-rating].
+Link quality reference frame: 60 links graded, 2 clean, 4 low, 51 medium, 3 high, 0 critical, 0 ungraded [ahrefs-is-spam-field].
 
-Toxic-link tiers: no link was first seen inside the 90-day review window, so every tier count is 0 [toxicity-tier-0].
+The separate toxic link review only looks at links first seen in the last 90 days. No link fell in that window, so all four tiers are empty [toxicity-tier-0] [toxicity-tier-3].
 
 ## Pages Needing Support
 
-We could not evaluate service-page coverage this run. The Limitations section lists each affected service cluster and the reason.
+We could not check which service topics have a matching page, because no site crawl was available for this run. The Limitations section lists each topic.
 
 ## Disavow Review
 
 No disavow candidates identified this run.
 
+Your disavow justification is recorded as justified, but no link passed two separate checks, which a disavow line requires [disavow-justification-stance].
+
 ## Recommended Actions
 
 No disavow candidates identified this run.
 
-Check the three src-073.test pages by hand before any disavow decision [disavow-justification-stance].
+Keep the three src-073.test links under review. Run a site crawl before the next audit so service page coverage can be checked [ahrefs-domain-rating].
 
 ## Limitations
 
 Service-page coverage is unavailable for these clusters:
 
-- unavailable: heat pump: shared-pack-missing-findings: no findings.json at .temp/backlink-spine-capture/absent-pack
-- unavailable: generator: shared-pack-missing-findings: no findings.json at .temp/backlink-spine-capture/absent-pack
-- unavailable: ductless mini split: shared-pack-missing-findings: no findings.json at .temp/backlink-spine-capture/absent-pack
-- unavailable: ac repair: shared-pack-missing-findings: no findings.json at .temp/backlink-spine-capture/absent-pack
-- unavailable: hvac maintenance: shared-pack-missing-findings: no findings.json at .temp/backlink-spine-capture/absent-pack
-- unavailable: cooling: shared-pack-missing-findings: no findings.json at .temp/backlink-spine-capture/absent-pack
-- unavailable: plumbing: shared-pack-missing-findings: no findings.json at .temp/backlink-spine-capture/absent-pack
+- unavailable: heat pump: shared-pack-none: no technical_pack recorded; no pack consulted
+- unavailable: generator: shared-pack-none: no technical_pack recorded; no pack consulted
+- unavailable: ductless mini split: shared-pack-none: no technical_pack recorded; no pack consulted
+- unavailable: ac repair: shared-pack-none: no technical_pack recorded; no pack consulted
+- unavailable: hvac maintenance: shared-pack-none: no technical_pack recorded; no pack consulted
+- unavailable: cooling: shared-pack-none: no technical_pack recorded; no pack consulted
+- unavailable: plumbing: shared-pack-none: no technical_pack recorded; no pack consulted
 
-This is a baseline run, so it has no trend data. The competitor comparison uses one competitor, so the competitor median equals that one site.
+The competitor view uses one competitor, fixture-rival.test. Most of its anchors fall outside the branded, plain address, keyword, and generic groups, so the comparison is limited [us-6285999].
+
+This is a first run, so trends over time are not available yet.
 
 ## Sources
 
-[ahrefs-anchor-study-2020-04-03] Ahrefs, Anchor Text: A Data-Driven Guide, 384,614 web pages studied, 2020-04-03
+### patent-reference
 
-[ahrefs-domain-rating] Ahrefs, Domain Rating, retrieved 2026-05-04
+- [us-6285999] US 6,285,999 B1 — Method for node ranking in a linked database
 
-[ahrefs-url-rating] Ahrefs, URL Rating, retrieved 2026-05-04
+- [us-8407231] US 8,407,231 B2 — Document scoring based on link-based criteria
 
-[disavow-justification-stance] Google Search Console Help, Disavow links to your site, retrieved 2026-05-03
+- [us-8577893] US 8,577,893 B1 — Ranking based on reference contexts
 
-[toxicity-tier-0] Toxicity Rules, Tier 0 clean residual, backlink audit tiering contract
+### ahrefs-signal-reference
 
-[us-6285999] US 6,285,999 B1 — Method for node ranking in a linked database
+- [ahrefs-domain-rating] Ahrefs, Domain Rating, retrieved 2026-05-04
 
-[us-8407231] US 8,407,231 B2 — Document scoring based on link-based criteria
+- [ahrefs-is-spam-field] Ahrefs, All backlinks API is_spam field, retrieved 2026-05-04
+
+- [ahrefs-traffic] Ahrefs, Organic traffic metrics, retrieved 2026-05-04
+
+- [ahrefs-url-rating] Ahrefs, URL Rating, retrieved 2026-05-04
+
+### toxicity-rules
+
+- [toxicity-tier-0] Toxicity Rules, Tier 0 clean residual, backlink audit tiering contract
+
+- [toxicity-tier-3] Toxicity Rules, Tier 3 direct spam review, backlink audit tiering contract
+
+### disavow-rules
+
+- [disavow-justification-stance] Google Search Console Help, Disavow links to your site, retrieved 2026-05-03
