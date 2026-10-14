@@ -1,0 +1,41 @@
+# PageSpeed Integration
+
+Measures lab and field page speed for every eligible URL of a crawl run.
+
+Reads `<run>/raw/internal_all.csv` (from a `seo-spider pull`), calls the PageSpeed
+Insights API for lab data (mobile and desktop) and the Chrome UX Report API for field
+data (per URL plus once per origin), then writes `<run>/pagespeed.json` after every
+slot so an interrupted run resumes where it stopped.
+
+## Setup
+
+Create a Google Cloud API key restricted to the PageSpeed Insights API and the
+Chrome UX Report API, then add it to `.env`:
+
+```
+PAGESPEED_API_KEY=
+```
+
+Run `bun run integration pagespeed doctor` to confirm the key resolves.
+
+## Commands
+
+### `bun run integration pagespeed collect --site <site-slug> --run <run-id>`
+
+Collects page speed for all `text/html` rows with status 200 in the run's
+`internal_all.csv`. Safe to re-run: only unfinished slots are fetched again.
+
+Each slot lands on one named status:
+
+| Status | Meaning |
+| --- | --- |
+| `measured` | API answered with data |
+| `page_error` | Lighthouse could not load the page |
+| `no_data` | CrUX has no record for the URL or origin |
+| `quota_exhausted` | API quota ran out; re-run later to resume |
+| `api_error` | Call failed after retries |
+| `pending` | Written by an interrupted run; picked up on resume |
+
+The step stops early (non-zero) when the key is missing or invalid, an API is
+disabled or denies permission, a 200 fails the expected schema, or every call of
+one API fails the same way.

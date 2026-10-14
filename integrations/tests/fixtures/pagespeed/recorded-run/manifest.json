@@ -1,0 +1,152 @@
+{
+  "run_id": "2026-10-14T01-59-22Z-91825afd",
+  "site": "https://mdconsultingny.com/",
+  "site_slug": "mdconsultingny-com",
+  "crawl_start": "2026-10-14T01-59-24Z",
+  "crawl_end": "2026-10-14T02-02-22Z",
+  "vps_host_alias": "185.126.82.179",
+  "sf_version": "24.3",
+  "config_profile": "technical-audit-v1",
+  "config_sha256": "1B7235725D932DDF29B99C28B050CD31D0B791E546D36D920AC5A0BE3EA3F511",
+  "export_tier": "full",
+  "auth_config": null,
+  "structured_data_extraction": "not_captured",
+  "export_format": "csv",
+  "files": [
+    {
+      "name": "all_inlinks.csv",
+      "type": "export-tab",
+      "source": "all inlinks",
+      "rows": 2575
+    },
+    {
+      "name": "all_outlinks.csv",
+      "type": "export-tab",
+      "source": "all outlinks",
+      "rows": 3317
+    },
+    {
+      "name": "canonicals_all.csv",
+      "type": "export-tab",
+      "source": "canonicals all",
+      "rows": 27
+    },
+    {
+      "name": "crawl_overview.csv",
+      "type": "export-tab",
+      "source": "crawl overview",
+      "rows": 557
+    },
+    {
+      "name": "crawl.seospider",
+      "type": "report",
+      "source": "crawl",
+      "rows": 0
+    },
+    {
+      "name": "directives_all.csv",
+      "type": "export-tab",
+      "source": "directives all",
+      "rows": 64
+    },
+    {
+      "name": "h1_all.csv",
+      "type": "export-tab",
+      "source": "h1 all",
+      "rows": 27
+    },
+    {
+      "name": "h2_all.csv",
+      "type": "export-tab",
+      "source": "h2 all",
+      "rows": 27
+    },
+    {
+      "name": "hreflang_all.csv",
+      "type": "export-tab",
+      "source": "hreflang all",
+      "rows": 27
+    },
+    {
+      "name": "images_missing_alt_text.csv",
+      "type": "export-tab",
+      "source": "images missing alt text",
+      "rows": 0
+    },
+    {
+      "name": "internal_all.csv",
+      "type": "export-tab",
+      "source": "internal all",
+      "rows": 64
+    },
+    {
+      "name": "meta_description_all.csv",
+      "type": "export-tab",
+      "source": "meta description all",
+      "rows": 27
+    },
+    {
+      "name": "page_titles_all.csv",
+      "type": "export-tab",
+      "source": "page titles all",
+      "rows": 27
+    },
+    {
+      "name": "redirect_chains.csv",
+      "type": "export-tab",
+      "source": "redirect chains",
+      "rows": 0
+    },
+    {
+      "name": "redirection_(3xx)_inlinks.csv",
+      "type": "export-tab",
+      "source": "redirection (3xx) inlinks",
+      "rows": 55
+    },
+    {
+      "name": "redirects.csv",
+      "type": "export-tab",
+      "source": "redirects",
+      "rows": 55
+    },
+    {
+      "name": "response_codes_client_error_(4xx).csv",
+      "type": "export-tab",
+      "source": "response codes client error (4xx)",
+      "rows": 28
+    },
+    {
+      "name": "response_codes_server_error_(5xx).csv",
+      "type": "export-tab",
+      "source": "response codes server error (5xx)",
+      "rows": 0
+    },
+    {
+      "name": "security_all.csv",
+      "type": "export-tab",
+      "source": "security all",
+      "rows": 64
+    },
+    {
+      "name": "sitemaps_all.csv",
+      "type": "export-tab",
+      "source": "sitemaps all",
+      "rows": 29
+    },
+    {
+      "name": "structured_data_all.csv",
+      "type": "export-tab",
+      "source": "structured data all",
+      "rows": 27
+    },
+    {
+      "name": "url_all.csv",
+      "type": "export-tab",
+      "source": "url all",
+      "rows": 64
+    }
+  ],
+  "status": "complete",
+  "url_count": 64,
+  "error_count": 28
+}

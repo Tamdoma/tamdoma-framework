@@ -1,0 +1,248 @@
+{
+  "record": {
+    "key": {
+      "formFactor": "DESKTOP",
+      "url": "https://www.google.com/"
+    },
+    "metrics": {
+      "experimental_cumulative_layout_shift_with_softnavs": {
+        "histogram": [
+          {
+            "start": "0.00",
+            "end": "0.10",
+            "density": 0.9885
+          },
+          {
+            "start": "0.10",
+            "end": "0.25",
+            "density": 0.01
+          },
+          {
+            "start": "0.25",
+            "density": 0.0015
+          }
+        ],
+        "percentiles": {
+          "p75": "0.00"
+        }
+      },
+      "largest_contentful_paint": {
+        "histogram": [
+          {
+            "start": 0,
+            "end": 2500,
+            "density": 0.9067
+          },
+          {
+            "start": 2500,
+            "end": 4000,
+            "density": 0.048
+          },
+          {
+            "start": 4000,
+            "density": 0.0453
+          }
+        ],
+        "percentiles": {
+          "p75": 1266
+        }
+      },
+      "largest_contentful_paint_image_resource_load_delay": {
+        "percentiles": {
+          "p75": 267
+        }
+      },
+      "largest_contentful_paint_image_resource_load_duration": {
+        "percentiles": {
+          "p75": 50
+        }
+      },
+      "largest_contentful_paint_image_time_to_first_byte": {
+        "percentiles": {
+          "p75": 760
+        }
+      },
+      "navigation_types": {
+        "fractions": {
+          "reload": 0.0072,
+          "restore": 0.0061,
+          "back_forward": 0.0176,
+          "back_forward_cache": 0.0248,
+          "prerender": 0.1562,
+          "navigate": 0.7873,
+          "navigate_cache": 0.0008
+        }
+      },
+      "cumulative_layout_shift": {
+        "histogram": [
+          {
+            "start": "0.00",
+            "end": "0.10",
+            "density": 0.9876
+          },
+          {
+            "start": "0.10",
+            "end": "0.25",
+            "density": 0.0108
+          },
+          {
+            "start": "0.25",
+            "density": 0.0016
+          }
+        ],
+        "percentiles": {
+          "p75": "0.00"
+        }
+      },
+      "experimental_time_to_first_byte": {
+        "histogram": [
+          {
+            "start": 0,
+            "end": 800,
+            "density": 0.711
+          },
+          {
+            "start": 800,
+            "end": 1800,
+            "density": 0.1887
+          },
+          {
+            "start": 1800,
+            "density": 0.1002
+          }
+        ],
+        "percentiles": {
+          "p75": 909
+        }
+      },
+      "interaction_to_next_paint": {
+        "histogram": [
+          {
+            "start": 0,
+            "end": 200,
+            "density": 0.8468
+          },
+          {
+            "start": 200,
+            "end": 500,
+            "density": 0.097
+          },
+          {
+            "start": 500,
+            "density": 0.0562
+          }
+        ],
+        "percentiles": {
+          "p75": 126
+        }
+      },
+      "largest_contentful_paint_resource_type": {
+        "fractions": {
+          "image": 0.1484,
+          "text": 0.8516
+        }
+      },
+      "round_trip_time": {
+        "histogram": [
+          {
+            "start": 0,
+            "end": 75,
+            "density": 0.6068
+          },
+          {
+            "start": 75,
+            "end": 275,
+            "density": 0.3586
+          },
+          {
+            "start": 275,
+            "density": 0.0346
+          }
+        ],
+        "percentiles": {
+          "p75": 99
+        }
+      },
+      "largest_contentful_paint_image_element_render_delay": {
+        "percentiles": {
+          "p75": 153
+        }
+      },
+      "experimental_interaction_to_next_paint_with_softnavs": {
+        "histogram": [
+          {
+            "start": 0,
+            "end": 200,
+            "density": 0.8469
+          },
+          {
+            "start": 200,
+            "end": 500,
+            "density": 0.0964
+          },
+          {
+            "start": 500,
+            "density": 0.0566
+          }
+        ],
+        "percentiles": {
+          "p75": 125
+        }
+      },
+      "experimental_largest_contentful_paint_with_softnavs": {
+        "histogram": [
+          {
+            "start": 0,
+            "end": 2500,
+            "density": 0.9072
+          },
+          {
+            "start": 2500,
+            "end": 4000,
+            "density": 0.0494
+          },
+          {
+            "start": 4000,
+            "density": 0.0434
+          }
+        ],
+        "percentiles": {
+          "p75": 1264
+        }
+      },
+      "first_contentful_paint": {
+        "histogram": [
+          {
+            "start": 0,
+            "end": 1800,
+            "density": 0.8595
+          },
+          {
+            "start": 1800,
+            "end": 3000,
+            "density": 0.0762
+          },
+          {
+            "start": 3000,
+            "density": 0.0643
+          }
+        ],
+        "percentiles": {
+          "p75": 1197
+        }
+      }
+    },
+    "collectionPeriod": {
+      "firstDate": {
+        "year": 2026,
+        "month": 9,
+        "day": 14
+      },
+      "lastDate": {
+        "year": 2026,
+        "month": 10,
+        "day": 11
+      }
+    }
+  }
+}

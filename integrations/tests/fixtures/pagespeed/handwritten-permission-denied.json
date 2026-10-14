@@ -1,0 +1,14 @@
+{
+  "error": {
+    "code": 403,
+    "message": "The request cannot be identified with a client project.",
+    "status": "PERMISSION_DENIED",
+    "details": [
+      {
+        "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+        "reason": "CONSUMER_INVALID",
+        "domain": "googleapis.com"
+      }
+    ]
+  }
+}

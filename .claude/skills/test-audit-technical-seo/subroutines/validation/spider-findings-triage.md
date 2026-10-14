@@ -119,7 +119,7 @@ Invoke immediately after `validation/spider-findings-ingest` in the SEO audit bl
 | `hreflang` | inventory-only or declaration-presence note without a proven broken target | `info` | Informational unless the CSV proves a concrete implementation error. |
 | `javascript-rendering` | rendered noindex, rendered canonical conflict, or source/render mismatch that changes indexation | `error` | JavaScript rendering changes crawl-visible intent. |
 | `javascript-rendering` | blocked resources or rendered status discrepancy without direct indexation conflict | `warning` | Needs investigation. |
-| `pagespeed` | any metric finding from the CSV | `info` | Performance metrics are informative in this pipeline. |
+| `pagespeed` | any metric finding from pagespeed.json | `info` | Performance metrics are informative in this pipeline. |
 | `internal-link` | dead-end page, only blocked/non-indexable inlinks, or systematic internal linking gap | `warning` | Crawl-flow and discoverability issue. |
 | `external-link` | localhost/staging outlink | `error` | Clear production defect. |
 | `external-link` | broken external link | `warning` | Quality issue outside the site boundary. |
