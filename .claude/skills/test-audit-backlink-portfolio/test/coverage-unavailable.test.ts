@@ -332,4 +332,29 @@ describe("prior-disavow-lookup recordings", () => {
     const prior = readFileSync(join(reviewRecording, "prior-place", "prior.txt"), "utf8");
     expect(prior).toContain("domain:");
   });
+
+  // prior-disavow-lookup F2 (criterion 3's negative half): a recorded review
+  // session with no upload confirmation must leave the seeded prior place
+  // byte-identical; the transcript never reaches record-prior-upload.ts.
+  test("review without upload confirmation leaves the fixed place unchanged", () => {
+    const declined = join(recordings, "..", "prior-disavow-lookup", "review-upload-declined");
+    for (const rel of ["session.json", "transcript-child.jsonl", "handoff.json", "meta.json"]) {
+      expect(existsSync(join(declined, rel)), `review-upload-declined/${rel} missing`).toBe(true);
+    }
+    const handoff = JSON.parse(readFileSync(join(declined, "handoff.json"), "utf8")) as {
+      route: string;
+      inputs: Record<string, unknown>;
+    };
+    expect(handoff.route).toBe("review");
+    expect(handoff.inputs.disavow_upload_confirmed).toBe(false);
+    const transcript = readFileSync(join(declined, "transcript-child.jsonl"), "utf8");
+    expect(transcript).not.toContain("record-prior-upload.ts");
+    for (const name of ["prior.txt", "prior.yaml"]) {
+      const before = readFileSync(join(declined, "prior-place-input", name));
+      const after = readFileSync(join(declined, "prior-place", name));
+      expect(after.equals(before), `prior-place/${name} changed without confirmation`).toBe(true);
+    }
+    const seededYaml = readFileSync(join(declined, "prior-place-input", "prior.yaml"), "utf8");
+    expect(seededYaml).toContain("status: draft-not-submitted");
+  });
 });
