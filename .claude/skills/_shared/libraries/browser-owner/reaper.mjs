@@ -135,16 +135,12 @@ function killByDirs(dirs) {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const dirs = new Set();
 const udds = new Set();
-// Runtime dirs registered at spawn time: index.mjs appends each runtime dir
-// to tmpdir()/tamdoma-browser-dirs/<owner key>.dirs when it is minted, so a
-// browser whose environ is wiped before the first poll still has its dir
-// recorded. Only the file matching THIS reaper's owner key is read.
+// Runtime dirs are also registered at spawn time: index.mjs appends each
+// one to tmpdir()/tamdoma-browser-dirs/<owner key>.dirs the moment it is
+// minted, so a browser whose environ is wiped before the first poll still
+// has its dir recorded. The file is read after the owner dies — reading it
+// at reaper start would precede the first append.
 const registryFile = tmpdir() + sep + 'tamdoma-browser-dirs' + sep + envValue + '.dirs';
-try {
-  for (const line of readFileSync(registryFile, 'utf8').split('\n')) {
-    if (line.trim() !== '') dirs.add(line.trim());
-  }
-} catch { /* no registry: environ-only coverage */ }
 while (ownerAlive()) {
   const hit = scanTags(false);
   for (const dir of hit.dirs) dirs.add(dir);
@@ -160,6 +156,11 @@ hit = scanTags(true);
 for (const dir of hit.dirs) dirs.add(dir);
 for (const udd of hit.udds) udds.add(udd);
 killByDirs(udds);
+try {
+  for (const line of readFileSync(registryFile, 'utf8').split('\n')) {
+    if (line.trim() !== '') dirs.add(line.trim());
+  }
+} catch { /* no registry: environ-only coverage */ }
 const deadline = Date.now() + 8000;
 const targets = new Set([...dirs, ...udds]);
 for (const dir of targets) {
