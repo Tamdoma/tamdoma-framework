@@ -1,0 +1,53 @@
+[
+  {
+    "finding_id": "6adbc9b2797a6de2352a850a83f8c7fa656ad0d7",
+    "detector_id": "patent-source-topicality",
+    "citation_keys": [
+      "us-7603345",
+      "us-10235423"
+    ],
+    "caveats": [],
+    "severity": "low",
+    "scope": "target",
+    "pattern_name": "off-topic source placement",
+    "evidence": {
+      "anchor_rows": [],
+      "referring_domain_rows": [],
+      "backlink_rows": [
+        {
+          "link_id": "abb52d2f2ebd79a6720b480d288001d8fb609e03",
+          "url_from": "https://long-form-tier3.ref.test/profile",
+          "url_from_domain": "long-form-tier3.ref.test",
+          "url_to": "https://fixture-serviceco.test/",
+          "anchor": "Long commercial directory paragraph for property managers rely on monitoring that catches hidden issues before inspection",
+          "link_type": "text",
+          "rel_attributes": {
+            "nofollow": false,
+            "ugc": false,
+            "sponsored": false
+          },
+          "is_redirect": false,
+          "is_spam": true,
+          "domain_rating_source": 7,
+          "url_rating_source": 4,
+          "traffic": 40,
+          "first_seen_link": "2026-03-13T09:00:00Z",
+          "last_visited": "2026-04-21T09:00:00Z",
+          "last_seen": "2026-04-22T09:00:00Z",
+          "link_status": "live",
+          "snippet_left": "left",
+          "snippet_right": "right",
+          "extra": {
+            "is_dofollow": "true",
+            "source_cluster": "toxicity-tier"
+          }
+        }
+      ],
+      "metrics": {
+        "flagged_count": 1,
+        "match_score": 0.1,
+        "cosine_threshold": 0.2
+      }
+    }
+  }
+]

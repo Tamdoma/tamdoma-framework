@@ -1,0 +1,4 @@
+domain,domain_rating,links_to_target,first_seen,last_seen,traffic_domain,is_spam
+directory-a.test,52,2,2025-10-01T09:00:00Z,2026-04-22T09:00:00Z,120,false
+local-news.test,48,1,2025-11-03T09:00:00Z,2026-04-22T09:00:00Z,90,false
+trade-blog.test,45,1,2025-12-03T09:00:00Z,2026-04-22T09:00:00Z,80,false
