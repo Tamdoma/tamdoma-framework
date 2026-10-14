@@ -72,8 +72,10 @@ try {
 test.each([false, true])(
   "timeout child closes its browser and removes scratch on forced failure=%s",
   async (forceFailure: boolean): Promise<void> => {
+    // The forced failure throws once the timed-out case returns, so cleanup
+    // runs on the error path without replaying the leak watch.
     const script: string = forceFailure
-      ? CHILD.replace("timedOut && !leaked ? 0 : 11", "11")
+      ? CHILD.replace("  // After the case returns it must own nothing", "  throw new Error('forced failure');\n  // After the case returns it must own nothing")
       : CHILD;
     const run: SpawnSyncReturns<string> = spawnSync("bun", ["-e", script], {
       cwd: REPO,
@@ -88,7 +90,8 @@ test.each([false, true])(
     const processPath: string = "/proc/" + browserPid;
     try {
       expect({ status: run.status, stdout: run.stdout.slice(-600), stderr: run.stderr.slice(-1200) })
-        .toMatchObject({ status: forceFailure ? 11 : 0 });
+        .toMatchObject({ status: forceFailure ? 1 : 0 });
+      expect(run.stderr.includes("forced failure")).toBe(forceFailure);
       expect(existsSync(processPath)).toBe(false);
       expect(existsSync(runtimeDir)).toBe(false);
       expect(existsSync(stateDir)).toBe(false);
