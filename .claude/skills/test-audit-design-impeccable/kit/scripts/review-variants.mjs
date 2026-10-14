@@ -603,7 +603,7 @@ function runCaseChild(argv, opts, timeoutMs) {
   });
 }
 
-async function runSelfTestCase(c, noState, sharedBrowser) {
+export async function runSelfTestCase(c, noState, sharedBrowser) {
   const started = Date.now();
   const caseDir = c.setup ? c.setup() : (c.dir ?? join(FIXTURES_DIR, c.name));
   const outDir = join(SELF_TEST_OUT(), c.name);
