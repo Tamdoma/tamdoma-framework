@@ -334,3 +334,26 @@ test("main selection keeps unidentified incomplete businesses separate across pa
     rmSync(dir, { recursive: true });
   }
 });
+
+
+test("self-rating evidence includes values when only a later business page is rated", () => {
+  const url = "http://example.test/";
+  const rated = "http://example.test/about";
+  const dir = seedRun([
+    businessPage(url, "https://id.test/#one", "One Biz"),
+    businessPage(rated, "https://id.test/#one", "One Biz"),
+    line(rated, "subject1", schema("aggregateRating"), "subject2"),
+    line(rated, "subject2", TYPE, schema("AggregateRating")),
+    line(rated, "subject2", schema("ratingValue"), "4.2"),
+    line(rated, "subject2", schema("reviewCount"), "17"),
+  ].join("\n"), "enabled", url);
+  try {
+    const result = run(dir);
+    expect(result.status, result.stderr).toBe(0);
+    const flag = flagOf(readOutput(dir), "self-rating");
+    expect(flag?.pages).toEqual([rated]);
+    expect(flag?.evidence.rating).toEqual({ ratingValue: "4.2", reviewCount: "17" });
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
