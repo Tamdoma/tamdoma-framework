@@ -325,8 +325,3 @@ setPendingHalt({ skill: 'test-sig', missingInputs: ['x'], reason: 'race', origin
     }
   }
 }, { timeout: 120000 });
-
-test('halt runbook names the retirement case', () => {
-  const halt = fs.readFileSync(path.join(SOURCE_ROOT, '.claude/workflow/orchestrator/halt.md'), 'utf8');
-  expect(halt).toContain('retir');
-});

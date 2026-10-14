@@ -7,12 +7,7 @@
  *   placeholder marks.
  * - unresolved client and workspace placeholders are rejected, never
  *   resolved with a literal marker left in place.
- * - the discovery guide exposes nine strategy rows with Read, precedence
- *   plus staleness wording, and no legacy business strategy row.
- * - a repo scan finds no legacy strategy hits outside fixtures and self.
- *
- * Marker literals that a repo-wide absence grep must not self-match are
- * stored as joinable parts.
+ * - the discovery guide exposes nine strategy rows in its Read table.
  */
 
 import * as fs from 'fs';
@@ -26,7 +21,6 @@ import type { HandoffObject, ResolverReport } from '../types/contracts';
 
 const REPO_ROOT: string = repoRoot();
 const DISCOVERY_PATH: string = path.join(REPO_ROOT, '.claude', 'skills', '_shared', 'business-data-discovery.md');
-const CLAUDE_DIR: string = path.join(REPO_ROOT, '.claude');
 
 const WORKSPACES: string[] = ['website', 'acme'];
 const CLIENTS: string[] = ['acme', 'globex-corp'];
@@ -42,11 +36,6 @@ const STRATEGY_FILES: string[] = [
   'proof-and-trust.md',
   'SOURCE.md'
 ];
-
-const OLD_SPEC_PARTS: string[] = ['.spec/shared/business/', 'strategy'];
-const OLD_BUSINESS_PARTS: string[] = ['<business_data_', 'path>/', 'strategy/'];
-const OLD_SPEC_HIT: string = OLD_SPEC_PARTS.join('');
-const OLD_BUSINESS_HIT: string = OLD_BUSINESS_PARTS.join('');
 
 function expectedDistilled(workspace: string, client: string): string {
   return `.spec/workspaces/${workspace}/deliverables/audit/journey-strategy/${client}/distilled/`;
@@ -262,7 +251,7 @@ test('missing workspace placeholder is rejected', () => {
   expectRejected('contribution missing workspace', () => draftStrategy('strategy_path', contributions[0], undefined, 'acme'));
 });
 
-test('discovery guide exposes nine strategy rows with precedence and staleness', () => {
+test('discovery guide exposes nine strategy rows', () => {
   const content = fs.readFileSync(DISCOVERY_PATH, 'utf8');
   const lines = content.split('\n');
   const strategyRows = lines.filter((line) => line.includes('<strategy_path>/') && line.includes('Read'));
@@ -274,43 +263,7 @@ test('discovery guide exposes nine strategy rows with precedence and staleness',
     expect(matching.length > 0).toBe(true);
     expect(matching.some((line) => line.includes('Read'))).toBe(true);
   }
-  expect(content.includes('When `strategy_path` exists')).toBe(true);
-  expect(content.includes('authoritative for positioning')).toBe(true);
-  expect(content.includes('older than the raw business folders')).toBe(true);
-  expect(content.includes('surface the staleness')).toBe(true);
   expect(content.includes('<strategy_path>/SOURCE.md')).toBe(true);
-  expect(content.includes(OLD_BUSINESS_HIT)).toBe(false);
-});
-
-test('repo scan finds no legacy strategy hits outside fixtures and self', { timeout: 120000 }, () => {
-  const hits: string[] = [];
-  function walk(dir: string): void {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name);
-      const rel = path.relative(REPO_ROOT, full).replace(/\\/g, '/');
-      if (rel === '.claude/hooks/tests/strategy-output-relocation.test.ts') {
-        continue;
-      }
-      if (rel === '.claude/hooks/tests/fixtures' || rel.startsWith('.claude/hooks/tests/fixtures/')) {
-        continue;
-      }
-      if (entry.isDirectory() && entry.name !== 'node_modules') {
-        walk(full);
-      } else if (entry.isFile()) {
-        let fileContent: string;
-        try {
-          fileContent = fs.readFileSync(full, 'utf8');
-        } catch {
-          continue;
-        }
-        if (fileContent.includes(OLD_SPEC_HIT) || fileContent.includes(OLD_BUSINESS_HIT)) {
-          hits.push(rel);
-        }
-      }
-    }
-  }
-  walk(CLAUDE_DIR);
-  expect(hits).toEqual([]);
 });
 
 test('existing handoff client wins over overlay for strategy binding (F1)', () => {

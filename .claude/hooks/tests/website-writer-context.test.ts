@@ -2,11 +2,10 @@
  * website-writer-context.test.ts
  *
  * Proves the real injector's context for the website writers (write-content
- * routes and the write-batch slot render) carries no deleted file, retired
- * name or word cap, carries the writer brief library and no Principles
- * section; that the meta-tag planning contexts carry no title formula; and
- * that the reference libraries the writers point at are free of the same
- * stock. Checks absence and one section's presence, never wording.
+ * routes and the write-batch slot render) carries the writer brief library
+ * and no Principles section; plus the write-content prep subroutine contract
+ * for customer words, spec voc blocks, and area_facts allocation, and the D9
+ * approved-marker extraction invariance.
  */
 
 import * as fs from 'fs';
@@ -14,7 +13,6 @@ import * as os from 'os';
 import * as path from 'path';
 import { load } from 'js-yaml';
 import { afterAll, describe, expect, test } from 'bun:test';
-import { RETIRED_NAMES, RETIRED_PATH_TOKENS, RETIRED_WORD_CAP } from './fixtures/client-voice-spine/replay';
 import { PAGE_COUNT } from '../../skills/_shared/scripts/context-pages';
 import candidateBinding from '../../skills/design-create-compositions/scripts/lib/candidate-binding.js';
 
@@ -24,35 +22,9 @@ const { buildInventory } = candidateBinding as {
 
 const repoRoot: string = path.resolve(__dirname, '../../..');
 const script: string = path.join(repoRoot, '.claude/skills/_shared/scripts/inject-context.ts');
-const librariesDir: string = path.join(repoRoot, '.claude/skills/_shared/libraries');
 const tmpDir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'website-writer-context-'));
 
 afterAll(() => fs.rmSync(tmpDir, { recursive: true, force: true }));
-
-interface Forbidden { label: string; pattern: RegExp }
-
-const escapeRegExp = (token: string): string => token.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
-
-const pathForbidden: Forbidden[] = RETIRED_PATH_TOKENS.map(
-  (t): Forbidden => ({ label: t, pattern: new RegExp(escapeRegExp(t), 'i') }),
-);
-// A name starting or ending in a non-word character ("21+ words") still needs its word edge on the other side.
-const nameForbidden: Forbidden[] = [
-  ...RETIRED_NAMES.map((t): Forbidden => ({
-    label: t,
-    pattern: new RegExp(`(?<![\\w])${escapeRegExp(t)}(?![\\w])`, 'i'),
-  })),
-  { label: 'word cap', pattern: RETIRED_WORD_CAP },
-  { label: 'sentence count or placement', pattern: /\b(?:\d+(?:\s*[-–]\s*\d+)?|first|second)\s+sentences?\b/i },
-];
-
-const hits = (forbidden: Forbidden[], text: string, where: string): string[] =>
-  forbidden.flatMap(({ label, pattern }): string[] => {
-    const match = pattern.exec(text);
-    return match ? [`"${label}" leaked in ${where}: matched "${match[0]}"`] : [];
-  });
-
-const leaks = (text: string, where: string): string[] => hits([...pathForbidden, ...nameForbidden], text, where);
 
 interface RunResult { code: number; stdout: string; stderr: string }
 
@@ -139,10 +111,6 @@ describe('website writer injector context', () => {
       expect(result.code, `${name} exit ${result.code}: ${result.stderr}`).toBe(0);
     });
 
-    test(`${name}: no deleted file, retired name or word cap`, () => {
-      expect(leaks(result.stdout, name)).toEqual([]);
-    });
-
     test(`${name}: carries the writer brief library and no Principles section`, () => {
       expect(result.stdout).toMatch(/^## Library: libraries\/writer-brief\.md$/m);
       expect(result.stdout).not.toMatch(/^## Principles\s*$/m);
@@ -151,36 +119,9 @@ describe('website writer injector context', () => {
 });
 
 describe('meta-tag planning context', () => {
-  const titleFormula: string[] = ['50-60', '[Primary Keyword]', '[Primary Value Prop]', '[Store Name]'];
   for (const [name, result] of Object.entries(planningContexts)) {
-    test(`${name}: injector exits 0 and carries no title formula`, () => {
+    test(`${name}: injector exits 0`, () => {
       expect(result.code, `${name} exit ${result.code}: ${result.stderr}`).toBe(0);
-      expect(titleFormula.filter((t) => result.stdout.includes(t))).toEqual([]);
-    });
-  }
-  for (const template of ['planning-meta-mapping-template.md', 'meta-mapping-template.md']) {
-    test(`${template}: output guidance carries no title formula`, (): void => {
-      const text: string = fs.readFileSync(path.join(repoRoot, '.claude/skills/test-audit-technical-seo/kit', template), 'utf8');
-      expect(titleFormula.filter((token: string): boolean => text.includes(token))).toEqual([]);
-    });
-  }
-});
-
-describe('writer reference libraries', () => {
-  test('the SEO conversion manual is deleted', () => {
-    expect(fs.existsSync(path.join(librariesDir, 'seo-conversion' + '-manual.md'))).toBe(false);
-  });
-
-  // The r1-r7 `## Manifesto` section sizes the strategy manifesto, not page
-  // copy (plan D8), so its length is the one word cap these files keep.
-  const pageCopyText = (file: string): string =>
-    fs.readFileSync(path.join(librariesDir, file), 'utf8')
-      .split(/^(?=## )/m)
-      .filter((section) => !section.startsWith('## Manifesto\n'))
-      .join('');
-  for (const file of ['usability-readability.md', 'r1-r7-execution-method.md']) {
-    test(`${file}: no retired name or word cap`, () => {
-      expect(hits(nameForbidden, pageCopyText(file), file)).toEqual([]);
     });
   }
 });

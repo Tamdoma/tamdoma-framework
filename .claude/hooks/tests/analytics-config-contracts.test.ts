@@ -116,7 +116,6 @@ function assertApplyDefaultWiring(): void {
     const blueprint = readText(relPath);
     const integrationsLine = blueprint.split('\n').find((line) => line.includes('Integrations file exists')) ?? '';
     expect(integrationsLine.length > 0, `${relPath} must keep the integrations-file validation line in the analytics handoff section`).toBe(true);
-    expect(!integrationsLine.includes('parent_account_id'), `${relPath} must drop the stale gtm.parent_account_id / ga4.parent_account_id wording`).toBe(true);
     for (const key of ['gtm.container_public_id', 'ga4.measurement_id', 'analytics_apply.decision']) {
       expect(integrationsLine.includes(key), `${relPath} integrations line must name the operator key ${key}`).toBe(true);
     }

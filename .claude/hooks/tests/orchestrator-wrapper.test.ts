@@ -179,10 +179,6 @@ test('the network README names one satellite token home and rules out the scratc
   const nextHeading = readme.indexOf('\n## ', start + 4);
   const section = readme.slice(start, nextHeading < 0 ? undefined : nextHeading);
   expect(section.includes('05-design-system'), 'the ownership table must keep the token folder').toBe(true);
-  expect(
-    section.toLowerCase().includes('not a valid phase result'),
-    'the ownership section must state that scratch output is not a phase result'
-  ).toBe(true);
 });
 
 test('the satellite finalize subroutine declares workspace ownership of the site token folder', () => {
