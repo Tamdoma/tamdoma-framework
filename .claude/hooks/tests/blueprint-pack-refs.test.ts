@@ -18,7 +18,7 @@
 
 import * as path from 'path';
 import * as fs from 'fs';
-import { afterAll, expect, test } from 'bun:test';
+import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
@@ -34,7 +34,7 @@ for (const subtree of [['workspaces'], ['browser-packs'], ['extensions'], ['sche
 
 const { listAvailableBlueprints } = require('../infrastructure/blueprint-resolution') as typeof import('../infrastructure/blueprint-resolution');
 const { parseBlueprintPhases } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
-const { getPack, invalidateCache, listPackDirectories } = require('../infrastructure/pack-registry') as typeof import('../infrastructure/pack-registry');
+const { getPack, invalidateCache, listPackDirectories, validatePack } = require('../infrastructure/pack-registry') as typeof import('../infrastructure/pack-registry');
 
 const PACK_ID_PATTERN = /^[a-z][a-z0-9-]*$/;
 
@@ -277,6 +277,68 @@ phases:
     teardownFixtureBlueprint();
   }
 });
+
+// ============================================================================
+// Fixture round-trip: on-disk pack discovery + lookup + validation
+// ============================================================================
+
+const ROUND_TRIP_PACK_ID = 'fixture-round-trip-pack';
+const ROUND_TRIP_PACK_DIR = path.join(tempRoot, '.claude', 'browser-packs', ROUND_TRIP_PACK_ID);
+const ROUND_TRIP_PACK_YAML = `id: ${ROUND_TRIP_PACK_ID}
+version: "1.0.0"
+description: Test-only fixture pack for framework round-trip verification.
+inputs:
+  - name: target_url
+    type: string
+    required: true
+    description: URL to navigate to before snapshotting.
+ops:
+  - op: navigate
+    with:
+      url: target_url
+  - op: snapshot
+outputs:
+  - name: page_snapshot
+    format: json
+    description: Captured DOM snapshot from the target URL.
+`;
+const ROUND_TRIP_PACK_MD = `# Fixture Round-Trip Pack\n\nTest-only fixture used by framework verification. Not a production pack.\n`;
+
+function setupRoundTripPack(): void {
+  fs.mkdirSync(ROUND_TRIP_PACK_DIR, { recursive: true });
+  fs.writeFileSync(path.join(ROUND_TRIP_PACK_DIR, 'pack.yaml'), ROUND_TRIP_PACK_YAML, 'utf8');
+  fs.writeFileSync(path.join(ROUND_TRIP_PACK_DIR, 'pack.md'), ROUND_TRIP_PACK_MD, 'utf8');
+  invalidateCache();
+}
+
+beforeAll(setupRoundTripPack);
+
+test('fixture pack is discovered via listPackDirectories()', () => {
+    const entries = listPackDirectories();
+    const found = entries.find(e => e.id === ROUND_TRIP_PACK_ID);
+    expect(found !== undefined, 'expected fixture pack in listPackDirectories output').toBe(true);
+    expect(found!.manifestExists, 'expected pack.yaml to be present').toBe(true);
+    expect(found!.docExists, 'expected pack.md to be present').toBe(true);
+  });
+
+  test('fixture pack validates via validatePack()', () => {
+    const result = validatePack(ROUND_TRIP_PACK_ID);
+    if (!result.valid) {
+      const detail = result.errors.map(e => `\n      - ${e.field}: ${e.message}`).join('');
+      throw new Error(`expected fixture to validate:${detail}`);
+    }
+  });
+
+  test('fixture pack is retrievable via getPack()', () => {
+    const info = getPack(ROUND_TRIP_PACK_ID);
+    expect(info !== undefined, 'expected getPack() to return fixture pack info').toBe(true);
+    expect(info!.id === ROUND_TRIP_PACK_ID, `id mismatch; got ${info!.id}`).toBe(true);
+    expect(info!.version === '1.0.0', `version mismatch; got ${info!.version}`).toBe(true);
+    expect(info!.status === 'candidate', `expected default candidate status; got ${info!.status}`).toBe(true);
+    expect(info!.manifest.ops.length === 2, `expected 2 ops; got ${info!.manifest.ops.length}`).toBe(true);
+    expect(info!.manifest.outputs.length === 1, `expected 1 output; got ${info!.manifest.outputs.length}`).toBe(true);
+    expect(info!.manifest.outputs[0].format === 'json', `expected json format; got ${info!.manifest.outputs[0].format}`).toBe(true);
+  });
 
 // ============================================================================
 // Production-level: every real blueprint resolves cleanly
