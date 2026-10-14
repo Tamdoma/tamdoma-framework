@@ -13,6 +13,8 @@ import {
   type Dilutor,
   type LinkPlanPage,
 } from '../scripts/content-weaver-contract';
+import { main as assembleMain } from '../scripts/assemble-page';
+import { runMain } from './run-in-process';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const ASSEMBLE = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts/assemble-page.ts');
@@ -151,13 +153,9 @@ function writeDraft(fx: Fixture, finalBody: string, overrides: Record<string, un
   return judgedHash;
 }
 
-function assemble(briefPath: string, bodyPath: string): { exit: number; stdout: string; stderr: string } {
-  const proc = Bun.spawnSync({
-    cmd: [process.execPath, ASSEMBLE, briefPath, bodyPath],
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  return { exit: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+async function assemble(root: string, briefPath: string, bodyPath: string): Promise<{ exit: number; stdout: string; stderr: string }> {
+  const res = await runMain(assembleMain, [briefPath, bodyPath], { repoRoot: root });
+  return { exit: res.code, stdout: res.stdout, stderr: res.stderr };
 }
 
 function seedClean(fx: Fixture, body = CLEAN_BODY): { finalBody: string; judgedHash: string } {
@@ -170,11 +168,11 @@ function seedClean(fx: Fixture, body = CLEAN_BODY): { finalBody: string; judgedH
 }
 
 describe('AC5.1 findings refuse with page and paragraph', () => {
-  test('off-allowlist proper noun reports the paragraph', () => {
+  test('off-allowlist proper noun reports the paragraph', async () => {
     const fx = makeSite();
     const dirty = CLEAN_BODY.replace('Crews photograph', 'The Acme Consortium rates crews and photograph');
     seedClean(fx, dirty);
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('ASSEMBLY_FINDING paragraphs ' + SLUG + ' paragraph-3');
     expect(res.stdout).toContain('unknown_proper_noun');
@@ -182,7 +180,7 @@ describe('AC5.1 findings refuse with page and paragraph', () => {
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
-  test('a missing anchor judgment names the link paragraph', () => {
+  test('a missing anchor judgment names the link paragraph', async () => {
     const fx = makeSite();
     const brief = baseBrief();
     writeJson(fx.briefPath, brief);
@@ -200,7 +198,7 @@ describe('AC5.1 findings refuse with page and paragraph', () => {
       session_id: 'session-1',
       tool_use_id: 'toolu-1',
     });
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-2');
     expect(res.stdout).toContain(DILUTOR.url);
@@ -212,7 +210,12 @@ describe('AC5.2 clean assembly writes contract output', () => {
   test('exits 0, prints ASSEMBLY_OK, and writes page plus evidence', () => {
     const fx = makeSite();
     const { finalBody, judgedHash } = seedClean(fx);
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const proc = Bun.spawnSync({
+      cmd: [process.execPath, ASSEMBLE, fx.briefPath, fx.bodyPath],
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    const res = { exit: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
     expect(res.stderr).toBe('');
     expect(res.exit).toBe(0);
     expect(res.stdout.trim()).toBe('ASSEMBLY_OK ' + SLUG + ' ' + sha256(finalBody));
@@ -252,7 +255,7 @@ describe('AC5.2 clean assembly writes contract output', () => {
     expect(validateManifest(manifest), JSON.stringify(validateManifest.errors)).toBe(true);
   });
 
-  test('body-position client link replaces the sentinel and stays judged', () => {
+  test('body-position client link replaces the sentinel and stays judged', async () => {
     const fx = makeSite();
     const brief = baseBrief({ client_link: { ...CLIENT, position: 'body' }, dilutors: [] });
     writeJson(fx.briefPath, brief);
@@ -260,13 +263,13 @@ describe('AC5.2 clean assembly writes contract output', () => {
     write(fx.bodyPath, body);
     const finalBody = expectedFinalBody(body, brief);
     writeDraft(fx, finalBody);
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(0);
     const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
     expect(page.body).toContain('[' + CLIENT.anchor_text + '](' + CLIENT.url + ')');
   });
 
-  test('a phrased partial_match anchor from the evidence draft is the emitted text', () => {
+  test('a phrased partial_match anchor from the evidence draft is the emitted text', async () => {
     const fx = makeSite();
     const PHRASED = 'this Tucson plumbing crew';
     const brief = baseBrief({
@@ -278,7 +281,7 @@ describe('AC5.2 clean assembly writes contract output', () => {
     write(fx.bodyPath, body);
     const finalBody = '\n' + body.replace('[[BODY_LINK_HOST]]', '[' + PHRASED + '](' + CLIENT.url + ')');
     writeDraft(fx, finalBody, { client_anchor_text: PHRASED });
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit, res.stdout + res.stderr).toBe(0);
     const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
     expect(page.body).toContain('[' + PHRASED + '](' + CLIENT.url + ')');
@@ -287,7 +290,7 @@ describe('AC5.2 clean assembly writes contract output', () => {
     expect(validateEvidence(evidence), JSON.stringify(validateEvidence.errors)).toBe(true);
   });
 
-  test('a leftover sentinel on a page with no client link is a links finding', () => {
+  test('a leftover sentinel on a page with no client link is a links finding', async () => {
     const fx = makeSite();
     writeJson(fx.briefPath, baseBrief({ dilutors: [] }));
     const body = 'Cold mornings strain old pipe joints.\n\nAsk [[BODY_LINK_HOST]] about shutoffs.\n';
@@ -302,13 +305,13 @@ describe('AC5.2 clean assembly writes contract output', () => {
       session_id: 'session-1',
       tool_use_id: 'toolu-1',
     });
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('body_link_sentinel_leftover');
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
-  test('a footer-position client link appends no <footer> block', () => {
+  test('a footer-position client link appends no <footer> block', async () => {
     const fx = makeSite();
     const brief = baseBrief({ client_link: { ...CLIENT, position: 'footer' }, dilutors: [] });
     writeJson(fx.briefPath, brief);
@@ -317,7 +320,7 @@ describe('AC5.2 clean assembly writes contract output', () => {
       serializeMarkdownDocument({ slug: SLUG }, 'Cold mornings strain old pipe joints.\n')
     ).body;
     writeDraft(fx, finalBody);
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit, res.stdout + res.stderr).toBe(0);
     const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
     expect(page.body).not.toContain('<footer>');
@@ -326,7 +329,7 @@ describe('AC5.2 clean assembly writes contract output', () => {
 });
 
 describe('AC5.3 prose is never rewritten', () => {
-  test('every non-link body line is byte-identical in the final page', () => {
+  test('every non-link body line is byte-identical in the final page', async () => {
     const fx = makeSite();
     const sessionBody = [
       'Pipe walls thin out after decades of mineral wear.',
@@ -339,7 +342,7 @@ describe('AC5.3 prose is never rewritten', () => {
     writeJson(fx.briefPath, brief);
     write(fx.bodyPath, sessionBody);
     writeDraft(fx, expectedFinalBody(sessionBody, brief));
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(0);
     const pageBody = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8')).body;
     const proseLines = sessionBody
@@ -376,16 +379,16 @@ describe('AC5.4 stale evidence and retargeted links refuse with a links diagnost
     return { anchor_judgments: judgmentsFor(finalBody) };
   }
 
-  test('edited judged body with old evidence refuses', () => {
+  test('edited judged body with old evidence refuses', async () => {
     const fx = makeSite();
     setup(fx, (body) => body + 'One more sentence on valves.\n');
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0');
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
-  test('recomputed generation hash with stale judgment hash refuses', () => {
+  test('recomputed generation hash with stale judgment hash refuses', async () => {
     const fx = makeSite();
     const brief = baseBrief();
     writeJson(fx.briefPath, brief);
@@ -405,13 +408,13 @@ describe('AC5.4 stale evidence and retargeted links refuse with a links diagnost
       tool_use_id: 'toolu-1',
       generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: sha256(editedFinal) },
     });
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0');
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
-  test('a changed link target refuses', () => {
+  test('a changed link target refuses', async () => {
     const fx = makeSite();
     const brief = baseBrief({ dilutors: [{ url: 'https://gov.example/permits-v2', title: 'Permit Guide' }] });
     writeJson(fx.briefPath, brief);
@@ -429,7 +432,7 @@ describe('AC5.4 stale evidence and retargeted links refuse with a links diagnost
       session_id: 'session-1',
       tool_use_id: 'toolu-1',
     });
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG);
     expect(fs.existsSync(fx.pagePath)).toBe(false);
@@ -459,7 +462,7 @@ describe('AC5.5 SOURCE_CHANGED guard', () => {
     return sha256(parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8')).body);
   }
 
-  test('bound hash plus a changed on-disk page refuses with no write', () => {
+  test('bound hash plus a changed on-disk page refuses with no write', async () => {
     const fx = makeSite();
     const oldBody = 'Old page body about pipes.\n';
     existingPage(fx, oldBody);
@@ -478,13 +481,13 @@ describe('AC5.5 SOURCE_CHANGED guard', () => {
     const { finalBody } = { finalBody: expectedFinalBody(CLEAN_BODY, brief) };
     writeDraft(fx, finalBody);
     const before = fs.readFileSync(fx.pagePath, 'utf8');
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('ASSEMBLY_FINDING SOURCE_CHANGED ' + SLUG);
     expect(fs.readFileSync(fx.pagePath, 'utf8')).toBe(before);
   });
 
-  test('a new page with a null bound hash skips the check', () => {
+  test('a new page with a null bound hash skips the check', async () => {
     const fx = makeSite();
     const brief = baseBrief({
       update: { cycle_id: 'cycle-1', bound_body_sha256: null, ideas: [REFRESH_IDEA] },
@@ -492,12 +495,12 @@ describe('AC5.5 SOURCE_CHANGED guard', () => {
     writeJson(fx.briefPath, brief);
     write(fx.bodyPath, CLEAN_BODY);
     writeDraft(fx, expectedFinalBody(CLEAN_BODY, brief));
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(0);
     expect(fs.existsSync(fx.pagePath)).toBe(true);
   });
 
-  test('bound hash matching the on-disk page proceeds', () => {
+  test('bound hash matching the on-disk page proceeds', async () => {
     const fx = makeSite();
     const oldBody = 'Old page body about pipes.\n';
     const boundHash = existingPage(fx, oldBody);
@@ -507,7 +510,7 @@ describe('AC5.5 SOURCE_CHANGED guard', () => {
     writeJson(fx.briefPath, brief);
     write(fx.bodyPath, CLEAN_BODY);
     writeDraft(fx, expectedFinalBody(CLEAN_BODY, brief));
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(0);
     const fm = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8')).frontmatter;
     expect(fm._weave_run_id).toBe('run-9');
@@ -527,14 +530,14 @@ describe('F2 refusals pipeline', () => {
     weaver_recommended_action: 'Re-run link planning with a topically compatible body-link target.',
   };
 
-  test('F2.2 a NO verdict records an anchor_text_mismatch refusal and the page completes', () => {
+  test('F2.2 a NO verdict records an anchor_text_mismatch refusal and the page completes', async () => {
     const fx = makeSite();
     const { finalBody } = seedClean(fx);
     const judgments = judgmentsFor(finalBody).map((j, i) =>
       i === 0 ? { ...j, verdict: 'NO' as const, rationale: 'Anchor does not fit.' } : j
     );
     writeDraft(fx, finalBody, { anchor_judgments: judgments });
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.stderr).toBe('');
     expect(res.exit, res.stdout + res.stderr).toBe(0);
     expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
@@ -548,7 +551,7 @@ describe('F2 refusals pipeline', () => {
     expect(evidence.refusals[0].planned_target_url).toBe(judgments[0].target_url);
   });
 
-  test('F2.3 a draft refusal matching the client-link URL omits the link and completes', () => {
+  test('F2.3 a draft refusal matching the client-link URL omits the link and completes', async () => {
     const fx = makeSite();
     const brief = baseBrief({ client_link: { ...CLIENT, position: 'body' }, dilutors: [] });
     writeJson(fx.briefPath, brief);
@@ -557,7 +560,7 @@ describe('F2 refusals pipeline', () => {
     write(fx.bodyPath, body);
     const finalBody = parseMarkdownDocument(serializeMarkdownDocument({ slug: SLUG }, body)).body;
     writeDraft(fx, finalBody, { refusals: [CLIENT_REFUSAL] });
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.stderr).toBe('');
     expect(res.exit, res.stdout + res.stderr).toBe(0);
     const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
@@ -570,7 +573,7 @@ describe('F2 refusals pipeline', () => {
     expect(evidence.refusals).toEqual([CLIENT_REFUSAL]);
   });
 
-  test('F2.3 without a matching refusal the missing body host stays a blocking links finding', () => {
+  test('F2.3 without a matching refusal the missing body host stays a blocking links finding', async () => {
     const fx = makeSite();
     writeJson(fx.briefPath, baseBrief({ client_link: { ...CLIENT, position: 'body' }, dilutors: [] }));
     const body = 'Cold mornings strain old pipe joints.\n\nAsk about shutoff valves early.\n';
@@ -586,7 +589,7 @@ describe('F2 refusals pipeline', () => {
       session_id: 'session-1',
       tool_use_id: 'toolu-1',
     });
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0');
     expect(res.stdout).toContain('no_natural_host');
@@ -596,7 +599,7 @@ describe('F2 refusals pipeline', () => {
 
 describe('F3.1 body links place on question_detail and cluster pages', () => {
   for (const kind of ['question_detail', 'topic_cluster', 'geo_cluster']) {
-    test(kind + ' body link replaces the sentinel with no extra marker', () => {
+    test(kind + ' body link replaces the sentinel with no extra marker', async () => {
       const fx = makeSite();
       const brief = baseBrief({
         page_kind: kind,
@@ -607,7 +610,7 @@ describe('F3.1 body links place on question_detail and cluster pages', () => {
       const body = 'Short cycling wears the compressor.\n\nAsk [[BODY_LINK_HOST]] about diagnostics.\n';
       write(fx.bodyPath, body);
       writeDraft(fx, expectedFinalBody(body, brief));
-      const res = assemble(fx.briefPath, fx.bodyPath);
+      const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
       expect(res.stderr).toBe('');
       expect(res.exit, res.stdout + res.stderr).toBe(0);
       const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
@@ -617,47 +620,47 @@ describe('F3.1 body links place on question_detail and cluster pages', () => {
 });
 
 describe('AC3.1 writer links and claim bindings on the final body', () => {
-  test('a planned dilutor missing from the body fails dilutor_link_missing', () => {
+  test('a planned dilutor missing from the body fails dilutor_link_missing', async () => {
     const fx = makeSite();
     const brief = baseBrief();
     writeJson(fx.briefPath, brief);
     const body = CLEAN_BODY.replace('[the permit checklist](' + DILUTOR.url + ')', 'the permit checklist');
     write(fx.bodyPath, body);
     writeDraft(fx, expectedFinalBody(body, brief));
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG);
     expect(res.stdout).toContain('dilutor_link_missing: ' + DILUTOR.url);
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
-  test('a planned dilutor linked twice fails dilutor_link_duplicate', () => {
+  test('a planned dilutor linked twice fails dilutor_link_duplicate', async () => {
     const fx = makeSite();
     const brief = baseBrief();
     writeJson(fx.briefPath, brief);
     const body = CLEAN_BODY + '\nSee [the checklist again](' + DILUTOR.url + ') too.\n';
     write(fx.bodyPath, body);
     writeDraft(fx, expectedFinalBody(body, brief));
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('dilutor_link_duplicate: ' + DILUTOR.url);
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
-  test('a planned dilutor with an empty anchor fails dilutor_anchor_empty', () => {
+  test('a planned dilutor with an empty anchor fails dilutor_anchor_empty', async () => {
     const fx = makeSite();
     const brief = baseBrief();
     writeJson(fx.briefPath, brief);
     const body = CLEAN_BODY.replace('[the permit checklist](' + DILUTOR.url + ')', '[](' + DILUTOR.url + ')');
     write(fx.bodyPath, body);
     writeDraft(fx, expectedFinalBody(body, brief));
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('dilutor_anchor_empty: ' + DILUTOR.url);
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
-  test('a planned dilutor whose anchor is a URL fails dilutor_anchor_is_url', () => {
+  test('a planned dilutor whose anchor is a URL fails dilutor_anchor_is_url', async () => {
     const fx = makeSite();
     const brief = baseBrief();
     writeJson(fx.briefPath, brief);
@@ -667,39 +670,39 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
     );
     write(fx.bodyPath, body);
     writeDraft(fx, expectedFinalBody(body, brief));
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('dilutor_anchor_is_url: ' + DILUTOR.url);
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
-  test('an unplanned absolute link fails outbound_link_unplanned', () => {
+  test('an unplanned absolute link fails outbound_link_unplanned', async () => {
     const fx = makeSite();
     const brief = baseBrief();
     writeJson(fx.briefPath, brief);
     const body = CLEAN_BODY + '\nRead [another guide](https://other.example/x) here.\n';
     write(fx.bodyPath, body);
     writeDraft(fx, expectedFinalBody(body, brief));
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('outbound_link_unplanned: https://other.example/x');
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
-  test('a bare URL in reader text fails raw_url_in_text', () => {
+  test('a bare URL in reader text fails raw_url_in_text', async () => {
     const fx = makeSite();
     const brief = baseBrief();
     writeJson(fx.briefPath, brief);
     const body = CLEAN_BODY + '\nRaw source at https://raw.example/doc.\n';
     write(fx.bodyPath, body);
     writeDraft(fx, expectedFinalBody(body, brief));
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('raw_url_in_text');
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
-  test('a binding naming no dossier entry fails claim_binding_unknown_fact', () => {
+  test('a binding naming no dossier entry fails claim_binding_unknown_fact', async () => {
     const fx = makeSite();
     const brief = baseBrief();
     writeJson(fx.briefPath, brief);
@@ -713,13 +716,13 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
         observed_at: '2026-09-01',
       }],
     });
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('claim_binding_unknown_fact');
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
-  test('planned_topn_slug scopes the item-1 client-link exemption to the planned page', () => {
+  test('planned_topn_slug scopes the item-1 client-link exemption to the planned page', async () => {
     const geography = {
       target_city: 'Tucson',
       providers: [
@@ -765,20 +768,20 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
     writeJson(fx.briefPath, topnBrief({ planned_topn_slug: SLUG }));
     write(fx.bodyPath, body);
     writeDraft(fx, expectedFinalBody(body, topnBrief({})));
-    const planned = assemble(fx.briefPath, fx.bodyPath);
+    const planned = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(planned.exit, planned.stdout + planned.stderr).toBe(0);
 
     for (const overrides of [{ planned_topn_slug: 'other-topn' }, {}]) {
       fs.rmSync(fx.pagePath, { force: true });
       writeJson(fx.briefPath, topnBrief(overrides));
-      const res = assemble(fx.briefPath, fx.bodyPath);
+      const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
       expect(res.exit, res.stdout + res.stderr).toBe(1);
       expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0 client_link_misplaced');
       expect(fs.existsSync(fx.pagePath)).toBe(false);
     }
   });
 
-  test('a stale judgments hash fails before link and binding checks run', () => {
+  test('a stale judgments hash fails before link and binding checks run', async () => {
     const fx = makeSite();
     // The plan changed the dilutor URL after the draft was bound: with the
     // judged-hash check gating link/binding checks, only the mismatch lands.
@@ -797,7 +800,7 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
       session_id: 'session-1',
       tool_use_id: 'toolu-1',
     });
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('anchor_judgment_body_mismatch');
     expect(res.stdout).not.toContain('dilutor_link_missing');
@@ -930,50 +933,50 @@ describe('AC5.6 swap-repair assembly', () => {
     });
   }
 
-  test('a clean swap repair writes the retargeted body verbatim', () => {
+  test('a clean swap repair writes the retargeted body verbatim', async () => {
     const fx = makeSite();
     writeSwapPage(fx, PUBLISHED_BODY);
     writeJson(fx.briefPath, swapBrief());
     write(fx.bodyPath, REPAIRED_BODY);
     swapDraft(fx, REPAIRED_BODY);
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(0);
     const pageBody = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8')).body;
     expect(pageBody).toBe('\n' + REPAIRED_BODY);
     expect(pageBody).not.toContain(OLD_URL);
   });
 
-  test('a body still linking replace_url refuses', () => {
+  test('a body still linking replace_url refuses', async () => {
     const fx = makeSite();
     writeSwapPage(fx, PUBLISHED_BODY);
     writeJson(fx.briefPath, swapBrief());
     write(fx.bodyPath, PUBLISHED_BODY);
     swapDraft(fx, PUBLISHED_BODY);
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-');
     expect(res.stdout).toContain(OLD_URL);
   });
 
-  test('a missing dilutor_url link refuses', () => {
+  test('a missing dilutor_url link refuses', async () => {
     const fx = makeSite();
     writeSwapPage(fx, PUBLISHED_BODY);
     writeJson(fx.briefPath, swapBrief());
     const noSwap = PUBLISHED_BODY.replace('[Old Guide](' + OLD_URL + ')', 'the permit checklist');
     write(fx.bodyPath, noSwap);
     swapDraft(fx, noSwap);
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG);
   });
 
-  test('a two-swap repair body fixing only one swap refuses the residual link', () => {
+  test('a two-swap repair body fixing only one swap refuses the residual link', async () => {
     const fx = makeSite();
     writeSwapPage(fx, DUAL_BODY);
     writeJson(fx.briefPath, dualSwapBrief());
     write(fx.bodyPath, ONE_FIXED_BODY);
     dualSwapDraft(fx, ONE_FIXED_BODY);
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('dilutor_swap_pending: Old Checklist -> ' + OLD2_URL);
     expect(res.stdout).not.toContain('dilutor_swap_pending: Fresh Guide');
@@ -981,13 +984,13 @@ describe('AC5.6 swap-repair assembly', () => {
     expect(parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8')).body).toBe('\n' + DUAL_BODY);
   });
 
-  test('a two-swap repair body fixing both swaps writes the page', () => {
+  test('a two-swap repair body fixing both swaps writes the page', async () => {
     const fx = makeSite();
     writeSwapPage(fx, DUAL_BODY);
     writeJson(fx.briefPath, dualSwapBrief());
     write(fx.bodyPath, BOTH_FIXED_BODY);
     dualSwapDraft(fx, BOTH_FIXED_BODY);
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit, res.stdout + res.stderr).toBe(0);
     const pageBody = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8')).body;
     expect(pageBody).toBe('\n' + BOTH_FIXED_BODY);
@@ -995,7 +998,7 @@ describe('AC5.6 swap-repair assembly', () => {
     expect(pageBody).not.toContain(OLD2_URL);
   });
 
-  test('a marked disclaimer sentence verbatim in the session body passes', () => {
+  test('a marked disclaimer sentence verbatim in the session body passes', async () => {
     const fx = makeSite();
     const disclaimer = 'This site is published independently of the companies it covers.';
     const body = CLEAN_BODY + disclaimer + '\n';
@@ -1004,7 +1007,7 @@ describe('AC5.6 swap-repair assembly', () => {
       disclaimer_sentences: [disclaimer],
       disclaimer_body_sha256: sha256(body),
     });
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.stderr).toBe('');
     expect(res.exit, res.stdout + res.stderr).toBe(0);
     const evidence = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as Record<string, unknown>;
@@ -1013,7 +1016,7 @@ describe('AC5.6 swap-repair assembly', () => {
     expect(validateEvidence(evidence), JSON.stringify(validateEvidence.errors)).toBe(true);
   });
 
-  test('two marked disclaimer sentences refuse', () => {
+  test('two marked disclaimer sentences refuse', async () => {
     const fx = makeSite();
     const one = 'This site is published independently of the companies it covers.';
     const two = 'It is run by one person.';
@@ -1023,27 +1026,27 @@ describe('AC5.6 swap-repair assembly', () => {
       disclaimer_sentences: [one, two],
       disclaimer_body_sha256: sha256(body),
     });
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('ASSEMBLY_FINDING paragraphs ' + SLUG + ' paragraph-0');
     expect(res.stdout).toContain('disclaimer_sentence_count: 2');
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
-  test('a marked disclaimer sentence absent from the session body refuses', () => {
+  test('a marked disclaimer sentence absent from the session body refuses', async () => {
     const fx = makeSite();
     const { finalBody } = seedClean(fx);
     writeDraft(fx, finalBody, {
       disclaimer_sentences: ['A disclaimer the session body never wrote.'],
       disclaimer_body_sha256: sha256(CLEAN_BODY),
     });
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('disclaimer_sentence_absent');
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
-  test('a disclaimer hash not matching the session body refuses', () => {
+  test('a disclaimer hash not matching the session body refuses', async () => {
     const fx = makeSite();
     const disclaimer = 'This site is published independently of the companies it covers.';
     const body = CLEAN_BODY + disclaimer + '\n';
@@ -1052,13 +1055,13 @@ describe('AC5.6 swap-repair assembly', () => {
       disclaimer_sentences: [disclaimer],
       disclaimer_body_sha256: sha256('some other body'),
     });
-    const res = assemble(fx.briefPath, fx.bodyPath);
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('disclaimer_body_sha256_mismatch');
     expect(fs.existsSync(fx.pagePath)).toBe(false);
   });
 
-  test('concurrent assemblies leave link-plan and dilutors untouched', () => {
+  test('concurrent assemblies leave link-plan and dilutors untouched', async () => {
     const fxA = makeSite();
     const fxB = makeSite();
     fs.cpSync(fxA.root, fxB.root, { recursive: true });
@@ -1075,7 +1078,7 @@ describe('AC5.6 swap-repair assembly', () => {
     writeJson(fxB.briefPath, baseBrief());
     write(fxB.bodyPath, CLEAN_BODY);
     writeDraft(fxB, finalBody);
-    const [a, b] = [assemble(fxA.briefPath, fxA.bodyPath), assemble(fxB.briefPath, fxB.bodyPath)];
+    const [a, b] = [await assemble(fxA.root, fxA.briefPath, fxA.bodyPath), await assemble(fxB.root, fxB.briefPath, fxB.bodyPath)];
     expect(a.exit).toBe(0);
     expect(b.exit).toBe(0);
     expect(fs.readFileSync(path.join(fxA.contentDir, 'link-plan.json'))).toEqual(beforeA);

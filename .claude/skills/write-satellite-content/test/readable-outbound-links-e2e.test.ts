@@ -13,6 +13,8 @@ import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { buildProviders } from '../../arch-discover-providers/scripts/build-providers';
 import { main as buildPoolsMain } from '../../arch-discover-providers/scripts/build-pools';
+import { main as assembleMain } from '../scripts/assemble-page';
+import { main as verifyMain } from '../scripts/verify-network';
 import { renderPage, type PageSource } from '../../dev-render-satellite/scripts/render-page';
 import type { PageContext } from '../../dev-render-satellite/templates/context';
 import {
@@ -26,11 +28,10 @@ import {
   type ClaimBinding,
   type LinkPlanPage
 } from '../scripts/content-weaver-contract';
+import { runMain } from './run-in-process';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const FIXTURES = path.join(import.meta.dir, 'fixtures', 'readable-outbound-links');
-const ASSEMBLE = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts/assemble-page.ts');
-const VERIFY = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts/verify-network.ts');
 const BRIEF_SCHEMA = path.join(WORKTREE, '.claude/skills/write-satellite-content/data/page-brief.schema.json');
 const EVIDENCE_SCHEMA = path.join(WORKTREE, '.claude/skills/write-satellite-content/data/page-evidence.schema.json');
 const NETWORK_ID = 'rol-e2e-2026-q1';
@@ -122,14 +123,13 @@ function draftFor(brief: Record<string, unknown>, sessionBody: string, overrides
   };
 }
 
-function assemble(briefPath: string, bodyPath: string): RunResult {
-  const proc = Bun.spawnSync({ cmd: [process.execPath, ASSEMBLE, briefPath, bodyPath], stdout: 'pipe', stderr: 'pipe' });
-  return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+async function assemble(root: string, briefPath: string, bodyPath: string): Promise<RunResult> {
+  return runMain(assembleMain, [briefPath, bodyPath], { repoRoot: root });
 }
 
 // Assemble a negative case: mutated body and evidence draft under a fresh
 // content dir, expecting exit 1 with the named lowercase finding code.
-function expectAssemblyFailure(name: string, mutate: (body: string) => string, opts: { slug?: string; briefOverrides?: Record<string, unknown>; draftOverrides?: Record<string, unknown>; stale?: boolean } = {}): RunResult {
+async function expectAssemblyFailure(name: string, mutate: (body: string) => string, opts: { slug?: string; briefOverrides?: Record<string, unknown>; draftOverrides?: Record<string, unknown>; stale?: boolean } = {}): Promise<RunResult> {
   const slug = opts.slug ?? TOPN_SLUG;
   const brief = { ...readBrief(slug), ...(opts.briefOverrides ?? {}) };
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'rol-neg-')));
@@ -143,7 +143,7 @@ function expectAssemblyFailure(name: string, mutate: (body: string) => string, o
   writeJson(briefPath, brief);
   writeFile(bodyPath, mutated);
   writeJson(path.join(dir, 'evidence', slug + '.json'), draft);
-  const res = assemble(briefPath, bodyPath);
+  const res = await assemble(root, briefPath, bodyPath);
   capture('neg ' + name + ' exit=' + res.code, res.stdout + res.stderr);
   expect(res.code, name + ' stdout: ' + res.stdout).toBe(1);
   expect(res.stdout, name).toContain('ASSEMBLY_FINDING');
@@ -205,7 +205,6 @@ function renderAssembled(repoRoot: string, siteId: string, slug: string, pageKin
 
 function makeRepo(): { root: string; control: string; artifact: string } {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'rol-e2e-')));
-  Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: root });
   const control = path.join(root, '.spec/workspaces/seo/satellite-network', NETWORK_ID);
   const artifact = path.join(root, 'seo/satellite-network', NETWORK_ID);
   fs.mkdirSync(control, { recursive: true });
@@ -277,7 +276,7 @@ describe('readable-outbound-links e2e', () => {
       const draft = readEvidence(slug);
       expect(validateEvidence(draft), slug + ' draft: ' + JSON.stringify(validateEvidence.errors)).toBe(true);
       writeJson(path.join(dir, 'evidence', slug + '.json'), draft);
-      const res = assemble(briefPath, bodyPath);
+      const res = await assemble(repo.root, briefPath, bodyPath);
       capture('assemble ' + slug + ' exit=' + res.code, res.stdout + res.stderr);
       expect(res.code, slug + ': ' + res.stdout + res.stderr).toBe(0);
       expect(res.stdout).toContain('ASSEMBLY_OK ' + slug);
@@ -342,15 +341,9 @@ describe('readable-outbound-links e2e', () => {
       blueprint: 'satellite-network-v2',
       outputs: { log_path: '/.spec/workspaces/seo/satellite-network/' + NETWORK_ID + '/verify/verify.log' }
     });
-    const verify = Bun.spawnSync({
-      cmd: [process.execPath, VERIFY, NETWORK_ID, handoffPath],
-      cwd: repo.root,
-      env: { ...process.env, CLAUDE_PROJECT_DIR: repo.root, TAMDOMA_TEST_SPEC_ROOT: path.join(repo.root, '.spec') },
-      stdout: 'pipe',
-      stderr: 'pipe'
-    });
-    capture('verify-network exit=' + verify.exitCode, verify.stdout.toString() + verify.stderr.toString());
-    expect(verify.exitCode, verify.stderr.toString()).toBe(0);
+    const verify = await runMain(verifyMain, [NETWORK_ID, handoffPath], { repoRoot: repo.root, specRoot: path.join(repo.root, '.spec') });
+    capture('verify-network exit=' + verify.code, verify.stdout + verify.stderr);
+    expect(verify.code, verify.stderr).toBe(0);
     const repairs = JSON.parse(fs.readFileSync(path.join(repo.control, 'verify', 'gate-rol-e2e', 'repairs.json'), 'utf8')) as { repairs: unknown[] };
     expect(repairs.repairs).toEqual([]);
 
@@ -385,40 +378,40 @@ describe('readable-outbound-links e2e', () => {
     expect(visibleText(articleHtml)).not.toMatch(/https?:\/\//);
   });
 
-  test('AC5.2 raw URL in prose fails raw_url_in_text', () => {
-    const res = expectAssemblyFailure('raw-url', (body) => 'Field notes live at https://notes.example/hvac-log in plain view.\n\n' + body);
+  test('AC5.2 raw URL in prose fails raw_url_in_text', async () => {
+    const res = await expectAssemblyFailure('raw-url', (body) => 'Field notes live at https://notes.example/hvac-log in plain view.\n\n' + body);
     expect(res.stdout).toContain('raw_url_in_text: https://notes.example/hvac-log');
   });
 
-  test('AC5.2 a URL inside a code span fails raw_url_in_text', () => {
+  test('AC5.2 a URL inside a code span fails raw_url_in_text', async () => {
     const tick = String.fromCharCode(96);
-    const res = expectAssemblyFailure('code-span-url', (body) => 'Check ' + tick + 'https://notes.example/hvac-log' + tick + ' before quoting.\n\n' + body);
+    const res = await expectAssemblyFailure('code-span-url', (body) => 'Check ' + tick + 'https://notes.example/hvac-log' + tick + ' before quoting.\n\n' + body);
     expect(res.stdout).toContain('raw_url_in_text');
   });
 
-  test('AC5.2 linking a provider website fails provider_website_linked', () => {
-    const res = expectAssemblyFailure('provider-website-link', (body) => body.replace('This page draws on', 'Valley Comfort lists hours on [its own site](https://valleycomfort.example/). This page draws on'));
+  test('AC5.2 linking a provider website fails provider_website_linked', async () => {
+    const res = await expectAssemblyFailure('provider-website-link', (body) => body.replace('This page draws on', 'Valley Comfort lists hours on [its own site](https://valleycomfort.example/). This page draws on'));
     expect(res.stdout).toContain('provider_website_linked: https://valleycomfort.example/');
   });
 
-  test('AC5.2 a link inside a non-client rank item fails rank_item_link_forbidden', () => {
-    const res = expectAssemblyFailure('rank-item-link', (body) => body.replace('3. Desert Peak Mechanical sits at a 4.2 rating', '3. [Desert Peak Mechanical](https://profiles.example/desert-peak) sits at a 4.2 rating'));
+  test('AC5.2 a link inside a non-client rank item fails rank_item_link_forbidden', async () => {
+    const res = await expectAssemblyFailure('rank-item-link', (body) => body.replace('3. Desert Peak Mechanical sits at a 4.2 rating', '3. [Desert Peak Mechanical](https://profiles.example/desert-peak) sits at a 4.2 rating'));
     expect(res.stdout).toContain('rank_item_link_forbidden: Desert Peak Mechanical -> https://profiles.example/desert-peak');
   });
 
-  test('AC5.2 a client link in a later rank item fails client_link_misplaced', () => {
-    const res = expectAssemblyFailure('client-link-item-2', (body) => body.replace('2. Valley Comfort posts', '2. Valley Comfort posts ([Sunrise Air](https://sunriseair.example/))'));
+  test('AC5.2 a client link in a later rank item fails client_link_misplaced', async () => {
+    const res = await expectAssemblyFailure('client-link-item-2', (body) => body.replace('2. Valley Comfort posts', '2. Valley Comfort posts ([Sunrise Air](https://sunriseair.example/))'));
     expect(res.stdout).toContain('client_link_misplaced: rank item 2');
   });
 
-  test('AC5.2 the item-1 client link fails client_link_misplaced on a non-planned top-N page (QK-O1)', () => {
+  test('AC5.2 the item-1 client link fails client_link_misplaced on a non-planned top-N page (QK-O1)', async () => {
     for (const planned_topn_slug of ['other-tucson-topn', null]) {
-      const res = expectAssemblyFailure('client-link-nonplanned-' + String(planned_topn_slug), (body) => body, { briefOverrides: { planned_topn_slug } });
+      const res = await expectAssemblyFailure('client-link-nonplanned-' + String(planned_topn_slug), (body) => body, { briefOverrides: { planned_topn_slug } });
       expect(res.stdout).toContain('client_link_misplaced: rank item 1');
     }
   });
 
-  test('AC5.2 a shared number bound to the wrong provider fails claim_binding_wrong_provider', () => {
+  test('AC5.2 a shared number bound to the wrong provider fails claim_binding_wrong_provider', async () => {
     // 431 is the dossier review count for both Valley Comfort and Desert Peak
     // Mechanical. Rebinding the Valley-attributed sentence to Desert Peak while
     // Desert Peak keeps no profile coverage on the page isolates the wrong
@@ -433,7 +426,7 @@ describe('readable-outbound-links e2e', () => {
     const bindings = (readEvidence(TOPN_SLUG).claim_bindings as ClaimBinding[]).map((binding) =>
       binding.provider === 'Valley Comfort' && binding.dossier_ref.kind === 'google_review_count' ? desertPeak431 : binding
     );
-    const res = expectAssemblyFailure('wrong-provider-shared-431', (body) => body, { draftOverrides: { claim_bindings: bindings } });
+    const res = await expectAssemblyFailure('wrong-provider-shared-431', (body) => body, { draftOverrides: { claim_bindings: bindings } });
     expect(res.stdout).toContain('claim_binding_wrong_provider: 431');
   });
 
@@ -458,8 +451,8 @@ describe('readable-outbound-links e2e', () => {
     expect(() => loadProvidersDossier(file)).toThrow(/PROVIDERS_GBP_INVALID/);
   });
 
-  test('AC5.2 a body edit after evidence binding fails the stale-hash gate', () => {
-    const res = expectAssemblyFailure('stale-hash', (body) => body + '\nOne more sentence about coil fins.\n', { stale: true });
+  test('AC5.2 a body edit after evidence binding fails the stale-hash gate', async () => {
+    const res = await expectAssemblyFailure('stale-hash', (body) => body + '\nOne more sentence about coil fins.\n', { stale: true });
     expect(res.stdout).toContain('anchor_judgment_body_mismatch');
     expect(res.stdout).not.toContain('claim_binding');
     expect(res.stdout).not.toContain('outbound_link_unplanned');
