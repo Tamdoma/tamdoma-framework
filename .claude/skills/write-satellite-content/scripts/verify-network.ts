@@ -4,7 +4,7 @@
 // Content-verify gate for one satellite network: reruns the assembly check
 // set over every finalized page (weave-manifest slugs of each affected site)
 // plus update-cycle findings, writes one repair brief per repair unit under
-// <site>/04-content/briefs/repairs/, then shells the findings doc to
+// <site>/04-content/briefs/repairs/, then hands the findings doc to
 // gate-repairs.ts emit, which owns all envelope writes.
 //
 // Findings doc: route content-verify, verdict pass|fail|halt, blueprint
@@ -31,8 +31,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
-import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
-import { gateRunDir } from '../../_shared/scripts/gate-repairs';
+import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
+import { gateRunDir, main as gateRepairsMain } from '../../_shared/scripts/gate-repairs';
 import {
   ChromeCopyHalt,
   MAX_LABEL_LENGTH,
@@ -86,7 +86,6 @@ const BLUEPRINT = 'satellite-network-v2';
 const UNITS_PER_BATCH = 8;
 const KIND_ORDER = ['paragraphs', 'review', 'links', 'chrome'] as const;
 const SKILL_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SHARED_SCRIPTS = join(SKILL_DIR, '..', '_shared', 'scripts');
 
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 const validateManifest = ajv.compile(
@@ -1115,14 +1114,12 @@ function repairBrief(
 
 // ---------- main ----------
 
-async function main(): Promise<void> {
-  const networkId = process.argv[2];
-  const gateHandoffArg = process.argv[3];
-  if (!networkId || !gateHandoffArg || process.argv.length !== 4) {
+export async function main(args: string[]): Promise<number> {
+  const [networkId, gateHandoffArg] = args;
+  if (!networkId || !gateHandoffArg || args.length !== 2) {
     process.stderr.write('usage: verify-network.ts <network_id> <gate_handoff_path>\n');
-    process.exit(2);
+    return 2;
   }
-  const root = repoRoot();
   const artifactRoot = networkArtifactRoot(networkId);
   const handoffPath = resolveRepoPathField(gateHandoffArg);
   const handoff = readHandoff(handoffPath);
@@ -1266,25 +1263,19 @@ async function main(): Promise<void> {
   try {
     const emitFindingsFile = tempFindings === null ? findingsFile : join(tempFindings, 'findings.json');
     atomicWrite(emitFindingsFile, JSON.stringify(doc, null, 2) + '\n');
-    const emit = Bun.spawnSync({
-      cmd: [process.execPath, join(SHARED_SCRIPTS, 'gate-repairs.ts'), 'emit', emitFindingsFile, repairsFile],
-      cwd: root,
-      stdout: 'pipe',
-      stderr: 'pipe',
-    });
-    process.stdout.write(emit.stdout.toString());
-    process.stderr.write(emit.stderr.toString());
-    if (emit.exitCode !== 0) emitExitCode = emit.exitCode ?? 1;
+    emitExitCode = gateRepairsMain(['emit', emitFindingsFile, repairsFile]);
   } finally {
     if (tempFindings !== null) rmSync(tempFindings, { recursive: true, force: true });
   }
-  if (emitExitCode !== 0) process.exit(emitExitCode);
-  process.exit(verdict === 'halt' ? 1 : 0);
+  if (emitExitCode !== 0) return emitExitCode;
+  return verdict === 'halt' ? 1 : 0;
 }
 
 if (import.meta.main) {
-  main().catch((error) => {
-    process.stderr.write((error instanceof Error ? error.message : String(error)) + '\n');
-    process.exit(1);
-  });
+  main(process.argv.slice(2))
+    .then((code) => { process.exitCode = code; })
+    .catch((error) => {
+      process.stderr.write((error instanceof Error ? error.message : String(error)) + '\n');
+      process.exitCode = 1;
+    });
 }
