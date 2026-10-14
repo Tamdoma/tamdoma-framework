@@ -1,9 +1,10 @@
 #!/usr/bin/env bun
 // Purpose: gate design-system tokens.yaml on the declared-background surface_foreground contrast contract and a sha256 stamp of the color inputs.
 // Halt codes: CONTRAST_SURFACE_FOREGROUND (contract violation), CONTRAST_VERIFIED_STALE (missing or mismatched digest).
-// Fixtures: --self-test generates tokens.yaml fixtures under .temp/token-contrast/.
+// Fixtures: --self-test generates tokens.yaml fixtures under a private os.tmpdir() root.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { load as loadYaml } from 'js-yaml';
@@ -316,10 +317,15 @@ accessibility:
 `;
 
 function selfTest(): number {
-  const root = join('.temp', 'token-contrast');
-  rmSync(root, { recursive: true, force: true });
-  mkdirSync(root, { recursive: true });
+  const root = mkdtempSync(join(tmpdir(), 'token-contrast-'));
+  try {
+    return selfTestIn(root);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
 
+function selfTestIn(root: string): number {
   const declaredPath = join(root, 'declared-tokens.yaml');
   writeFileSync(declaredPath, declaredTokensYaml);
 

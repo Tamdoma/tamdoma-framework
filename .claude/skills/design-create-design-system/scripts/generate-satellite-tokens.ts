@@ -7,7 +7,8 @@
 //   bun generate-satellite-tokens.ts <network-root>   write+stamp site-*/05-design-system/tokens.yaml
 //   bun generate-satellite-tokens.ts --self-test      repeatability, loaders, negatives, seed sweep
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -482,15 +483,20 @@ function measurePair(scheme: { [key: string]: YamlValue }, pair: ColourPair): nu
 }
 
 function selfTest(): number {
+  const root = mkdtempSync(join(tmpdir(), 'satellite-tokens-'));
+  try {
+    return selfTestIn(root);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+function selfTestIn(root: string): number {
   let failures = 0;
   const check = (name: string, ok: boolean, detail = ''): void => {
     if (!ok) failures += 1;
     console.log(`[${ok ? 'PASS' : 'FAIL'}] ${name}${ok || detail === '' ? '' : ': ' + detail}`);
   };
-
-  const root = join('.temp', 'satellite-tokens');
-  rmSync(root, { recursive: true, force: true });
-  mkdirSync(root, { recursive: true });
 
   const persona = selfTestPersona('1111111111111113', 'disruptor', 'warm'); // derives light
   const yaml1 = generateSatelliteTokens(persona);
