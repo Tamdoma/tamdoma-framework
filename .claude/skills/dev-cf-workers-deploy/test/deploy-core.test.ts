@@ -7351,9 +7351,36 @@ const loadFixtureDeclaredAdditions = async (fixtureCaseDir: string, scratchDir: 
   return declaredAdditionsForOffers(offers.offers);
 };
 
-const captureFixtureSite = async (liveDir: string): Promise<SiteCapture> => {
-  const routesFile = path.join(liveDir, "routes.json");
-  const distDir = path.join(liveDir, "dist");
+const fixtureSiteKey = (siteDir: string): string => {
+  const routesFile = path.join(siteDir, "routes.json");
+  const distDir = path.join(siteDir, "dist");
+  const files: string[] = readdirSync(distDir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.relative(distDir, path.join(entry.parentPath, entry.name)))
+    .sort();
+  const hash = createHash("sha256").update(existsSync(routesFile) ? readFileSync(routesFile) : "dist").update("\0");
+  for (const file of files) hash.update(file).update("\0").update(readFileSync(path.join(distDir, file))).update("\0");
+  return hash.digest("hex");
+};
+
+const fixtureSiteCaptureCounts = new Map<string, number>();
+const fixtureSiteCaptures = new Map<string, Promise<SiteCapture>>();
+
+// compareSites never mutates a capture, so cases whose site inputs are
+// byte-identical share one capture instead of reloading it in the browser.
+const captureFixtureSite = (siteDir: string): Promise<SiteCapture> => {
+  const key = fixtureSiteKey(siteDir);
+  const shared = fixtureSiteCaptures.get(key);
+  if (shared !== undefined) return shared;
+  fixtureSiteCaptureCounts.set(key, (fixtureSiteCaptureCounts.get(key) ?? 0) + 1);
+  const capture = captureFixtureSiteOnce(siteDir);
+  fixtureSiteCaptures.set(key, capture);
+  return capture;
+};
+
+const captureFixtureSiteOnce = async (siteDir: string): Promise<SiteCapture> => {
+  const routesFile = path.join(siteDir, "routes.json");
+  const distDir = path.join(siteDir, "dist");
   if (!existsSync(routesFile)) return await captureSite({ distDir, browser: sharedCaptureBrowser });
   const routes = JSON.parse(await readFile(routesFile, "utf8")) as string[];
   const served = await serveDistDir(distDir);
@@ -7408,7 +7435,7 @@ for (const fixtureCase of unchangedFixtureCases.filter((entry) => entry.mode ===
     globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
     const declared = await loadFixtureDeclaredAdditions(caseDir, fixture.root);
     const live = await captureFixtureSite(path.join(caseDir, "live"));
-    const candidate = await captureSite({ distDir: path.join(caseDir, "candidate", "dist"), browser: sharedCaptureBrowser });
+    const candidate = await captureFixtureSite(path.join(caseDir, "candidate"));
     const result = compareSites(live, candidate, declared);
     expect(result.pass).toBe(fixtureCase.pass);
     for (const route of fixtureCase.notBuilt ?? []) {
@@ -7416,6 +7443,11 @@ for (const fixtureCase of unchangedFixtureCases.filter((entry) => entry.mode ===
     }
   }, 300000);
 }
+
+test("gate wiring: fixture sites with identical inputs are captured once", () => {
+  const repeated: [string, number][] = [...fixtureSiteCaptureCounts].filter(([, count]) => count > 1);
+  expect(repeated).toEqual([]);
+});
 
 test("gate wiring: URL capture equals dist capture", async () => {
   const fixtureCase = unchangedFixtureCases.find((entry) => entry.mode === "url-equality");
