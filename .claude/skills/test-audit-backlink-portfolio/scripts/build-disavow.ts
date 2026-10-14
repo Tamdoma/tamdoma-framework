@@ -224,7 +224,7 @@ interface ToxicRow {
   row: BacklinkRow;
 }
 
-const URL_ONLY = /^(?:https?:\/\/|www\.)\S+$/i;
+const URL_ONLY = /^(?:(?:https?:\/\/|www\.)\S+|[a-z0-9.-]+\.[a-z]{2,}\/?)$/i;
 
 interface TierContext {
   tokens: TargetSiteTokens;
