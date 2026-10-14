@@ -1,69 +1,60 @@
 {
   "case_id": "02-tld-aggressive",
-  "purpose": "TLD candidates render only in the reviewer-only aggressive file.",
-  "inputs": {
-    "candidate_domains": [
-      "a.test-pbn",
-      "b.test-pbn",
-      "c.test-pbn",
-      "d.test-pbn",
-      "e.test-pbn"
-    ],
-    "full_backlinks_export_tld_counts": {
-      "test-pbn": {
-        "total": 5,
-        "toxic": 5
+  "purpose": "TLD collapse threshold produces comment-only review lines in disavow-tld-aggressive.txt; no domain:{tld} token exists; the tld_collapse.adopted=false variant renders no TLD section.",
+  "subcases": [
+    {
+      "run": {
+        "links": [
+          {"host": "a1.spammytld", "anchor": "casino backlinks telegram"},
+          {"host": "a2.spammytld", "anchor": "casino backlinks telegram"},
+          {"host": "a3.spammytld", "anchor": "casino backlinks telegram"},
+          {"host": "a4.spammytld", "anchor": "casino backlinks telegram"},
+          {"host": "a5.spammytld", "anchor": "casino backlinks telegram"}
+        ],
+        "grades": [
+          {"host": "a1.spammytld", "grade": "high"},
+          {"host": "a2.spammytld", "grade": "high"},
+          {"host": "a3.spammytld", "grade": "high"},
+          {"host": "a4.spammytld", "grade": "high"},
+          {"host": "a5.spammytld", "grade": "high"}
+        ]
       },
-      "com": {
-        "total": 200,
-        "toxic": 8
+      "expected": {
+        "contains": {
+          "disavow_tld_aggressive": ["spammytld"]
+        },
+        "excludes": {
+          "disavow_tld_aggressive": ["domain:spammytld"],
+          "disavow_txt": ["spammytld"],
+          "disavow_cumulative": ["spammytld"]
+        },
+        "comments_only": ["disavow_tld_aggressive"]
       }
     },
-    "rules_yaml": {
-      "conditional_rules": {
-        "tld_collapse": {
-          "adopted": true,
-          "tld_syntax_status": "pinned-domain-abc",
-          "rendered_token_template": "domain:{tld_without_dot}"
-        }
-      }
-    },
-    "reviewer_only_fallback_rules_yaml": {
-      "conditional_rules": {
-        "tld_collapse": {
-          "adopted": true,
-          "tld_syntax_status": "reviewer-only-fallback"
-        }
+    {
+      "run": {
+        "rules_mutation": {"adopted: true\n    tld_syntax_status": "adopted: false\n    tld_syntax_status"},
+        "links": [
+          {"host": "a1.spammytld", "anchor": "casino backlinks telegram"},
+          {"host": "a2.spammytld", "anchor": "casino backlinks telegram"},
+          {"host": "a3.spammytld", "anchor": "casino backlinks telegram"},
+          {"host": "a4.spammytld", "anchor": "casino backlinks telegram"},
+          {"host": "a5.spammytld", "anchor": "casino backlinks telegram"}
+        ],
+        "grades": [
+          {"host": "a1.spammytld", "grade": "high"},
+          {"host": "a2.spammytld", "grade": "high"},
+          {"host": "a3.spammytld", "grade": "high"},
+          {"host": "a4.spammytld", "grade": "high"},
+          {"host": "a5.spammytld", "grade": "high"}
+        ]
+      },
+      "expected": {
+        "excludes": {
+          "disavow_tld_aggressive": ["tld:"]
+        },
+        "comments_only": ["disavow_tld_aggressive"]
       }
     }
-  },
-  "expected": {
-    "disavow_tld_aggressive_contains": [
-      "REVIEWER-ONLY",
-      "domain:test-pbn"
-    ],
-    "disavow_txt_excludes": [
-      "domain:test-pbn"
-    ],
-    "disavow_cumulative_excludes": [
-      "domain:test-pbn"
-    ],
-    "manifest": {
-      "tld_syntax_status": "pinned-domain-abc",
-      "tld_aggressive_count": 1
-    },
-    "reviewer_only_fallback": {
-      "disavow_tld_aggressive_contains": [
-        "REVIEWER-ONLY",
-        "TLD syntax unresolved"
-      ],
-      "disavow_tld_aggressive_excludes": [
-        "domain:test-pbn"
-      ],
-      "manifest": {
-        "tld_syntax_status": "reviewer-only-fallback",
-        "tld_aggressive_count": 1
-      }
-    }
-  }
+  ]
 }

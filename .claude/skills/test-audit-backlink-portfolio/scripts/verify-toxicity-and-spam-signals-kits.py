@@ -9,9 +9,13 @@ from pathlib import Path
 from typing import Any, Iterator
 
 import yaml
+import subprocess
+import tempfile
+import shutil
 
 
 SKILL_ROOT = Path(__file__).resolve().parents[1]
+BUILDER = SKILL_ROOT / "scripts" / "build-disavow.ts"
 KIT_ROOT = SKILL_ROOT / "kit"
 TOXICITY_ROOT = KIT_ROOT / "toxicity-rules"
 SPAM_ROOT = KIT_ROOT / "spam-signals"
@@ -139,7 +143,7 @@ def assert_toxicity_rules() -> None:
     if set(rows) != set(REQUIRED_TIER_KEYS):
         fail(f"toxicity tier keys mismatch: {sorted(rows)}")
     order_text = read_text(TOXICITY_ROOT / "EVALUATION-ORDER.md")
-    for expected in ["Tier 3", "free-text-stripping", "Tier 2", "Tier 1", "Tier 0", "Cluster lookup"]:
+    for expected in ["Tier 3", "free-text-stripping", "Tier 2", "Tier 1", "Tier 0", "Cluster lookup", "anchor-content-mass-spam"]:
         if expected not in order_text:
             fail(f"evaluation order missing: {expected}")
     for key, patent_keys in REQUIRED_TIER_KEYS.items():
@@ -165,6 +169,17 @@ def assert_toxicity_rules() -> None:
                 fail(f"missing patent citation string in {path}: {patent_key}")
             if expected_string not in data.get("patent_citation_strings", []):
                 fail(f"missing frontmatter patent citation string in {path}: {patent_key}")
+        if key == "toxicity-tier-3":
+            params = data.get("parameters") or {}
+            if params.get("long_form_anchor_min_chars") != 80:
+                fail(f"tier-3 missing parameters.long_form_anchor_min_chars: {path}")
+            if "anchor-content" not in body:
+                fail(f"tier-3 body missing anchor-content rule: {path}")
+        if key == "toxicity-tier-2":
+            params = data.get("parameters") or {}
+            tokens = params.get("commercial_intent_tokens") or []
+            if not isinstance(tokens, list) or not tokens:
+                fail(f"tier-2 missing parameters.commercial_intent_tokens: {path}")
 
 
 def assert_spam_signals() -> None:
@@ -219,7 +234,7 @@ def assert_subroutine_contract() -> None:
     for expected in {"libraries/free-text-stripping", "kit/toxicity-rules", "kit/spam-signals", "kit/patent-reference"}:
         if expected not in depends_on:
             fail(f"toxicity subroutine missing dependency: {expected}")
-    for expected in ["ToxicLinkRow", "ToxicLinkSummary", "WRONG_SCOPE", "KIT_RESOLUTION_MISS"]:
+    for expected in ["ToxicLinkRow", "ToxicLinkSummary", "WRONG_SCOPE", "KIT_RESOLUTION_MISS", "build-disavow.ts"]:
         if expected not in body:
             fail(f"toxicity subroutine body missing: {expected}")
     forbidden_score = "spam" + "_score_raw"
@@ -300,6 +315,33 @@ def assert_fixture_outputs() -> None:
         fail("explicit empty cluster_taxonomy fixture does not pin Cluster: null")
 
 
+def assert_builder_reproduces_fixture() -> None:
+    """The deterministic builder must reproduce the committed canonical
+    fixture outputs byte-for-byte (modulo generated_at)."""
+    with tempfile.TemporaryDirectory(prefix="toxicity-builder-") as tmp:
+        dest = Path(tmp) / "run"
+        shutil.copytree(FIXTURE_ROOT, dest, ignore=shutil.ignore_patterns("expected-normalised.json", "toxicity-tiering-fixtures.json", "INDEX.md", "serp-mocks"))
+        proc = subprocess.run(
+            ["bun", str(BUILDER), "--manifest", str(dest / "manifest.json")],
+            capture_output=True,
+            text=True,
+        )
+        if proc.returncode != 0:
+            fail(f"builder refused the canonical fixture: {proc.stderr.strip()[:300]}")
+        produced_csv = (dest / "raw" / "toxic-links.csv").read_text(encoding="utf-8")
+        expected_csv = read_text(FIXTURE_ROOT / "raw" / "toxic-links.csv")
+        if produced_csv != expected_csv:
+            fail("builder output differs from committed raw/toxic-links.csv")
+        produced_summary = json.loads((dest / "raw" / "toxic-links-summary.json").read_text(encoding="utf-8"))
+        expected_summary = json.loads(read_text(FIXTURE_ROOT / "raw" / "toxic-links-summary.json"))
+        produced_summary.pop("generated_at", None)
+        expected_summary.pop("generated_at", None)
+        if produced_summary != expected_summary:
+            fail("builder summary differs from committed raw/toxic-links-summary.json")
+        if "flagged_hosts" not in produced_summary:
+            fail("builder summary missing flagged_hosts")
+
+
 def assert_citation_resolution() -> None:
     rows = toxicity_index_rows()
     csv_rows = read_csv_rows(FIXTURE_ROOT / "raw" / "toxic-links.csv")
@@ -334,6 +376,7 @@ def main() -> None:
     assert_spam_signals()
     assert_subroutine_contract()
     assert_fixture_outputs()
+    assert_builder_reproduces_fixture()
     assert_citation_resolution()
     assert_skill_registration()
     print("toxicity and spam-signal kits verified")

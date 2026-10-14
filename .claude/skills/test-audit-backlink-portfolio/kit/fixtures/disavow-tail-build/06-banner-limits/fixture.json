@@ -1,23 +1,27 @@
 {
   "case_id": "06-banner-limits",
-  "purpose": "Justification banner renders on all outputs and counts against limits.",
-  "inputs": {
-    "manifest": {
-      "disavow_justification": {
-        "status": "unjustified-with-override",
-        "evidence": "none",
-        "notes": "Analyst override fixture"
+  "purpose": "A non-justified run prepends the caution banner to all three files; a prior file so large the cumulative passes the line limit halts instead of truncating.",
+  "subcases": [
+    {
+      "run": {
+        "links": [{"host": "spam-vendor.test", "anchor": "casino backlinks telegram"}],
+        "grades": [{"host": "spam-vendor.test", "grade": "high"}],
+        "justification": {"status": "unjustified-with-override", "evidence": "coordinated-negative-seo-surge", "notes": "", "recorded_at": "2026-10-20T00:00:00Z"}
+      },
+      "expected": {
+        "contains": {
+          "disavow_txt": ["#"],
+          "disavow_tld_aggressive": ["#"],
+          "disavow_cumulative": ["#"]
+        }
       }
     },
-    "near_limit_cumulative": {
-      "line_count_before_banner": 99998,
-      "byte_count_before_banner": 2097000
+    {
+      "run": {
+        "links": [],
+        "prior_comment_lines": 100000
+      },
+      "expected": {"halt": "line-limit-exceeded"}
     }
-  },
-  "expected": {
-    "all_outputs_contain_banner": true,
-    "banner_not_removed": true,
-    "line_limit_halt": "cumulative-line-limit-exceeded",
-    "byte_limit_halt": "cumulative-file-size-exceeded"
-  }
+  ]
 }

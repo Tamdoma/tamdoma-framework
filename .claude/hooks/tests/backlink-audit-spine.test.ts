@@ -25,8 +25,11 @@ import { fileURLToPath } from "node:url";
 import { checkChildTier } from "../../workflow/scripts/lib/session-trace";
 import { extractFrontmatter } from "../infrastructure/frontmatter-utils";
 import {
+  BUILDER_INPUTS,
   DETERMINISTIC_OWNED,
+  PRE_OVERLAY_OWNED,
   RECORDING_ROOT,
+  TIME_VARYING_OWNED,
   SKILL,
   agentOutputs,
   childEntries,
@@ -42,6 +45,7 @@ const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const skillRoot = join(repoRoot, ".claude", "skills", SKILL);
 const REBUILD = join(skillRoot, "scripts", "rebuild-analysis-inputs.ts");
 const COVERAGE = join(skillRoot, "scripts", "service-page-coverage.ts");
+const BUILD_DISAVOW = join(skillRoot, "scripts", "build-disavow.ts");
 const COMPLETION = join(skillRoot, "scripts", "check-analysis-completion.ts");
 const NO_NETWORK = join(repoRoot, ".claude", "hooks", "tests", "fixtures", "backlink-audit-spine", "scripts", "no-network.ts");
 
@@ -91,6 +95,9 @@ const runRebuild = (manifestPath: string): SpawnResult =>
 const runCoverage = (manifestPath: string): SpawnResult =>
   runScript([COVERAGE, "--manifest", manifestPath]);
 
+const runBuildDisavow = (manifestPath: string): SpawnResult =>
+  runScript([BUILD_DISAVOW, "--manifest", manifestPath]);
+
 const runCompletion = (runRoot: string): SpawnResult =>
   runScript([COMPLETION, "--run-root", runRoot]);
 
@@ -104,6 +111,28 @@ const spineThroughOverlay = (): SpineRun => {
   expect(coverage.status).toBe(0);
   overlayAll(runRoot, root);
   return { root, runRoot, manifestPath, rebuild, coverage, completion: null };
+};
+
+/** Full spine: overlay → real disavow builder run (asserted green).
+ *  The builder consumes agent-written analysis inputs (link grades, marks),
+ *  so it runs after overlayAll, matching the recorded session order. */
+const spineThroughDisavow = (): SpineRun & { disavow: SpawnResult } => {
+  const spine = spineThroughOverlay();
+  const disavow = runBuildDisavow(spine.manifestPath);
+  expect(`${disavow.status}: ${disavow.stderr.trim()}`).toBe("0: ");
+  return { ...spine, disavow };
+};
+
+/** Strip clock fields before comparing a fresh deterministic value to the
+ *  recorded one. `generated_at` legitimately differs per run. */
+const stripClock = (value: unknown): unknown => {
+  if (typeof value !== "object" || value === null) return value;
+  if (Array.isArray(value)) return value.map(stripClock);
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>)
+      .filter(([key]) => key !== "generated_at")
+      .map(([key, v]) => [key, stripClock(v)]),
+  );
 };
 
 const readJson = (file: string): Record<string, unknown> =>
@@ -148,7 +177,12 @@ describe("backlink-audit-spine recording provenance", () => {
 
   test("the recorded transcript shows the deterministic entries were invoked", () => {
     const transcript = readFileSync(join(RECORDING_ROOT, "transcript-child.jsonl"), "utf8");
-    for (const token of ["rebuild-analysis-inputs.ts", "service-page-coverage.ts", "check-analysis-completion.ts"]) {
+    for (const token of [
+      "rebuild-analysis-inputs.ts",
+      "service-page-coverage.ts",
+      "build-disavow.ts",
+      "check-analysis-completion.ts",
+    ]) {
       expect(transcript).toContain(token);
     }
   });
@@ -187,11 +221,20 @@ describe("backlink-audit-spine recording provenance", () => {
 
 describe("backlink-audit-spine known-good replay", () => {
   test("deterministic stages rerun identically, agent outputs bind, completion passes", () => {
-    const { root, runRoot, rebuild } = spineThroughOverlay();
+    const { root, runRoot, rebuild } = spineThroughDisavow();
 
     // The fresh deterministic outputs must equal what the recorded session
     // wrote (the recorded deterministic files stay overlaid out of the set).
     for (const rel of DETERMINISTIC_OWNED) {
+      if (TIME_VARYING_OWNED.includes(rel)) {
+        const recorded = stripClock(JSON.parse(readFileSync(join(RECORDING_ROOT, "output", rel), "utf8")));
+        const fresh = stripClock(JSON.parse(readFileSync(join(runRoot, rel), "utf8")));
+        expect({ file: rel, equal: JSON.stringify(fresh) === JSON.stringify(recorded) }).toEqual({
+          file: rel,
+          equal: true,
+        });
+        continue;
+      }
       const recorded = readFileSync(join(RECORDING_ROOT, "output", rel), "utf8")
         .split("<consumer>").join(root);
       const fresh = readFileSync(join(runRoot, rel), "utf8");
@@ -210,6 +253,21 @@ describe("backlink-audit-spine known-good replay", () => {
     const coverage = JSON.parse(readFileSync(join(runRoot, "analysis", "coverage-findings.json"), "utf8"));
     expect(findings.coverage_findings).toEqual(coverage);
     expect((findings.run_diff as { baseline?: unknown }).baseline).toBe(true);
+
+    // The builder's toxicity summary (with flagged_hosts) feeds the recorded
+    // findings.json embed verbatim.
+    const toxSummary = stripClock(
+      JSON.parse(readFileSync(join(runRoot, "raw", "toxic-links-summary.json"), "utf8")),
+    ) as Record<string, unknown>;
+    expect(Array.isArray(toxSummary.flagged_hosts)).toBe(true);
+    expect(stripClock(findings.toxicity_summary)).toEqual(toxSummary);
+    const disavowSummary = manifest.disavow_summary as Record<string, unknown>;
+    expect(disavowSummary.upload_advice).toBe("recommended");
+
+    // The re-recorded reports carry the pinned upload-advice line.
+    for (const rel of ["report-team.md", "report-client.md"]) {
+      expect(readFileSync(join(runRoot, rel), "utf8")).toContain("Upload advice:");
+    }
 
     const completion = runCompletion(runRoot);
     expect(`${completion.status}: ${completion.stderr.trim()}`).toBe("0: ");
@@ -258,6 +316,15 @@ describe("backlink-audit-spine deliberate breaks", () => {
     const rebuild = runRebuild(manifestPath);
     expect(rebuild.status).not.toBe(0);
     expect(`${rebuild.stdout}${rebuild.stderr}`).toContain("backlinks.csv");
+  });
+
+  test("disavow-build stage: a malformed agent-written input file goes red naming the file", () => {
+    const { runRoot, manifestPath } = spineThroughOverlay();
+    const target = join(runRoot, "analysis", "link-grades.json");
+    writeFileSync(target, "{not json", "utf8");
+    const result = runBuildDisavow(manifestPath);
+    expect(result.status).not.toBe(0);
+    expect(`${result.stdout}${result.stderr}`).toContain("link-grades.json");
   });
 
   test("service-page-coverage stage: missing cluster.csv refuses with MISSING_CLUSTER_CSV", () => {

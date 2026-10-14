@@ -122,5 +122,12 @@
       ],
       "override_source": "manifest"
     }
-  ]
+  ],
+  "toxicity_window_days": 90,
+  "disavow_justification": {
+    "status": "justified",
+    "evidence": "manual-action",
+    "notes": "",
+    "recorded_at": "2026-04-29T12:00:00Z"
+  }
 }
