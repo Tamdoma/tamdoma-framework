@@ -1025,6 +1025,11 @@ describe('seo-spider pull and resolve', () => {
     expect(decoded[0]).toContain('New-Item');
     expect(decoded[0]).toContain(crawl.runId);
     expect(decoded[0]).not.toContain('--crawl');
+    // Regression: scp writes <dest> as a file when the remote profile dir does not
+    // exist (live pull 2026-10-13T22-02-22Z-c3310400 failed this way), so the
+    // script must create <run>\profile before the upload lands.
+    expect(decoded[0]).toContain(`New-Item -ItemType Directory -Force -Path 'C:\\data\\crawls\\example-com\\${crawl.runId}\\profile'`);
+    expect(decoded.findIndex((script) => script.includes(`${crawl.runId}\\profile`))).toBeLessThan(decoded.length - 1);
 
     const crawlScript = decoded[decoded.length - 1];
     expect(crawlScript).toContain(
