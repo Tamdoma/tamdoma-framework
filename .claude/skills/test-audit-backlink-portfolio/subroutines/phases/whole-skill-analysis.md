@@ -63,14 +63,6 @@ Run the analysis phase in one canonical order so the reports, disavow artifacts,
 18. Execute `validation/anti-ai-smell` against both reports; it writes `analysis/validation-pass-1-team.json`, `analysis/validation-pass-1-client.json`, and the advisory `pass-2-note-team.md` / `pass-2-note-client.md`.
 19. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/check-analysis-completion.ts --run-root <run_root>` as the analysis exit gate. A non-zero exit prints one `FAIL <kind>: <path>` line per failing artifact; propagate those lines and do not proceed to review.
 20. Write the analysis log entry to `handoff.outputs.log_path`.
-13. Execute `analysis/diff-vs-prior-run` with current run artifacts and `site_slug`.
-14. Execute `analysis/findings-consolidate` and write `[run_root]/findings.json` (the embedded `toxicity_summary` carries `flagged_hosts`).
-15. Execute `report/render-team-report`.
-16. Execute `report/render-client-report`.
-17. Execute `validation/source-citation-check` against both reports; it writes `analysis/source-citation-team.json` and `analysis/source-citation-client.json` under the run root.
-18. Execute `validation/anti-ai-smell` against both reports; it writes `analysis/validation-pass-1-team.json`, `analysis/validation-pass-1-client.json`, and the advisory `pass-2-note-team.md` / `pass-2-note-client.md`.
-19. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/check-analysis-completion.ts --run-root <run_root>` as the analysis exit gate. A non-zero exit prints one `FAIL <kind>: <path>` line per failing artifact; propagate those lines and do not proceed to review.
-20. Write the analysis log entry to `handoff.outputs.log_path`.
 
 ## Scope Rules
 
