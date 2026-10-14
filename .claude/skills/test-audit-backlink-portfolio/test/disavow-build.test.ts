@@ -493,3 +493,19 @@ test("F4: URL anchors do not switch corroborated domain candidates to URL entrie
     rmSync(resolve(run.runRoot, "../../../.."), { recursive: true });
   }
 });
+
+test("F5: bare-domain URL-only anchors cannot trigger mass-spam escalation", () => {
+  const anchor: string = `${Array.from({ length: 4 }, () => "a".repeat(50)).join(".")}.test`;
+  const hosts: string[] = ROBERT_HOSTS.slice(0, 10);
+  const run: ReturnType<typeof writeRun> = writeRun(
+    hosts.map((host) => ({ host, anchor })),
+    { grades: Object.fromEntries(hosts.map((host) => [host, "high"])) },
+  );
+  try {
+    const result: Spawned = runBuilder(run.manifestPath);
+    expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+    expect(uploadLines(read(run.runRoot, "disavow.txt"))).toEqual([]);
+  } finally {
+    rmSync(resolve(run.runRoot, "../../../.."), { recursive: true });
+  }
+});
