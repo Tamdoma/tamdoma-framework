@@ -5,17 +5,20 @@ import { join, resolve } from 'node:path';
 import { expect, test } from 'bun:test';
 
 // playback-to-core criterion 3, proven at the real boundary (no launch mock):
-// with the configured browser binary missing, the playback proof fails with a
-// reason naming the binary and the launch error, bun test reports the failure
-// and exits normally (never code 3 from a raw process.exit), and the proof's
-// server scratch and browser runtime dirs are cleaned up.
+// with the configured browser binary missing, one playback-probe CLI launch
+// fails with a reason naming the binary and the launch error, the CLI exits
+// non-zero (never 3), and the proof's server scratch and browser runtime
+// dirs are cleaned up.
 // The child gets a private TMPDIR: cleanup evidence is attributable — under
 // framework:verify:core other lanes hold live page-measure-* dirs in the
 // shared os.tmpdir(), so a shared scan can never tell this proof's leak from
 // a sibling's in-flight runtime dir.
 const REPO_ROOT: string = resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
-const PROOF_PATH: string =
-  './.claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-probe.test.ts';
+const CLI_PATH: string = resolve(import.meta.dir, 'playback-probe.mjs');
+const FIXTURE_SERVE: string = resolve(
+  import.meta.dir,
+  '..', '..', '..', 'test', 'variant-review-fixtures', 'playback-content',
+);
 const MISSING_BINARY: string = '/nonexistent/browser/playback-to-core-missing';
 // The bunfig test preload mkdtemps a tamdoma-hooks-spec-* sandbox root per
 // bun test process (runner artifact, kept by design); only the proof's own
@@ -27,21 +30,28 @@ test(
   (): void => {
     const childTmp: string = mkdtempSync(join(tmpdir(), 'plf-'));
     try {
-      const run = spawnSync(process.execPath, ['test', '--isolate', PROOF_PATH], {
-        cwd: REPO_ROOT,
-        encoding: 'utf8',
-        timeout: 120000,
-        env: {
-          ...process.env,
-          TMPDIR: childTmp,
-          CDP_BROWSER_BINARY: MISSING_BINARY,
-          CHROME_PATH: '',
+      const serve: string = join(childTmp, 'serve');
+      cpSync(FIXTURE_SERVE, serve, { recursive: true });
+      const out: string = join(childTmp, 'record.json');
+      const run = spawnSync(
+        process.execPath,
+        [CLI_PATH, '--serve', serve, '--map', join(serve, 'playback-probe-map-variant-01.json'), '--url-path', 'variant-01-content.html', '--out', out],
+        {
+          cwd: REPO_ROOT,
+          encoding: 'utf8',
+          timeout: 120000,
+          env: {
+            ...process.env,
+            TMPDIR: childTmp,
+            CDP_BROWSER_BINARY: MISSING_BINARY,
+            CHROME_PATH: '',
+          },
         },
-      });
+      );
       expect(run.error, 'child run errored or timed out').toBeUndefined();
       const output: string = `${run.stdout ?? ''}\n${run.stderr ?? ''}`;
-      // bun test reports failing tests as exit 1; exit 3 means a raw
-      // process.exit(3) escaped the launch path before cleanup/reporting.
+      // Exit 3 means a raw process.exit(3) escaped the launch path before
+      // cleanup/reporting; the CLI exits non-zero, never 3.
       expect(run.status, output).not.toBe(0);
       expect(run.status, output).not.toBe(3);
       expect(output, 'failure must carry the unavailable-browser reason').toContain(
@@ -59,12 +69,6 @@ test(
     }
   },
   { timeout: 150000 },
-);
-
-const CLI_PATH: string = resolve(import.meta.dir, 'playback-probe.mjs');
-const FIXTURE_SERVE: string = resolve(
-  import.meta.dir,
-  '..', '..', '..', 'test', 'variant-review-fixtures', 'playback-content',
 );
 
 // Codec lane rule: the playback CLI is the real-Chrome lane (brief criterion
