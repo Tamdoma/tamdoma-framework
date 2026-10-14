@@ -39,7 +39,7 @@ Convert an approved review checkpoint into a curated shared deliverable pack. Th
 
 1. Resolve `manifest_path` from the handoff. HALT `MISSING_INPUT: manifest_path` if absent.
 2. Confirm the review checkpoint approval is recorded in the handoff or orchestrator checkpoint state. HALT `REVIEW_NOT_APPROVED` if approval is absent.
-3. Read `subroutines/finalize/promote-deliverable.md` and execute it inline with `manifest_path`.
+3. Read `subroutines/finalize/promote-deliverable.md` and execute it with `manifest_path`: invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/promote-deliverable.ts --manifest <manifest_path>`.
 4. Propagate every promotion HALT unchanged.
 5. Write a review log entry to `handoff.outputs.log_path` with `site_slug`, target path, promoted artifact count, and promotion timestamp.
 6. Return the `promotion_summary`.

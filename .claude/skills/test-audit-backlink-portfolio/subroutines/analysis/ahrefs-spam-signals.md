@@ -15,7 +15,7 @@ inputs:
       type: "Record<string, BacklinkPull>"
       description: "Canonical competitor BacklinkPull values keyed by competitor slug."
 outputs_written:
-  - path: "analysis/link-grades.json"
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/analysis/link-grades.json"
     description: "Per-link Ahrefs signal findings and aggregate summaries for target plus competitors."
 outputs:
   - key: "link_grade_findings"

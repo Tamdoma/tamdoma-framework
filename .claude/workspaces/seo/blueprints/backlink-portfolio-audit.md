@@ -187,7 +187,7 @@ The orchestrator binds run identity before every dispatch through `bun .claude/s
 
 ### Analysis -> Review
 - `resolve-run-identity.ts --manifest <manifest_path>` binds `site_slug`, `run_id`, and `manifest_path` for the review-scope dispatch that follows approval.
-- `findings.json`, `report-team.md`, `report-client.md`, `classification.csv`, `cluster.csv`, `competitor-benchmark.csv`, `diff.json`, `link-grades.json`, and `toxic-links-summary.json` exist at the run path.
+- The nine promotion sources exist: `report-team.md`, `report-client.md`, `findings.json`, `classification.csv`, `cluster.csv`, and `competitor-benchmark.csv` at the run path; `analysis/diff.json`, `analysis/link-grades.json`, and `raw/toxic-links-summary.json` at their writer-declared paths.
 - `disavow.txt`, `disavow-tld-aggressive.txt`, and `disavow-cumulative.txt` exist at the raw run path when disavow candidates exist.
 - `validation/source-citation-check` and `validation/anti-ai-smell` have cleared, and `check-analysis-completion.ts` exits 0 for the run root.
 - `pass-2-note-team.md` and `pass-2-note-client.md` exist at the run path, sha256-bound to their reports; the operator reads both notes with the reports before approving.
@@ -197,7 +197,7 @@ The orchestrator binds run identity before every dispatch through `bun .claude/s
 - User approval is recorded.
 - `resolve-run-identity.ts --manifest <manifest_path>` binds `site_slug`, `run_id`, and `manifest_path` into the promote dispatch handoff.
 - `manifest_path` is passed explicitly.
-- `finalize/promote-deliverable` promotes the curated pack transactionally.
+- `finalize/promote-deliverable` promotes the curated pack transactionally through `scripts/promote-deliverable.ts --manifest <manifest_path>`.
 
 ## Constraints
 
@@ -213,7 +213,7 @@ The orchestrator binds run identity before every dispatch through `bun .claude/s
 10. `disavow-cumulative.txt` reads prior submitted entries only from prior raw run paths, never from the promoted canonical pack. Enforced by `analysis/disavow-tail-build`.
 11. Reports keep [15] grade vocabulary separate from [16] tier vocabulary. Enforced by `report/render-team-report` and `report/render-client-report`.
 12. `validation/source-citation-check` blocks folklore percentage ranges, unsupported claims, citation placeholder leakage, invented vendor-signal values, and missing caveat fields. Enforced by `validation/source-citation-check`.
-13. `finalize/promote-deliverable` promotes all nine allowlisted artifacts or restores the prior canonical target. Enforced by `finalize/promote-deliverable` and `scripts/smoke-promotion.ts`.
+13. `finalize/promote-deliverable` promotes all nine mapped artifacts or restores the prior canonical target. Enforced by `finalize/promote-deliverable`, `scripts/promote-deliverable.ts`, and `scripts/verify-promotion-map.ts`.
 
 ## Phase Contracts
 
