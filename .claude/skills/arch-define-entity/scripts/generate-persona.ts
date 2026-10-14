@@ -1,13 +1,13 @@
 #!/usr/bin/env bun
 
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import type { NameTopics, PoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { SITE_TYPES, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
-import Ajv2020 from 'ajv/dist/2020';
+import Ajv2020, { type ValidateFunction } from 'ajv/dist/2020';
 
 declare const Bun: { argv: string[] };
 
@@ -619,13 +619,20 @@ function composeVoiceSeed(cell: ArchetypeCell, deterministicSeed: string): Voice
   };
 }
 
+const personaAjv = new Ajv2020({ allErrors: true, strict: false });
+let personaValidator: { path: string; mtimeMs: number; size: number; validate: ValidateFunction } | null = null;
+
 function validatePersona(persona: Persona): void {
   const personaId = persona.persona_id;
-  const schema = readJson<object>(join(skillDir, 'data', 'persona.schema.json'));
-  const ajv = new Ajv2020({ allErrors: true, strict: false });
-  const validate = ajv.compile(schema);
+  const schemaPath = join(skillDir, 'data', 'persona.schema.json');
+  const { mtimeMs, size } = statSync(schemaPath);
+  if (!personaValidator || personaValidator.path !== schemaPath || personaValidator.mtimeMs !== mtimeMs || personaValidator.size !== size) {
+    const schema = readJson<object>(schemaPath);
+    personaValidator = { path: schemaPath, mtimeMs, size, validate: personaAjv.compile(schema) };
+  }
+  const validate = personaValidator.validate;
   if (!validate(persona)) {
-    halt('persona_schema_invalid', ajv.errorsText(validate.errors), { persona_id: personaId });
+    halt('persona_schema_invalid', personaAjv.errorsText(validate.errors), { persona_id: personaId });
   }
 }
 
