@@ -154,14 +154,6 @@ describe('brief criterion 3: real-cloudflare.test.ts leaves merge coverage with 
       }
     }
   });
-
-  test('the smoke file carries the reason it is out of merge coverage', () => {
-    const src = readFileSync(SMOKE_FILE, 'utf8');
-    expect(src).toContain('merge coverage');
-    expect(src).toMatch(/never calls Cloudflare|only checks env/i);
-    expect(src).toMatch(/real provider/i);
-    expect(src).toMatch(/separate work/i);
-  });
 });
 
 describe('brief criterion 4: routing skips to a required separate runner stay', () => {

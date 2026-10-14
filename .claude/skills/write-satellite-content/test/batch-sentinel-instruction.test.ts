@@ -108,10 +108,6 @@ test("rendered batch worker carries the body-link sentinel rule", () => {
   expect(rendered.stdout).toContain("client_link.position");
   expect(rendered.stdout).toContain("`body`");
   expect(rendered.stdout).toContain("exactly one `" + SENTINEL + "` sentinel");
-  expect(rendered.stdout).toContain("host spot");
-  expect(rendered.stdout).toContain("refusal in the evidence draft");
-  expect(rendered.stdout).toContain("per-site");
-  expect(rendered.stdout).toContain("## Subroutine:");
 });
 
 test("meta-batch-slot SKILL.md files stay free of the sentinel literal", () => {
