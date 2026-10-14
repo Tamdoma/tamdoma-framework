@@ -296,3 +296,41 @@ test("shared nested subjects expand on every acyclic reference while cycles stay
     rmSync(dir, { recursive: true });
   }
 });
+
+
+test("main selection includes the recorded unidentified RDFa business on the start page", () => {
+  const url = "http://localhost:18765/rdfa";
+  const csv = readFileSync(join(CONTROLLED, CONTAINS_CSV), "utf8").split(/\r?\n/).slice(1).join("\n");
+  const dir = seedRun(csv, "enabled", url);
+  try {
+    const result = run(dir);
+    expect(result.status, result.stderr).toBe(0);
+    const flag = flagOf(readOutput(dir), "incomplete-entity");
+    expect(flag?.pages).toEqual([url]);
+    expect(flag?.evidence.type).toBe("Organization");
+    expect(flag?.evidence.missing).toContain("address");
+    expect(flagOf(readOutput(dir), "self-rating")).toBeUndefined();
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+test("main selection keeps unidentified incomplete businesses separate across pages", () => {
+  const url = "http://example.test/";
+  const csv = [url, "http://example.test/about"].flatMap((page) => [
+    line(page, "subject0", "JSON-LD", "subject1"),
+    line(page, "subject1", TYPE, schema("LocalBusiness")),
+    line(page, "subject1", schema("name"), "One Biz"),
+  ]).join("\n");
+  const dir = seedRun(csv, "enabled", url);
+  try {
+    const result = run(dir);
+    expect(result.status, result.stderr).toBe(0);
+    const flag = flagOf(readOutput(dir), "incomplete-entity");
+    expect(flag?.pages).toEqual([url]);
+    expect(flag?.evidence.type).toBe("LocalBusiness");
+    expect(flag?.evidence.missing).toContain("address");
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
