@@ -1,0 +1,226 @@
+# Draft rule data for schema-value-flags. The leaf copies this file verbatim to
+# .claude/skills/test-audit-technical-seo/data/schema-value-rules.yaml.
+checked: '2026-10-13'
+business_types:
+  # Subtypes from schema.org release 30.1 (https://schema.org/version/latest/schemaorg-current-https.jsonld,
+  # read 2026-10-13). A type in neither list is not a business entity.
+  local_business:
+    - LocalBusiness
+    - AccountingService
+    - AdultEntertainment
+    - AmusementPark
+    - AnimalShelter
+    - ArchiveOrganization
+    - ArtGallery
+    - Attorney
+    - AutoBodyShop
+    - AutoDealer
+    - AutoPartsStore
+    - AutoRental
+    - AutoRepair
+    - AutoWash
+    - AutomatedTeller
+    - AutomotiveBusiness
+    - Bakery
+    - BankOrCreditUnion
+    - BarOrPub
+    - BeautySalon
+    - BedAndBreakfast
+    - BikeStore
+    - BookStore
+    - BowlingAlley
+    - Brewery
+    - CafeOrCoffeeShop
+    - Campground
+    - Casino
+    - ChildCare
+    - ClothingStore
+    - ComedyClub
+    - ComputerStore
+    - ConvenienceStore
+    - CovidTestingFacility
+    - DaySpa
+    - Dentist
+    - DepartmentStore
+    - Distillery
+    - DryCleaningOrLaundry
+    - Electrician
+    - ElectronicsStore
+    - EmergencyService
+    - EmploymentAgency
+    - EntertainmentBusiness
+    - ExerciseGym
+    - FastFoodRestaurant
+    - FinancialService
+    - FireStation
+    - Florist
+    - FoodEstablishment
+    - FurnitureStore
+    - GardenStore
+    - GasStation
+    - GeneralContractor
+    - GolfCourse
+    - GovernmentOffice
+    - GroceryStore
+    - HVACBusiness
+    - HairSalon
+    - HardwareStore
+    - HealthAndBeautyBusiness
+    - HealthClub
+    - HobbyShop
+    - HomeAndConstructionBusiness
+    - HomeGoodsStore
+    - Hospital
+    - Hostel
+    - Hotel
+    - HousePainter
+    - IceCreamShop
+    - IndividualPhysician
+    - InsuranceAgency
+    - InternetCafe
+    - JewelryStore
+    - LegalService
+    - Library
+    - LiquorStore
+    - Locksmith
+    - LodgingBusiness
+    - MedicalBusiness
+    - MedicalClinic
+    - MensClothingStore
+    - MobilePhoneStore
+    - Motel
+    - MotorcycleDealer
+    - MotorcycleRepair
+    - MovieRentalStore
+    - MovieTheater
+    - MovingCompany
+    - MusicStore
+    - NailSalon
+    - NightClub
+    - Notary
+    - OfficeEquipmentStore
+    - Optician
+    - OutletStore
+    - PawnShop
+    - PetStore
+    - Pharmacy
+    - Physician
+    - PhysiciansOffice
+    - Plumber
+    - PoliceStation
+    - PostOffice
+    - ProfessionalService
+    - PublicSwimmingPool
+    - RadioStation
+    - RealEstateAgent
+    - RecyclingCenter
+    - Resort
+    - Restaurant
+    - RoofingContractor
+    - SelfStorage
+    - ShoeStore
+    - ShoppingCenter
+    - SkiResort
+    - SportingGoodsStore
+    - SportsActivityLocation
+    - SportsClub
+    - StadiumOrArena
+    - Store
+    - TattooParlor
+    - TelevisionStation
+    - TennisComplex
+    - TireShop
+    - TouristInformationCenter
+    - ToyStore
+    - TravelAgency
+    - VacationRental
+    - WholesaleStore
+    - Winery
+  organization:  # uses the Organization property list
+    - Organization
+    - Airline
+    - CollegeOrUniversity
+    - Consortium
+    - Cooperative
+    - Corporation
+    - DanceGroup
+    - DiagnosticLab
+    - EducationalOrganization
+    - ElementarySchool
+    - FundingAgency
+    - FundingScheme
+    - GovernmentOrganization
+    - HighSchool
+    - LibrarySystem
+    - MedicalOrganization
+    - MiddleSchool
+    - MusicGroup
+    - NGO
+    - NewsMediaOrganization
+    - OnlineBusiness
+    - OnlineMarketplace
+    - OnlineStore
+    - PerformingGroup
+    - PoliticalParty
+    - Preschool
+    - Project
+    - ResearchOrganization
+    - ResearchProject
+    - School
+    - SearchRescueOrganization
+    - SportsOrganization
+    - SportsTeam
+    - TheaterGroup
+    - VeterinaryCare
+    - WorkersUnion
+identity:
+  # Same entity: same identifier (the export's http://schema.org/identifier, which holds the
+  # JSON-LD @id or the subject IRI). An identifier equal to the URL of the page it appears on
+  # counts as no identifier (recorded: RDFa without a resource attribute gets its page URL).
+  # Without one on either side: same name and the same
+  # streetAddress and addressLocality, compared case-folded with whitespace collapsed.
+  address_fields: [streetAddress, addressLocality]
+main_entity:
+  # The business identity on the crawl start page. None or several there: the identity
+  # on the most distinct pages. A tie: no main entity, rule ambiguous-main-entity.
+  start_page_first: true
+self_rating:
+  source: https://developers.google.com/search/docs/appearance/structured-data/review-snippet
+  # T1: aggregateRating or review on the main business entity.
+  # T2: the same ratingValue and reviewCount pair on Product or Service entities on at least min_pages pages.
+  repeated_rating_min_pages: 3
+hours_conflict:
+  # openingHours and openingHoursSpecification normalised to a set of (day, opens, closes).
+  # Two or more distinct sets for one identity across pages.
+  fields: [openingHours, openingHoursSpecification]
+incomplete_entity:
+  LocalBusiness:
+    source: https://developers.google.com/search/docs/appearance/structured-data/local-business
+    page_updated: '2026-09-08'
+    required: [address, name]
+    recommended: [geo, openingHoursSpecification, priceRange, telephone, url]
+    excluded:
+      aggregateRating: only for sites reviewing other businesses; self_rating covers it
+      review: only for sites reviewing other businesses; self_rating covers it
+      menu: food establishments only
+      servesCuisine: food establishments only
+      department: only for businesses with departments
+  Organization:
+    source: https://developers.google.com/search/docs/appearance/structured-data/organization
+    page_updated: '2026-09-08'
+    required: []
+    recommended: [address, alternateName, contactPoint, description, email, foundingDate, legalName, logo, name, sameAs, telephone, url]
+    excluded:
+      duns: identifier, only when the business has one
+      globalLocationNumber: identifier, only when the business has one
+      iso6523Code: identifier, only when the business has one
+      leiCode: identifier, only when the business has one
+      naics: identifier, only when the business has one
+      taxID: identifier, only when the business has one
+      vatID: identifier, only when the business has one
+      numberOfEmployees: optional business fact
+      hasMerchantReturnPolicy: online merchants only
+      hasMemberProgram: online merchants only
+      hasShippingService: online merchants only
+  empty_value: a property with an empty string, empty list or empty object counts as missing
+  nested: only the entity's own predicates are checked, not those of the subjects it points to
