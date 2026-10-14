@@ -8,6 +8,11 @@ import {
   serializeMarkdownDocument,
   sha256,
 } from '../scripts/content-weaver-contract';
+import { main as assembleMain } from '../scripts/assemble-page';
+import { main as finalizeMain } from '../scripts/finalize-network';
+import { main as prepMain } from '../scripts/prepare-briefs';
+import { main as verifyMain } from '../scripts/verify-network';
+import { runMain } from './run-in-process';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const SKILL_SCRIPTS = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts');
@@ -58,7 +63,6 @@ interface RepoFixture {
 function makeRepo(): RepoFixture {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'content-batch-negative-')));
   tmpRoots.push(root);
-  Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: root });
   const control = path.join(root, '.spec/workspaces/seo/satellite-network', NETWORK_ID);
   const artifact = path.join(root, 'seo/satellite-network', NETWORK_ID);
   fs.mkdirSync(control, { recursive: true });
@@ -228,25 +232,24 @@ interface RunResult {
   stderr: string;
 }
 
-function scrubbedEnv(repo: RepoFixture): Record<string, string | undefined> {
-  const env: Record<string, string | undefined> = {
-    ...process.env,
-    CLAUDE_PROJECT_DIR: repo.root,
-    TAMDOMA_TEST_SPEC_ROOT: path.join(repo.root, '.spec')
-  };
-  delete env[BANNED_ENV_API_KEY];
-  return env;
-}
+const SCRIPT_MAINS: [string, (args: string[]) => number | Promise<number>][] = [
+  [PREP, prepMain],
+  [ASSEMBLE, assembleMain],
+  [FINALIZE, finalizeMain],
+  [VERIFY, verifyMain]
+];
 
-function runScript(repo: RepoFixture, script: string, args: string[]): RunResult {
-  const proc = Bun.spawnSync({
-    cmd: [process.execPath, script, ...args],
-    cwd: repo.root,
-    env: scrubbedEnv(repo) as Record<string, string>,
-    stdout: 'pipe',
-    stderr: 'pipe'
+// In-process equivalent of the old Bun.spawnSync + scrubbedEnv: runMain binds
+// the fixture root/spec root and the env override keeps the banned provider
+// key absent for the call's duration, same as the deleted env entry did.
+async function runScript(repo: RepoFixture, script: string, args: string[]): Promise<RunResult> {
+  const entry = SCRIPT_MAINS.find(([p]) => p === script);
+  if (!entry) throw new Error('unknown script: ' + script);
+  return runMain(entry[1], args, {
+    repoRoot: repo.root,
+    specRoot: path.join(repo.root, '.spec'),
+    env: { [BANNED_ENV_API_KEY]: undefined }
   });
-  return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
 }
 
 function expectOk(r: RunResult): void {
@@ -301,7 +304,7 @@ function writeGateHandoff(repo: RepoFixture): string {
   return handoffPath;
 }
 
-test('full lane passes with no API key and a throwing fetch trap recording zero calls', () => {
+test('full lane passes with no API key and a throwing fetch trap recording zero calls', async () => {
   const repo = makeRepo();
   const sitePages: PageSpec[] = [
     { slug: 'drains-101', page_kind: 'article', display_title: 'Drains 101' },
@@ -319,18 +322,18 @@ test('full lane passes with no API key and a throwing fetch trap recording zero 
     throw new Error('FETCH_TRAP');
   }) as typeof fetch;
   try {
-    expectOk(runScript(repo, PREP, [NETWORK_ID]));
+    expectOk(await runScript(repo, PREP, [NETWORK_ID]));
     actAsWorker(repo, 'site-1', sitePages);
     for (const p of sitePages) {
       const content = path.join(repo.artifact, 'site-1', '04-content');
-      expectOk(runScript(repo, ASSEMBLE, [
+      expectOk(await runScript(repo, ASSEMBLE, [
         path.join(content, 'briefs', p.slug + '.json'),
         path.join(content, 'bodies', p.slug + '.body.md')
       ]));
     }
-    expectOk(runScript(repo, FINALIZE, [NETWORK_ID]));
+    expectOk(await runScript(repo, FINALIZE, [NETWORK_ID]));
     const gateHandoff = writeGateHandoff(repo);
-    expectOk(runScript(repo, VERIFY, [NETWORK_ID, gateHandoff]));
+    expectOk(await runScript(repo, VERIFY, [NETWORK_ID, gateHandoff]));
   } finally {
     globalThis.fetch = realFetch;
   }
@@ -362,7 +365,7 @@ test('lane scripts contain no network or API-key references', () => {
   }
 });
 
-test('missing recorded body fails with a named code and generates nothing', () => {
+test('missing recorded body fails with a named code and generates nothing', async () => {
   const repo = makeRepo();
   const sitePages: PageSpec[] = [
     { slug: 'drains-101', page_kind: 'article', display_title: 'Drains 101' }
@@ -371,10 +374,10 @@ test('missing recorded body fails with a named code and generates nothing', () =
   writeLedger(repo, ['site-1']);
   writeSite(repo, 'site-1', sitePages);
   writePools(repo);
-  expectOk(runScript(repo, PREP, [NETWORK_ID]));
+  expectOk(await runScript(repo, PREP, [NETWORK_ID]));
 
   const content = path.join(repo.artifact, 'site-1', '04-content');
-  const r = runScript(repo, ASSEMBLE, [
+  const r = await runScript(repo, ASSEMBLE, [
     path.join(content, 'briefs/drains-101.json'),
     path.join(content, 'bodies/drains-101.body.md')
   ]);
@@ -384,7 +387,7 @@ test('missing recorded body fails with a named code and generates nothing', () =
   expect(fs.existsSync(path.join(content, 'evidence/drains-101.json'))).toBe(false);
 });
 
-test('unmapped finding leaves no repairs envelope for the run', () => {
+test('unmapped finding leaves no repairs envelope for the run', async () => {
   const repo = makeRepo();
   const sitePages: PageSpec[] = [
     { slug: 'drains-101', page_kind: 'article', display_title: 'Drains 101' }
@@ -393,31 +396,31 @@ test('unmapped finding leaves no repairs envelope for the run', () => {
   writeLedger(repo, ['site-1']);
   writeSite(repo, 'site-1', sitePages);
   writePools(repo);
-  expectOk(runScript(repo, PREP, [NETWORK_ID]));
+  expectOk(await runScript(repo, PREP, [NETWORK_ID]));
   actAsWorker(repo, 'site-1', sitePages);
   const content = path.join(repo.artifact, 'site-1', '04-content');
-  expectOk(runScript(repo, ASSEMBLE, [
+  expectOk(await runScript(repo, ASSEMBLE, [
     path.join(content, 'briefs/drains-101.json'),
     path.join(content, 'bodies/drains-101.body.md')
   ]));
-  expectOk(runScript(repo, FINALIZE, [NETWORK_ID]));
+  expectOk(await runScript(repo, FINALIZE, [NETWORK_ID]));
 
   // Manifest lists the page but the file is gone: page_unreadable is unmapped.
   fs.rmSync(path.join(content, 'pages/drains-101.md'));
   const gateHandoff = writeGateHandoff(repo);
-  const r = runScript(repo, VERIFY, [NETWORK_ID, gateHandoff]);
+  const r = await runScript(repo, VERIFY, [NETWORK_ID, gateHandoff]);
   expect(r.code).not.toBe(0);
   expect(r.stderr + r.stdout).toContain('UNMAPPABLE_FINDING');
   expect(r.stderr + r.stdout).toContain('page_unreadable');
   expect(fs.existsSync(path.join(repo.root, 'verify-run-1/repairs.json'))).toBe(false);
 });
 
-test('HALT leaves neither findings nor repairs for the run', () => {
+test('HALT leaves neither findings nor repairs for the run', async () => {
   const repo = makeRepo();
   writeConfig(repo, ['site-1']);
   writeLedger(repo, ['site-1']);
   const gateHandoff = writeGateHandoff(repo);
-  const r = runScript(repo, VERIFY, ['nonexistent-network', gateHandoff]);
+  const r = await runScript(repo, VERIFY, ['nonexistent-network', gateHandoff]);
   expect(r.code).not.toBe(0);
   expect(fs.existsSync(path.join(repo.root, 'verify-run-1/repairs.json'))).toBe(false);
   expect(fs.existsSync(path.join(repo.root, 'verify-run-1/findings.json'))).toBe(false);
