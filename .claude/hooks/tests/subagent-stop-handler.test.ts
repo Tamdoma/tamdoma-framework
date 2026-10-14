@@ -616,9 +616,9 @@ test('delivery-pinned-error: corrupt transcript records failure and releases the
       agent_id: run.agentId,
       agent_transcript_path: run.forkTranscript,
       last_assistant_message: 'DONE'
-    });
+    }, 100);
     expect(outcome, 'stop outcome').toBe('completed');
-    expect(Date.now() - startedAt).toBeLessThan(8000);
+    expect(Date.now() - startedAt).toBeLessThan(3000);
     const dispatch = getDispatches()[normalizeRepoRelative(run.handoff)];
     expect(dispatch?.failure_evidence).toMatch(/context-delivery check-error/);
     expect(dispatch?.completed_at).toBeDefined();
@@ -846,7 +846,7 @@ test('effort-e: lagging fork transcript records unverified after the wait', asyn
       last_assistant_message: 'DONE\nLog: ' + run.log + '\nCoverage: complete',
       agent_transcript_path: run.forkTranscript,
       effort: { level: 'medium' }
-    });
+    }, 100);
     expect(outcome, 'stop outcome').toBe('completed');
 
     const record = expectSingleEvidence(run);

@@ -38,7 +38,7 @@ function effortLevelOf(raw: Record<string, unknown>): string | null {
 
 
 
-export async function handleSubagentStop(raw: Record<string, unknown>): Promise<'held' | 'completed' | 'noop'> {
+export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitMs?: number): Promise<'held' | 'completed' | 'noop'> {
   const sessionId = firstNonEmptyString([raw.session_id, raw.sessionId]);
   if (sessionId !== null) {
     try { refreshLease(sessionId, leaseNow()); } catch {}
@@ -64,7 +64,7 @@ export async function handleSubagentStop(raw: Record<string, unknown>): Promise<
 
   if (agentTranscriptPath !== null) {
     try {
-      waitForForkComplete(agentTranscriptPath, agentId, sessionId);
+      waitForForkComplete(agentTranscriptPath, agentId, sessionId, forkWaitMs);
     } catch (error) {
       console.log(`[subagentstop-skill] Evidence wait warning: ${(error as Error).message}`);
     }

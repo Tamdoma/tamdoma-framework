@@ -187,67 +187,49 @@ const expectKeptFailure = (spec: CaptureSpec, evidenceRoot: string, output: stri
 };
 
 test(
-  VERIFY_CAPTURE.name + ' keeps named failure evidence at the caller holder',
+  VERIFY_CAPTURE.name + ' keeps failure evidence at caller and default holders',
   async () => {
     const spec: CaptureSpec = VERIFY_CAPTURE;
     const statusBefore: string = gitStatus();
     const dirty: boolean = worktreeDirty();
-    const prepared: PreparedRun = prepareRun('caller', spec);
+    const caller: PreparedRun = prepareRun('caller', spec);
+    const fallback: PreparedRun = prepareRun('default', spec);
     try {
-      const code: number | null = await prepared.run.exit;
-      const output: string = prepared.run.output();
-      expect(code, spec.name + ' must exit non-zero on a stub-claude failure:\n' + output).not.toBe(0);
+      const [callerCode, defaultCode]: Array<number | null> = await Promise.all([caller.run.exit, fallback.run.exit]);
+      const callerOutput: string = caller.run.output();
+      const defaultOutput: string = fallback.run.output();
+      expect(callerCode, spec.name + ' caller run must exit non-zero on a stub-claude failure:\n' + callerOutput).not.toBe(0);
+      expect(defaultCode, spec.name + ' default run must exit non-zero on a stub-claude failure:\n' + defaultOutput).not.toBe(0);
       if (dirty) {
-        expect(output, 'dirty-tree invocation must hit the documented refusal').toContain('dirty-worktree');
+        expect(callerOutput, 'dirty-tree invocation must hit the documented refusal').toContain('dirty-worktree');
         expect(
-          readdirSync(prepared.evidenceRoot).filter((entry) => spec.failurePrefix.test(entry)),
+          readdirSync(caller.evidenceRoot).filter((entry) => spec.failurePrefix.test(entry)),
           'refusal allocated failure evidence',
         ).toEqual([]);
+        expect(defaultOutput, 'dirty-tree invocation must hit the documented refusal').toContain('dirty-worktree');
       } else {
-        expect(output, spec.name + ': the stub claude must be the failure point:\n' + output).toContain('claude exited 1');
-        expectKeptFailure(spec, prepared.evidenceRoot, output, true);
+        expect(callerOutput, spec.name + ': the stub claude must be the failure point:\n' + callerOutput).toContain('claude exited 1');
+        expectKeptFailure(spec, caller.evidenceRoot, callerOutput, true);
         // Trust entries scoped under the evidence root are removed.
-        const keys: string[] = trustKeys(prepared.home);
-        expect(keys.filter((key) => key.startsWith(prepared.evidenceRoot)), 'trust entries under the evidence root survived: ' + keys.join(', ')).toEqual([]);
+        const callerKeys: string[] = trustKeys(caller.home);
+        expect(callerKeys.filter((key) => key.startsWith(caller.evidenceRoot)), 'trust entries under the evidence root survived: ' + callerKeys.join(', ')).toEqual([]);
+
+        const rootMatch = /evidence root: (\/[^\s]+)/.exec(defaultOutput);
+        expect(rootMatch, spec.name + ': no printed evidence root:\n' + defaultOutput).not.toBeNull();
+        const evidenceRoot: string = rootMatch![1];
+        expect(evidenceRoot.startsWith(fallback.scratch), spec.name + ': default root ' + evidenceRoot + ' escaped the private TMPDIR').toBe(true);
+        expect(defaultOutput, spec.name + ': the stub claude must be the failure point:\n' + defaultOutput).toContain('claude exited 1');
+        expect(existsSync(evidenceRoot), spec.name + ': default root must survive as the failure holder:\n' + defaultOutput).toBe(true);
+        expectKeptFailure(spec, evidenceRoot, defaultOutput, false);
+        const keys: string[] = trustKeys(fallback.home);
+        expect(keys.filter((key) => key.startsWith(evidenceRoot)), 'trust entries under the default root survived: ' + keys.join(', ')).toEqual([]);
       }
     } finally {
       // In finally so a run that dirties the checkout fails this test too,
       // not only the next one (bun:test expect failures do not abort).
-      expectNoNewEntries(statusBefore, spec.name + ' caller run');
-      rmSync(prepared.scratch, { recursive: true, force: true });
-    }
-  },
-  480000,
-);
-
-test(
-  VERIFY_CAPTURE.name + ' names the default evidence root as the failure holder',
-  async () => {
-    const spec: CaptureSpec = VERIFY_CAPTURE;
-    const statusBefore: string = gitStatus();
-    const dirty: boolean = worktreeDirty();
-    const prepared: PreparedRun = prepareRun('default', spec);
-    try {
-      const code: number | null = await prepared.run.exit;
-      const output: string = prepared.run.output();
-      expect(code, spec.name + ' must exit non-zero on a stub-claude failure:\n' + output).not.toBe(0);
-      const rootMatch = /evidence root: (\/[^\s]+)/.exec(output);
-      expect(rootMatch, spec.name + ': no printed evidence root:\n' + output).not.toBeNull();
-      const evidenceRoot: string = rootMatch![1];
-      expect(evidenceRoot.startsWith(prepared.scratch), spec.name + ': default root ' + evidenceRoot + ' escaped the private TMPDIR').toBe(true);
-      if (dirty) {
-        expect(output, 'dirty-tree invocation must hit the documented refusal').toContain('dirty-worktree');
-      } else {
-        expect(output, spec.name + ': the stub claude must be the failure point:\n' + output).toContain('claude exited 1');
-        expect(existsSync(evidenceRoot), spec.name + ': default root must survive as the failure holder:\n' + output).toBe(true);
-        expectKeptFailure(spec, evidenceRoot, output, false);
-        const keys: string[] = trustKeys(prepared.home);
-        expect(keys.filter((key) => key.startsWith(evidenceRoot)), 'trust entries under the default root survived: ' + keys.join(', ')).toEqual([]);
-      }
-    } finally {
-      // In finally: same reasoning as the caller variant.
-      expectNoNewEntries(statusBefore, spec.name + ' default run');
-      rmSync(prepared.scratch, { recursive: true, force: true });
+      expectNoNewEntries(statusBefore, spec.name + ' caller+default run');
+      rmSync(caller.scratch, { recursive: true, force: true });
+      rmSync(fallback.scratch, { recursive: true, force: true });
     }
   },
   480000,

@@ -402,8 +402,8 @@ const PROBE_META: EvidenceMeta = {
  * both fork-completion sites: the SubagentStop hook and the PostToolUse
  * early-stop drain, where a held stop completes through the forked receipt.
  */
-export function waitForForkComplete(transcriptPath: string, agentId: string, sessionId: string): void {
-  const deadline = Date.now() + FORK_WAIT_MS;
+export function waitForForkComplete(transcriptPath: string, agentId: string, sessionId: string, maxWaitMs: number = FORK_WAIT_MS): void {
+  const deadline = Date.now() + maxWaitMs;
   for (;;) {
     const probe = buildForkEvidence(PROBE_PIN, {
       kind: 'fork',
