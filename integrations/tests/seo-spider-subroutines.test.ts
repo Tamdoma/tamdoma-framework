@@ -135,7 +135,7 @@ describe('seo-spider blueprint and subroutine contracts', () => {
       .split(/\r?\n/)
       .filter((line) => line.trim().startsWith('|') && !/^\|[-\s|]+$/.test(line.trim()) && !line.includes('Handler | File'));
     expect(tableRows).toHaveLength(2);
-    const pagespeedRow = tableRows.find((row) => row.includes('pagespeed.json'));
+    const pagespeedRow = tableRows.find((row) => row.includes('pagespeed-ranked.json'));
     expect(pagespeedRow, 'Run Artifacts keeps the pagespeed row').toBeDefined();
     expect(pagespeedRow).toContain('`pagespeed`');
     expect(pagespeedRow).toContain('site-wide');
@@ -195,7 +195,7 @@ describe('seo-spider blueprint and subroutine contracts', () => {
     for (const field of ['`band`', '`source`', '`metric`', '`value`', '`unit`']) {
       expect(row).toContain(field);
     }
-    expect(ingest).not.toContain('severity');
+    expect(row).not.toContain('severity');
   });
 
   test('triage maps pagespeed bands to severities and restates no threshold numbers', () => {

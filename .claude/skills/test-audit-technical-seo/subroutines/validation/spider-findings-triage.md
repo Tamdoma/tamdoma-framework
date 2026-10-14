@@ -119,7 +119,9 @@ Invoke immediately after `validation/spider-findings-ingest` in the SEO audit bl
 | `hreflang` | inventory-only or declaration-presence note without a proven broken target | `info` | Informational unless the CSV proves a concrete implementation error. |
 | `javascript-rendering` | rendered noindex, rendered canonical conflict, or source/render mismatch that changes indexation | `error` | JavaScript rendering changes crawl-visible intent. |
 | `javascript-rendering` | blocked resources or rendered status discrepancy without direct indexation conflict | `warning` | Needs investigation. |
-| `pagespeed` | any metric finding from pagespeed.json | `info` | Performance metrics are informative in this pipeline. |
+| `pagespeed` | `band` `poor` in pagespeed-ranked.json (written by `scripts/rank-pagespeed.ts` from `data/cwv-thresholds.yaml`) | `error` | Poor Core Web Vitals band. A lab-only poor result stays `error` and keeps its `lab` source label. |
+| `pagespeed` | `band` `needs_improvement` in pagespeed-ranked.json (`rank-pagespeed.ts` under `cwv-thresholds.yaml`) | `warning` | Needs-improvement band on a measured metric. |
+| `pagespeed` | `band` `good`, or a slot coverage note with no measured value (`rank-pagespeed.ts` under `cwv-thresholds.yaml`) | `info` | Good band or coverage/status facts. |
 | `internal-link` | dead-end page, only blocked/non-indexable inlinks, or systematic internal linking gap | `warning` | Crawl-flow and discoverability issue. |
 | `external-link` | localhost/staging outlink | `error` | Clear production defect. |
 | `external-link` | broken external link | `warning` | Quality issue outside the site boundary. |
