@@ -1,0 +1,18 @@
+{
+  "session_id": "0c84865e-a3e1-42f3-9382-fcf408566cfe",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-94d43df2-backlink-spine-review-I4YmOm-consumer/0c84865e-a3e1-42f3-9382-fcf408566cfe.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "7e3abaf7-c77a-4724-900d-53d3708ddf65",
+  "permission_mode": "auto",
+  "agent_id": "abc3fe0568be35109",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-94d43df2-backlink-spine-review-I4YmOm-consumer/0c84865e-a3e1-42f3-9382-fcf408566cfe/subagents/agent-abc3fe0568be35109.jsonl",
+  "last_assistant_message": "The promotion script exited 0 with no HALT. All nine curated artifacts are now in the shared deliverables folder, and nothing else is there.\n\n- **Approval:** recorded in the handoff (`user_confirmation.proceed: true`), so the review route was allowed to promote.\n- **Command:** `bun .claude/skills/test-audit-backlink-portfolio/scripts/promote-deliverable.ts --manifest seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json`\n- **Result:** `{\"site_slug\":\"fixture-heating.test\",\"run_id\":\"2026-10-13T00-00-00Z\",\"artifact_count\":9,\"verified_at\":\"2026-10-14T20:22:41.167Z\"}`\n- **Target check:** listing the folder shows exactly these nine files: `report-team.md`, `report-client.md`, `findings.json`, `classification.csv`, `cluster.csv`, `competitor-benchmark.csv`, `diff.json`, `link-grades.json`, `toxic-links-summary.json`. No disavow files, `raw/`, `analysis/`, pass-2 notes or `manifest.json` were copied.\n- **Log:** written with `result: DONE` and `coverage: complete`. Both units ran: `phases/whole-skill-review` and `finalize/promote-deliverable`.\n\nFiles:\n- <consumer>/.spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test/\n- <consumer>/.temp/backlink-spine-capture/review-promote.log.md\n\nDONE\nLog: .temp/backlink-spine-capture/review-promote.log.md",
+  "background_tasks": [],
+  "session_crons": []
+}

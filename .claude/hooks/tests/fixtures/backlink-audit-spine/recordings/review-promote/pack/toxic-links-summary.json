@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-10-14T15:53:42Z",
+  "generated_at": "2026-10-13T00:00:00Z",
   "toxicity_window_days": 90,
   "total_in_window": 0,
   "by_tier": {
@@ -9,5 +9,6 @@
     "Tier 3": 0
   },
   "by_cluster": {},
-  "by_reason": {}
+  "by_reason": {},
+  "flagged_hosts": []
 }

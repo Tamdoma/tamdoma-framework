@@ -1,6 +1,1 @@
-{
-  "report": "report-team.md",
-  "status": "pass",
-  "findings": [],
-  "report_sha256": "aede56f052598cd1e18bec12df76244663d88834b7fb7c0a981db93d598ca85d"
-}
+{"report":"report-team.md","status":"pass","findings":[],"report_sha256":"6cc5abc7858f2b7366b97264f239363a07861e284928fc8948c37f01a5a407b1"}

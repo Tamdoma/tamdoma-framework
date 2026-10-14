@@ -146,11 +146,19 @@
   "toxicity_window_days": 90,
   "disavow_justification": {
     "status": "justified",
+    "evidence": "manual-action",
     "actor": "capture",
     "rationale": "fixture seed"
   },
+  "protected_domains": [
+    {
+      "host": "fixture-heating.test",
+      "scope": "host-and-subdomains",
+      "reason": "target site"
+    }
+  ],
   "toxicity_summary": {
-    "generated_at": "2026-10-14T15:53:42Z",
+    "generated_at": "2026-10-13T00:00:00Z",
     "toxicity_window_days": 90,
     "total_in_window": 0,
     "by_tier": {
@@ -160,72 +168,30 @@
       "Tier 3": 0
     },
     "by_cluster": {},
-    "by_reason": {}
+    "by_reason": {},
+    "flagged_hosts": []
   },
   "disavow_summary": {
+    "generated_at": "2026-10-13T00:00:00Z",
+    "upload_advice": "recommended",
     "per_domain_count": 0,
-    "url_count": 0,
-    "tld_aggressive_count": 0,
-    "cumulative_count": 0,
-    "disavow_paths": {
-      "per_domain": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/disavow.txt",
-      "tld_aggressive": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/disavow-tld-aggressive.txt",
-      "cumulative": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/disavow-cumulative.txt"
-    },
-    "source_breakdown": {
-      "tier_1": 0,
-      "tier_2": 0,
-      "tier_3": 0,
-      "link_grade_high": 3,
-      "link_grade_critical": 0,
-      "topicality": 0
-    },
-    "detector_breakdown": {
-      "toxicity_tiering": 0,
-      "ahrefs_spam_signals": 1,
-      "patent_source_topicality": 0
-    },
     "rendered_candidates": [],
     "single_detector_candidates": [
       {
-        "entry_type": "domain",
-        "entry": "domain:src-073.test",
-        "source_ids": [
-          "ahrefs-domain-rating",
-          "ahrefs-link-attributes",
-          "ahrefs-traffic",
-          "ahrefs-url-rating"
+        "host": "src-073.test",
+        "detector_ids": [
+          "15"
         ],
         "rule_ids": [
-          "high-multi-weak-source-followed",
           "link-grade-target-scope-consensus"
-        ],
-        "detector_ids": [
-          "ahrefs-spam-signals"
-        ],
-        "provenance": [
-          {
-            "detector_id": "ahrefs-spam-signals",
-            "source_ids": [
-              "ahrefs-domain-rating",
-              "ahrefs-link-attributes",
-              "ahrefs-traffic",
-              "ahrefs-url-rating"
-            ],
-            "rule_ids": [
-              "high-multi-weak-source-followed",
-              "link-grade-target-scope-consensus"
-            ],
-            "source_scope": "target"
-          }
-        ],
-        "confidence": "candidate-only",
-        "section": "single-detector",
-        "withheld_reason": "single-detector"
+        ]
       }
     ],
-    "justification_status": "justified",
-    "tld_syntax_status": "pinned-domain-abc",
-    "prior_disavow_source": "baseline"
+    "tld_review": [],
+    "prior_file": null,
+    "prior_lines": 0,
+    "cumulative_count": 0,
+    "marks_ignored": [],
+    "protected_exclusions": []
   }
 }
