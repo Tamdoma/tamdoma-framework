@@ -18,7 +18,7 @@
  * no-network preload), writes only under os.tmpdir.
  */
 import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -37,8 +37,10 @@ import {
   meta,
   outputFiles,
   overlayAll,
+  overlayOutput,
   seedRun,
   session,
+  SITE,
 } from "./fixtures/backlink-audit-spine/replay";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -47,6 +49,7 @@ const REBUILD = join(skillRoot, "scripts", "rebuild-analysis-inputs.ts");
 const COVERAGE = join(skillRoot, "scripts", "service-page-coverage.ts");
 const BUILD_DISAVOW = join(skillRoot, "scripts", "build-disavow.ts");
 const COMPLETION = join(skillRoot, "scripts", "check-analysis-completion.ts");
+const PROMOTE = join(skillRoot, "scripts", "promote-deliverable.ts");
 const NO_NETWORK = join(repoRoot, ".claude", "hooks", "tests", "fixtures", "backlink-audit-spine", "scripts", "no-network.ts");
 
 const tempRoots: string[] = [];
@@ -340,5 +343,131 @@ describe("backlink-audit-spine deliberate breaks", () => {
     expect(coverage.status).not.toBe(0);
     expect(coverage.stderr).toContain("MISSING_CLUSTER_CSV");
     expect(coverage.stderr).toContain("cluster.csv");
+  });
+});
+
+// promotion-script leaf, criterion 1/2/3/4/6 proofs. The stage runs the real
+// promote-deliverable.ts on a run folder produced by the real upstream stages
+// (rebuild + coverage scripts + recorded agent outputs + completion check
+// green), with the framework ledger files the session recorded present and
+// untouched. Destination path re-states the promotion map instead of
+// importing it, so a wrong shared constant fails here.
+const PACK_REL = [".spec", "shared", "deliverables", "seo", "backlink-portfolio-audit", SITE];
+const PACK_MAP: ReadonlyArray<readonly [string, string]> = [
+  ["report-team.md", "report-team.md"],
+  ["report-client.md", "report-client.md"],
+  ["findings.json", "findings.json"],
+  ["competitor-benchmark.csv", "competitor-benchmark.csv"],
+  ["classification.csv", "classification.csv"],
+  ["cluster.csv", "cluster.csv"],
+  ["diff.json", "analysis/diff.json"],
+  ["link-grades.json", "analysis/link-grades.json"],
+  ["toxic-links-summary.json", "raw/toxic-links-summary.json"],
+];
+const PACK_DEST = PACK_MAP.map(([dest]) => dest).sort();
+const PRIOR_PACK_READS = ["findings.json", "classification.csv", "cluster.csv", "competitor-benchmark.csv"];
+const LEDGER = ["unit-outcomes.json", "unit-outcomes.json.lock"];
+
+const runPromote = (manifestPath: string): SpawnResult =>
+  runScript([PROMOTE, "--manifest", manifestPath]);
+
+const packDir = (root: string): string => join(root, ...PACK_REL);
+
+// File contents and directory markers, so rollback restores layout, not just bytes.
+const snapshotTree = (dir: string, prefix = "", into = new Map<string, string>()): Map<string, string> => {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const rel = prefix === "" ? entry.name : `${prefix}/${entry.name}`;
+    const abs = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      into.set(`${rel}/`, "");
+      snapshotTree(abs, rel, into);
+    } else {
+      into.set(rel, readFileSync(abs, "utf8"));
+    }
+  }
+  return into;
+};
+
+const overlayLedger = (runRoot: string, workspaceRoot: string): void => {
+  for (const rel of LEDGER) overlayOutput(runRoot, rel, workspaceRoot);
+};
+
+// Seed → rebuild → coverage → overlay → ledger → completion (asserted green) → promote.
+const spineThroughCompletion = (): { root: string; runRoot: string; manifestPath: string; promote: SpawnResult } => {
+  const { root, runRoot, manifestPath } = spineThroughOverlay();
+  overlayLedger(runRoot, root);
+  const completion = runCompletion(runRoot);
+  expect(completion.status).toBe(0);
+  return { root, runRoot, manifestPath, promote: runPromote(manifestPath) };
+};
+
+describe("backlink-audit-spine promotion stage", () => {
+  test("promotion writes exactly the mapped nine artifacts byte-equal, leaving run bytes and ledger unchanged", () => {
+    const { root, runRoot, manifestPath, promote } = spineThroughCompletion();
+    expect(`${promote.status}: ${promote.stderr.trim()}`).toBe("0: ");
+    const summary = JSON.parse(promote.stdout) as {
+      site_slug: string; run_id: string; target_path: string; artifact_count: number; verified_at: string;
+    };
+    const manifest = readJson(manifestPath);
+    expect(summary.site_slug).toBe(manifest.site_slug);
+    expect(summary.run_id).toBe(manifest.run_id);
+    expect(summary.artifact_count).toBe(9);
+    expect("run_root" in manifest).toBe(false);
+
+    const target = packDir(root);
+    expect(summary.target_path).toBe(target);
+    expect(readdirSync(target).sort()).toEqual(PACK_DEST);
+    for (const [dest, source] of PACK_MAP) {
+      expect({ file: dest, equal: readFileSync(join(target, dest), "utf8") === readFileSync(join(runRoot, source), "utf8") })
+        .toEqual({ file: dest, equal: true });
+    }
+    // Next-stage consumability: the pack carries the declared prior reads
+    // (pull-handoff 5a) plus the diff/toxicity artifacts the layout fork maps.
+    for (const rel of PRIOR_PACK_READS) {
+      expect(existsSync(join(target, rel))).toBe(true);
+    }
+    const findings = readJson(join(target, "findings.json"));
+    expect(findings.schema_version).toBe(1);
+    expect(findings.run_id).toBe(manifest.run_id);
+  });
+
+  test("a missing mapped source refuses naming its path before any destination change", () => {
+    const { root, runRoot, manifestPath } = spineThroughCompletion();
+    rmSync(join(runRoot, "analysis", "diff.json"));
+    const promote = runPromote(manifestPath);
+    expect(promote.status).toBe(1);
+    expect(promote.stderr).toContain("missing-source-artifact");
+    expect(promote.stderr).toContain("diff.json");
+    expect(existsSync(packDir(root))).toBe(false);
+  });
+
+  test("a failure after a destination change restores the prior pack", () => {
+    const { root, runRoot, manifestPath, promote } = spineThroughCompletion();
+    expect(promote.status).toBe(0);
+    const target = packDir(root);
+    const priorBytes = snapshotTree(target);
+    // A directory at a promoted name makes the same-volume rename fail on
+    // Linux after earlier artifacts already flipped into place.
+    rmSync(join(target, "findings.json"));
+    mkdirSync(join(target, "findings.json"));
+    const repromote = runPromote(manifestPath);
+    expect(repromote.status).toBe(1);
+    expect(repromote.stderr).toContain("findings.json");
+    expect(Object.fromEntries(snapshotTree(target))).toEqual(Object.fromEntries(priorBytes));
+    expect(existsSync(join(target, ".staging"))).toBe(false);
+    expect(existsSync(join(target, ".staging-prior"))).toBe(false);
+    void runRoot;
+  });
+
+  test("a manifest whose path disagrees with its recorded identity refuses with the destination unchanged", () => {
+    const { root, manifestPath } = spineThroughCompletion();
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, unknown>;
+    manifest.site_slug = "wrong-slug.test";
+    writeFileSync(manifestPath, JSON.stringify(manifest), "utf8");
+    const promote = runPromote(manifestPath);
+    expect(promote.status).toBe(1);
+    expect(promote.stderr).toContain("MANIFEST_IDENTITY_MISMATCH");
+    expect(existsSync(packDir(root))).toBe(false);
+    expect(existsSync(join(root, ".spec"))).toBe(false);
   });
 });
