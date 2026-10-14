@@ -230,7 +230,12 @@ function readTranscript(file: string): TranscriptEntry[] {
 // by dir/name and transcripts by session dir feed every sibling test.
 const memoized = <T>(fn: () => T): (() => T) => {
   let cached: { value: T } | undefined;
-  return () => (cached ??= { value: fn() }).value;
+  return () => {
+    if (cached === undefined) {
+      cached = { value: fn() };
+    }
+    return cached.value;
+  };
 };
 const sessionCache = new Map<string, RecordedSession>();
 const recOf = (dir: string, name: string): RecordedSession => {
