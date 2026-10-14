@@ -2,12 +2,17 @@
 // this as `reaper.mjs <watchPid> <watchStarttime> <envName> <envValue>`,
 // detached + unref, one per tag pair per owning process. While the watched
 // owner lives (/proc/<pid> present, not a zombie, field 22 starttime equal to
-// watchStarttime so a recycled pid fails liveness) it polls every 250 ms.
-// Once the owner is gone it SIGKILLs every process whose environ carries
-// `<envName>=<envValue>` at an entry boundary except its own pid, sweeps a
-// second time after 500 ms to catch respawns, then removes each killed
-// process's TAMDOMA_BROWSER_DIR (else its --user-data-dir= cmdline value) when
-// that path sits under os.tmpdir(). Stdlib only; no pkill/pgrep.
+// watchStarttime so a recycled pid fails liveness) it polls every 250 ms,
+// recording each tagged process's user-data dir (env TAMDOMA_BROWSER_DIR,
+// else its --user-data-dir= cmdline arg). Once the owner is gone it SIGKILLs
+// every still-tagged process and every process whose cmdline carries
+// `--user-data-dir=<recorded dir>` as an exact argument — the dir match is
+// the load-bearing half: chromium wipes /proc/<pid>/environ a few hundred ms
+// after start, so a post-death environ scan alone misses the browser, while
+// every chromium descendant keeps --user-data-dir in its cmdline regardless
+// of environ state, reparenting, or setsid. A second sweep 500 ms later
+// catches respawns, then each recorded dir under os.tmpdir() is removed.
+// Stdlib only; no pkill/pgrep.
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { sep } from 'node:path';
@@ -59,19 +64,39 @@ function envEntry(buf, name) {
   return null;
 }
 
+// Chromium rewrites its own cmdline into a single space-separated title, so
+// arguments are tokenized on either NUL or space; --user-data-dir paths never
+// contain a space under os.tmpdir(), making token equality safe both before
+// and after the rewrite.
 function userDataDir(pid) {
-  let cmdline;
-  try {
-    cmdline = readFileSync('/proc/' + pid + '/cmdline', 'utf8');
-  } catch {
-    return null;
-  }
-  const arg = cmdline.split('\0').find((a) => a.startsWith('--user-data-dir='));
+  const arg = cmdlineArgs(pid).find((a) => a.startsWith('--user-data-dir='));
   return arg === undefined ? null : arg.slice('--user-data-dir='.length);
 }
 
-function scan(kill) {
+function cmdlineArgs(pid) {
+  try {
+    return readFileSync('/proc/' + pid + '/cmdline', 'utf8').split(/[\0 ]+/).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
+function killPid(pid) {
+  try {
+    process.kill(pid, 'SIGKILL');
+  } catch { /* gone */ }
+}
+
+// One /proc pass: returns tagged pids, their cleanup dirs (env
+// TAMDOMA_BROWSER_DIR — a runtime root that may differ from the browser
+// profile dir, e.g. page-measure's <runtimeDir>/browser-profile), and their
+// verbatim --user-data-dir tokens for post-death cmdline matching. Runs with
+// kill=false while the owner lives so the records exist before any environ
+// can be wiped.
+function scanTags(kill) {
+  const pids = [];
   const dirs = [];
+  const udds = [];
   for (const entry of readdirSync('/proc')) {
     const pid = Number(entry);
     if (!Number.isInteger(pid) || pid === process.pid) continue;
@@ -84,27 +109,47 @@ function scan(kill) {
     if (!matchTag(env)) continue;
     const dir = envEntry(env, 'TAMDOMA_BROWSER_DIR') ?? userDataDir(pid);
     if (dir !== null) dirs.push(dir);
-    if (kill) {
-      try {
-        process.kill(pid, 'SIGKILL');
-      } catch { /* gone */ }
-    }
+    const udd = userDataDir(pid);
+    if (udd !== null) udds.push(udd);
+    pids.push(pid);
+    if (kill) killPid(pid);
   }
-  return dirs;
+  return { pids, dirs, udds };
+}
+
+// Kills every process whose cmdline holds --user-data-dir=<dir> verbatim;
+// chromium propagates that argument to zygote, gpu, utility, and renderer
+// children, so the whole tree falls without touching process groups that
+// share the run's non-browser members.
+function killByDirs(dirs) {
+  if (dirs.size === 0) return;
+  const wanted = new Set([...dirs].map((d) => '--user-data-dir=' + d));
+  for (const entry of readdirSync('/proc')) {
+    const pid = Number(entry);
+    if (!Number.isInteger(pid) || pid === process.pid) continue;
+    const args = cmdlineArgs(pid);
+    if (args.some((a) => wanted.has(a))) killPid(pid);
+  }
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const dirs = new Set();
-// Dirs are collected while the owner lives: a browser that zombies between
-// the owner's death and the post-death sweep has an empty environ, so its
-// --user-data-dir can only be learned here.
+const udds = new Set();
 while (ownerAlive()) {
-  for (const dir of scan(false)) dirs.add(dir);
+  const hit = scanTags(false);
+  for (const dir of hit.dirs) dirs.add(dir);
+  for (const udd of hit.udds) udds.add(udd);
   await sleep(250);
 }
-for (const dir of scan(true)) dirs.add(dir);
+let hit = scanTags(true);
+for (const dir of hit.dirs) dirs.add(dir);
+for (const udd of hit.udds) udds.add(udd);
+killByDirs(udds);
 await sleep(500);
-for (const dir of scan(true)) dirs.add(dir);
+hit = scanTags(true);
+for (const dir of hit.dirs) dirs.add(dir);
+for (const udd of hit.udds) udds.add(udd);
+killByDirs(udds);
 const deadline = Date.now() + 8000;
 for (const dir of dirs) {
   if (!dir.startsWith(tmpRoot)) continue;

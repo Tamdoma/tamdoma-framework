@@ -33,7 +33,7 @@
 //     dir_abs entries are .temp paths from capture time and are ignored;
 //     pages are matched by file name under <walk>/../../delivery/pages/.
 // Run via:
-//   npx playwright test .claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs \
+//   npx playwright test .claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs --config .claude/workflow/scripts/e2e/playwright.config.ts \
 //     --trace=on --output=<evidence>/e2e
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';

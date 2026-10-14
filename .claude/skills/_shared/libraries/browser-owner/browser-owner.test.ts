@@ -1,5 +1,5 @@
 import { expect, test, afterEach } from 'bun:test';
-import { spawn, type Subprocess } from 'node:child_process';
+import { spawn, spawnSync, type Subprocess } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -61,18 +61,43 @@ async function envMatch(name: string, value: string): Promise<number[]> {
   return hits;
 }
 
-// Owner/run/dir tags carried on one browser process's own environ.
-async function browserTags(pid: number): Promise<{ owner: string; run: string | null; dir: string | null }> {
-  const env: Buffer = await readFile(`/proc/${pid}/environ`);
-  const pick = (name: string): string | null => {
-    const idx: number = env.indexOf(name + '=');
-    if (idx < 0) return null;
-    const start: number = idx + name.length + 1;
-    return env.subarray(start, env.indexOf(0, start)).toString();
-  };
-  const owner: string | null = pick('TAMDOMA_BROWSER_OWNER');
-  expect(owner, `browser pid ${pid} carries TAMDOMA_BROWSER_OWNER`).toBeTruthy();
-  return { owner: owner!, run: pick('TAMDOMA_BROWSER_RUN'), dir: pick('TAMDOMA_BROWSER_DIR') };
+// Browser pids by their stable identity: the --user-data-dir argument, which
+// every chromium descendant keeps verbatim after environ is wiped.
+// Chromium rewrites its cmdline space-separated, so --user-data-dir is
+// matched as a token, not a NUL-separated argv entry.
+const cmdTokens = (raw: string): string[] => raw.split(/[\0 ]+/).filter(Boolean);
+
+async function browserPidsByDir(udd: string): Promise<number[]> {
+  const needle: string = '--user-data-dir=' + udd;
+  const hits: number[] = [];
+  for (const entry of await readdir('/proc')) {
+    const pid: number = Number(entry);
+    if (!Number.isInteger(pid) || pid === process.pid) continue;
+    try {
+      const cmd: string = await readFile(`/proc/${entry}/cmdline`, 'utf8');
+      if (cmdTokens(cmd).includes(needle)) hits.push(pid);
+    } catch { /* gone */ }
+  }
+  return hits;
+}
+
+async function browserUdd(pid: number): Promise<string | null> {
+  try {
+    const arg: string | undefined = cmdTokens(readFileSync(`/proc/${pid}/cmdline`, 'utf8'))
+      .find((a) => a.startsWith('--user-data-dir='));
+    return arg === undefined ? null : arg.slice('--user-data-dir='.length);
+  } catch {
+    return null;
+  }
+}
+
+async function waitForBrowserDead(udd: string, timeoutMs = 10000): Promise<void> {
+  const deadline: number = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if ((await browserPidsByDir(udd)).length === 0) return;
+    await Bun.sleep(150);
+  }
+  throw new Error(`browser tree under ${udd} still alive after ${timeoutMs}ms`);
 }
 
 async function waitForFile(path: string, timeoutMs = 30000, child?: Subprocess): Promise<string> {
@@ -134,22 +159,34 @@ function spawnScript(source: string, stateDir: string, env: Record<string, strin
 }
 
 const pageMeasureLane = (dir: string): string => `
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 const pm = await import(${JSON.stringify(PAGE_MEASURE_URL)});
 const b = await pm.launchIsolatedBrowser();
+// The browser wipes its own environ ~300 ms after start; snapshot the tags
+// from inside this lane, at launch, before the window closes.
+const pick = (name) => {
+  const env = readFileSync('/proc/' + b.child.pid + '/environ');
+  const idx = env.indexOf(name + '=');
+  return idx < 0 ? null : env.subarray(idx + name.length + 1, env.indexOf(0, idx + name.length + 1)).toString();
+};
 writeFileSync(${JSON.stringify(join(dir, 'ready.json'))}, JSON.stringify({
   selfPid: process.pid,
   browserPid: b.child.pid,
   runtimeDir: b.runtimeDir,
+  tags: {
+    owner: pick('TAMDOMA_BROWSER_OWNER'),
+    run: pick('TAMDOMA_BROWSER_RUN'),
+    dir: pick('TAMDOMA_BROWSER_DIR'),
+  },
 }));
 setInterval(() => {}, 60000);
 `;
 
 const playwrightLaunchLane = (dir: string): string => `
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 const { launchTestBrowser } = await import(${JSON.stringify(HELPER_URL)});
 const { chromium } = await import(${JSON.stringify(PW_URL)});
-await launchTestBrowser(chromium, { channel: 'chromium', headless: true });
+const browser = await launchTestBrowser(chromium, { channel: 'chromium', headless: true });
 writeFileSync(${JSON.stringify(join(dir, 'ready.json'))}, JSON.stringify({
   selfPid: process.pid,
   owner: process.env.TAMDOMA_BROWSER_OWNER,
@@ -164,46 +201,91 @@ test('SIGKILL of the direct browser owner kills its page-measure browser and a c
   const { child: b, state: stateB } = await spawnUntilReady(pageMeasureLane(dirB), dirB);
   cleanup.push({ pid: stateA.browserPid, dir: stateA.runtimeDir }, { pid: stateB.browserPid, dir: stateB.runtimeDir });
 
-  const tagsA = await browserTags(stateA.browserPid);
-  const tagsB = await browserTags(stateB.browserPid);
+  // The lane snapshots the browser's env tags at launch, inside the ~300 ms
+  // window before chromium wipes its own environ. Waiting past that window
+  // matters: only then does the kill have to come from the reaper's recorded
+  // --user-data-dir instead of a lucky post-death tag read.
+  expect(stateA.tags.owner, 'browser A carries its owner tag').toBeTruthy();
+  expect(stateB.tags.owner, 'browser B carries its owner tag').toBeTruthy();
+  const tagsA = stateA.tags;
+  const tagsB = stateB.tags;
   expect(tagsA.owner).not.toBe(tagsB.owner);
+  const uddA: string | null = await browserUdd(stateA.browserPid);
+  expect(uddA, 'browser A carries --user-data-dir').toBeTruthy();
+  await Bun.sleep(1500);
   a.kill('SIGKILL');
   await waitForGone('TAMDOMA_BROWSER_OWNER', tagsA.owner);
+  await waitForBrowserDead(uddA!);
   expect(await envMatch('TAMDOMA_BROWSER_OWNER', tagsB.owner)).not.toEqual([]);
   expect(existsSync(stateA.runtimeDir)).toBe(false);
   b.kill('SIGKILL');
 }, 120000);
 
 test('SIGKILL of the run owner kills the lane browser while the lane child stays alive', async () => {
+  // The real check-runner CLI, not a simulation: run-test-changed.ts is
+  // spawned as its own process against a fixture repo whose single leaf
+  // script launches a page-measure browser lane, so TAMDOMA_RUN_ID
+  // propagates runner -> bun run -> lane -> browser through runCli itself.
   const runnerDir: string = mkTmp('run-owner-');
   const laneDir: string = join(runnerDir, 'lane');
   mkdirSync(laneDir);
   writeFileSync(join(laneDir, 'lane.mjs'), pageMeasureLane(laneDir));
-  // The runner calls ensureRunOwner() beside the same run-test-changed import
-  // the real check runner uses, then spawns the lane so the lane inherits
-  // TAMDOMA_RUN_ID exactly like a leaf lane under test:changed.
-  const runnerScript: string = join(runnerDir, 'runner.mjs');
-  writeFileSync(runnerScript, `
-import { spawn } from 'node:child_process';
-const { ensureRunOwner } = await import(${JSON.stringify(HELPER_URL)});
-await import(${JSON.stringify(RUN_CHANGED_URL)});
-ensureRunOwner();
-spawn(process.execPath, [${JSON.stringify(join(laneDir, 'lane.mjs'))}], {
-  env: process.env, stdio: 'inherit',
-});
-setInterval(() => {}, 60000);
-`);
-  const runner: Subprocess = spawn(process.execPath, [runnerScript], { env: { ...process.env }, stdio: ['ignore', 'pipe', 'pipe'] });
-  spawned.push(runner);
+  // `test:lane` must be reachable from framework:verify to count as a leaf;
+  // its ownership entry is 'always' so it is selected with no changed files.
+  writeFileSync(join(runnerDir, 'package.json'), JSON.stringify({ scripts: {
+    'framework:verify': 'bun run framework:verify:core',
+    'framework:verify:core': 'bun run test:lane',
+    'test:lane': `bun ${join(laneDir, 'lane.mjs')}`,
+  } }));
+  writeFileSync(join(runnerDir, 'paths.json'), JSON.stringify({ skip: [], map: {} }));
+  writeFileSync(join(runnerDir, 'ownership.json'), JSON.stringify({ 'test:lane': 'always' }));
+  spawnSync('git', ['init', '-q'], { cwd: runnerDir });
+  spawnSync('git', ['-C', runnerDir, 'add', '-A']);
+  spawnSync('git', ['-C', runnerDir, '-c', 'user.email=lane@example.test', '-c', 'user.name=lane', 'commit', '-qm', 'init']);
+  // git diff HEAD must see one accounted change or selection short-circuits
+  // to nothing; the paths file inside the repo is accounted automatically.
+  writeFileSync(join(runnerDir, 'paths.json'), JSON.stringify({ skip: [], map: {} }, null, 1) + '\n');
 
-  const laneErr: Subprocess = spawned[spawned.length - 1];
-  void laneErr;
-  const state = JSON.parse(await waitForFile(join(laneDir, 'ready.json'), 90000));
+  const runnerArgs: string[] = [
+    fileURLToPath(RUN_CHANGED_URL),
+    '--repo', runnerDir,
+    '--paths', join(runnerDir, 'paths.json'),
+    '--ownership', join(runnerDir, 'ownership.json'),
+  ];
+  let runner: Subprocess | null = null;
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    runner = spawn(process.execPath, runnerArgs, {
+      env: { ...process.env, AKROGON_BASE: 'HEAD' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    runner.stderr.on('data', (d) => { childErr.set(runner!, (childErr.get(runner!) ?? '') + d.toString()); });
+    spawned.push(runner);
+    try {
+      await waitForFile(join(laneDir, 'ready.json'), 90000, runner);
+      lastError = null;
+      break;
+    } catch (e) {
+      lastError = e;
+      rmSync(join(laneDir, 'ready.json'), { force: true });
+      try { runner.kill('SIGKILL'); } catch { /* gone */ }
+      runner = null;
+    }
+  }
+  if (lastError !== null) throw lastError;
+
+  const state = JSON.parse(readFileSync(join(laneDir, 'ready.json'), 'utf8'));
   cleanup.push({ pid: state.browserPid, dir: state.runtimeDir }, { pid: state.selfPid, dir: '' });
-  const tags = await browserTags(state.browserPid);
+  expect(state.tags.owner, 'lane browser carries an owner tag').toBeTruthy();
+  const tags = state.tags;
   expect(tags.run, 'lane browser carries the run tag the runner propagated').toBeTruthy();
+  const uddLane: string | null = await browserUdd(state.browserPid);
+  expect(uddLane, 'lane browser carries --user-data-dir').toBeTruthy();
+  // Past the environ wipe so the recorded-dir kill is what must deliver.
+  await Bun.sleep(1500);
   runner.kill('SIGKILL');
   await waitForGone('TAMDOMA_BROWSER_RUN', tags.run!);
+  await waitForBrowserDead(uddLane!);
   // The lane child is still alive after its browsers are reaped.
   expect(pidAlive(state.selfPid)).toBe(true);
 }, 120000);
@@ -230,13 +312,13 @@ test('a playwright lane that closes normally leaves no browser process and no ru
   while (child.exitCode === null && Date.now() < deadline) await Bun.sleep(100);
   expect(child.exitCode, childErr.get(child)).toBe(0);
   for (const pid of await envMatch('TAMDOMA_BROWSER_OWNER', state.owner)) {
-    try {
-      udd = readFileSync(`/proc/${pid}/cmdline`, 'utf8')
-        .split('\0').find((a) => a.startsWith('--user-data-dir='))?.slice('--user-data-dir='.length) ?? udd;
-    } catch { /* gone */ }
+    udd = (await browserUdd(pid)) ?? udd;
   }
   await waitForGone('TAMDOMA_BROWSER_OWNER', state.owner);
-  if (udd !== null) expect(existsSync(udd)).toBe(false);
+  if (udd !== null) {
+    await waitForBrowserDead(udd);
+    expect(existsSync(udd)).toBe(false);
+  }
 }, 120000);
 
 test('SIGKILL owner kills a launchTestBrowser browser; playwright-test lane browsers die with their runner', async () => {
@@ -249,16 +331,14 @@ test('SIGKILL owner kills a launchTestBrowser browser; playwright-test lane brow
   expect(pidsP.length).toBeGreaterThan(0);
   let uddP: string | null = null;
   for (const pid of pidsP) {
-    try {
-      const arg: string | undefined = readFileSync(`/proc/${pid}/cmdline`, 'utf8')
-        .split('\0').find((a) => a.startsWith('--user-data-dir='));
-      if (arg !== undefined) uddP = arg.slice('--user-data-dir='.length);
-    } catch { /* gone */ }
+    uddP = (await browserUdd(pid)) ?? uddP;
   }
   expect(uddP, 'a tagged browser carries --user-data-dir').toBeTruthy();
   cleanup.push({ pid: pidsP[0], dir: uddP! });
+  await Bun.sleep(1500);
   p.kill('SIGKILL');
   await waitForGone('TAMDOMA_BROWSER_OWNER', stateP.owner);
+  await waitForBrowserDead(uddP!);
   expect(uddP!.startsWith(tmpdir())).toBe(true);
   const dirGoneDeadline: number = Date.now() + 10000;
   while (existsSync(uddP!) && Date.now() < dirGoneDeadline) await Bun.sleep(150);
@@ -313,33 +393,44 @@ test('hold the browser', async ({ page }) => {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   spawned.push(runner);
+  runner.stdout.on('data', (d) => { childErr.set(runner, (childErr.get(runner) ?? '') + d.toString()); });
+  runner.stderr.on('data', (d) => { childErr.set(runner, (childErr.get(runner) ?? '') + d.toString()); });
 
-  // The owner key is <runner pid>.<uuid>; wait for a tagged browser to exist,
-  // falling back to any tagged process so a bunx shim pid cannot hide it.
-  let owner: string | null = null;
+  // Attribution by ancestry, not environ: a chromium's ppid chain climbs
+  // browser -> driver -> runner, and env tags are wiped within ~300 ms, so
+  // only the ppid walk + --user-data-dir arg identify this lane's browser on
+  // a host running foreign browser tests concurrently.
+  const ancestors = async (pid: number): Promise<number[]> => {
+    const chain: number[] = [];
+    let cur: number = pid;
+    for (let i = 0; i < 6 && cur > 1; i += 1) {
+      try {
+        const stat: string = readFileSync(`/proc/${cur}/stat`, 'utf8');
+        cur = Number(stat.slice(stat.lastIndexOf(')') + 2).split(' ')[1]);
+      } catch { break; }
+      chain.push(cur);
+    }
+    return chain;
+  };
+  let udd: string | null = null;
   const deadline: number = Date.now() + 90000;
-  while (Date.now() < deadline && owner === null) {
+  while (Date.now() < deadline && udd === null) {
     for (const entry of await readdir('/proc')) {
       const pid: number = Number(entry);
       if (!Number.isInteger(pid)) continue;
-      try {
-        const env: Buffer = await readFile(`/proc/${entry}/environ`);
-        const idx: number = env.indexOf('TAMDOMA_BROWSER_OWNER=');
-        if (idx < 0) continue;
-        const start: number = idx + 'TAMDOMA_BROWSER_OWNER='.length;
-        const key: string = env.subarray(start, env.indexOf(0, start)).toString();
-        if (key.startsWith(String(runner.pid) + '.') || owner === null) {
-          owner = key;
-          cleanup.push({ pid, dir: '' });
-        }
-      } catch { /* gone */ }
-      if (owner !== null && owner.startsWith(String(runner.pid) + '.')) break;
+      const dir: string | null = await browserUdd(pid);
+      if (dir === null || !dir.startsWith(tmpdir())) continue;
+      if (!(await ancestors(pid)).includes(runner.pid!)) continue;
+      udd = dir;
+      cleanup.push({ pid, dir: '' });
+      break;
     }
-    if (owner === null) await Bun.sleep(150);
+    if (udd === null) await Bun.sleep(150);
   }
-  expect(owner, 'a tagged browser exists under the playwright runner').toBeTruthy();
+  expect(udd, `a browser rooted under the playwright runner pid=${runner.pid} exists (runner output: ${(childErr.get(runner) ?? '').trim().slice(-400)})`).toBeTruthy();
+  await Bun.sleep(1500);
   runner.kill('SIGKILL');
-  await waitForGone('TAMDOMA_BROWSER_OWNER', owner!);
+  await waitForBrowserDead(udd!);
 }, 240000);
 
 test('SIGTERM and a normal exit that skipped closeBrowser leave no browser and no runtime dir', async () => {
@@ -350,9 +441,14 @@ test('SIGTERM and a normal exit that skipped closeBrowser leave no browser and n
       : pageMeasureLane(dir);
     const { child, state } = await spawnUntilReady(source, dir);
     cleanup.push({ pid: state.browserPid, dir: state.runtimeDir });
-    const tags = await browserTags(state.browserPid);
+    expect(state.tags.owner, 'browser carries its owner tag').toBeTruthy();
+    const tags = state.tags;
+    const udd: string | null = await browserUdd(state.browserPid);
+    expect(udd, 'browser carries --user-data-dir').toBeTruthy();
+    await Bun.sleep(1500);
     if (signal !== null) child.kill(signal);
     await waitForGone('TAMDOMA_BROWSER_OWNER', tags.owner);
+    await waitForBrowserDead(udd!);
     expect(existsSync(state.runtimeDir)).toBe(false);
   }
 }, 240000);
@@ -366,29 +462,22 @@ test('adoption: every .claude chromium.launch is wrapped, every playwright confi
       const full: string = join(dir, entry.name);
       if (entry.isDirectory()) { stack.push(full); continue; }
       if (!/\.(ts|mts|js|mjs|cjs)$/.test(entry.name)) continue;
-      if (full.includes('/fixtures/') || full.includes('/kit/pattern-') || full.includes('/browser-owner/')) continue;
+      if (full.includes('/kit/pattern-') || full.includes('/browser-owner/')) continue;
       const src: string = readFileSync(full, 'utf8');
+      // playwright.config.ts files count even under /fixtures/: the formspark
+      // fixture config is a real lane when run in-repo and must stay tagged.
+      if (entry.name === 'playwright.config.ts' && !src.includes('launchOptionsEnv')) offenders.push(full);
+      if (full.includes('/fixtures/')) continue;
       if (/chromium\.launch\(/.test(src) && !src.includes('launchTestBrowser')) offenders.push(full);
+      // A `playwright test` spawn without `--config` or the helper env runs
+      // its page-fixture browsers untagged (record-mockup-bundle was the
+      // shipped miss); both markers signal a lane under the owner contract.
+      if (/['"`]playwright['"`]\s*,\s*['"`]test['"`]|\bplaywright test\b/.test(src)
+        && !src.includes('--config')
+        && !src.includes('TAMDOMA_BROWSER_HELPER')) offenders.push(full);
     }
   }
   expect(offenders).toEqual([]);
-
-  const configDirs: string[] = [
-    '.claude/skills/_shared/subroutines/validation/fixtures/formspark',
-    '.claude/skills/dev-build-astro/test/action-activation',
-    '.claude/skills/dev-build-astro/test/declared-surfaces',
-    '.claude/skills/dev-build-astro/test/emdash-kit',
-    '.claude/skills/dev-build-astro/test/hero-small-h1',
-    '.claude/skills/dev-build-astro/test/lead-trigger',
-    '.claude/skills/dev-build-astro/test/mpa-navigation',
-    '.claude/skills/dev-build-emdash/test',
-    '.claude/skills/test-audit-design-impeccable/test/motion-probe',
-    '.claude/workflow/scripts/e2e',
-  ];
-  const badConfigs: string[] = configDirs
-    .map((d) => join(REPO_ROOT, d, 'playwright.config.ts'))
-    .filter((p) => !existsSync(p) || !readFileSync(p, 'utf8').includes('launchOptionsEnv'));
-  expect(badConfigs).toEqual([]);
 
   const runChanged: string = readFileSync(join(REPO_ROOT, '.claude/workflow/scripts/run-test-changed.ts'), 'utf8');
   expect(runChanged).toContain('ensureRunOwner');

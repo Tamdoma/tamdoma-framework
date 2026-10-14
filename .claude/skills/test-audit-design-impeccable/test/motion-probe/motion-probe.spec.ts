@@ -16,7 +16,7 @@ const underBun = (globalThis as { Bun?: unknown }).Bun !== undefined;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURE_DIR = path.resolve(HERE, '..', 'variant-review-fixtures', 'probe');
 // States land in the runner's out-of-tree scratch dir (merge F5); a direct
-// `playwright test` without the runner gets its own temp dir, printed below.
+// `playwright test --config ./playwright.config.ts` without the runner gets its own temp dir, printed below.
 const SCRATCH = process.env.MOTION_PROBE_TEMP ?? fs.mkdtempSync(path.join(os.tmpdir(), 'motion-probe-direct-'));
 const OUT_FILE = path.join(SCRATCH, 'motion-probe-playwright-states.json');
 
