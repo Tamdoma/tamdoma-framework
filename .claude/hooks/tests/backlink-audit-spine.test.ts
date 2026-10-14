@@ -38,6 +38,7 @@ import {
   outputFiles,
   overlayAll,
   overlayOutput,
+  restoreConsumerPaths,
   seedRun,
   session,
   SITE,
@@ -371,6 +372,29 @@ const LEDGER = ["unit-outcomes.json", "unit-outcomes.json.lock"];
 const runPromote = (manifestPath: string): SpawnResult =>
   runScript([PROMOTE, "--manifest", manifestPath]);
 
+// Design D12: this leaf's changed review route carries one real `claude -p`
+// recording under recordings/review-promote/, replayed here byte-for-byte.
+const REVIEW_REC = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "fixtures", "backlink-audit-spine", "recordings", "review-promote",
+);
+
+// File list of a recorded subtree, run-relative.
+const listRecorded = (dir: string, prefix = "", into: string[] = []): string[] => {
+  if (!existsSync(dir)) return into;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const rel = prefix === "" ? entry.name : `${prefix}/${entry.name}`;
+    if (entry.isDirectory()) listRecorded(join(dir, entry.name), rel, into);
+    else into.push(rel);
+  }
+  return into;
+};
+
+// Recorded file text with the capture's consumer root swapped for the live
+// workspace root, matching replay.ts restoreConsumerPaths.
+const recordedText = (rel: string, workspaceRoot: string): string =>
+  restoreConsumerPaths(readFileSync(join(REVIEW_REC, rel), "utf8"), workspaceRoot);
+
 const packDir = (root: string): string => join(root, ...PACK_REL);
 
 // File contents and directory markers, so rollback restores layout, not just bytes.
@@ -486,6 +510,46 @@ describe("backlink-audit-spine promotion stage", () => {
     expect(Object.fromEntries(snapshotTree(target))).toEqual(Object.fromEntries(before));
     expect(existsSync(join(target, ".staging"))).toBe(false);
     expect(existsSync(join(target, ".staging-prior"))).toBe(false);
+  });
+
+  test("the recorded review session dispatched the skill once, invoked the script and produced the mapped pack", () => {
+    for (const rel of ["meta.json", "session.json", "handoff.json", "transcript-child.jsonl", "review-log.md"]) {
+      expect(existsSync(join(REVIEW_REC, rel)), `review-promote/${rel} missing`).toBe(true);
+    }
+    const metaJson = JSON.parse(readFileSync(join(REVIEW_REC, "meta.json"), "utf8")) as Record<string, unknown>;
+    expect(metaJson.case).toBe("review-promote");
+    expect(typeof metaJson.revision).toBe("string");
+    expect(`${metaJson.capture_command}`).toContain("capture-review.ts");
+    const sessionJson = JSON.parse(readFileSync(join(REVIEW_REC, "session.json"), "utf8")) as {
+      dispatches: Array<{ skill: string }>;
+    };
+    expect(sessionJson.dispatches.length).toBe(1);
+    expect(sessionJson.dispatches[0].skill).toBe("test-audit-backlink-portfolio");
+    const handoffJson = JSON.parse(readFileSync(join(REVIEW_REC, "handoff.json"), "utf8")) as {
+      route: string;
+      inputs: { scope: string };
+    };
+    expect(handoffJson.route).toBe("review");
+    expect(handoffJson.inputs.scope).toBe("review");
+    const transcript = readFileSync(join(REVIEW_REC, "transcript-child.jsonl"), "utf8");
+    expect(transcript).toContain("promote-deliverable.ts");
+    expect(listRecorded(join(REVIEW_REC, "pack")).sort()).toEqual(PACK_DEST);
+  });
+
+  test("the promote script reproduces the recorded review session's pack byte-for-byte", () => {
+    const { root, runRoot, manifestPath } = seededRunThroughCompletion();
+    const promote = runPromote(manifestPath);
+    expect(promote.status).toBe(0);
+    const target = packDir(root);
+    // The recorded input tree is the same run shape the spine produces; the
+    // session's promoted pack must equal what the script produces on it.
+    expect(listRecorded(join(REVIEW_REC, "input")).sort()).toEqual(
+      listRecorded(runRoot).sort(),
+    );
+    for (const [dest] of PACK_MAP) {
+      expect({ file: dest, equal: readFileSync(join(target, dest), "utf8") === recordedText(join("pack", dest), root) })
+        .toEqual({ file: dest, equal: true });
+    }
   });
 
   test("a manifest whose path disagrees with its recorded identity refuses with the destination unchanged", () => {
