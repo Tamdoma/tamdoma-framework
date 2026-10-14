@@ -521,6 +521,95 @@ test('reference check names a de-always lane missing from its map entry', async 
   expect(violations.some((v) => v.includes('test:motion-probe'))).toBe(true);
 });
 
+const slowLanes = ['test:playback-probe', 'test:variant-parity', 'test:variant-review'];
+
+// slow-lane-reads C2: the converted slow lanes resolve bounded in the real package.json.
+test('converted slow lanes resolve bounded in the real package.json', async () => {
+  const { computeReadSets } = await import('./test-changed-reads');
+  const repoRoot = path.resolve(__dirname, '..', '..', '..');
+  const scripts = (JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
+  const sets = computeReadSets(scripts, repoRoot);
+  for (const name of slowLanes) expect(sets.get(name)!.repoAll, name).toBe(false);
+});
+
+// slow-lane-reads C1: an unrelated change selects none of the converted slow
+// lanes; a change to an owned path or a resolver-found read selects each.
+test('converted slow lanes select on their reads and skip unrelated changes', async () => {
+  const { selectionForChanges } = await import('./run-test-changed');
+  const { loadPathMap } = await import('./test-changed-reads');
+  const repoRoot = path.resolve(__dirname, '..', '..', '..');
+  const scripts = (JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
+  const ownership = loadOwnership(path.join(__dirname, 'test-changed-ownership.json'));
+  const pathMap = loadPathMap(path.join(__dirname, 'test-changed-paths.json'));
+  const pick = (changed: string[]) => selectionForChanges(scripts, ownership, pathMap, changed, { selectAll: false, names: [] }).selected;
+  const unrelated = pick(['.claude/skills/dev-cf-workers-deploy/scripts/x.ts']);
+  for (const name of slowLanes) expect(unrelated, `unrelated change selected ${name}`).not.toContain(name);
+  expect(pick(['.claude/skills/test-audit-design-impeccable/kit/scripts/lib/x.mjs'])).toContain('test:playback-probe');
+  expect(pick(['.claude/skills/dev-build-astro/test/x.ts'])).toContain('test:variant-parity');
+  expect(pick(['.claude/skills/design-create-mockup/scripts/x.ts'])).toContain('test:variant-review');
+  expect(pick(['.claude/skills/_shared/scripts/mockup-dependencies.ts'])).toContain('test:variant-review');
+  expect(pick(['.claude/skills/_shared/libraries/browser-owner/index.mjs'])).toContain('test:variant-parity');
+});
+
+// slow-lane-reads C3: dropping a converted slow lane from a real map key makes
+// the reference check name it.
+test('reference check names a converted slow lane missing from its map entry', async () => {
+  const { computeReadSets, checkPathsFile, loadPathMap } = await import('./test-changed-reads');
+  const repoRoot = path.resolve(__dirname, '..', '..', '..');
+  const scripts = (JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
+  const ownership = loadOwnership(path.join(__dirname, 'test-changed-ownership.json'));
+  const sets = computeReadSets(scripts, repoRoot);
+  const pathMap = loadPathMap(path.join(__dirname, 'test-changed-paths.json'));
+  for (const name of ['test:variant-parity', 'test:variant-review']) {
+    const key = Object.keys(pathMap.map).find((k) => pathMap.map[k].includes(name));
+    expect(key, `no map key lists ${name}`).toBeDefined();
+    const broken = {
+      skip: pathMap.skip,
+      map: { ...pathMap.map, [key as string]: pathMap.map[key as string].filter((listed) => listed !== name) }
+    };
+    expect(checkPathsFile(scripts, ownership, broken, sets, repoRoot).some((v) => v.includes(name)), name).toBe(true);
+  }
+});
+
+// slow-lane-reads D1: a param-bound read whose param is fed a temp path stays
+// off repoAll when the scanner must see past strings and regex literals that
+// hold brackets or quotes, a return-type annotation with braces, a nested
+// function, or a same-named const in another function.
+test('param-bound reads defer past brackets in strings, annotations, nesting and shadowed consts', async () => {
+  const { computeReadSets } = await import('./test-changed-reads');
+  const repo = mkRepo2('test-changed-scan-', alwaysOwnership, emptyPaths);
+  const entry = path.join(repo.root, '.claude/skills/dev-cf-pages-deploy/scripts/check.ts');
+  const head = `import * as fs from 'fs'; import * as os from 'os'; import * as path from 'path';\n`;
+  const call = `read(path.join(os.tmpdir(), 'x'));\n`;
+  const sources = [
+    `${head}function strip(s: string): string { return s + '}'; }\nfunction read(base: string) { fs.readFileSync(path.join(base, 'x.json')); }\n${call}`,
+    `${head}function strip(s: string): string { return s.replace(/["'(]/g, ''); }\nfunction read(base: string) { fs.readFileSync(path.join(base, 'x.json')); }\n${call}`,
+    `${head}function read(base: string): Promise<{ ok: boolean }> { fs.readFileSync(path.join(base, 'x.json')); return Promise.resolve({ ok: true }); }\n${call}`,
+    `${head}const read = (base: string): string | undefined => { fs.readFileSync(path.join(base, 'x.json')); return undefined; };\n${call}`,
+    `${head}function read(top: string) { function walk(dir: string) { fs.readFileSync(path.join(dir, 'x.json')); } walk(top); }\n${call}`,
+    `${head}function read(base: string) { const file = path.join(base, 'x.json'); fs.readFileSync(file); }\nfunction other() { const file = path.join(getRoot(), 'y.json'); return file; }\n${call}`
+  ];
+  for (const source of sources) {
+    fs.writeFileSync(entry, source, 'utf8');
+    expect(computeReadSets(fixtureScripts('passing'), repo.root).get('test:suite-pages')!.repoAll, source).toBe(false);
+  }
+});
+
+// slow-lane-reads: a helper read fed exact paths at every call site records
+// those files, not the common dir they share.
+test('param-bound read fed exact paths records the files, not their common dir', async () => {
+  const { computeReadSets } = await import('./test-changed-reads');
+  const repo = mkRepo2('test-changed-exact-', alwaysOwnership, emptyPaths);
+  const workers = '.claude/skills/dev-cf-workers-deploy/scripts/check.ts';
+  const shared = '.claude/skills/_shared/libraries/lib.ts';
+  fs.writeFileSync(path.join(repo.root, '.claude/skills/dev-cf-pages-deploy/scripts/check.ts'),
+    `import * as fs from 'fs';\nfunction readOne(file: string) { return fs.readFileSync(file, 'utf8'); }\nreadOne('${workers}');\nreadOne('${shared}');\n`, 'utf8');
+  const pages = computeReadSets(fixtureScripts('passing'), repo.root).get('test:suite-pages')!;
+  expect(pages.files).toContain(workers);
+  expect(pages.files).toContain(shared);
+  expect(pages.dirs).not.toContain('.claude/skills/');
+});
+
 // Criterion 3: a package.json change editing one scripts entry selects that
 // script, scripts reaching it and always owners; other changes select all.
 test('package.json scripts entry edit selects it, removed key selects all', () => {

@@ -40,7 +40,10 @@
   "test:migrate-deploy-workers:typecheck": "always",
   "test:data-led-pr-campaign": "always",
   "test:file-route": ".claude/skills/_shared/libraries/file-route/",
-  "test:variant-review": "always",
+  "test:variant-review": [
+    ".claude/skills/test-audit-design-impeccable/",
+    ".claude/skills/design-create-mockup/"
+  ],
   "test:cf-workers-deploy": "always",
   "test:audit-satellite-network": "always",
   "test:analytics-id-gate": "always",
@@ -66,11 +69,11 @@
   "test:satellite-network-decommission": "always",
   "test:sb-runner-reporting": "always",
   "test:sb-bootstrap-image-slots": "always",
-  "test:variant-parity": "always",
+  "test:variant-parity": ".claude/skills/dev-build-astro/",
   "test:cf-pages-deploy": "always",
   "test:cf-domain-purchase:fixtures": "always",
   "test:meta-content-coverage": "always",
-  "test:playback-probe": "always",
+  "test:playback-probe": ".claude/skills/test-audit-design-impeccable/",
   "test:motion-probe": [
     ".claude/skills/test-audit-design-impeccable/",
     ".claude/skills/_shared/libraries/static-http.mjs",

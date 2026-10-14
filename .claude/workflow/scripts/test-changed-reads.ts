@@ -8,11 +8,12 @@
  * root; the reference check keeps that map honest as scripts change.
  *
  * Analysis is regex/scanner-based over .ts/.mts/.js/.mjs/.cjs sources. It
- * resolves const-bound path.join/resolve/dirname chains and quoted literals,
- * follows relative imports, and binds function path parameters at resolvable
- * in-closure call sites. An unresolvable read counts under the longest
- * repo-dir prefix the expression resolves, else the union of repo dirs the
- * same file resolves, else repoAll.
+ * resolves const-bound path.join/resolve/dirname chains and quoted literals
+ * (a const declared inside the read's enclosing functions wins over a
+ * same-named one elsewhere in the file), follows relative imports, and binds
+ * function path parameters at resolvable in-closure call sites. An
+ * unresolvable read counts under the longest repo-dir prefix the expression
+ * resolves, else the union of repo dirs the same file resolves, else repoAll.
  */
 
 import * as fs from 'fs';
@@ -66,6 +67,7 @@ interface CallSite {
   name: string;
   args: string[];
   scan: FileScan;
+  scope: Scope;
   owner: string | null;
 }
 
@@ -73,6 +75,14 @@ interface DeferredRead {
   func: string;
   expr: string;
   point: boolean;
+  scope: Scope;
+}
+
+// Const bindings visible at a position: file consts overlaid with those
+// declared inside each enclosing function, outermost first.
+interface Scope {
+  env: Map<string, string>;
+  envCache: Map<string, Res>;
 }
 
 interface FileScan {
@@ -86,6 +96,8 @@ interface FileScan {
   deferredReads: DeferredRead[];
   funcs: FuncDef[];
   calls: CallSite[];
+  decls: { name: string; expr: string; at: number }[];
+  scopes: Map<FuncDef, Scope>;
 }
 
 function normalizeRel(value: string): string {
@@ -122,37 +134,58 @@ function stripComments(text: string): string {
       if (i < out.length) { out[i] = ' '; out[i + 1] = ' '; i += 2; }
       continue;
     }
+    if (ch === '/' && regexCanStart(out, i)) {
+      const close = regexClose(out, i);
+      if (close > 0) {
+        for (let k = i + 1; k < close; k += 1) out[k] = ' ';
+        i = close + 1;
+        continue;
+      }
+    }
     i += 1;
   }
   return out.join('');
 }
 
+// A `/` starts a regex literal after an operator, an opening bracket, or a
+// keyword; after an identifier, number or closing bracket it is division.
+function regexCanStart(chars: string[], at: number): boolean {
+  let p = at - 1;
+  while (p >= 0 && /\s/.test(chars[p])) p -= 1;
+  if (p < 0) return true;
+  if ('(,=:[!&|?{};+-*%<>~^'.includes(chars[p])) return true;
+  let w = p;
+  while (w >= 0 && /[\w$]/.test(chars[w])) w -= 1;
+  return /^(?:return|typeof|case|in|of|void|delete|throw|yield|await)$/.test(chars.slice(w + 1, p + 1).join(''));
+}
+
+// Index of the regex literal's closing `/`, or -1 when the line ends first.
+function regexClose(chars: string[], at: number): number {
+  let inClass = false;
+  for (let i = at + 1; i < chars.length && chars[i] !== '\n'; i += 1) {
+    if (chars[i] === '\\') { i += 1; continue; }
+    if (chars[i] === '[') inClass = true;
+    else if (chars[i] === ']') inClass = false;
+    else if (chars[i] === '/' && !inClass) return i;
+  }
+  return -1;
+}
+
 function topLevelIndices(expr: string, wanted: Set<string>): number[] {
   const hits: number[] = [];
   const stack: string[] = [];
-  let i = 0;
-  let quote = '';
-  while (i < expr.length) {
+  for (let i = 0; i < expr.length; i += 1) {
     const ch = expr[i];
-    if (quote !== '') {
-      if (ch === '\\') { i += 2; continue; }
-      if (quote === '`' && ch === '$' && expr[i + 1] === '{') { stack.push('${'); i += 2; continue; }
-      if (stack[stack.length - 1] === '${') {
-        if (ch === '}') { stack.pop(); i += 1; continue; }
-        if (ch === '(' || ch === '[' || ch === '{') stack.push(ch);
-        if (ch === ')' || ch === ']') stack.pop();
-        i += 1;
-        continue;
-      }
-      if (ch === quote) { quote = ''; i += 1; continue; }
-      i += 1;
+    const top = stack[stack.length - 1];
+    if (top === "'" || top === '"' || top === '`') {
+      if (ch === '\\') i += 1;
+      else if (top === '`' && ch === '$' && expr[i + 1] === '{') { stack.push('${'); i += 1; }
+      else if (ch === top) stack.pop();
       continue;
     }
-    if (ch === "'" || ch === '"' || ch === '`') { quote = ch; i += 1; continue; }
-    if (ch === '(' || ch === '[' || ch === '{') { stack.push(ch); i += 1; continue; }
-    if (ch === ')' || ch === ']' || ch === '}') { stack.pop(); i += 1; continue; }
+    if (ch === "'" || ch === '"' || ch === '`' || ch === '(' || ch === '[' || ch === '{') { stack.push(ch); continue; }
+    if (ch === ')' || ch === ']' || ch === '}') { stack.pop(); continue; }
     if (stack.length === 0 && wanted.has(ch)) hits.push(i);
-    i += 1;
   }
   return hits;
 }
@@ -166,29 +199,46 @@ function splitTop(expr: string, ch: string): string[] {
   return parts.map((part) => part.trim());
 }
 
-function parenGroup(text: string, openParen: number): { inner: string; end: number } | null {
-  let depth = 0;
-  let i = openParen;
-  let quote = '';
-  while (i < text.length) {
+// The body `{` after a param list's `)`. Braces of a return annotation sit
+// inside `<...>` or follow `:`, `|`, `&`, `,` and are skipped as types.
+function bodyBrace(text: string, from: number): number {
+  let angle = 0;
+  for (let i = from; i < text.length; i += 1) {
     const ch = text[i];
-    if (quote !== '') {
-      if (ch === '\\') { i += 2; continue; }
-      if (quote === '`' && ch === '$' && text[i + 1] === '{') { depth += 1; i += 2; continue; }
-      if (ch === '}' && depth > 0) { depth -= 1; i += 1; continue; }
-      if (ch === quote) { quote = ''; i += 1; continue; }
-      i += 1;
+    if (ch === '=' && text[i + 1] === '>') { i += 1; continue; }
+    if (ch === '<') { angle += 1; continue; }
+    if (ch === '>') { angle -= 1; continue; }
+    if (ch === '(' || ch === '[' || (ch === '{' && (angle > 0 || /[:|&,]$/.test(text.slice(from, i).trimEnd())))) {
+      const group = parenGroup(text, i);
+      if (group === null) return -1;
+      i = ch === '(' ? group.end - 1 : group.end;
       continue;
     }
-    if (ch === "'" || ch === '"' || ch === '`') { quote = ch; i += 1; continue; }
-    if (ch === '(' || ch === '{') depth += 1;
-    if (ch === ')' || ch === '}') {
-      depth -= 1;
-      if (depth === 0 && ch === ')') return { inner: text.slice(openParen + 1, i), end: i + 1 };
-      if (depth === 0 && ch === '}') return { inner: text.slice(openParen + 1, i), end: i };
-      if (depth < 0) return null;
+    if (ch === '{') return i;
+    if (ch === ';' || ch === '=') return -1;
+  }
+  return -1;
+}
+
+// One stack for brackets, quotes and template `${` frames: a closer inside a
+// string never counts, and `}` closes the innermost open frame.
+function parenGroup(text: string, openParen: number): { inner: string; end: number } | null {
+  const stack: string[] = [];
+  for (let i = openParen; i < text.length; i += 1) {
+    const ch = text[i];
+    const top = stack[stack.length - 1];
+    if (top === "'" || top === '"' || top === '`') {
+      if (ch === '\\') i += 1;
+      else if (top === '`' && ch === '$' && text[i + 1] === '{') { stack.push('${'); i += 1; }
+      else if (ch === top) stack.pop();
+      continue;
     }
-    i += 1;
+    if (ch === "'" || ch === '"' || ch === '`' || ch === '(' || ch === '[' || ch === '{') { stack.push(ch); continue; }
+    if (ch === ')' || ch === ']' || ch === '}') {
+      if (stack.length === 0) return null;
+      stack.pop();
+      if (stack.length === 0) return { inner: text.slice(openParen + 1, i), end: ch === ')' ? i + 1 : i };
+    }
   }
   return null;
 }
@@ -375,7 +425,7 @@ class Resolver {
     if (def === undefined) { this.record(UNKNOWN, ownerScan, out); return; }
     const domain = domains.get(deferred.func);
     if (domain === undefined || domain.sites === 0) { this.record(UNKNOWN, ownerScan, out); return; }
-    const exprParams = [...this.paramRefs(deferred.expr, def, ownerScan.env)];
+    const exprParams = [...this.paramRefs(deferred.expr, def, deferred.scope.env)];
     const binds = new Map<string, Res>();
     let bad = false;
     for (const param of exprParams) {
@@ -384,9 +434,16 @@ class Resolver {
       binds.set(param, this.combineRes(values));
     }
     if (bad) { this.record(UNKNOWN, ownerScan, out); return; }
-    const res = this.resolveExpr(deferred.expr, ownerScan.env, ownerScan.envCache, ownerScan.dir, binds, new Set());
-    const tagged = this.pointTag(res, deferred.point);
-    this.record(tagged, ownerScan, out);
+    // A read reaching one param whose call sites all pass exact paths resolves
+    // once per path, so they stay exact instead of widening to their common dir.
+    const exact = exprParams.length === 1 ? (domain.values.get(exprParams[0]) as Res[]) : [];
+    const bindSets: Map<string, Res>[] = exact.length > 0 && exact.every((value) => value.t === 'path')
+      ? exact.map((value) => new Map([[exprParams[0], value]]))
+      : [binds];
+    for (const bindSet of bindSets) {
+      const res = this.resolveExpr(deferred.expr, deferred.scope.env, deferred.scope.envCache, ownerScan.dir, bindSet, new Set());
+      this.record(this.pointTag(res, deferred.point), ownerScan, out);
+    }
   }
 
   // Fixpoint over call sites: a function's path parameter domain is the union
@@ -426,7 +483,7 @@ class Resolver {
             const param = def.params[index];
             const arg = site.args[index];
             if (arg === undefined || arg.trim() === '') continue;
-            const res = this.resolveExpr(arg, site.scan.env, site.scan.envCache, site.scan.dir, binds, new Set());
+            const res = this.resolveExpr(arg, site.scope.env, site.scope.envCache, site.scan.dir, binds, new Set());
             if (res.t === 'unknown' || res.t === 'pbound') continue;
             const vals = domain.values.get(param) as Res[];
             if (!vals.some((v) => JSON.stringify(v) === JSON.stringify(res))) { vals.push(res); grew = true; }
@@ -447,7 +504,7 @@ class Resolver {
           const param = def.params[index];
           const arg = site.args[index];
           if (arg === undefined || arg.trim() === '') { domain.bad.add(param); continue; }
-          const res = this.resolveExpr(arg, site.scan.env, site.scan.envCache, site.scan.dir, binds, new Set());
+          const res = this.resolveExpr(arg, site.scope.env, site.scope.envCache, site.scan.dir, binds, new Set());
           if (res.t === 'unknown') domain.bad.add(param);
         }
       }
@@ -491,7 +548,9 @@ class Resolver {
       reads: [],
       deferredReads: [],
       funcs: [],
-      calls: []
+      calls: [],
+      decls: [],
+      scopes: new Map()
     };
     this.scans.set(abs, scan);
     this.scanImports(text, dir, scan);
@@ -552,6 +611,7 @@ class Resolver {
     for (const match of text.matchAll(re)) {
       const expr = match[2].trim();
       if (expr.includes('=>')) continue;
+      scan.decls.push({ name: match[1], expr, at: match.index ?? 0 });
       scan.env.set(match[1], expr);
       const res = this.resolveExpr(expr, scan.env, scan.envCache, scan.dir, new Map(), new Set());
       scan.envCache.set(match[1], res);
@@ -560,15 +620,17 @@ class Resolver {
   }
 
   private scanFuncs(text: string, scan: FileScan): void {
-    const pushFunc = (name: string, paramsSrc: string, bodyOpenBrace: number): void => {
+    const pushFunc = (name: string, paramsSrc: string, paramsEnd: number): void => {
+      const bodyOpenBrace = bodyBrace(text, paramsEnd);
+      if (bodyOpenBrace < 0) return;
       const group = parenGroup(text, bodyOpenBrace);
       const params = paramsSrc.split(',').map((p) => p.replace(/[=:].*$/s, '').replace(/^\.{3}/, '').trim()).filter((p) => /^[A-Za-z_$][\w$]*$/.test(p));
       scan.funcs.push({ name, params, bodyStart: bodyOpenBrace + 1, bodyEnd: group === null ? text.length : group.end });
     };
-    for (const match of text.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(((?:[^()]|\([^()]*\))*)\)\s*[^{;]*\{/g)) {
-      pushFunc(match[1], match[2], (match.index ?? 0) + match[0].length - 1);
+    for (const match of text.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(((?:[^()]|\([^()]*\))*)\)(?=\s*[^{;]*\{)/g)) {
+      pushFunc(match[1], match[2], (match.index ?? 0) + match[0].length);
     }
-    for (const match of text.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=;\n]+?)?=\s*(?:async\s*)?(?:\(((?:[^()]|\([^()]*\))*)\)|([A-Za-z_$][\w$]*))\s*=>\s*(\{)?/g)) {
+    for (const match of text.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=;\n]+?)?=\s*(?:async\s*)?(?:\(((?:[^()]|\([^()]*\))*)\)(?:\s*:[^=]*?)?|([A-Za-z_$][\w$]*))\s*=>\s*(\{)?/g)) {
       if (match[4] === '{') {
         pushFunc(match[1], match[2] ?? match[3] ?? '', (match.index ?? 0) + match[0].length - 1);
       } else {
@@ -579,12 +641,12 @@ class Resolver {
         scan.funcs.push({ name: match[1], params, bodyStart: start, bodyEnd: stop < 0 ? start + rest.length : start + stop });
       }
     }
-    for (const match of text.matchAll(/(?<![\w$.])(?:async\s+)?([A-Za-z_$][\w$]*)\s*\(((?:[^()]|\([^()]*\))*)\)\s*[^{;=]*\{/g)) {
+    for (const match of text.matchAll(/(?<![\w$.])(?:async\s+)?([A-Za-z_$][\w$]*)\s*\(((?:[^()]|\([^()]*\))*)\)(?=\s*[^{;=]*\{)/g)) {
       const name = match[1];
       if (SKIP_CALL_NAMES.has(name)) continue;
       const before = text.slice(Math.max(0, (match.index ?? 0) - 12), match.index ?? 0);
       if (/\bfunction\s*$/.test(before)) continue;
-      pushFunc(name, match[2], (match.index ?? 0) + match[0].length - 1);
+      pushFunc(name, match[2], (match.index ?? 0) + match[0].length);
     }
 
     const readRe = /\b(Bun\.spawnSync|Bun\.spawn|Bun\.file|Bun\.resolveSync|spawnSync|execFileSync|execFile|execSync|spawn|exec|readFileSync|readdirSync|existsSync|statSync|lstatSync|readlinkSync|realpathSync|accessSync|opendirSync|copyFileSync|cpSync|readFile|readdir|stat|lstat|access|readlink|realpath|opendir|watch|createReadStream|Glob|scan)\s*\(/g;
@@ -595,15 +657,21 @@ class Resolver {
       const group = parenGroup(text, open);
       if (group === null) continue;
       const args = splitTop(group.inner, ',');
-      const owner = scan.funcs.find((f) => (match.index ?? 0) > f.bodyStart && (match.index ?? 0) < f.bodyEnd);
       if (spawnNames.has(name)) {
         if (name === 'exec' || name === 'execSync') this.scanShellArgs(args[0] ?? '', scan);
-        else this.scanSpawnArgs(args, scan);
+        else this.scanSpawnArgs(args, scan, this.scopeAt(scan, match.index ?? 0));
         continue;
       }
       const first = args[0];
       if (first === undefined) continue;
-      this.readArg(first, scan, owner ?? null, POINT_READ_NAMES.has(name));
+      // Innermost enclosing function whose params the argument reaches.
+      const at = match.index ?? 0;
+      const scope = this.scopeAt(scan, at);
+      const owner = scan.funcs
+        .filter((f) => at > f.bodyStart && at < f.bodyEnd)
+        .sort((a, b) => b.bodyStart - a.bodyStart)
+        .find((f) => this.paramRefs(first, f, scope.env).size > 0);
+      this.readArg(first, scan, scope, owner ?? null, POINT_READ_NAMES.has(name));
     }
     for (const match of text.matchAll(/(?:^|[^\w$.])([A-Za-z_$][\w$]*)\s*\(/g)) {
       const name = match[1];
@@ -614,7 +682,7 @@ class Resolver {
       if (scan.funcs.some((func) => func.name === name && func.bodyStart > group.end
         && /^[^{;=]*\{$/.test(text.slice(group.end, func.bodyStart)))) continue;
       const owner = scan.funcs.find((f) => (match.index ?? 0) > f.bodyStart && (match.index ?? 0) < f.bodyEnd);
-      scan.calls.push({ name, args: splitTop(group.inner, ','), scan, owner: owner?.name ?? null });
+      scan.calls.push({ name, args: splitTop(group.inner, ','), scan, scope: this.scopeAt(scan, match.index ?? 0), owner: owner?.name ?? null });
     }
   }
 
@@ -639,19 +707,34 @@ class Resolver {
     return found;
   }
 
-  private readArg(argExpr: string, scan: FileScan, owner: FuncDef | null, point: boolean): void {
+  private scopeAt(scan: FileScan, at: number): Scope {
+    const enclosing = scan.funcs.filter((f) => at > f.bodyStart && at < f.bodyEnd).sort((a, b) => a.bodyStart - b.bodyStart);
+    const inner = enclosing[enclosing.length - 1];
+    if (inner === undefined) return { env: scan.env, envCache: scan.envCache };
+    const cached = scan.scopes.get(inner);
+    if (cached !== undefined) return cached;
+    const env = new Map(scan.env);
+    for (const f of enclosing) {
+      for (const decl of scan.decls) if (decl.at > f.bodyStart && decl.at < f.bodyEnd) env.set(decl.name, decl.expr);
+    }
+    const scope: Scope = { env, envCache: new Map() };
+    scan.scopes.set(inner, scope);
+    return scope;
+  }
+
+  private readArg(argExpr: string, scan: FileScan, scope: Scope, owner: FuncDef | null, point: boolean): void {
     const expr = argExpr.trim();
-    const params = owner === null ? new Set<string>() : this.paramRefs(expr, owner, scan.env);
+    const params = owner === null ? new Set<string>() : this.paramRefs(expr, owner, scope.env);
     if (owner !== null && params.size > 0) {
-      const res = this.resolveExpr(expr, scan.env, scan.envCache, scan.dir, new Map(), new Set());
+      const res = this.resolveExpr(expr, scope.env, scope.envCache, scan.dir, new Map(), new Set());
       if (res.t === 'unknown' || res.t === 'pbound' || res.t === 'root' || res.t === 'under' || res.t === 'punder') {
-        scan.deferredReads.push({ func: owner.name, expr, point });
+        scan.deferredReads.push({ func: owner.name, expr, point, scope });
         return;
       }
       scan.reads.push(this.pointTag(res, point));
       return;
     }
-    const res = this.resolveExpr(expr, scan.env, scan.envCache, scan.dir, new Map(), new Set());
+    const res = this.resolveExpr(expr, scope.env, scope.envCache, scan.dir, new Map(), new Set());
     scan.reads.push(this.pointTag(res, point));
   }
 
@@ -662,7 +745,7 @@ class Resolver {
     return res;
   }
 
-  private scanSpawnArgs(args: string[], scan: FileScan): void {
+  private scanSpawnArgs(args: string[], scan: FileScan, scope: Scope): void {
     const exprs: string[] = [];
     if (args[0] !== undefined) exprs.push(args[0]);
     const list = args[1]?.trim();
@@ -672,7 +755,7 @@ class Resolver {
     }
     for (const expr of exprs) {
       if (expr.trim() === '') continue;
-      const res = this.resolveExpr(expr, scan.env, scan.envCache, scan.dir, new Map(), new Set());
+      const res = this.resolveExpr(expr, scope.env, scope.envCache, scan.dir, new Map(), new Set());
       if (res.t === 'path' || res.t === 'under' || res.t === 'root' || res.t === 'pbound') scan.reads.push(res);
     }
   }
