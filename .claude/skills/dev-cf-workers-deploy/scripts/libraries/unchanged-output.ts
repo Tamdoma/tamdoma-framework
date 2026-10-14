@@ -29,7 +29,6 @@ import { createRequire } from "node:module";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import type { Browser, LaunchOptions } from "@playwright/test";
 
 const { parse: parseScript } = createRequire(import.meta.url)("@babel/parser") as {
   parse: (text: string, options?: Record<string, unknown>) => unknown;
@@ -82,8 +81,8 @@ export type GateResult = {
 };
 
 type CaptureSource = ({ distDir: string } | { baseUrl: string; routes: string[] }) & {
-  browser?: Browser;
-  launchOptions?: LaunchOptions;
+  browser?: Chromium;
+  launchOptions?: Parameters<(typeof import("@playwright/test"))["chromium"]["launch"]>[0];
 };
 
 const WIDTHS = [390, 1440];

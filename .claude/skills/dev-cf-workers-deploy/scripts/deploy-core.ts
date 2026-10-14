@@ -93,7 +93,6 @@ import { commitExactFiles, pushProductionBranch, resolveGithubToken, resolveTran
 import { createGithubRestClient, type GithubRestClient } from "./libraries/github-rest";
 import { deployModeFor, HUB_CHECK_FILE_NAME, runHubCheck, writeHubCheck, type HubCheckResult } from "./libraries/hub-check";
 import { buildAtCommit, captureSite, compareSites, discardBuildTree, normalizeRoute, type DeclaredAdditions, type GateResult, type SiteCapture } from "./libraries/unchanged-output";
-import type { Browser } from "@playwright/test";
 
 type WranglerStaticAssetsConfig = Omit<WorkersStaticAssetsConfig, "routes" | "workers_dev">;
 type WranglerGoLiveConfig = WorkersStaticAssetsConfig;
@@ -1626,7 +1625,7 @@ export const runJoinPrep = async (
   const gateResultPath = path.join(evidenceDir, UNCHANGED_OUTPUT_NAME);
   let liveDist: string | null = null;
   let candidateDist: string | null = null;
-  let captureBrowser: Browser | undefined;
+  let captureBrowser: Awaited<ReturnType<(typeof import("@playwright/test"))["chromium"]["launch"]>> | undefined;
   let live: SiteCapture;
   let candidate: SiteCapture;
   let gate: GateResult;
