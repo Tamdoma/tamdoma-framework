@@ -619,5 +619,4 @@ const t13Site2 = t13Dry.bundles.find((bundle) => bundle.site_id === "site-2");
 assert(t13Site1 !== undefined && t13Site1.refresh_without_rewrite.length === 0, "per-site canned file must win for its site");
 assert(t13Site2 !== undefined && t13Site2.refresh_without_rewrite.length > 0, "global canned file must still serve other sites");
 regenerate();
-rmSync(".temp-drip-dryrun.txt", { force: true });
 console.log("drip fixture smoke: ok");
