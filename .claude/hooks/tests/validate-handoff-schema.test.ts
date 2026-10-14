@@ -1673,6 +1673,7 @@ describe('input-manifest-vocabulary', () => {
     'test-audit-backlink-portfolio/analysis/anchor-classification:manifest_path',
     'test-audit-backlink-portfolio/analysis/anchor-cluster-keywords:manifest_path',
     'test-audit-backlink-portfolio/analysis/competitor-discovery:manifest_path',
+    'test-audit-backlink-portfolio/analysis/diff-vs-prior-run:manifest_path',
     'test-audit-backlink-portfolio/analysis/disavow-tail-build:manifest_path',
     'test-audit-backlink-portfolio/analysis/findings-consolidate:manifest_path',
     'test-audit-backlink-portfolio/analysis/service-page-coverage:manifest_path',
