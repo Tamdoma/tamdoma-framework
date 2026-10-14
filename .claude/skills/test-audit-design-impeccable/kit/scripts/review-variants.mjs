@@ -60,7 +60,12 @@ const LANDING_PLAN = join(FIXTURES_DIR, '_variant-assignments-landing.yaml');
 const CALLER_SELF_TEST_OUT = process.env.REVIEW_VARIANTS_SELF_TEST_OUT;
 let selfTestOut = CALLER_SELF_TEST_OUT;
 const SELF_TEST_OUT = () => {
-  if (selfTestOut === undefined) selfTestOut = mkdtempSync(join(tmpdir(), 'rendered-variant-review-'));
+  if (selfTestOut === undefined) {
+    const owned = mkdtempSync(join(tmpdir(), 'rendered-variant-review-'));
+    // Owned scratch goes on every exit path: success, fail() and a throw.
+    process.on('exit', () => rmSync(owned, { recursive: true, force: true }));
+    selfTestOut = owned;
+  }
   return selfTestOut;
 };
 
@@ -780,7 +785,6 @@ async function selfTest() {
   if (failed > 0) fail('self-test failures: ' + failed, 1);
   process.stdout.write('self-test ok: ' + results.length + ' cases, slowest ' + slowest.name
     + ' ' + slowest.elapsed.toFixed(1) + 's, artifacts in ' + SELF_TEST_OUT() + '\n');
-  if (CALLER_SELF_TEST_OUT === undefined) rmSync(SELF_TEST_OUT(), { recursive: true, force: true });
 }
 
 // ---------------------------------------------------------------------------

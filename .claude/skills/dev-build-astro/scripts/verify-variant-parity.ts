@@ -28,7 +28,7 @@
  * the injected browser and never closes it; without one it launches its own
  * via deps.launch and closes it in finally.
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -287,6 +287,8 @@ export async function selfTest(fixturesDir: string): Promise<number> {
   const { mkdtempSync } = await import('node:fs');
   const os = await import('node:os');
   const outRoot = mkdtempSync(path.join(os.tmpdir(), 'variant-parity-selftest-'));
+  // Scratch goes on every exit path: return, process.exit and a throw.
+  process.on('exit', () => rmSync(outRoot, { recursive: true, force: true }));
   if (!path.relative(REPO_ROOT, outRoot).startsWith('..')) {
     console.error('self-test scratch ' + outRoot + ' is inside the checkout ' + REPO_ROOT);
     return 1;
@@ -320,7 +322,7 @@ export async function selfTest(fixturesDir: string): Promise<number> {
   if (launchStats.launches !== 1) {
     console.error('[FAIL] launch budget: ' + launchStats.launches + ' browser launches, expected 1 shared'); failures += 1;
   }
-  console.log('self-test artifacts: ' + outRoot);
+  console.log('self-test artifacts (removed at exit): ' + outRoot);
   return failures ? 1 : 0;
 }
 
