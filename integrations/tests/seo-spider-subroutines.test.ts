@@ -21,6 +21,24 @@ const triagePath = path.join(
   'validation',
   'spider-findings-triage.md'
 );
+const crawlPhasePath = path.join(
+  repoRoot,
+  '.claude',
+  'skills',
+  'test-audit-technical-seo',
+  'subroutines',
+  'phases',
+  'whole-skill-crawl.md'
+);
+const sdControlledReportPath = path.join(
+  repoRoot,
+  'integrations',
+  'tests',
+  'fixtures',
+  'seo-spider',
+  'sd-controlled',
+  'structured_data_error_report.csv'
+);
 
 describe('seo-spider blueprint and subroutine contracts', () => {
   test('seo workspace blueprint wires the new analysis subroutines', () => {
@@ -126,6 +144,47 @@ describe('seo-spider blueprint and subroutine contracts', () => {
     expect(triage).toContain('| `page-title` | missing, duplicate, too short, too long, or empty | `warning` |');
     expect(triage).toContain('| `directives` | accidental `noindex`, contradictory directives, or noindex plus sitemap/canonical conflict | `error` |');
     expect(triage).toContain('| `image-alt` | missing alt text | `warning` |');
+  });
+
+  test('the audit crawl step selects the approved technical-audit-v1 profile', () => {
+    const crawl = fs.readFileSync(crawlPhasePath, 'utf8');
+    expect(crawl).toContain('seo-spider pull --url <target> --config technical-audit-v1');
+  });
+
+  test('the structured-data-detail ingest contract names every recorded validation-report column', () => {
+    const header = fs
+      .readFileSync(sdControlledReportPath, 'utf8')
+      .split(/\r?\n/, 1)[0]
+      .replace(/^\uFEFF/, '');
+    const recordedColumns = header.split(',').map((entry) => entry.trim().replace(/^"|"$/g, ''));
+
+    const ingest = fs.readFileSync(ingestPath, 'utf8');
+    const detailRow = ingest.split(/\r?\n/).find((line) => line.startsWith('| `structured-data-detail`'));
+    expect(detailRow).toBeDefined();
+    for (const column of ['Address', 'Issue Severity', 'Issue Message']) {
+      expect(recordedColumns).toContain(column);
+      expect(detailRow).toContain(`\`${column}\``);
+    }
+    for (const column of ['Name', 'Format', 'Validation Type']) {
+      expect(recordedColumns).toContain(column);
+      expect(detailRow).toContain(`\`${column}\``);
+    }
+    expect(detailRow).toContain('structured_data_error_report');
+  });
+
+  test('the confirmed-zero note is gated on real summary zero rows, not an absent or empty file', () => {
+    const ingest = fs.readFileSync(ingestPath, 'utf8');
+    expect(ingest).toMatch(/structured-data extraction not captured/);
+    expect(ingest).toMatch(/Total Types/);
+    expect(ingest).toMatch(/confirmed-zero|confirmed zero/);
+  });
+
+  test('triage matches the recorded Issue Severity values case-insensitively', () => {
+    const triage = fs.readFileSync(triagePath, 'utf8');
+    const detailRows = triage.split(/\r?\n/).filter((line) => line.includes('`structured-data-detail`'));
+    expect(detailRows.some((line) => /error/i.test(line) && line.includes('`error`'))).toBe(true);
+    expect(detailRows.some((line) => /warning/i.test(line) && line.includes('`info`'))).toBe(true);
+    expect(triage).toMatch(/any case|case-insensitive|without regard to case/i);
   });
 
   test('every documented ingest category is classified in triage without runtime gaps', () => {

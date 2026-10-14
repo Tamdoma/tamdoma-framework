@@ -71,6 +71,22 @@ bun run integration seo-spider pull --url https://your-site.com --config js-rend
 
 You do not need the `.seospiderconfig` extension — just the name.
 
+## Approved Profiles
+
+A profile name listed in `settings.approved_profiles` in `config.yaml` is bound by digest, not by name alone:
+
+```yaml
+settings:
+  approved_profiles:
+    technical-audit-v1: <64-hex sha256 of the committed file>
+```
+
+For each approved name the integration expects the exact bytes at `integrations/seo-spider/profiles/<name>.seospiderconfig` in this repo. Before any SSH call it hashes that file and refuses to pull when the digest differs, naming both digests. On a match it uploads the committed file into the run's `profile\` folder on the VPS and passes that copy to `--config`; the run's `config_sha256` provenance therefore proves which bytes configured the crawl.
+
+A profile name not in `approved_profiles` keeps the behavior above: `--config` resolves under `sf_config_dir` on the VPS and nothing is uploaded.
+
+Changing an approved profile means new bytes, a new digest, and a new `approved_profiles` entry — the two are updated together. The audit profile `technical-audit-v1` enables structured-data extraction (JSON-LD, Microdata, RDFa) and validation, which is what makes the `structured_data_extraction: enabled` manifest state possible.
+
 ## What Profiles Should NOT Control
 
 The integration already handles export settings (which CSV files to generate and where to save them). Your profile should focus on **crawl behavior**:

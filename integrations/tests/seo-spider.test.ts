@@ -78,6 +78,30 @@ function copyFixtureBundle(targetDir: string, extraFiles: string[] = []): void {
   }
 }
 
+const APPROVED_PROFILE = 'technical-audit-v1';
+const APPROVED_DIGEST = '1b7235725d932ddf29b99c28b050cd31d0b791e546d36d920ac5a0be3ea3f511';
+const committedProfilePath = path.join(
+  repoRoot,
+  'integrations',
+  'seo-spider',
+  'profiles',
+  `${APPROVED_PROFILE}.seospiderconfig`
+);
+const sdControlledRoot = path.join(fixtureRoot, 'sd-controlled');
+
+function copySdControlledBundle(targetDir: string): void {
+  for (const fileName of ['structured_data_all.csv', 'structured_data_error_report.csv']) {
+    fs.copyFileSync(path.join(sdControlledRoot, fileName), path.join(targetDir, fileName));
+  }
+}
+
+function approvedSettings(): Record<string, unknown> {
+  return {
+    ...makeContext().settings,
+    approved_profiles: { [APPROVED_PROFILE]: APPROVED_DIGEST }
+  };
+}
+
 function remoteExit(stdout: string, stderr: string, exitCode: number): SshExecOutcome {
   return { kind: 'remote-exit', stdout, stderr, exitCode };
 }
@@ -952,6 +976,266 @@ describe('seo-spider pull and resolve', () => {
     expect(
       JSON.parse(fs.readFileSync(crawl.manifestPath, 'utf8')).structured_data_extraction
     ).toBe('not_captured');
+  });
+
+  test('pull --config <approved> uploads the committed profile bytes into the run profile folder', async () => {
+    const decoded: string[] = [];
+    const scpUploads: Array<{ localPath: string; remotePath: string }> = [];
+
+    setSeoSpiderRuntimeForTests({
+      now: () => new Date('2026-04-04T12:00:00Z'),
+      sshExec: async ({ command }) => {
+        decoded.push(decodePs(command));
+        return remoteExit('', '', 0);
+      },
+      scpUpload: async ({ localPath, remotePath }) => {
+        scpUploads.push({ localPath, remotePath });
+      },
+      scpDownload: async ({ remotePath, localPath }) => {
+        const normalized = remotePath.replace(/\\/g, '/');
+        if (normalized.endsWith('/crawl')) {
+          copyFixtureBundle(path.join(localPath, 'crawl'));
+          copySdControlledBundle(path.join(localPath, 'crawl'));
+          return;
+        }
+        fakeRunDownload(remotePath, localPath, {
+          config_profile: APPROVED_PROFILE,
+          config_sha256: APPROVED_DIGEST.toUpperCase()
+        });
+      }
+    });
+
+    const result = await pull(
+      makeContext({
+        args: { url: 'https://example.com', config: APPROVED_PROFILE, 'export-tier': 'full' },
+        settings: approvedSettings()
+      })
+    );
+
+    const crawl = result.crawl as { runId: string; manifestPath: string };
+    expect(result.ok).toBe(true);
+
+    expect(scpUploads).toEqual([
+      {
+        localPath: committedProfilePath,
+        remotePath: `C:/data/crawls/example-com/${crawl.runId}/profile`
+      }
+    ]);
+
+    expect(decoded[0]).toContain('New-Item');
+    expect(decoded[0]).toContain(crawl.runId);
+    expect(decoded[0]).not.toContain('--crawl');
+    // Regression: scp writes <dest> as a file when the remote profile dir does not
+    // exist (live pull 2026-10-13T22-02-22Z-c3310400 failed this way), so the
+    // script must create <run>\profile before the upload lands.
+    expect(decoded[0]).toContain(`New-Item -ItemType Directory -Force -Path 'C:\\data\\crawls\\example-com\\${crawl.runId}\\profile'`);
+    expect(decoded.findIndex((script) => script.includes(`${crawl.runId}\\profile`))).toBeLessThan(decoded.length - 1);
+
+    const crawlScript = decoded[decoded.length - 1];
+    expect(crawlScript).toContain(
+      `--config 'C:\\data\\crawls\\example-com\\${crawl.runId}\\profile\\technical-audit-v1.seospiderconfig'`
+    );
+    expect(crawlScript).not.toContain('.ScreamingFrogSEOSpider\\technical-audit-v1.seospiderconfig');
+    expect(crawlScript).toContain('Structured Data:Validation Errors & Warnings');
+
+    const manifest = JSON.parse(fs.readFileSync(crawl.manifestPath, 'utf8'));
+    expect(manifest.structured_data_extraction).toBe('enabled');
+  });
+
+  test('pull --config <approved> stops before any SSH call when the committed file digest differs', async () => {
+    const wrongDigest = '0'.repeat(64);
+    const sshCalls: string[] = [];
+    const scpUploads: string[] = [];
+
+    setSeoSpiderRuntimeForTests({
+      sshExec: async ({ command }) => {
+        sshCalls.push(command);
+        return remoteExit('', '', 0);
+      },
+      scpUpload: async ({ remotePath }) => {
+        scpUploads.push(remotePath);
+      }
+    });
+
+    let message = '';
+    try {
+      await pull(
+        makeContext({
+          args: { url: 'https://example.com', config: APPROVED_PROFILE },
+          settings: {
+            ...makeContext().settings,
+            approved_profiles: { [APPROVED_PROFILE]: wrongDigest }
+          }
+        })
+      );
+      throw new Error('Expected pull to throw');
+    } catch (error) {
+      message = (error as Error).message;
+    }
+
+    expect(message).toContain(wrongDigest);
+    expect(message).toContain(APPROVED_DIGEST);
+    expect(sshCalls).toEqual([]);
+    expect(scpUploads).toEqual([]);
+  });
+
+  test('pull --config <approved> stops before any SSH call when the profile file is missing', async () => {
+    const sshCalls: string[] = [];
+
+    setSeoSpiderRuntimeForTests({
+      sshExec: async ({ command }) => {
+        sshCalls.push(command);
+        return remoteExit('', '', 0);
+      },
+      scpUpload: async () => {},
+      scpDownload: async () => {}
+    });
+
+    await expect(
+      pull(
+        makeContext({
+          args: { url: 'https://example.com', config: 'no-such-profile' },
+          settings: {
+            ...makeContext().settings,
+            approved_profiles: { 'no-such-profile': 'a'.repeat(64) }
+          }
+        })
+      )
+    ).rejects.toThrow(/no-such-profile/);
+    expect(sshCalls).toEqual([]);
+  });
+
+  test('pull --config <unapproved> keeps the remote config-dir profile and marks extraction not_captured', async () => {
+    const decoded: string[] = [];
+    const scpUploads: string[] = [];
+
+    setSeoSpiderRuntimeForTests({
+      now: () => new Date('2026-04-04T12:00:00Z'),
+      sshExec: async ({ command }) => {
+        decoded.push(decodePs(command));
+        return remoteExit('', '', 0);
+      },
+      scpUpload: async ({ remotePath }) => {
+        scpUploads.push(remotePath);
+      },
+      scpDownload: async ({ remotePath, localPath }) => {
+        const normalized = remotePath.replace(/\\/g, '/');
+        if (normalized.endsWith('/crawl')) {
+          copyFixtureBundle(path.join(localPath, 'crawl'));
+          copySdControlledBundle(path.join(localPath, 'crawl'));
+          return;
+        }
+        fakeRunDownload(remotePath, localPath, {
+          config_profile: 'custom',
+          config_sha256: 'b'.repeat(64)
+        });
+      }
+    });
+
+    const result = await pull(
+      makeContext({
+        args: { url: 'https://example.com', config: 'custom' },
+        settings: approvedSettings()
+      })
+    );
+
+    const crawl = result.crawl as { runId: string; manifestPath: string };
+    expect(scpUploads).toEqual([]);
+    const crawlScript = decoded[decoded.length - 1];
+    expect(crawlScript).toContain('.ScreamingFrogSEOSpider\\custom.seospiderconfig');
+    const manifest = JSON.parse(fs.readFileSync(crawl.manifestPath, 'utf8'));
+    expect(manifest.structured_data_extraction).toBe('not_captured');
+  });
+
+  test('pull with the approved profile marks extraction not_captured when a structured-data file is absent', async () => {
+    setSeoSpiderRuntimeForTests({
+      now: () => new Date('2026-04-04T12:00:00Z'),
+      sshExec: async () => remoteExit('', '', 0),
+      scpUpload: async () => {},
+      scpDownload: async ({ remotePath, localPath }) => {
+        const normalized = remotePath.replace(/\\/g, '/');
+        if (normalized.endsWith('/crawl')) {
+          copyFixtureBundle(path.join(localPath, 'crawl'), ['structured_data_all.csv']);
+          return;
+        }
+        fakeRunDownload(remotePath, localPath, {
+          config_profile: APPROVED_PROFILE,
+          config_sha256: APPROVED_DIGEST
+        });
+      }
+    });
+
+    const result = await pull(
+      makeContext({
+        args: { url: 'https://example.com', config: APPROVED_PROFILE },
+        settings: approvedSettings()
+      })
+    );
+
+    const manifest = JSON.parse(fs.readFileSync((result.crawl as { manifestPath: string }).manifestPath, 'utf8'));
+    expect(manifest.structured_data_extraction).toBe('not_captured');
+  });
+
+  test('pull with the approved profile marks extraction not_captured when the provenance digest is unapproved', async () => {
+    setSeoSpiderRuntimeForTests({
+      now: () => new Date('2026-04-04T12:00:00Z'),
+      sshExec: async () => remoteExit('', '', 0),
+      scpUpload: async () => {},
+      scpDownload: async ({ remotePath, localPath }) => {
+        const normalized = remotePath.replace(/\\/g, '/');
+        if (normalized.endsWith('/crawl')) {
+          copyFixtureBundle(path.join(localPath, 'crawl'));
+          copySdControlledBundle(path.join(localPath, 'crawl'));
+          return;
+        }
+        fakeRunDownload(remotePath, localPath, {
+          config_profile: APPROVED_PROFILE,
+          config_sha256: 'c'.repeat(64)
+        });
+      }
+    });
+
+    const result = await pull(
+      makeContext({
+        args: { url: 'https://example.com', config: APPROVED_PROFILE },
+        settings: approvedSettings()
+      })
+    );
+
+    const manifest = JSON.parse(fs.readFileSync((result.crawl as { manifestPath: string }).manifestPath, 'utf8'));
+    expect(manifest.structured_data_extraction).toBe('not_captured');
+  });
+
+  test('pull --skip-crawl computes extraction state from the reused run provenance and files', async () => {
+    const runId = '2026-04-04T12-00-00Z-3fa9c2d1';
+
+    setSeoSpiderRuntimeForTests({
+      sshExec: async () => remoteExit('True', '', 0),
+      scpDownload: async ({ remotePath, localPath }) => {
+        const normalized = remotePath.replace(/\\/g, '/');
+        if (normalized.endsWith('/crawl')) {
+          copyFixtureBundle(path.join(localPath, 'crawl'));
+          copySdControlledBundle(path.join(localPath, 'crawl'));
+          return;
+        }
+        fakeRunDownload(remotePath, localPath, {
+          config_profile: APPROVED_PROFILE,
+          config_sha256: APPROVED_DIGEST
+        });
+      }
+    });
+
+    const result = await pull(
+      makeContext({
+        args: { url: 'https://example.com', 'skip-crawl': runId },
+        settings: approvedSettings()
+      })
+    );
+
+    const runDir = path.join(getSeoSiteArtifactRoot('example-com'), 'crawls', runId);
+    const manifest = JSON.parse(fs.readFileSync(path.join(runDir, 'manifest.json'), 'utf8'));
+    expect((result.crawl as { skippedCrawl: boolean }).skippedCrawl).toBe(true);
+    expect(manifest.structured_data_extraction).toBe('enabled');
   });
 
   test('pull preserves full-tier runtime artifacts including URL and hreflang exports', async () => {

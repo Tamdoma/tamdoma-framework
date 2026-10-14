@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
@@ -75,6 +76,12 @@ interface ScpDownloadOptions extends SshParams {
   timeoutMs?: number;
 }
 
+interface ScpUploadOptions extends SshParams {
+  localPath: string;
+  remotePath: string;
+  timeoutMs?: number;
+}
+
 interface SeoSpiderSettings {
   sshHostEnv: string;
   sshUserEnv: string;
@@ -82,6 +89,7 @@ interface SeoSpiderSettings {
   sfConfigDir: string;
   defaultOutputDir: string;
   defaultExportTier: ExportTier;
+  approvedProfiles: Record<string, string>;
 }
 
 interface CrawlExecutionOptions {
@@ -100,6 +108,7 @@ interface BuildCommandOptions {
   remoteCrawlDir: string;
   exportTier: ExportTier;
   configName?: string;
+  configPath?: string;
   authConfigName?: string;
 }
 
@@ -115,6 +124,7 @@ interface RuntimeHooks {
   commandExists: (command: string) => boolean;
   sshExec: (options: SshExecOptions) => Promise<SshExecOutcome>;
   scpDownload: (options: ScpDownloadOptions) => Promise<void>;
+  scpUpload: (options: ScpUploadOptions) => Promise<void>;
   now: () => Date;
 }
 
@@ -164,7 +174,7 @@ const EXPORT_TIER_FLAGS: Record<ExportTier, { exportTabs: string[]; bulkExport: 
       'Hreflang:All'
     ],
     bulkExport: ['Links:All Inlinks', 'Links:All Outlinks', 'Response Codes:Redirection (3xx) Inlinks'],
-    saveReport: ['Crawl Overview', 'Redirects:All Redirects', 'Redirects:Redirect Chains']
+    saveReport: ['Crawl Overview', 'Redirects:All Redirects', 'Redirects:Redirect Chains', 'Structured Data:Validation Errors & Warnings']
   }
 };
 
@@ -268,6 +278,7 @@ function getRuntime(): RuntimeHooks {
     commandExists: runtimeState.override?.commandExists ?? commandExists,
     sshExec: runtimeState.override?.sshExec ?? sshExec,
     scpDownload: runtimeState.override?.scpDownload ?? scpDownload,
+    scpUpload: runtimeState.override?.scpUpload ?? scpUpload,
     now: runtimeState.override?.now ?? (() => new Date())
   };
 }
@@ -410,6 +421,25 @@ export function siteSlugFromUrl(url: string): string {
   return slug;
 }
 
+function normalizeApprovedProfiles(value: unknown): Record<string, string> {
+  if (value === undefined || value === null) {
+    return {};
+  }
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error('Invalid seo-spider config field: settings.approved_profiles (expected a profile-name to sha256-digest map)');
+  }
+  const approved: Record<string, string> = {};
+  for (const [name, digest] of Object.entries(value as Record<string, unknown>)) {
+    const profileName = name.trim();
+    const normalizedDigest = typeof digest === 'string' ? digest.trim().toLowerCase() : '';
+    if (!profileName || !/^[0-9a-f]{64}$/.test(normalizedDigest)) {
+      throw new Error(`Invalid seo-spider config field: settings.approved_profiles.${name} (expected a 64-hex sha256 digest)`);
+    }
+    approved[profileName] = normalizedDigest;
+  }
+  return approved;
+}
+
 export function getSeoSpiderSettings(settings: Record<string, unknown>): SeoSpiderSettings {
   return {
     sshHostEnv: getString(settings.ssh_host_env, 'settings.ssh_host_env'),
@@ -417,7 +447,8 @@ export function getSeoSpiderSettings(settings: Record<string, unknown>): SeoSpid
     sfCliPath: getString(settings.sf_cli_path, 'settings.sf_cli_path'),
     sfConfigDir: getString(settings.sf_config_dir, 'settings.sf_config_dir'),
     defaultOutputDir: getString(settings.default_output_dir, 'settings.default_output_dir'),
-    defaultExportTier: normalizeExportTier(settings.default_export_tier, 'extended')
+    defaultExportTier: normalizeExportTier(settings.default_export_tier, 'extended'),
+    approvedProfiles: normalizeApprovedProfiles(settings.approved_profiles)
   };
 }
 
@@ -436,6 +467,54 @@ export function sshParamsFromContext(ctx: Pick<IntegrationContext, 'settings' | 
     throw new Error('Missing required seo-spider env var: SEO_SPIDER_SSH_KEY_PATH');
   }
   return { host, user, keyPath };
+}
+
+export async function scpUpload(options: ScpUploadOptions): Promise<void> {
+  let lastError: Error | null = null;
+
+  for (let attempt = 1; attempt <= RETRYABLE_SCP_ATTEMPTS; attempt += 1) {
+    const proc = Bun.spawn(
+      [
+        'scp',
+        '-i',
+        options.keyPath,
+        '-r',
+        '-o',
+        'BatchMode=yes',
+        '-o',
+        'ConnectTimeout=10',
+        options.localPath,
+        `${options.user}@${options.host}:${options.remotePath}`
+      ],
+      {
+        cwd: repoRoot(),
+        stdout: 'pipe',
+        stderr: 'pipe'
+      }
+    );
+
+    const timer = setTimeout(() => {
+      proc.kill();
+    }, options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+
+    try {
+      const [stdout, stderr, exitCode] = await Promise.all([
+        readProcessOutput(proc.stdout),
+        readProcessOutput(proc.stderr),
+        proc.exited
+      ]);
+      if (exitCode === 0) {
+        return;
+      }
+      lastError = new Error(
+        `SCP upload failed (attempt ${attempt}/${RETRYABLE_SCP_ATTEMPTS}) with exit code ${exitCode}: ${stderr || stdout || 'no output'}`
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  throw lastError ?? new Error('SCP upload failed without an error message');
 }
 
 export async function scpDownload(options: ScpDownloadOptions): Promise<void> {
@@ -509,7 +588,8 @@ export function buildScreamingFrogCommand(options: BuildCommandOptions): string 
   ];
 
   if (options.configName) {
-    commandParts.push('--config', quoteForPowerShell(path.win32.join(configDir, `${options.configName}.seospiderconfig`)));
+    const configFile = options.configPath ?? path.win32.join(configDir, `${options.configName}.seospiderconfig`);
+    commandParts.push('--config', quoteForPowerShell(configFile));
   }
   if (options.authConfigName) {
     commandParts.push(
@@ -698,6 +778,7 @@ async function runRemoteCrawl(options: {
   localRunDir: string;
   exportTier: ExportTier;
   configName?: string;
+  configPath?: string;
   authConfigName?: string;
 }): Promise<void> {
   const remoteCrawlDir = joinRemoteWindowsPath(options.remoteRunRoot, 'crawl');
@@ -711,6 +792,7 @@ async function runRemoteCrawl(options: {
     remoteCrawlDir,
     exportTier: options.exportTier,
     configName: options.configName,
+    configPath: options.configPath,
     authConfigName: options.authConfigName
   });
   const script = buildCrawlRunScript({
@@ -721,9 +803,9 @@ async function runRemoteCrawl(options: {
     url: options.url,
     crawlCommand,
     sfCliPath: options.settings.sfCliPath,
-    configPath: options.configName
+    configPath: options.configPath ?? (options.configName
       ? path.win32.join(remoteConfigDir, `${options.configName}.seospiderconfig`)
-      : undefined,
+      : undefined),
     configName: options.configName,
     authConfigName: options.authConfigName,
     exportTier: options.exportTier
@@ -817,6 +899,33 @@ async function stageSkippedRun(options: {
   return { runDir, stagingDir, provenance };
 }
 
+function approvedProfileFile(profileName: string): string {
+  return path.join(repoRoot(), 'integrations', 'seo-spider', 'profiles', `${profileName}.seospiderconfig`);
+}
+
+function sha256File(filePath: string): string {
+  return createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
+}
+
+function computeStructuredDataExtraction(options: {
+  provenance: RunProvenance;
+  runDir: string;
+  settings: SeoSpiderSettings;
+}): StructuredDataExtractionState {
+  const digest = options.provenance.config_sha256?.trim().toLowerCase();
+  if (!digest || !Object.values(options.settings.approvedProfiles).includes(digest)) {
+    return 'not_captured';
+  }
+  const rawDir = path.join(options.runDir, 'raw');
+  if (
+    !fs.existsSync(path.join(rawDir, 'structured_data_all.csv')) ||
+    !fs.existsSync(path.join(rawDir, 'structured_data_error_report.csv'))
+  ) {
+    return 'not_captured';
+  }
+  return 'enabled';
+}
+
 export async function executeCrawlAndFetch(options: CrawlExecutionOptions): Promise<CrawlResult> {
   const runtime = getRuntime();
   const url = ensureUrlArg(options.url, 'pull');
@@ -834,6 +943,27 @@ export async function executeCrawlAndFetch(options: CrawlExecutionOptions): Prom
   const remoteRunRoot = joinRemoteWindowsPath(remoteSiteRoot, runId);
   const remoteRunRootScp = toScpRemotePath(remoteRunRoot);
 
+  const configName = parseOptionalString(options.config);
+  const approvedDigest = configName ? settings.approvedProfiles[configName] : undefined;
+  let approvedLocalPath: string | null = null;
+  let remoteConfigPath: string | undefined;
+  if (configName && approvedDigest !== undefined) {
+    const localProfilePath = approvedProfileFile(configName);
+    if (!fs.existsSync(localProfilePath)) {
+      throw new Error(
+        `Approved profile "${configName}" has no committed profile file: expected ${localProfilePath}`
+      );
+    }
+    const computedDigest = sha256File(localProfilePath);
+    if (computedDigest !== approvedDigest) {
+      throw new Error(
+        `Approved profile "${configName}" digest mismatch: config.yaml records ${approvedDigest} but ${localProfilePath} hashes to ${computedDigest}. The pull is stopped before any SSH call; update the committed file or the approved digest together.`
+      );
+    }
+    approvedLocalPath = localProfilePath;
+    remoteConfigPath = joinRemoteWindowsPath(remoteRunRoot, 'profile', `${configName}.seospiderconfig`);
+  }
+
   const staged = skipRunId === null
     ? null
     : await stageSkippedRun({
@@ -847,6 +977,26 @@ export async function executeCrawlAndFetch(options: CrawlExecutionOptions): Prom
 
   const runDir = staged?.runDir ?? path.join(localCrawlsRoot, runId);
   if (staged === null) {
+    if (approvedLocalPath !== null && remoteConfigPath !== undefined) {
+      const mkdirResult = unwrapRemoteExit(
+        await runtime.sshExec({
+          ...sshParams,
+          command: buildPowerShellCommand(
+            `New-Item -ItemType Directory -Force -Path ${quoteForPowerShell(`${remoteRunRoot}\\profile`)} | Out-Null`
+          )
+        })
+      );
+      if (mkdirResult.exitCode !== 0) {
+        throw new Error(
+          `Could not create remote run folder for the approved profile upload: ${mkdirResult.stderr || mkdirResult.stdout || 'no output'}`
+        );
+      }
+      await runtime.scpUpload({
+        ...sshParams,
+        localPath: approvedLocalPath,
+        remotePath: `${remoteRunRootScp}/profile`
+      });
+    }
     await runRemoteCrawl({
       runtime,
       sshParams,
@@ -857,13 +1007,14 @@ export async function executeCrawlAndFetch(options: CrawlExecutionOptions): Prom
       remoteRunRootScp,
       localRunDir: runDir,
       exportTier,
-      configName: parseOptionalString(options.config),
+      configName,
+      configPath: remoteConfigPath,
       authConfigName: parseOptionalString(options.authConfig)
     });
   }
 
   const provenance = staged?.provenance ?? parseRunProvenance(await fsp.readFile(path.join(runDir, 'provenance.json'), 'utf8'));
-  const structuredDataExtraction: StructuredDataExtractionState = 'not_captured';
+  const structuredDataExtraction = computeStructuredDataExtraction({ provenance, runDir, settings });
   const manifest = await writeManifest({
     dir: runDir,
     provenance,

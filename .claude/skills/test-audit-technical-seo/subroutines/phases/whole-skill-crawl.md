@@ -32,7 +32,7 @@ When this phase selects sibling leaf procedures, read each selected leaf subrout
 
 ### C1. Run the Remote Crawl
 
-Run `bun run integration seo-spider pull --url <target>` for the provided `target_url`.
+Run `bun run integration seo-spider pull --url <target> --config technical-audit-v1` for the provided `target_url`.
 
 ### C2. Verify Crawl Outputs
 

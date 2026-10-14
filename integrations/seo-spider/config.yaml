@@ -20,3 +20,5 @@ settings:
   sf_config_dir: C:/Users/<ssh-user>/.ScreamingFrogSEOSpider
   default_output_dir: C:/data/crawls
   default_export_tier: full
+  approved_profiles:
+    technical-audit-v1: 1b7235725d932ddf29b99c28b050cd31d0b791e546d36d920ac5a0be3ea3f511
