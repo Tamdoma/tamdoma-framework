@@ -150,7 +150,7 @@
     "rationale": "fixture seed"
   },
   "toxicity_summary": {
-    "generated_at": "2026-10-14T08:59:11Z",
+    "generated_at": "2026-10-14T15:53:42Z",
     "toxicity_window_days": 90,
     "total_in_window": 0,
     "by_tier": {
@@ -182,7 +182,7 @@
     },
     "detector_breakdown": {
       "toxicity_tiering": 0,
-      "ahrefs_spam_signals": 3,
+      "ahrefs_spam_signals": 1,
       "patent_source_topicality": 0
     },
     "rendered_candidates": [],
@@ -197,7 +197,8 @@
           "ahrefs-url-rating"
         ],
         "rule_ids": [
-          "high-multi-weak-source-followed"
+          "high-multi-weak-source-followed",
+          "link-grade-target-scope-consensus"
         ],
         "detector_ids": [
           "ahrefs-spam-signals"
@@ -212,7 +213,8 @@
               "ahrefs-url-rating"
             ],
             "rule_ids": [
-              "high-multi-weak-source-followed"
+              "high-multi-weak-source-followed",
+              "link-grade-target-scope-consensus"
             ],
             "source_scope": "target"
           }
