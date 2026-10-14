@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -82,6 +83,10 @@ function findTraces(dir) {
   return out;
 }
 
+// TAMDOMA_DIAGNOSTIC_RERUN=1 turns Playwright tracing on (playwright.config.ts);
+// default runs record nothing.
+const diagnostic = process.env.TAMDOMA_DIAGNOSTIC_RERUN === '1';
+
 async function main() {
   await build();
   const server = createServer();
@@ -91,9 +96,12 @@ async function main() {
   });
   const baseUrl = 'http://127.0.0.1:' + server.address().port;
   console.log('action-activation: serving ' + distDir + ' on ' + baseUrl);
+  const evidenceDir = path.join(os.homedir(), '.local', 'state', 'tamdoma', 'test-evidence');
+  fs.mkdirSync(evidenceDir, { recursive: true });
+  const outputDir = fs.mkdtempSync(path.join(evidenceDir, 'action-e2e-'));
   let code = 1;
   try {
-    const spec = await run('bunx', ['playwright', 'test', 'e2e/actions.spec.ts', '--project=chromium', '--output=test-results/actions'], {
+    const spec = await run('bunx', ['playwright', 'test', 'e2e/actions.spec.ts', '--project=chromium', '--output=' + outputDir], {
       cwd: here,
       env: { ...process.env, ACTION_BASE_URL: baseUrl, TAMDOMA_BROWSER_HELPER: path.resolve(sourceDir, '../../../_shared/libraries/browser-owner/index.mjs'), },
     });
@@ -103,9 +111,9 @@ async function main() {
   } finally {
     await new Promise((resolve) => server.close(() => resolve()));
   }
-  const traces = findTraces(path.join(here, 'test-results'));
+  const traces = findTraces(outputDir);
   console.log('action-activation: trace artifacts: ' + (traces.length > 0 ? traces.join(', ') : 'none'));
-  const reportDir = path.join(here, 'test-results');
+  const reportDir = outputDir;
   fs.mkdirSync(reportDir, { recursive: true });
   const reportPath = path.join(reportDir, 'action-activation-report.json');
   fs.writeFileSync(reportPath, JSON.stringify({
@@ -120,8 +128,12 @@ async function main() {
     captured_at: new Date().toISOString(),
   }, null, 2) + '\n');
   console.log('action-activation: report ' + reportPath);
-  if (code !== 0) process.exit(1);
-  if (traces.length === 0) { console.error('action-activation: no trace.zip produced'); process.exit(1); }
+  if (diagnostic && traces.length === 0) { console.error('action-activation: diagnostic rerun produced no trace.zip'); process.exit(1); }
+  if (!diagnostic && traces.length > 0) { console.error('action-activation: default run recorded a trace.zip'); process.exit(1); }
+  if (code !== 0) {
+    console.error('action-activation: ' + (diagnostic ? 'diagnostic rerun failed; traces listed above' : 'spec failed; rerun with TAMDOMA_DIAGNOSTIC_RERUN=1 to record a trace'));
+    process.exit(1);
+  }
 }
 
 main().catch((error) => {

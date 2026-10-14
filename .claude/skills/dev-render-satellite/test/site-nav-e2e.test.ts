@@ -49,6 +49,8 @@ describe("site-nav e2e", () => {
     }
     expect(proc.status).toBe(0);
     expect(failed).toEqual([]);
+    // Only a TAMDOMA_DIAGNOSTIC_RERUN=1 run records interaction traces.
+    expect(existsSync(join(runRoot, "traces"))).toBe(process.env.TAMDOMA_DIAGNOSTIC_RERUN === "1");
 
     const ids = result.checks.map((c) => c.id);
     // Every criterion surface is covered by at least one child check.
