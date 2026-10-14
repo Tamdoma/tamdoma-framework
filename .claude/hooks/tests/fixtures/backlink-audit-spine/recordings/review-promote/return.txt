@@ -1,10 +1,10 @@
 DONE
-Log: .temp/backlink-spine-capture/review-promote.log.md
+Log: `.temp/backlink-spine-capture/review-promote.log.md`
 
-I promoted the approved audit pack for `fixture-heating.test` (run `2026-10-13T00-00-00Z`). The approval came from `user_confirmation.proceed: true` in the handoff.
+The review route finished and the curated pack is now in the shared deliverables folder.
 
-I ran `promote-deliverable.ts --manifest seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json`. It exited 0 with no HALT and reported `artifact_count: 9` and `verified_at: 2026-10-14T23:04:34.008Z`.
-
-I listed the target folder `<consumer>/.spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test`. It holds exactly the nine expected files: `report-team.md`, `report-client.md`, `findings.json`, `classification.csv`, `cluster.csv`, `competitor-benchmark.csv`, `diff.json`, `link-grades.json` and `toxic-links-summary.json`. None of the excluded files (disavow files, `raw/`, `analysis/`, pass-2 notes, `manifest.json`) were copied there.
-
-The log at `<consumer>/.temp/backlink-spine-capture/review-promote.log.md` records `result: DONE` and `coverage: complete`, with both steps marked done.
+1. **Approval:** taken from `user_confirmation.proceed: true` in the handoff.
+2. **Promotion:** `scripts/promote-deliverable.ts` exited 0 and returned this summary: `{"site_slug":"fixture-heating.test","run_id":"2026-10-13T00-00-00Z","artifact_count":9,"verified_at":"2026-10-14T23:57:04.657Z"}`.
+3. **Target contents:** `.spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test/` holds exactly the 9 mapped artifacts. No disavow files, `raw/`, `analysis/`, pass-2 notes or manifest were copied.
+4. **Prior-upload record skipped:** the handoff did not confirm that `disavow-cumulative.txt` was uploaded, and this run could not ask the operator. So I did not run `record-prior-upload.ts`, and `seo/fixture-heating.test/disavow/` does not exist. If the operator confirms the upload, run that script with the same `--manifest` path.
+5. **Exit code:** the command block reported exit code 2. That came from my follow-up `ls` of the missing `disavow/` folder, not from the promotion script.

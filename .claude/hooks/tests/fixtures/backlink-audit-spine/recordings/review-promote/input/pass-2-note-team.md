@@ -1,10 +1,13 @@
 ---
-report_sha256: a9229265f6877ba7c08fbeaf9fc6066a3e39ccc3c0fda6bec9a0c5d37a5f8148
+report_sha256: 3ee19db57cd7888dcc8dfe9021d827e6ba73e95581cee9443aa31db91f949a8b
 ---
 
-# Pass 2 note: report-team.md
+# Pass-2 review note: report-team.md
 
-Advisory only. No medium or high concerns. The prose is short, reuses stable entity names (spam-src-100.test, src-073.test, fixture-rival-test), and ties each claim to run data or a citation key. No assistant residue or significance inflation found.
+Advisory only. Pass 1 cleared this report.
 
-1. Severity low. Location: Competitor Benchmark closing paragraph and Patent-bound Signals branded-share paragraph. Reason: both end on the same "context only" sentence shape, which reads slightly templated across sections. Suggested rewrite for the benchmark paragraph: "One competitor was pulled, and the anchor study reports weak correlations, so treat these shares as a reference point and not a goal [ahrefs-anchor-study-2020-04-03]."
-2. Severity low. Location: Link Surge Findings paragraph. Reason: "surge_ratio is unbounded" is correct but terse for a reader who has not seen the detector. Suggested rewrite: "Both 90-day lookback medians are 0, so the ratio has no finite value."
+1. Location: Executive Summary, fourth and fifth sentences. Severity: low. Reason: two consecutive sentences open with a count and close with a bracketed citation, which gives the summary a slightly templated rhythm. Suggested rewrite: "Separately, the surge detector found 18 new target links between 2022-07-04 and 2022-07-17 [us-8407231], and src-073.test supplies three high-grade links that the builder withheld because only the vendor-signal pass flagged them [ahrefs-domain-rating]."
+
+2. Location: Link Surge Findings and Analyst Notes. Severity: low. Reason: the zero-median caveat is stated twice, once per surge paragraph and again in Analyst Notes. Suggested rewrite: keep the Analyst Notes sentence and drop "so surge_ratio is unbounded" from the target paragraph, or the reverse.
+
+No medium or high concerns. The report names entities plainly, uses stable audit terms, and ties each judgment to run data or a cited source.

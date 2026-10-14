@@ -1,0 +1,18 @@
+{
+  "session_id": "a578b2f6-c869-495e-b2cf-2e10218e6831",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-bf25c65e-backlink-spine-review-BwV4S5-consumer/a578b2f6-c869-495e-b2cf-2e10218e6831.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "b7663046-498a-41fe-b058-10d8e3470269",
+  "permission_mode": "auto",
+  "agent_id": "a50c458910651687a",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-bf25c65e-backlink-spine-review-BwV4S5-consumer/a578b2f6-c869-495e-b2cf-2e10218e6831/subagents/agent-a50c458910651687a.jsonl",
+  "last_assistant_message": "DONE\nLog: `.temp/backlink-spine-capture/review-promote.log.md`\n\nThe review route finished and the curated pack is now in the shared deliverables folder.\n\n1. **Approval:** taken from `user_confirmation.proceed: true` in the handoff.\n2. **Promotion:** `scripts/promote-deliverable.ts` exited 0 and returned this summary: `{\"site_slug\":\"fixture-heating.test\",\"run_id\":\"2026-10-13T00-00-00Z\",\"artifact_count\":9,\"verified_at\":\"2026-10-14T23:57:04.657Z\"}`.\n3. **Target contents:** `.spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test/` holds exactly the 9 mapped artifacts. No disavow files, `raw/`, `analysis/`, pass-2 notes or manifest were copied.\n4. **Prior-upload record skipped:** the handoff did not confirm that `disavow-cumulative.txt` was uploaded, and this run could not ask the operator. So I did not run `record-prior-upload.ts`, and `seo/fixture-heating.test/disavow/` does not exist. If the operator confirms the upload, run that script with the same `--manifest` path.\n5. **Exit code:** the command block reported exit code 2. That came from my follow-up `ls` of the missing `disavow/` folder, not from the promotion script.",
+  "background_tasks": [],
+  "session_crons": []
+}
