@@ -549,9 +549,11 @@ const BINARY_PKG_BIN: Readonly<Record<string, string>> = {
   'ffprobe-static': FFPROBE
 };
 
-/** Minimal usable package copy: package.json, index.js and the real binary
- * file the package exports. No symlinks, so its realpath stays put. */
-const copyBinaryPkg = (pkg: string, dest: string): void => {
+/** Minimal usable package copy: package.json, index.js and the binary
+ * file at the exported relative path. No symlinks, so its realpath stays
+ * put. `stub` writes a placeholder for refusal cases that never spawn the
+ * binary; success cases copy the real one. */
+const copyBinaryPkg = (pkg: string, dest: string, stub = false): void => {
   const src = path.join(NODE_MODULES, pkg);
   const binary = BINARY_PKG_BIN[pkg];
   const rel = path.relative(src, binary);
@@ -564,7 +566,11 @@ const copyBinaryPkg = (pkg: string, dest: string): void => {
   }
   const destBin = path.join(dest, rel);
   fs.mkdirSync(path.dirname(destBin), { recursive: true });
-  fs.copyFileSync(binary, destBin);
+  if (stub) {
+    fs.writeFileSync(destBin, 'x');
+  } else {
+    fs.copyFileSync(binary, destBin);
+  }
 };
 
 interface CopiedRoot {
@@ -674,7 +680,7 @@ describe('video intake CLI and binary resolution', () => {
       try {
         writeSource(ctx.specRoot, 'x.mp4', fixtureBytes('silent-24.mp4'));
         writeUses(ctx.specRoot, [{ use_id: 'x', source_path: SOURCE_VIDEOS_REL + '/x.mp4', role: 'background', captions: [], text_alternative: 'x' }]);
-        for (const pkg of BINARY_PKGS.filter((p) => p !== missing)) copyBinaryPkg(pkg, path.join(ctx.root, 'node_modules', pkg));
+        for (const pkg of BINARY_PKGS.filter((p) => p !== missing)) copyBinaryPkg(pkg, path.join(ctx.root, 'node_modules', pkg), true);
         const ancestorPkg = path.join(ctx.parent, 'node_modules', missing);
         const ancestorReal = fs.realpathSync(ancestorPkg);
         expect(ancestorReal).toBe(fs.realpathSync(path.join(NODE_MODULES, missing)));
@@ -694,8 +700,8 @@ describe('video intake CLI and binary resolution', () => {
   test('C8: an env-override binary path outside the package is refused naming the resolved path', () => {
     const ctx = makeCopiedRoot();
     try {
-      copyBinaryPkg('ffmpeg-static', path.join(ctx.root, 'node_modules', 'ffmpeg-static'));
-      copyBinaryPkg('ffprobe-static', path.join(ctx.root, 'node_modules', 'ffprobe-static'));
+      copyBinaryPkg('ffmpeg-static', path.join(ctx.root, 'node_modules', 'ffmpeg-static'), true);
+      copyBinaryPkg('ffprobe-static', path.join(ctx.root, 'node_modules', 'ffprobe-static'), true);
       writeSource(ctx.specRoot, 'x.mp4', fixtureBytes('silent-24.mp4'));
       writeUses(ctx.specRoot, [{ use_id: 'x', source_path: SOURCE_VIDEOS_REL + '/x.mp4', role: 'background', captions: [], text_alternative: 'x' }]);
       const proc = runCopiedCli(ctx, { ['FF' + 'MPEG_BIN']: ENC_BIN });
@@ -712,9 +718,9 @@ describe('video intake CLI and binary resolution', () => {
     const ctx = makeCopiedRoot();
     try {
       const outsidePkg = path.join(ctx.parent, 'outside-ffmpeg');
-      copyBinaryPkg('ffmpeg-static', outsidePkg);
+      copyBinaryPkg('ffmpeg-static', outsidePkg, true);
       fs.symlinkSync(outsidePkg, path.join(ctx.root, 'node_modules', 'ffmpeg-static'), 'dir');
-      copyBinaryPkg('ffprobe-static', path.join(ctx.root, 'node_modules', 'ffprobe-static'));
+      copyBinaryPkg('ffprobe-static', path.join(ctx.root, 'node_modules', 'ffprobe-static'), true);
       writeSource(ctx.specRoot, 'x.mp4', fixtureBytes('silent-24.mp4'));
       writeUses(ctx.specRoot, [{ use_id: 'x', source_path: SOURCE_VIDEOS_REL + '/x.mp4', role: 'background', captions: [], text_alternative: 'x' }]);
       const proc = runCopiedCli(ctx);
