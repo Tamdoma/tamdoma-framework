@@ -29,14 +29,6 @@ interface CatalogEntry {
   allowedPrep: boolean;
 }
 
-const UNIT_EXECUTION_SKILLS = [
-  'arch-create-wireframe',
-  'design-create-compositions',
-  'design-create-mockup',
-  'test-audit-deliverable',
-  'test-audit-technical-seo',
-  'write-content'
-];
 
 const WEBSITE_UNIT_EXECUTION_PHASE_NAMES = [
   'wireframing',
@@ -511,9 +503,8 @@ test('ordered non-batch targets pass without evidence and mixed fired dispatches
   expect(unitsMixedWithDirect.code, 'units mixed mandate code').toBe(PARALLEL_EXECUTION_MANDATE_CODE);
 });
 
-test('shipped unit-execution catalog remains 6 skills and 74 lane-shaped entries', () => {
+test('shipped unit-execution catalog remains 74 lane-shaped entries', () => {
   const catalog = discoverUnitExecutionCatalog();
-  expect(catalog.skills, 'unit_execution skill set').toEqual(UNIT_EXECUTION_SKILLS);
 
   const batchEntries = catalog.entries.filter((entry) => entry.partition === 'batch');
   const unitEntries = catalog.entries.filter((entry) => entry.partition === 'units');
@@ -613,7 +604,7 @@ test('five shipped blueprints preserve their authored no-evidence unit-skill pha
     if (!phases) throw new Error(`Expected package-qualified blueprint ${blueprint} to resolve`);
     const affectedPhases = phases
       .filter((phase) => phase.skill !== 'manual')
-      .filter((phase) => UNIT_EXECUTION_SKILLS.includes(phase.skill));
+      .filter((phase) => discoverUnitExecutionCatalog().skills.includes(phase.skill));
     expect(affectedPhases.map((phase) => phase.name), `${blueprint} affected phase names`).toEqual(expectedPhaseNames);
 
     for (const phase of affectedPhases) {

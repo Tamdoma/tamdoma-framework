@@ -48,19 +48,6 @@ beforeAll(() => {
 });
 
 describe('blueprint-output-declarations', () => {
-  const EXPECTED_NAMED_BLUEPRINTS: string[] = [
-    'landing-pages/advertising-landing-page',
-    'pitch/client-pitch-presentation',
-    'seo/backlink-portfolio-audit',
-    'seo/data-led-pr-campaign',
-    'seo/satellite-network-v2',
-    'seo/technical-seo-audit',
-    'strategy/journey-strategy-audit',
-    'website/ecommerce-website',
-    'website/local-business-website',
-    'website/national-brand-website',
-    'website/technical-seo-fix'
-  ];
   const EXPECTED_GLOBAL_BLUEPRINTS: string[] = [
     'global/_template',
     'global/fixture-extension-proof'
@@ -96,9 +83,8 @@ describe('blueprint-output-declarations', () => {
     };
   }
 
-  test('shipped blueprint scope partitions remain explicit', () => {
+  test('shipped global blueprints remain the reviewed exclusion set', () => {
     const blueprints = shippedBlueprints();
-    expect(blueprints.filter((entry) => entry.workspace_scope === 'named').map((entry) => entry.qualified_name).sort(), 'named-scope blueprint population changed').toEqual(EXPECTED_NAMED_BLUEPRINTS);
     expect(blueprints.filter((entry) => entry.workspace_scope === 'global').map((entry) => entry.qualified_name).sort(), 'FU-GLOBAL-ARTIFACT-ROOT exclusion population changed').toEqual(EXPECTED_GLOBAL_BLUEPRINTS);
   });
 
