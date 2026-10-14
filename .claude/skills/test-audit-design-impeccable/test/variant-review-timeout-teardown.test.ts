@@ -23,7 +23,7 @@ const MODULE = join(REPO, ".claude/skills/test-audit-design-impeccable/kit/scrip
 const PAGE_MEASURE = join(REPO, ".claude/skills/_shared/libraries/page-measure.mjs");
 
 const CHILD = `
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const pm = await import(${JSON.stringify(PAGE_MEASURE)});
@@ -33,8 +33,8 @@ const browser = await pm.launchIsolatedBrowser();
 const seenLeakedPage = () => fetch('http://127.0.0.1:' + browser.port + '/json/list')
   .then((r) => r.json())
   .then((list) => list.some((t) => t.type === 'page'));
+const stateDir = mkdtempSync(join(tmpdir(), 'rv-timeout-state-'));
 try {
-  const stateDir = mkdtempSync(join(tmpdir(), 'rv-timeout-state-'));
   const noState = join(stateDir, 'no-state.md');
   console.log('fixture=' + browser.child.pid + ' ' + browser.runtimeDir + ' ' + stateDir);
   const c = {
@@ -59,9 +59,13 @@ try {
     await new Promise((res) => setTimeout(res, 200));
   }
   console.log('timedOut=' + timedOut + ' leakedPage=' + leaked + ' errs=' + r.errs.join(';'));
-  process.exit(timedOut && !leaked ? 0 : 11);
+  process.exitCode = timedOut && !leaked ? 0 : 11;
 } finally {
-  await pm.closeBrowser(browser);
+  try {
+    await pm.closeBrowser(browser);
+  } finally {
+    rmSync(stateDir, { recursive: true, force: true });
+  }
 }
 `;
 
