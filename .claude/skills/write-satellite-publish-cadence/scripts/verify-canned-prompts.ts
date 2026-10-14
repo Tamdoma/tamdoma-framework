@@ -88,7 +88,7 @@ for (const cannedDir of cannedDirs) {
 
 if (failures.length > 0) {
   console.error(JSON.stringify({ status: "fail", failures }, null, 2));
-  console.error("run bun .claude/skills/write-satellite-publish-cadence/scripts/regenerate-fixture.ts to regenerate the canned sets");
+  console.error("run bun .claude/skills/write-satellite-publish-cadence/scripts/regenerate-fixture.ts .claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture .claude/workflow/scripts/fixtures/satellite-update-replay/canned-llm-output to regenerate the canned sets");
   process.exit(1);
 }
 

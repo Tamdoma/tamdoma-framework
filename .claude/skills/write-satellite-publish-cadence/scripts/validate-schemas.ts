@@ -39,7 +39,9 @@ const validateData = (schemaPath: string, dataPath: string): void => {
 
 validateData(join(skillRoot, "data", "drip-suggestions.schema.json"), join(skillRoot, "data", "drip-suggestions.example.json"));
 
-const fixtureRoot = join(skillRoot, "test", "fixtures", "satellite-network", "drip-cadence-fixture");
+const fixtureArgs = process.argv.slice(2);
+if (fixtureArgs.length !== 1) throw new Error(`usage: validate-schemas.ts <fixture-root>; got ${JSON.stringify(fixtureArgs)}`);
+const fixtureRoot = fixtureArgs[0];
 const fixtureNetwork = join(fixtureRoot, "network");
 if (existsSync(fixtureNetwork)) {
   validateData(join(skillRoot, "data", "approved-authority-pool.schema.json"), join(fixtureNetwork, "approved-authority-pool.json"));

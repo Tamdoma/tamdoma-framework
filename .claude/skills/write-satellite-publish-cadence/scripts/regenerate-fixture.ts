@@ -2,6 +2,7 @@
 
 import { createHash } from "crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
 import { dirname, resolve } from "path";
 import { spawnSync } from "bun";
 import { publishSnapshot } from "../../../workspaces/seo/satellite-network/lib/deployed-snapshot";
@@ -11,23 +12,30 @@ import { pageBodySha256 } from "../../write-satellite-content/scripts/content-we
 
 type JsonValue = null | boolean | number | string | readonly JsonValue[] | { readonly [key: string]: JsonValue };
 
-const fixtureRoot = ".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture";
-const replayCannedDir = ".claude/workflow/scripts/fixtures/satellite-update-replay/canned-llm-output";
-const absoluteFixtureRoot = resolve(fixtureRoot);
-const expectedRoot = resolve(".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network");
-
-if (!absoluteFixtureRoot.startsWith(expectedRoot)) {
-  throw new Error(`fixture root escaped expected directory: ${absoluteFixtureRoot}`);
-}
+// Both targets are removed and rebuilt: the committed paths regenerate the
+// checked-in fixture, an os.tmpdir() path builds a private copy for a test run.
+const usage = "usage: regenerate-fixture.ts <fixture-root> <replay-canned-dir>";
+const committedTargets = [
+  resolve(".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture"),
+  resolve(".claude/workflow/scripts/fixtures/satellite-update-replay/canned-llm-output")
+];
+const targetArgs = process.argv.slice(2);
+if (targetArgs.length !== 2) throw new Error(`${usage}; got ${JSON.stringify(targetArgs)}`);
+const [fixtureRoot, replayCannedDir] = targetArgs;
+targetArgs.forEach((target, index) => {
+  if (resolve(target) !== committedTargets[index] && !resolve(target).startsWith(`${tmpdir()}/`)) {
+    throw new Error(`${usage}; target is neither the committed path nor under ${tmpdir()}: ${target}`);
+  }
+});
 
 // D15: workspace anchors (snapshot root via rootSpecDir, site roots via
 // networkArtifactRoot) resolve under CLAUDE_PROJECT_DIR, so this script runs
 // under the fixture root. Re-exec as a fresh child process with the env set
 // when invoked without it; env is never switched in-process.
-if (resolve(process.env.CLAUDE_PROJECT_DIR ?? ".") !== absoluteFixtureRoot) {
-  const child = spawnSync(["bun", ".claude/skills/write-satellite-publish-cadence/scripts/regenerate-fixture.ts"], {
+if (resolve(process.env.CLAUDE_PROJECT_DIR ?? ".") !== resolve(fixtureRoot)) {
+  const child = spawnSync(["bun", ".claude/skills/write-satellite-publish-cadence/scripts/regenerate-fixture.ts", fixtureRoot, replayCannedDir], {
     cwd: process.cwd(),
-    env: { ...process.env, CLAUDE_PROJECT_DIR: absoluteFixtureRoot },
+    env: { ...process.env, CLAUDE_PROJECT_DIR: resolve(fixtureRoot) },
     stdout: "inherit",
     stderr: "inherit"
   });
@@ -44,7 +52,7 @@ const writeText = (path: string, value: string): void => {
   writeFileSync(path, value);
 };
 
-rmSync(absoluteFixtureRoot, { recursive: true, force: true });
+rmSync(fixtureRoot, { recursive: true, force: true });
 
 const networkRoot = `${fixtureRoot}/network`;
 const siteRootFor = (siteId: string): string => `${fixtureRoot}/seo/satellite-network/fixture-drip-2026-q2/${siteId}`;

@@ -9,8 +9,12 @@ import { pageBodySha256 } from "../../write-satellite-content/scripts/content-we
 import { closeCycleSite, type UpdateCycle } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
 import { updateNetworkLedger } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 
-const root = ".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture/network";
-const fixtureRoot = ".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture";
+// The fixture is regenerated into a private os.tmpdir() root, never the committed copy.
+const scratchRoot = mkdtempSync(join(tmpdir(), "drip-cadence-fixture-"));
+process.on("exit", () => rmSync(scratchRoot, { recursive: true, force: true }));
+const fixtureRoot = join(scratchRoot, "fixture");
+const replayCannedDir = join(scratchRoot, "replay-canned-llm-output");
+const root = join(fixtureRoot, "network");
 const ledgerPath = join(root, "ledger.json");
 const fixtureEnv = { ...process.env, CLAUDE_PROJECT_DIR: resolve(fixtureRoot), DRIP_CADENCE_FIXTURE_NOW: "2026-05-20T00:00:00.000Z" };
 const siteRootFor = (siteId: string): string => join(fixtureRoot, "seo", "satellite-network", "fixture-drip-2026-q2", siteId);
@@ -74,7 +78,7 @@ const assert: (condition: boolean, message: string) => asserts condition = (cond
   if (!condition) throw new Error(message);
 };
 const regenerate = (): void => {
-  run([".claude/skills/write-satellite-publish-cadence/scripts/regenerate-fixture.ts"]);
+  run([".claude/skills/write-satellite-publish-cadence/scripts/regenerate-fixture.ts", fixtureRoot, replayCannedDir]);
 };
 const runEngine = (args: readonly string[] = []): string =>
   run([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root, ...args]);
@@ -104,7 +108,7 @@ const runConcurrentWet = async (): Promise<void> => {
 
 run([".claude/skills/write-satellite-publish-cadence/scripts/verify-canned-prompts.ts"]);
 regenerate();
-run([".claude/skills/write-satellite-publish-cadence/scripts/validate-schemas.ts"]);
+run([".claude/skills/write-satellite-publish-cadence/scripts/validate-schemas.ts", fixtureRoot]);
 assert(!existsSync(join(root, "drip-cadence.log.jsonl")), "fixture starts with no audit log");
 
 const dryRunOutput = runEngine(["--dry-run"]);
@@ -147,7 +151,7 @@ const pausedBundle = readJson<TypedEmptyBundle>(join(siteRootFor("site-3"), "09-
 const haltedBundle = readJson<TypedEmptyBundle>(join(siteRootFor("site-5"), "09-maintenance/drip-suggestions.json"));
 assert(pausedBundle.output_mode === "typed_empty" && pausedBundle.model_used === "not_applicable" && pausedBundle.prompt_template_version === "not_applicable", "paused typed-empty bundle must use non-LLM sentinel provenance");
 assert(haltedBundle.output_mode === "typed_empty" && haltedBundle.model_used === "not_applicable" && haltedBundle.prompt_template_version === "not_applicable", "halted typed-empty bundle must use non-LLM sentinel provenance");
-run([".claude/skills/write-satellite-publish-cadence/scripts/validate-schemas.ts"]);
+run([".claude/skills/write-satellite-publish-cadence/scripts/validate-schemas.ts", fixtureRoot]);
 
 const beforeApplyLedger = hashFile(ledgerPath);
 const applyOutput = runEngine(["--apply", "--force"]);
