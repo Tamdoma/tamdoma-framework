@@ -18,6 +18,7 @@
  * no-network preload), writes only under os.tmpdir.
  */
 import { afterEach, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -720,6 +721,53 @@ describe("backlink-audit-spine second-audit recording provenance", () => {
 });
 
 describe("backlink-audit-spine second-audit diff stage", () => {
+  test("zero-link clean traces on either side do not abort or become surges", () => {
+    const { root, runRoot, manifestPath } = rec2ThroughDiff();
+    const windowStart: string = "2022-07-04";
+    const windowEnd: string = "2022-07-17";
+    const trace = {
+      finding_id: createHash("sha1").update(`patent-surge-detection|trace|${windowStart}|${windowEnd}`).digest("hex"),
+      detector_id: "patent-surge-detection",
+      citation_keys: ["us-8407231", "us-8577893"],
+      caveats: [],
+      severity: "info",
+      scope: "target",
+      pattern_name: "no surge detected",
+      evidence: {
+        anchor_rows: [],
+        referring_domain_rows: [],
+        backlink_rows: [],
+        metrics: {
+          window_start: windowStart,
+          window_end: windowEnd,
+          daily_counts: Array<number>(14).fill(0),
+          input_row_count: 61,
+          first_seen_row_count: 0,
+          window_days: 14,
+          median_lookback_days: 90,
+          surge_ratio: 0,
+          window_link_count: 0,
+          lookback_median_daily_count: 1,
+        },
+      },
+    };
+    const priorPath: string = join(packDir(root), "findings.json");
+    const prior: { patent_findings: (typeof trace)[] } = JSON.parse(readFileSync(priorPath, "utf8"));
+    writeFileSync(join(runRoot, "analysis", "surge-findings.json"), JSON.stringify([trace]));
+    const currentDiff: SpawnResult = runDiff(manifestPath);
+    expect(`${currentDiff.status}: ${currentDiff.stderr.trim()}`).toBe("0: ");
+    const parsedCurrent: { surge_clusters: { new_surges: object[]; persisting_surges: object[]; resolved_surges: object[] } } = JSON.parse(currentDiff.stdout);
+    expect(parsedCurrent.surge_clusters.new_surges).toEqual([]);
+    expect(parsedCurrent.surge_clusters.persisting_surges).toEqual([]);
+    expect(parsedCurrent.surge_clusters.resolved_surges.length).toBeGreaterThan(0);
+    prior.patent_findings = [trace];
+    writeFileSync(priorPath, JSON.stringify(prior));
+    const bothDiff: SpawnResult = runDiff(manifestPath);
+    expect(`${bothDiff.status}: ${bothDiff.stderr.trim()}`).toBe("0: ");
+    const parsedBoth: { surge_clusters: { new_surges: object[]; persisting_surges: object[]; resolved_surges: object[] } } = JSON.parse(bothDiff.stdout);
+    expect(parsedBoth.surge_clusters).toEqual({ new_surges: [], persisting_surges: [], resolved_surges: [] });
+  });
+
   test("the script reproduces the recorded diff byte-for-byte and consolidation embeds it", () => {
     const { root, runRoot, manifestPath, diff } = rec2ThroughDiff();
     expect(`${diff.status}: ${diff.stderr.trim()}`).toBe("0: ");
