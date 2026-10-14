@@ -18,7 +18,7 @@
     "design_system_slug"
   ],
   "properties": {
-    "_schema_version": { "enum": ["3.0.0", "3.1.0"] },
+    "_schema_version": { "enum": ["3.0.0", "3.1.0", "3.2.0"] },
     "site_id": { "type": "string", "minLength": 1 },
     "audit_run_id": { "type": "string", "minLength": 64, "maxLength": 64 },
     "source_artifact_hashes": {
@@ -29,6 +29,7 @@
         "dist_tree_hash": { "type": "string" },
         "image_manifest_hash": { "type": "string" },
         "build_record_hash": { "type": "string" },
+        "favicon_assignment_hash": { "type": "string" },
         "link_plan_hash": { "type": "string" },
         "persona_hash": { "type": "string" }
       }
@@ -75,7 +76,17 @@
     "photo_hashes": { "type": "array", "items": { "type": "string", "pattern": "^[0-9a-f]{64}$" } },
     "archetype": { "type": "string" },
     "voice_seed": { "type": "string" },
-    "design_system_slug": { "type": "string" }
+    "design_system_slug": { "type": "string" },
+    "favicon": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["mark_id", "linked_href", "linked_sha256"],
+      "properties": {
+        "mark_id": { "type": "string", "minLength": 1 },
+        "linked_href": { "type": "string", "minLength": 1 },
+        "linked_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
   },
   "allOf": [
     {
@@ -89,7 +100,7 @@
       }
     },
     {
-      "if": { "properties": { "_schema_version": { "const": "3.1.0" } }, "required": ["_schema_version"] },
+      "if": { "properties": { "_schema_version": { "enum": ["3.1.0", "3.2.0"] } }, "required": ["_schema_version"] },
       "then": {
         "required": ["tag_shingles"],
         "properties": {
@@ -100,6 +111,17 @@
       },
       "else": {
         "not": { "required": ["tag_shingles"] }
+      }
+    },
+    {
+      "if": { "properties": { "_schema_version": { "const": "3.2.0" } }, "required": ["_schema_version"] },
+      "then": {
+        "required": ["tag_shingles", "favicon"],
+        "properties": {
+          "source_artifact_hashes": {
+            "required": ["build_record_hash", "favicon_assignment_hash"]
+          }
+        }
       }
     }
   ]
