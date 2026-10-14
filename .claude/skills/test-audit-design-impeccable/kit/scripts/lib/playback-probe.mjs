@@ -33,7 +33,8 @@
  *   omit it and video_requests/page_video_requests record 'unknown'.
  * CLI:     playback-probe.mjs --serve <dir> --map <map.json> --url-path <page> --out <record.json>
  *          serves <dir> raw via serveStatic, launches one isolated browser,
- *          writes the record, exit 0. Exit 2 usage / invalid input; exit 1 on
+ *          writes the record, prints it with the launched browser binary,
+ *          exit 0. Exit 2 usage / invalid input; exit 1 on
  *          probe failure; non-zero exit on BROWSER_UNAVAILABLE.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -813,7 +814,7 @@ async function cli(argv) {
     const record = await runPlaybackProbe(browser, url, map, server.requests);
     mkdirSync(dirname(resolve(args.out)), { recursive: true });
     writeFileSync(args.out, JSON.stringify(record, null, 2) + '\n');
-    process.stdout.write('probed ' + urlPath + ' -> ' + args.out + '\n');
+    process.stdout.write('probed ' + urlPath + ' -> ' + args.out + ' on ' + browser.binaryPath + '\n');
   } finally {
     if (browser) await closeBrowser(browser);
     await server.close();
