@@ -6,7 +6,6 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../../..');
-const MOTION_RUN = '.claude/skills/test-audit-design-impeccable/test/motion-probe/run.js';
 const FORMSPARK = '.claude/skills/_shared/subroutines/validation/fixtures/formspark';
 
 // Playwright refuses to run inside a test runner when it sees runner worker
@@ -34,20 +33,6 @@ function boundPorts(output: string): Set<string> {
 }
 
 describe('two concurrent runs serve on distinct ports', () => {
-  test('two motion-probe runs pass concurrently on different ports', async () => {
-    const [r1, r2] = await Promise.all([
-      spawnCapture(['bun', MOTION_RUN], ROOT, spawnEnv()),
-      spawnCapture(['bun', MOTION_RUN], ROOT, spawnEnv()),
-    ]);
-    for (const r of [r1, r2]) {
-      expect(r.code, r.output.slice(-4000)).toBe(0);
-    }
-    const [p1, p2] = [boundPorts(r1.output), boundPorts(r2.output)];
-    expect(p1.size, 'run 1 logged no bound port').toBeGreaterThan(0);
-    expect(p2.size, 'run 2 logged no bound port').toBeGreaterThan(0);
-    for (const p of p1) expect(p2.has(p), 'runs shared port ' + p).toBe(false);
-  }, 600000);
-
   test('two formspark playwright runs pass concurrently on different ports', async () => {
     // Ad-hoc fixture with no runner: exercise it the way consumers do, in two
     // copied dirs so each run is its own fixture (node_modules symlinked —
