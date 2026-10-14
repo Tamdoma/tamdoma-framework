@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -22,7 +23,6 @@ const RUNNER = join(
   REPO,
   ".claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs",
 );
-const SELF_TEST_OUT = join(REPO, ".temp", "homepage-variant-process", "rendered-variant-review");
 
 const launchesIn = (text: string): number =>
   text.split("\n").filter((l) => l.startsWith("page-measure: runtime /")).length;
@@ -30,22 +30,30 @@ const launchesIn = (text: string): number =>
 test(
   "review-variants self-test starts one shared browser plus one spawned-CLI case browser",
   () => {
-    const run = spawnSync("bun", [RUNNER, "--self-test"], {
-      cwd: REPO,
-      encoding: "utf8",
-      timeout: 600_000,
-    });
-    const stderr = run.stderr ?? "";
-    expect(run.status, stderr.slice(-2000)).toBe(0);
-    const inProcessLaunches = launchesIn(stderr);
-    const logPath = join(SELF_TEST_OUT, "self-test.log");
-    expect(existsSync(logPath)).toBe(true);
-    const log = readFileSync(logPath, "utf8");
-    const spawnedLaunches = launchesIn(log);
-    expect({ inProcessLaunches, spawnedLaunches }).toEqual({
-      inProcessLaunches: 2,
-      spawnedLaunches: 1,
-    });
+    // The runner leaves a caller-owned output dir in place, so self-test.log
+    // survives a green run for this test to read.
+    const out = mkdtempSync(join(tmpdir(), "variant-review-shared-browser-"));
+    try {
+      const run = spawnSync("bun", [RUNNER, "--self-test"], {
+        cwd: REPO,
+        encoding: "utf8",
+        timeout: 600_000,
+        env: { ...process.env, REVIEW_VARIANTS_SELF_TEST_OUT: out },
+      });
+      const stderr = run.stderr ?? "";
+      expect(run.status, stderr.slice(-2000)).toBe(0);
+      const inProcessLaunches = launchesIn(stderr);
+      const logPath = join(out, "self-test.log");
+      expect(existsSync(logPath)).toBe(true);
+      const log = readFileSync(logPath, "utf8");
+      const spawnedLaunches = launchesIn(log);
+      expect({ inProcessLaunches, spawnedLaunches }).toEqual({
+        inProcessLaunches: 2,
+        spawnedLaunches: 1,
+      });
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
     // Exactly one case ran through the spawned CLI: every other case must
     // have run in-process, which the launch counts already prove.
   },

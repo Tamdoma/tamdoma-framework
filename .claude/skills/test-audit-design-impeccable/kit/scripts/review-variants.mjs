@@ -55,7 +55,10 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(SCRIPT_DIR, '..', '..', '..', '..', '..');
 const FIXTURES_DIR = join(REPO_ROOT, '.claude', 'skills', 'test-audit-design-impeccable', 'test', 'variant-review-fixtures');
 const LANDING_PLAN = join(FIXTURES_DIR, '_variant-assignments-landing.yaml');
-let selfTestOut;
+// A caller that sets REVIEW_VARIANTS_SELF_TEST_OUT owns that dir: the self-test
+// writes there and leaves it for the caller to read and remove.
+const CALLER_SELF_TEST_OUT = process.env.REVIEW_VARIANTS_SELF_TEST_OUT;
+let selfTestOut = CALLER_SELF_TEST_OUT;
 const SELF_TEST_OUT = () => {
   if (selfTestOut === undefined) selfTestOut = mkdtempSync(join(tmpdir(), 'rendered-variant-review-'));
   return selfTestOut;
@@ -762,7 +765,7 @@ async function selfTest() {
   if (failed > 0) fail('self-test failures: ' + failed, 1);
   process.stdout.write('self-test ok: ' + results.length + ' cases, slowest ' + slowest.name
     + ' ' + slowest.elapsed.toFixed(1) + 's, artifacts in ' + SELF_TEST_OUT() + '\n');
-  rmSync(SELF_TEST_OUT(), { recursive: true, force: true });
+  if (CALLER_SELF_TEST_OUT === undefined) rmSync(SELF_TEST_OUT(), { recursive: true, force: true });
 }
 
 // ---------------------------------------------------------------------------
