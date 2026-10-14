@@ -1558,7 +1558,8 @@ describe('stage 9: action-function check', () => {
 // share one scaffold builder: a tmp Astro project from the committed
 // stage11-site scaffold plus the recorded stage-10 pages and page-data,
 // built with the pinned repo Astro and published through dist-root-binding.
-// Builds run once per variant per process; astro compiles take ~1 minute.
+// The real astro build runs once per process; the red lane mutates a copy of
+// the built dist instead of compiling a second project.
 const STAGE11_SCAFFOLD = path.join(FIXTURES, 'stage11-site');
 const REPO_NODE_MODULES = path.resolve(ROOT, '..', 'node_modules');
 const ASTRO_MJS = path.join(REPO_NODE_MODULES, 'astro', 'bin', 'astro.mjs');
@@ -1569,12 +1570,10 @@ interface SpineBuild {
   dist: string;
 }
 
-const spineBuilds = new Map<string, SpineBuild>();
+let spineBuildCache: SpineBuild | undefined;
 
-function spineBuild(mutated: boolean): SpineBuild {
-  const key = mutated ? 'mutated' : 'clean';
-  const cached = spineBuilds.get(key);
-  if (cached !== undefined) return cached;
+function spineBuild(): SpineBuild {
+  if (spineBuildCache !== undefined) return spineBuildCache;
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-stage11-'));
   fs.cpSync(STAGE11_SCAFFOLD, tmp, { recursive: true });
   fs.mkdirSync(path.join(tmp, 'src', 'data', '_approved', 'services'), { recursive: true });
@@ -1593,15 +1592,6 @@ function spineBuild(mutated: boolean): SpineBuild {
     path.join(STAGE10, 'output', 'site', 'src', 'pages', 'services', '[...slug].astro'),
     pageDest,
   );
-  if (mutated) {
-    // Drop one scalar (stat labels) from a template copy: extraction passed
-    // it, rendering loses it, stage 12 must go red naming the scalar.
-    const source = fs.readFileSync(pageDest, 'utf8');
-    if (!source.includes('{stat.label}')) {
-      throw new Error('mutated build: stat label markup not found in recorded page');
-    }
-    fs.writeFileSync(pageDest, source.replaceAll('<dd>{/* plain-text */}{stat.label}</dd>', ''));
-  }
   fs.symlinkSync(REPO_NODE_MODULES, path.join(tmp, 'node_modules'));
   const writer = Bun.spawnSync([process.execPath, PAGE_MAP_WRITER, tmp]);
   if (writer.exitCode !== 0) {
@@ -1623,9 +1613,27 @@ function spineBuild(mutated: boolean): SpineBuild {
   };
   fs.writeFileSync(path.join(tmp, '.build-published.json'), JSON.stringify(buildRecord, null, 2) + '\n');
   fs.writeFileSync(path.join(tmp, 'dist', '.build-origin.json'), JSON.stringify(buildRecord, null, 2) + '\n');
-  const result = { project: tmp, dist: path.join(tmp, 'dist') };
-  spineBuilds.set(key, result);
-  return result;
+  spineBuildCache = { project: tmp, dist: path.join(tmp, 'dist') };
+  return spineBuildCache;
+}
+
+// The red lane's dropped scalar without a second compile: the rendered
+// <dd>stat label</dd> elements are stripped from a copy of the built dist,
+// producing the same dist bytes a mutated page source would build.
+function droppedScalarBuild(): SpineBuild {
+  const build = spineBuild();
+  const dist = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'spine-stage12-dist-')), 'dist');
+  fs.cpSync(build.dist, dist, { recursive: true });
+  for (const slug of ['plumbing', 'drain-cleaning']) {
+    const htmlPath = path.join(dist, 'services', slug, 'index.html');
+    const html = fs.readFileSync(htmlPath, 'utf8');
+    const stripped = html.replace(/<dd>[^<]*<\/dd>/g, '');
+    if (stripped === html) {
+      throw new Error('dropped-scalar build: rendered stat label markup not found in ' + htmlPath);
+    }
+    fs.writeFileSync(htmlPath, stripped);
+  }
+  return { project: build.project, dist };
 }
 
 function spineCoverage(build: SpineBuild): {
@@ -1668,7 +1676,7 @@ function spineCoverage(build: SpineBuild): {
 
 describe('stage 11: fixture site build', () => {
   test('real astro build emits both service pages', () => {
-    const build = spineBuild(false);
+    const build = spineBuild();
     for (const slug of ['plumbing', 'drain-cleaning']) {
       const html = path.join(build.dist, 'services', slug, 'index.html');
       expect(fs.existsSync(html), 'missing built page: ' + html).toBe(true);
@@ -1677,7 +1685,7 @@ describe('stage 11: fixture site build', () => {
   }, 300000);
 
   test('dist publishes through the dist-root-binding record contract', () => {
-    const build = spineBuild(false);
+    const build = spineBuild();
     const published = JSON.parse(fs.readFileSync(path.join(build.project, '.build-published.json'), 'utf8'));
     const origin = JSON.parse(fs.readFileSync(path.join(build.dist, '.build-origin.json'), 'utf8'));
     expect(published.build_id).toBe('composition-spine-stage-11');
@@ -1693,7 +1701,7 @@ describe('stage 11: fixture site build', () => {
 
 describe('stage 12: rendered typed-payload coverage', () => {
   test('typed payloads verify from built HTML through inputs.dist_root', () => {
-    const report = spineCoverage(spineBuild(false));
+    const report = spineCoverage(spineBuild());
     expect(report.status).toBe('pass');
     expect([...report.checked_routes].sort()).toEqual(['/services/drain-cleaning/', '/services/plumbing/']);
     expect(report.failed_routes).toEqual([]);
@@ -1706,7 +1714,7 @@ describe('stage 12: rendered typed-payload coverage', () => {
   }, 300000);
 
   test('a scalar the page drops turns the spine red', () => {
-    const report = spineCoverage(spineBuild(true));
+    const report = spineCoverage(droppedScalarBuild());
     expect(report.status).toBe('fail');
     expect([...report.failed_routes].sort()).toEqual(['/services/drain-cleaning/', '/services/plumbing/']);
     const missing = report.reports.flatMap((route) =>
