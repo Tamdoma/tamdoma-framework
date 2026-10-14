@@ -1,14 +1,28 @@
 # backlink-audit-spine fixtures
 
 Captured by `scripts/capture-audit.ts` in this directory (leaf
-backlink-audit-spine). One real `claude -p` session dispatches
-`test-audit-backlink-portfolio` on route `analysis` over a run folder seeded
-from `kit/fixtures/pull-slice` inside a `createReplayConsumer` built from the
-committed HEAD.
+backlink-audit-spine; parameterized by leaf prior-pack-diff). One real
+`claude -p` session dispatches `test-audit-backlink-portfolio` on route
+`analysis` over a run folder seeded from a `kit/fixtures/pull-slice*` tree
+inside a `createReplayConsumer` built from the committed HEAD.
 
-`recordings/analysis-happy/` holds `input/` (seeded run tree), `output/`
-(run-tree diff after the session), `session.json`, `transcript-child.jsonl`,
-`handoff.json`, `captures/`, `meta.json`. Consumer paths are tokenized as
+`recordings/analysis-happy/` (default case, pull-slice run
+2026-10-13T00-00-00Z) holds `input/` (seeded run tree), `output/` (run-tree
+diff after the session), `session.json`, `transcript-child.jsonl`,
+`handoff.json`, `captures/`, `meta.json`.
+
+`recordings/analysis-second/` (`--case analysis-second`, pull-slice-second
+run 2026-10-14T00-00-00Z) holds the same layout plus `prior-pack/`: before
+launching the session the driver materializes the recorded run-1 tree inside
+the consumer, promotes it with the real `promote-deliverable.ts`, and
+snapshots the produced pack; the run-2 `diff-vs-prior-run.ts` then diffs
+against it for real.
+
+`recordings/review-promote/` (captured by `scripts/capture-review.ts`) holds
+the review-route recording: run folder reseeded from analysis-happy,
+`pack/` the promoted nine artifacts, `review-log.md` the written review log.
+
+Consumer paths are tokenized as
 `<consumer>`; the consumer dir and its `~/.claude.json` trust key are removed
 at run end. `no-network.ts` is the preload the spine test puts on every
 script spawn. Deterministic-owned run files include the disavow builder's
@@ -17,5 +31,8 @@ outputs (`raw/toxic-links.csv`, `raw/toxic-links-summary.json`,
 overlay; re-recorded by leaf disavow-evidence-scope.
 
 Re-capture: commit the tree, then
-`bun .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts`.
+`bun .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts`
+(optionally `--case analysis-second`; run analysis-happy first so the second
+case can materialize run-1), then
+`bun .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-review.ts`.
 Replay: `bun test ./.claude/hooks/tests/backlink-audit-spine.test.ts`.

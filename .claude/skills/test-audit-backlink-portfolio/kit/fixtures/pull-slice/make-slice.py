@@ -10,6 +10,20 @@ hits a mapping is rewritten inside CSV string fields.
 Run once (2026-10-13):
     python3 kit/fixtures/pull-slice/make-slice.py
 
+Re-run for the second pull (2026-10-14, leaf prior-pack-diff):
+    python3 kit/fixtures/pull-slice/make-slice.py --run second
+
+The scrubbed baseline carries one in-window toxic host
+(spam-src-100.test, is_spam true, first_seen 2026-10-02) so run 1's
+flagged_hosts is non-empty.
+
+--run second writes the sibling tree kit/fixtures/pull-slice-second/ with
+the same scrubbed rows plus a deterministic mutation table (row drops,
+appends, count changes, a first_seen shift) so a run-2 rebuild shows added
+and removed cluster signatures, changed bucket counts, a changed
+flagged_hosts, and changed competitor values. The run-1 toxic host drops
+out of the pull entirely, so the run-2 diff sees it as no_longer_flagged.
+
 Limits: proves normalize, classify, and cluster on real provider column
 shapes only. It does not prove the current Ahrefs request or response
 profile, and it carries target rows plus one competitor folder.
@@ -17,6 +31,7 @@ profile, and it carries target rows plus one competitor folder.
 Never re-run blindly: the writer asserts the scrub is complete before
 writing and refuses to emit a file that still contains a real value.
 """
+import argparse
 import csv
 import json
 import re
@@ -28,6 +43,11 @@ SOURCE = Path(
     "seo/yourcomfortfirst.com/backlink-pulls/2026-06-08T12-30-20Z"
 )
 OUT = Path(__file__).resolve().parent
+
+RUN_CONFIG = {
+    "first": {"run_id": "2026-10-13T00-00-00Z", "pulled_at": "2026-10-13T00:00:00Z", "out": OUT},
+    "second": {"run_id": "2026-10-14T00-00-00Z", "pulled_at": "2026-10-14T00:00:00Z", "out": OUT.parent / "pull-slice-second"},
+}
 
 TARGET_SLUG = "fixture-heating.test"
 TARGET_URL = f"https://{TARGET_SLUG}/"
@@ -241,12 +261,12 @@ def assert_clean(headers: list[str], rows: list[dict[str, str]], label: str) -> 
                 raise SystemExit(f"{label}: residual {needle!r} in header")
 
 
-def build_manifest() -> dict:
+def build_manifest(run: str) -> dict:
     return {
-        "run_id": "2026-10-13T00-00-00Z",
+        "run_id": RUN_CONFIG[run]["run_id"],
         "site_slug": TARGET_SLUG,
         "target_url": TARGET_URL,
-        "pulled_at": "2026-10-13T00:00:00Z",
+        "pulled_at": RUN_CONFIG[run]["pulled_at"],
         "input_source": "ahrefs-api",
         "quota_cost": None,
         "competitors": [
@@ -306,47 +326,173 @@ def build_manifest() -> dict:
     }
 
 
+def require_row(rows: list[dict[str, str]], key: str, value: str) -> dict[str, str]:
+    for row in rows:
+        if row[key] == value:
+            return row
+    raise SystemExit(f"second-run mutation failed: no row with {key}={value!r}")
+
+
+RUN1_TOXIC_HOST = "spam-src-100.test"
+
+
+def toxic_host_rows(host: str, first_seen: str, last_visited: str) -> tuple[dict[str, str], dict[str, str]]:
+    """Vendor-spam referring-domain + backlink row pair for one fake host."""
+    return (
+        {
+            "domain": host,
+            "domain_rating": "1.1",
+            "links_to_target": "1",
+            "first_seen": first_seen,
+            "last_seen": "",
+            "traffic_domain": "0",
+            "is_spam": "true",
+        },
+        {
+            "url_from": f"https://{host}/placements/hvac-seo",
+            "url_to": "https://www.fixture-heating.test/",
+            "anchor": "buy backlinks cheap seo links",
+            "link_type": "text",
+            "domain_rating_source": "1.1",
+            "url_rating_source": "0.3",
+            "first_seen_link": first_seen,
+            "last_visited": last_visited,
+            "is_dofollow": "true",
+            "url_from_domain": host,
+            "is_nofollow": "false",
+            "is_ugc": "false",
+            "is_sponsored": "false",
+            "is_redirect": "false",
+            "is_spam": "true",
+            "traffic": "0",
+            "last_seen": "",
+            "link_status": "",
+            "snippet_left": "",
+            "snippet_right": "",
+        },
+    )
+
+
+def mutate_second_run(
+    tables: dict[str, tuple[list[str], list[dict[str, str]]]],
+) -> None:
+    """Deterministic data edits modelling a second pull one day later.
+
+    Run 2 mutates only the post-scrub baseline tables, including dropping
+    the run-1 toxic host rows before writing.
+    """
+    anchors = tables["anchors.csv"][1]
+    # Lost link: the only Generator-cluster member disappears.
+    anchors.remove(require_row(anchors, "anchor", "Whole Home Generators"))
+    # Anchor rewrite on an existing page: brand pipe dropped, so the row
+    # reclassifies branded -> exact-match and joins the AC Repair cluster.
+    require_row(anchors, "anchor", "Lakeside HVAC, AC Repair & House Generators | Fixture Heat")["anchor"] = (
+        "Lakeside HVAC, AC Repair & House Generators"
+    )
+    # New anchor: sole member of a run-2-only Heating Repair cluster.
+    anchors.append({
+        "anchor": "Furnace Repair Springfield FS",
+        "links_to_target": "2",
+        "refdomains": "2",
+        "refpages": "2",
+        "dofollow_links": "2",
+        "top_domain_rating": "48",
+        "first_seen": "2026-10-06T18:00:00Z",
+        "last_seen": "",
+        "is_spam": "false",
+    })
+
+    # Lost toxic link: run 1's in-window spam host drops out of the pull
+    # entirely, so the run-2 diff records it as no_longer_flagged.
+    tables["referring-domains.csv"][1].remove(
+        require_row(tables["referring-domains.csv"][1], "domain", RUN1_TOXIC_HOST)
+    )
+    tables["backlinks.csv"][1].remove(
+        require_row(tables["backlinks.csv"][1], "url_from_domain", RUN1_TOXIC_HOST)
+    )
+
+    # Vendor spam host first seen inside run 2's 90-day toxicity window:
+    # in-window Tier 3 anchor lands spam-src-101.test in flagged_hosts.
+    refdomain_row, backlink_row = toxic_host_rows(
+        "spam-src-101.test", "2026-10-10T08:00:00Z", "2026-10-13T09:00:00Z"
+    )
+    tables["referring-domains.csv"][1].append(refdomain_row)
+    tables["backlinks.csv"][1].append(backlink_row)
+
+    # Competitor growth: the benchmark's per-competitor values move.
+    comp_anchor = require_row(tables["competitor/anchors.csv"][1], "anchor", "src-074.test")
+    comp_anchor["links_to_target"] = "4510"
+    comp_anchor["refdomains"] = "206"
+    comp_anchor["refpages"] = "3091"
+    comp_anchor["dofollow_links"] = "3962"
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run", choices=sorted(RUN_CONFIG), default="first")
+    args = parser.parse_args()
+    run: str = args.run
+    out = RUN_CONFIG[run]["out"]
+
     raw = SOURCE / "raw"
     if not raw.is_dir():
         raise SystemExit(f"source run not found: {raw}")
 
+    tables: dict[str, tuple[list[str], list[dict[str, str]]]] = {}
     anchor_headers, anchor_rows = read_csv(raw / "anchors.csv")
     picked = pick_anchor_rows(anchor_rows)
     classes = [bucket_class(r["anchor"]) for r in picked]
     for cls, quota in ANCHOR_QUOTAS.items():
         if classes.count(cls) < min(quota, 1):
             raise SystemExit(f"slice quota unmet for {cls}")
-    write_csv(OUT / "raw" / "anchors.csv", anchor_headers, assert_clean(anchor_headers, scrub_rows(picked), "anchors") or scrub_rows(picked))
+    tables["anchors.csv"] = (anchor_headers, scrub_rows(picked))
 
     for name in ("referring-domains.csv", "backlinks.csv"):
         headers, rows = read_csv(raw / name)
-        sliced = scrub_rows(rows[:ROW_CAP])
-        assert_clean(headers, sliced, name)
-        write_csv(OUT / "raw" / name, headers, sliced)
+        tables[name] = (headers, scrub_rows(rows[:ROW_CAP]))
 
     comp_raw = raw / "competitors" / COMP_SOURCE_DIR
     for name in ("anchors.csv", "referring-domains.csv", "backlinks.csv"):
         headers, rows = read_csv(comp_raw / name)
-        sliced = scrub_rows(rows[:COMP_ROW_CAP])
-        assert_clean(headers, sliced, f"competitor/{name}")
-        write_csv(OUT / "raw" / "competitors" / COMP_SLUG / name, headers, sliced)
+        tables[f"competitor/{name}"] = (headers, scrub_rows(rows[:COMP_ROW_CAP]))
+
+    # Run-1 baseline carries one in-window toxic host so run 1's
+    # flagged_hosts is non-empty; --run second drops it in the mutations.
+    refdomain_row, backlink_row = toxic_host_rows(
+        RUN1_TOXIC_HOST, "2026-10-02T08:00:00Z", "2026-10-12T09:00:00Z"
+    )
+    tables["referring-domains.csv"][1].append(refdomain_row)
+    tables["backlinks.csv"][1].append(backlink_row)
+
+    if run == "second":
+        mutate_second_run(tables)
+
+    for name in ("anchors.csv", "referring-domains.csv", "backlinks.csv"):
+        headers, rows = tables[name]
+        assert_clean(headers, rows, name)
+        write_csv(out / "raw" / name, headers, rows)
+
+    comp_dir = out / "raw" / "competitors" / COMP_SLUG
+    for name in ("anchors.csv", "referring-domains.csv", "backlinks.csv"):
+        headers, rows = tables[f"competitor/{name}"]
+        assert_clean(headers, rows, f"competitor/{name}")
+        write_csv(comp_dir / name, headers, rows)
 
     comp_manifest = {
         "brand_tokens": ["Fixture Rival", "fixture rival", "fixturerival"],
         "target_url": f"https://{COMP_HOST}/",
     }
-    comp_dir = OUT / "raw" / "competitors" / COMP_SLUG
     (comp_dir / "manifest.json").write_text(json.dumps(comp_manifest, indent=2) + "\n", encoding="utf-8")
 
-    manifest = build_manifest()
-    (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    manifest = build_manifest(run)
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
-    print(f"anchors kept: {len(picked)} -> {classes.count('naked')} naked, "
+    print(f"run: {run}")
+    print(f"anchors kept: {len(tables['anchors.csv'][1])} -> {classes.count('naked')} naked, "
           f"{classes.count('brand')} brand, {classes.count('generic')} generic, "
           f"{classes.count('svc')} svc, {classes.count('other')} other")
     print(f"domain map size: {_domain_counter[0]}")
-    print(f"slice written under {OUT}")
+    print(f"slice written under {out}")
 
 
 if __name__ == "__main__":

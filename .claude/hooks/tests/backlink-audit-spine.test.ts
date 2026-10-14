@@ -18,6 +18,7 @@
  * no-network preload), writes only under os.tmpdir.
  */
 import { afterEach, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -39,6 +40,7 @@ import {
   overlayAll,
   overlayOutput,
   restoreConsumerPaths,
+  RUN_ID,
   seedRun,
   session,
   SITE,
@@ -51,6 +53,10 @@ const COVERAGE = join(skillRoot, "scripts", "service-page-coverage.ts");
 const BUILD_DISAVOW = join(skillRoot, "scripts", "build-disavow.ts");
 const COMPLETION = join(skillRoot, "scripts", "check-analysis-completion.ts");
 const PROMOTE = join(skillRoot, "scripts", "promote-deliverable.ts");
+const DIFF = join(skillRoot, "scripts", "diff-vs-prior-run.ts");
+const DIFF_DOC = join(skillRoot, "subroutines", "analysis", "diff-vs-prior-run.md");
+const VERIFY_DIFF_FIXTURE = join(skillRoot, "scripts", "verify-diff-fixture.py");
+const DIFF_FIXTURE_DIR = join(skillRoot, "kit", "fixtures", "diff-vs-prior-run");
 const NO_NETWORK = join(repoRoot, ".claude", "hooks", "tests", "fixtures", "backlink-audit-spine", "scripts", "no-network.ts");
 
 const tempRoots: string[] = [];
@@ -372,6 +378,90 @@ const LEDGER = ["unit-outcomes.json", "unit-outcomes.json.lock"];
 const runPromote = (manifestPath: string): SpawnResult =>
   runScript([PROMOTE, "--manifest", manifestPath]);
 
+const runDiff = (manifestPath: string): SpawnResult =>
+  runScript([DIFF, "--manifest", manifestPath]);
+
+// prior-pack-diff leaf: the second audit's real `claude -p` recording. The
+// capture materializes run-1's recorded outputs inside the consumer, promotes
+// them with the real promote-deliverable.ts, then launches the session over
+// the second slice's raw tree.
+const REC2 = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "fixtures", "backlink-audit-spine", "recordings", "analysis-second",
+);
+const RUN_ID_2 = "2026-10-14T00-00-00Z";
+
+// The script owns analysis/diff.json in the second audit: it is never overlaid
+// from the recording and is compared against the recorded bytes after the run.
+const REC2_SCRIPT_OWNED: readonly string[] = [
+  "classification.csv",
+  "cluster.csv",
+  "analysis/shares.json",
+  "analysis/clustered-anchors.json",
+  "analysis/coverage-findings.json",
+  "analysis/diff.json",
+  "raw/toxic-links.csv",
+  "raw/toxic-links-summary.json",
+  "disavow.txt",
+  "disavow-tld-aggressive.txt",
+  "disavow-cumulative.txt",
+];
+
+const REC2_LEDGER: readonly RegExp[] = [/^unit-outcomes\.json(\.lock)?$/];
+
+const rec2Tree = (sub: string): string[] => listRecorded(join(REC2, sub));
+
+const rec2Text = (rel: string, workspaceRoot: string): string =>
+  restoreConsumerPaths(readFileSync(join(REC2, rel), "utf8"), workspaceRoot);
+
+const seedRun2 = (workspaceRoot: string): { runRoot: string; manifestPath: string } => {
+  const runRoot = join(workspaceRoot, "seo", SITE, "backlink-pulls", RUN_ID_2);
+  mkdirSync(runRoot, { recursive: true });
+  for (const rel of rec2Tree("input")) {
+    const dest = join(runRoot, rel);
+    mkdirSync(dirname(dest), { recursive: true });
+    writeFileSync(dest, rec2Text(join("input", rel), workspaceRoot));
+  }
+  return { runRoot, manifestPath: join(runRoot, "manifest.json") };
+};
+
+const restoreRec2PriorPack = (workspaceRoot: string): void => {
+  for (const rel of rec2Tree("prior-pack")) {
+    const dest = join(packDir(workspaceRoot), rel);
+    mkdirSync(dirname(dest), { recursive: true });
+    writeFileSync(dest, rec2Text(join("prior-pack", rel), workspaceRoot));
+  }
+};
+
+const overlayRec2AgentOutputs = (runRoot: string, workspaceRoot: string): void => {
+  for (const rel of rec2Tree("output")) {
+    if (REC2_SCRIPT_OWNED.includes(rel)) continue;
+    if (REC2_LEDGER.some((re) => re.test(rel))) continue;
+    const dest = join(runRoot, rel);
+    mkdirSync(dirname(dest), { recursive: true });
+    writeFileSync(dest, rec2Text(join("output", rel), workspaceRoot));
+  }
+};
+
+/** Seed run-2 from the second recording, restore its recorded prior pack, run
+ *  the deterministic spine for real through the diff script, then overlay the
+ *  recorded downstream agent outputs. Leaves the run mid-analysis: refusal
+ *  cases mutate the pack or tree, then invoke the script again. */
+const rec2ThroughDiff = (): { root: string; runRoot: string; manifestPath: string; diff: SpawnResult } => {
+  const root = makeWorkspace();
+  const { runRoot, manifestPath } = seedRun2(root);
+  restoreRec2PriorPack(root);
+  const rebuild = runRebuild(manifestPath);
+  expect(rebuild.status).toBe(0);
+  const coverage = runCoverage(manifestPath);
+  expect(coverage.status).toBe(0);
+  overlayRec2AgentOutputs(runRoot, root);
+  const disavow = runBuildDisavow(manifestPath);
+  expect(`${disavow.status}: ${disavow.stderr.trim()}`).toBe("0: ");
+  const diff = runDiff(manifestPath);
+  return { root, runRoot, manifestPath, diff };
+};
+
 // Design D12: this leaf's changed review route carries one real `claude -p`
 // recording under recordings/review-promote/, replayed here byte-for-byte.
 const REVIEW_REC = join(
@@ -571,5 +661,276 @@ describe("backlink-audit-spine promotion stage", () => {
     expect(promote.stderr).toContain("MANIFEST_IDENTITY_MISMATCH");
     expect(existsSync(packDir(root))).toBe(false);
     expect(existsSync(join(root, ".spec"))).toBe(false);
+  });
+});
+
+// prior-pack-diff leaf, criteria 1-5. The second audit's diff is the new
+// deterministic script run for real on upstream stage output and the recorded
+// promoted pack; its RunDiff feeds findings-consolidate. The changed stage
+// docs make the analysis-happy and review-promote recordings stale, so those
+// are re-captured; the second audit ships under recordings/analysis-second/.
+describe("backlink-audit-spine second-audit recording provenance", () => {
+  test("analysis-second carries meta, session, handoff, transcript, prior pack and diff outputs", () => {
+    for (const rel of ["meta.json", "session.json", "handoff.json", "transcript-child.jsonl"]) {
+      expect(existsSync(join(REC2, rel)), `analysis-second/${rel} missing`).toBe(true);
+    }
+    const metaJson = JSON.parse(readFileSync(join(REC2, "meta.json"), "utf8")) as Record<string, unknown>;
+    expect(metaJson.case).toBe("analysis-second");
+    expect(`${metaJson.capture_command}`).toContain("capture-audit.ts");
+    expect(`${metaJson.source}`).toContain("claude -p");
+    const sessionJson = JSON.parse(readFileSync(join(REC2, "session.json"), "utf8")) as {
+      dispatches: Array<{ skill: string }>;
+    };
+    expect(sessionJson.dispatches.length).toBe(1);
+    expect(sessionJson.dispatches[0].skill).toBe(SKILL);
+    const handoffJson = JSON.parse(readFileSync(join(REC2, "handoff.json"), "utf8")) as {
+      route: string;
+      inputs: { run_id: string };
+    };
+    expect(handoffJson.route).toBe("analysis");
+    expect(handoffJson.inputs.run_id).toBe(RUN_ID_2);
+  });
+
+  test("the recorded prior pack is the promoted nine artifacts the diff reads", () => {
+    expect(rec2Tree("prior-pack").sort()).toEqual(PACK_DEST);
+    for (const rel of PRIOR_PACK_READS) {
+      expect(existsSync(join(REC2, "prior-pack", rel)), `prior-pack/${rel} missing`).toBe(true);
+    }
+    const prior = JSON.parse(
+      restoreConsumerPaths(readFileSync(join(REC2, "prior-pack", "findings.json"), "utf8"), ""),
+    ) as { run_id: string; schema_version: number; toxicity_summary: { flagged_hosts?: unknown } };
+    expect(prior.run_id).toBe(RUN_ID);
+    expect(prior.schema_version).toBe(1);
+    expect(Array.isArray(prior.toxicity_summary.flagged_hosts)).toBe(true);
+  });
+
+  test("the recorded transcript shows the diff script ran for real on the second audit", () => {
+    const transcript = readFileSync(join(REC2, "transcript-child.jsonl"), "utf8");
+    for (const token of ["diff-vs-prior-run.ts", "surge-findings.json"]) {
+      expect(transcript).toContain(token);
+    }
+    expect(rec2Tree("output")).toContain("analysis/diff.json");
+    expect(rec2Tree("output")).toContain("analysis/surge-findings.json");
+  });
+
+  test("the first-audit recording transcript shows the diff script and surge file too", () => {
+    const transcript = readFileSync(join(RECORDING_ROOT, "transcript-child.jsonl"), "utf8");
+    expect(transcript).toContain("diff-vs-prior-run.ts");
+    expect(outputFiles()).toContain("analysis/surge-findings.json");
+  });
+});
+
+describe("backlink-audit-spine second-audit diff stage", () => {
+  test("zero-link clean traces on either side do not abort or become surges", () => {
+    const { root, runRoot, manifestPath } = rec2ThroughDiff();
+    const windowStart: string = "2022-07-04";
+    const windowEnd: string = "2022-07-17";
+    const trace = {
+      finding_id: createHash("sha1").update(`patent-surge-detection|trace|${windowStart}|${windowEnd}`).digest("hex"),
+      detector_id: "patent-surge-detection",
+      citation_keys: ["us-8407231", "us-8577893"],
+      caveats: [],
+      severity: "info",
+      scope: "target",
+      pattern_name: "no surge detected",
+      evidence: {
+        anchor_rows: [],
+        referring_domain_rows: [],
+        backlink_rows: [],
+        metrics: {
+          window_start: windowStart,
+          window_end: windowEnd,
+          daily_counts: Array<number>(14).fill(0),
+          input_row_count: 61,
+          first_seen_row_count: 0,
+          window_days: 14,
+          median_lookback_days: 90,
+          surge_ratio: 0,
+          window_link_count: 0,
+          lookback_median_daily_count: 1,
+        },
+      },
+    };
+    const priorPath: string = join(packDir(root), "findings.json");
+    const prior: { patent_findings: (typeof trace)[] } = JSON.parse(readFileSync(priorPath, "utf8"));
+    writeFileSync(join(runRoot, "analysis", "surge-findings.json"), JSON.stringify([trace]));
+    const currentDiff: SpawnResult = runDiff(manifestPath);
+    expect(`${currentDiff.status}: ${currentDiff.stderr.trim()}`).toBe("0: ");
+    const parsedCurrent: { surge_clusters: { new_surges: object[]; persisting_surges: object[]; resolved_surges: object[] } } = JSON.parse(currentDiff.stdout);
+    expect(parsedCurrent.surge_clusters.new_surges).toEqual([]);
+    expect(parsedCurrent.surge_clusters.persisting_surges).toEqual([]);
+    expect(parsedCurrent.surge_clusters.resolved_surges.length).toBeGreaterThan(0);
+    prior.patent_findings = [trace];
+    writeFileSync(priorPath, JSON.stringify(prior));
+    const bothDiff: SpawnResult = runDiff(manifestPath);
+    expect(`${bothDiff.status}: ${bothDiff.stderr.trim()}`).toBe("0: ");
+    const parsedBoth: { surge_clusters: { new_surges: object[]; persisting_surges: object[]; resolved_surges: object[] } } = JSON.parse(bothDiff.stdout);
+    expect(parsedBoth.surge_clusters).toEqual({ new_surges: [], persisting_surges: [], resolved_surges: [] });
+  });
+
+  test("the script reproduces the recorded diff byte-for-byte and consolidation embeds it", () => {
+    const { root, runRoot, manifestPath, diff } = rec2ThroughDiff();
+    expect(`${diff.status}: ${diff.stderr.trim()}`).toBe("0: ");
+    const produced = readFileSync(join(runRoot, "analysis", "diff.json"), "utf8");
+    expect(produced).toBe(rec2Text("output/analysis/diff.json", root));
+    const parsed = JSON.parse(produced) as {
+      baseline: boolean;
+      prior_run_id: string | null;
+      current_run_id: string;
+      cluster_shape: { added_clusters: string[]; removed_clusters: string[]; per_cluster: Record<string, unknown> };
+      competitor_benchmark: Record<string, unknown>;
+      toxic_tail: { new_flagged_domains: string[]; no_longer_flagged: string[]; persistent: string[] };
+    };
+    expect(parsed.baseline).toBe(false);
+    expect(parsed.prior_run_id).toBe(RUN_ID);
+    expect(parsed.current_run_id).toBe(RUN_ID_2);
+    expect(parsed.cluster_shape.added_clusters.length).toBeGreaterThan(0);
+    expect(parsed.cluster_shape.removed_clusters.length).toBeGreaterThan(0);
+    expect(Object.keys(parsed.cluster_shape.per_cluster).length).toBeGreaterThan(0);
+    expect(Object.keys(parsed.competitor_benchmark).length).toBeGreaterThan(0);
+    // The recorded findings must embed the same RunDiff the script wrote.
+    const findings = JSON.parse(rec2Text("output/findings.json", root)) as { run_diff: unknown };
+    expect(findings.run_diff).toEqual(parsed);
+    // stdout carries the same RunDiff value for the calling stage.
+    expect(JSON.parse(diff.stdout)).toEqual(parsed);
+    void manifestPath;
+  });
+
+  test("a cluster missing on one side reports null for that side, never a defaulted state", () => {
+    const { root, runRoot } = rec2ThroughDiff();
+    const diff = JSON.parse(readFileSync(join(runRoot, "analysis", "diff.json"), "utf8")) as {
+      cluster_shape: {
+        added_clusters: string[];
+        removed_clusters: string[];
+        per_cluster: Record<string, { current_count: number | null; prior_count: number | null; delta: number | null }>;
+      };
+    };
+    for (const sig of diff.cluster_shape.added_clusters) {
+      expect(diff.cluster_shape.per_cluster[sig].prior_count).toBeNull();
+      expect(diff.cluster_shape.per_cluster[sig].delta).toBeNull();
+      expect(typeof diff.cluster_shape.per_cluster[sig].current_count).toBe("number");
+    }
+    for (const sig of diff.cluster_shape.removed_clusters) {
+      expect(diff.cluster_shape.per_cluster[sig].current_count).toBeNull();
+      expect(diff.cluster_shape.per_cluster[sig].delta).toBeNull();
+      expect(typeof diff.cluster_shape.per_cluster[sig].prior_count).toBe("number");
+    }
+    void root;
+  });
+
+  test("a host absent from current flagged_hosts lands in no_longer_flagged, never clean", () => {
+    const { root, runRoot } = rec2ThroughDiff();
+    const diff = JSON.parse(readFileSync(join(runRoot, "analysis", "diff.json"), "utf8")) as {
+      toxic_tail: { new_flagged_domains: string[]; no_longer_flagged: string[]; persistent: string[] };
+    };
+    const prior = JSON.parse(rec2Text("prior-pack/findings.json", root)) as {
+      toxicity_summary: { flagged_hosts: string[] };
+    };
+    const current = JSON.parse(readFileSync(join(runRoot, "raw", "toxic-links-summary.json"), "utf8")) as {
+      flagged_hosts: string[];
+    };
+    const dropped = prior.toxicity_summary.flagged_hosts.filter((h) => !current.flagged_hosts.includes(h));
+    expect(dropped.length).toBeGreaterThan(0);
+    for (const host of dropped) expect(diff.toxic_tail.no_longer_flagged).toContain(host);
+    expect(diff.toxic_tail.persistent).toEqual(
+      prior.toxicity_summary.flagged_hosts.filter((h) => current.flagged_hosts.includes(h)).sort(),
+    );
+  });
+});
+
+describe("backlink-audit-spine diff refusals", () => {
+  test("missing or null prior findings collections refuse instead of becoming empty", () => {
+    const { root, manifestPath } = rec2ThroughDiff();
+    const path: string = join(packDir(root), "findings.json");
+    const original: string = readFileSync(path, "utf8");
+    for (const field of ["patent_findings", "coverage_findings"] as const) {
+      for (const value of [undefined, null]) {
+        const prior: { patent_findings?: object[] | null; coverage_findings?: object[] | null } = JSON.parse(original);
+        if (value === undefined) delete prior[field];
+        else prior[field] = value;
+        writeFileSync(path, JSON.stringify(prior));
+        const diff: SpawnResult = runDiff(manifestPath);
+        expect(diff.status).toBe(1);
+        expect(diff.stderr).toContain("INVALID_PRIOR_ARTIFACT");
+        expect(diff.stderr).toContain("findings.json");
+        expect(diff.stderr).toContain(field);
+      }
+    }
+  });
+
+  test("a missing prior pack artifact refuses naming the artifact", () => {
+    const { root, runRoot, manifestPath } = rec2ThroughDiff();
+    rmSync(join(packDir(root), "cluster.csv"));
+    const diff = runDiff(manifestPath);
+    expect(diff.status).not.toBe(0);
+    expect(diff.stderr).toContain("cluster.csv");
+    void runRoot;
+  });
+
+  test("an unparseable prior findings.json refuses naming the file", () => {
+    const { root, manifestPath } = rec2ThroughDiff();
+    writeFileSync(join(packDir(root), "findings.json"), "{not json", "utf8");
+    const diff = runDiff(manifestPath);
+    expect(diff.status).not.toBe(0);
+    expect(diff.stderr).toContain("findings.json");
+  });
+
+  test("a prior findings.json without flagged_hosts refuses naming the field", () => {
+    const { root, manifestPath } = rec2ThroughDiff();
+    const packFindings = join(packDir(root), "findings.json");
+    const prior = JSON.parse(readFileSync(packFindings, "utf8")) as { toxicity_summary: Record<string, unknown> };
+    delete prior.toxicity_summary.flagged_hosts;
+    writeFileSync(packFindings, JSON.stringify(prior, null, 2) + "\n", "utf8");
+    const diff = runDiff(manifestPath);
+    expect(diff.status).not.toBe(0);
+    expect(diff.stderr).toContain("flagged_hosts");
+  });
+
+  test("a prior pack findings schema_version mismatch refuses", () => {
+    const { root, manifestPath } = rec2ThroughDiff();
+    const packFindings = join(packDir(root), "findings.json");
+    const prior = JSON.parse(readFileSync(packFindings, "utf8")) as { schema_version: number };
+    prior.schema_version = 0;
+    writeFileSync(packFindings, JSON.stringify(prior, null, 2) + "\n", "utf8");
+    const diff = runDiff(manifestPath);
+    expect(diff.status).not.toBe(0);
+    expect(diff.stderr).toContain("schema_version");
+  });
+
+  test("a missing current diff input refuses naming the file", () => {
+    const { runRoot, manifestPath } = rec2ThroughDiff();
+    rmSync(join(runRoot, "analysis", "shares.json"));
+    const diff = runDiff(manifestPath);
+    expect(diff.status).not.toBe(0);
+    expect(diff.stderr).toContain("shares.json");
+  });
+
+  test("a coverage state outside the contract refuses naming the file and cluster", () => {
+    const { root, runRoot, manifestPath } = rec2ThroughDiff();
+    const covPath = join(runRoot, "analysis", "coverage-findings.json");
+    const findings = JSON.parse(readFileSync(covPath, "utf8")) as Array<{
+      cluster_signature: string;
+      coverage_status: string;
+    }>;
+    expect(findings.length).toBeGreaterThan(0);
+    findings[0].coverage_status = "partial";
+    writeFileSync(covPath, JSON.stringify(findings, null, 2) + "\n", "utf8");
+    const diff = runDiff(manifestPath);
+    expect(diff.status).not.toBe(0);
+    expect(diff.stderr).toContain("coverage-findings.json");
+    expect(diff.stderr).toContain(findings[0].cluster_signature);
+    void root;
+  });
+});
+
+describe("backlink-audit-spine diff boundary deletions", () => {
+  test("the agent-run comparison procedure is gone and the stage doc names the script", () => {
+    const doc = readFileSync(DIFF_DOC, "utf8");
+    expect(doc).toContain("diff-vs-prior-run.ts");
+  });
+
+  test("the fixture-only verifier and its fixture tree are deleted", () => {
+    expect(existsSync(VERIFY_DIFF_FIXTURE)).toBe(false);
+    expect(existsSync(DIFF_FIXTURE_DIR)).toBe(false);
   });
 });

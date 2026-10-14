@@ -38,19 +38,6 @@ afterAll(() => {
   for (const root of tempRoots) rmSync(root, { recursive: true, force: true });
 });
 
-test('verify-diff-fixture names two failing cases and exits non-zero', () => {
-  const root = mirrorSkill(['diff-vs-prior-run']);
-  cpSync(join(scriptsDir, 'verify-diff-fixture.py'), join(root, 'scripts', 'verify-diff-fixture.py'));
-  const fixtureRoot = join(root, 'kit', 'fixtures', 'diff-vs-prior-run');
-  for (const dir of ['01-baseline-no-prior-pack', '02-populated-second-run']) {
-    writeFileSync(join(fixtureRoot, dir, 'expected-diff.json'), '{}\n', 'utf8');
-  }
-  const result = runPython(join(root, 'scripts', 'verify-diff-fixture.py'));
-  expect(result.status).toBe(1);
-  expect(result.output).toContain('FAIL 01-baseline-no-prior-pack');
-  expect(result.output).toContain('FAIL 02-populated-second-run');
-});
-
 test('verify-disavow-tail-build names two failing cases and exits non-zero', () => {
   const root = mirrorSkill(['disavow-tail-build']);
   cpSync(join(scriptsDir, 'verify-disavow-tail-build-fixtures.py'), join(root, 'scripts', 'verify-disavow-tail-build-fixtures.py'));
@@ -94,23 +81,19 @@ test('kit-smoke-check rejects duplicate resolver rows in the root index', () => 
   expect(result.status).toBe(1);
 });
 
-test('verify-single-cohort names both changed byte pairs and exits non-zero', () => {
-  const root = mirrorSkill(['diff-vs-prior-run/01-baseline-no-prior-pack']);
-  mkdirSync(join(root, 'kit', 'fixtures', 'single-cohort-benchmark'), { recursive: true });
-  cpSync(join(skillRoot, 'kit', 'fixtures', 'single-cohort-benchmark', 'legacy-golden'), join(root, 'kit', 'fixtures', 'single-cohort-benchmark', 'legacy-golden'), { recursive: true });
+test('verify-single-cohort names a changed byte pair and exits non-zero', () => {
+  const root = mirrorSkill(['single-cohort-benchmark']);
   cpSync(join(skillRoot, 'kit', 'fixtures', 'canonical-pull'), join(root, 'kit', 'fixtures', 'canonical-pull'), { recursive: true });
   cpSync(join(scriptsDir, 'verify-single-cohort-benchmark-fixture.py'), join(root, 'scripts', 'verify-single-cohort-benchmark-fixture.py'));
   cpSync(join(scriptsDir, 'verify-canonical-pull-fixture.py'), join(root, 'scripts', 'verify-canonical-pull-fixture.py'));
   writeFileSync(join(root, 'kit', 'fixtures', 'canonical-pull', 'manifest.json'), '{}\n', 'utf8');
-  writeFileSync(join(root, 'kit', 'fixtures', 'diff-vs-prior-run', '01-baseline-no-prior-pack', 'current-run', 'competitor-benchmark.csv'), 'x\n', 'utf8');
   const result = runPython(join(root, 'scripts', 'verify-single-cohort-benchmark-fixture.py'));
   expect(result.status).toBe(1);
   expect(result.output).toContain('canonical-pull/manifest.json');
-  expect(result.output).toContain('competitor-benchmark.csv');
 });
 
 test('verify-single-cohort reports a byte pair and analysis failure together', () => {
-  const root: string = mirrorSkill(['canonical-pull', 'single-cohort-benchmark', 'diff-vs-prior-run/01-baseline-no-prior-pack']);
+  const root: string = mirrorSkill(['canonical-pull', 'single-cohort-benchmark']);
   for (const script of ['verify-single-cohort-benchmark-fixture.py', 'verify-canonical-pull-fixture.py']) {
     cpSync(join(scriptsDir, script), join(root, 'scripts', script));
   }

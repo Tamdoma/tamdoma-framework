@@ -2,109 +2,52 @@
 
 ## Audit Header
 
-Site: fixture-heating.test<br>
-Target URL: https://fixture-heating.test/<br>
-Run: 2026-10-13T00-00-00Z<br>
-Pulled at: 2026-10-13T00:00:00Z<br>
-Input source: ahrefs-api<br>
-Prior run: none (baseline)
+Site: fixture-heating.test
+
+Run: 2026-10-13T00-00-00Z
+
+Manifest: seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json
+
+Input source: ahrefs-api
 
 ## Executive Summary
 
-This is the first audit run for fixture-heating.test, so there is no prior pack to compare against. The target pull holds 45 anchor rows, 60 per-link rows and 60 referring domains. One competitor, fixture-rival-test, was pulled with 30 anchor rows and 30 links.
-
-The surge detector found one 14-day window, 2022-07-04 to 2022-07-17, in which 18 target links were first seen after a 90-day lookback with a median of zero new links per day. The detector grades that window `critical`. The patent behind the detector does not say every spike is bad [us-8407231].
-
-Vendor grading puts 51 of 60 target links at `medium` and 3 at `high`; none is `critical` [ahrefs-url-rating] [ahrefs-domain-rating]. The 4-tier toxicity pass found no rows inside the 90-day window, and the disavow builder wrote no upload lines. One host, src-073.test, is listed as a single-detector candidate and is withheld [disavow-justification-stance].
+This is a baseline run. No prior canonical pack exists, so the report has no run-over-run deltas. The surge detector found 18 new target links between 2022-07-04 and 2022-07-17, graded critical [us-8407231]. Of 61 target links, 1 is graded critical and 3 are graded high [ahrefs-url-rating]. One link inside the 90-day toxicity window landed in Tier 3 [toxicity-tier-3]. The disavow builder wrote 1 upload line, for spam-src-100.test, backed by two detectors [disavow-justification-stance]. Service-page coverage is unavailable for every cluster because the manifest records no technical pack.
 
 ## Scope and Inputs
 
-| input | path or value |
+| input | value |
 |---|---|
-| Run manifest | manifest.json |
-| Raw pulls | raw/anchors.csv, raw/backlinks.csv, raw/referring-domains.csv, raw/competitors/fixture-rival-test/ |
-| Anchor buckets and clusters | classification.csv, cluster.csv, analysis/shares.json, analysis/clustered-anchors.json |
-| Competitor benchmark | analysis/competitor-benchmark.json, competitor-benchmark.csv |
-| Vendor link grades | analysis/link-grades.json |
-| Source topicality findings | analysis/source-topicality-findings.json |
-| Service-page coverage | analysis/coverage-findings.json |
-| Toxic-link tiers | raw/toxic-links.csv, raw/toxic-links-summary.json |
-| Disavow files | disavow.txt, disavow-tld-aggressive.txt, disavow-cumulative.txt |
-| Run diff | analysis/diff.json |
-| Consolidated findings | findings.json |
-| Disavow justification | justified (manual-action) |
+| target links | 61 |
+| target referring domains | 61 |
+| target anchor rows | 45 |
+| competitors in manifest | fixture-rival-test |
+| competitor pulls rebuilt | 1 |
+| fixture-rival-test links / anchor rows | 30 / 30 |
+| toxicity window (days) | 90 |
+| disavow justification | justified (manual-action) [disavow-justification-stance] |
+| shared technical pack | none recorded |
 
 ## Diff vs Prior Run
 
-Baseline run. No prior canonical pack exists at `.spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test/`, so `analysis/diff.json` records `baseline: true` and `prior_run_id: null`. No per-dimension deltas are shown. The next run will diff against this run once it is promoted.
-
-Baseline values recorded for that future diff: referring-domain bucket counts branded 16, naked URL 34, exact match 21, generic 10, other spam 8 (total 89); brand share 0.1798.
+Baseline run: no prior canonical pack was available for comparison.
 
 ## Anchor Bucket Distribution
 
-| bucket | anchor rows | referring domains (classification.csv) |
-|---|---:|---:|
-| branded | 10 | 16 |
-| naked-url | 5 | 34 |
-| exact-match | 15 | 21 |
-| generic | 7 | 10 |
-| other-spam | 8 | 8 |
-| total | 45 | 89 |
+| bucket | anchor rows | referring domains | share of referring domains |
+|---|---|---|---|
+| branded | 10 | 16 | 0.1798 |
+| naked-url | 5 | 34 | 0.382 |
+| exact-match | 15 | 21 | 0.236 |
+| generic | 7 | 10 | 0.1124 |
+| other-spam | 8 | 8 | 0.0899 |
 
-These counts describe this portfolio only. They are not measured against a target distribution, because the anchor study in the kit reports weak correlations and supports no fixed anchor percentages [ahrefs-anchor-study-2020-04-03].
-
-| anchor | bucket | cluster | refdomains | links | confidence |
-|---|---|---|---:|---:|---|
-| Boost https://fixture-heating.test For Ahrefs DR, Moz DA, and Majestic TF with Quality Dofollow Backlinks and Guest Posts – See Results First, Pay Later! Click Here to Place an Order or Visit src-001.test. Contact Us Anytime on Telegram at src-002.test/linkvendor | other-spam |  | 1 | 1 | high |
-| Schedule service | generic |  | 2 | 2 | high |
-| HVAC | exact-match |  | 1 | 311 | high |
-| Lakeside HVAC, AC Repair & House Generators \| Fixture Heat | branded |  | 1 | 1 | high |
-| $350 (Kestrel, nh) pic hide this posting restore restore this posting. Cooling Your Home With Central Air Conditioner Units Fixture Heat | branded |  | 1 | 1 | high |
-| Pinewood, FS | other-spam |  | 1 | 2 | low |
-| Careers | generic |  | 3 | 13 | high |
-| Read more | generic |  | 1 | 1 | high |
-| Whole Home Generators | exact-match | Generator | 1 | 10 | high |
-| Turn off the air conditioner. Air Conditioner Problems? How To Fix A Frozen Evaporator Coil | exact-match | Cooling | 1 | 1 | high |
-| Financing | generic |  | 1 | 8 | high |
-| This is just air conditioner, no furnace unit… scaring huh? Cooling Your Home With Central Air Conditioner Units Fixture Heat | branded |  | 1 | 1 | high |
-| Homepage | generic |  | 1 | 1 | high |
-| SCHEDULE NOW! | generic |  | 1 | 8 | high |
-| COOLING YOUR HOME WITH CENTRAL AIR CONDITIONER ... | exact-match | Cooling | 1 | 1 | high |
-| Redford, FS | other-spam |  | 1 | 2 | low |
-| Gull Point, FS | other-spam |  | 1 | 2 | low |
-| A SHORT HISTORY OF AIR CONDITIONING - Fixture Heat | branded |  | 6 | 7 | high |
-| Alderton, FS | other-spam |  | 1 | 2 | low |
-| www.fixture-heating.test | naked-url |  | 30 | 209 | high |
-| Locations | generic |  | 1 | 490 | high |
-| https://www.fixture-heating.test/service-area/hvac/Brookline-fs/ | naked-url |  | 1 | 1 | high |
-| Get Noticed Online ? src-001.test Thanks fixture-heating.test! | other-spam |  | 1 | 2 | high |
-| Southbank, FS | other-spam |  | 1 | 2 | low |
-| Furnace Maintenance | exact-match | HVAC Maintenance | 3 | 14 | high |
-| https://fixture-heating.test/what-is-a-ductless-mini-split-ac-unit/ | naked-url |  | 1 | 7 | high |
-| Enhance Your Site’s https://fixture-heating.test for Ahrefs Domain Rating, Moz Domain Authority, & Majestic Trust Flow with High Quality Seo Dofollow Backlinks \| See Results First Pay later at src-003.test | other-spam |  | 1 | 1 | high |
-| https://www.fixture-heating.test/contact-us | naked-url |  | 1 | 1 | high |
-| Air conditioning (also a/c, air con) is the process of removing heat and controlling the humidity of the air within a building or vehicle to achieve a more comfortable interior environment. Attic Ac Unit Sweating - Image Balcony and Attic ... | exact-match | Cooling | 1 | 1 | high |
-| https://fixture-heating.test/service-area/Maplewood-fs-heating-cooling | naked-url |  | 1 | 13 | high |
-| Fixture Heat Cooling Local Hvac Services | branded |  | 2 | 2 | high |
-| Tankless Water Heaters Services In Maplewood, FS | exact-match | Plumbing | 1 | 2 | high |
-| COMMON HVAC NOISES AND WHAT TO DO ABOUT THEM | exact-match |  | 1 | 1 | high |
-| Heat Pump Services | exact-match | Heat Pump | 2 | 9 | high |
-| Visit Fixture Heat LLC's Website | branded |  | 1 | 3 | high |
-| Elmview FS Heating, Cooling & Home Comfort \| Fixture Heat | branded |  | 1 | 1 | high |
-| Fixture Heat new arrivals heating and air | branded |  | 1 | 1 | high |
-| Obviously, you need an expert. Cooling Your Home With Central Air Conditioner Units Fixture Heat | branded |  | 1 | 1 | high |
-| Air conditioners have different btu values, which essentially determines the cooling capacity of the appliance. Cooling Your Home With Central Air Conditioner Units Fixture Heat | branded |  | 1 | 1 | high |
-| ductless mini split ac unit comfort | exact-match | Ductless Mini-Split | 1 | 1 | high |
-| Maintenance Agreement | exact-match | HVAC Maintenance | 2 | 9 | high |
-| Air Conditioning Replacement | exact-match | Cooling | 2 | 11 | high |
-| 24/7 Heat Pump Service In Maplewood & Springfield, FS \| Call Now | exact-match | Heat Pump | 2 | 2 | high |
-| spring hvac maintenance checklist comfort | exact-match | HVAC Maintenance | 1 | 3 | high |
-| Cliffside FS home heating ac repair services comfort | exact-match | AC Repair | 1 | 1 | high |
+Total referring domains across anchor rows: 89. Shares are observed counts from this pull, not targets [ahrefs-anchor-study-2020-04-03].
 
 ## Exact-match Cluster Map
 
-| cluster | cluster_signature | links | member anchors |
-|---|---|---:|---|
+| cluster_id | cluster_signature | link_count | member anchors |
+|---|---|---|---|
 | ac repair | 7eaa41ce34ae821d7e11b091873df5ea031ce2c6 | 1 | cliffside fs home heating ac repair services comfort |
 | cooling | d0e7967c903fbae17866768093d659b015c55e56 | 5 | air conditioning also a c air con is the process of removing heat and controlling the humidity of the air within a building or vehicle to achieve a more comfortable interior environment attic ac unit sweating image balcony and attic\|air conditioning replacement\|cooling your home with central air conditioner\|turn off the air conditioner air conditioner problems how to fix a frozen evaporator coil |
 | ductless mini split | 437acec60aba16e8d888e35d9397ecd527156489 | 1 | ductless mini split ac unit comfort |
@@ -113,50 +56,54 @@ These counts describe this portfolio only. They are not measured against a targe
 | hvac maintenance | 86cf21b46dc4f7b1f2a58cc9875befa08317b1f5 | 6 | furnace maintenance\|maintenance agreement\|spring hvac maintenance checklist comfort |
 | plumbing | fd3ffa88d18f0b7d1f7eca6eb8a84b6882bee0fb | 1 | tankless water heaters services in maplewood fs |
 
-2 exact-match anchor rows matched a service token but no cluster in the manifest taxonomy, so they carry no cluster ID: "HVAC"; "COMMON HVAC NOISES AND WHAT TO DO ABOUT THEM".
-
 ## Competitor Benchmark
 
-Benchmark shape: legacy `CompetitorBenchmark` (the manifest records no competitive lines or declared competitors). Competitor count: 1. Counts are anchor rows per bucket.
+Legacy benchmark shape with 1 competitor (fixture-rival-test). Counts are referring domains per anchor bucket.
 
-| scope | branded | naked_url | exact_match | generic | other_spam | total |
-|---|---:|---:|---:|---:|---:|---:|
-| fixture-heating.test | 10 | 5 | 15 | 7 | 8 | 45 |
-| fixture-rival-test | 0 | 0 | 7 | 2 | 21 | 30 |
+| bucket | target | fixture-rival-test |
+|---|---|---|
+| branded | 16 | 0 |
+| naked_url | 34 | 0 |
+| exact_match | 21 | 15 |
+| generic | 10 | 3 |
+| other_spam | 8 | 228 |
+| total | 89 | 246 |
 
 | observation_id | facts | reports |
 |---|---|---|
-| branded_share_vs_competitor_median | target_share=0.2222; competitor_median_share=0; delta=0.2222; competitor_count=1 | team, client |
-| naked_url_share_vs_competitor_median | target_share=0.1111; competitor_median_share=0; delta=0.1111; competitor_count=1 | team, client |
-| exact_match_share_vs_competitor_median | target_share=0.3333; competitor_median_share=0.2333; delta=0.1; competitor_count=1 | team, client |
-| zero_coverage_clusters | count=1; cluster_ids=Heating Repair | team |
-| target_only_clusters | count=5; cluster_ids=AC Repair; Ductless Mini-Split; Generator; HVAC Maintenance; Heat Pump | team, client |
+| branded_share_vs_competitor_median | {"target_share":0.179775,"competitor_median_share":0,"target_count":16,"target_total":89} | team, client |
+| naked_url_share_vs_competitor_median | {"target_share":0.382022,"competitor_median_share":0,"target_count":34,"target_total":89} | team, client |
+| exact_match_share_vs_competitor_median | {"target_share":0.235955,"competitor_median_share":0.060976,"target_count":21,"target_total":89} | team, client |
+| zero_coverage_clusters | {"count":1,"cluster_ids":"Heating Repair"} | team |
+| target_only_clusters | {"count":5,"cluster_ids":"AC Repair\|Ductless Mini-Split\|Generator\|HVAC Maintenance\|Heat Pump"} | team, client |
 
-| cluster | target anchors | fixture-rival-test anchors |
-|---|---:|---:|
+Cluster coverage by referring domains:
+
+| cluster_id | target | fixture-rival-test |
+|---|---|---|
 | AC Repair | 1 | 0 |
-| Cooling | 4 | 2 |
+| Cooling | 5 | 4 |
 | Ductless Mini-Split | 1 | 0 |
 | Generator | 1 | 0 |
-| HVAC Maintenance | 3 | 0 |
-| Heat Pump | 2 | 0 |
+| HVAC Maintenance | 6 | 0 |
+| Heat Pump | 4 | 0 |
 | Heating Repair | 0 | 1 |
-| Plumbing | 1 | 1 |
+| Plumbing | 1 | 2 |
 
-The competitor pull is read with the target's service tokens, location tokens and cluster taxonomy. If fixture-rival-test works in a different service line or area, its cluster counts can be off. The share gaps above describe the two portfolios and are not targets [ahrefs-anchor-study-2020-04-03].
+The competitor shares are observations from one pulled competitor. The anchor study reports weak correlations and supports no fixed mix, so these rows are context only [ahrefs-anchor-study-2020-04-03].
 
 ## Patent-bound Signals
 
-| detector | scope | pattern | severity | metrics | citation |
+| detector | pattern | severity | scope | citation | finding_id |
 |---|---|---|---|---|---|
-| patent-surge-detection | competitor:fixture-rival-test | inbound link surge | critical | window_start=2022-12-14; window_end=2022-12-27; input_row_count=30; first_seen_row_count=25; window_days=14; median_lookback_days=90; surge_ratio=Infinity; window_link_count=25; lookback_median_daily_count=0 | [us-8407231] [us-8577893] |
-| patent-surge-detection | target | inbound link surge | critical | window_start=2022-07-04; window_end=2022-07-17; input_row_count=60; first_seen_row_count=18; window_days=14; median_lookback_days=90; surge_ratio=Infinity; window_link_count=18; lookback_median_daily_count=0 | [us-8407231] [us-8577893] |
-| patent-branded-share | competitor:fixture-rival-test | branded share distribution | info | branded_count=0; naked_url_count=0; exact_match_count=7; generic_count=2; spam_count=21; total_legitimate=9; branded_share=0; editorial_citation_gap=-7 | [us-6285999] |
-| patent-branded-share | target | branded share distribution | info | branded_count=10; naked_url_count=5; exact_match_count=15; generic_count=7; spam_count=8; total_legitimate=37; branded_share=0.2703; editorial_citation_gap=-10 | [us-6285999] |
+| patent-surge-detection | inbound link surge | critical | competitor fixture-rival-test | [us-8407231] [us-8577893] | 7ad805224d7b500a88eb7a34738837382cc6415e |
+| patent-surge-detection | inbound link surge | critical | target | [us-8407231] [us-8577893] | 2427d0cef4a8ce609c725b89000ee6232081d0fc |
+| patent-branded-share | branded share distribution | info | competitor fixture-rival-test | [us-6285999] | 84fcef958c660fc0b1c9d9d2d6c3d63d88b11049 |
+| patent-branded-share | branded share distribution | info | target | [us-6285999] | c2bc31ff54ceceb5ccc0c5a2f1762081fc074503 |
 
-The context fingerprint and source topicality detectors emitted no findings; their sections below give the reason. Branded share is context, not a goal: the branded-share patent entry does not set any branded-anchor threshold [us-6285999].
+The context-fingerprint and source-topicality detectors emitted no findings for any scope [us-8577893] [us-7603345]. No link or referring-domain row carries source-text fields, so the topicality detector had no source topic to score [us-10235423].
 
-Caveats carried on these findings come from the kit entries. Surge findings carry the caveats of [us-8407231] and [us-8577893]; the branded-share findings carry the caveat of [us-6285999].
+Target branded share: 10 branded rows of 37 legitimate anchor rows (0.2703). Editorial citation gap: -10. Competitor fixture-rival-test: 0 branded rows of 9 legitimate rows, with 21 other-spam rows. This is context only. The patent does not prescribe an anchor mix [us-6285999].
 
 ## Service-page Coverage
 
@@ -170,164 +117,189 @@ Caveats carried on these findings come from the kit entries. Surge findings carr
 | cooling | unavailable | shared-pack-none: no technical_pack recorded; no pack consulted |
 | plumbing | unavailable | shared-pack-none: no technical_pack recorded; no pack consulted |
 
-All 7 clusters report `unavailable` because the manifest records no technical SEO pack. No page counts or page actions are inferred.
-
 ## Context Fingerprint Findings
 
-No finding. The detector keeps only links with text on both sides of the anchor. The target has 2 such links out of 60, and fixture-rival-test has 28 out of 30. No group of 5 or more retained links shares 3 rare tokens, so no cluster qualifies [us-8577893]. Links without both snippets add no evidence, and there is no anchor-only fallback.
+Target: 2 link rows carry both snippet fields. Competitor fixture-rival-test: 28 link rows carry both snippet fields. No group of at least 5 rows shares 3 rare tokens, so the detector emitted no finding [us-8577893].
 
 ## Link Surge Findings
 
-| scope | window | links in window | lookback median per day | surge_ratio | severity | daily_counts | citation |
-|---|---|---:|---:|---|---|---|---|
-| competitor:fixture-rival-test | 2022-12-14 to 2022-12-27 | 25 | 0 | Infinity | critical | 0 0 17 4 1 1 1 0 0 0 0 0 0 1 | [us-8407231] [us-8577893] |
-| target | 2022-07-04 to 2022-07-17 | 18 | 0 | Infinity | critical | 1 0 0 5 2 0 1 2 0 0 0 2 3 2 | [us-8407231] [us-8577893] |
+| scope | window_start | window_end | window_link_count | lookback median daily | surge_ratio | severity | citation |
+|---|---|---|---|---|---|---|---|
+| competitor fixture-rival-test | 2022-12-16 | 2022-12-29 | 25 | 0 | Infinity | critical | [us-8407231] [us-8577893] |
+| target | 2022-07-04 | 2022-07-17 | 18 | 0 | Infinity | critical | [us-8407231] [us-8577893] |
 
-Both windows are the 14-day spans with the most first-seen links in each pull. The 90 days before each window had a median of zero new links per day, so `surge_ratio` is recorded as `Infinity`, which maps to `critical`. The target window dates from July 2022, more than four years before this pull. The history patent supports reading link-rate changes but does not call a spike manipulative on its own [us-8407231].
+Target daily counts: 1, 0, 0, 5, 2, 0, 1, 2, 0, 0, 0, 2, 3, 2. Competitor fixture-rival-test daily counts: 17, 4, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0. Both 90-day lookback medians are 0, so surge_ratio is unbounded. The patent does not label any velocity threshold as manipulative, so this is a review signal and not a penalty finding [us-8407231].
+
+Target window evidence rows:
+
+| first_seen | source URL | anchor | link type |
+|---|---|---|---|
+| 2022-07-04T11:07:23Z | https://src-065.test/ |  | image |
+| 2022-07-07T06:56:00Z | https://src-064.test/ |  | image |
+| 2022-07-07T07:13:28Z | https://src-065.test/category/Cliffside-fs/ |  | image |
+| 2022-07-07T07:34:59Z | https://src-065.test/ |  | image |
+| 2022-07-07T09:38:17Z | https://src-073.test/ | Fixture Heat Logo (1) | image |
+| 2022-07-07T14:49:09Z | https://src-065.test/page/2/ |  | image |
+| 2022-07-08T02:44:25Z | https://src-065.test/2019/01/15/raising-canes-now-in-Fakestate-and-im-so-dang-happy-about-it/ |  | image |
+| 2022-07-08T13:59:44Z | https://src-065.test/tag/murder/ |  | image |
+| 2022-07-10T19:37:05Z | https://src-064.test/category/news/ |  | image |
+| 2022-07-11T08:43:32Z | https://src-065.test/tag/tracy-carter/ |  | image |
+| 2022-07-11T17:16:29Z | https://src-065.test/tag/shooting/ |  | image |
+| 2022-07-15T10:47:47Z | https://src-065.test/ |  | image |
+| 2022-07-15T10:49:45Z | https://src-065.test/obituaries/ |  | image |
+| 2022-07-16T04:11:52Z | https://src-065.test/2019/01/15/raising-canes-now-in-Fakestate-and-im-so-dang-happy-about-it/ |  | image |
+| 2022-07-16T14:27:10Z | https://src-072.test/swap-shop-listings/ | www.fixture-heating.test | text |
+| 2022-07-16T14:27:10Z | https://src-072.test/swap-shop-listings/ | www.fixture-heating.test | text |
+| 2022-07-17T15:35:57Z | https://src-065.test/page/2/ |  | image |
+| 2022-07-17T19:24:58Z | https://src-065.test/category/Cliffside-fs/ |  | image |
 
 ## Link quality audit (Ahrefs vendor signals)
 
-| scope | total | clean | low | medium | high | critical | ungraded | is_spam true |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| target | 60 | 2 | 4 | 51 | 3 | 0 | 0 | 0 |
-| competitor:fixture-rival-test | 30 | 0 | 2 | 28 | 0 | 0 | 0 | 0 |
+| scope | clean | low | medium | high | critical | ungraded | total |
+|---|---|---|---|---|---|---|---|
+| competitor fixture-rival-test | 0 | 2 | 28 | 0 | 0 | 0 | 30 |
+| target | 2 | 4 | 51 | 3 | 1 | 0 | 61 |
 
-Grades come from the documented Ahrefs fields only [ahrefs-is-spam-field] [ahrefs-domain-rating] [ahrefs-url-rating] [ahrefs-traffic] [ahrefs-link-attributes]. Ahrefs publishes no numeric spam score, and none is used here [ahrefs-no-spam-score-note].
+Per-link grades:
 
-| grade | scope | source URL | target URL | detector | rule | citation chain | is_spam | DR | UR | traffic | traffic_domain | link_type | nofollow | ugc | sponsored | redirect |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| low | competitor:fixture-rival-test | https://src-071.test/near-me/Fakestate/morrisville/hvac/ | https://src-075.test/ | ahrefs-spam-signals | default-low-no-affirmative-quality-marker | [ahrefs-no-spam-score-note] | false | 81 | 0.5 | 3 |  | text | true | false | false | false |
-| low | competitor:fixture-rival-test | https://src-070.test/us/FS/Springfield/profile/heating-and-air-conditioning/fixture-rival-heating-air-plumbing-0593-90006757 | https://src-075.test/ | ahrefs-spam-signals | default-low-no-affirmative-quality-marker | [ahrefs-no-spam-score-note] | false | 93 | 11 | 1 |  | text | true | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-104.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 50 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-108.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 50 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-120.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 50 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-124.test/ | https://src-075.test/s/https:/src-074.test | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 50 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-100.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 0 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-097.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 51 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-110.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 35 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-116.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 50 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-118.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 50 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-109.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 50 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-113.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 50 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-114.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 0 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-121.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 50 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-106.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 50 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-111.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 0 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-099.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 0 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-117.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 50 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-102.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 50 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-107.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 0 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-122.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 50 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-103.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 51 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-101.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 51 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-098.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 50 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-105.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 50 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-115.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 50 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-123.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 0 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-119.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 50 | 0 |  | text | false | false | false | false |
-| medium | competitor:fixture-rival-test | https://src-112.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 95 | 52 | 0 |  | text | false | false | false | false |
-| clean | target | https://src-064.test/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | clean-editorial-supported | [ahrefs-is-spam-field] [ahrefs-domain-rating] [ahrefs-traffic] | false | 43 | 16 | 2860 |  | image | false | false | false | false |
-| clean | target | https://src-064.test/ | https://fixture-heating.test/ | ahrefs-spam-signals | clean-editorial-supported | [ahrefs-is-spam-field] [ahrefs-domain-rating] [ahrefs-traffic] | false | 43 | 16 | 2860 |  | image | false | false | false | false |
-| high | target | https://src-073.test/ | http://fixture-heating.test/ | ahrefs-spam-signals | high-multi-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] [ahrefs-link-attributes] | false | 8 | 0 | 13 |  | image | false | false | false | false |
-| high | target | https://src-073.test/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | high-multi-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] [ahrefs-link-attributes] | false | 8 | 6 | 13 |  | image | false | false | false | false |
-| high | target | https://src-073.test/ | https://fixture-heating.test/ | ahrefs-spam-signals | high-multi-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] [ahrefs-link-attributes] | false | 8 | 6 | 13 |  | image | false | false | false | false |
-| low | target | https://src-070.test/us/FS/Cliffside/profile/residential-air-conditioning-contractors/Fixture-Heat-cooling-0593-90190288 | https://www.fixture-heating.test/ | ahrefs-spam-signals | default-low-no-affirmative-quality-marker | [ahrefs-no-spam-score-note] | false | 93 | 4.6 | 23 |  | text | true | false | false | false |
-| low | target | https://src-068.test/companylist/us/FS/Cliffside/Fixture-Heat-reviews-6194026.htm | https://fixture-heating.test/ | ahrefs-spam-signals | default-low-no-affirmative-quality-marker | [ahrefs-no-spam-score-note] | false | 90 | 0 | 25 |  | text | true | false | false | false |
-| low | target | https://src-065.test/category/Cliffside-fs/ | https://www.fixture-heating.test/electrical/generators/ | ahrefs-spam-signals | low-modest-authority | [ahrefs-domain-rating] [ahrefs-url-rating] | false | 28 | 16 | 10 |  | image | false | false | false | false |
-| low | target | https://src-071.test/near-me/Fakestate/indian-trail/hvac/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | default-low-no-affirmative-quality-marker | [ahrefs-no-spam-score-note] | false | 81 | 1.6 | 19 |  | text | true | false | false | false |
-| medium | target | https://src-065.test/obituaries/ | https://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 12 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/category/crime/ | https://www.fixture-heating.test/electrical/generators/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 10 | 10 |  | image | false | false | false | false |
-| medium | target | https://src-064.test/category/news/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 43 | 0.4 | 58 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/tag/shooting/ | http://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 36 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/category/Cliffside-fs/ | https://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 10 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/category/crime/ | https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 10 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/obituaries/ | https://www.fixture-heating.test/Metro Area-area/service-area/Cliffside-fs/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 7 | 12 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/tag/shooting/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 36 |  | image | false | false | false | false |
-| medium | target | https://src-066.test/ | https://www.fixture-heating.test/?st-t=gpt&vt-k=Fixture%20Heat&vt-mt=e&vt-n=g&vt-d=c&vt-c=611406867088&vt-t=140720866202&gclid=CjwKCAjwzuqgBhAcEiwAdj5dRpnS-dOYwfabNfkrDpkOhOiF98_2lUGs8vmB_K6J5LEVTLCkRAuxGhoCQe8QAvD_BwE | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 29 | 8 | 74 |  | image | false | false | false | false |
-| medium | target | https://src-064.test/category/news/ | https://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 43 | 0.4 | 58 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/category/Cliffside-fs/ | https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 10 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/ | https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 870 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/page/2/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 10 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/tag/tracy-carter/ | https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 32 |  | image | false | false | false | false |
-| medium | target | https://src-069.test/blog/selling-home-bad-condition | https://www.fixture-heating.test/blog/what-does-a-new-furnace-cost/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 66 | 4.7 | 23 |  | text | false | false | false | false |
-| medium | target | https://src-065.test/category/Cliffside-fs/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 5 | 10 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/obituaries/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 5 | 12 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/category/crime/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 1.1 | 10 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/ | https://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 870 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/tag/shooting/ | https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 36 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/obituaries/ | http://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 12 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/2019/01/15/raising-canes-now-in-Fakestate-and-im-so-dang-happy-about-it/ | https://www.fixture-heating.test/electrical/generators/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 1.1 | 11 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/page/2/ | https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 10 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/obituaries/ | https://www.fixture-heating.test/electrical/generators/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 2.7 | 12 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/ | http://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 870 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/tag/tracy-carter/ | http://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 32 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/tag/tracy-carter/ | https://www.fixture-heating.test/electrical/generators/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 2.3 | 32 |  | image | false | false | false | false |
-| medium | target | https://src-072.test/swap-shop-listings/ | http://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 21 | 0 | 18 |  | text | false | false | false | false |
-| medium | target | https://src-065.test/tag/tracy-carter/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 32 |  | image | false | false | false | false |
-| medium | target | https://src-067.test/list/member/Fixture-Heat-cooling-inc-798 | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 31 | 4.4 | 43 |  | text | false | false | false | false |
-| medium | target | https://src-065.test/ | https://www.fixture-heating.test/electrical/generators/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 10 | 870 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/2019/01/15/raising-canes-now-in-Fakestate-and-im-so-dang-happy-about-it/ | http://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 11 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/tag/tracy-carter/ | https://www.fixture-heating.test/Metro Area-area/service-area/Cliffside-fs/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 4.5 | 32 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/tag/murder/ | https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 15 |  | image | false | false | false | false |
-| medium | target | https://src-067.test/list/member/Fixture-Heat-cooling-inc-798 | http://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 31 | 4.4 | 43 |  | text | false | false | false | false |
-| medium | target | https://src-065.test/tag/murder/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 15 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/2019/01/15/raising-canes-now-in-Fakestate-and-im-so-dang-happy-about-it/ | https://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 11 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/category/Cliffside-fs/ | http://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 10 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/page/2/ | https://www.fixture-heating.test/electrical/generators/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 2.2 | 10 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 11 | 870 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/2019/01/15/raising-canes-now-in-Fakestate-and-im-so-dang-happy-about-it/ | https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 11 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/2019/01/15/raising-canes-now-in-Fakestate-and-im-so-dang-happy-about-it/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 1.9 | 11 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/tag/tracy-carter/ | https://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 32 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/tag/shooting/ | https://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 36 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/category/crime/ | https://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 10 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/tag/murder/ | https://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 15 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/tag/murder/ | http://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 15 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/page/2/ | http://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 10 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/obituaries/ | https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 12 |  | image | false | false | false | false |
-| medium | target | https://src-065.test/category/crime/ | http://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 28 | 0 | 10 |  | image | false | false | false | false |
-| medium | target | https://src-072.test/swap-shop-listings/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | false | 21 | 0 | 18 |  | text | false | false | false | false |
+| scope | grade | source URL | target URL | detector | rule | citation chain | ahrefs_signals |
+|---|---|---|---|---|---|---|---|
+| competitor fixture-rival-test | low | https://src-071.test/near-me/Fakestate/morrisville/hvac/ | https://src-075.test/ | ahrefs-spam-signals | default-low-no-affirmative-quality-marker | [ahrefs-no-spam-score-note] | {"is_spam":false,"domain_rating_source":81,"url_rating_source":0.5,"traffic":3,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":true,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | low | https://src-070.test/us/FS/Springfield/profile/heating-and-air-conditioning/fixture-rival-heating-air-plumbing-0593-90006757 | https://src-075.test/ | ahrefs-spam-signals | default-low-no-affirmative-quality-marker | [ahrefs-no-spam-score-note] | {"is_spam":false,"domain_rating_source":93,"url_rating_source":11,"traffic":1,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":true,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-104.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":50,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-108.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":50,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-120.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":50,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-124.test/ | https://src-075.test/s/https:/src-074.test | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":50,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-100.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":0,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-097.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":51,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-110.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":35,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-116.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":50,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-118.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":50,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-109.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":50,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-113.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":50,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-114.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":0,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-121.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":50,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-106.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":50,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-111.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":0,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-099.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":0,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-117.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":50,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-102.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":50,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-107.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":0,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-122.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":50,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-103.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":51,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-101.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":51,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-098.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":50,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-105.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":50,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-115.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":50,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-123.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":0,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-119.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":50,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| competitor fixture-rival-test | medium | https://src-112.test/ | https://src-075.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":95,"url_rating_source":52,"traffic":0,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | clean | https://src-064.test/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | clean-editorial-supported | [ahrefs-is-spam-field] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":43,"url_rating_source":16,"traffic":2860,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | clean | https://src-064.test/ | https://fixture-heating.test/ | ahrefs-spam-signals | clean-editorial-supported | [ahrefs-is-spam-field] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":43,"url_rating_source":16,"traffic":2860,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | critical | https://spam-src-100.test/placements/hvac-seo | https://www.fixture-heating.test/ | ahrefs-spam-signals | critical-is-spam-corroborated | [ahrefs-is-spam-field] [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":true,"domain_rating_source":1.1,"url_rating_source":0.3,"traffic":0,"traffic_domain":0,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | high | https://src-073.test/ | http://fixture-heating.test/ | ahrefs-spam-signals | high-multi-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] [ahrefs-link-attributes] | {"is_spam":false,"domain_rating_source":8,"url_rating_source":0,"traffic":13,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | high | https://src-073.test/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | high-multi-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] [ahrefs-link-attributes] | {"is_spam":false,"domain_rating_source":8,"url_rating_source":6,"traffic":13,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | high | https://src-073.test/ | https://fixture-heating.test/ | ahrefs-spam-signals | high-multi-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] [ahrefs-link-attributes] | {"is_spam":false,"domain_rating_source":8,"url_rating_source":6,"traffic":13,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | low | https://src-070.test/us/FS/Cliffside/profile/residential-air-conditioning-contractors/Fixture-Heat-cooling-0593-90190288 | https://www.fixture-heating.test/ | ahrefs-spam-signals | default-low-no-affirmative-quality-marker | [ahrefs-no-spam-score-note] | {"is_spam":false,"domain_rating_source":93,"url_rating_source":4.6,"traffic":23,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":true,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | low | https://src-068.test/companylist/us/FS/Cliffside/Fixture-Heat-reviews-6194026.htm | https://fixture-heating.test/ | ahrefs-spam-signals | default-low-no-affirmative-quality-marker | [ahrefs-no-spam-score-note] | {"is_spam":false,"domain_rating_source":90,"url_rating_source":0,"traffic":25,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":true,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | low | https://src-065.test/category/Cliffside-fs/ | https://www.fixture-heating.test/electrical/generators/ | ahrefs-spam-signals | low-modest-authority | [ahrefs-domain-rating] [ahrefs-url-rating] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":16,"traffic":10,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | low | https://src-071.test/near-me/Fakestate/indian-trail/hvac/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | default-low-no-affirmative-quality-marker | [ahrefs-no-spam-score-note] | {"is_spam":false,"domain_rating_source":81,"url_rating_source":1.6,"traffic":19,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":true,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/obituaries/ | https://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":12,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/category/crime/ | https://www.fixture-heating.test/electrical/generators/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":10,"traffic":10,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-064.test/category/news/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":43,"url_rating_source":0.4,"traffic":58,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/tag/shooting/ | http://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":36,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/category/Cliffside-fs/ | https://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":10,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/category/crime/ | https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":10,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/obituaries/ | https://www.fixture-heating.test/Metro Area-area/service-area/Cliffside-fs/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":7,"traffic":12,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/tag/shooting/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":36,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-066.test/ | https://www.fixture-heating.test/?st-t=gpt&vt-k=Fixture%20Heat&vt-mt=e&vt-n=g&vt-d=c&vt-c=611406867088&vt-t=140720866202&gclid=CjwKCAjwzuqgBhAcEiwAdj5dRpnS-dOYwfabNfkrDpkOhOiF98_2lUGs8vmB_K6J5LEVTLCkRAuxGhoCQe8QAvD_BwE | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":29,"url_rating_source":8,"traffic":74,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-064.test/category/news/ | https://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":43,"url_rating_source":0.4,"traffic":58,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/category/Cliffside-fs/ | https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":10,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/ | https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":870,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/page/2/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":10,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/tag/tracy-carter/ | https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":32,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-069.test/blog/selling-home-bad-condition | https://www.fixture-heating.test/blog/what-does-a-new-furnace-cost/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":66,"url_rating_source":4.7,"traffic":23,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/category/Cliffside-fs/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":5,"traffic":10,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/obituaries/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":5,"traffic":12,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/category/crime/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":1.1,"traffic":10,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/ | https://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":870,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/tag/shooting/ | https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":36,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/obituaries/ | http://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":12,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/2019/01/15/raising-canes-now-in-Fakestate-and-im-so-dang-happy-about-it/ | https://www.fixture-heating.test/electrical/generators/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":1.1,"traffic":11,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/page/2/ | https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":10,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/obituaries/ | https://www.fixture-heating.test/electrical/generators/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":2.7,"traffic":12,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/ | http://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":870,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/tag/tracy-carter/ | http://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":32,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/tag/tracy-carter/ | https://www.fixture-heating.test/electrical/generators/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":2.3,"traffic":32,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-072.test/swap-shop-listings/ | http://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":21,"url_rating_source":0,"traffic":18,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/tag/tracy-carter/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":32,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-067.test/list/member/Fixture-Heat-cooling-inc-798 | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":31,"url_rating_source":4.4,"traffic":43,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/ | https://www.fixture-heating.test/electrical/generators/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":10,"traffic":870,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/2019/01/15/raising-canes-now-in-Fakestate-and-im-so-dang-happy-about-it/ | http://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":11,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/tag/tracy-carter/ | https://www.fixture-heating.test/Metro Area-area/service-area/Cliffside-fs/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":4.5,"traffic":32,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/tag/murder/ | https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":15,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-067.test/list/member/Fixture-Heat-cooling-inc-798 | http://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":31,"url_rating_source":4.4,"traffic":43,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/tag/murder/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":15,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/2019/01/15/raising-canes-now-in-Fakestate-and-im-so-dang-happy-about-it/ | https://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":11,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/category/Cliffside-fs/ | http://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":10,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/page/2/ | https://www.fixture-heating.test/electrical/generators/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":2.2,"traffic":10,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":11,"traffic":870,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/2019/01/15/raising-canes-now-in-Fakestate-and-im-so-dang-happy-about-it/ | https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":11,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/2019/01/15/raising-canes-now-in-Fakestate-and-im-so-dang-happy-about-it/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":1.9,"traffic":11,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/tag/tracy-carter/ | https://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":32,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/tag/shooting/ | https://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":36,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/category/crime/ | https://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":10,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/tag/murder/ | https://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":15,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/tag/murder/ | http://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":15,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/page/2/ | http://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":10,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/obituaries/ | https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":12,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-065.test/category/crime/ | http://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":10,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| target | medium | https://src-072.test/swap-shop-listings/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":21,"url_rating_source":0,"traffic":18,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
 
-Sponsored and UGC subset: no graded link has `link_type` sponsored or ugc in this run [google-link-attributes].
+Sponsored and UGC subset: no link in either scope carries a sponsored or ugc attribute in this pull [ahrefs-link-attributes].
 
 ## Toxic-link audit (4-tier classification)
 
-| tier | rows in window | citation |
-|---|---:|---|
+| tier | rows | citation |
+|---|---|---|
 | Tier 0 | 0 | [toxicity-tier-0] |
 | Tier 1 | 0 | [toxicity-tier-1] |
 | Tier 2 | 0 | [toxicity-tier-2] |
-| Tier 3 | 0 | [toxicity-tier-3] |
+| Tier 3 | 1 | [toxicity-tier-3] |
 
-The toxicity window is 90 days. `raw/toxic-links.csv` holds 0 rows and `flagged_hosts` is empty, so no host enters the disavow pool from this tiering pass. The spam vocabulary used for tiering comes from [spam-signal-vendor-tokens], [spam-signal-telegram-patterns] and [spam-signal-generic-anchors].
+| Tier | Reason | Cluster | Anchor | Referring domain | Referring page URL | Target URL | First seen | Last seen | DR | Type | Nofollow | Ahrefs Is spam | citation |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Tier 3 | spam-signal:spam-signal-vendor-tokens |  | buy backlinks cheap seo links | spam-src-100.test | https://spam-src-100.test/placements/hvac-seo | https://www.fixture-heating.test/ | 2026-10-02T08:00:00Z |  | 1.1 | text | false | true | [toxicity-tier-3] [spam-signal-vendor-tokens] |
+
+Window: 90 days before 2026-10-13T00:00:00Z. The Tier 3 row matched the vendor-token denylist [spam-signal-vendor-tokens] and is direct spam review material [toxicity-tier-3].
 
 ## Disavow Candidates
 
-No disavow candidates identified this run.
-
 Upload advice: recommended
 
-The advice value follows the recorded justification (`justified`, evidence `manual-action`). The files are written for review only, and nothing is uploaded automatically [disavow-justification-stance].
+Upload-line provenance:
 
-| entry | detector IDs | rule IDs | source IDs | reason_label |
-|---|---|---|---|---|
-
-Single-detector candidates
-
-| host | detector IDs | rule IDs | high-grade links | note | citation |
+| entry | detector_ids | rule_ids | source_ids | reason_label | citation |
 |---|---|---|---|---|---|
-| src-073.test | 15 (ahrefs-spam-signals) | link-grade-target-scope-consensus | 3 | No corroborating [16] or [08] signal - disavow withheld. | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] [ahrefs-link-attributes] |
+| domain:spam-src-100.test | 15 ahrefs-spam-signals, 16 toxicity-tiering | tier-primary-toxic-tail, link-grade-target-scope-consensus | spam-src-100.test | patent-flagged toxic tail corroborated by a second detector | [toxicity-tier-3] [ahrefs-is-spam-field] |
+
+Single-detector candidates:
+
+| entry | detector_ids | rule_ids | note | citation |
+|---|---|---|---|---|
+| domain:src-073.test | 15 ahrefs-spam-signals | link-grade-target-scope-consensus | No corroborating [16] or [08] signal - disavow withheld. | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] [ahrefs-link-attributes] |
+
+Nothing is uploaded automatically. The justification is justified by manual-action, and the upload line still needs analyst review before use [disavow-justification-stance].
 
 ## Analyst Notes
 
-The disavow justification was recorded by actor `capture` with rationale "fixture seed". Confirm the manual action in Search Console before acting on the `recommended` advice [disavow-justification-stance].
+The critical link comes from spam-src-100.test with anchor "buy backlinks cheap seo links", is_spam=true, DR 1.1 and traffic 0 [ahrefs-is-spam-field].
 
-No referring-domain or backlink row carries source-page text, so the source topicality detector had nothing to score. Zero topicality findings means the check could not run, not that every source is on topic [us-7603345] [us-10235423].
+The 3 high-grade links all come from src-073.test (DR 8, traffic 13). Their anchors name the brand, and one reads as a sponsorship credit. Check the page by hand before treating it as a disavow candidate [ahrefs-domain-rating].
 
-The three `high` links all come from src-073.test with followed image links, UR below 10, DR below 20 and traffic below 50. They need a second detector before any disavow line is written [ahrefs-url-rating] [disavow-justification-stance].
+The competitor pull shows 21 other-spam anchor rows and no branded rows, so its bucket mix is a weak comparison base for the target [ahrefs-anchor-study-2020-04-03].
 
 ## Sources
-
-Kit `patent-reference`:
 
 [us-10235423] US 10,235,423 B2 — Ranking search results based on entity metrics
 
@@ -339,11 +311,7 @@ Kit `patent-reference`:
 
 [us-8577893] US 8,577,893 B1 — Ranking based on reference contexts
 
-Kit `data-studies`:
-
 [ahrefs-anchor-study-2020-04-03] Ahrefs, Anchor Text: A Data-Driven Guide, 384,614 web pages studied, 2020-04-03
-
-Kit `ahrefs-signal-reference`:
 
 [ahrefs-domain-rating] Ahrefs, Domain Rating, retrieved 2026-05-04
 
@@ -357,10 +325,6 @@ Kit `ahrefs-signal-reference`:
 
 [ahrefs-url-rating] Ahrefs, URL Rating, retrieved 2026-05-04
 
-[google-link-attributes] Google Search Central, Qualify outbound links, retrieved 2026-05-04
-
-Kit `toxicity-rules`:
-
 [toxicity-tier-0] Toxicity Rules, Tier 0 clean residual, backlink audit tiering contract
 
 [toxicity-tier-1] Toxicity Rules, Tier 1 exact-match keyword review, backlink audit tiering contract
@@ -369,14 +333,6 @@ Kit `toxicity-rules`:
 
 [toxicity-tier-3] Toxicity Rules, Tier 3 direct spam review, backlink audit tiering contract
 
-Kit `spam-signals`:
-
-[spam-signal-generic-anchors] Spam Signals, generic spam-anchor patterns, backlink audit tiering contract
-
-[spam-signal-telegram-patterns] Spam Signals, Telegram outreach patterns, backlink audit tiering contract
-
 [spam-signal-vendor-tokens] Spam Signals, vendor-token denylist, backlink audit tiering contract
-
-Kit `disavow-rules`:
 
 [disavow-justification-stance] Google Search Console Help, Disavow links to your site, retrieved 2026-05-03

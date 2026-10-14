@@ -12,13 +12,16 @@
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {}
+          "matched_signals": {
+            "is_spam": false
+          }
         }
       ],
       "link_summary": {
         "source_url": "https://src-071.test/near-me/Fakestate/morrisville/hvac/",
         "target_url": "https://src-075.test/",
         "anchor_text": "src-074.test",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 81,
@@ -48,13 +51,16 @@
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {}
+          "matched_signals": {
+            "is_spam": false
+          }
         }
       ],
       "link_summary": {
         "source_url": "https://src-070.test/us/FS/Springfield/profile/heating-and-air-conditioning/fixture-rival-heating-air-plumbing-0593-90006757",
         "target_url": "https://src-075.test/",
         "anchor_text": "Visit Website",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 93,
@@ -87,9 +93,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -97,6 +109,7 @@
         "source_url": "https://src-104.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -129,9 +142,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -139,6 +158,7 @@
         "source_url": "https://src-108.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -171,9 +191,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -181,6 +207,7 @@
         "source_url": "https://src-120.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -213,9 +240,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -223,6 +256,7 @@
         "source_url": "https://src-124.test/",
         "target_url": "https://src-075.test/s/https:/src-074.test",
         "anchor_text": ".",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -255,9 +289,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -265,6 +305,7 @@
         "source_url": "https://src-100.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -297,9 +338,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 51,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -307,6 +354,7 @@
         "source_url": "https://src-097.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -339,9 +387,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 35,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -349,6 +403,7 @@
         "source_url": "https://src-110.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -381,9 +436,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -391,6 +452,7 @@
         "source_url": "https://src-116.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -423,9 +485,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -433,6 +501,7 @@
         "source_url": "https://src-118.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -465,9 +534,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -475,6 +550,7 @@
         "source_url": "https://src-109.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -507,9 +583,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -517,6 +599,7 @@
         "source_url": "https://src-113.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -549,9 +632,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -559,6 +648,7 @@
         "source_url": "https://src-114.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -591,9 +681,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -601,6 +697,7 @@
         "source_url": "https://src-121.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -633,9 +730,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -643,6 +746,7 @@
         "source_url": "https://src-106.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -675,9 +779,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -685,6 +795,7 @@
         "source_url": "https://src-111.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -717,9 +828,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -727,6 +844,7 @@
         "source_url": "https://src-099.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -759,9 +877,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -769,6 +893,7 @@
         "source_url": "https://src-117.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -801,9 +926,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -811,6 +942,7 @@
         "source_url": "https://src-102.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -843,9 +975,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -853,6 +991,7 @@
         "source_url": "https://src-107.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -885,9 +1024,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -895,6 +1040,7 @@
         "source_url": "https://src-122.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -927,9 +1073,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 51,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -937,6 +1089,7 @@
         "source_url": "https://src-103.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -969,9 +1122,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 51,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -979,6 +1138,7 @@
         "source_url": "https://src-101.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -1011,9 +1171,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -1021,6 +1187,7 @@
         "source_url": "https://src-098.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -1053,9 +1220,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -1063,6 +1236,7 @@
         "source_url": "https://src-105.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -1095,9 +1269,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -1105,6 +1285,7 @@
         "source_url": "https://src-115.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -1137,9 +1318,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -1147,6 +1334,7 @@
         "source_url": "https://src-123.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -1179,9 +1367,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -1189,6 +1383,7 @@
         "source_url": "https://src-119.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -1221,9 +1416,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 52,
             "domain_rating_source": 95,
-            "traffic": 0
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -1231,6 +1432,7 @@
         "source_url": "https://src-112.test/",
         "target_url": "https://src-075.test/",
         "anchor_text": "fixturerival-fs",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 95,
@@ -1264,7 +1466,13 @@
           "matched_signals": {
             "is_spam": false,
             "domain_rating_source": 43,
-            "traffic": 2860
+            "url_rating_source": 16,
+            "traffic": 2860,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -1272,6 +1480,7 @@
         "source_url": "https://src-064.test/",
         "target_url": "https://www.fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 43,
@@ -1305,7 +1514,13 @@
           "matched_signals": {
             "is_spam": false,
             "domain_rating_source": 43,
-            "traffic": 2860
+            "url_rating_source": 16,
+            "traffic": 2860,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -1313,6 +1528,7 @@
         "source_url": "https://src-064.test/",
         "target_url": "https://fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 43,
@@ -1332,6 +1548,50 @@
     },
     {
       "detector_id": "ahrefs-spam-signals",
+      "link_id": "2bec438e8131d975aaf5449870c6a1785601c536",
+      "grade": "critical",
+      "scope": "target",
+      "rule_hits": [
+        {
+          "rule_id": "critical-is-spam-corroborated",
+          "citation_chain": [
+            "ahrefs-is-spam-field",
+            "ahrefs-url-rating",
+            "ahrefs-domain-rating",
+            "ahrefs-traffic"
+          ],
+          "matched_signals": {
+            "is_spam": true,
+            "url_rating_source": 0.3,
+            "domain_rating_source": 1.1,
+            "traffic": 0
+          }
+        }
+      ],
+      "link_summary": {
+        "source_url": "https://spam-src-100.test/placements/hvac-seo",
+        "target_url": "https://www.fixture-heating.test/",
+        "anchor_text": "buy backlinks cheap seo links",
+        "link_type": "text",
+        "ahrefs_signals": {
+          "is_spam": true,
+          "domain_rating_source": 1.1,
+          "url_rating_source": 0.3,
+          "traffic": 0,
+          "traffic_domain": 0,
+          "link_type": "text",
+          "rel_attributes": {
+            "nofollow": false,
+            "ugc": false,
+            "sponsored": false
+          },
+          "is_redirect": false
+        }
+      },
+      "recommendation_seed": "disavow-candidate"
+    },
+    {
+      "detector_id": "ahrefs-spam-signals",
       "link_id": "457b93ea20a0a13f8486ec65f91e4bdc59f673ba",
       "grade": "high",
       "scope": "target",
@@ -1345,10 +1605,10 @@
             "ahrefs-link-attributes"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 8,
             "traffic": 13,
-            "link_type": "image",
             "rel_attributes": {
               "nofollow": false,
               "ugc": false,
@@ -1361,6 +1621,7 @@
         "source_url": "https://src-073.test/",
         "target_url": "http://fixture-heating.test/",
         "anchor_text": "Fixture Heat is a Proud Gold Sponsor of SASL!",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 8,
@@ -1393,10 +1654,10 @@
             "ahrefs-link-attributes"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 6,
             "domain_rating_source": 8,
             "traffic": 13,
-            "link_type": "image",
             "rel_attributes": {
               "nofollow": false,
               "ugc": false,
@@ -1409,6 +1670,7 @@
         "source_url": "https://src-073.test/",
         "target_url": "https://www.fixture-heating.test/",
         "anchor_text": "Fixture Heat Logo (1)",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 8,
@@ -1441,10 +1703,10 @@
             "ahrefs-link-attributes"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 6,
             "domain_rating_source": 8,
             "traffic": 13,
-            "link_type": "image",
             "rel_attributes": {
               "nofollow": false,
               "ugc": false,
@@ -1457,6 +1719,7 @@
         "source_url": "https://src-073.test/",
         "target_url": "https://fixture-heating.test/",
         "anchor_text": "Fixture Heat Logo (1)",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 8,
@@ -1485,13 +1748,16 @@
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {}
+          "matched_signals": {
+            "is_spam": false
+          }
         }
       ],
       "link_summary": {
         "source_url": "https://src-070.test/us/FS/Cliffside/profile/residential-air-conditioning-contractors/Fixture-Heat-cooling-0593-90190288",
         "target_url": "https://www.fixture-heating.test/",
         "anchor_text": "Visit Website",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 93,
@@ -1520,13 +1786,16 @@
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {}
+          "matched_signals": {
+            "is_spam": false
+          }
         }
       ],
       "link_summary": {
         "source_url": "https://src-068.test/companylist/us/FS/Cliffside/Fixture-Heat-reviews-6194026.htm",
         "target_url": "https://fixture-heating.test/",
         "anchor_text": "http://www.fixture-heating.test",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 90,
@@ -1557,6 +1826,7 @@
             "ahrefs-url-rating"
           ],
           "matched_signals": {
+            "is_spam": false,
             "domain_rating_source": 28,
             "url_rating_source": 16
           }
@@ -1566,6 +1836,7 @@
         "source_url": "https://src-065.test/category/Cliffside-fs/",
         "target_url": "https://www.fixture-heating.test/electrical/generators/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -1594,13 +1865,16 @@
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {}
+          "matched_signals": {
+            "is_spam": false
+          }
         }
       ],
       "link_summary": {
         "source_url": "https://src-071.test/near-me/Fakestate/indian-trail/hvac/",
         "target_url": "https://www.fixture-heating.test/",
         "anchor_text": "fixture-heating.test",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 81,
@@ -1632,9 +1906,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 12
+            "traffic": 12,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -1642,6 +1922,7 @@
         "source_url": "https://src-065.test/obituaries/",
         "target_url": "https://fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -1673,9 +1954,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 10,
             "domain_rating_source": 28,
-            "traffic": 10
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -1683,6 +1970,7 @@
         "source_url": "https://src-065.test/category/crime/",
         "target_url": "https://www.fixture-heating.test/electrical/generators/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -1714,9 +2002,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0.4,
             "domain_rating_source": 43,
-            "traffic": 58
+            "traffic": 58,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -1724,6 +2018,7 @@
         "source_url": "https://src-064.test/category/news/",
         "target_url": "https://www.fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 43,
@@ -1755,9 +2050,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 36
+            "traffic": 36,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -1765,6 +2066,7 @@
         "source_url": "https://src-065.test/tag/shooting/",
         "target_url": "http://fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -1796,9 +2098,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -1806,6 +2114,7 @@
         "source_url": "https://src-065.test/category/Cliffside-fs/",
         "target_url": "https://fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -1837,9 +2146,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -1847,6 +2162,7 @@
         "source_url": "https://src-065.test/category/crime/",
         "target_url": "https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -1878,9 +2194,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 7,
             "domain_rating_source": 28,
-            "traffic": 12
+            "traffic": 12,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -1888,6 +2210,7 @@
         "source_url": "https://src-065.test/obituaries/",
         "target_url": "https://www.fixture-heating.test/Metro Area-area/service-area/Cliffside-fs/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -1919,9 +2242,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 36
+            "traffic": 36,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -1929,6 +2258,7 @@
         "source_url": "https://src-065.test/tag/shooting/",
         "target_url": "https://www.fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -1960,9 +2290,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 8,
             "domain_rating_source": 29,
-            "traffic": 74
+            "traffic": 74,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -1970,6 +2306,7 @@
         "source_url": "https://src-066.test/",
         "target_url": "https://www.fixture-heating.test/?st-t=gpt&vt-k=Fixture%20Heat&vt-mt=e&vt-n=g&vt-d=c&vt-c=611406867088&vt-t=140720866202&gclid=CjwKCAjwzuqgBhAcEiwAdj5dRpnS-dOYwfabNfkrDpkOhOiF98_2lUGs8vmB_K6J5LEVTLCkRAuxGhoCQe8QAvD_BwE",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 29,
@@ -2001,9 +2338,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0.4,
             "domain_rating_source": 43,
-            "traffic": 58
+            "traffic": 58,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2011,6 +2354,7 @@
         "source_url": "https://src-064.test/category/news/",
         "target_url": "https://fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 43,
@@ -2042,9 +2386,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2052,6 +2402,7 @@
         "source_url": "https://src-065.test/category/Cliffside-fs/",
         "target_url": "https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -2083,9 +2434,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 870
+            "traffic": 870,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2093,6 +2450,7 @@
         "source_url": "https://src-065.test/",
         "target_url": "https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -2124,9 +2482,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2134,6 +2498,7 @@
         "source_url": "https://src-065.test/page/2/",
         "target_url": "https://www.fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -2165,9 +2530,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 32
+            "traffic": 32,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2175,6 +2546,7 @@
         "source_url": "https://src-065.test/tag/tracy-carter/",
         "target_url": "https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -2206,9 +2578,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 4.7,
             "domain_rating_source": 66,
-            "traffic": 23
+            "traffic": 23,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2216,6 +2594,7 @@
         "source_url": "https://src-069.test/blog/selling-home-bad-condition",
         "target_url": "https://www.fixture-heating.test/blog/what-does-a-new-furnace-cost/",
         "anchor_text": "$3,500 and $10,000",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 66,
@@ -2247,9 +2626,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 5,
             "domain_rating_source": 28,
-            "traffic": 10
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2257,6 +2642,7 @@
         "source_url": "https://src-065.test/category/Cliffside-fs/",
         "target_url": "https://www.fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -2288,9 +2674,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 5,
             "domain_rating_source": 28,
-            "traffic": 12
+            "traffic": 12,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2298,6 +2690,7 @@
         "source_url": "https://src-065.test/obituaries/",
         "target_url": "https://www.fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -2329,9 +2722,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 1.1,
             "domain_rating_source": 28,
-            "traffic": 10
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2339,6 +2738,7 @@
         "source_url": "https://src-065.test/category/crime/",
         "target_url": "https://www.fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -2370,9 +2770,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 870
+            "traffic": 870,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2380,6 +2786,7 @@
         "source_url": "https://src-065.test/",
         "target_url": "https://fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -2411,9 +2818,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 36
+            "traffic": 36,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2421,6 +2834,7 @@
         "source_url": "https://src-065.test/tag/shooting/",
         "target_url": "https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -2452,9 +2866,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 12
+            "traffic": 12,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2462,6 +2882,7 @@
         "source_url": "https://src-065.test/obituaries/",
         "target_url": "http://fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -2493,9 +2914,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 1.1,
             "domain_rating_source": 28,
-            "traffic": 11
+            "traffic": 11,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2503,6 +2930,7 @@
         "source_url": "https://src-065.test/2019/01/15/raising-canes-now-in-Fakestate-and-im-so-dang-happy-about-it/",
         "target_url": "https://www.fixture-heating.test/electrical/generators/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -2534,9 +2962,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2544,6 +2978,7 @@
         "source_url": "https://src-065.test/page/2/",
         "target_url": "https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -2575,9 +3010,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 2.7,
             "domain_rating_source": 28,
-            "traffic": 12
+            "traffic": 12,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2585,6 +3026,7 @@
         "source_url": "https://src-065.test/obituaries/",
         "target_url": "https://www.fixture-heating.test/electrical/generators/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -2616,9 +3058,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 870
+            "traffic": 870,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2626,6 +3074,7 @@
         "source_url": "https://src-065.test/",
         "target_url": "http://fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -2657,9 +3106,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 32
+            "traffic": 32,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2667,6 +3122,7 @@
         "source_url": "https://src-065.test/tag/tracy-carter/",
         "target_url": "http://fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -2698,9 +3154,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 2.3,
             "domain_rating_source": 28,
-            "traffic": 32
+            "traffic": 32,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2708,6 +3170,7 @@
         "source_url": "https://src-065.test/tag/tracy-carter/",
         "target_url": "https://www.fixture-heating.test/electrical/generators/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -2739,9 +3202,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 21,
-            "traffic": 18
+            "traffic": 18,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2749,6 +3218,7 @@
         "source_url": "https://src-072.test/swap-shop-listings/",
         "target_url": "http://www.fixture-heating.test/",
         "anchor_text": "www.fixture-heating.test",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 21,
@@ -2780,9 +3250,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 32
+            "traffic": 32,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2790,6 +3266,7 @@
         "source_url": "https://src-065.test/tag/tracy-carter/",
         "target_url": "https://www.fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -2821,9 +3298,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 4.4,
             "domain_rating_source": 31,
-            "traffic": 43
+            "traffic": 43,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2831,6 +3314,7 @@
         "source_url": "https://src-067.test/list/member/Fixture-Heat-cooling-inc-798",
         "target_url": "https://www.fixture-heating.test/",
         "anchor_text": "www.fixture-heating.test",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 31,
@@ -2862,9 +3346,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 10,
             "domain_rating_source": 28,
-            "traffic": 870
+            "traffic": 870,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2872,6 +3362,7 @@
         "source_url": "https://src-065.test/",
         "target_url": "https://www.fixture-heating.test/electrical/generators/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -2903,9 +3394,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 11
+            "traffic": 11,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2913,6 +3410,7 @@
         "source_url": "https://src-065.test/2019/01/15/raising-canes-now-in-Fakestate-and-im-so-dang-happy-about-it/",
         "target_url": "http://fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -2944,9 +3442,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 4.5,
             "domain_rating_source": 28,
-            "traffic": 32
+            "traffic": 32,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2954,6 +3458,7 @@
         "source_url": "https://src-065.test/tag/tracy-carter/",
         "target_url": "https://www.fixture-heating.test/Metro Area-area/service-area/Cliffside-fs/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -2985,9 +3490,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 15
+            "traffic": 15,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -2995,6 +3506,7 @@
         "source_url": "https://src-065.test/tag/murder/",
         "target_url": "https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -3026,9 +3538,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 4.4,
             "domain_rating_source": 31,
-            "traffic": 43
+            "traffic": 43,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3036,6 +3554,7 @@
         "source_url": "https://src-067.test/list/member/Fixture-Heat-cooling-inc-798",
         "target_url": "http://www.fixture-heating.test/",
         "anchor_text": "www.fixture-heating.test",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 31,
@@ -3067,9 +3586,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 15
+            "traffic": 15,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3077,6 +3602,7 @@
         "source_url": "https://src-065.test/tag/murder/",
         "target_url": "https://www.fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -3108,9 +3634,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 11
+            "traffic": 11,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3118,6 +3650,7 @@
         "source_url": "https://src-065.test/2019/01/15/raising-canes-now-in-Fakestate-and-im-so-dang-happy-about-it/",
         "target_url": "https://fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -3149,9 +3682,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3159,6 +3698,7 @@
         "source_url": "https://src-065.test/category/Cliffside-fs/",
         "target_url": "http://fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -3190,9 +3730,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 2.2,
             "domain_rating_source": 28,
-            "traffic": 10
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3200,6 +3746,7 @@
         "source_url": "https://src-065.test/page/2/",
         "target_url": "https://www.fixture-heating.test/electrical/generators/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -3231,9 +3778,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 11,
             "domain_rating_source": 28,
-            "traffic": 870
+            "traffic": 870,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3241,6 +3794,7 @@
         "source_url": "https://src-065.test/",
         "target_url": "https://www.fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -3272,9 +3826,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 11
+            "traffic": 11,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3282,6 +3842,7 @@
         "source_url": "https://src-065.test/2019/01/15/raising-canes-now-in-Fakestate-and-im-so-dang-happy-about-it/",
         "target_url": "https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -3313,9 +3874,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 1.9,
             "domain_rating_source": 28,
-            "traffic": 11
+            "traffic": 11,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3323,6 +3890,7 @@
         "source_url": "https://src-065.test/2019/01/15/raising-canes-now-in-Fakestate-and-im-so-dang-happy-about-it/",
         "target_url": "https://www.fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -3354,9 +3922,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 32
+            "traffic": 32,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3364,6 +3938,7 @@
         "source_url": "https://src-065.test/tag/tracy-carter/",
         "target_url": "https://fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -3395,9 +3970,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 36
+            "traffic": 36,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3405,6 +3986,7 @@
         "source_url": "https://src-065.test/tag/shooting/",
         "target_url": "https://fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -3436,9 +4018,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3446,6 +4034,7 @@
         "source_url": "https://src-065.test/category/crime/",
         "target_url": "https://fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -3477,9 +4066,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 15
+            "traffic": 15,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3487,6 +4082,7 @@
         "source_url": "https://src-065.test/tag/murder/",
         "target_url": "https://fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -3518,9 +4114,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 15
+            "traffic": 15,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3528,6 +4130,7 @@
         "source_url": "https://src-065.test/tag/murder/",
         "target_url": "http://fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -3559,9 +4162,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3569,6 +4178,7 @@
         "source_url": "https://src-065.test/page/2/",
         "target_url": "http://fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -3600,9 +4210,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 12
+            "traffic": 12,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3610,6 +4226,7 @@
         "source_url": "https://src-065.test/obituaries/",
         "target_url": "https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -3641,9 +4258,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3651,6 +4274,7 @@
         "source_url": "https://src-065.test/category/crime/",
         "target_url": "http://fixture-heating.test/",
         "anchor_text": "",
+        "link_type": "image",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 28,
@@ -3682,9 +4306,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
+            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 21,
-            "traffic": 18
+            "traffic": 18,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3692,6 +4322,7 @@
         "source_url": "https://src-072.test/swap-shop-listings/",
         "target_url": "https://www.fixture-heating.test/",
         "anchor_text": "www.fixture-heating.test",
+        "link_type": "text",
         "ahrefs_signals": {
           "is_spam": false,
           "domain_rating_source": 21,
@@ -3711,51 +4342,6 @@
     }
   ],
   "summaries": [
-    {
-      "scope": "target",
-      "total_links": 60,
-      "by_grade": {
-        "clean": 2,
-        "low": 4,
-        "medium": 51,
-        "high": 3,
-        "critical": 0,
-        "ungraded": 0
-      },
-      "by_link_type": {
-        "dofollow": 57,
-        "nofollow": 3,
-        "ugc": 0,
-        "sponsored": 0,
-        "redirect": 0
-      },
-      "is_spam_distribution": {
-        "true_count": 0,
-        "false_count": 60,
-        "null_count": 0
-      },
-      "url_rating_buckets": {
-        "bucket_0_10": 54,
-        "bucket_10_30": 6,
-        "bucket_30_50": 0,
-        "bucket_50_70": 0,
-        "bucket_70_100": 0,
-        "null_count": 0
-      },
-      "domain_rating_buckets": {
-        "bucket_0_10": 3,
-        "bucket_10_30": 47,
-        "bucket_30_50": 6,
-        "bucket_50_70": 1,
-        "bucket_70_100": 3,
-        "null_count": 0
-      },
-      "surface_observations": [
-        "60 links graded: clean 2, low 4, medium 51, high 3, critical 0, ungraded 0.",
-        "is_spam=true on 0 of 60 links.",
-        "57 followed links, 3 nofollow, 0 ugc, 0 sponsored, 0 redirect."
-      ]
-    },
     {
       "scope": "competitor",
       "competitor_slug": "fixture-rival-test",
@@ -3797,9 +4383,52 @@
         "null_count": 0
       },
       "surface_observations": [
-        "30 links graded: clean 0, low 2, medium 28, high 0, critical 0, ungraded 0.",
-        "is_spam=true on 0 of 30 links.",
-        "28 followed links, 2 nofollow, 0 ugc, 0 sponsored, 0 redirect."
+        "0 of 30 competitor fixture-rival-test links graded high or critical",
+        "0 of 30 competitor fixture-rival-test links carry is_spam=true"
+      ]
+    },
+    {
+      "scope": "target",
+      "total_links": 61,
+      "by_grade": {
+        "clean": 2,
+        "low": 4,
+        "medium": 51,
+        "high": 3,
+        "critical": 1,
+        "ungraded": 0
+      },
+      "by_link_type": {
+        "dofollow": 58,
+        "nofollow": 3,
+        "ugc": 0,
+        "sponsored": 0,
+        "redirect": 0
+      },
+      "is_spam_distribution": {
+        "true_count": 1,
+        "false_count": 60,
+        "null_count": 0
+      },
+      "url_rating_buckets": {
+        "bucket_0_10": 55,
+        "bucket_10_30": 6,
+        "bucket_30_50": 0,
+        "bucket_50_70": 0,
+        "bucket_70_100": 0,
+        "null_count": 0
+      },
+      "domain_rating_buckets": {
+        "bucket_0_10": 4,
+        "bucket_10_30": 47,
+        "bucket_30_50": 6,
+        "bucket_50_70": 1,
+        "bucket_70_100": 3,
+        "null_count": 0
+      },
+      "surface_observations": [
+        "4 of 61 target links graded high or critical",
+        "1 of 61 target links carry is_spam=true"
       ]
     }
   ]

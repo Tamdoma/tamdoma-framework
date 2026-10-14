@@ -4,23 +4,16 @@ parent_skill: test-audit-backlink-portfolio
 version: "1.0.0"
 subroutine_kind: "analysis"
 description: |
-  Produce a structured RunDiff against the most recent prior canonical pack
-  at .spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/.
+  Invoke scripts/diff-vs-prior-run.ts to produce a structured RunDiff against
+  the most recent prior canonical pack at
+  .spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/.
   Emits a baseline sentinel on first run. State store is the deliverables
   tree only; workspace run folders are excluded from prior-state reads.
 inputs:
   required:
-    - key: "current_run_artifacts"
-      type: "object"
-      description: |
-        Current run's in-memory findings.json, classification.csv, cluster.csv,
-        competitor-benchmark.csv, and the active toxic-tail source before
-        promotion.
-    - key: "site_slug"
-      type: "string"
-      description: |
-        Normalized site slug consumed verbatim from current run state
-        (prep/target-resolution's output). Never re-normalized locally.
+    - key: "manifest_path"
+      type: "path"
+      description: "Run manifest carrying run_id and site_slug; both consumed verbatim."
 outputs_written:
   - path: "seo/[site_slug]/backlink-pulls/[run_id]/analysis/diff.json"
     type: "object"
@@ -36,6 +29,8 @@ outputs:
 
 Produce a deterministic run-over-run diff for bucket distribution, cluster shape, surge clusters, brand share, toxic tail, and service-page coverage. The promoted deliverables tree is the only prior-state store; workspace run folders are excluded.
 
+All comparison logic lives in `scripts/diff-vs-prior-run.ts`; this subroutine invokes the script and propagates its result. The agent performs no comparison of its own.
+
 ## RunDiff Contract
 
 This subroutine returns `RunDiff` per `.claude/skills/test-audit-backlink-portfolio/libraries/run-diff-contract.md`. The schema is not duplicated here.
@@ -44,34 +39,18 @@ This subroutine returns `RunDiff` per `.claude/skills/test-audit-backlink-portfo
 
 | Input | Type | Description |
 |-------|------|-------------|
-| `current_run_artifacts` | `RunArtifacts` | Current run's in-memory findings.json, classification.csv, cluster.csv, competitor-benchmark.csv, and active toxic-tail source before promotion. |
-| `site_slug` | string | Normalized site slug from `prep/target-resolution`; consumed verbatim and never re-normalized locally. |
+| `manifest_path` | path | Run manifest carrying `run_id` and `site_slug`; both consumed verbatim. |
 
 ## Procedure
 
-1. Resolve `prior_pack_path := ".spec/shared/deliverables/seo/backlink-portfolio-audit/" + site_slug + "/"`.
-2. Verify current `findings.json` carries `run_id`; HALT `current findings.json missing run_id` otherwise.
-3. If `prior_pack_path` does not exist, return `BaselineSentinel(current_run_id)`. Stop.
-4. Verify each required prior-pack artifact exists; for each missing artifact, HALT `prior pack incomplete; missing [artifact]`.
-5. If the current run's `competitor-benchmark.csv` is segmented (leading `cluster_id`) and the prior pack's `competitor-benchmark.csv` is blended, return the segmented migration baseline sentinel from `.claude/skills/test-audit-backlink-portfolio/libraries/run-diff-contract.md`. Stop.
-6. For each prior artifact carrying `schema_version`, HALT `prior [artifact] schema_version=[v], expected [expected_v]` on incompatibility.
-7. Read toxic-tail evidence from `raw/toxic-links-summary.json`.
-8. Compute each of the six dimensions per `.claude/skills/test-audit-backlink-portfolio/libraries/run-diff-contract.md`; segmented-to-segmented competitor-benchmark rows key on `(cluster_id, existing row key)`, and service-page coverage states include `unavailable` per that contract.
-9. Return `RunDiff`. Caller writes `diff.json` to `seo/[site_slug]/backlink-pulls/[run_id]/analysis/diff.json`.
+1. Validate `manifest_path`; otherwise HALT `MISSING_INPUT: manifest_path`.
+2. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/diff-vs-prior-run.ts --manifest <manifest_path>`.
+3. A non-zero exit propagates the script's refusal (`CODE: <detail>` on stderr) unchanged; do not retry by editing run files or the prior pack.
+4. The script writes `analysis/diff.json` under the run root and prints the same `RunDiff` on stdout; return that value as `run_diff`.
 
 ## Hard-fail Behavior
 
 See `.claude/skills/test-audit-backlink-portfolio/libraries/run-diff-contract.md` for the canonical hard-fail conditions and exact message strings.
-
-## Blockers for End-to-end Verification
-
-- `cluster.csv` must carry `cluster_signature`. Owner: cluster artifact writer. If no writer exists today, file a sibling issue rather than patching a nearby subroutine.
-- `findings.json` must carry top-level `run_id` and `schema_version`. Owner: `findings.json` writer, located during the owning implementation pass.
-- `toxic-links-summary.json` and `link-grades.json` must be promoted by [14] once [15] lands.
-
-## Temporary Implementation State
-
-This contract pins toxic-tail evidence to `raw/toxic-links-summary.json`; the source is not selected by file existence at runtime.
 
 ## Operational Note
 

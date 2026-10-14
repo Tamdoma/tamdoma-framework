@@ -13,7 +13,10 @@ inputs:
     - key: "clustered_anchors"
       type: "ClusteredAnchorSummaryRow[]"
       description: "Classified anchors with service-intent cluster IDs from analysis/anchor-cluster-keywords."
-outputs_written: []
+outputs_written:
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/analysis/surge-findings.json"
+    type: "PatentFinding[]"
+    description: "The emitted findings list, target and competitors, serialized verbatim."
 outputs:
   - key: "patent_findings"
     type: "PatentFinding[]"
@@ -73,6 +76,7 @@ Severity is based on `surge_ratio`:
 12. For real surge findings, populate `evidence.anchor_rows` with the clustered anchor rows that describe the surge pattern.
 13. Read caveat text from the bound kit entries' `## Caveats` sections at emission time; do not hardcode caveat strings in this subroutine.
 14. Sort findings by `(scope, competitor_slug || "", pattern_name, finding_id)` before returning.
+15. Write the sorted findings list verbatim to `analysis/surge-findings.json` under the run root: target and competitor findings together, exactly the value returned to the caller. The diff script reads this file for the `surge_clusters` dimension.
 
 ## Threshold Derivation
 
@@ -89,7 +93,7 @@ Expected [13] assertion: the detector fires a real surge finding on the seeded `
 
 ## Outputs
 
-Returns `patent_findings` to the caller. Does not write the value to disk.
+Returns `patent_findings` to the caller and writes the same list verbatim to `analysis/surge-findings.json`.
 
 ## Verification
 
@@ -100,7 +104,7 @@ After completion, verify:
 - [ ] Referring-domain `first_seen` is used only when links are empty.
 - [ ] No vendor-quality or DR threshold is applied.
 - [ ] `source_cluster` is mentioned only as fixture/test-oracle calibration evidence.
-- [ ] No disk artifact is written.
+- [ ] `analysis/surge-findings.json` exists under the run root and holds the emitted list verbatim (target and competitors).
 - [ ] Temporal metrics object (`window_start`, `window_end`, `daily_counts`, `input_row_count`, `first_seen_row_count`) is required on every emitted finding under this detector_id.
 - [ ] Clean-baseline trace finding is emitted when the surge emit condition is not met.
 - [ ] Trace finding has empty evidence row arrays and severity `info`.
