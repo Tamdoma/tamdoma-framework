@@ -509,3 +509,24 @@ test("F5: bare-domain URL-only anchors cannot trigger mass-spam escalation", () 
     rmSync(resolve(run.runRoot, "../../../.."), { recursive: true });
   }
 });
+
+test("F6: cumulative entries preserve the first prior spelling per normalized identity", () => {
+  const run: ReturnType<typeof writeRun> = writeRun(
+    [{ host: "spam-vendor.test", anchor: "casino backlinks telegram" }],
+    {
+      grades: { "spam-vendor.test": "high" },
+      prior: ["domain:SPAM-VENDOR.TEST", "https://OLD-SPAM.test/post", "https://old-spam.test/post"],
+    },
+  );
+  try {
+    const result: Spawned = runBuilder(run.manifestPath, ["--prior-file", run.priorPath]);
+    expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+    expect(uploadLines(read(run.runRoot, "disavow-cumulative.txt")).sort()).toEqual(
+      ["domain:SPAM-VENDOR.TEST", "https://OLD-SPAM.test/post"].sort(),
+    );
+    const manifest: Record<string, unknown> = readJson(run.runRoot, "manifest.json");
+    expect((manifest.disavow_summary as { cumulative_count: number }).cumulative_count).toBe(2);
+  } finally {
+    rmSync(resolve(run.runRoot, "../../../.."), { recursive: true });
+  }
+});
