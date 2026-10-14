@@ -30,7 +30,12 @@ const fastBaseline = [
   // disavow-evidence-scope F7: the boundary proofs run in the cheap lane so
   // the configured checks command reaches them before merge.
   'test:backlink-disavow-build',
-  'test:backlink-disavow-tail-build'
+  'test:backlink-disavow-tail-build',
+  // promotion-script D12/standing-design: every leaf proof must run in a
+  // blocking pre-merge lane; cheap is the leaf check, so the spine and map
+  // proofs join the baseline.
+  'test:backlink-promotion-map',
+  'test:backlink-audit-spine'
 ];
 
 interface PackageManifest {

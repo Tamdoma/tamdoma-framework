@@ -53,7 +53,10 @@ const RECORDING_DIR = path.join(FIXTURE_ROOT, "recordings", "review-promote");
 const SITE = "fixture-heating.test";
 const RUN_ID = "2026-10-13T00-00-00Z";
 const RUN_REL = path.join("seo", SITE, "backlink-pulls", RUN_ID);
-const PACK_REL = path.join(".spec", "shared", "deliverables", "seo", "backlink-portfolio-audit", SITE);
+// Anchored under the consumer root like capture-audit's spec writes; the
+// handoff-facing relative form is derived, never joined from a bare ".spec".
+const packAbs = (consumerRoot: string): string =>
+  path.join(consumerRoot, ".spec", "shared", "deliverables", "seo", "backlink-portfolio-audit", SITE);
 const LOG_REL = path.join(".temp", "backlink-spine-capture", "review-promote.log.md");
 const CASE = "review-promote";
 const LAUNCH = { model: "claude-sonnet-5-5", effort: "medium", skipPermissions: false } as const;
@@ -220,9 +223,9 @@ function recordRun(consumerRoot: string, snapshot: Map<string, Buffer>): void {
 }
 
 function recordPackAndLog(consumerRoot: string): void {
-  const packDir = path.join(consumerRoot, PACK_REL);
+  const packDir = packAbs(consumerRoot);
   const packFiles = collectFiles(packDir, "", []);
-  if (packFiles.length === 0) fail("session produced no promoted pack at " + PACK_REL);
+  if (packFiles.length === 0) fail("session produced no promoted pack at " + packDir);
   for (const rel of packFiles) {
     copyTokenized(path.join(packDir, rel), path.join(RECORDING_DIR, "pack", rel), consumerRoot);
   }
@@ -282,7 +285,7 @@ async function capture(consumer: ReplayConsumer): Promise<void> {
       log_path: LOG_REL,
       // The handoff-schema gate requires deliverable_dir to cover the route's
       // declared outputs_written, which for whole-skill-review is the pack dir.
-      deliverable_dir: PACK_REL,
+      deliverable_dir: path.relative(consumer.root, packAbs(consumer.root)),
     },
     user_confirmation: { proceed: true },
   };
@@ -324,7 +327,7 @@ async function capture(consumer: ReplayConsumer): Promise<void> {
 
   // The recorded pack must be exactly the mapped nine; a partial or polluted
   // pack makes the spine's byte-equality replay meaningless.
-  const packDir = path.join(consumer.root, PACK_REL);
+  const packDir = packAbs(consumer.root);
   const packFiles = collectFiles(packDir, "", []).sort();
   const want = PROMOTION_MAP.map((entry) => entry.dest).sort();
   if (JSON.stringify(packFiles) !== JSON.stringify(want)) {
