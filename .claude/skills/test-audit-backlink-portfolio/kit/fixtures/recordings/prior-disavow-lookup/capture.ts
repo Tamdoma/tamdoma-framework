@@ -24,7 +24,7 @@
  * <stage>/output/, the recorded seo/<site>/disavow/ place is copied into
  * <stage>/prior-place/ (declined also snapshots the pre-session place into
  * prior-place-input/), and transcript assertions run: string tokens plus
- * tool_use invocation counts (the injected review doc names
+ * Bash tool_use execution counts (the injected review doc names
  * record-prior-upload.ts, so presence/absence of the string cannot prove
  * invocation; the replay half of test/coverage-unavailable.test.ts reasserts
  * the same invocation counts).
@@ -63,8 +63,8 @@ interface Stage {
   uploadConfirmed: boolean;
   objective: string;
   transcriptTokens: readonly string[];       // must appear anywhere in the transcript
-  invokedTokens: readonly string[];          // >=1 tool_use whose input names the token
-  absentInvokedTokens: readonly string[];    // zero tool_use inputs naming the token
+  invokedTokens: readonly string[];          // >=1 Bash command executing the token
+  absentInvokedTokens: readonly string[];    // zero Bash commands executing the token
   priorPlaceSeed: { txt: string; yaml: string } | null;
 }
 
@@ -249,16 +249,18 @@ const collectSeeds = (dir: string, prefix: string, into: string[]): void => {
   }
 };
 
-// Invocation assertions parse tool_use blocks only: injected or read docs may
-// name a script without being an invocation (same shape as the replay test).
-const countInvocations = (transcriptText: string, token: string): number =>
+// Execution assertions count Bash tool_use commands only: injected or
+// read docs may name a script and a declining child narrates the skip in
+// Write inputs, so only command executions count (same shape as the replay
+// test).
+const countExecutions = (transcriptText: string, token: string): number =>
   transcriptText
     .split('\n')
     .filter((l) => l.trim() !== '')
-    .map((l) => JSON.parse(l) as { message?: { content?: Array<{ type?: string; input?: unknown }> } })
+    .map((l) => JSON.parse(l) as { message?: { content?: Array<{ type?: string; name?: string; input?: { command?: string } }> } })
     .flatMap((e) => e.message?.content ?? [])
-    .filter((b) => b.type === 'tool_use')
-    .filter((b) => JSON.stringify(b.input ?? {}).includes(token)).length;
+    .filter((b) => b.type === 'tool_use' && b.name === 'Bash')
+    .filter((b) => (b.input?.command ?? '').includes(token)).length;
 
 // Record the input tree, run dir diff snapshot (outputs), the recorded prior
 // place and session evidence.
@@ -321,10 +323,10 @@ function verifyStage(consumer: ReplayConsumer, session: SessionRecord): void {
     if (!transcriptText.includes(token)) fail(STAGE.name + ': transcript never shows ' + token);
   }
   for (const token of STAGE.invokedTokens) {
-    if (countInvocations(transcriptText, token) === 0) fail(STAGE.name + ': transcript never invokes ' + token);
+    if (countExecutions(transcriptText, token) === 0) fail(STAGE.name + ': transcript never executes ' + token);
   }
   for (const token of STAGE.absentInvokedTokens) {
-    if (countInvocations(transcriptText, token) > 0) fail(STAGE.name + ': transcript invokes forbidden token ' + token);
+    if (countExecutions(transcriptText, token) > 0) fail(STAGE.name + ': transcript executes forbidden token ' + token);
   }
 
   const captureDir = path.join(consumer.root, '.temp', 'hook-capture');

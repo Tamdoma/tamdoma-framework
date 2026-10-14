@@ -347,8 +347,8 @@ interface SessionSpec {
   objective: string;
   recDir: string;          // recording dir for this session's outputs
   requiredTokens: readonly string[];       // string presence anywhere in the transcript
-  invokedTokens: readonly string[];        // >=1 tool_use whose input names the token
-  absentInvokedTokens: readonly string[];  // zero tool_use inputs naming the token
+  invokedTokens: readonly string[];        // >=1 Bash command executing the token
+  absentInvokedTokens: readonly string[];  // zero Bash commands executing the token
 }
 
 interface SessionOutcome {
@@ -357,16 +357,18 @@ interface SessionOutcome {
   expected: { model: string; effort: string };
 }
 
-// Invocation assertions parse tool_use blocks only: injected/read docs may
-// name a script without being an invocation (same shape as the replay test).
-function countInvocations(transcriptText: string, token: string): number {
+// Execution assertions count Bash tool_use commands only: injected/read
+// docs may name a script and a skipping child narrates the skip in Write
+// inputs, so only command executions prove invocation (same shape as the
+// replay test).
+function countExecutions(transcriptText: string, token: string): number {
   return transcriptText
     .split("\n")
     .filter((l) => l.trim() !== "")
-    .map((l) => JSON.parse(l) as { message?: { content?: Array<{ type?: string; input?: unknown }> } })
+    .map((l) => JSON.parse(l) as { message?: { content?: Array<{ type?: string; name?: string; input?: { command?: string } }> } })
     .flatMap((e) => e.message?.content ?? [])
-    .filter((b) => b.type === "tool_use")
-    .filter((b) => JSON.stringify(b.input ?? {}).includes(token)).length;
+    .filter((b) => b.type === "tool_use" && b.name === "Bash")
+    .filter((b) => (b.input?.command ?? "").includes(token)).length;
 }
 
 const SESSION_TOKENS = [
@@ -456,10 +458,10 @@ async function captureSession(consumer: ReplayConsumer, spec: SessionSpec): Prom
     if (!transcriptText.includes(token)) fail("transcript never shows " + token);
   }
   for (const token of spec.invokedTokens) {
-    if (countInvocations(transcriptText, token) === 0) fail("transcript never invokes " + token);
+    if (countExecutions(transcriptText, token) === 0) fail("transcript never executes " + token);
   }
   for (const token of spec.absentInvokedTokens) {
-    if (countInvocations(transcriptText, token) > 0) fail("transcript invokes forbidden token " + token);
+    if (countExecutions(transcriptText, token) > 0) fail("transcript executes forbidden token " + token);
   }
   for (const rel of ["report-team.md", "report-client.md", "pass-2-note-team.md", "pass-2-note-client.md", "findings.json", "analysis/diff.json", "analysis/surge-findings.json"]) {
     if (!fs.existsSync(path.join(runDir, rel))) fail("session did not write " + path.join(runRel(spec.runId), rel));
@@ -561,6 +563,16 @@ async function capture(consumer: ReplayConsumer): Promise<void> {
     invokedTokens: [],
     absentInvokedTokens: ["record-prior-list.ts"],
   });
+
+  // Post-reuse snapshot: the replay asserts byte-identity against
+  // prior-place/ as the proof run 2 left the recorded place untouched.
+  if (!fs.existsSync(placeDir)) fail("reuse session left no prior place at " + placeDir);
+  fs.cpSync(placeDir, path.join(reuseDir, "prior-place"), { recursive: true });
+  for (const name of ["prior.txt", "prior.yaml"]) {
+    const asked = fs.readFileSync(path.join(RECORDING_DIR, "prior-place", name));
+    const reused = fs.readFileSync(path.join(reuseDir, "prior-place", name));
+    if (!reused.equals(asked)) fail("reuse session changed prior-place/" + name);
+  }
 
   writeJson(path.join(RECORDING_DIR, "meta.json"), {
     case: CASE,
