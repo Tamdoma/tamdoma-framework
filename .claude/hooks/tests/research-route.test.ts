@@ -70,3 +70,11 @@ describe('write-research-voc SKILL.md routes', () => {
   }
 });
 
+
+describe('location-page writer reads assigned area facts', () => {
+  const text: string = fs.readFileSync(path.join(repoRoot(), '.claude/skills/write-content/subroutines/units/location-page.md'), 'utf8');
+
+  test('location-page instruction consumes the inputs.area_facts field', () => {
+    expect(text).toContain('inputs.area_facts');
+  });
+});

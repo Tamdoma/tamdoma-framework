@@ -115,6 +115,14 @@ const COPIED_FROM_REPO: string[] = [
 const EXPECTED_TIER: { model: string; effort: string } = { model: 'claude-sonnet-5-5', effort: 'high' };
 const EXPECTED_SLOT = 'meta-batch-slot-6';
 
+// Built by concatenation so this file never contains the literals it forbids.
+const FORBIDDEN_WRITER_TEXT: string[] = [
+  'banned_' + 'tokens',
+  'banned_word_' + 'prompt_fragment',
+  'BANNED_WORD_' + 'REROLL',
+  'WEAVER_' + 'REROLL',
+];
+
 interface Brief {
   slug: string;
   editorial_identity: Record<string, string>;
@@ -1324,7 +1332,7 @@ describe('stage 4: write', () => {
       }
     });
 
-    test('(b) every brief carries ed-07', () => {
+    test('(b) no brief carries a ban list and every brief carries ed-07', () => {
       const root: string = makeRepo();
       prepare(root);
       const briefs: Brief[] = [
@@ -1333,7 +1341,21 @@ describe('stage 4: write', () => {
       ];
       expect(briefs.length).toBeGreaterThan(0);
       for (const brief of briefs) {
+        expect(JSON.stringify(brief).includes(FORBIDDEN_WRITER_TEXT[0]), brief.slug + ' ban key').toBe(false);
         expect(brief.editorial_identity, brief.slug + ' editorial_identity').toEqual(ed07);
+      }
+    });
+
+    test('(c) recorded child transcript and handoffs carry no ban list or reroll text', () => {
+      const files: string[] = [
+        ...dispatchDirs().map((dir) => recorded(dir, 'transcript.jsonl')),
+        ...recordedNames('handoffs', 'round-1').map((name) => recorded('handoffs', 'round-1', name)),
+      ];
+      for (const file of files) {
+        const text: string = fs.readFileSync(file, 'utf8');
+        for (const forbidden of FORBIDDEN_WRITER_TEXT) {
+          expect(text.includes(forbidden), path.relative(repoRoot, file) + ' contains ' + forbidden).toBe(false);
+        }
       }
     });
 

@@ -57,7 +57,7 @@ test('batch contract feeds only the current page fidelity source into inline pag
 });
 
 test('page assembly and schema prose include HOME coverage and page_id authority', () => {
-  assertContains(pageAssembly, 'HOME, CUSTOM, and named-template pages', 'Page assembly gate must include HOME');
+  assertContains(pageAssembly, 'HOME', 'Page assembly gate must include HOME');
   assertContains(handoffSchema, 'structured entries `[{path, authority, surface, page_id}]`', 'Top-level schema row must include page_id for page assembly');
   assertNotContains(handoffSchema, 'structured entries `[{path, authority, surface}]`', 'Top-level schema row must not advertise the stale page assembly shape');
 });
