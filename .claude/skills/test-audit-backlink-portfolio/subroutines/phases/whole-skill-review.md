@@ -16,8 +16,10 @@ inputs:
       description: "Bound site slug for the run; consumed verbatim."
 outputs_written:
   - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/"
-  - path: "seo/[site_slug]/disavow/"
-    description: "prior.txt + prior.yaml written only on operator-confirmed upload of this run's disavow-cumulative.txt."
+# The conditional prior-list record at seo/[site_slug]/disavow/ is deliberately
+# not declared here: it lives under a different root than the pack path, and
+# output-parity requires one deliverable_dir to cover every declared output.
+# The write happens only through scripts/record-prior-upload.ts (see Procedure).
 outputs:
   - key: "promotion_summary"
     type: "object"
