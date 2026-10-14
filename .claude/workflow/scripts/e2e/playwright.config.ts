@@ -1,32 +1,33 @@
 import { defineConfig } from '@playwright/test';
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 // This config compiles to CommonJS (this dir has no type:module): top-level
 // await and import.meta cannot load, and Playwright's require hook CJS-compiles
-// .mjs imports, so a synchronous child imports the helper and registers the
-// run-tag reaper keyed to this runner's pid. The owner key always re-mints to
-// this pid (an inherited key names an ancestor, never this lane's runner).
-const helperPath = process.env.TAMDOMA_BROWSER_HELPER ?? path.join(__dirname, '../../../skills/_shared/libraries/browser-owner/index.mjs');
-const ownerKey = `${process.pid}.${randomUUID()}`;
-const child = spawnSync(process.execPath, [
-  '--input-type=module',
-  '--eval',
-  'const h = await import(process.env.TAMDOMA_HELPER_URL); h.ensureRunOwner(); console.log(JSON.stringify(h.launchOptionsEnv()));',
-], {
-  env: {
-    ...process.env,
-    TAMDOMA_HELPER_URL: pathToFileURL(helperPath).href,
-    TAMDOMA_RUN_ID: process.env.TAMDOMA_RUN_ID ?? `${process.pid}.${randomUUID()}`,
-  },
-  encoding: 'utf8',
-});
-if (child.status !== 0) {
-  throw new Error(`browser-owner helper failed (${child.status}): ${String(child.stderr).trim()}`);
+// .mjs imports. The browser-owner reaper is spawned directly instead: it
+// watches this runner's pid (which loads this config) and SIGKILLs every
+// process carrying the tag when the runner dies for any reason.
+// Consumer repos copy this fixture without _shared: when the reaper is absent
+// the config still loads and launchOptions.env carries process.env only.
+const reaperPath = process.env.TAMDOMA_BROWSER_HELPER
+  ? path.join(path.dirname(process.env.TAMDOMA_BROWSER_HELPER), 'reaper.mjs')
+  : path.join(__dirname, '../../../skills/_shared/libraries/browser-owner/reaper.mjs');
+let launchOptionsEnv: () => Record<string, string> = () => ({});
+if (existsSync(reaperPath)) {
+  // Mirror ensureBrowserOwner(): the lane re-keys the owner tag to this
+  // runner's pid and watches only that tag; the RUN tag is watched by the
+  // run owner's own reaper (spawned by ensureRunOwner), never by lanes.
+  const ownerKey = `${process.pid}.${randomUUID()}`;
+  const runKey = process.env.TAMDOMA_RUN_ID;
+  const stat = readFileSync(`/proc/${process.pid}/stat`, 'utf8');
+  const starttime = stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19];
+  spawn(process.execPath, [reaperPath, String(process.pid), starttime, 'TAMDOMA_BROWSER_OWNER', ownerKey], { detached: true, stdio: 'ignore' }).unref();
+  process.env.TAMDOMA_BROWSER_OWNER = ownerKey;
+  if (runKey) process.env.TAMDOMA_BROWSER_RUN = runKey;
+  launchOptionsEnv = () => ({ TAMDOMA_BROWSER_OWNER: ownerKey, ...(runKey ? { TAMDOMA_BROWSER_RUN: runKey } : {}) });
 }
-const launchOptionsEnv = () => ({ ...JSON.parse(child.stdout), TAMDOMA_BROWSER_OWNER: ownerKey });
 
 export default defineConfig({
   testDir: '.',
