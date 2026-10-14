@@ -7,7 +7,9 @@
 // browserEnvTags()/launchOptionsEnv(), never ambient on process.env.
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const RUN_ENV = 'TAMDOMA_RUN_ID';
@@ -64,10 +66,27 @@ export function ensureBrowserOwner() {
   return process.env[OWNER_ENV];
 }
 
+const DIR_REGISTRY = join(tmpdir(), 'tamdoma-browser-dirs');
+
+// The reaper cannot rely on re-reading TAMDOMA_BROWSER_DIR from environ:
+// chromium wipes /proc/<pid>/environ ~300 ms after spawn, before the
+// reaper's first poll under load. The runtime dir is appended to a per-owner
+// registry file the moment it is minted, and the reaper reads it at kill
+// time. Keyed by the owner tag so a foreign run's reaper cannot touch it.
+function registerRuntimeDir(ownerKey, runtimeDir) {
+  try {
+    mkdirSync(DIR_REGISTRY, { recursive: true });
+    appendFileSync(join(DIR_REGISTRY, ownerKey + '.dirs'), runtimeDir + '\n');
+  } catch { /* best effort: the environ tag still covers the common case */ }
+}
+
 export function browserEnvTags(runtimeDir) {
   const tags = { [OWNER_ENV]: ensureBrowserOwner() };
   if (process.env[RUN_ENV]) tags[RUN_TAG] = process.env[RUN_ENV];
-  if (runtimeDir !== undefined) tags[DIR_TAG] = runtimeDir;
+  if (runtimeDir !== undefined) {
+    tags[DIR_TAG] = runtimeDir;
+    registerRuntimeDir(tags[OWNER_ENV], runtimeDir);
+  }
   return tags;
 }
 

@@ -5,6 +5,9 @@ export const DIR_TAG: 'TAMDOMA_BROWSER_DIR';
 
 export function ensureRunOwner(): string;
 export function ensureBrowserOwner(): string;
+// When runtimeDir is given, it is also appended to the per-owner registry
+// file under os.tmpdir()/tamdoma-browser-dirs/<owner>.dirs so the reaper can
+// remove it after the browser's environ is wiped.
 export function browserEnvTags(runtimeDir?: string): Record<string, string>;
 export function launchOptionsEnv(): Record<string, string>;
 export function launchTestBrowser<TOptions extends { env?: Record<string, string> }, TBrowser>(
