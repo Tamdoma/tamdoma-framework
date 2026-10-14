@@ -134,6 +134,8 @@ Invoke immediately after `validation/spider-findings-ingest` in the SEO audit bl
 | `inlinks` | low-count context only | `info` | Context for later prioritization. |
 | `amp` | any AMP presence or AMP alternate relationship | `warning` | Recommend removal rather than repair. |
 | `site-overview` | site aggregate summary | `info` | Summary context only. |
+| `schema-review` | a `self-rating`, `hours-conflict`, `incomplete-entity`, or `ambiguous-main-entity` flag from `schema-values.json` | `warning` | Structured-data values need review; never a stated policy breach. |
+| `schema-review` | an unplaced-row listing from `schema-values.json` | `info` | Extraction coverage note. |
 | `data_not_available` | missing conditional export or handler input gap | `info` | Data gap, not a site defect. |
 | `unrecognized-export` | unmatched file in raw evidence bundle | `info` | Pipeline visibility note for future handler coverage. |
 
@@ -187,6 +189,7 @@ Invoke immediately after `validation/spider-findings-ingest` in the SEO audit bl
 | `inlinks` | obvious orphan caused by missing navigation or sitemap reference | `auto-fixable` | Deterministic linking fix when the destination is already known. |
 | `inlinks` | deciding the right linking strategy | `review-needed` | Requires IA judgment. |
 | `amp` | any AMP presence | `review-needed` | Recommend removal after confirming no business dependency remains. |
+| `schema-review` | any flag or unplaced listing from `schema-values.json` | `review-needed` | Values point at a pattern to confirm, never at a known fix; a human reviews pages and values. |
 | `site-overview` | site summary | `external` | Summary context, not a direct fix item. |
 | `data_not_available` | missing conditional export or missing required columns | `external` | Run a richer crawl or correct the export bundle. |
 | `unrecognized-export` | unmatched raw file | `external` | Extend the pipeline rather than inventing a classification. |
