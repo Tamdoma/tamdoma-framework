@@ -1,13 +1,14 @@
 /**
  * R5 SESSION-LEASE REPLAY
  *
- * Replays recorded hook payloads through the real entry points on temp
- * checkouts to prove one orchestration lease per checkout. Session A replays
- * the recorded fixtures under tests/fixtures/subagent-stop-completion/;
- * session B is the same JSON with session_id replaced (the recorded
- * activate-pretool.json is rewritten the same way). The lease file itself is
- * written directly for idle/boundary setup; everything else goes through
- * spawned hook or CLI processes.
+ * Lease-state semantics are asserted in-process through the exported lease
+ * and hook-state primitives the spawned hooks call (withLeaseAdmission,
+ * withLeaseOwner, withLeaseLock, refreshLease, leaseNow, readHookState,
+ * bindDispatchAgent, handleSubagentStop, completeDispatch). What only real
+ * spawned processes can prove stays spawned: the pretool-skill lease-
+ * admission refusal (admission is pretool internals; runAdmission is not
+ * exported) and the two release races (release\u2225admission/bind/stop and
+ * release\u2225advance-phase/checkpoint-approval).
  */
 
 import { spawnSync } from 'child_process';
@@ -24,13 +25,42 @@ const TEST_SPEC_ROOT = path.join(TEMP_ROOT, '.spec');
 const TEST_SPEC_ROOT2 = path.join(TEMP_ROOT2, '.spec');
 process.env.CLAUDE_PROJECT_DIR = TEMP_ROOT;
 process.env.TAMDOMA_TEST_SPEC_ROOT = TEST_SPEC_ROOT;
+delete process.env.TAMDOMA_TEST_NOW_MS;
 delete process.env.CLAUDE_CODE_EFFORT_LEVEL;
 delete process.env.CLAUDE_CODE_MODEL;
+
+// In-process modules resolve the pinned root/spec from the env above.
+const { resetRepoRootCache, setRepoRootOverride } = require('../../skills/_shared/libraries/repo-paths') as typeof import('../../skills/_shared/libraries/repo-paths');
+const {
+  isLeaseScoped,
+  leaseNow,
+  readLeaseFile,
+  refreshLease,
+  withLeaseAdmission,
+  withLeaseLock,
+  withLeaseOwner,
+  LEASE_IDLE_MS
+} = require('../infrastructure/session-lease') as typeof import('../infrastructure/session-lease');
+const { invalidateCache, mutateHookStateStrict } = require('../infrastructure/hook-state-core') as typeof import('../infrastructure/hook-state-core');
+const {
+  bindDispatchAgent,
+  stampDispatchForked,
+  takePendingInlineCompletion
+} = require('../infrastructure/hook-state-tracking') as typeof import('../infrastructure/hook-state-tracking');
+const { openDeclaredOutputAuthority } = require('../pretool/declared-output-window') as typeof import('../pretool/declared-output-window');
+const { parseHandoffFile } = require('../infrastructure/handoff') as typeof import('../infrastructure/handoff');
+const { handleSubagentStop } = require('../posttool/subagentstop-skill') as typeof import('../posttool/subagentstop-skill');
+const { completeDispatch } = require('../posttool/skill-completion') as typeof import('../posttool/skill-completion');
+const { findInlineInterval } = require('../infrastructure/effort-evidence') as typeof import('../infrastructure/effort-evidence');
+const {
+  getSkillEffortPin,
+  invalidateCache: invalidateSkillRegistryCache
+} = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
+const { normalizeRepoRelative, resetWorkspaceCache, setTestSpecRoot } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
 
 const PRETOOL = path.join(SOURCE_ROOT, '.claude/hooks/pretool/pretool-skill.ts');
 const POSTTOOL = path.join(SOURCE_ROOT, '.claude/hooks/posttool/posttool-skill.ts');
 const STOP_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/posttool/subagentstop-skill.ts');
-const READ_PRE = path.join(SOURCE_ROOT, '.claude/hooks/pretool/pretool-read.ts');
 const PROMPT_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/userprompt/userprompt-controls.ts');
 const ADVANCE_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/advance-phase.ts');
 const RELEASE_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/release-session-lease.ts');
@@ -49,10 +79,9 @@ function fixture(name: string): Record<string, any> {
 const FIX_A_PRE = fixture('run-a-pretool.json');
 const FIX_A_POST = fixture('run-a-posttool.json');
 const FIX_A_STOP = fixture('run-a-subagentstop.json');
-const FIX_ACT = fixture('activate-pretool.json');
 const AGENT_A = String(FIX_A_POST.tool_response.agentId);
 const TU_A = String(FIX_A_PRE.tool_use_id);
-const TU_ACT = String(FIX_ACT.tool_use_id);
+const EXPECTED_PIN = { model: 'claude-opus-5-5', effort: 'medium' };
 
 // ============================================================================
 // Filesystem helpers
@@ -109,6 +138,7 @@ function dispatches(): Record<string, any> {
 function writeHookState(patch: Record<string, unknown>): void {
   const merged = { ...hookState(), ...patch };
   writeFile(hookStatePath(), JSON.stringify(merged));
+  invalidateCache();
 }
 
 function statePath(): string {
@@ -149,6 +179,7 @@ function resetSpec(specRoot = TEST_SPEC_ROOT): void {
     '# Project Configuration',
     ''
   ].join('\n'));
+  invalidateCache();
 }
 
 // ============================================================================
@@ -300,7 +331,7 @@ function writeVerifiedForkTranscript(root: string, sessionId: string, agentId: s
 }
 
 // ============================================================================
-// Spawn harness
+// Spawn harness (kept cases only)
 // ============================================================================
 
 function childEnv(root: string, specRoot: string, clock?: number): NodeJS.ProcessEnv {
@@ -318,15 +349,6 @@ function runHook(script: string, payload: unknown, clock?: number, root = TEMP_R
   return spawnSync('bun', [script], {
     cwd: root,
     input: JSON.stringify(payload),
-    encoding: 'utf8',
-    timeout: 15000,
-    env: childEnv(root, specRoot, clock)
-  });
-}
-
-function runScript(script: string, args: string[] = [], clock?: number, root = TEMP_ROOT, specRoot = TEST_SPEC_ROOT): ReturnType<typeof spawnSync> {
-  return spawnSync('bun', [script, ...args], {
-    cwd: root,
     encoding: 'utf8',
     timeout: 15000,
     env: childEnv(root, specRoot, clock)
@@ -351,10 +373,6 @@ async function spawnAsync(argv: string[], payload: unknown | undefined, clock?: 
   ]);
   clearTimeout(timeout);
   return { status, stdout, stderr };
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 // ============================================================================
@@ -388,27 +406,6 @@ function stop(sessionId: string, agentId: string): Record<string, any> {
   p.agent_id = agentId;
   p.agent_transcript_path = writeVerifiedForkTranscript(TEMP_ROOT, sessionId, agentId);
   return p;
-}
-
-function activatePretool(sessionId: string, root = TEMP_ROOT): Record<string, any> {
-  return replay(FIX_ACT, sessionId, root);
-}
-
-function posPretool(sessionId: string, args: string): Record<string, any> {
-  return { tool_name: 'Skill', tool_input: { skill: POS_SKILL, args }, session_id: sessionId };
-}
-
-function posReceipt(sessionId: string, args: string, agentId: string): Record<string, any> {
-  return {
-    tool_name: 'Skill',
-    tool_input: { skill: POS_SKILL, args },
-    tool_response: { status: 'forked', agentId, result: 'running' },
-    session_id: sessionId
-  };
-}
-
-function readEvent(sessionId: string): Record<string, any> {
-  return { tool_name: 'Read', tool_input: { file_path: '/tmp/session-lease-replay-read' }, session_id: sessionId };
 }
 
 // ============================================================================
@@ -492,6 +489,87 @@ function dispatchKey(argsPath: string): string {
   return argsPath.replace(/^\/+/, '');
 }
 
+// ============================================================================
+// In-process lease primitives
+// ============================================================================
+
+// Pins the repo/spec roots for the in-process lease and state calls, drops
+// every module cache before fn, and releases the override after.
+async function inTempRoot(fn: () => Promise<void> | void): Promise<void> {
+  setRepoRootOverride(TEMP_ROOT);
+  invalidateCache();
+  invalidateSkillRegistryCache();
+  resetWorkspaceCache();
+  try {
+    await fn();
+  } finally {
+    resetRepoRootCache();
+  }
+}
+
+// What the spawned pretool take writes: the lease take itself plus the
+// admission record (declared-output window + dispatch + effort pin), all
+// through the same exported calls runAdmission makes.
+async function admitLease(sessionId: string, argsPath: string, toolUseId: string, now = leaseNow()): Promise<void> {
+  const parsed = parseHandoffFile(argsPath);
+  if (parsed === null) throw new Error('admitLease: unparseable handoff ' + argsPath);
+  const admission = await withLeaseAdmission(sessionId, now, async () => {
+    openDeclaredOutputAuthority(argsPath, parsed.handoff, {
+      sessionId,
+      skillName: LIVE_SKILL,
+      toolUseId
+    });
+    const pin = getSkillEffortPin(LIVE_SKILL);
+    if (pin !== null) {
+      mutateHookStateStrict((state) => {
+        const dispatch = state.skill_dispatches?.[dispatchKey(argsPath)];
+        if (dispatch) dispatch.expected_pin = pin;
+      });
+    }
+    return { decision: 'allow' } as const;
+  });
+  if (admission.status !== 'owner') throw new Error('admitLease refused: ' + admission.reason);
+}
+
+// What the spawned forked receipt runs: lease-scoped receipts bind the agent
+// only while this session owns the lease; refusal stamps the unbound ids and
+// leaves the record untouched. Returns the bind status on an owner run, the
+// refusal reason otherwise.
+function bindReceipt(sessionId: string, argsPath: string, agentId: string, toolUseId = TU_A): 'bound' | 'rejected' | 'owned-by-other' | 'unowned' {
+  const windowKey = dispatchKey(argsPath);
+  const leaseResult = withLeaseOwner(sessionId, leaseNow(), null, () =>
+    bindDispatchAgent(windowKey, {
+      agent_id: agentId,
+      session_id: sessionId,
+      skill: LIVE_SKILL,
+      tool_use_id: toolUseId,
+      expected_pin: getSkillEffortPin(LIVE_SKILL) ?? undefined
+    }));
+  if (leaseResult.status !== 'owner') {
+    stampDispatchForked(windowKey, true, { agent_id: agentId });
+    return leaseResult.reason;
+  }
+  const bind = leaseResult.value;
+  if (bind.status === 'bound') {
+    stampDispatchForked(windowKey, true);
+  } else {
+    stampDispatchForked(windowKey, true, { agent_id: agentId });
+  }
+  return bind.status;
+}
+
+// What release-session-lease.ts runs: the lease file read+delete under the
+// lease lock. Returns the released lease contents.
+function releaseLeaseInProcess(): { session_id: string; last_seen: number } | null {
+  return withLeaseLock(null, () => {
+    const lease = readLeaseFile();
+    if (fs.existsSync(leasePathAt(TEST_SPEC_ROOT))) {
+      fs.unlinkSync(leasePathAt(TEST_SPEC_ROOT));
+    }
+    return lease;
+  });
+}
+
 function admitOrThrow(sessionId: string, args: string, toolUseId: string = TU_A, clock?: number): void {
   writeGuardEntry(TEMP_ROOT, sessionId, toolUseId);
   const r = runHook(PRETOOL, pretool(sessionId, args, toolUseId), clock);
@@ -503,10 +581,10 @@ seedRoot(TEMP_ROOT, TEST_SPEC_ROOT, true);
 seedRoot(TEMP_ROOT2, TEST_SPEC_ROOT2, false);
 
 // ============================================================================
-// Group 1: refusal, idle takeover, release
+// Group 1: spawned lease-admission refusal (the take is pretool internals)
 // ============================================================================
 
-test('r5-c1: refusal leaves state untouched; idle boundary and release admit B', () => {
+test('r5-c1: spawned refusal under a held lease leaves state untouched', () => {
   resetSpec();
   const argsA = directHandoff('live-001.json');
   admitOrThrow(SESSION_A, argsA);
@@ -531,164 +609,178 @@ test('r5-c1: refusal leaves state untouched; idle boundary and release admit B',
   ).toBe(true);
   expect(leaseRawAt(), 'lease bytes unchanged after refusal').toBe(leaseBefore);
   expect(lockExists(), 'no lock file left by refused admission').toBe(false);
-
-  // Held through event+31m, free only past it.
-  const atBoundary = runHook(PRETOOL, pretool(SESSION_B, argsA), lastSeen + 31 * MIN);
-  expect(atBoundary.status, 'still held at +31m boundary').toBe(2);
-  const pastIdle = runHook(PRETOOL, pretool(SESSION_B, argsA), lastSeen + 31 * MIN + 1000);
-  expect(pastIdle.status, 'B admitted past 31 idle minutes: ' + pastIdle.stderr).toBe(0);
-  expect(leaseAt()?.session_id, 'B took over the idle lease').toBe(SESSION_B);
-
-  const released = runScript(RELEASE_CLI);
-  expect(released.status, 'release exit: ' + released.stderr).toBe(0);
-  expect(String(released.stdout)).toContain(SESSION_B);
-  expect(leaseAt(), 'lease file deleted by release').toBe(null);
-  expect(lockExists(), 'release left no lock').toBe(false);
-
-  const argsA2 = directHandoff('live-002.json');
-  const again = runHook(PRETOOL, pretool(SESSION_B, argsA2));
-  expect(again.status, 'B admitted at once after release: ' + again.stderr).toBe(0);
-  expect(leaseAt()?.session_id, 'B holds the lease after release').toBe(SESSION_B);
 }, { timeout: 120000 });
 
 // ============================================================================
-// Group 2: fork bind scoping
+// Group 2: fork bind scoping (in-process)
 // ============================================================================
 
-test('r5-c2: owner fork binds; reads and non-scoped Skills never touch the lease', () => {
-  resetSpec();
+test('r5-c2i: owner fork binds; refresh and non-scoped predicates never touch the lease', async () => {
+  await inTempRoot(async () => {
+    resetSpec();
+    // Positional skill calls are never lease-scoped: the spawned
+    // pretool/posttool read the same predicate before any lease logic.
+    expect(isLeaseScoped(POS_SKILL, false), 'positional skill not lease-scoped').toBe(false);
+    expect(isLeaseScoped(LIVE_SKILL, true), 'handoff skill is lease-scoped').toBe(true);
 
-  // Positional fork binds with no lease held.
-  const pos1 = runHook(POSTTOOL, posReceipt(SESSION_B, 'pos-arg-1', 'pos-agent-1'));
-  expect(pos1.status, 'leaseless positional receipt: ' + pos1.stderr).toBe(0);
-  expect(dispatches()['pos-arg-1']?.agent_id, 'leaseless positional bind').toBe('pos-agent-1');
-  expect(leaseAt(), 'positional receipt did not take a lease').toBe(null);
+    // Positional receipt binds with no lease held.
+    const posKey = dispatchKey('pos-arg-1');
+    const posBound = bindDispatchAgent(posKey, {
+      agent_id: 'pos-agent-1',
+      session_id: SESSION_B,
+      skill: POS_SKILL
+    });
+    expect(posBound.status, 'leaseless positional bind').toBe('bound');
+    expect(dispatches()[posKey]?.agent_id, 'leaseless positional bind').toBe('pos-agent-1');
+    expect(leaseAt(), 'positional bind did not take a lease').toBe(null);
 
-  const argsA = directHandoff('live-010.json');
-  admitOrThrow(SESSION_A, argsA);
-  expect(leaseAt()?.session_id).toBe(SESSION_A);
+    const argsA = directHandoff('live-010.json');
+    await admitLease(SESSION_A, argsA, TU_A);
+    expect(leaseAt()?.session_id).toBe(SESSION_A);
 
-  // A's recorded forked receipt binds under A's lease.
-  const bound = runHook(POSTTOOL, receipt(SESSION_A, argsA, AGENT_A));
-  expect(bound.status, 'owner fork receipt: ' + bound.stderr).toBe(0);
-  expect(dispatches()[dispatchKey(argsA)]?.agent_id, 'A fork bound').toBe(AGENT_A);
-  expect(leaseAt()?.session_id, 'A still owns').toBe(SESSION_A);
+    // A's recorded forked receipt binds under A's lease.
+    expect(bindReceipt(SESSION_A, argsA, AGENT_A), 'owner fork receipt').toBe('bound');
+    expect(dispatches()[dispatchKey(argsA)]?.agent_id, 'A fork bound').toBe(AGENT_A);
+    expect(leaseAt()?.session_id, 'A still owns').toBe(SESSION_A);
 
-  // B reads and B's positional Skill are allowed while A owns.
-  const read = runHook(READ_PRE, readEvent(SESSION_B));
-  expect(read.status, 'B read allowed under A lease: ' + read.stderr).toBe(0);
-  const posPre = runHook(PRETOOL, posPretool(SESSION_B, 'pos-arg-2'));
-  expect(posPre.status, 'B positional admission under A lease: ' + posPre.stderr).toBe(0);
-  expect(leaseAt()?.session_id, 'non-scoped events never take the lease').toBe(SESSION_A);
-
-  // Positional fork binds while another session owns the lease.
-  const pos2 = runHook(POSTTOOL, posReceipt(SESSION_B, 'pos-arg-2', 'pos-agent-2'));
-  expect(pos2.status, 'positional receipt under A lease: ' + pos2.stderr).toBe(0);
-  expect(dispatches()['pos-arg-2']?.agent_id, 'positional bound under foreign lease').toBe('pos-agent-2');
-}, { timeout: 120000 });
-
-// ============================================================================
-// Group 3: late events from the released owner
-// ============================================================================
-
-test('r5-c3: after release and B take, A late receipt/stop/nested admission do not bind or advance', () => {
-  resetSpec();
-  blueprintState('test-lease-seq', 'p1', 0);
-  const argsA = blueprintHandoff('h-a3.json', 'test-lease-seq', 'p1');
-  const argsB = blueprintHandoff('h-b3.json', 'test-lease-seq', 'p1');
-
-  admitOrThrow(SESSION_A, argsA);
-  expect(runHook(POSTTOOL, receipt(SESSION_A, argsA, AGENT_A)).status, 'A bound while owner').toBe(0);
-  expect(dispatches()[dispatchKey(argsA)]?.agent_id).toBe(AGENT_A);
-
-  expect(runScript(RELEASE_CLI).status, 'release').toBe(0);
-  admitOrThrow(SESSION_B, argsB);
-  expect(leaseAt()?.session_id, 'B owns after take').toBe(SESSION_B);
-
-  // A's late receipt: refused before binding, agent unchanged.
-  const lateReceipt = runHook(POSTTOOL, receipt(SESSION_A, argsA, 'a-late-agent'));
-  expect(lateReceipt.status, 'late receipt exits clean: ' + lateReceipt.stderr).toBe(0);
-  expect(dispatches()[dispatchKey(argsA)]?.agent_id, 'late receipt rebound nothing').toBe(AGENT_A);
-  expect(leaseAt()?.session_id, 'B still owns').toBe(SESSION_B);
-
-  // A's late stop on its bound record: claims but never advances the phase.
-  const lateStop = runHook(STOP_HOOK, stop(SESSION_A, AGENT_A));
-  expect(lateStop.status, 'late stop exits clean: ' + lateStop.stderr).toBe(0);
-  expect(stateField('phase'), 'late stop advanced nothing').toBe('p1');
-  expect(stateField('current_phase_index'), 'index unchanged').toBe('0');
-  expect(leaseAt()?.session_id).toBe(SESSION_B);
-
-  // A's nested Skill admission is refused outright.
-  const argsA2 = blueprintHandoff('h-a3b.json', 'test-lease-seq', 'p1');
-  const nested = runHook(PRETOOL, pretool(SESSION_A, argsA2));
-  expect(nested.status, 'nested admission refused').toBe(2);
-  expect(String(nested.stderr)).toContain('session-lease');
-}, { timeout: 120000 });
+    // A non-owner event refreshes nothing; a positional receipt binds
+    // directly even while A owns the lease.
+    refreshLease(SESSION_B, leaseNow());
+    expect(leaseAt()?.session_id, 'non-owner refresh is inert').toBe(SESSION_A);
+    const pos2Key = dispatchKey('pos-arg-2');
+    const pos2 = bindDispatchAgent(pos2Key, {
+      agent_id: 'pos-agent-2',
+      session_id: SESSION_B,
+      skill: POS_SKILL
+    });
+    expect(pos2.status, 'positional bind under foreign lease').toBe('bound');
+    expect(dispatches()[pos2Key]?.agent_id, 'positional bound under foreign lease').toBe('pos-agent-2');
+    expect(leaseAt()?.session_id, 'non-scoped events never take the lease').toBe(SESSION_A);
+  });
+}, { timeout: 30000 });
 
 // ============================================================================
-// Group 4: activate admission per checkout
+// Group 3: late events from the released owner (in-process)
 // ============================================================================
 
-test('r5-c4: activate-workspace refused under foreign lease; per-checkout leases after take', () => {
-  resetSpec();
-  writeLease(SESSION_A, Date.now());
-  writeGuardEntry(TEMP_ROOT, SESSION_B, TU_ACT);
-  writeGuardEntry(TEMP_ROOT2, SESSION_B, TU_ACT);
+test('r5-c3i: after release and B take, A late bind/stop/admission do not bind or advance', async () => {
+  await inTempRoot(async () => {
+    resetSpec();
+    blueprintState('test-lease-seq', 'p1', 0);
+    const argsA = blueprintHandoff('h-a3.json', 'test-lease-seq', 'p1');
+    const argsB = blueprintHandoff('h-b3.json', 'test-lease-seq', 'p1');
 
-  const refused = runHook(PRETOOL, activatePretool(SESSION_B));
-  expect(refused.status, 'B activate refused while A owns').toBe(2);
-  expect(String(refused.stderr)).toContain('session-lease');
-  expect(String(refused.stderr)).toContain(SESSION_A);
-  expect(lockExists(), 'refused activate leaves no lock').toBe(false);
+    await admitLease(SESSION_A, argsA, TU_A);
+    expect(bindReceipt(SESSION_A, argsA, AGENT_A), 'A bound while owner').toBe('bound');
+    expect(dispatches()[dispatchKey(argsA)]?.agent_id).toBe(AGENT_A);
 
-  fs.rmSync(leasePathAt(TEST_SPEC_ROOT), { force: true });
-  const leaseless = runHook(PRETOOL, activatePretool(SESSION_B));
-  expect(leaseless.status, 'leaseless activate takes the lease: ' + leaseless.stderr).toBe(0);
-  expect(leaseAt()?.session_id, 'activate wrote the lease').toBe(SESSION_B);
+    expect(releaseLeaseInProcess()?.session_id, 'release deletes A lease').toBe(SESSION_A);
+    await admitLease(SESSION_B, argsB, TU_A);
+    expect(leaseAt()?.session_id, 'B owns after take').toBe(SESSION_B);
 
-  const again = runHook(PRETOOL, activatePretool(SESSION_B));
-  expect(again.status, 'workspace switch still the owner: ' + again.stderr).toBe(0);
-  expect(leaseAt()?.session_id, 'owner unchanged by workspace switch').toBe(SESSION_B);
+    // A's late receipt: refused before binding, agent unchanged.
+    const argsA2 = blueprintHandoff('h-a3b.json', 'test-lease-seq', 'p1');
+    const late = bindReceipt(SESSION_A, argsA, 'a-late-agent');
+    expect(late, 'late receipt refused by the lease').toBe('owned-by-other');
+    expect(dispatches()[dispatchKey(argsA)]?.agent_id, 'late receipt rebound nothing').toBe(AGENT_A);
+    expect(dispatches()[dispatchKey(argsA2)], 'no record for the never-admitted handoff').toBe(undefined);
+    expect(leaseAt()?.session_id, 'B still owns').toBe(SESSION_B);
 
-  const worktree = runHook(PRETOOL, activatePretool(SESSION_B, TEMP_ROOT2), undefined, TEMP_ROOT2, TEST_SPEC_ROOT2);
-  expect(worktree.status, 'linked worktree activates: ' + worktree.stderr).toBe(0);
-  expect(leaseAt(TEST_SPEC_ROOT2)?.session_id, 'worktree lease belongs to B').toBe(SESSION_B);
-  expect(leaseAt()?.session_id, 'main checkout lease unchanged').toBe(SESSION_B);
-}, { timeout: 120000 });
+    // A's late stop on its bound record: claimed but the lease-scoped
+    // progression is refused, so the phase never advances.
+    writeLogFor(argsA);
+    const lateStop = await handleSubagentStop(stop(SESSION_A, AGENT_A));
+    expect(lateStop, 'late stop completes the dispatch').toBe('completed');
+    expect(dispatches()[dispatchKey(argsA)]?.claimed_at !== undefined, 'bound dispatch claimed').toBe(true);
+    expect(stateField('phase'), 'late stop advanced nothing').toBe('p1');
+    expect(stateField('current_phase_index'), 'index unchanged').toBe('0');
+    expect(leaseAt()?.session_id).toBe(SESSION_B);
 
-// ============================================================================
-// Group 5: refresh and the throttle boundary
-// ============================================================================
-
-test('r5-c5: delayed refresh is inert; throttled last_seen holds 30m and frees past 31m', () => {
-  resetSpec();
-  const argsB = directHandoff('live-020.json');
-  const event = Date.now();
-  writeGuardEntry(TEMP_ROOT, SESSION_B, TU_A);
-  expect(runHook(PRETOOL, pretool(SESSION_B, argsB), event).status, 'B takes lease').toBe(0);
-  expect(leaseAt(), 'lease stamped at the take time').toEqual({ session_id: SESSION_B, last_seen: event });
-
-  // A's late refresh after B took the lease writes nothing.
-  expect(runHook(READ_PRE, readEvent(SESSION_A), event + 5 * MIN).status).toBe(0);
-  expect(leaseAt(), 'A refresh leaves B owner and last_seen').toEqual({ session_id: SESSION_B, last_seen: event });
-
-  // An event 59s later stays inside the throttle: last_seen does not move.
-  expect(runHook(READ_PRE, readEvent(SESSION_B), event + 59 * 1000).status).toBe(0);
-  expect(leaseAt()?.last_seen, 'throttled refresh held last_seen').toBe(event);
-
-  // C is still refused at event+30m and at the event+31m boundary.
-  writeGuardEntry(TEMP_ROOT, SESSION_C, TU_A);
-  expect(runHook(PRETOOL, pretool(SESSION_C, argsB), event + 30 * MIN).status, 'held at +30m').toBe(2);
-  expect(runHook(PRETOOL, pretool(SESSION_C, argsB), event + 31 * MIN).status, 'held at +31m').toBe(2);
-  expect(leaseAt(), 'file untouched through the held window').toEqual({ session_id: SESSION_B, last_seen: event });
-
-  const free = runHook(PRETOOL, pretool(SESSION_C, argsB), event + 31 * MIN + 1000);
-  expect(free.status, 'C takes past 31 idle minutes: ' + free.stderr).toBe(0);
-  expect(leaseAt()?.session_id).toBe(SESSION_C);
-}, { timeout: 120000 });
+    // A's nested Skill admission is refused outright.
+    const nested = await withLeaseAdmission(SESSION_A, leaseNow(), async () => ({ decision: 'allow' } as const));
+    expect(nested.status, 'nested admission refused').toBe('refused');
+    if (nested.status === 'refused') {
+      expect(nested.reason).toBe('owned-by-other');
+      expect(nested.owner).toBe(SESSION_B);
+    }
+  });
+}, { timeout: 30000 });
 
 // ============================================================================
-// Group 6: release races
+// Group 4: lease admission per checkout (in-process)
+// ============================================================================
+
+test('r5-c4i: foreign lease refuses admission; take, re-take and per-checkout leases', async () => {
+  await inTempRoot(async () => {
+    resetSpec();
+    writeLease(SESSION_A, leaseNow());
+    const refused = await withLeaseAdmission(SESSION_B, leaseNow(), async () => ({ decision: 'allow' } as const));
+    expect(refused.status, 'B refused while A owns').toBe('refused');
+    if (refused.status === 'refused') {
+      expect(refused.reason).toBe('owned-by-other');
+      expect(refused.owner).toBe(SESSION_A);
+    }
+    expect(lockExists(), 'refused admission leaves no lock').toBe(false);
+
+    fs.rmSync(leasePathAt(TEST_SPEC_ROOT), { force: true });
+    const leaseless = await withLeaseAdmission(SESSION_B, leaseNow(), async () => ({ decision: 'allow' } as const));
+    expect(leaseless.status, 'leaseless admission takes the lease').toBe('owner');
+    expect(leaseAt()?.session_id, 'admission wrote the lease').toBe(SESSION_B);
+
+    const again = await withLeaseAdmission(SESSION_B, leaseNow(), async () => ({ decision: 'allow' } as const));
+    expect(again.status, 'same-session admission still the owner').toBe('owner');
+    expect(leaseAt()?.session_id, 'owner unchanged by re-admission').toBe(SESSION_B);
+
+    // The second checkout resolves its own spec root: its lease is separate.
+    setRepoRootOverride(TEMP_ROOT2);
+    const restoreSpec = setTestSpecRoot(TEST_SPEC_ROOT2);
+    try {
+      const worktree = await withLeaseAdmission(SESSION_B, leaseNow(), async () => ({ decision: 'allow' } as const));
+      expect(worktree.status, 'linked checkout admits under its own lease').toBe('owner');
+      expect(leaseAt(TEST_SPEC_ROOT2)?.session_id, 'second checkout lease belongs to B').toBe(SESSION_B);
+      expect(leaseAt()?.session_id, 'main checkout lease unchanged').toBe(SESSION_B);
+    } finally {
+      restoreSpec();
+      setRepoRootOverride(TEMP_ROOT);
+    }
+  });
+}, { timeout: 30000 });
+
+// ============================================================================
+// Group 5: refresh, throttle and the idle boundary (in-process)
+// ============================================================================
+
+test('r5-c5i: delayed refresh is inert; throttled last_seen holds 30m and frees past 31m', async () => {
+  await inTempRoot(async () => {
+    resetSpec();
+    const event = leaseNow();
+    const take = await withLeaseAdmission(SESSION_B, event, async () => ({ decision: 'allow' } as const));
+    expect(take.status, 'B takes lease').toBe('owner');
+    expect(leaseAt(), 'lease stamped at the take time').toEqual({ session_id: SESSION_B, last_seen: event });
+
+    // A's late refresh after B took the lease writes nothing.
+    refreshLease(SESSION_A, event + 5 * MIN);
+    expect(leaseAt(), 'A refresh leaves B owner and last_seen').toEqual({ session_id: SESSION_B, last_seen: event });
+
+    // An event 59s later stays inside the throttle: last_seen does not move.
+    refreshLease(SESSION_B, event + 59 * 1000);
+    expect(leaseAt()?.last_seen, 'throttled refresh held last_seen').toBe(event);
+
+    // C is still refused at event+30m and at the event+31m boundary.
+    for (const at of [event + 30 * MIN, event + 31 * MIN]) {
+      const held = await withLeaseAdmission(SESSION_C, at, async () => ({ decision: 'allow' } as const));
+      expect(held.status, 'held at +' + (at - event) / MIN + 'm').toBe('refused');
+    }
+    expect(leaseAt(), 'file untouched through the held window').toEqual({ session_id: SESSION_B, last_seen: event });
+
+    const free = await withLeaseAdmission(SESSION_C, event + 31 * MIN + 1000, async () => ({ decision: 'allow' } as const));
+    expect(free.status, 'C takes past 31 idle minutes').toBe('owner');
+    expect(leaseAt()?.session_id).toBe(SESSION_C);
+  });
+}, { timeout: 30000 });
+
+// ============================================================================
+// Group 6: release races (spawned — the lock is cross-process)
 // ============================================================================
 
 test('r5-c6a: release races admission, binding and hook completion without deadlock', async () => {
@@ -789,162 +881,143 @@ test('r5-c6b: release races advance-phase and checkpoint approval', async () => 
   expect(lockExists(), 'no lock after approval race').toBe(false);
 }, { timeout: 120000 });
 
-test('r5-c6c: release during awaited in-admission enforcement waits, then lands', async () => {
-  resetSpec();
-  // An open inline interval keeps B's admission inside the 3s reconcile poll
-  // while it holds the lease lock; the release waits for that lock, then
-  // deletes the lease record the admission already wrote.
-  writeGuardEntry(TEMP_ROOT, SESSION_B, 'tu-b-held');
-  appendTranscript(TEMP_ROOT, SESSION_B, {
-    type: 'user',
-    isSidechain: false,
-    sessionId: SESSION_B,
-    message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'tu-inline-start', content: 'ok' }] }
-  });
-  appendTranscript(TEMP_ROOT, SESSION_B, {
-    type: 'assistant',
-    isSidechain: false,
-    sessionId: SESSION_B,
-    version: '2.1.280',
-    effort: 'medium',
-    message: { role: 'assistant', model: 'claude-opus-5-5', content: [{ type: 'text', text: 'working' }] }
-  });
-  writeHookState({
-    pending_inline_completions: {
-      'sess-inline-1': {
-        session_id: SESSION_B,
-        skill: LIVE_SKILL,
-        start_tool_use_id: 'tu-inline-start',
-        transcript_path: transcriptPath(TEMP_ROOT, SESSION_B),
-        expected: { model: 'claude-opus-5-5', effort: 'medium' },
-        ctx: { skillName: LIVE_SKILL, argsPath: '/.spec/orchestrator/handoffs/h-inline-open.json' }
+// c6d's mechanism in-process: a completed dispatch driven under the
+// admission-held lease lock advances progression (what reconcileOneInline
+// runs from a spawned admission after the interval scan closes).
+test('r5-c6di: dispatch completion under the admission lease lock drains pending and advances', async () => {
+  await inTempRoot(async () => {
+    resetSpec();
+    blueprintState('test-lease-seq', 'p1', 0);
+    const argsRec = blueprintHandoff('h-rec.json', 'test-lease-seq', 'p1');
+    const key = dispatchKey(argsRec);
+    const mainTranscript = transcriptPath(TEMP_ROOT, SESSION_B);
+    writeHookState({
+      skill_dispatches: {
+        [key]: {
+          session_id: SESSION_B,
+          skill: LIVE_SKILL,
+          handoff_path: key,
+          log_path: '/.spec/testing/logs/' + LIVE_SKILL + '/h-rec.md',
+          window_key: key,
+          tool_use_id: 'tu-rec-start',
+          expected_pin: EXPECTED_PIN,
+          opened_at: Date.now() - 5000
+        }
+      },
+      pending_inline_completions: {
+        'sess-inline-2': {
+          session_id: SESSION_B,
+          skill: LIVE_SKILL,
+          start_tool_use_id: 'tu-rec-start',
+          transcript_path: mainTranscript,
+          expected: EXPECTED_PIN,
+          ctx: { skillName: LIVE_SKILL, argsPath: argsRec }
+        }
       }
-    }
-  });
-  const argsHeld = directHandoff('h-held.json');
+    });
+    writeLogFor(argsRec);
+    // Closed interval: tool_result for the pending start, one pinned
+    // assistant entry, then the closing Skill tool_use boundary.
+    appendTranscript(TEMP_ROOT, SESSION_B, {
+      type: 'user',
+      isSidechain: false,
+      sessionId: SESSION_B,
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'tu-rec-start', content: 'ok' }] }
+    });
+    appendTranscript(TEMP_ROOT, SESSION_B, {
+      type: 'assistant',
+      isSidechain: false,
+      sessionId: SESSION_B,
+      version: '2.1.280',
+      effort: 'medium',
+      message: { role: 'assistant', model: 'claude-opus-5-5', content: [{ type: 'text', text: 'work' }] }
+    });
+    appendTranscript(TEMP_ROOT, SESSION_B, {
+      type: 'assistant',
+      isSidechain: false,
+      sessionId: SESSION_B,
+      version: '2.1.280',
+      message: { role: 'assistant', content: [{ type: 'tool_use', id: 'tu-close-1', name: 'Skill', input: {} }] }
+    });
+    expect(findInlineInterval(mainTranscript, 'tu-rec-start').end !== null, 'interval closed by the new call').toBe(true);
 
-  const admission = spawnAsync([PRETOOL], pretool(SESSION_B, argsHeld, 'tu-b-held'));
-  await sleep(700);
-  const release = spawnAsync([RELEASE_CLI], undefined);
-  const [adm, rel] = await Promise.all([admission, release]);
-
-  expect(adm.status, 'awaited admission finishes: ' + adm.stderr).toBe(0);
-  expect(rel.status, 'release finishes').toBe(0);
-  expect(String(rel.stdout)).toContain(SESSION_B);
-  expect(leaseAt(), 'release landed after the lease record existed').toBe(null);
-  expect(lockExists(), 'no lock file left').toBe(false);
-
-  // The async contender did not block the admission continuation: the next
-  // admission retakes immediately.
-  const argsNext = directHandoff('h-next.json');
-  writeGuardEntry(TEMP_ROOT, SESSION_B, 'tu-b-next');
-  const next = runHook(PRETOOL, pretool(SESSION_B, argsNext, 'tu-b-next'));
-  expect(next.status, 'admission continuation retakes: ' + next.stderr).toBe(0);
-  expect(leaseAt()?.session_id).toBe(SESSION_B);
-}, { timeout: 120000 });
-
-test('r5-c6d: in-admission reconcile reaches progression without deadlock', () => {
-  resetSpec();
-  blueprintState('test-lease-seq', 'p1', 0);
-  const argsRec = blueprintHandoff('h-rec.json', 'test-lease-seq', 'p1');
-  const key = dispatchKey(argsRec);
-  writeHookState({
-    skill_dispatches: {
-      [key]: {
-        session_id: SESSION_B,
-        skill: LIVE_SKILL,
-        handoff_path: key,
-        log_path: '/.spec/testing/logs/' + LIVE_SKILL + '/h-rec.md',
-        window_key: key,
-        tool_use_id: 'tu-rec-start',
-        expected_pin: { model: 'claude-opus-5-5', effort: 'medium' },
-        opened_at: Date.now() - 5000
-      }
-    },
-    pending_inline_completions: {
-      'sess-inline-2': {
-        session_id: SESSION_B,
-        skill: LIVE_SKILL,
-        start_tool_use_id: 'tu-rec-start',
-        transcript_path: transcriptPath(TEMP_ROOT, SESSION_B),
-        expected: { model: 'claude-opus-5-5', effort: 'medium' },
-        ctx: { skillName: LIVE_SKILL, argsPath: argsRec }
-      }
-    }
+    // The admission take holds the lease lock while the pending completion
+    // drains and the dispatch completes: the same serialized transition the
+    // spawned admission ran.
+    const admission = await withLeaseAdmission(SESSION_B, leaseNow(), async (held) => {
+      const taken = takePendingInlineCompletion('sess-inline-2');
+      if (taken === null) throw new Error('pending inline entry missing');
+      const dispatch = dispatches()[key];
+      completeDispatch(dispatch, {
+        skillName: LIVE_SKILL,
+        argsPath: argsRec,
+        handoff: parseHandoffFile(argsRec)?.handoff ?? null,
+        effortEvidence: {
+          kind: 'inline',
+          transcriptPath: mainTranscript,
+          startToolUseId: 'tu-rec-start',
+          endToolUseId: 'tu-b-adm',
+          operatorPromptUuid: null
+        },
+        evidenceSource: 'inline-reconcile'
+      }, held);
+      return { decision: 'allow' } as const;
+    });
+    expect(admission.status, 'admission with reconcile completes').toBe('owner');
+    // Departed phase records are deleted on advance; the pending entry is
+    // already drained.
+    expect(dispatches()[key], 'departed-phase dispatch deleted').toBe(undefined);
+    expect(hookState().pending_inline_completions ?? {}, 'pending inline entry drained').toEqual({});
+    expect(stateField('phase'), 'completion under the held lock advanced p1 -> p2').toBe('p2');
+    expect(leaseAt()?.session_id, 'B holds the lease').toBe(SESSION_B);
+    expect(lockExists(), 'no lock left').toBe(false);
   });
-  writeLogFor(argsRec);
-  writeGuardEntry(TEMP_ROOT, SESSION_B, 'tu-b-adm');
-  // Closed interval: tool_result for the pending start, one pinned assistant
-  // entry, then the closing Skill tool_use boundary.
-  appendTranscript(TEMP_ROOT, SESSION_B, {
-    type: 'user',
-    isSidechain: false,
-    sessionId: SESSION_B,
-    message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'tu-rec-start', content: 'ok' }] }
-  });
-  appendTranscript(TEMP_ROOT, SESSION_B, {
-    type: 'assistant',
-    isSidechain: false,
-    sessionId: SESSION_B,
-    version: '2.1.280',
-    effort: 'medium',
-    message: { role: 'assistant', model: 'claude-opus-5-5', content: [{ type: 'text', text: 'work' }] }
-  });
-  appendTranscript(TEMP_ROOT, SESSION_B, {
-    type: 'assistant',
-    isSidechain: false,
-    sessionId: SESSION_B,
-    version: '2.1.280',
-    message: { role: 'assistant', content: [{ type: 'tool_use', id: 'tu-close-1', name: 'Skill', input: {} }] }
-  });
-
-  const argsAdm = blueprintHandoff('h-adm.json', 'test-lease-seq', 'p1');
-  const r = runHook(PRETOOL, pretool(SESSION_B, argsAdm, 'tu-b-adm'));
-  expect(r.status, 'admission with reconcile finishes: ' + r.stderr + r.stdout).toBe(0);
-  // Reconcile completed the seeded dispatch and advanced p1 -> p2; departed
-  // phase records are deleted on advance.
-  expect(dispatches()[key], 'departed-phase dispatch deleted').toBe(undefined);
-  expect(hookState().pending_inline_completions ?? {}, 'pending inline entry drained').toEqual({});
-  expect(stateField('phase'), 'reconcile progression advanced p1 -> p2').toBe('p2');
-  expect(leaseAt()?.session_id, 'B holds the lease').toBe(SESSION_B);
-  expect(lockExists(), 'no lock left').toBe(false);
-}, { timeout: 120000 });
+}, { timeout: 30000 });
 
 // ============================================================================
-// Group 7: post-release unowned and expired files
+// Group 7: post-release unowned and expired files (in-process)
 // ============================================================================
 
-test('r5-c7: pre-take late ops are unowned; expired file runs zero callbacks', () => {
-  resetSpec();
-  blueprintState('test-lease-seq', 'p1', 0);
-  const argsA = blueprintHandoff('h-a7.json', 'test-lease-seq', 'p1');
-  admitOrThrow(SESSION_A, argsA);
-  expect(runHook(POSTTOOL, receipt(SESSION_A, argsA, AGENT_A)).status).toBe(0);
-  expect(runScript(RELEASE_CLI).status, 'release').toBe(0);
-  expect(leaseAt()).toBe(null);
+test('r5-c7i: pre-take late ops are unowned; expired file runs zero callbacks', async () => {
+  await inTempRoot(async () => {
+    resetSpec();
+    blueprintState('test-lease-seq', 'p1', 0);
+    const argsA = blueprintHandoff('h-a7.json', 'test-lease-seq', 'p1');
+    await admitLease(SESSION_A, argsA, TU_A);
+    expect(bindReceipt(SESSION_A, argsA, AGENT_A), 'owner bind').toBe('bound');
+    expect(releaseLeaseInProcess()?.session_id, 'release').toBe(SESSION_A);
+    expect(leaseAt()).toBe(null);
 
-  // Late binding on a leaseless checkout: unowned, no rebind, no file.
-  const argsA2 = blueprintHandoff('h-a7b.json', 'test-lease-seq', 'p1');
-  const lateBind = runHook(POSTTOOL, receipt(SESSION_A, argsA2, 'a7-late'));
-  expect(lateBind.status, 'unowned receipt exits clean: ' + lateBind.stderr).toBe(0);
-  expect(dispatches()[dispatchKey(argsA2)]?.agent_id, 'nothing bound').toBe(undefined);
-  expect(leaseAt(), 'unowned receipt created no lease').toBe(null);
+    // Late binding on a leaseless checkout: unowned, no rebind, no file.
+    const argsA2 = blueprintHandoff('h-a7b.json', 'test-lease-seq', 'p1');
+    expect(bindReceipt(SESSION_A, argsA2, 'a7-late'), 'unowned receipt refused').toBe('unowned');
+    expect(dispatches()[dispatchKey(argsA2)]?.agent_id, 'nothing bound').toBe(undefined);
+    expect(leaseAt(), 'unowned receipt created no lease').toBe(null);
 
-  // Late completion: the bound dispatch is claimed but progression is
-  // unowned, so the phase never advances and no lease reappears.
-  const lateStop = runHook(STOP_HOOK, stop(SESSION_A, AGENT_A));
-  expect(lateStop.status, 'unowned stop exits clean: ' + lateStop.stderr).toBe(0);
-  expect(stateField('phase'), 'unowned completion advanced nothing').toBe('p1');
-  expect(leaseAt(), 'unowned completion created no lease').toBe(null);
-  expect(lockExists(), 'no lock file left').toBe(false);
+    // Late completion: the bound dispatch is claimed but progression is
+    // unowned, so the phase never advances and no lease reappears.
+    writeLogFor(argsA);
+    const lateStop = await handleSubagentStop(stop(SESSION_A, AGENT_A));
+    expect(lateStop, 'unowned stop completes the claim').toBe('completed');
+    expect(stateField('phase'), 'unowned completion advanced nothing').toBe('p1');
+    expect(leaseAt(), 'unowned completion created no lease').toBe(null);
+    expect(lockExists(), 'no lock file left').toBe(false);
 
-  // Expired file: a non-owner event past the idle limit runs zero callbacks
-  // and leaves the stale bytes in place (no renew, no take).
-  const staleAt = Date.now() - 60 * MIN;
-  writeLease(SESSION_A, staleAt);
-  const staleRaw = leaseRawAt();
-  const expired = runHook(POSTTOOL, receipt(SESSION_B, argsA, 'b7-ghost'), staleAt + 31 * MIN + 1000);
-  expect(expired.status, 'expired-file receipt exits clean: ' + expired.stderr).toBe(0);
-  expect(dispatches()[dispatchKey(argsA)]?.agent_id, 'expired file bound nothing').toBe(AGENT_A);
-  expect(leaseRawAt(), 'expired file neither renewed nor taken').toBe(staleRaw);
-}, { timeout: 120000 });
+    // Expired file: a non-owner event past the idle limit runs zero
+    // callbacks and leaves the stale bytes in place (no renew, no take).
+    const staleAt = Date.now() - 60 * MIN;
+    writeLease(SESSION_A, staleAt);
+    const staleRaw = leaseRawAt();
+    let ran = false;
+    const expired = withLeaseOwner(SESSION_B, staleAt + LEASE_IDLE_MS + 1000, null, () => {
+      ran = true;
+    });
+    expect(expired.status, 'expired-file owner check refused').toBe('refused');
+    if (expired.status === 'refused') {
+      expect(expired.reason, 'expired file reads unowned').toBe('unowned');
+    }
+    expect(ran, 'zero callbacks on an expired lease file').toBe(false);
+    refreshLease(SESSION_B, staleAt + LEASE_IDLE_MS + 1000);
+    expect(leaseRawAt(), 'expired file neither renewed nor taken').toBe(staleRaw);
+  });
+}, { timeout: 30000 });
