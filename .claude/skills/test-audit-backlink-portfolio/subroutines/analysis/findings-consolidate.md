@@ -34,7 +34,7 @@ inputs:
       description: "Target clustered anchor rows from analysis/anchor-cluster-keywords."
     - key: "run_diff"
       type: "RunDiff"
-      description: "Diff-vs-prior-run output for this run."
+      description: "RunDiff value read verbatim from analysis/diff.json (written by scripts/diff-vs-prior-run.ts)."
   optional:
     - key: "coverage_findings"
       type: "CoverageFinding[]"
@@ -75,7 +75,7 @@ Write the single structured `findings.json` artifact that promotion and next-run
 | `branded_share_findings` | `PatentFinding[]` | Findings from `analysis/patent-branded-share`. |
 | `classified_anchor_rows` | `ClassifiedAnchorSummaryRow[]` | Target classified anchors. |
 | `clustered_anchor_rows` | `ClusteredAnchorSummaryRow[]` | Target clustered anchors. |
-| `run_diff` | `RunDiff` | Diff object from `analysis/diff-vs-prior-run`. |
+| `run_diff` | `RunDiff` | RunDiff read verbatim from `analysis/diff.json`, written by the diff script. |
 
 ## Output Shape
 
@@ -97,7 +97,7 @@ interface BacklinkAuditFindings {
 
 ## Procedure
 
-1. Validate `run_root`, `manifest_path`, all four `PatentFinding[]` inputs, `classified_anchor_rows`, `clustered_anchor_rows`, and `run_diff`; otherwise HALT `MISSING_INPUT`.
+1. Validate `run_root`, `manifest_path`, all four `PatentFinding[]` inputs, `classified_anchor_rows`, `clustered_anchor_rows`, and `run_diff`; otherwise HALT `MISSING_INPUT`. Consolidation runs after the diff script: read `run_diff` verbatim from `[run_root]/analysis/diff.json`.
 2. Read `manifest_path` and consume `run_id` and `site_slug` verbatim. Do not derive or normalize either value locally.
 3. Build `BacklinkAuditFindings` with `schema_version: 1` and `patent_findings` formed by concatenating the four detector arrays in canonical detector order: surge detection, context fingerprint, source topicality, branded share.
 4. Preserve each input collection's existing order. Do not sort, filter, dedupe, grade, or rewrite detector output.
