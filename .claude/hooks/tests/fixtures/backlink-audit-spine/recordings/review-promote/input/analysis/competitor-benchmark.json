@@ -1,0 +1,134 @@
+{
+  "target_slug": "fixture-heating.test",
+  "target": {
+    "branded": 10,
+    "naked_url": 5,
+    "exact_match": 15,
+    "generic": 7,
+    "other_spam": 8,
+    "total": 45
+  },
+  "competitors": {
+    "fixture-rival-test": {
+      "branded": 0,
+      "naked_url": 0,
+      "exact_match": 7,
+      "generic": 2,
+      "other_spam": 21,
+      "total": 30
+    }
+  },
+  "cluster_shape": {
+    "AC Repair": {
+      "target_count": 1,
+      "competitor_counts": {
+        "fixture-rival-test": 0
+      }
+    },
+    "Cooling": {
+      "target_count": 4,
+      "competitor_counts": {
+        "fixture-rival-test": 2
+      }
+    },
+    "Ductless Mini-Split": {
+      "target_count": 1,
+      "competitor_counts": {
+        "fixture-rival-test": 0
+      }
+    },
+    "Generator": {
+      "target_count": 1,
+      "competitor_counts": {
+        "fixture-rival-test": 0
+      }
+    },
+    "HVAC Maintenance": {
+      "target_count": 3,
+      "competitor_counts": {
+        "fixture-rival-test": 0
+      }
+    },
+    "Heat Pump": {
+      "target_count": 2,
+      "competitor_counts": {
+        "fixture-rival-test": 0
+      }
+    },
+    "Heating Repair": {
+      "target_count": 0,
+      "competitor_counts": {
+        "fixture-rival-test": 1
+      }
+    },
+    "Plumbing": {
+      "target_count": 1,
+      "competitor_counts": {
+        "fixture-rival-test": 1
+      }
+    }
+  },
+  "observations": [
+    {
+      "observation_id": "branded_share_vs_competitor_median",
+      "facts": {
+        "target_share": 0.2222222222222222,
+        "competitor_median_share": 0,
+        "delta": 0.2222222222222222,
+        "competitor_count": 1
+      },
+      "applicable_reports": [
+        "team",
+        "client"
+      ]
+    },
+    {
+      "observation_id": "naked_url_share_vs_competitor_median",
+      "facts": {
+        "target_share": 0.1111111111111111,
+        "competitor_median_share": 0,
+        "delta": 0.1111111111111111,
+        "competitor_count": 1
+      },
+      "applicable_reports": [
+        "team",
+        "client"
+      ]
+    },
+    {
+      "observation_id": "exact_match_share_vs_competitor_median",
+      "facts": {
+        "target_share": 0.3333333333333333,
+        "competitor_median_share": 0.23333333333333334,
+        "delta": 0.09999999999999998,
+        "competitor_count": 1
+      },
+      "applicable_reports": [
+        "team",
+        "client"
+      ]
+    },
+    {
+      "observation_id": "zero_coverage_clusters",
+      "facts": {
+        "count": 1,
+        "cluster_ids": "Heating Repair"
+      },
+      "applicable_reports": [
+        "team"
+      ]
+    },
+    {
+      "observation_id": "target_only_clusters",
+      "facts": {
+        "count": 5,
+        "cluster_ids": "AC Repair; Ductless Mini-Split; Generator; HVAC Maintenance; Heat Pump"
+      },
+      "applicable_reports": [
+        "team",
+        "client"
+      ]
+    }
+  ],
+  "competitor_count": 1
+}

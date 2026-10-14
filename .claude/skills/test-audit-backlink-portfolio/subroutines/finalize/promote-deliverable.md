@@ -11,7 +11,7 @@ inputs:
   required:
     - key: "manifest_path"
       type: "path"
-      description: "Per-run backlink audit manifest. Source of site_slug and run_root."
+      description: "Per-run backlink audit manifest. Source of site_slug and run_id."
 outputs_written:
   - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/report-team.md"
   - path: ".spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/report-client.md"
@@ -38,21 +38,39 @@ Promote exactly the curated analytical pack that later backlink audit runs use a
 
 | Input | Type | Description |
 |---|---|---|
-| `manifest_path` | path | Manifest containing `site_slug`, `run_root`, and `run_id`. |
+| `manifest_path` | path | Manifest containing `site_slug` and `run_id`. |
 
-## Allowlist
+## Procedure
 
-The canonical target contains exactly these nine top-level artifacts:
+1. Invoke the promotion script:
 
-1. `report-team.md`
-2. `report-client.md`
-3. `findings.json`
-4. `classification.csv`
-5. `cluster.csv`
-6. `competitor-benchmark.csv`
-7. `diff.json`
-8. `link-grades.json`
-9. `toxic-links-summary.json`
+   ```bash
+   bun .claude/skills/test-audit-backlink-portfolio/scripts/promote-deliverable.ts --manifest <manifest_path>
+   ```
+
+   The script resolves identity through `resolve-run-identity.ts --manifest`, derives the run folder as the manifest's parent and the workspace root from the manifest path, maps each artifact from its writer-declared path to the flat destination, and stages, snapshots and flips with rollback. No `run_root` key is read or written.
+
+2. Propagate any `HALT:` line and non-zero exit unchanged.
+
+3. On success, capture the script's stdout JSON as `promotion_summary` and return it to the caller.
+
+## Source Map
+
+The destination `.spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/` receives exactly these nine artifacts:
+
+| destination | run-folder source |
+|---|---|
+| `report-team.md` | `report-team.md` |
+| `report-client.md` | `report-client.md` |
+| `findings.json` | `findings.json` |
+| `classification.csv` | `classification.csv` |
+| `cluster.csv` | `cluster.csv` |
+| `competitor-benchmark.csv` | `competitor-benchmark.csv` |
+| `diff.json` | `analysis/diff.json` |
+| `link-grades.json` | `analysis/link-grades.json` |
+| `toxic-links-summary.json` | `raw/toxic-links-summary.json` |
+
+`scripts/verify-promotion-map.ts` holds the map and pairs every source with a writer `outputs_written` before merge; every declared run-folder output must be mapped or excluded.
 
 ## Explicit Exclusions
 
@@ -65,41 +83,26 @@ These artifacts are never promoted:
 - `pass-2-note-team.md`
 - `pass-2-note-client.md`
 - `manifest.json`
-- `raw/**/*`
-- `analysis/**/*`
-
-## Procedure
-
-1. Read `site_slug`, `run_root`, and `run_id` from `manifest_path`. Derive `target_path := .spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/`. HALT `site-slug-mismatch` if the manifest slug and derived target disagree.
-2. Confirm all nine allowlisted artifacts exist at `run_root`. HALT `missing-source-artifact` with the missing artifact names on any miss.
-3. Create `target_path` when absent. Create a fresh `target_path/.staging/`. HALT `target-locked` if the staging directory already exists or cannot be created.
-4. Copy the nine allowlisted artifacts into `.staging/`. Verify every staged artifact exists. On any miss, remove `.staging/` and HALT `staging-incomplete`.
-5. Snapshot the prior canonical pack from `target_path` into `target_path/.staging-prior/`, excluding `.staging/` and `.staging-prior/`.
-6. Flip the staged artifacts into `target_path`. Recommended Windows-safe mechanic: same-volume per-artifact rename from `.staging/[artifact]` to `[artifact]`. Any equivalent implementation is acceptable only if it preserves the outcome contract: prior target restored on failure, no mixed final state.
-7. Verify `target_path` contains all nine allowlisted artifacts.
-8. Verify none of the explicit exclusions landed at `target_path`.
-9. Enumerate top-level files at `run_root`. Subtract the nine allowlisted artifacts and the explicit top-level exclusions. Ignore `raw/` and `analysis/` as excluded subtrees. HALT `unknown-top-level-artifact` if any remaining top-level analytical file exists.
-10. On success, remove `.staging/` and `.staging-prior/`, write `promotion_summary` with `site_slug`, `target_path`, `artifact_count: 9`, `verified_at`, and `run_id`, then return it to the caller.
-
-## Rollback Contract
-
-If steps 6 through 9 fail after any target artifact changes, restore the pre-promotion canonical pack from `.staging-prior/` before halting. Do not leave partial promoted state behind.
+- other `raw/**/*`
+- other `analysis/**/*`
 
 ## HALT Conditions
+
+The script emits `HALT: <code>: <detail>` on stderr and exits non-zero:
 
 - `HALT: missing-source-artifact: [artifact...]`
 - `HALT: target-locked: [path]`
 - `HALT: staging-incomplete: [phase, artifact...]`
 - `HALT: flip-failed: [artifact]`
 - `HALT: excluded-artifact-leaked: [artifact...]`
-- `HALT: unknown-top-level-artifact: [artifact...]`
-- `HALT: site-slug-mismatch`
+- `HALT: unexpected-destination-artifact: [artifact...]` — the destination holds an entry outside the mapped nine; promotion rolls back before reporting success.
+- `HALT: MANIFEST_IDENTITY_MISMATCH: ...` (from `resolve-run-identity.ts`)
 
 ## Verification
 
 After completion, verify:
 
-- [ ] `target_path` contains all nine allowlisted artifacts.
+- [ ] `target_path` contains all nine mapped artifacts.
 - [ ] `target_path` contains no disavow file, `raw/toxic-links.csv`, pass-2 note, `manifest.json`, `raw/` subtree, or `analysis/` subtree.
-- [ ] A failure during staging, flip, post-flip verification, exclusion verification, or unknown-file verification restores the prior canonical target.
+- [ ] A failure during staging, flip, post-flip verification, or exclusion verification restores the prior canonical target.
 - [ ] The promotion summary records `site_slug`, `run_id`, `target_path`, promoted artifact count `9`, and verification timestamp.

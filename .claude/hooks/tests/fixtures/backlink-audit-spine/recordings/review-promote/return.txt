@@ -1,0 +1,14 @@
+The promotion script exited 0 with no HALT. All nine curated artifacts are now in the shared deliverables folder, and nothing else is there.
+
+- **Approval:** recorded in the handoff (`user_confirmation.proceed: true`), so the review route was allowed to promote.
+- **Command:** `bun .claude/skills/test-audit-backlink-portfolio/scripts/promote-deliverable.ts --manifest seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json`
+- **Result:** `{"site_slug":"fixture-heating.test","run_id":"2026-10-13T00-00-00Z","artifact_count":9,"verified_at":"2026-10-14T20:22:41.167Z"}`
+- **Target check:** listing the folder shows exactly these nine files: `report-team.md`, `report-client.md`, `findings.json`, `classification.csv`, `cluster.csv`, `competitor-benchmark.csv`, `diff.json`, `link-grades.json`, `toxic-links-summary.json`. No disavow files, `raw/`, `analysis/`, pass-2 notes or `manifest.json` were copied.
+- **Log:** written with `result: DONE` and `coverage: complete`. Both units ran: `phases/whole-skill-review` and `finalize/promote-deliverable`.
+
+Files:
+- <consumer>/.spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test/
+- <consumer>/.temp/backlink-spine-capture/review-promote.log.md
+
+DONE
+Log: .temp/backlink-spine-capture/review-promote.log.md
