@@ -1,0 +1,25 @@
+{
+  "session_id": "8aaf612c-e42e-4cf0-83c8-d54a4954eada",
+  "transcript_path": "/home/ivan/.claude/projects/-tmp-akr-1000-6855-559b606a-backlink-spine-capture-sUtsI2-consumer/8aaf612c-e42e-4cf0-83c8-d54a4954eada.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "9e306614-1a85-4223-91bf-986179276da2",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-backlink-portfolio",
+    "args": ".temp/backlink-spine-capture/analysis-happy-handoff.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-audit-backlink-portfolio",
+    "status": "forked",
+    "agentId": "ab790da595d2f3c27",
+    "result": "DONE\nLog: <consumer>/.temp/backlink-spine-capture/analysis-happy.log.md\n\nAll 21 analysis steps ran in order. The final completion check (`check-analysis-completion.ts`) exited 0 and printed \"analysis completion ok\". Both validators passed on both reports: the source-citation check, and the pass-1 writing check (anti-ai-smell). Every outcome below is in `report-team.md` and `report-client.md` in the run folder.\n\n**What the run found:**\n- **Link spike:** the target gained 18 links between 2022-07-04 and 2022-07-17, rated critical. The competitor had its own critical spike of 25 links between 2022-12-14 and 2022-12-27.\n- **Weak links:** of 60 target links, 2 are clean, 4 low, 51 medium, 3 high and 0 critical. All 3 high links come from src-073.test.\n- **Recent toxic links:** none. No target link was first seen in the last 90 days, so `raw/toxic-links.csv` has only its header row.\n- **Disavow:** no lines were written. `domain:src-073.test` was held back because only one check flagged it.\n- **Service-page coverage:** unavailable for all 7 clusters, because the shared pack at `.temp/backlink-spine-capture/absent-pack` does not exist.\n- **Prior run:** none exists, so this is the baseline and there is no run-over-run comparison.\n\n**Choices I made where the docs were unclear (also in the log):**\n1. The link-spike check uses the 14-day window with the most new links. When the comparison period has a median of 0 links per day, the ratio is stored as the string \"Infinity\".\n2. Anchor-text shares are counted by referring domain, which matches `analysis/shares.json`.\n3. Competitor anchors were sorted using the target's service words, so 228 of the competitor's 246 referring domains landed in \"other-spam\". Treat the competitor comparison as rough context only.\n\nThe review notes on writing style (`pass-2-note-team.md` and `pass-2-note-client.md`) each list one low-severity wording issue. Nothing blocks. My temporary scripts and files under `/tmp` are deleted."
+  },
+  "tool_use_id": "toolu_01Jxw8gGNSyJe2DUYf8JDfnk",
+  "duration_ms": 576151
+}

@@ -38,7 +38,7 @@ import {
   session,
 } from "./fixtures/backlink-audit-spine/replay";
 
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const skillRoot = join(repoRoot, ".claude", "skills", SKILL);
 const REBUILD = join(skillRoot, "scripts", "rebuild-analysis-inputs.ts");
 const COVERAGE = join(skillRoot, "scripts", "service-page-coverage.ts");
@@ -73,8 +73,9 @@ const makeWorkspace = (): string => {
 };
 
 // A nonexistent pack root spelled identically in capture and test, so the
-// coverage entry's unavailable_reason is deterministic.
-const absentPack = (root: string): string => join(root, "absent-pack");
+// coverage entry's unavailable_reason is a deterministic literal. Kept
+// relative: the entry embeds the flag verbatim in unavailable_reason.
+const ABSENT_PACK_REL = ".temp/backlink-spine-capture/absent-pack";
 
 interface SpineRun {
   root: string;
@@ -88,8 +89,8 @@ interface SpineRun {
 const runRebuild = (manifestPath: string): SpawnResult =>
   runScript([REBUILD, "--manifest", manifestPath]);
 
-const runCoverage = (manifestPath: string, root: string): SpawnResult =>
-  runScript([COVERAGE, "--manifest", manifestPath, "--shared-pack-root", absentPack(root)]);
+const runCoverage = (manifestPath: string): SpawnResult =>
+  runScript([COVERAGE, "--manifest", manifestPath, "--shared-pack-root", ABSENT_PACK_REL]);
 
 const runCompletion = (runRoot: string): SpawnResult =>
   runScript([COMPLETION, "--run-root", runRoot]);
@@ -100,7 +101,7 @@ const spineThroughOverlay = (): SpineRun => {
   const { runRoot, manifestPath } = seedRun(root);
   const rebuild = runRebuild(manifestPath);
   expect(rebuild.status).toBe(0);
-  const coverage = runCoverage(manifestPath, root);
+  const coverage = runCoverage(manifestPath);
   expect(coverage.status).toBe(0);
   overlayAll(runRoot, root);
   return { root, runRoot, manifestPath, rebuild, coverage, completion: null };
@@ -250,7 +251,7 @@ describe("backlink-audit-spine deliberate breaks", () => {
     const rebuild = runRebuild(manifestPath);
     expect(rebuild.status).toBe(0);
     rmSync(join(runRoot, "cluster.csv"));
-    const coverage = runCoverage(manifestPath, root);
+    const coverage = runCoverage(manifestPath);
     expect(coverage.status).not.toBe(0);
     expect(coverage.stderr).toContain("MISSING_CLUSTER_CSV");
     expect(coverage.stderr).toContain("cluster.csv");

@@ -1,0 +1,5 @@
+# disavow.txt
+# site: fixture-heating.test
+# run: 2026-10-13T00-00-00Z
+# This-run domain and URL candidates with at least two corroborating detectors.
+# consensus candidates: 0
