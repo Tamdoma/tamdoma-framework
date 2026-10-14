@@ -52,6 +52,10 @@ const ALLOWLIST_PATHS = [
   // mockup-video-playback.spec.mjs is the mockup-video-delivery criterion-8
   // proof driven by the U12 verification run over the recorded fixture.
   '.claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs',
+  // playwright.config.ts is the launch surface those proofs run under
+  // (browser-dies-with-run tags its launchOptions env); listing the specs
+  // without their config left the lane unowned.
+  '.claude/workflow/scripts/e2e/playwright.config.ts',
 ];
 const ALLOWLIST_PREFIXES = [
   '.claude/hooks/tests/fixtures/',

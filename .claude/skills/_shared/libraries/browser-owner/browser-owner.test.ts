@@ -100,6 +100,18 @@ async function waitForBrowserDead(udd: string, timeoutMs = 10000): Promise<void>
   throw new Error(`browser tree under ${udd} still alive after ${timeoutMs}ms`);
 }
 
+// The reaper removes recorded dirs only after the kill sweeps, inside its
+// own retry window, so dir absence is a poll, not a postcondition of
+// waitForBrowserDead.
+async function waitForDirGone(dir: string, timeoutMs = 15000): Promise<void> {
+  const deadline: number = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (!existsSync(dir)) return;
+    await Bun.sleep(200);
+  }
+  throw new Error(`runtime dir ${dir} still present after ${timeoutMs}ms`);
+}
+
 async function waitForFile(path: string, timeoutMs = 30000, child?: Subprocess): Promise<string> {
   const deadline: number = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -224,7 +236,7 @@ test('SIGKILL of the direct browser owner kills its page-measure browser and a c
   await waitForGone('TAMDOMA_BROWSER_OWNER', tagsA.owner);
   await waitForBrowserDead(uddA!);
   expect(await envMatch('TAMDOMA_BROWSER_OWNER', tagsB.owner)).not.toEqual([]);
-  expect(existsSync(stateA.runtimeDir)).toBe(false);
+  await waitForDirGone(stateA.runtimeDir);
   b.kill('SIGKILL');
 }, 120000);
 
@@ -328,7 +340,7 @@ test('a playwright lane that closes normally leaves no browser process and no ru
   await waitForGone('TAMDOMA_BROWSER_OWNER', state.owner);
   if (udd !== null) {
     await waitForBrowserDead(udd);
-    expect(existsSync(udd)).toBe(false);
+    await waitForDirGone(udd);
   }
 }, 120000);
 
@@ -351,9 +363,7 @@ test('SIGKILL owner kills a launchTestBrowser browser; playwright-test lane brow
   await waitForGone('TAMDOMA_BROWSER_OWNER', stateP.owner);
   await waitForBrowserDead(uddP!);
   expect(uddP!.startsWith(tmpdir())).toBe(true);
-  const dirGoneDeadline: number = Date.now() + 10000;
-  while (existsSync(uddP!) && Date.now() < dirGoneDeadline) await Bun.sleep(150);
-  expect(existsSync(uddP!)).toBe(false);
+  await waitForDirGone(uddP!);
 
   // playwright-test lane: a real `playwright test` process whose config tags
   // launchOptions.env; the spec holds the browser open while we kill the runner.
@@ -460,7 +470,7 @@ test('SIGTERM and a normal exit that skipped closeBrowser leave no browser and n
     if (signal !== null) child.kill(signal);
     await waitForGone('TAMDOMA_BROWSER_OWNER', tags.owner);
     await waitForBrowserDead(udd!);
-    expect(existsSync(state.runtimeDir)).toBe(false);
+    await waitForDirGone(state.runtimeDir);
   }
 }, 240000);
 
