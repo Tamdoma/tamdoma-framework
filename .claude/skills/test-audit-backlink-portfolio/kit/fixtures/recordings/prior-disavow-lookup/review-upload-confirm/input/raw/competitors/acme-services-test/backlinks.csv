@@ -1,0 +1,4 @@
+url_from,url_from_domain,url_to,anchor,link_type,domain_rating_source,url_rating_source,first_seen_link,last_visited,is_dofollow,url_from_domain_extra,is_nofollow,is_ugc,is_sponsored,is_redirect,is_spam,traffic,last_seen,link_status,snippet_left,snippet_right,spam_score_raw
+https://directory-a.test/acme,directory-a.test,https://acme-services.test/,Acme Services,text,52,44,2025-10-01T09:00:00Z,2026-04-22T09:00:00Z,true,,false,false,false,false,false,120,2026-04-22T09:00:00Z,live,left,right,
+https://local-news.test/acme-repairs,local-news.test,https://acme-services.test/,repair service,text,48,40,2025-11-03T09:00:00Z,2026-04-22T09:00:00Z,true,,false,false,false,false,false,90,2026-04-22T09:00:00Z,live,left,right,
+https://trade-blog.test/acme,trade-blog.test,https://acme-services.test/,acme-services.test,text,45,38,2025-12-03T09:00:00Z,2026-04-22T09:00:00Z,true,,false,false,false,false,false,80,2026-04-22T09:00:00Z,live,left,right,
