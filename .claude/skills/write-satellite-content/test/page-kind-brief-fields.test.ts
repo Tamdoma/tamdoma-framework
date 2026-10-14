@@ -2,12 +2,13 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { main as prepMain } from '../scripts/prepare-briefs';
+import { runMain } from './run-in-process';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const SKILL_DIR = path.join(WORKTREE, '.claude/skills/write-satellite-content');
 const BATCH_SKILL = path.join(WORKTREE, '.claude/skills/write-satellite-batch/SKILL.md');
 const SCHEMA_PATH = path.join(SKILL_DIR, 'data/page-brief.schema.json');
-const PREP = path.join(SKILL_DIR, 'scripts/prepare-briefs.ts');
 const INJECT = path.join(WORKTREE, '.claude/skills/_shared/scripts/inject-context.ts');
 const FIXTURE_CONFIG = path.join(
   WORKTREE,
@@ -102,7 +103,6 @@ describe('create handoff over a real prepared brief', () => {
   function seedRepo(): string {
     const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'brief-fields-')));
     tmpRoots.push(root);
-    Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: root });
     const control = path.join(root, '.spec/workspaces/seo/satellite-network', NETWORK_ID);
     const artifact = path.join(root, 'seo/satellite-network', NETWORK_ID);
     writeJson(path.join(root, '.claude/skills/_shared/constants/batch-slot-pool.json'), {
@@ -244,9 +244,12 @@ describe('create handoff over a real prepared brief', () => {
     return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
   }
 
-  test('(c) the prepared brief and the injected writer context carry no ban list', () => {
+  test('(c) the prepared brief and the injected writer context carry no ban list', async () => {
     const root = seedRepo();
-    const prep = run(root, [PREP, NETWORK_ID]);
+    const prep = await runMain(prepMain, [NETWORK_ID], {
+      repoRoot: root,
+      specRoot: path.join(root, '.spec'),
+    });
     expect(prep.code, prep.stderr + prep.stdout).toBe(0);
 
     const briefPath = path.join(root, 'seo/satellite-network', NETWORK_ID, SITE_ID, '04-content/briefs/page-01.json');

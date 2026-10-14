@@ -13,10 +13,12 @@ import {
   type AnchorJudgment,
   type Refusal,
 } from '../scripts/content-weaver-contract';
+import { main as finalizeMain } from '../scripts/finalize-network';
+import { main as prepareBriefsMain } from '../scripts/prepare-briefs';
+import { runMain } from './run-in-process';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const FINALIZE = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts/finalize-network.ts');
-const PREP = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts/prepare-briefs.ts');
 const DATA_DIR = path.join(WORKTREE, '.claude/skills/write-satellite-content/data');
 const FIXTURE_CONFIG = path.join(
   WORKTREE,
@@ -66,10 +68,11 @@ interface RepoFixture {
   artifact: string;
 }
 
+// A tmp repo: runMain binds the root in-process via setRepoRootOverride plus
+// TAMDOMA_TEST_SPEC_ROOT; the one kept CLI run gets CLAUDE_PROJECT_DIR env.
 function makeRepo(): RepoFixture {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'finalize-network-')));
   tmpRoots.push(root);
-  Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: root });
   const control = path.join(root, '.spec/workspaces/seo/satellite-network', NETWORK_ID);
   const artifact = path.join(root, 'seo/satellite-network', NETWORK_ID);
   fs.mkdirSync(control, { recursive: true });
@@ -365,19 +368,11 @@ function writePools(repo: RepoFixture): void {
     '---\nname: write-satellite-batch\ndescription: "Fixture batch worker"\nmodel: claude-sonnet-5-5\neffort: high\nargument-kind: handoff\noutput-type: log\n---\n\n# write-satellite-batch\n');
 }
 
-function runPrep(repo: RepoFixture): RunResult {
-  const proc = Bun.spawnSync({
-    cmd: [process.execPath, PREP, NETWORK_ID],
-    cwd: repo.root,
-    env: {
-      ...process.env,
-      CLAUDE_PROJECT_DIR: repo.root,
-      TAMDOMA_TEST_SPEC_ROOT: path.join(repo.root, '.spec')
-    },
-    stdout: 'pipe',
-    stderr: 'pipe'
+function runPrep(repo: RepoFixture): Promise<RunResult> {
+  return runMain(prepareBriefsMain, [NETWORK_ID], {
+    repoRoot: repo.root,
+    specRoot: path.join(repo.root, '.spec')
   });
-  return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
 }
 
 function readManifest(repo: RepoFixture): { units: Record<string, unknown>[] } {
@@ -385,9 +380,17 @@ function readManifest(repo: RepoFixture): { units: Record<string, unknown>[] } {
   return yaml.load(fs.readFileSync(file, 'utf8')) as { units: Record<string, unknown>[] };
 }
 
-function runFinalize(repo: RepoFixture): RunResult {
-  const proc = Bun.spawnSync({
-    cmd: [process.execPath, FINALIZE, NETWORK_ID],
+function runFinalize(repo: RepoFixture): Promise<RunResult> {
+  return runMain(finalizeMain, [NETWORK_ID], {
+    repoRoot: repo.root,
+    specRoot: path.join(repo.root, '.spec')
+  });
+}
+
+// The one real CLI run kept for finalize-network (runner-tests D8): AC6.1
+// still boots the script as a child process.
+function runFinalizeCli(repo: RepoFixture): RunResult {
+  const proc = Bun.spawnSync([process.execPath, FINALIZE, NETWORK_ID], {
     cwd: repo.root,
     env: {
       ...process.env,
@@ -452,7 +455,7 @@ describe('finalize-network', () => {
     writeEvidence(repo, 'site-1', 'page-02');
     const manifestFile = writeContentManifest(repo, [pageUnit('site-1', 'page-01'), pageUnit('site-1', 'page-02')]);
 
-    const r = runFinalize(repo);
+    const r = runFinalizeCli(repo);
     expectOk(r);
     // batch-lane sync ran: it rewrote the stale updated: stamp.
     const synced = fs.readFileSync(manifestFile, 'utf8');
@@ -487,7 +490,7 @@ describe('finalize-network', () => {
     expect(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'refusals-explained.md'), 'utf8')).toBe(renderRefusals([]));
   });
 
-  test('AC6.1 a refusal recorded in evidence lands in refusals.json', () => {
+  test('AC6.1 a refusal recorded in evidence lands in refusals.json', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -510,7 +513,7 @@ describe('finalize-network', () => {
       }]
     });
     writeContentManifest(repo, [pageUnit('site-1', 'page-01')]);
-    const r = runFinalize(repo);
+    const r = await runFinalize(repo);
     expectOk(r);
     const refusals = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'refusals.json'), 'utf8')) as {
       refusals: { page_slug: string; reason: string; planned_target_url: string }[];
@@ -522,7 +525,7 @@ describe('finalize-network', () => {
     expect(explained).toBe(renderRefusals(refusals.refusals as Refusal[]));
   });
 
-  test('R1.1 a client-link refusal matching the brief URL omits the client link from the manifest', () => {
+  test('R1.1 a client-link refusal matching the brief URL omits the client link from the manifest', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -550,7 +553,7 @@ describe('finalize-network', () => {
     writeEvidence(repo, 'site-1', 'page-02');
     writeContentManifest(repo, [pageUnit('site-1', 'page-01'), pageUnit('site-1', 'page-02')]);
 
-    const r = runFinalize(repo);
+    const r = await runFinalize(repo);
     expectOk(r);
     const manifest = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'), 'utf8')) as {
       pages: { slug: string; links: { kind: string; target_url: string }[] }[];
@@ -563,7 +566,7 @@ describe('finalize-network', () => {
     expect(refusals.refusals.map((entry) => entry.page_slug)).toEqual(['page-01']);
   });
 
-  test('D7 the manifest records the emitted phrased anchor text, never the planning suggestion', () => {
+  test('D7 the manifest records the emitted phrased anchor text, never the planning suggestion', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -582,7 +585,7 @@ describe('finalize-network', () => {
     const planPath = path.join(contentDir(repo, 'site-1'), 'link-plan.json');
     const planBytesBefore = fs.readFileSync(planPath);
 
-    const r = runFinalize(repo);
+    const r = await runFinalize(repo);
     expectOk(r);
     const manifest = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'), 'utf8')) as {
       pages: { slug: string; links: { kind: string; anchor_text: string; target_url: string }[] }[];
@@ -595,7 +598,7 @@ describe('finalize-network', () => {
     expect(fs.readFileSync(planPath)).toEqual(planBytesBefore);
   });
 
-  test('AC6.2 skips a site with no page evidence and writes nothing for it', () => {
+  test('AC6.2 skips a site with no page evidence and writes nothing for it', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1', 'site-2']);
     writeLedger(repo, ['site-1', 'site-2'], null);
@@ -612,7 +615,7 @@ describe('finalize-network', () => {
     writePage(repo, 'site-2', 'page-01', 'article', BODY);
     writeContentManifest(repo, [pageUnit('site-1', 'page-01')]);
 
-    const r = runFinalize(repo);
+    const r = await runFinalize(repo);
     expectOk(r);
     const dir2 = contentDir(repo, 'site-2');
     expect(fs.existsSync(path.join(dir2, 'weave-manifest.json'))).toBe(false);
@@ -621,7 +624,7 @@ describe('finalize-network', () => {
     expect(fs.existsSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'))).toBe(true);
   });
 
-  test('AC6.3 a valid choice swaps dilutors; a rerun applies nothing new', () => {
+  test('AC6.3 a valid choice swaps dilutors; a rerun applies nothing new', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     const pages = [{ slug: 'page-01', page_kind: 'article' }, { slug: 'page-02', page_kind: 'blog_post' }];
@@ -661,7 +664,7 @@ describe('finalize-network', () => {
 
     const planPath = path.join(contentDir(repo, 'site-1'), 'link-plan.json');
     const planBytesBefore = fs.readFileSync(planPath);
-    const r = runFinalize(repo);
+    const r = await runFinalize(repo);
     expectOk(r);
     // The plan file is read-only for this stage: bytes are identical before
     // and after finalize, swaps included.
@@ -676,13 +679,13 @@ describe('finalize-network', () => {
 
     const planBytes = fs.readFileSync(planPath);
     const dilutorBytes = fs.readFileSync(dilutorsPath);
-    const rerun = runFinalize(repo);
+    const rerun = await runFinalize(repo);
     expectOk(rerun);
     expect(fs.readFileSync(planPath)).toEqual(planBytes);
     expect(fs.readFileSync(dilutorsPath)).toEqual(dilutorBytes);
   });
 
-  test('AC6.4 a valid null choice rejects NO_REPLACEMENT_CHOSEN; invalid choice untouched', () => {
+  test('AC6.4 a valid null choice rejects NO_REPLACEMENT_CHOSEN; invalid choice untouched', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     const pages = [{ slug: 'page-01', page_kind: 'article' }];
@@ -725,7 +728,7 @@ describe('finalize-network', () => {
     const badBytes = fs.readFileSync(badChoicePath);
     writeContentManifest(repo, []);
 
-    const r = runFinalize(repo);
+    const r = await runFinalize(repo);
     expectOk(r);
     const outcomes = outcomesFor(repo);
     expect(outcomes.get('idea-null')).toMatchObject({ status: 'rejected', reason: 'NO_REPLACEMENT_CHOSEN' });
@@ -735,7 +738,7 @@ describe('finalize-network', () => {
     expect(fs.readFileSync(badChoicePath)).toEqual(badBytes);
   });
 
-  test('AC6.5 page ideas apply, reject SOURCE_CHANGED, or stay pending; dilutor applies after repair', () => {
+  test('AC6.5 page ideas apply, reject SOURCE_CHANGED, or stay pending; dilutor applies after repair', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     const pages = [
@@ -772,7 +775,7 @@ describe('finalize-network', () => {
     ]);
     writeContentManifest(repo, []);
 
-    const r = runFinalize(repo);
+    const r = await runFinalize(repo);
     expectOk(r);
     const outcomes = outcomesFor(repo);
     expect(outcomes.get('idea-applied')).toMatchObject({ status: 'applied', slugs: ['page-01'], dilutor_url: null });
@@ -781,7 +784,7 @@ describe('finalize-network', () => {
     expect(outcomes.get('idea-d1')).toMatchObject({ status: 'pending' });
   });
 
-  test('AC6.5 a dilutor idea is applied with slugs and URL once every source body links it', () => {
+  test('AC6.5 a dilutor idea is applied with slugs and URL once every source body links it', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     const pages = [{ slug: 'page-01', page_kind: 'article' }];
@@ -811,7 +814,7 @@ describe('finalize-network', () => {
     });
     writeContentManifest(repo, []);
 
-    const r = runFinalize(repo);
+    const r = await runFinalize(repo);
     expectOk(r);
     expect(outcomesFor(repo).get('idea-d1')).toMatchObject({
       status: 'applied',
@@ -820,7 +823,7 @@ describe('finalize-network', () => {
     });
   });
 
-  test('R2.2 two spanning dilutor ideas: two choice units, finalize applies both swaps, shared page carries both URLs', () => {
+  test('R2.2 two spanning dilutor ideas: two choice units, finalize applies both swaps, shared page carries both URLs', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     const OLD2_URL = 'https://old.example/res-2';
@@ -865,7 +868,7 @@ describe('finalize-network', () => {
       }
     ]);
 
-    const prep = runPrep(repo);
+    const prep = await runPrep(repo);
     expectOk(prep);
     const manifest = readManifest(repo);
     const choiceUnits = manifest.units.filter((u) => u.unit_type === 'dilutor_choice');
@@ -905,7 +908,7 @@ describe('finalize-network', () => {
       tool_use_id: 'toolu-1'
     });
 
-    const fin = runFinalize(repo);
+    const fin = await runFinalize(repo);
     expectOk(fin);
     const dilutors = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'dilutors.json'), 'utf8')) as {
       pages: { slug: string; dilutors: { url: string }[] }[];

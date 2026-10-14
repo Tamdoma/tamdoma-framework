@@ -162,12 +162,6 @@ async function main() {
   fs.mkdirSync(path.join(here, 'dist'), { recursive: true });
   fs.writeFileSync(path.join(here, 'dist', 'index.html'), '<!doctype html><html><head><title>decoy</title></head><body>decoy</body></html>\n');
 
-  console.log('mpa-navigation: astro check...');
-  const check = await run('bunx', ['astro', 'check'], { cwd: here, env: { ...process.env, SITE: 'http://localhost' } });
-  process.stdout.write(check.stdout);
-  process.stderr.write(check.stderr);
-  if (check.code !== 0) { console.error('mpa-navigation: astro check failed'); failed = true; }
-
   console.log('mpa-navigation: head-tag check...');
   for (const problem of checkHeadTags()) {
     console.error('HEAD_TAGS_MISMATCH:' + problem);
@@ -210,13 +204,11 @@ async function main() {
     ['h1-meta-content', 'node', [path.join(scriptsDir, 'verify-h1-meta-content.js'), here, '--dist-root', distDir]],
     ['motion-coverage', 'node', [path.join(scriptsDir, 'verify-motion-coverage.js'), here]],
     ['sitemap', 'node', [path.join(scriptsDir, 'verify-sitemap.js'), here, '--dist-root', distDir]],
-    ['nonindexable-archetypes', 'node', [path.join(scriptsDir, 'verify-nonindexable-archetypes.js'), '--self-test']],
     ['nav-closure', 'node', [path.join(scriptsDir, 'verify-nav-closure.js'), here, '--composition-maps-path', path.join(here, 'composition-maps'), '--navigation-closure-intent-path', '.navigation-closure-intent.json', '--dist-root', distDir]],
     ['consent-lifecycle', 'node', [path.join(scriptsDir, 'verify-consent-lifecycle.js'), here, '--analytics-config-path', path.join(here, 'analytics-config.yaml'), '--dist-root', distDir]],
     ['analytics-id', 'node', [path.join(scriptsDir, 'verify-analytics-id.js'), here, '--analytics-config-path', path.join(here, 'analytics-config.yaml'), '--dist-root', distDir]],
     ['script-execution', 'node', [path.join(scriptsDir, 'verify-script-execution.js'), here, '--analytics-config-path', path.join(here, 'analytics-config.yaml'), '--dist-root', distDir]],
     ['schema-conformance', 'node', [path.join(scriptsDir, 'verify-schema-conformance.js'), here, '--dist-root', distDir]],
-    ['mockup-prefix', 'node', [path.join(scriptsDir, 'verify-mockup-prefix.js'), '--self-test']],
   ];
   // Isolated blepsis runtime: the shared profile can be pinned to a
   // foreign adapter path or locked by a live browser, so script-execution

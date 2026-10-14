@@ -16,7 +16,6 @@
 // render and prints batch=<id> pages=<n> size=<n>. sync prints per-status counts
 // over the whole manifest; --units re-evaluates only the listed rows.
 // Exit 0 success, 1 failure, 2 usage.
-import { execFileSync } from 'node:child_process';
 import {
   copyFileSync,
   existsSync,
@@ -51,8 +50,7 @@ import {
   type Unit,
 } from './batch-size-fit';
 import { unitStatus } from './unit-outcomes';
-
-const REPO: string = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+import { repoRoot } from '../libraries/repo-paths/index';
 
 type Batch = { batch_id: unknown; unit_ids: unknown[]; batch_type?: unknown };
 
@@ -61,13 +59,16 @@ const isRecord = (v: unknown): v is Unit => typeof v === 'object' && v !== null 
 const loadYaml = (file: string): Unit => (yaml.load(readFileSync(file, 'utf8')) ?? {}) as Unit;
 
 const absPath = (p: string): string => {
-  if (p === REPO || p.startsWith(REPO + '/')) return p;
-  if (p.startsWith('/')) return REPO + '/' + p.slice(1);
-  return REPO + '/' + p;
+  const repo = repoRoot();
+  if (p === repo || p.startsWith(repo + '/')) return p;
+  if (p.startsWith('/')) return repo + '/' + p.slice(1);
+  return repo + '/' + p;
 };
 
-const relPath = (abs: string): string =>
-  '/' + (abs.startsWith(REPO + '/') ? abs.slice(REPO.length + 1) : abs);
+const relPath = (abs: string): string => {
+  const repo = repoRoot();
+  return '/' + (abs.startsWith(repo + '/') ? abs.slice(repo.length + 1) : abs);
+};
 
 const laneCheck = (logPath: string): boolean => {
   const normalized = normalizePath(logPath);
@@ -86,7 +87,7 @@ const fail = (msg: string): never => {
 const resolveOutdir = (envelope: Unit, envelopeDir: string): string => {
   const key = jqTruthy(envelope.output_dir) ? jqRender(envelope.output_dir) : '';
   if (key === '') return envelopeDir;
-  if (key.startsWith('/')) return REPO + '/' + key.slice(1);
+  if (key.startsWith('/')) return repoRoot() + '/' + key.slice(1);
   return envelopeDir + '/' + key;
 };
 
@@ -200,13 +201,13 @@ const emitHandoffs = (opts: EmitOpts): void => {
 // parallel_max bound for emitted handoffs: the worker's group capacity, found
 // by matching the worker SKILL.md model/effort pin to a pool group.
 const workerPoolCapacity = (skill: string): number => {
-  const skillMd = join(REPO, '.claude', 'skills', skill, 'SKILL.md');
+  const skillMd = join(repoRoot(), '.claude', 'skills', skill, 'SKILL.md');
   const fm = existsSync(skillMd) ? extractFrontmatter(readFileSync(skillMd, 'utf8')) : null;
   if (!fm || isFrontmatterError(fm) || typeof fm.model !== 'string' || fm.model === '' ||
     typeof fm.effort !== 'string' || fm.effort === '') {
     fail('unknown-batch-worker:' + skill);
   }
-  const pool = JSON.parse(readFileSync(join(REPO, '.claude/skills/_shared/constants/batch-slot-pool.json'), 'utf8')) as Unit;
+  const pool = JSON.parse(readFileSync(join(repoRoot(), '.claude/skills/_shared/constants/batch-slot-pool.json'), 'utf8')) as Unit;
   const groups: Unit[] = Array.isArray(pool.groups) ? pool.groups.filter(isRecord) : [];
   const group = groups.find((g) => g.model === fm.model && g.effort === fm.effort);
   if (!group || typeof group.capacity !== 'number') {
@@ -304,17 +305,18 @@ const emitDeclared = (positional: string[], who: string, batchType: string | und
   });
 };
 
-const create = (args: string[]): void => {
+const create = (args: string[]): number => {
   if (args.length < 9 || args.length > 11) {
     process.stderr.write('usage: batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> [--batch-type <t>]\n');
-    process.exit(2);
+    return 2;
   }
   const rest = args.slice(9);
   if (rest.length > 0 && (rest.length !== 2 || rest[0] !== '--batch-type')) {
     process.stderr.write('usage: batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> [--batch-type <t>]\n');
-    process.exit(2);
+    return 2;
   }
   emitDeclared(args.slice(0, 9), 'create', rest[1], createItemsFor);
+  return 0;
 };
 
 // --units selection check shared by rewrite and sync: refuses empty, dangling
@@ -337,34 +339,35 @@ const rewriteItemsFor = (unitIds: string[]): ItemsFor => (manifest, _manifestDir
   return (b) => rewriteBatchItems(b, manifest, outdirRel, selected);
 };
 
-const rewrite = (args: string[]): void => {
+const rewrite = (args: string[]): number => {
   if (args.length !== 11 || args[9] !== '--units') {
     process.stderr.write('usage: batch-lane.ts rewrite <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> --units <id>[,<id>...]\n');
-    process.exit(2);
+    return 2;
   }
   emitDeclared(args.slice(0, 9), 'rewrite', undefined, rewriteItemsFor(args[10].split(',')));
+  return 0;
 };
 
 // Check-only: loads manifest + assignments like create, runs the overhead
 // probe once, then fitSlot per emitted batch. Writes nothing; the first failure
 // prints one refusal line and exits 1.
-const fit = (args: string[]): void => {
-  const usage = (): never => {
+const fit = (args: string[]): number => {
+  const usage = (): number => {
     process.stderr.write('usage: batch-lane.ts fit <manifest> <batch-assignments> <skill> [--objective <file>] [--log-dir <rel>] [--phase <s>] [--id-prefix <s>] [--round <n>] [--batch-type <t>]\n');
-    process.exit(2);
+    return 2;
   };
   const positional: string[] = [];
   const flags = new Map<string, string>();
   for (let i = 0; i < args.length; i++) {
     if (args[i].startsWith('--')) {
-      if (flags.has(args[i]) || i + 1 >= args.length) usage();
+      if (flags.has(args[i]) || i + 1 >= args.length) return usage();
       flags.set(args[i], args[i + 1]);
       i++;
     } else {
       positional.push(args[i]);
     }
   }
-  if (positional.length !== 3) usage();
+  if (positional.length !== 3) return usage();
   const [m, a, skill] = positional;
   const mAbs = absPath(m);
   const aAbs = absPath(a);
@@ -398,6 +401,7 @@ const fit = (args: string[]): void => {
     lines.push('batch=' + jqRender(b.batch_id) + ' pages=' + res.pagesNeeded + ' size=' + res.size + '\n');
   }
   process.stdout.write(lines.join(''));
+  return 0;
 };
 
 const parseJsonFile = (file: string): Unit => {
@@ -408,10 +412,10 @@ const parseJsonFile = (file: string): Unit => {
   }
 };
 
-const repair = (args: string[]): void => {
+const repair = (args: string[]): number => {
   if (args.length !== 9) {
     process.stderr.write('usage: batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> <gate-handoff>\n');
-    process.exit(2);
+    return 2;
   }
   const [rfile, h, p, r, obj, l, phase, skill, gfile] = args;
   const rAbs = absPath(rfile);
@@ -607,6 +611,7 @@ const repair = (args: string[]): void => {
       writeFileSync(batchesAbs, lines.join('\n') + '\n');
     },
   });
+  return 0;
 };
 
 // Sync manifest unit statuses from the evaluator store: rewrite only status:
@@ -614,10 +619,10 @@ const repair = (args: string[]): void => {
 // revisions match disk, so a voided record degrades to pending on its own;
 // status is never sourced from file presence. Never emits in_progress.
 // --units re-evaluates only the listed rows; every other status: line is kept.
-const sync = (args: string[]): void => {
+const sync = (args: string[]): number => {
   if (args.length !== 1 && (args.length !== 3 || args[1] !== '--units')) {
     process.stderr.write('usage: batch-lane.ts sync <manifest> [--units <id>[,<id>...]]\n');
-    process.exit(2);
+    return 2;
   }
   const mAbs = absPath(args[0]);
   const selected: Set<string> | null = args.length === 3 ? selectUnits(loadYaml(mAbs), args[2].split(',')) : null;
@@ -658,24 +663,25 @@ const sync = (args: string[]): void => {
   for (const [status, count] of [...counts.entries()].sort()) {
     process.stdout.write(count + ' ' + status + '\n');
   }
+  return 0;
 };
 
-const main = (): void => {
-  const [sub, ...rest] = process.argv.slice(2);
+export function main(args: string[]): number {
+  const [sub, ...rest] = args;
   try {
-    if (sub === 'create') create(rest);
-    else if (sub === 'rewrite') rewrite(rest);
-    else if (sub === 'repair') repair(rest);
-    else if (sub === 'fit') fit(rest);
-    else if (sub === 'sync') sync(rest);
+    if (sub === 'create') return create(rest);
+    else if (sub === 'rewrite') return rewrite(rest);
+    else if (sub === 'repair') return repair(rest);
+    else if (sub === 'fit') return fit(rest);
+    else if (sub === 'sync') return sync(rest);
     else {
       process.stderr.write('usage: batch-lane.ts <create|rewrite|repair|fit|sync> ...\n');
-      process.exit(2);
+      return 2;
     }
   } catch (err) {
     process.stderr.write((err instanceof Error ? err.message : String(err)) + '\n');
-    process.exit(1);
+    return 1;
   }
-};
+}
 
-if (import.meta.main) main();
+if (import.meta.main) process.exitCode = main(process.argv.slice(2));

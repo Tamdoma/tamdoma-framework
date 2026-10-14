@@ -10,19 +10,17 @@ import { createHash } from 'node:crypto';
 import {
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readFileSync,
   readdirSync,
   renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as yaml from 'js-yaml';
 import Ajv2020 from 'ajv/dist/2020';
-import { repoRoot, rootSpecDir } from '../../../hooks/infrastructure/paths';
+import { rootSpecDir } from '../../../hooks/infrastructure/paths';
 import {
   networkArtifactRoot,
   networkControlRoot,
@@ -66,13 +64,14 @@ import {
   unfinishedUnits,
   unitStatus,
 } from '../../_shared/scripts/unit-outcomes';
+import { main as batchLaneMain } from '../../_shared/scripts/batch-lane';
+import { scanPools, formatFailure } from '../../_shared/scripts/pool-smell';
 
 const UNITS_PER_BATCH = 8;
 const PHASE = 'content-writing';
 const SKILL = 'write-satellite-batch';
 const BLUEPRINT = 'satellite-network-v2';
 const SKILL_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SHARED_SCRIPTS = join(SKILL_DIR, '..', '_shared', 'scripts');
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 const validateBriefSchema = ajv.compile(
   JSON.parse(readFileSync(join(SKILL_DIR, 'data', 'page-brief.schema.json'), 'utf8')) as object
@@ -544,60 +543,64 @@ function resolveSiteIdeas(
 
 // ---------- smell gate ----------
 
-function smellGate(artifactRoot: string, sites: string[], siteGeos: Map<string, { city: string; region: string; country: string }>, providersPath: string): void {
-  const stage = mkdtempSync(join(tmpdir(), 'prep-smell-'));
+// batch-lane's main writes its own CLI streams; capture both so callers can
+// replay stderr/stdout the way the old spawn did (refusal text, passthrough).
+function captureStdio(fn: () => number): { code: number; stdout: string; stderr: string } {
+  const out: string[] = [];
+  const err: string[] = [];
+  const origOut = process.stdout.write.bind(process.stdout);
+  const origErr = process.stderr.write.bind(process.stderr);
+  process.stdout.write = ((chunk: unknown): boolean => { out.push(String(chunk)); return true; }) as typeof process.stdout.write;
+  process.stderr.write = ((chunk: unknown): boolean => { err.push(String(chunk)); return true; }) as typeof process.stderr.write;
   try {
-    const seen = new Set<string>();
-    const failures: string[] = [];
-    for (const siteId of sites) {
-      const geo = siteGeos.get(siteId);
-      if (!geo) continue;
-      const key = geo.city + '|' + geo.region + '|' + geo.country;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const poolPaths = networkPoolPaths(artifactRoot, geo);
-      const pathsFile = join(stage, 'pool-paths-' + seen.size + '.json');
-      writeFileSync(pathsFile, JSON.stringify(poolPaths));
-      const res = Bun.spawnSync({
-        cmd: [process.execPath, join(SHARED_SCRIPTS, 'pool-smell.ts'), pathsFile, providersPath],
-        stdout: 'pipe',
-        stderr: 'pipe',
-      });
-      const out = res.stdout.toString() + res.stderr.toString();
-      failures.push(...out.split('\n').filter((line) => line.startsWith('POOL_SMELL_FAILED')));
-      if (res.exitCode !== 0 && res.exitCode !== 1) {
-        halt('POOL_SMELL_FAILED', 'pool-smell.ts exit ' + String(res.exitCode) + ': ' + out.trim());
-      }
-    }
-    if (failures.length > 0) {
-      process.stderr.write(failures.join('\n') + '\n');
-      process.exit(1);
-    }
+    return { code: fn(), stdout: out.join(''), stderr: err.join('') };
   } finally {
-    rmSync(stage, { recursive: true, force: true });
+    process.stdout.write = origOut;
+    process.stderr.write = origErr;
   }
 }
 
+// Runs pool-smell's scanPools in-process per unique geography, collecting one
+// formatted line per failure; true when clean, false after printing the lines.
+function smellGate(artifactRoot: string, sites: string[], siteGeos: Map<string, { city: string; region: string; country: string }>, providersPath: string): boolean {
+  const seen = new Set<string>();
+  const failures: string[] = [];
+  for (const siteId of sites) {
+    const geo = siteGeos.get(siteId);
+    if (!geo) continue;
+    const key = geo.city + '|' + geo.region + '|' + geo.country;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    for (const failure of scanPools(networkPoolPaths(artifactRoot, geo), providersPath)) {
+      failures.push(formatFailure(failure));
+    }
+  }
+  if (failures.length > 0) {
+    process.stderr.write(failures.join('\n') + '\n');
+    return false;
+  }
+  return true;
+}
+
 // Runs batch-lane fit on the staged candidate assignments the same way
-// create is spawned below. A context-over-limit refusal names the batch to
+// create runs below. A context-over-limit refusal names the batch to
 // split: units in one batch share a group, so bisecting it keeps that
 // invariant; rewrite the candidate file with renumbered ids and re-check.
 // unit-over-limit, handoff-over-limit, line-over-page and every other failure
-// remove the candidate, print stderr verbatim and exit like a create refusal;
-// 32 refusals without a clean fit is the hard cap.
+// remove the candidate, print stderr verbatim and return null like a create
+// refusal; 32 refusals without a clean fit is the hard cap.
 const FIT_REGROUP_CAP = 32;
 
 function fitRegroup(opts: {
-  cmd: string[];
-  cwd: string;
+  fitArgs: string[];
   batches: { batch_id: number; unit_ids: string[] }[];
   assignmentsPath: string;
-}): { batch_id: number; unit_ids: string[] }[] {
+}): { batch_id: number; unit_ids: string[] }[] | null {
   let batches = opts.batches;
   for (let refusal = 1; ; refusal++) {
-    const res = Bun.spawnSync({ cmd: opts.cmd, cwd: opts.cwd, stdout: 'pipe', stderr: 'pipe' });
-    if (res.exitCode === 0) return batches;
-    const err = res.stderr.toString();
+    const res = captureStdio(() => batchLaneMain(opts.fitArgs));
+    if (res.code === 0) return batches;
+    const err = res.stderr;
     const m = /reason=context-over-limit\s.*batch=(\S+)/.exec(err);
     const batch = m === null ? undefined : batches.find((b) => String(b.batch_id) === m[1]);
     if (m !== null && batch !== undefined && batch.unit_ids.length > 1 && refusal <= FIT_REGROUP_CAP) {
@@ -626,19 +629,18 @@ function fitRegroup(opts: {
         : 'batch ' + m[1] + ' cannot be split smaller';
       process.stderr.write('batch-size-fit: ' + why + '\n');
     }
-    process.exit(1);
+    return null;
   }
 }
 
 // ---------- main ----------
 
-async function main(): Promise<void> {
-  const networkId = process.argv[2];
-  if (!networkId || process.argv.length !== 3) {
+export async function main(args: string[]): Promise<number> {
+  const networkId = args[0];
+  if (!networkId || args.length !== 1) {
     process.stderr.write('usage: prepare-briefs.ts <network_id>\n');
-    process.exit(2);
+    return 2;
   }
-  const root = repoRoot();
   const artifactRoot = networkArtifactRoot(networkId);
   const controlRoot = networkControlRoot(networkId);
   const relBase = 'seo/satellite-network/' + networkId;
@@ -660,7 +662,7 @@ async function main(): Promise<void> {
 
   // Smell gate runs before any write.
   const providersPath = join(artifactRoot, '00-network', 'providers.json');
-  smellGate(artifactRoot, affected, siteGeos, providersPath);
+  if (!smellGate(artifactRoot, affected, siteGeos, providersPath)) return 1;
 
   const dossier = loadProvidersDossier(providersPath);
 
@@ -783,7 +785,7 @@ async function main(): Promise<void> {
   if (unfinished.size === 0) {
     renameSync(candidatePath, assignmentsPath);
     process.stdout.write('NO_UNITS\n');
-    return;
+    return 0;
   }
 
   const round = nextRound(handoffsRoot);
@@ -793,10 +795,9 @@ async function main(): Promise<void> {
   writeFileSync(objectivePath, 'Write each unit body and evidence draft per its spec_path brief, then run assemble-page.ts for page units.\n');
   const logDir = join(rootSpecDir(), 'writing', 'logs', SKILL);
 
-  batches = fitRegroup({
-    cmd: [
-      process.execPath,
-      join(SHARED_SCRIPTS, 'batch-lane.ts'), 'fit',
+  const regrouped = fitRegroup({
+    fitArgs: [
+      'fit',
       manifestPath,
       candidatePath,
       SKILL,
@@ -806,37 +807,31 @@ async function main(): Promise<void> {
       '--id-prefix', 'content-' + networkId,
       '--round', String(round),
     ],
-    cwd: root,
     batches,
     assignmentsPath: candidatePath,
   });
+  if (regrouped === null) return 1;
+  batches = regrouped;
   renameSync(candidatePath, assignmentsPath);
 
-  const res = Bun.spawnSync({
-    cmd: [
-      process.execPath,
-      join(SHARED_SCRIPTS, 'batch-lane.ts'), 'create',
-      manifestPath,
-      assignmentsPath,
-      roundDir,
-      'content-' + networkId,
-      String(round),
-      objectivePath,
-      logDir,
-      PHASE,
-      SKILL,
-    ],
-    cwd: root,
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  const out = res.stdout.toString();
-  const err = res.stderr.toString();
-  if (res.exitCode !== 0) {
-    process.stderr.write(err);
-    process.exit(1);
+  const res = captureStdio(() => batchLaneMain([
+    'create',
+    manifestPath,
+    assignmentsPath,
+    roundDir,
+    'content-' + networkId,
+    String(round),
+    objectivePath,
+    logDir,
+    PHASE,
+    SKILL,
+  ]));
+  if (res.code !== 0) {
+    process.stderr.write(res.stderr);
+    return 1;
   }
-  process.stdout.write(out);
+  process.stdout.write(res.stdout);
+  return 0;
 }
 
 function briefJson(
@@ -942,8 +937,12 @@ function nextRound(handoffsRoot: string): number {
 }
 
 if (import.meta.main) {
-  main().catch((error) => {
-    process.stderr.write((error instanceof Error ? error.message : String(error)) + '\n');
-    process.exit(1);
-  });
+  main(process.argv.slice(2))
+    .then((code) => {
+      process.exitCode = code;
+    })
+    .catch((error) => {
+      process.stderr.write((error instanceof Error ? error.message : String(error)) + '\n');
+      process.exitCode = 1;
+    });
 }
