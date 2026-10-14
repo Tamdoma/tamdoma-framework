@@ -1,21 +1,21 @@
 {
   "target_slug": "fixture-heating.test",
   "target": {
-    "branded": 10,
-    "naked_url": 5,
-    "exact_match": 15,
-    "generic": 7,
+    "branded": 16,
+    "naked_url": 34,
+    "exact_match": 21,
+    "generic": 10,
     "other_spam": 8,
-    "total": 45
+    "total": 89
   },
   "competitors": {
     "fixture-rival-test": {
       "branded": 0,
       "naked_url": 0,
-      "exact_match": 7,
-      "generic": 2,
-      "other_spam": 21,
-      "total": 30
+      "exact_match": 15,
+      "generic": 3,
+      "other_spam": 228,
+      "total": 246
     }
   },
   "cluster_shape": {
@@ -26,9 +26,9 @@
       }
     },
     "Cooling": {
-      "target_count": 4,
+      "target_count": 5,
       "competitor_counts": {
-        "fixture-rival-test": 2
+        "fixture-rival-test": 4
       }
     },
     "Ductless Mini-Split": {
@@ -44,13 +44,13 @@
       }
     },
     "HVAC Maintenance": {
-      "target_count": 3,
+      "target_count": 6,
       "competitor_counts": {
         "fixture-rival-test": 0
       }
     },
     "Heat Pump": {
-      "target_count": 2,
+      "target_count": 4,
       "competitor_counts": {
         "fixture-rival-test": 0
       }
@@ -64,7 +64,7 @@
     "Plumbing": {
       "target_count": 1,
       "competitor_counts": {
-        "fixture-rival-test": 1
+        "fixture-rival-test": 2
       }
     }
   },
@@ -72,10 +72,10 @@
     {
       "observation_id": "branded_share_vs_competitor_median",
       "facts": {
-        "target_share": 0.2222222222222222,
+        "target_share": 0.179775,
         "competitor_median_share": 0,
-        "delta": 0.2222222222222222,
-        "competitor_count": 1
+        "target_count": 16,
+        "target_total": 89
       },
       "applicable_reports": [
         "team",
@@ -85,10 +85,10 @@
     {
       "observation_id": "naked_url_share_vs_competitor_median",
       "facts": {
-        "target_share": 0.1111111111111111,
+        "target_share": 0.382022,
         "competitor_median_share": 0,
-        "delta": 0.1111111111111111,
-        "competitor_count": 1
+        "target_count": 34,
+        "target_total": 89
       },
       "applicable_reports": [
         "team",
@@ -98,10 +98,10 @@
     {
       "observation_id": "exact_match_share_vs_competitor_median",
       "facts": {
-        "target_share": 0.3333333333333333,
-        "competitor_median_share": 0.23333333333333334,
-        "delta": 0.09999999999999998,
-        "competitor_count": 1
+        "target_share": 0.235955,
+        "competitor_median_share": 0.060976,
+        "target_count": 21,
+        "target_total": 89
       },
       "applicable_reports": [
         "team",
@@ -122,7 +122,7 @@
       "observation_id": "target_only_clusters",
       "facts": {
         "count": 5,
-        "cluster_ids": "AC Repair; Ductless Mini-Split; Generator; HVAC Maintenance; Heat Pump"
+        "cluster_ids": "AC Repair|Ductless Mini-Split|Generator|HVAC Maintenance|Heat Pump"
       },
       "applicable_reports": [
         "team",

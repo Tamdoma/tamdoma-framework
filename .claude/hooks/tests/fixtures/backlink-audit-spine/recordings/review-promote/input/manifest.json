@@ -160,22 +160,44 @@
   "toxicity_summary": {
     "generated_at": "2026-10-13T00:00:00Z",
     "toxicity_window_days": 90,
-    "total_in_window": 0,
+    "total_in_window": 1,
     "by_tier": {
       "Tier 0": 0,
       "Tier 1": 0,
       "Tier 2": 0,
-      "Tier 3": 0
+      "Tier 3": 1
     },
     "by_cluster": {},
-    "by_reason": {},
-    "flagged_hosts": []
+    "by_reason": {
+      "spam-signal:spam-signal-vendor-tokens": 1
+    },
+    "flagged_hosts": [
+      "spam-src-100.test"
+    ]
   },
   "disavow_summary": {
     "generated_at": "2026-10-13T00:00:00Z",
     "upload_advice": "recommended",
-    "per_domain_count": 0,
-    "rendered_candidates": [],
+    "per_domain_count": 1,
+    "rendered_candidates": [
+      {
+        "host": "spam-src-100.test",
+        "entry": "domain:spam-src-100.test",
+        "detector_ids": [
+          "15",
+          "16"
+        ],
+        "rule_ids": [
+          "tier-primary-toxic-tail",
+          "link-grade-target-scope-consensus"
+        ],
+        "source_ids": [
+          "spam-src-100.test"
+        ],
+        "reason_label": "patent-flagged toxic tail corroborated by a second detector",
+        "review_comment": null
+      }
+    ],
     "single_detector_candidates": [
       {
         "host": "src-073.test",
@@ -190,7 +212,7 @@
     "tld_review": [],
     "prior_file": null,
     "prior_lines": 0,
-    "cumulative_count": 0,
+    "cumulative_count": 1,
     "marks_ignored": [],
     "protected_exclusions": []
   }
