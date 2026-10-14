@@ -416,10 +416,13 @@ const overlayLedger = (runRoot: string, workspaceRoot: string): void => {
   for (const rel of LEDGER) overlayOutput(runRoot, rel, workspaceRoot);
 };
 
-// Seed → rebuild → coverage → overlay → ledger → completion (asserted green).
-// Promotion itself runs inside each case: refusal cases must see no pack.
+// Seed → rebuild → coverage → overlay → real disavow writer → ledger →
+// completion (asserted green). The disavow stage is required: it writes
+// raw/toxic-links-summary.json, a mapped promotion source; stopping at overlay
+// leaves promotion refusing a missing source. Promotion itself runs inside
+// each case: refusal cases must see no pack.
 const seededRunThroughCompletion = (): { root: string; runRoot: string; manifestPath: string } => {
-  const { root, runRoot, manifestPath } = spineThroughOverlay();
+  const { root, runRoot, manifestPath } = spineThroughDisavow();
   overlayLedger(runRoot, root);
   const completion = runCompletion(runRoot);
   expect(completion.status).toBe(0);
@@ -547,8 +550,14 @@ describe("backlink-audit-spine promotion stage", () => {
       listRecorded(runRoot).sort(),
     );
     for (const [dest] of PACK_MAP) {
-      expect({ file: dest, equal: readFileSync(join(target, dest), "utf8") === recordedText(join("pack", dest), root) })
-        .toEqual({ file: dest, equal: true });
+      // toxic-links-summary.json is deterministic-owned with a clock field
+      // (TIME_VARYING_OWNED): compare by value after stripping generated_at.
+      const produced = readFileSync(join(target, dest), "utf8");
+      const recorded = recordedText(join("pack", dest), root);
+      const equal = TIME_VARYING_OWNED.includes(dest)
+        ? JSON.stringify(stripClock(JSON.parse(produced))) === JSON.stringify(stripClock(JSON.parse(recorded)))
+        : produced === recorded;
+      expect({ file: dest, equal }).toEqual({ file: dest, equal: true });
     }
   });
 
