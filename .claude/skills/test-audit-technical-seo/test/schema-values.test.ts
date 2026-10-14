@@ -180,6 +180,8 @@ describe("extract-schema-values: hand-written edge cases", () => {
       productWithRating("http://example.test/b"),
       productWithRating("http://example.test/c"),
     ].join("\n"), "enabled", "http://example.test/");
+    const threeResult = run(three);
+    expect(threeResult.status, threeResult.stderr).toBe(0);
     const flag = flagOf(readOutput(three), "self-rating");
     expect(flag, "same ratingValue/reviewCount on Product on 3 pages should flag").toBeDefined();
     expect(flag?.pages.length).toBe(3);
@@ -188,6 +190,8 @@ describe("extract-schema-values: hand-written edge cases", () => {
       productWithRating("http://example.test/a"),
       productWithRating("http://example.test/b"),
     ].join("\n"), "enabled", "http://example.test/");
+    const twoResult = run(two);
+    expect(twoResult.status, twoResult.stderr).toBe(0);
     expect(flagOf(readOutput(two), "self-rating")).toBeUndefined();
   });
 
@@ -196,6 +200,8 @@ describe("extract-schema-values: hand-written edge cases", () => {
       businessPage("http://example.test/a", "https://id.test/#one", "One Biz"),
       businessPage("http://example.test/b", "https://id.test/#two", "Two Biz"),
     ].join("\n"), "enabled", "http://example.test/");
+    const result = run(dir);
+    expect(result.status, result.stderr).toBe(0);
     const output = readOutput(dir);
     const flag = flagOf(output, "ambiguous-main-entity");
     expect(flag, "two identities on equal page counts with none on the start page is a tie").toBeDefined();
