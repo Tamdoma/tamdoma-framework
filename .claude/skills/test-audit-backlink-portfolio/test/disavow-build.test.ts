@@ -530,3 +530,22 @@ test("F6: cumulative entries preserve the first prior spelling per normalized id
     rmSync(resolve(run.runRoot, "../../../.."), { recursive: true });
   }
 });
+
+test("F8: benign full-export hosts count in the TLD share denominator", () => {
+  const spamHosts: string[] = Array.from({ length: 5 }, (_, index) => `spam-${index}.shop`);
+  const benignHosts: string[] = Array.from({ length: 95 }, (_, index) => `editorial-${index}.shop`);
+  const run: ReturnType<typeof writeRun> = writeRun(
+    [...spamHosts.map((host) => ({ host, anchor: "casino backlinks telegram" })),
+      ...benignHosts.map((host) => ({ host, anchor: "Fixture Target", firstSeen: "2020-01-01T00:00:00Z" }))],
+    { grades: Object.fromEntries(spamHosts.map((host) => [host, "high"])) },
+  );
+  try {
+    const result: Spawned = runBuilder(run.manifestPath);
+    expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+    const manifest: Record<string, unknown> = readJson(run.runRoot, "manifest.json");
+    expect((manifest.disavow_summary as { tld_review: object[] }).tld_review).toEqual([]);
+    expect(read(run.runRoot, "disavow-tld-aggressive.txt")).not.toContain("# tld:");
+  } finally {
+    rmSync(resolve(run.runRoot, "../../../.."), { recursive: true });
+  }
+});
