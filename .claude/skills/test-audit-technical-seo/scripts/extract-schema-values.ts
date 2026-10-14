@@ -451,31 +451,23 @@ const applyFlags = (
 	}
 
 	if (main !== null) {
-		const ratedPages = main.occurrences
-			.filter(
+		const ratedOccurrences = main.occurrences.filter(
 				({ entity }) =>
 					entity.properties.aggregateRating !== undefined ||
 					entity.properties.review !== undefined,
-			)
-			.map(({ page }) => page);
-		if (ratedPages.length > 0) {
-			const sample = main.occurrences[0]?.entity;
+			);
+		if (ratedOccurrences.length > 0) {
+			const sample = (ratedOccurrences.find(
+				({ entity }) => ratingPair(entity) !== null,
+			) ?? ratedOccurrences[0]).entity;
 			flags.push({
 				rule: "self-rating",
-				pages: ratedPages,
+				pages: ratedOccurrences.map(({ page }) => page),
 				evidence: {
 					trigger: "main-entity",
-					entity: sample?.types ?? [],
+					entity: sample.types,
 					identifier: main.key,
-					rating:
-						ratingPair(
-							sample ?? {
-								format: "json-ld",
-								identifier: null,
-								types: [],
-								properties: {},
-							},
-						) ?? null,
+					rating: ratingPair(sample),
 					review:
 						"the rating on the main business entity may be self-assigned and needs review",
 				},
