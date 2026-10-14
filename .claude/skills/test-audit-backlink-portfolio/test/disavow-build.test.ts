@@ -461,3 +461,20 @@ describe("build-disavow rule data drives output (criterion 10)", () => {
     rmSync(runRoot, { recursive: true, force: true });
   });
 });
+
+test("F3: prior domain coverage cannot include a protected subdomain", () => {
+  const run: ReturnType<typeof writeRun> = writeRun([], {
+    protectedDomains: [{ host: "good.partner.test", scope: "host", reason: "partner placement" }],
+    prior: ["domain:partner.test"],
+  });
+  try {
+    const result: Spawned = runBuilder(run.manifestPath, ["--prior-file", run.priorPath]);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("protected-prior-conflict");
+    writeFileSync(run.priorPath, "https://partner.test/specific-page\n");
+    const urlResult: Spawned = runBuilder(run.manifestPath, ["--prior-file", run.priorPath]);
+    expect(`${urlResult.status}: ${urlResult.stderr.trim()}`).toBe("0: ");
+  } finally {
+    rmSync(resolve(run.runRoot, "../../../.."), { recursive: true });
+  }
+});
