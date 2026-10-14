@@ -435,17 +435,6 @@ const buildObservations = (
   return byHost;
 };
 
-const entryFor = (host: string, rows: ToxicRow[], domainPrefix: string, maxUrlChars: number): string => {
-  const hostRows = rows.filter((r) => hostOf(r.row) === host);
-  if (hostRows.length > 0 && hostRows.every((r) => URL_ONLY.test(r.row.anchor.trim()))) {
-    const url = [...hostRows].sort((a, b) => a.row.url_from.localeCompare(b.row.url_from))[0].row.url_from;
-    const entry = `url:${url}`;
-    if (entry.length > maxUrlChars) fail("per-url-line-length-exceeded", host);
-    return entry;
-  }
-  return `${domainPrefix}${host}`;
-};
-
 // ---------------------------------------------------------------------------
 // main
 // ---------------------------------------------------------------------------
@@ -597,7 +586,7 @@ const main = (): void => {
         : "corroborated toxic candidate";
     rendered.push({
       host,
-      entry: entryFor(host, toxicRows, rules.domainPrefix, rules.maxUrlChars),
+      entry: `${rules.domainPrefix}${host}`,
       detector_ids: detectorIds,
       rule_ids: obs.rules,
       source_ids: [host],
