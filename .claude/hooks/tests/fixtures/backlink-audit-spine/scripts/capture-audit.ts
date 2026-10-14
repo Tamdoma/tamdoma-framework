@@ -346,14 +346,27 @@ interface SessionSpec {
   seedSupplied: boolean;   // write <consumerRoot>/supplied-prior.txt
   objective: string;
   recDir: string;          // recording dir for this session's outputs
-  requiredTokens: readonly string[];
-  absentTokens: readonly string[];
+  requiredTokens: readonly string[];       // string presence anywhere in the transcript
+  invokedTokens: readonly string[];        // >=1 tool_use whose input names the token
+  absentInvokedTokens: readonly string[];  // zero tool_use inputs naming the token
 }
 
 interface SessionOutcome {
   session: SessionRecord;
   wallMs: number;
   expected: { model: string; effort: string };
+}
+
+// Invocation assertions parse tool_use blocks only: injected/read docs may
+// name a script without being an invocation (same shape as the replay test).
+function countInvocations(transcriptText: string, token: string): number {
+  return transcriptText
+    .split("\n")
+    .filter((l) => l.trim() !== "")
+    .map((l) => JSON.parse(l) as { message?: { content?: Array<{ type?: string; input?: unknown }> } })
+    .flatMap((e) => e.message?.content ?? [])
+    .filter((b) => b.type === "tool_use")
+    .filter((b) => JSON.stringify(b.input ?? {}).includes(token)).length;
 }
 
 const SESSION_TOKENS = [
@@ -442,8 +455,11 @@ async function captureSession(consumer: ReplayConsumer, spec: SessionSpec): Prom
   for (const token of spec.requiredTokens) {
     if (!transcriptText.includes(token)) fail("transcript never shows " + token);
   }
-  for (const token of spec.absentTokens) {
-    if (transcriptText.includes(token)) fail("transcript shows forbidden token " + token);
+  for (const token of spec.invokedTokens) {
+    if (countInvocations(transcriptText, token) === 0) fail("transcript never invokes " + token);
+  }
+  for (const token of spec.absentInvokedTokens) {
+    if (countInvocations(transcriptText, token) > 0) fail("transcript invokes forbidden token " + token);
   }
   for (const rel of ["report-team.md", "report-client.md", "pass-2-note-team.md", "pass-2-note-client.md", "findings.json", "analysis/diff.json", "analysis/surge-findings.json"]) {
     if (!fs.existsSync(path.join(runDir, rel))) fail("session did not write " + path.join(runRel(spec.runId), rel));
@@ -485,7 +501,8 @@ async function capture(consumer: ReplayConsumer): Promise<void> {
       objective: BASE_OBJECTIVE,
       recDir: RECORDING_DIR,
       requiredTokens: SESSION_TOKENS,
-      absentTokens: [],
+      invokedTokens: [],
+      absentInvokedTokens: [],
     });
     writeJson(path.join(RECORDING_DIR, "meta.json"), {
       case: CASE,
@@ -512,8 +529,9 @@ async function capture(consumer: ReplayConsumer): Promise<void> {
     seedSupplied: true,
     objective: askObjective(consumer.root),
     recDir: askDir,
-    requiredTokens: [...SESSION_TOKENS, "record-prior-list.ts"],
-    absentTokens: [],
+    requiredTokens: SESSION_TOKENS,
+    invokedTokens: ["record-prior-list.ts"],
+    absentInvokedTokens: [],
   });
 
   // Snapshot the recorded fixed place and the supplied list verbatim (the
@@ -540,7 +558,8 @@ async function capture(consumer: ReplayConsumer): Promise<void> {
     objective: BASE_OBJECTIVE,
     recDir: reuseDir,
     requiredTokens: SESSION_TOKENS,
-    absentTokens: ["record-prior-list.ts"],
+    invokedTokens: [],
+    absentInvokedTokens: ["record-prior-list.ts"],
   });
 
   writeJson(path.join(RECORDING_DIR, "meta.json"), {
