@@ -20,7 +20,6 @@ import {
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
-import { repoRoot } from '../../../hooks/infrastructure/paths';
 import {
   networkArtifactRoot,
   networkLedgerPath,
@@ -43,6 +42,7 @@ import {
   type DilutorSwap,
   type LinkPlanFile,
 } from '../../arch-plan-satellite-network/scripts/link-allocator';
+import { main as batchLaneMain } from '../../_shared/scripts/batch-lane';
 
 import {
   bodyLinks,
@@ -55,7 +55,6 @@ import {
 import { ideaSlug, isValidChoiceFile } from './update-units';
 
 const SKILL_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SHARED_SCRIPTS = join(SKILL_DIR, '..', '_shared', 'scripts');
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 const validateManifest = ajv.compile(
   JSON.parse(readFileSync(join(SKILL_DIR, 'data', 'weave-manifest.schema.json'), 'utf8')) as object
@@ -333,28 +332,45 @@ function resolveCycleSite(
 
 // ---------- main ----------
 
-async function main(): Promise<void> {
-  const networkId = process.argv[2];
-  if (!networkId || process.argv.length !== 3) {
-    process.stderr.write('usage: finalize-network.ts <network_id>\n');
-    process.exit(2);
+// Runs one in-process call with its stdio captured, so the caller can forward
+// the output exactly like the spawned child's pipes did.
+function captureStdio(fn: () => number): { code: number; stdout: string; stderr: string } {
+  const stdoutChunks: string[] = [];
+  const stderrChunks: string[] = [];
+  const stdoutWrite = process.stdout.write.bind(process.stdout);
+  const stderrWrite = process.stderr.write.bind(process.stderr);
+  process.stdout.write = ((chunk: unknown): boolean => {
+    stdoutChunks.push(String(chunk));
+    return true;
+  }) as typeof process.stdout.write;
+  process.stderr.write = ((chunk: unknown): boolean => {
+    stderrChunks.push(String(chunk));
+    return true;
+  }) as typeof process.stderr.write;
+  try {
+    return { code: fn(), stdout: stdoutChunks.join(''), stderr: stderrChunks.join('') };
+  } finally {
+    process.stdout.write = stdoutWrite;
+    process.stderr.write = stderrWrite;
   }
-  const root = repoRoot();
+}
+
+export async function main(args: string[]): Promise<number> {
+  const networkId = args[0];
+  if (!networkId || args.length !== 1) {
+    process.stderr.write('usage: finalize-network.ts <network_id>\n');
+    return 2;
+  }
   const artifactRoot = networkArtifactRoot(networkId);
   const manifestPath = join(artifactRoot, '_content-manifest.yaml');
   if (!existsSync(manifestPath)) fail('MANIFEST_MISSING: ' + manifestPath);
 
-  const sync = Bun.spawnSync({
-    cmd: [process.execPath, join(SHARED_SCRIPTS, 'batch-lane.ts'), 'sync', manifestPath],
-    cwd: root,
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-  if (sync.exitCode !== 0) {
-    process.stderr.write(sync.stderr.toString());
-    process.exit(1);
+  const sync = captureStdio(() => batchLaneMain(['sync', manifestPath]));
+  if (sync.code !== 0) {
+    process.stderr.write(sync.stderr);
+    return 1;
   }
-  process.stdout.write(sync.stdout.toString());
+  process.stdout.write(sync.stdout);
 
   const config = await readSatelliteConfig(networkId);
   const ledger = await readNetworkLedger(networkId);
@@ -421,11 +437,16 @@ async function main(): Promise<void> {
       });
     }
   }
+  return 0;
 }
 
 if (import.meta.main) {
-  main().catch((error) => {
-    process.stderr.write((error instanceof Error ? error.message : String(error)) + '\n');
-    process.exit(1);
-  });
+  main(process.argv.slice(2))
+    .then((code) => {
+      process.exitCode = code;
+    })
+    .catch((error) => {
+      process.stderr.write((error instanceof Error ? error.message : String(error)) + '\n');
+      process.exitCode = 1;
+    });
 }
