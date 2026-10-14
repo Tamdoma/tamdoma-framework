@@ -211,7 +211,7 @@ The orchestrator binds run identity before every dispatch through `bun .claude/s
 7. `analysis/disavow-tail-build` writes all three disavow files at the raw run path and never promotes them. Enforced by `analysis/disavow-tail-build` plus `finalize/promote-deliverable`.
 8. Disavow lines require corroboration from at least two detector families. Enforced by `analysis/disavow-tail-build`.
 9. When `disavow_justification.status != "justified"`, all three disavow files and both reports carry the caveat banner. Enforced by `analysis/disavow-tail-build`, `report/render-team-report`, and `report/render-client-report`.
-10. `disavow-cumulative.txt` reads prior submitted entries only from prior raw run paths, never from the promoted canonical pack. Enforced by `analysis/disavow-tail-build`.
+10. `disavow-cumulative.txt` reads prior entries only from the fixed per-site place `seo/[site_slug]/disavow/`, carrying the recorded `uploaded` or `draft-not-submitted` status; recorded `none` gives an explicit baseline. Enforced by `analysis/disavow-tail-build`.
 11. Reports keep [15] grade vocabulary separate from [16] tier vocabulary. Enforced by `report/render-team-report` and `report/render-client-report`.
 12. `validation/source-citation-check` blocks folklore percentage ranges, unsupported claims, citation placeholder leakage, invented vendor-signal values, and missing caveat fields. Enforced by `validation/source-citation-check`.
 13. `finalize/promote-deliverable` promotes all nine mapped artifacts or restores the prior canonical target. Enforced by `finalize/promote-deliverable`, `scripts/promote-deliverable.ts`, and `scripts/verify-promotion-map.ts`.
