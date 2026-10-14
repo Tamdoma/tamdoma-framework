@@ -158,9 +158,9 @@ const rowsByPage = (csv: string): Map<string, PageTriples> => {
 const buildNested = (
 	subjectId: string,
 	pageRows: Map<string, PredicateRow[]>,
-	visited: Set<string>,
+	ancestors: Set<string>,
 ): NestedEntity => {
-	visited.add(subjectId);
+	const visited = new Set([...ancestors, subjectId]);
 	const entity: NestedEntity = { types: [], properties: {} };
 	for (const { predicate, object } of pageRows.get(subjectId) ?? []) {
 		if (predicate === RDF_TYPE) {
