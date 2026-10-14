@@ -481,8 +481,11 @@ test('de-always lanes select on their owned paths and skip unrelated changes', a
   const pathMap = loadPathMap(path.join(__dirname, 'test-changed-paths.json'));
   const six = ['hooks:verify-mojibake', 'validators:verify-motion-vocabulary-fixtures', 'test:motion-probe', 'test:e2e:emdash-kit', 'test:e2e:hero-small-h1', 'test:version-migration'];
   const pick = (changed: string[]) => selectionForChanges(scripts, ownership, pathMap, changed, { selectAll: false, names: [] }).selected;
+  // hooks:verify-mojibake owns .claude/skills/ (it scans it at runtime), so it
+  // is selected by the unrelated path; the other five lanes are not.
   const unrelated = pick(['.claude/skills/_shared/libraries/ahrefs-client/index.ts']);
-  for (const name of six) expect(unrelated, `unrelated change selected ${name}`).not.toContain(name);
+  for (const name of six.filter((n) => n !== 'hooks:verify-mojibake')) expect(unrelated, `unrelated change selected ${name}`).not.toContain(name);
+  expect(unrelated).toContain('test:ahrefs-client');
   expect(pick(['.claude/skills/test-audit-design-impeccable/x.ts'])).toContain('test:motion-probe');
   expect(pick(['.claude/skills/_shared/libraries/motion-vocabulary/x.ts'])).toContain('validators:verify-motion-vocabulary-fixtures');
   expect(pick(['.claude/skills/design-create-compositions/x.ts'])).toContain('test:e2e:hero-small-h1');
