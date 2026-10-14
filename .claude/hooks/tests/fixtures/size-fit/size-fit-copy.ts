@@ -1,44 +1,60 @@
-// Fixture copy helper for the size-fit tests. Copies the whole .claude/ tree
-// into a per-run mkdtemp dir under os.tmpdir(), installs the size-fit fixture pair as skills,
-// and git-inits the copy so git rev-parse --show-toplevel inside it prints
-// the copy root. pinCopyEnv points the in-process env (CLAUDE_PROJECT_DIR,
-// TAMDOMA_TEST_SPEC_ROOT) and the copy's repo-paths cache at that copy; the
-// returned restore function puts both back.
+// Fixture copy helper for the size-fit tests. Links the .claude/ tree into a
+// per-run git-inited mkdtemp dir under os.tmpdir() via createLinkedRepo
+// (.claude/skills stays a real directory so tests can add skills), installs the
+// size-fit fixture pair as skills, and git rev-parse --show-toplevel inside it
+// prints the copy root. pinCopyEnv points the in-process env
+// (CLAUDE_PROJECT_DIR, TAMDOMA_TEST_SPEC_ROOT) and the repo-paths cache at that
+// copy; the returned restore function puts both back.
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { TEST_SPEC_ROOT_ENV } from '../../../../skills/_shared/libraries/repo-paths/index';
+import { cpSync } from 'node:fs';
+import { join } from 'node:path';
+import { TEST_SPEC_ROOT_ENV, resetRepoRootCache } from '../../../../skills/_shared/libraries/repo-paths/index';
+import { createLinkedRepo } from '../../harness/linked-repo';
 
 export interface SizeFitCopy { copyRoot: string; cleanup: () => void }
 
-const repoRoot: string = resolve(import.meta.dir, '../../../../../');
 const fixtureDir: string = import.meta.dir;
 
 export function makeSizeFitCopy(): SizeFitCopy {
-  const copyRoot: string = mkdtempSync(join(tmpdir(), 'size-fit-'));
-  cpSync(join(repoRoot, '.claude'), join(copyRoot, '.claude'), { recursive: true });
-  // node_modules keeps bare imports (js-yaml via extract-template-family)
-  // resolving exactly as they did when the copy lived under the checkout.
-  symlinkSync(join(repoRoot, 'node_modules'), join(copyRoot, 'node_modules'), 'dir');
+  // Linked entries resolve to the live checkout read-only; .claude/skills is a
+  // real directory because tests write extra worker skills into it. No commit:
+  // consumers only need rev-parse --show-toplevel, and indexing the tree is
+  // the cost this fixture exists to remove.
+  // context-build anchors its root at import.meta.dir and Bun realpaths
+  // symlinked modules, so the chain that must see copy-registered worker
+  // skills is materialized as real copies: context-build itself, the scripts
+  // consumers run that reach it through relative imports, and the handoff
+  // validators that require it when they gate a dispatch on skillBuildable.
+  const linked = createLinkedRepo('size-fit-', {
+    dirs: ['.claude'],
+    links: ['node_modules'],
+    realDirs: ['.claude/skills'],
+    realFiles: [
+      '.claude/skills/_shared/scripts/context-build.ts',
+      '.claude/skills/_shared/scripts/inject-context.ts',
+      '.claude/skills/_shared/scripts/batch-lane.ts',
+      '.claude/skills/_shared/scripts/batch-size-fit.ts',
+      '.claude/hooks/validation/validate-handoff-schema.ts',
+      '.claude/hooks/infrastructure/enforcement/rules/handoff-schema.ts',
+    ],
+  });
+  const copyRoot: string = linked.root;
   for (const skill of ['size-fit-batch', 'size-fit-parent']) {
     cpSync(join(fixtureDir, skill), join(copyRoot, '.claude/skills', skill), { recursive: true });
   }
-  execFileSync('git', ['init', '-q'], { cwd: copyRoot });
   const toplevel: string = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: copyRoot, encoding: 'utf8' }).trim().replace(/\/+$/, '');
   if (toplevel !== copyRoot.replace(/\/+$/, '')) {
     throw new Error('size-fit-copy: rev-parse ' + toplevel + ' != copyRoot ' + copyRoot);
   }
-  return { copyRoot, cleanup: () => rmSync(copyRoot, { recursive: true, force: true }) };
+  return { copyRoot, cleanup: () => linked.cleanup() };
 }
 
 // Pins the copied tree into the process: hooks and scripts resolving via
 // CLAUDE_PROJECT_DIR or the copy's own repo-paths module both see copyRoot.
 // cwd follows the pin because repo-paths refuses a CLAUDE_PROJECT_DIR in a
 // different git checkout than the current directory.
-// Loads resetRepoRootCache from the COPY's repo-paths through require so the
-// reset lands on the same module instance the copy's context-build imports.
+// The copy's repo-paths entries are symlinks to the checkout's, so the static
+// import above binds the same module instance the copy's context-build loads.
 export function pinCopyEnv(copyRoot: string, specRoot: string): () => void {
   const savedProjectDir: string | undefined = process.env.CLAUDE_PROJECT_DIR;
   const savedSpecRoot: string | undefined = process.env[TEST_SPEC_ROOT_ENV];
@@ -46,8 +62,6 @@ export function pinCopyEnv(copyRoot: string, specRoot: string): () => void {
   process.env.CLAUDE_PROJECT_DIR = copyRoot;
   process.env[TEST_SPEC_ROOT_ENV] = specRoot;
   process.chdir(copyRoot);
-  const copyRequire = createRequire(join(copyRoot, '.claude/skills/_shared/libraries/repo-paths/index.ts'));
-  const { resetRepoRootCache } = copyRequire(join(copyRoot, '.claude/skills/_shared/libraries/repo-paths/index.ts')) as { resetRepoRootCache: () => void };
   resetRepoRootCache();
   return () => {
     if (savedProjectDir === undefined) delete process.env.CLAUDE_PROJECT_DIR;
