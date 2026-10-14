@@ -5,12 +5,12 @@
   "bucket_distribution": {
     "target": {
       "current": {
-        "branded": 16,
-        "naked_url": 34,
-        "exact_match": 21,
-        "generic": 10,
+        "branded": 10,
+        "naked_url": 5,
+        "exact_match": 15,
+        "generic": 7,
         "other_spam": 8,
-        "total": 89
+        "total": 45
       },
       "prior": {
         "branded": 0,
@@ -21,10 +21,10 @@
         "total": 0
       },
       "delta": {
-        "branded": 16,
-        "naked_url": 34,
-        "exact_match": 21,
-        "generic": 10,
+        "branded": 10,
+        "naked_url": 5,
+        "exact_match": 15,
+        "generic": 7,
         "other_spam": 8
       }
     }
@@ -40,9 +40,9 @@
     "persisting_surges": []
   },
   "brand_share": {
-    "current": 0.1797752808988764,
+    "current": 0.2222222222222222,
     "prior": 0,
-    "delta": 0.1797752808988764
+    "delta": 0.2222222222222222
   },
   "toxic_tail": {
     "new_flagged_domains": [],

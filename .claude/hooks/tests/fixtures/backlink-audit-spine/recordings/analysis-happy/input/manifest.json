@@ -146,6 +146,7 @@
   "toxicity_window_days": 90,
   "disavow_justification": {
     "status": "justified",
+    "evidence": "manual-action",
     "actor": "capture",
     "rationale": "fixture seed"
   }

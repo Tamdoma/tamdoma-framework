@@ -212,7 +212,10 @@ describe("backlink-audit-spine recording provenance", () => {
     const outputs = outputFiles();
     expect(outputs).toContain("manifest.json");
     const written = readJson(join(RECORDING_ROOT, "output", "manifest.json"));
-    const { toxicity_summary, disavow_summary, ...rest } = written as Record<string, unknown>;
+    const { toxicity_summary, disavow_summary, protected_domains, ...rest } = written as Record<
+      string,
+      unknown
+    >;
     expect(rest).toEqual(seeded);
     expect(typeof toxicity_summary).toBe("object");
     expect(typeof disavow_summary).toBe("object");

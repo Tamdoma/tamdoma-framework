@@ -1,19 +1,55 @@
-I ran the whole-skill analysis for fixture-heating.test (run 2026-10-13T00-00-00Z) through all 21 steps and logged it as DONE. The completion gate `check-analysis-completion.ts` exited 0 with "analysis completion ok".
+The analysis phase ran to the end and the exit gate passed, but I could not write the log. The harness blocked the write to `.temp/backlink-spine-capture/analysis-happy.log.md` as a "report file", so that file does not exist. The full log is below for you to write.
 
-**Results**
-1. **Links reviewed:** the target has 60 backlinks and 89 referring domains. The competitor, fixture-rival.test, has 30 backlinks, and 21 of its 30 anchors are classified as spam. That makes the side-by-side comparison weak, and both reports say so.
-2. **Toxicity:** no target link was first seen in the last 90 days, so every toxicity tier is empty. The newest link is from 2026-06-07.
-3. **Link bursts:** both sides got the critical rating. The target had 18 new links between 2022-07-04 and 2022-07-17, 13 of them from src-065.test. The rating is only critical because the 90 days before each burst had no new links on a typical day. The reports present it as context to review, not as a problem.
-4. **Disavow:** `disavow.txt` has 0 lines to upload. Three high-graded links from src-073.test were flagged by only one detector. A disavow line needs two, so the site is held for manual review instead.
-5. **Service-page coverage:** unavailable for all 7 topics, because the manifest records no technical SEO pack.
-6. **Report checks:** both reports passed the citation check and the AI-writing check. My own read of each report (the pass-2 notes) found nothing blocking. The words "Enhance" and a curly apostrophe in the team report are inside a spam anchor copied word for word from the Ahrefs data, so I left them.
+All 17 steps ran in order. `check-analysis-completion.ts --run-root <run_root>` exited 0.
 
-No audit data was invented, and I deleted all scratch scripts in `.temp/backlink-spine-capture/work/`. I re-rendered the reports after fixing a few wording and accuracy points, then reran every check on the final versions.
+**What the run produced** (all under `<consumer>/seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/`)
+- **Rebuild:** `rebuild-analysis-inputs.ts` exited 0. The target has 45 anchor rows and 60 links. The competitor `fixture-rival-test` has 30 anchor rows and 30 links.
+- **Competitor benchmark:** written as `analysis/competitor-benchmark.json` and `competitor-benchmark.csv` in the older single-table format, because the manifest has no competitor groupings.
+- **Link surges:** the target got 18 new links between 2022-07-04 and 2022-07-17. The competitor got 25 between 2022-12-14 and 2022-12-27. Both rate critical.
+- **Context fingerprint and source topicality:** no findings. No rare tokens were found, and the data has no source-text fields.
+- **Branded share:** target 10 of 37 anchors, competitor 0 of 9. Reported as info only.
+- **Link grades:** the target's 60 links grade 2 clean, 4 low, 51 medium and 3 high. All 3 high links come from src-073.test.
+- **Service-page coverage:** all 7 clusters are unavailable because the shared pack has no `findings.json`.
+- **Disavow:** `build-disavow.ts` exited 0. No links fall in the 90-day toxicity window and no upload lines were written. src-073.test was held back because only one detector flagged it. Upload advice is `recommended` (from the manual-action status) even with zero lines.
+- **Diff:** baseline, because there is no prior pack.
+- **Reports and checks:** `findings.json`, `report-team.md`, `report-client.md`, all four validator result files and both pass-2 notes are in place. Every validator result is "pass".
 
-Files are in `<consumer>/`:
-- Log: `.temp/backlink-spine-capture/analysis-happy.log.md`
-- Run folder: `seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/`
-  - Reports: `report-team.md`, `report-client.md`
-  - Review notes: `pass-2-note-team.md`, `pass-2-note-client.md`
-  - Check results: `analysis/source-citation-{team,client}.json`, `analysis/validation-pass-1-{team,client}.json`
-  - Findings and disavow files: `findings.json`, `disavow.txt`, `disavow-tld-aggressive.txt`, `disavow-cumulative.txt`
+**Problems for you to know about**
+1. The surge detector doc does not say which 14-day window to report or how to divide by a lookback median of 0. I reported the window with the most links and used `surge_ratio = window_links / max(14 × median, 1)`.
+2. `build-disavow.ts` only reads topicality findings with `detector_id == "08"` and a `host` field. Findings that follow the shared PatentFinding contract have neither, so the builder would silently drop them. This had no effect here because there were 0 topicality findings.
+3. The diff step checks `findings.json.run_id`, but `findings.json` is written later in the order. I used the manifest `run_id` instead.
+4. I wrote my own pass-1 and citation-check code for the validators, because no script exists for them. Scratch files are deleted.
+
+**Log to write to `.temp/backlink-spine-capture/analysis-happy.log.md`**
+```yaml
+---
+skill: test-audit-backlink-portfolio
+result: DONE
+status: success
+coverage: complete
+units:
+  - {unit_id: phases/whole-skill-analysis, result: done}
+  - {unit_id: analysis/competitor-benchmark, result: done, outputs: [analysis/competitor-benchmark.json, competitor-benchmark.csv]}
+  - {unit_id: analysis/patent-surge-detection, result: done, findings: ["target critical 2022-07-04..2022-07-17 18 links", "fixture-rival-test critical 2022-12-14..2022-12-27 25 links"]}
+  - {unit_id: analysis/patent-context-fingerprint, result: done, findings: ["no cluster; 0 rare tokens"]}
+  - {unit_id: analysis/patent-source-topicality, result: done, outputs: [analysis/source-topicality-findings.json], findings: ["none; no source-text fields"]}
+  - {unit_id: analysis/patent-branded-share, result: done, findings: ["target 10/37, competitor 0/9, info"]}
+  - {unit_id: analysis/ahrefs-spam-signals, result: done, outputs: [analysis/link-grades.json]}
+  - {unit_id: analysis/service-page-coverage, result: done, outputs: [analysis/coverage-findings.json], findings: ["7 clusters unavailable"]}
+  - {unit_id: validation/temporal-distribution-sanity, result: done, findings: ["SANITY_OK"]}
+  - {unit_id: analysis/disavow-tail-build, result: done, outputs: [raw/toxic-links.csv, raw/toxic-links-summary.json, disavow.txt, disavow-tld-aggressive.txt, disavow-cumulative.txt, manifest.json], findings: ["0 lines; src-073.test withheld"]}
+  - {unit_id: analysis/diff-vs-prior-run, result: done, outputs: [analysis/diff.json], findings: ["baseline"]}
+  - {unit_id: analysis/findings-consolidate, result: done, outputs: [findings.json]}
+  - {unit_id: report/render-team-report, result: done, outputs: [report-team.md]}
+  - {unit_id: report/render-client-report, result: done, outputs: [report-client.md]}
+  - {unit_id: validation/source-citation-check, result: done, outputs: [analysis/source-citation-team.json, analysis/source-citation-client.json]}
+  - {unit_id: validation/anti-ai-smell, result: done, outputs: [analysis/validation-pass-1-team.json, analysis/validation-pass-1-client.json, pass-2-note-team.md, pass-2-note-client.md]}
+local_plans: [phases/whole-skill-analysis, analysis/competitor-benchmark, analysis/patent-surge-detection, analysis/patent-context-fingerprint, analysis/patent-source-topicality, analysis/patent-branded-share, analysis/ahrefs-spam-signals, analysis/service-page-coverage, validation/temporal-distribution-sanity, analysis/disavow-tail-build, analysis/diff-vs-prior-run, analysis/findings-consolidate, report/render-team-report, report/render-client-report, validation/source-citation-check, validation/anti-ai-smell]
+---
+```
+Output paths in the units are relative to the run root. The log body should record:
+- Manifest path and the target and competitor counts above.
+- Report hashes: team `2b7cde6b…5c5541`, client `476a6c57…5f45`.
+- Validators all OK and the gate exited 0.
+- Promotion readiness: ready for review.
+- Problems 1–3 above as Handoff Notes.
