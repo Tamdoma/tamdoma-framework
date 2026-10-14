@@ -445,6 +445,82 @@ test('unresolvable path read counts under its resolvable root', async () => {
   expect(dirs.some((d) => '.claude/skills/dev-cf-pages-deploy/fixtures'.startsWith(d.replace(/\/$/, '')) || d.replace(/\/$/, '').startsWith('.claude/skills/dev-cf-pages-deploy'))).toBe(true);
 });
 
+// bounded-lane-ownership C1: a bare call to an Object.prototype method name
+// (toLocaleString, valueOf) must not reach the function-table lookups as a
+// path base and crash the resolver.
+test('bare Object.prototype-name calls resolve unknown instead of crashing', async () => {
+  const { computeReadSets } = await import('./test-changed-reads');
+  const repo = mkRepo2('test-changed-proto-', alwaysOwnership, emptyPaths);
+  fs.writeFileSync(path.join(repo.root, '.claude/skills/dev-cf-pages-deploy/scripts/check.ts'),
+    `const n = toLocaleString(a, b, c);\nconst m = valueOf(x);\n`, 'utf8');
+  const sets = computeReadSets(fixtureScripts('passing'), repo.root);
+  expect(sets.get('test:suite-pages')!.repoAll).toBe(false);
+});
+
+// bounded-lane-ownership C1/C2: the real package.json resolves without a crash
+// and the six de-always lanes are bounded.
+test('the six de-always lanes resolve bounded in the real package.json', async () => {
+  const { computeReadSets } = await import('./test-changed-reads');
+  const repoRoot = path.resolve(__dirname, '..', '..', '..');
+  const scripts = (JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
+  const sets = computeReadSets(scripts, repoRoot);
+  const bounded = ['hooks:verify-mojibake', 'validators:verify-motion-vocabulary-fixtures', 'test:motion-probe', 'test:e2e:emdash-kit', 'test:e2e:hero-small-h1', 'test:version-migration'];
+  for (const name of bounded) {
+    expect(sets.get(name)!.repoAll, name).toBe(false);
+  }
+});
+
+// bounded-lane-ownership C2: an unrelated shared-file change selects none of
+// the six; a change inside each lane's owned paths selects it.
+test('de-always lanes select on their owned paths and skip unrelated changes', async () => {
+  const { selectionForChanges } = await import('./run-test-changed');
+  const { loadPathMap } = await import('./test-changed-reads');
+  const repoRoot = path.resolve(__dirname, '..', '..', '..');
+  const scripts = (JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
+  const ownership = loadOwnership(path.join(__dirname, 'test-changed-ownership.json'));
+  const pathMap = loadPathMap(path.join(__dirname, 'test-changed-paths.json'));
+  const six = ['hooks:verify-mojibake', 'validators:verify-motion-vocabulary-fixtures', 'test:motion-probe', 'test:e2e:emdash-kit', 'test:e2e:hero-small-h1', 'test:version-migration'];
+  const pick = (changed: string[]) => selectionForChanges(scripts, ownership, pathMap, changed, { selectAll: false, names: [] }).selected;
+  // hooks:verify-mojibake owns .claude/skills/ (it scans it at runtime), so it
+  // is selected by the unrelated path; the other five lanes are not.
+  const unrelated = pick(['.claude/skills/_shared/libraries/ahrefs-client/index.ts']);
+  for (const name of six.filter((n) => n !== 'hooks:verify-mojibake')) expect(unrelated, `unrelated change selected ${name}`).not.toContain(name);
+  expect(unrelated).toContain('test:ahrefs-client');
+  expect(pick(['.claude/skills/test-audit-design-impeccable/x.ts'])).toContain('test:motion-probe');
+  expect(pick(['.claude/skills/_shared/libraries/motion-vocabulary/x.ts'])).toContain('validators:verify-motion-vocabulary-fixtures');
+  expect(pick(['.claude/skills/design-create-compositions/x.ts'])).toContain('test:e2e:hero-small-h1');
+  expect(pick(['.claude/workflow/foo.md'])).toContain('hooks:verify-mojibake');
+  const migration = pick(['.claude/skills/dev-build-astro/scripts/migrate-to-baseline.js']);
+  expect(migration).toContain('test:version-migration');
+  expect(migration).toContain('test:e2e:emdash-kit');
+  // The spawned motion-probe engine reads shared-library files the resolver
+  // cannot see (spawn() arg, not an import); file-level ownership selects it.
+  expect(pick(['.claude/skills/_shared/libraries/static-http.mjs'])).toContain('test:motion-probe');
+  expect(pick(['.claude/skills/_shared/libraries/page-measure.mjs'])).toContain('test:motion-probe');
+  expect(pick(['integrations/lens/mockup-types.ts'])).toContain('test:motion-probe');
+  // A neighboring shared-library file (accounted via its map key) must not select it.
+  expect(pick(['.claude/skills/_shared/libraries/markdown-leak-walker/index.js'])).not.toContain('test:motion-probe');
+});
+
+// bounded-lane-ownership C3: dropping a lane from a real map key makes the
+// reference check name it.
+test('reference check names a de-always lane missing from its map entry', async () => {
+  const { computeReadSets, checkPathsFile, loadPathMap } = await import('./test-changed-reads');
+  const repoRoot = path.resolve(__dirname, '..', '..', '..');
+  const scripts = (JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
+  const ownership = loadOwnership(path.join(__dirname, 'test-changed-ownership.json'));
+  const sets = computeReadSets(scripts, repoRoot);
+  const pathMap = loadPathMap(path.join(__dirname, 'test-changed-paths.json'));
+  const key = Object.keys(pathMap.map).find((k) => pathMap.map[k].includes('test:motion-probe'));
+  expect(key, 'no map key lists test:motion-probe').toBeDefined();
+  const broken = {
+    skip: pathMap.skip,
+    map: { ...pathMap.map, [key as string]: pathMap.map[key as string].filter((name) => name !== 'test:motion-probe') }
+  };
+  const violations = checkPathsFile(scripts, ownership, broken, sets, repoRoot);
+  expect(violations.some((v) => v.includes('test:motion-probe'))).toBe(true);
+});
+
 // Criterion 3: a package.json change editing one scripts entry selects that
 // script, scripts reaching it and always owners; other changes select all.
 test('package.json scripts entry edit selects it, removed key selects all', () => {

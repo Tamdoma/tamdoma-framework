@@ -1,6 +1,10 @@
 {
   "hooks:verify-libraries": "always",
-  "hooks:verify-mojibake": "always",
+  "hooks:verify-mojibake": [
+    ".claude/workflow/",
+    ".claude/skills/",
+    ".claude/hooks/"
+  ],
   "skills:scan": "always",
   "sections:scan": "always",
   "validators:rule-consistency": "always",
@@ -9,7 +13,7 @@
   "validators:verify-render-coverage-fixtures": "always",
   "validators:verify-image-slot-coverage-fixtures": "always",
   "validators:verify-repo-paths-fixtures": "always",
-  "validators:verify-motion-vocabulary-fixtures": "always",
+  "validators:verify-motion-vocabulary-fixtures": ".claude/skills/_shared/libraries/motion-vocabulary/",
   "test:font-inputs": "always",
   "integrations:verify": "integrations/",
   "test:integrations": "always",
@@ -67,7 +71,12 @@
   "test:cf-domain-purchase:fixtures": "always",
   "test:meta-content-coverage": "always",
   "test:playback-probe": "always",
-  "test:motion-probe": "always",
+  "test:motion-probe": [
+    ".claude/skills/test-audit-design-impeccable/",
+    ".claude/skills/_shared/libraries/static-http.mjs",
+    ".claude/skills/_shared/libraries/page-measure.mjs",
+    "integrations/lens/mockup-types.ts"
+  ],
   "test:mockup-prefix": "always",
   "test:script-execution-gate": "always",
   "test:ahrefs-env-runner": "always",
@@ -100,12 +109,15 @@
   "test:sb-pitch-markdown-leak": "always",
   "test:sb-pitch-motion-mount": "always",
   "test:emdash-kit": "always",
-  "test:e2e:emdash-kit": "always",
-  "test:e2e:hero-small-h1": "always",
+  "test:e2e:emdash-kit": ".claude/skills/dev-build-astro/",
+  "test:e2e:hero-small-h1": [
+    ".claude/skills/dev-build-astro/",
+    ".claude/skills/design-create-compositions/"
+  ],
   "test:e2e:action-activation": "always",
   "test:mpa-navigation": "always",
   "test:lead-trigger": "always",
-  "test:version-migration": "always",
+  "test:version-migration": ".claude/skills/dev-build-astro/",
   "test:cf-workers-setup": "always",
   "test:sb-offer-reporting": "always",
   "test:backlink-promotion-smoke": "always",
