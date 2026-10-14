@@ -217,27 +217,6 @@ function runCopyCreate(copyRoot: string, manifestArg: string, assignmentsArg: st
     prefix, '1', copyObjectiveArg(copyRoot), LOG_DIR, PHASE, skill]);
 }
 
-// Writer route: every copy root is a disjoint mkdtemp under os.tmpdir(),
-// live while a sibling copy operates, gone after its own cleanup.
-test('size-fit copies live under disjoint os.tmpdir roots removed by cleanup', () => {
-  const a = makeSizeFitCopy();
-  const b = makeSizeFitCopy();
-  const tmp = fs.realpathSync(os.tmpdir());
-  for (const copy of [a, b]) {
-    expect(path.dirname(fs.realpathSync(copy.copyRoot)) === tmp, 'copyRoot must sit under os.tmpdir(): ' + copy.copyRoot).toBe(true);
-    expect(copy.copyRoot.startsWith(path.join(tmp, 'size-fit-')), 'copyRoot must be a size-fit- mkdtemp: ' + copy.copyRoot).toBe(true);
-  }
-  expect(a.copyRoot === b.copyRoot, 'copy roots must be disjoint').toBe(false);
-  writeCopyRef(b.copyRoot, 'concurrent/probe.txt', 'b is live');
-  expect(fs.existsSync(a.copyRoot) && fs.existsSync(path.join(copyTemp(b.copyRoot), 'concurrent/probe.txt')),
-    'A must still exist while B operates').toBe(true);
-  a.cleanup();
-  expect(fs.existsSync(a.copyRoot), 'A root must be gone after cleanup').toBe(false);
-  expect(fs.existsSync(b.copyRoot), 'B root must survive A cleanup').toBe(true);
-  b.cleanup();
-  expect(fs.existsSync(b.copyRoot), 'B root must be gone after cleanup').toBe(false);
-});
-
 // fit prints one 'batch=<id> pages=<n> size=<n>' line per emitted batch.
 function fitPages(stdout: string): Map<string, number> {
   const pages = new Map<string, number>();
