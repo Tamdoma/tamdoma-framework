@@ -22,9 +22,9 @@ inputs:
       description: "Canonical target BacklinkPull from data/csv-normalise."
 outputs_written:
   - path: "seo/[site_slug]/backlink-pulls/[run_id]/raw/toxic-links.csv"
-    type: "text/csv"
+    description: "Tiered toxic-link rows written by the builder."
   - path: "seo/[site_slug]/backlink-pulls/[run_id]/raw/toxic-links-summary.json"
-    type: "ToxicLinkSummary"
+    description: "ToxicLinkSummary aggregate written by the builder."
   - path: "[manifest_path]"
     description: "Manifest updated with toxicity_summary."
 outputs:
