@@ -618,25 +618,27 @@ export async function runVideoIntake(specRoot: string, opts: VideoIntakeOpts = {
     fs.mkdirSync(path.dirname(outAbs), { recursive: true });
 
     const sourceFps = parseFps(video.r_frame_rate);
-    try {
-      runBin(ffmpeg, [
-        '-hide_banner', '-loglevel', 'error', '-y',
-        '-i', sourceAbs,
-        ...encodeArgs(use.role, sourceFps, audios.length > 0, audios[0]?.codec_name === 'aac'),
-        outTmp
-      ]);
-      if (fs.existsSync(outAbs)) {
-        if (sha256Hex(fs.readFileSync(outTmp)) !== sha256Hex(fs.readFileSync(outAbs))) {
-          throw new Error(`video revision filename collision: ${outRel}`);
+    if (!fs.existsSync(outAbs)) {
+      try {
+        runBin(ffmpeg, [
+          '-hide_banner', '-loglevel', 'error', '-y',
+          '-i', sourceAbs,
+          ...encodeArgs(use.role, sourceFps, audios.length > 0, audios[0]?.codec_name === 'aac'),
+          outTmp
+        ]);
+        if (fs.existsSync(outAbs)) {
+          if (sha256Hex(fs.readFileSync(outTmp)) !== sha256Hex(fs.readFileSync(outAbs))) {
+            throw new Error(`video revision filename collision: ${outRel}`);
+          }
+          fs.rmSync(outTmp, { force: true });
+        } else {
+          fs.renameSync(outTmp, outAbs);
         }
+      } catch (err) {
         fs.rmSync(outTmp, { force: true });
-      } else {
-        fs.renameSync(outTmp, outAbs);
+        hold(use.use_id, `encode failed: ${(err as Error).message}`, 'supply a standard video file');
+        continue;
       }
-    } catch (err) {
-      fs.rmSync(outTmp, { force: true });
-      hold(use.use_id, `encode failed: ${(err as Error).message}`, 'supply a standard video file');
-      continue;
     }
     const outBytes = fs.readFileSync(outAbs);
     const outputHash = sha256Hex(outBytes);
@@ -768,7 +770,7 @@ export async function runVideoIntake(specRoot: string, opts: VideoIntakeOpts = {
       const posterAbs = path.join(root, posterRelPath);
       const posterTmp = path.join(path.dirname(posterAbs), PARTIAL_PREFIX + path.basename(posterAbs));
       try {
-        await makePoster(ffmpeg, sourceAbs, posterAbs, posterTmp);
+        if (!fs.existsSync(posterAbs)) await makePoster(ffmpeg, sourceAbs, posterAbs, posterTmp);
       } catch (err) {
         removeCandidate(outAbs);
         fs.rmSync(posterTmp, { force: true });
