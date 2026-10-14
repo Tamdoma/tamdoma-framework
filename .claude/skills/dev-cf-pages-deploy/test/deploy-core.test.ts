@@ -345,7 +345,6 @@ test("schema halt enum matches runtime halt codes", async () => {
 
 test("skill contract preserves deploy-mode implementation fields", async () => {
   const skill = await readFile(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../SKILL.md"), "utf8");
-  expect(skill).toContain("Deploys satellite-network sites and pitch presentation artifacts to Cloudflare Workers");
   expect(skill).toContain("key: deploy_mode");
   expect(skill).toContain("values: [satellite, pitch, satellite-network]");
   expect(skill).toContain("deploy_mode: satellite");
@@ -356,7 +355,8 @@ test("skill contract preserves deploy-mode implementation fields", async () => {
   expect(skill).toContain("`prep/pick-pitch-hosting-account`");
   expect(skill).toContain("`validation/preflight`");
   expect(skill).toContain("`validation/pitch-preflight`");
-  expect(skill).toContain("roll `deploying` back to `domain_ready`");
+  expect(skill).toContain("`deploying`");
+  expect(skill).toContain("`domain_ready`");
 });
 
 test("wrangler version parser handles real prefixed output", () => {

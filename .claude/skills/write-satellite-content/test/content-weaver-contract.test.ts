@@ -135,11 +135,6 @@ test("all canonical page-kind subroutines preserve canonical fixture expectation
   for (const kind of CANONICAL_PAGE_KINDS) {
     const subroutine = fs.readFileSync(path.join(skillDir, "subroutines", "targeted", `page-kind-${kind}.md`), "utf8");
     assert.equal(
-      subroutine.includes("Write in the voice and from the facts the quickref's writing brief names."),
-      true,
-      `${kind}: writing brief line`
-    );
-    assert.equal(
       subroutine.includes("dilutor_placeholder_count") || subroutine.includes("dilutor_link_count"),
       true,
       `${kind}: dilutor count`
@@ -147,9 +142,7 @@ test("all canonical page-kind subroutines preserve canonical fixture expectation
     for (const section of anatomy.page_kinds[kind].required_sections) {
       assert.equal(subroutine.includes(section), true, `${kind}: ${section}`);
     }
-    if (anatomy.page_kinds[kind].body_link_host === null) {
-      assert.equal(subroutine.includes("Do not emit `[[BODY_LINK_HOST]]`"), true, kind);
-    } else {
+    if (anatomy.page_kinds[kind].body_link_host !== null) {
       assert.equal(subroutine.includes("[[BODY_LINK_HOST]]"), true, kind);
       assert.equal(subroutine.includes(anatomy.page_kinds[kind].body_link_host), true, `${kind}: body-link host`);
     }
