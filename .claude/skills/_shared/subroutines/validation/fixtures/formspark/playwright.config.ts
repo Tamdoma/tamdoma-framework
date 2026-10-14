@@ -11,7 +11,6 @@ export default defineConfig({
   outputDir: 'test-results',
   reporter: [['list']],
   use: {
-    baseURL: 'http://127.0.0.1:8123',
     trace: 'on',
     video: 'off',
     screenshot: 'only-on-failure'
@@ -21,12 +20,6 @@ export default defineConfig({
       name: 'chromium'
     }
   ],
-  webServer: {
-    command: 'node serve.mjs',
-    url: 'http://127.0.0.1:8123',
-    reuseExistingServer: false,
-    timeout: 10 * 1000
-  },
   timeout: 30 * 1000,
   expect: {
     timeout: 5 * 1000

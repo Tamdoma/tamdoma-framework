@@ -1,5 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
+const ACTION_BASE_URL = process.env.ACTION_BASE_URL ?? (() => { throw new Error('ACTION_BASE_URL is required: playwright config needs the allocated URL its runner serves on 127.0.0.1:0') })();
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
@@ -8,7 +10,7 @@ export default defineConfig({
   workers: 1,
   reporter: [['list']],
   use: {
-    baseURL: process.env.ACTION_BASE_URL || 'http://127.0.0.1:4336',
+    baseURL: ACTION_BASE_URL,
     trace: 'on',
     video: 'off',
   },

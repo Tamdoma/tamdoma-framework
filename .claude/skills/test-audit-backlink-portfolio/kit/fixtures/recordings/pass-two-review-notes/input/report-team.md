@@ -7,4 +7,3 @@ The backlink audit identifies a small set of review items and cites concrete evi
 ## Recommendation
 
 Review the listed domains before upload. Keep disavow actions tied to documented risk evidence and analyst approval.
-The section describes domains as improving visibility, reinforcing authority, and highlighting their significance without evidence.

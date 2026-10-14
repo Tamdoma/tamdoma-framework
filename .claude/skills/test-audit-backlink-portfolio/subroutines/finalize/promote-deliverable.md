@@ -66,6 +66,7 @@ These artifacts are never promoted:
 - `pass-2-note-client.md`
 - `manifest.json`
 - `raw/**/*`
+- `analysis/**/*`
 
 ## Procedure
 
@@ -77,7 +78,7 @@ These artifacts are never promoted:
 6. Flip the staged artifacts into `target_path`. Recommended Windows-safe mechanic: same-volume per-artifact rename from `.staging/[artifact]` to `[artifact]`. Any equivalent implementation is acceptable only if it preserves the outcome contract: prior target restored on failure, no mixed final state.
 7. Verify `target_path` contains all nine allowlisted artifacts.
 8. Verify none of the explicit exclusions landed at `target_path`.
-9. Enumerate top-level files at `run_root`. Subtract the nine allowlisted artifacts and the explicit top-level exclusions. Ignore `raw/` as an excluded subtree. HALT `unknown-top-level-artifact` if any remaining top-level analytical file exists.
+9. Enumerate top-level files at `run_root`. Subtract the nine allowlisted artifacts and the explicit top-level exclusions. Ignore `raw/` and `analysis/` as excluded subtrees. HALT `unknown-top-level-artifact` if any remaining top-level analytical file exists.
 10. On success, remove `.staging/` and `.staging-prior/`, write `promotion_summary` with `site_slug`, `target_path`, `artifact_count: 9`, `verified_at`, and `run_id`, then return it to the caller.
 
 ## Rollback Contract
@@ -99,6 +100,6 @@ If steps 6 through 9 fail after any target artifact changes, restore the pre-pro
 After completion, verify:
 
 - [ ] `target_path` contains all nine allowlisted artifacts.
-- [ ] `target_path` contains no disavow file, `raw/toxic-links.csv`, pass-2 note, `manifest.json`, or `raw/` subtree.
+- [ ] `target_path` contains no disavow file, `raw/toxic-links.csv`, pass-2 note, `manifest.json`, `raw/` subtree, or `analysis/` subtree.
 - [ ] A failure during staging, flip, post-flip verification, exclusion verification, or unknown-file verification restores the prior canonical target.
 - [ ] The promotion summary records `site_slug`, `run_id`, `target_path`, promoted artifact count `9`, and verification timestamp.

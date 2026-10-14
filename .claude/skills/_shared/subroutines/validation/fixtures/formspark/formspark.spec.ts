@@ -1,9 +1,10 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixture-server.mjs';
 import type { Page, Request } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const stubModule: string = fs.readFileSync(path.join(__dirname, 'botpoison-stub.mjs'), 'utf8');
+const stubModule: string = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'botpoison-stub.mjs'), 'utf8');
 // Classic <script src> throws on static export syntax; strip it for non-module loads.
 const stubClassic: string = stubModule.replace(/^export\s+default\s+.*$/m, '');
 
@@ -81,7 +82,8 @@ test('static botpoison: SDK sole submitter, navigates once with _botpoison', asy
   expect(postData.includes('stub-solution-123')).toBe(true);
 });
 
-test('static botpoison: SDK submits the seven source fields', async ({ page }) => {
+test('static botpoison: SDK submits the seven source fields', async ({ page, baseURL }) => {
+  const origin: string = new URL(baseURL as string).origin;
   const counts: RouteCounts = await setupRoutes(page);
   const landingQuery =
     'utm_source=google&utm_medium=cpc&utm_campaign=drains-spring&utm_term=drain-cleaning&utm_content=ad-a&gclid=click-123';
@@ -93,8 +95,8 @@ test('static botpoison: SDK submits the seven source fields', async ({ page }) =
   ]);
   expect(counts.submitted.length).toBe(1);
   const fields = new URLSearchParams(counts.submitted[0].postData() as string);
-  expect(fields.get('page_url')).toBe('http://127.0.0.1:8123/static-botpoison.html?' + landingQuery);
-  expect(fields.get('landing_url')).toBe('http://127.0.0.1:8123/static-botpoison.html?' + landingQuery);
+  expect(fields.get('page_url')).toBe(origin + '/static-botpoison.html?' + landingQuery);
+  expect(fields.get('landing_url')).toBe(origin + '/static-botpoison.html?' + landingQuery);
   expect(fields.get('utm_source')).toBe('google');
   expect(fields.get('utm_medium')).toBe('cpc');
   expect(fields.get('utm_campaign')).toBe('drains-spring');

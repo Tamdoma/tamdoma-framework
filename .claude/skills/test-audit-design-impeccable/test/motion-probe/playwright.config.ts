@@ -18,7 +18,7 @@ export default defineConfig({
     : 'test-results',
   reporter: [['list']],
   use: {
-    baseURL: 'http://127.0.0.1:8177',
+    // baseURL comes from the fixture-server worker fixture (fixture-server.mjs).
     viewport: { width: 360, height: 800 },
     trace: 'on',
     video: 'off',
@@ -29,12 +29,6 @@ export default defineConfig({
       name: 'chromium'
     }
   ],
-  webServer: {
-    command: 'node serve.mjs',
-    url: 'http://127.0.0.1:8177/reveal.html',
-    reuseExistingServer: false,
-    timeout: 10 * 1000
-  },
   timeout: 60 * 1000,
   expect: {
     timeout: 10 * 1000

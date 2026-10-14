@@ -1,12 +1,12 @@
 // Minimal stdlib static file server for the formspark fixture pages.
-// Launched by Playwright webServer (see playwright.config.ts). No dependency.
+// Launched by fixture-server.mjs; binds an OS-assigned port unless PORT is set. No dependency.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const PORT = Number(process.env.PORT || 8123);
+const PORT = Number(process.env.PORT ?? 0);
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -40,6 +40,24 @@ const server = http.createServer((req, res) => {
   }
 });
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log('fixture server listening on http://127.0.0.1:' + PORT);
+server.on('error', (err) => {
+  console.error('port ' + PORT + ': ' + err.message);
+  process.exit(1);
 });
+
+server.listen(PORT, '127.0.0.1', () => {
+  const bound = server.address().port;
+  console.log('fixture server listening on http://127.0.0.1:' + bound);
+});
+
+// Exit when the spawning process dies: with stdin piped, 'end' fires once
+// the parent's write end closes. Resume only on a real pipe (FIFO or unix
+// socket) — on a TTY or /dev/null there is no writer to outlive, and
+// resuming /dev/null would fire 'end' at startup and kill the server.
+process.stdin.on('end', () => process.exit(0));
+try {
+  const stdinStat = fs.fstatSync(0);
+  if (stdinStat.isFIFO() || stdinStat.isSocket()) process.stdin.resume();
+} catch {
+  // fd 0 closed entirely: no stdin to watch.
+}

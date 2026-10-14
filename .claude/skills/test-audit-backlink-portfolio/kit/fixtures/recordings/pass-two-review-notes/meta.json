@@ -1,0 +1,19 @@
+{
+  "source": "live claude -p prompt session over the seeded 01-clean-both-reports run root",
+  "revision": "73da5238795ac1d1af30c06ba5ebd56b83ac6783",
+  "captured_at": "2026-10-13T19:53:07.603Z",
+  "command": "bun .claude/skills/test-audit-backlink-portfolio/scripts/capture-analysis-validation.ts",
+  "claude_version": "2.1.296 (Claude Code)",
+  "consumer_root": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-pass-two-review",
+  "launch": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "allowedTools": [
+      "Read",
+      "Write",
+      "Glob",
+      "Grep",
+      "Bash"
+    ]
+  }
+}

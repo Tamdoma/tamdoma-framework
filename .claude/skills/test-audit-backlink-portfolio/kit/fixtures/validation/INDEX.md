@@ -4,8 +4,6 @@ Artifact-driven fixture root for validation/source-citation-check and validation
 
 Each fixture contains INDEX.md, input.json, report-team.md, report-client.md, and expected.json. Some fixtures also contain fixture-local mock-kits/ indexes for sibling-owned namespaces that are absent as live kit roots at implementation time.
 
-The anti-ai-smell corpus also contains `anti-ai-smell/pass-2-stability.json`. In this worktree it is a HALT-mode proof because the live skill frontmatter disables model invocation and no explicit structured-output runtime is available. Replace it with a `runtime-capture` proof only after pass 2 can enforce structured output.
-
 Failure fixture `expected.json` records assert literal `matched_text` spans and report line numbers. `line: null` is reserved only for future generated findings whose location cannot be made deterministic; no fixture in this corpus uses that sentinel.
 
 Cross-cutting fixtures are validator-leak proofs, not sibling regression suites. They snapshot rendered surfaces from [11], [15], and [16] only far enough to prove the validators accept sourced sibling surfaces and reject leaks owned by [13]. Sibling-surface provenance is centralized in this index because no per-fixture metadata convention exists in the live tree.
@@ -28,7 +26,7 @@ No dedicated historical project fixture is present because Phase 1 found no loca
 | source-citation-check | 12-vendor-signal-invented | fail | Rendered CSV enrichment value is not present in source link-grade finding. |
 | source-citation-check | 13-vendor-signal-graded-allowed | pass | Rendered CSV enrichment value is backed by source link-grade finding. |
 | source-citation-check | 14-placeholder-leak | fail | Renderer placeholder text leaks into a report. |
-| anti-ai-smell | 01-clean-both-reports | blocked | Clean pass-1 surface; pass 2 starts in HALT mode until a structured-output runtime is available. |
+| anti-ai-smell | 01-clean-both-reports | pass | Clean pass-1 surface with no anti-ai-smell failures. |
 | anti-ai-smell | 02-team-em-dash-density | fail | Team report exceeds calibrated em-dash density. |
 | anti-ai-smell | 03-client-em-dash-density | fail | Client report exceeds calibrated em-dash density. |
 | anti-ai-smell | 04-team-banned-words-density | fail | Team report exceeds banned-words density cap. |
@@ -37,10 +35,6 @@ No dedicated historical project fixture is present because Phase 1 found no loca
 | anti-ai-smell | 07-client-chatbot-artifact | fail | Client report contains a chatbot-artifacts hard-fail phrase. |
 | anti-ai-smell | 08-team-knowledge-cutoff | fail | Team report contains a knowledge-cutoff hard-fail phrase. |
 | anti-ai-smell | 09-client-promotional-tone | fail | Client report exceeds promotional-tone density cap. |
-| anti-ai-smell | 10-pass-2-elegant-variation | blocked | Pass 2 starts in HALT mode until a structured-output runtime is available. |
-| anti-ai-smell | 11-pass-2-flat-rhythm | blocked | Pass 2 starts in HALT mode until a structured-output runtime is available. |
-| anti-ai-smell | 12-pass-2-trailing-ing | blocked | Pass 2 starts in HALT mode until a structured-output runtime is available. |
-| anti-ai-smell | 13-pass-2-low-severity-only | blocked | Pass 2 starts in HALT mode until a structured-output runtime is available. |
 | cross-cutting | grade-clean | pass | [15] clean grade rendering carries ahrefs citation and no invented vendor score. |
 | cross-cutting | grade-critical-corroborated | pass | [15] critical-corroborated grade rendering carries ahrefs citation and sourced CSV enrichment. |
 | cross-cutting | grade-is-spam-uncorroborated | pass | [15] high is_spam rendering carries Ahrefs citation and remains a single detector. |

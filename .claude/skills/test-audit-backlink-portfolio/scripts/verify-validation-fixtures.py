@@ -12,15 +12,6 @@ SKILL_ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_ROOT = SKILL_ROOT / "kit" / "fixtures" / "validation"
 SOURCE_SUBROUTINE = SKILL_ROOT / "subroutines" / "validation" / "source-citation-check.md"
 HUMANIZER_RULE_ROOT = SKILL_ROOT.parent / "_shared" / "libraries" / "humanizer-contract" / "rules"
-PASS2_STABILITY = FIXTURE_ROOT / "anti-ai-smell" / "pass-2-stability.json"
-PASS2_HALT_MESSAGE = "HALT: VALIDATION_BLOCKED: anti-ai-smell: pass-2 runtime cannot enforce structured output"
-REQUIRED_HALT_FIXTURES = {
-    "01-clean-both-reports",
-    "10-pass-2-elegant-variation",
-    "11-pass-2-flat-rhythm",
-    "12-pass-2-trailing-ing",
-    "13-pass-2-low-severity-only",
-}
 REQUIRED_LINK_GRADE_FIXTURES = {
     "grade-clean",
     "grade-critical-corroborated",
@@ -247,39 +238,6 @@ def disavow_contract_failures(case_dir: Path) -> list[dict[str, Any]]:
     return failures
 
 
-def pass2_proof() -> dict[str, Any]:
-    if not PASS2_STABILITY.exists():
-        raise AssertionError(f"missing pass-2 stability artifact: {PASS2_STABILITY}")
-    data = read_json(PASS2_STABILITY)
-    runtime = data.get("runtime")
-    if runtime == "structured fixture oracle for validation corpus":
-        raise AssertionError("pass-2 artifact uses a hand-authored fixture oracle runtime")
-    mode = data.get("mode")
-    if mode == "halt":
-        halt = data.get("halt", {})
-        if runtime != "pass-2-structured-output-unavailable":
-            raise AssertionError("HALT-mode pass-2 proof must identify the unavailable structured-output runtime")
-        if halt.get("message") != PASS2_HALT_MESSAGE:
-            raise AssertionError("HALT-mode pass-2 proof must carry the subroutine HALT message")
-        fixtures = data.get("fixtures")
-        if not isinstance(fixtures, list) or not fixtures:
-            raise AssertionError("HALT-mode pass-2 proof must list covered fixtures")
-        missing = REQUIRED_HALT_FIXTURES.difference(fixtures)
-        if missing:
-            raise AssertionError(f"HALT-mode pass-2 proof is missing required fixtures: {sorted(missing)}")
-        return data
-    if mode == "runtime-capture":
-        runs = data.get("runs")
-        if not isinstance(runs, list) or len(runs) != 3:
-            raise AssertionError("pass-2 runtime proof must contain exactly 3 runs")
-        first = json.dumps(runs[0]["fixtures"], sort_keys=True)
-        for run in runs[1:]:
-            if json.dumps(run["fixtures"], sort_keys=True) != first:
-                raise AssertionError("pass-2 stability runs are not identical")
-        return data
-    raise AssertionError("pass-2 proof must use mode halt or runtime-capture")
-
-
 def density_match(report_text: str, terms: list[str], threshold: int) -> tuple[int, str] | None:
     for line_number, line in enumerate(report_text.splitlines(), 1):
         lower = line.lower()
@@ -327,7 +285,7 @@ def normalized_actual_records(actual: list[dict[str, Any]]) -> set[tuple[str, in
     }
 
 
-def verify_case(case_dir: Path, proof: dict[str, Any]) -> list[str]:
+def verify_case(case_dir: Path) -> list[str]:
     expected = read_json(case_dir / "expected.json")
     validator = expected["validator"]
     expected_verdict = expected["verdict"]
@@ -344,12 +302,6 @@ def verify_case(case_dir: Path, proof: dict[str, Any]) -> list[str]:
     root_row = f"| {case_dir.parent.name} | {case_dir.name} | {expected_verdict} |"
     if root_row not in root_index:
         errors.append(f"{case_dir}: root validation INDEX.md does not match expected verdict {expected_verdict}")
-    if expected_verdict == "blocked":
-        if case_dir.name not in set(proof.get("fixtures", [])):
-            errors.append(f"{case_dir}: expected HALT fixture is missing from pass-2 proof")
-        if expected.get("halt", {}).get("message") != PASS2_HALT_MESSAGE:
-            errors.append(f"{case_dir}: blocked fixture must carry the pass-2 HALT message")
-        return errors
     if actual_verdict != expected_verdict:
         errors.append(f"{case_dir}: expected verdict {expected_verdict}, got {actual_verdict} with {actual}")
     expected_records = normalized_expected_records(expected)
@@ -398,13 +350,12 @@ def verify_required_cross_cutting_fixtures() -> list[str]:
 
 
 def main() -> int:
-    proof = pass2_proof()
     errors: list[str] = []
     errors.extend(verify_required_cross_cutting_fixtures())
     for group in ["source-citation-check", "anti-ai-smell", "cross-cutting"]:
         for case_dir in sorted((FIXTURE_ROOT / group).iterdir()):
             if case_dir.is_dir():
-                errors.extend(verify_case(case_dir, proof))
+                errors.extend(verify_case(case_dir))
     if errors:
         for error in errors:
             print(error, file=sys.stderr)
