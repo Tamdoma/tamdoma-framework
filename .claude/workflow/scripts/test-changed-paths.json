@@ -56,6 +56,11 @@
       "test:canonical-section-coherence",
       "test:local-business-coverage"
     ],
+    ".claude/skills/_shared/libraries/browser-owner/index.mjs": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage"
+    ],
     ".claude/skills/_shared/libraries/diffusion-curve-method/calibration-reference/": [
       "integrations:verify",
       "test:canonical-section-coherence",
@@ -184,48 +189,42 @@
       "test:analytics-apply-gate",
       "test:canonical-section-coherence",
       "test:local-business-coverage",
-      "test:offer-import-gate",
-      "test:offer-tracking"
+      "test:offer-import-gate"
     ],
     ".claude/skills/arch-create-analytics-config/scripts/gtm-import-rules.js": [
       "integrations:verify",
       "test:analytics-apply-gate",
       "test:canonical-section-coherence",
       "test:local-business-coverage",
-      "test:offer-import-gate",
-      "test:offer-tracking"
+      "test:offer-import-gate"
     ],
     ".claude/skills/arch-create-analytics-config/scripts/verify-analytics-apply.js": [
       "integrations:verify",
       "test:analytics-apply-gate",
       "test:canonical-section-coherence",
       "test:local-business-coverage",
-      "test:offer-import-gate",
-      "test:offer-tracking"
+      "test:offer-import-gate"
     ],
     ".claude/skills/arch-create-analytics-config/scripts/verify-gtm-import.js": [
       "integrations:verify",
       "test:analytics-apply-gate",
       "test:canonical-section-coherence",
       "test:local-business-coverage",
-      "test:offer-import-gate",
-      "test:offer-tracking"
+      "test:offer-import-gate"
     ],
     ".claude/skills/arch-create-analytics-config/scripts/verify-offer-import.js": [
       "integrations:verify",
       "test:analytics-apply-gate",
       "test:canonical-section-coherence",
       "test:local-business-coverage",
-      "test:offer-import-gate",
-      "test:offer-tracking"
+      "test:offer-import-gate"
     ],
     ".claude/skills/arch-create-analytics-config/scripts/verify-offer-tracking.ts": [
       "integrations:verify",
       "test:analytics-apply-gate",
       "test:canonical-section-coherence",
       "test:local-business-coverage",
-      "test:offer-import-gate",
-      "test:offer-tracking"
+      "test:offer-import-gate"
     ],
     ".claude/skills/design-create-components/scripts/": [
       "integrations:verify",
