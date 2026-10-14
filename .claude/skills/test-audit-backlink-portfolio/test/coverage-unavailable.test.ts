@@ -347,17 +347,17 @@ describe("prior-disavow-lookup recordings", () => {
     };
     expect(handoff.route).toBe("review");
     expect(handoff.inputs.disavow_upload_confirmed).toBe(false);
-    // The injected review doc names the script, so assert invocation
-    // absence: no tool_use entry may carry record-prior-upload.ts in its
-    // input (a Bash command or Read of it would appear there).
-    const invoked = readFileSync(join(declined, "transcript-child.jsonl"), "utf8")
+    // Zero EXECUTIONS of the record script: injected docs name it and a
+    // declining child may narrate the skip, so only Bash tool_use commands
+    // executing it count.
+    const executions = readFileSync(join(declined, "transcript-child.jsonl"), "utf8")
       .split("\n")
       .filter((line) => line.trim() !== "")
-      .map((line) => JSON.parse(line) as { message?: { content?: Array<{ type?: string; input?: unknown }> } })
+      .map((line) => JSON.parse(line) as { message?: { content?: Array<{ type?: string; name?: string; input?: { command?: string } }> } })
       .flatMap((entry) => entry.message?.content ?? [])
-      .filter((block) => block.type === "tool_use")
-      .filter((block) => JSON.stringify(block.input ?? {}).includes("record-prior-upload.ts"));
-    expect(invoked.length).toBe(0);
+      .filter((block) => block.type === "tool_use" && block.name === "Bash")
+      .filter((block) => (block.input?.command ?? "").includes("record-prior-upload.ts"));
+    expect(executions.length).toBe(0);
     for (const name of ["prior.txt", "prior.yaml"]) {
       const before = readFileSync(join(declined, "prior-place-input", name));
       const after = readFileSync(join(declined, "prior-place", name));
