@@ -13,11 +13,16 @@ Run once (2026-10-13):
 Re-run for the second pull (2026-10-14, leaf prior-pack-diff):
     python3 kit/fixtures/pull-slice/make-slice.py --run second
 
+The scrubbed baseline carries one in-window toxic host
+(spam-src-100.test, is_spam true, first_seen 2026-10-02) so run 1's
+flagged_hosts is non-empty.
+
 --run second writes the sibling tree kit/fixtures/pull-slice-second/ with
 the same scrubbed rows plus a deterministic mutation table (row drops,
 appends, count changes, a first_seen shift) so a run-2 rebuild shows added
 and removed cluster signatures, changed bucket counts, a changed
-flagged_hosts, and changed competitor values.
+flagged_hosts, and changed competitor values. The run-1 toxic host drops
+out of the pull entirely, so the run-2 diff sees it as no_longer_flagged.
 
 Limits: proves normalize, classify, and cluster on real provider column
 shapes only. It does not prove the current Ahrefs request or response
@@ -328,12 +333,53 @@ def require_row(rows: list[dict[str, str]], key: str, value: str) -> dict[str, s
     raise SystemExit(f"second-run mutation failed: no row with {key}={value!r}")
 
 
+RUN1_TOXIC_HOST = "spam-src-100.test"
+
+
+def toxic_host_rows(host: str, first_seen: str, last_visited: str) -> tuple[dict[str, str], dict[str, str]]:
+    """Vendor-spam referring-domain + backlink row pair for one fake host."""
+    return (
+        {
+            "domain": host,
+            "domain_rating": "1.1",
+            "links_to_target": "1",
+            "first_seen": first_seen,
+            "last_seen": "",
+            "traffic_domain": "0",
+            "is_spam": "true",
+        },
+        {
+            "url_from": f"https://{host}/placements/hvac-seo",
+            "url_to": "https://www.fixture-heating.test/",
+            "anchor": "buy backlinks cheap seo links",
+            "link_type": "text",
+            "domain_rating_source": "1.1",
+            "url_rating_source": "0.3",
+            "first_seen_link": first_seen,
+            "last_visited": last_visited,
+            "is_dofollow": "true",
+            "url_from_domain": host,
+            "is_nofollow": "false",
+            "is_ugc": "false",
+            "is_sponsored": "false",
+            "is_redirect": "false",
+            "is_spam": "true",
+            "traffic": "0",
+            "last_seen": "",
+            "link_status": "",
+            "snippet_left": "",
+            "snippet_right": "",
+        },
+    )
+
+
 def mutate_second_run(
     tables: dict[str, tuple[list[str], list[dict[str, str]]]],
 ) -> None:
     """Deterministic data edits modelling a second pull one day later.
 
-    Keeps run 1 byte-identical: run 2 mutates only the post-scrub tables.
+    Run 2 mutates only the post-scrub baseline tables, including dropping
+    the run-1 toxic host rows before writing.
     """
     anchors = tables["anchors.csv"][1]
     # Lost link: the only Generator-cluster member disappears.
@@ -356,39 +402,22 @@ def mutate_second_run(
         "is_spam": "false",
     })
 
+    # Lost toxic link: run 1's in-window spam host drops out of the pull
+    # entirely, so the run-2 diff records it as no_longer_flagged.
+    tables["referring-domains.csv"][1].remove(
+        require_row(tables["referring-domains.csv"][1], "domain", RUN1_TOXIC_HOST)
+    )
+    tables["backlinks.csv"][1].remove(
+        require_row(tables["backlinks.csv"][1], "url_from_domain", RUN1_TOXIC_HOST)
+    )
+
     # Vendor spam host first seen inside run 2's 90-day toxicity window:
     # in-window Tier 3 anchor lands spam-src-101.test in flagged_hosts.
-    tables["referring-domains.csv"][1].append({
-        "domain": "spam-src-101.test",
-        "domain_rating": "1.1",
-        "links_to_target": "1",
-        "first_seen": "2026-10-10T08:00:00Z",
-        "last_seen": "",
-        "traffic_domain": "0",
-        "is_spam": "true",
-    })
-    tables["backlinks.csv"][1].append({
-        "url_from": "https://spam-src-101.test/placements/hvac-seo",
-        "url_to": "https://www.fixture-heating.test/",
-        "anchor": "buy backlinks cheap seo links",
-        "link_type": "text",
-        "domain_rating_source": "1.1",
-        "url_rating_source": "0.3",
-        "first_seen_link": "2026-10-10T08:00:00Z",
-        "last_visited": "2026-10-13T09:00:00Z",
-        "is_dofollow": "true",
-        "url_from_domain": "spam-src-101.test",
-        "is_nofollow": "false",
-        "is_ugc": "false",
-        "is_sponsored": "false",
-        "is_redirect": "false",
-        "is_spam": "true",
-        "traffic": "0",
-        "last_seen": "",
-        "link_status": "",
-        "snippet_left": "",
-        "snippet_right": "",
-    })
+    refdomain_row, backlink_row = toxic_host_rows(
+        "spam-src-101.test", "2026-10-10T08:00:00Z", "2026-10-13T09:00:00Z"
+    )
+    tables["referring-domains.csv"][1].append(refdomain_row)
+    tables["backlinks.csv"][1].append(backlink_row)
 
     # Competitor growth: the benchmark's per-competitor values move.
     comp_anchor = require_row(tables["competitor/anchors.csv"][1], "anchor", "src-074.test")
@@ -426,6 +455,14 @@ def main() -> None:
     for name in ("anchors.csv", "referring-domains.csv", "backlinks.csv"):
         headers, rows = read_csv(comp_raw / name)
         tables[f"competitor/{name}"] = (headers, scrub_rows(rows[:COMP_ROW_CAP]))
+
+    # Run-1 baseline carries one in-window toxic host so run 1's
+    # flagged_hosts is non-empty; --run second drops it in the mutations.
+    refdomain_row, backlink_row = toxic_host_rows(
+        RUN1_TOXIC_HOST, "2026-10-02T08:00:00Z", "2026-10-12T09:00:00Z"
+    )
+    tables["referring-domains.csv"][1].append(refdomain_row)
+    tables["backlinks.csv"][1].append(backlink_row)
 
     if run == "second":
         mutate_second_run(tables)
