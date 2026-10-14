@@ -152,14 +152,28 @@ const classify = (raw: string, bindings: Map<string, AnchorClass>, cwd: AnchorCl
   return id ? (bindings.get(id[0]) ?? 'review') : 'review';
 };
 
+// The initializer from line i, extended over following lines only while the
+// statement is unterminated: open brackets, a trailing operator, or a next
+// line that continues it.
+const initializer = (lines: string[], i: number, first: string): string => {
+  let text = first;
+  for (let j = i + 1; j < Math.min(lines.length, i + 4); j++) {
+    const open = (text.match(/[([{]/g) ?? []).length - (text.match(/[)\]}]/g) ?? []).length;
+    if (open <= 0 && !/[=,(+?:]\s*$/.test(text) && !/^\s*(?:\?\?|\|\||[?:.])/.test(lines[j])) break;
+    text += ` ${lines[j]}`;
+  }
+  return text;
+};
+
 // `const <id> = <expr>` bindings, resolved in file order. A name bound twice
-// with different bases (separate scopes) is review, never a guess.
+// with different bases (separate scopes) or reassigned later is review, never a guess.
 const bindingClasses = (lines: string[], cwd: AnchorClass): Map<string, AnchorClass> => {
   const map = new Map<string, AnchorClass>();
+  const reassigned = new Set(lines.flatMap((line) => line.match(/^\s*([A-Za-z_$][\w$]*)\s*=(?!=)/)?.[1] ?? []));
   lines.forEach((line, i) => {
     const m = line.match(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(.+)/);
     if (!m) return;
-    const cls = classify([m[2], ...lines.slice(i + 1, i + 4)].join(' '), map, cwd);
+    const cls = reassigned.has(m[1]) ? 'review' : classify(initializer(lines, i, m[2]), map, cwd);
     const prev = map.get(m[1]);
     map.set(m[1], prev === undefined || prev === cls ? cls : 'review');
   });
@@ -193,9 +207,8 @@ interface Finding {
 
 // Unresolved destinations (parameters, fallbacks) are not judged: only a
 // checkout-anchored base fails.
-const scanFile = (file: string): Finding[] => {
+const scanSource = (file: string, src: string): Finding[] => {
   const findings: Finding[] = [];
-  const src = read(file);
   const lines = src.split('\n');
   const cwd: AnchorClass = /\bprocess\.chdir\(/.test(src) ? 'review' : 'checkout';
   const bindings = bindingClasses(lines, cwd);
@@ -206,7 +219,8 @@ const scanFile = (file: string): Finding[] => {
       findings.push({ file, line: i + 1, text: line.trim().slice(0, 150), kind });
     };
     const text = [line, ...lines.slice(i + 1, i + 4)].join(' ');
-    for (const m of line.matchAll(WRITE_CALL)) {
+    // A write gated on the same line by process.argv is an operator CLI mode.
+    for (const m of /\bprocess\.argv\b/.test(line) ? [] : line.matchAll(WRITE_CALL)) {
       // A call inside a string is child-script source, not a write by this file.
       if (((line.slice(0, m.index).match(/(?<!\\)['"`]/g) ?? []).length % 2) === 1) continue;
       const verb = m[1] ?? m[2] ?? 'write';
@@ -256,7 +270,7 @@ describe('scratch-root inventory', () => {
 
     // A CLI-guarded script reached only by import runs none of its CLI writes.
     const cliOnly = (f: string): boolean => !entryFiles.has(f) && /\bimport\.meta\.main\b|require\.main === module/.test(read(f));
-    const violations: Finding[] = [...scanned].filter((f) => !cliOnly(f)).flatMap(scanFile);
+    const violations: Finding[] = [...scanned].filter((f) => !cliOnly(f)).flatMap((f) => scanSource(f, read(f)));
 
     // package.json --output args are entry points, not files.
     for (const [name, cmd] of Object.entries(scripts)) {
@@ -273,6 +287,22 @@ describe('scratch-root inventory', () => {
     expect(violations.map(fmt).join('\n'), `scanned ${scanned.size} files`).toBe('');
     // ~1.2s quiet; ~88s measured inside a saturated selftest lane.
   }, { timeout: 120000 });
+
+  test('a source-dir root bound before further statements still fails its write', () => {
+    // Base bytes of the .wrangler purge removed from emdash-kit/e2e.spec.ts:30-34,194-197.
+    const src = [
+      'const HERE = __dirname;',
+      'const SOURCE = path.join(HERE, "site");',
+      '// SITE is rebound to the per-run fixture copy in beforeAll.',
+      'let SITE = SOURCE;',
+      'const ENTRY_IDS_PATH = path.join(SOURCE, "src/emdash/entry-ids.json");',
+      '      // Miniflare persists local D1/KV under .wrangler across runs; a stale',
+      '      // database would carry prior mutations into baseline assertions. Leftover',
+      '      // guard on the committed tree; the fresh copy cannot contain one.',
+      '      rmSync(path.join(SOURCE, ".wrangler"), { recursive: true, force: true });',
+    ].join('\n');
+    expect(scanSource('e2e.spec.ts', src).map((f) => `${f.kind}:${f.line}`)).toEqual(['checkout-write:9']);
+  });
 
   test('run-fixtures.ts does not expose a symlinked .claude escape into the checkout', () => {
     const file = path.join(ROOT, '.claude', 'skills', 'test-audit-satellite-network', 'test', 'run-fixtures.ts');
