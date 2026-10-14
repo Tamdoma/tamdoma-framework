@@ -8,6 +8,7 @@ import {
   setRepoRootOverride,
   TEST_SPEC_ROOT_ENV,
 } from '../../_shared/libraries/repo-paths';
+import { invalidateCache } from '../../../hooks/infrastructure/skill-registry';
 
 export interface InProcessRun {
   code: number;
@@ -34,6 +35,9 @@ export async function runMain(
     else process.env[name] = value;
   }
   resetRepoRootCache();
+  // skill-registry caches a scan of the bound root for 5s; a fixture scan
+  // would otherwise leak to sibling tests in a shared-process bun run.
+  invalidateCache();
   setRepoRootOverride(opts.repoRoot);
 
   const stdoutChunks: string[] = [];
@@ -72,6 +76,7 @@ export async function runMain(
       else process.env[name] = prevEnv[name] as string;
     }
     resetRepoRootCache();
+    invalidateCache();
   }
   return { code, stdout: stdoutChunks.join(''), stderr: stderrChunks.join('') };
 }
