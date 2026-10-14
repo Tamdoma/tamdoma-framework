@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"test-audit-backlink-portfolio\" and args \".temp/backlink-spine-capture/analysis-happy-handoff.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "<consumer>",
+  "session_id": "73326385-4101-4b20-99c7-e1c20a034cb8",
+  "dispatches": [
+    {
+      "session_id": "73326385-4101-4b20-99c7-e1c20a034cb8",
+      "skill": "test-audit-backlink-portfolio",
+      "handoff_path": ".temp/backlink-spine-capture/analysis-happy-handoff.json",
+      "tool_use_id": "toolu_01GCbDiD2jURoeRuHyivpAvh",
+      "agent_id": "aea47b9bfdc99e08b",
+      "child_transcript_path": "transcript-child.jsonl",
+      "dispatched_at": "2026-10-14T08:53:04.682Z",
+      "stopped_at": "2026-10-14T09:02:31.581Z"
+    }
+  ]
+}

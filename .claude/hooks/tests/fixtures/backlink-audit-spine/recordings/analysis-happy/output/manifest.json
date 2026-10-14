@@ -1,0 +1,229 @@
+{
+  "run_id": "2026-10-13T00-00-00Z",
+  "site_slug": "fixture-heating.test",
+  "target_url": "https://fixture-heating.test/",
+  "pulled_at": "2026-10-13T00:00:00Z",
+  "input_source": "ahrefs-api",
+  "quota_cost": null,
+  "competitors": [
+    {
+      "competitor_slug": "fixture-rival-test",
+      "host": "fixture-rival.test",
+      "registrable_domain": "fixture-rival.test",
+      "source_clusters": []
+    }
+  ],
+  "discovery": {
+    "realised_count": 1,
+    "discovery_cap": 15,
+    "competitor_pull_cap": 3,
+    "country": "us",
+    "query_location": "Springfield"
+  },
+  "target_site_tokens": {
+    "domain_tokens": [
+      "fixture-heating.test",
+      "www.fixture-heating.test",
+      "fixture-heating"
+    ],
+    "brand_tokens": [
+      "Fixture Heat",
+      "fixture heat",
+      "fixtureheat",
+      "fixture-heating"
+    ],
+    "location_tokens": [
+      "Springfield",
+      "Metro Area",
+      "Fakestate"
+    ],
+    "service_tokens": [
+      "hvac",
+      "heating",
+      "cooling",
+      "air conditioning",
+      "ac repair",
+      "furnace",
+      "furnace repair",
+      "heat pump",
+      "ductless",
+      "mini split",
+      "plumbing",
+      "plumber",
+      "drain cleaning",
+      "water heater",
+      "generator",
+      "electrical panel",
+      "maintenance",
+      "thermostat",
+      "air conditioner"
+    ],
+    "competitor_domain_tokens": [
+      "fixture-rival.test"
+    ],
+    "body_scrape_sentinels": [
+      "fixture heat",
+      "fake comfort line"
+    ],
+    "cluster_taxonomy": {
+      "AC Repair": [
+        "ac repair",
+        "air conditioning repair",
+        "air conditioner repair"
+      ],
+      "AC Installation": [
+        "ac installation",
+        "ac replacement",
+        "air conditioning installation"
+      ],
+      "Heating Repair": [
+        "heating repair",
+        "furnace repair",
+        "heating replacement"
+      ],
+      "Heat Pump": [
+        "heat pump"
+      ],
+      "Cooling": [
+        "air conditioning",
+        "air conditioner",
+        "cooling"
+      ],
+      "HVAC Maintenance": [
+        "hvac maintenance",
+        "air conditioning maintenance",
+        "furnace maintenance",
+        "maintenance"
+      ],
+      "Ductless Mini-Split": [
+        "ductless",
+        "mini-split",
+        "mini split"
+      ],
+      "Plumbing": [
+        "water heater",
+        "drain cleaning",
+        "plumbing",
+        "plumber"
+      ],
+      "Generator": [
+        "generator installation",
+        "generator"
+      ]
+    }
+  },
+  "unknown_headers": {
+    "anchors": [],
+    "referring_domains": [],
+    "backlinks": []
+  },
+  "pulls": [
+    {
+      "endpoint": "data/ahrefs-anchors-pull",
+      "cost": null
+    },
+    {
+      "endpoint": "data/ahrefs-referring-domains-pull",
+      "cost": null
+    },
+    {
+      "endpoint": "data/ahrefs-backlinks-pull",
+      "cost": null
+    },
+    {
+      "endpoint": "data/ahrefs-anchors-pull@competitor:fixture-rival-test",
+      "cost": null
+    },
+    {
+      "endpoint": "data/ahrefs-referring-domains-pull@competitor:fixture-rival-test",
+      "cost": null
+    },
+    {
+      "endpoint": "data/ahrefs-backlinks-pull@competitor:fixture-rival-test",
+      "cost": null
+    }
+  ],
+  "toxicity_window_days": 90,
+  "disavow_justification": {
+    "status": "justified",
+    "actor": "capture",
+    "rationale": "fixture seed"
+  },
+  "toxicity_summary": {
+    "generated_at": "2026-10-14T08:59:11Z",
+    "toxicity_window_days": 90,
+    "total_in_window": 0,
+    "by_tier": {
+      "Tier 0": 0,
+      "Tier 1": 0,
+      "Tier 2": 0,
+      "Tier 3": 0
+    },
+    "by_cluster": {},
+    "by_reason": {}
+  },
+  "disavow_summary": {
+    "per_domain_count": 0,
+    "url_count": 0,
+    "tld_aggressive_count": 0,
+    "cumulative_count": 0,
+    "disavow_paths": {
+      "per_domain": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/disavow.txt",
+      "tld_aggressive": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/disavow-tld-aggressive.txt",
+      "cumulative": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/disavow-cumulative.txt"
+    },
+    "source_breakdown": {
+      "tier_1": 0,
+      "tier_2": 0,
+      "tier_3": 0,
+      "link_grade_high": 3,
+      "link_grade_critical": 0,
+      "topicality": 0
+    },
+    "detector_breakdown": {
+      "toxicity_tiering": 0,
+      "ahrefs_spam_signals": 3,
+      "patent_source_topicality": 0
+    },
+    "rendered_candidates": [],
+    "single_detector_candidates": [
+      {
+        "entry_type": "domain",
+        "entry": "domain:src-073.test",
+        "source_ids": [
+          "ahrefs-domain-rating",
+          "ahrefs-link-attributes",
+          "ahrefs-traffic",
+          "ahrefs-url-rating"
+        ],
+        "rule_ids": [
+          "high-multi-weak-source-followed"
+        ],
+        "detector_ids": [
+          "ahrefs-spam-signals"
+        ],
+        "provenance": [
+          {
+            "detector_id": "ahrefs-spam-signals",
+            "source_ids": [
+              "ahrefs-domain-rating",
+              "ahrefs-link-attributes",
+              "ahrefs-traffic",
+              "ahrefs-url-rating"
+            ],
+            "rule_ids": [
+              "high-multi-weak-source-followed"
+            ],
+            "source_scope": "target"
+          }
+        ],
+        "confidence": "candidate-only",
+        "section": "single-detector",
+        "withheld_reason": "single-detector"
+      }
+    ],
+    "justification_status": "justified",
+    "tld_syntax_status": "pinned-domain-abc",
+    "prior_disavow_source": "baseline"
+  }
+}

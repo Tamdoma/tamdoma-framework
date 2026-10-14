@@ -1,0 +1,29 @@
+{
+  "$schema": "handoff-v1",
+  "id": "backlink-spine-analysis-happy",
+  "skill": "test-audit-backlink-portfolio",
+  "mode": "direct",
+  "route": "analysis",
+  "objective": "Execute the resolved route analysis for the seeded backlink-audit-spine run: read the routed subroutine doc(s), invoke the scripted entries they name or follow their procedure, write their declared outputs, and log DONE or propagate a refusal/HALT.",
+  "inputs": {
+    "manifest_path": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json",
+    "site_slug": "fixture-heating.test",
+    "run_id": "2026-10-13T00-00-00Z",
+    "scope": "analysis",
+    "shared_pack_root": ".temp/backlink-spine-capture/absent-pack"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "site_slug",
+    "run_id",
+    "scope",
+    "shared_pack_root"
+  ],
+  "outputs": {
+    "log_path": ".temp/backlink-spine-capture/analysis-happy.log.md",
+    "deliverable_dir": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}
