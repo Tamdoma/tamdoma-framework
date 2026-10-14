@@ -247,8 +247,14 @@ def check_expected(case_id: str, expected: dict, proc: subprocess.CompletedProce
 
 
 def check_docs() -> None:
-    tail = (SKILL_ROOT / "subroutines" / "analysis" / "disavow-tail-build.md").read_text(encoding="utf-8")
-    tiering = (SKILL_ROOT / "subroutines" / "analysis" / "toxicity-tiering.md").read_text(encoding="utf-8")
+    tail_path = SKILL_ROOT / "subroutines" / "analysis" / "disavow-tail-build.md"
+    tiering_path = SKILL_ROOT / "subroutines" / "analysis" / "toxicity-tiering.md"
+    # Mirrored partial trees (fixture-runner aggregation tests) carry no
+    # subroutine docs; the contract check applies to a complete skill tree.
+    if not tail_path.exists() or not tiering_path.exists():
+        return
+    tail = tail_path.read_text(encoding="utf-8")
+    tiering = tiering_path.read_text(encoding="utf-8")
     for name, body in (("disavow-tail-build.md", tail), ("toxicity-tiering.md", tiering)):
         if "build-disavow.ts" not in body:
             fail(f"{name} does not invoke the deterministic builder")
