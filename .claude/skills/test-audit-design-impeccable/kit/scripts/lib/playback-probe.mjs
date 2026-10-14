@@ -800,10 +800,13 @@ async function cli(argv) {
   const server = await serveStatic(args.serve, null);
   let browser = null;
   try {
-    // The codec lane pins real Chrome (playability proof needs its codecs);
-    // with no override and no Chrome on PATH it falls back to page-measure's
-    // managed Chromium, which the record's reason fields report honestly.
-    preferRealChrome();
+    // The codec lane pins real Chrome (playability proof needs its codecs).
+    // With no override and no Chrome resolvable it pins the nonexistent
+    // sentinel so launchIsolatedBrowser halts BROWSER_UNAVAILABLE naming
+    // google-chrome instead of recording codec results on managed Chromium.
+    if (preferRealChrome() === null) {
+      process.env.CDP_BROWSER_BINARY = 'google-chrome-stable';
+    }
     browser = await launchIsolatedBrowser();
     const url = server.origin + '/' + urlPath.split('/').map(encodeURIComponent).join('/');
     const record = await runPlaybackProbe(browser, url, map, server.requests);
