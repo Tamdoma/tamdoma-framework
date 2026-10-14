@@ -12,6 +12,7 @@
 import { expect, test } from 'bun:test';
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { rootSpecDir } from '../infrastructure/paths';
 import type { HandoffObject } from '../types/contracts';
 import {
   resolveEffectiveInputManifest,
@@ -167,13 +168,14 @@ test('a directory supplied as a brief is refused before planning', () => {
 });
 
 test('an unreadable supplied brief is refused before planning', () => {
-  const directory: string = mkdtempSync(join(import.meta.dir, 'fixtures/variant-inputs-'));
+  // The brief lives under the sandboxed .spec root, outside the checkout.
+  const directory: string = mkdtempSync(join(rootSpecDir(), 'variant-inputs-'));
   const brief: string = join(directory, 'brief.md');
   writeFileSync(brief, 'Operator brief');
   chmodSync(brief, 0o000);
   try {
     const result = validateHandoffSchema(
-      makePlannerHandoff({ ...BASE_INPUTS, variant_count: 1, supplied_briefs: [relative(process.cwd(), brief)] }, ['supplied_briefs']),
+      makePlannerHandoff({ ...BASE_INPUTS, variant_count: 1, supplied_briefs: [`.spec/${relative(rootSpecDir(), brief)}`] }, ['supplied_briefs']),
       SKILL
     );
     expect(result.valid).toBe(false);
