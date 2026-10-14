@@ -6509,7 +6509,7 @@ test("join prep refuses an emdash hub on a protected route the dist server answe
   expect(haltError.context.uncompared_routes).toBe("/release/v1.0");
   const gate = JSON.parse(await readFile(path.join(fixture.logsDir, "unchanged-output.json"), "utf8")) as GateResult & { uncompared?: string[] };
   expect(gate.uncompared).toEqual(["/release/v1.0"]);
-  const capture = await captureSite({ distDir: path.join(fixture.projectRoot, "src-site"), browser: sharedCaptureBrowser });
+  const capture = await readDistSite(path.join(fixture.projectRoot, "src-site"));
   expect(capture.routes["/release/v1.0"].documentStatus).toBe(404);
 }, 300000);
 
@@ -7381,17 +7381,16 @@ const captureFixtureSite = (siteDir: string): Promise<SiteCapture> => {
   return capture;
 };
 
+// SiteCapture from dist files without a browser: replicate captureSite's
+// dist semantics (resolveDistFile statuses, response digests, normalized
+// markup, form keys, sitemaps) so gate-wiring cases test the gate join, not
+// Chromium. routes.json sites keep closedRouteSet false like URL captures.
+// A site dir contains dist/; a bare dist dir is used as-is.
+const readDistSite = (siteDir: string): Promise<SiteCapture> =>
+  Promise.reject(new Error(`readDistSite not implemented: ${siteDir}`));
+
 const captureFixtureSiteOnce = async (siteDir: string): Promise<SiteCapture> => {
-  const routesFile = path.join(siteDir, "routes.json");
-  const distDir = path.join(siteDir, "dist");
-  if (!existsSync(routesFile)) return await captureSite({ distDir, browser: sharedCaptureBrowser });
-  const routes = JSON.parse(await readFile(routesFile, "utf8")) as string[];
-  const served = await serveDistDir(distDir);
-  try {
-    return await captureSite({ baseUrl: served.url, routes, browser: sharedCaptureBrowser });
-  } finally {
-    served.close();
-  }
+  return await readDistSite(siteDir);
 };
 
 // The captured ?form= value is URL-decoded before it compares to declared
@@ -7457,7 +7456,7 @@ test("gate wiring: URL capture equals dist capture", async () => {
   if (fixtureCase === undefined) throw new Error("missing url-equality fixture");
   const distDir = path.join(UNCHANGED_FIXTURES_DIR, fixtureCase.name, "live", "dist");
   globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
-  const byDist = await captureSite({ distDir, browser: sharedCaptureBrowser });
+  const byDist = await readDistSite(path.dirname(distDir));
   const served = await serveDistDir(distDir);
   let byUrl: SiteCapture;
   try {
