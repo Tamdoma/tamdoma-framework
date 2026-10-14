@@ -8,6 +8,7 @@
  * Usage: bun render-fixture-run.ts <runRoot> [--variant-fixture siteId:slot=module,...]
  *        [--bad-evidence siteId] [--upgrade <json>] [--rerender] [--sites a,b]
  *        [--dev-source] [--pin-version <v>:siteId] [--cycle]
+ *        [--prepare-seed] [--seed <dir>]
  *        [--deploy siteId] [--deploy-mutate] [--two-version-upgrade siteId]
  *        [--photo skip|supplied|shared|badtarget] [--photo-spec <json>]
  *
@@ -22,6 +23,11 @@
  * --two-version-upgrade runs inside a sandboxed skill copy with an injected
  * second frozen renderer: renders the site pinned to the old version, proves a
  * removed target module halts the upgrade migration, then upgrades green.
+ *
+ * --prepare-seed builds the 4-site network at the positional root and exits
+ * without writing render-result.json: the result is an immutable seed input.
+ * --seed <dir> clones that seed's seo/ and .spec/ trees into the run root
+ * instead of rebuilding (fixture_source reports "cloned", else "built").
  *
  * --cycle re-renders after opening an update cycle on site-1, reporting site-2's
  * before/after hashes and the second run's comparison pairwise rows.
@@ -41,7 +47,9 @@ import {
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+	activateRunRoot,
 	buildFixtureSites,
+	cloneFixtureSites,
 	copyTree,
 	linkOrSandboxClaude,
 	makeRunRoot,
@@ -63,9 +71,12 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..", "..", "..", "..");
 const NETWORK_ID = "fixture-network-2026-q1";
 const FROZEN = "2026-05-10T12:00:00.000Z";
+const ALL_4_IDS = ["site-1", "site-2", "site-3", "site-4"];
 
 interface Args {
 	root: string;
+	prepareSeed: boolean;
+	seed: string | null;
 	variantFixture: string | null;
 	badEvidence: string | null;
 	upgrade: string | null;
@@ -92,6 +103,8 @@ function args(): Args {
 	const argv = process.argv.slice(2);
 	const out: Args = {
 		root: "",
+		prepareSeed: false,
+		seed: null,
 		variantFixture: null,
 		badEvidence: null,
 		upgrade: null,
@@ -146,6 +159,8 @@ function args(): Args {
 			out.faviconMismatch = argv[++index] as string;
 		else if (arg === "--mutate-persona")
 			out.mutatePersona = argv[++index] as string;
+		else if (arg === "--prepare-seed") out.prepareSeed = true;
+		else if (arg === "--seed") out.seed = argv[++index] as string;
 		else out.root = arg;
 	}
 	return out;
@@ -1163,8 +1178,19 @@ async function main(): Promise<void> {
 	process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = "12.4.0";
 	process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = "13.10";
 
-	const buildIds = opts.sites ?? ["site-1", "site-2", "site-3", "site-4"];
-	await buildFixtureSites(ctx, REPO, buildIds);
+	// The seed is immutable input: --prepare-seed builds it once at the
+	// positional root; --seed clones it instead of rebuilding.
+	if (opts.prepareSeed) {
+		await buildFixtureSites(ctx, REPO, ALL_4_IDS);
+		return;
+	}
+	if (opts.seed !== null) {
+		cloneFixtureSites(ctx, resolve(opts.seed));
+		activateRunRoot(ctx);
+	} else {
+		await buildFixtureSites(ctx, REPO, opts.sites ?? ALL_4_IDS);
+	}
+	const buildIds = opts.sites ?? ALL_4_IDS;
 	// Without --sites the renderer target list is unset so affectedSites decides.
 	const renderIds = opts.sites ?? undefined;
 	const config = readJson<Record<string, unknown>>(
@@ -1829,6 +1855,7 @@ async function main(): Promise<void> {
 			result.deployMutations = mutations;
 		}
 	}
+	result.fixture_source = opts.seed === null ? "built" : "cloned";
 	writeJson(join(ctx.runRoot, "render-result.json"), result);
 }
 

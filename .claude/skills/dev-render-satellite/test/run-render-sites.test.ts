@@ -4,7 +4,7 @@
  * renderer against the unmodified audit pipeline.
  */
 
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import {
 	existsSync,
@@ -24,9 +24,24 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..", "..", "..", "..");
 const RUNNER = join(HERE, "render-fixture-run.ts");
 const RUNS = mkdtempSync(join(tmpdir(), "render-sites-tests-"));
+const SEED = join(RUNS, "seed");
 afterAll(() => {
 	rmSync(RUNS, { recursive: true, force: true });
 	expect(existsSync(RUNS)).toBe(false);
+});
+
+beforeAll(() => {
+	// The upstream fixture network is built once per file; every child clones
+	// it via --seed instead of rebuilding (plan D3).
+	const proc = spawnSync("bun", [RUNNER, "--prepare-seed", SEED], {
+		encoding: "utf8",
+		timeout: 300_000,
+	});
+	if (proc.status !== 0) {
+		throw new Error(
+			`prepare-seed exited ${proc.status}: ${proc.stderr.slice(-2000)}`,
+		);
+	}
 });
 const NETWORK_ID = "fixture-network-2026-q1";
 
@@ -80,7 +95,7 @@ function runChild(
 ): { root: string; result: ChildResult; stderr: string } {
 	const root = join(RUNS, name + "-" + Date.now());
 	mkdirSync(root, { recursive: true });
-	const proc = spawnSync("bun", [RUNNER, root, ...extra], {
+	const proc = spawnSync("bun", [RUNNER, root, "--seed", SEED, ...extra], {
 		encoding: "utf8",
 		timeout: 300_000,
 	});

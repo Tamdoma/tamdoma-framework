@@ -5,7 +5,7 @@
  * renderer pins. Each case spawns render-fixture-run.ts in a fresh run root.
  */
 
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import {
 	existsSync,
@@ -37,7 +37,18 @@ const SCHEMA = join(
 	"favicon-assignment.schema.json",
 );
 const RUNS = mkdtempSync(join(tmpdir(), "favicon-e2e-"));
+const SEED = join(RUNS, "seed");
 afterAll(() => rmSync(RUNS, { recursive: true, force: true }));
+
+beforeAll(() => {
+	// The 4-site upstream fixture network is built once per file; every child
+	// run clones it via --seed instead of rebuilding it.
+	const proc = spawnSync("bun", [RUNNER, "--prepare-seed", SEED], {
+		encoding: "utf8",
+		timeout: 600_000,
+	});
+	expect(proc.status, proc.stderr.slice(-2000)).toBe(0);
+});
 const NETWORK_ID = "fixture-network-2026-q1";
 const TIMEOUT = 300_000;
 
@@ -85,7 +96,7 @@ function runChild(
 ): { root: string; result: ChildResult } {
 	const root = join(RUNS, name + "-" + Date.now());
 	mkdirSync(root, { recursive: true });
-	spawnSync("bun", [RUNNER, root, ...extra], {
+	spawnSync("bun", [RUNNER, root, "--seed", SEED, ...extra], {
 		encoding: "utf8",
 		timeout: 600_000,
 	});
