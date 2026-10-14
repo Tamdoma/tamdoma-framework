@@ -228,11 +228,15 @@ describe('verify-aliases', () => {
 const current = manifestAt('worktree');
 const base = manifestAt(akrogonBase);
 
-test('framework:verify:fast is cheap plus hooks:selftest', () => {
+test('framework:verify:fast is cheap plus hooks:selftest, and cheap runs every member in order', () => {
   expect(
     script(current, 'framework:verify:fast'),
     'framework:verify:fast body'
   ).toBe('bun run --sequential --no-exit-on-error framework:verify:cheap hooks:selftest');
+  expect(
+    script(current, 'framework:verify:cheap'),
+    'framework:verify:cheap runner'
+  ).toStartWith('bun run --sequential --no-exit-on-error ');
 });
 
 test('test:schema-version-bumps is reached exactly once in the framework:verify closure', () => {
