@@ -17,7 +17,8 @@ export default defineConfig({
   use: {
     launchOptions: {
       env: { ...process.env, ...launchOptionsEnv() }
-    }
+    },
+    trace: process.env.TAMDOMA_DIAGNOSTIC_RERUN === '1' ? 'on' : 'off'
   },
   projects: [{ name: 'chromium' }]
 });

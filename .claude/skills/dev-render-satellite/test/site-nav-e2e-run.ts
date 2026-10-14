@@ -640,8 +640,9 @@ try {
 } catch {
   pw = await launchTestBrowser(chromium, { executablePath: "/usr/bin/chromium", headless: true } as Record<string, unknown>);
 }
-const traceDir = join(runRoot, "traces");
-mkdirSync(traceDir, { recursive: true });
+// Interaction traces are diagnostic: only a TAMDOMA_DIAGNOSTIC_RERUN=1 run records them.
+const traceDir: string | null = process.env.TAMDOMA_DIAGNOSTIC_RERUN === "1" ? join(runRoot, "traces") : null;
+if (traceDir !== null) mkdirSync(traceDir, { recursive: true });
 try {
   // Per-site contexts and servers are independent, so the interaction passes
   // run in parallel on the one shared browser (same motive as the capture
@@ -652,7 +653,7 @@ try {
     try {
       // Menu presentation at 1024 + open-menu Tab-walk + Escape refocus (JS on).
       const context = await pw.newContext({ viewport: { width: 1024, height: 800 } });
-      await context.tracing.start({ screenshots: true, snapshots: true });
+      if (traceDir !== null) await context.tracing.start({ screenshots: true, snapshots: true });
       try {
         const page = await context.newPage();
         await page.goto(server.origin + "/");
@@ -680,12 +681,12 @@ try {
         check("ix.escape:" + siteId, closed, "menu did not close/refocus on Escape");
         await page.close();
       } finally {
-        await context.tracing.stop({ path: join(traceDir, siteId + "-menu.zip") });
+        if (traceDir !== null) await context.tracing.stop({ path: join(traceDir, siteId + "-menu.zip") });
         await context.close();
       }
       // Menu opens with JS disabled (native details toggle).
       const noJs = await pw.newContext({ viewport: { width: 1024, height: 800 }, javaScriptEnabled: false });
-      await noJs.tracing.start({ screenshots: true, snapshots: true });
+      if (traceDir !== null) await noJs.tracing.start({ screenshots: true, snapshots: true });
       try {
         const page = await noJs.newPage();
         await page.goto(server.origin + "/");
@@ -694,7 +695,7 @@ try {
         check("ix.jsoff:" + siteId, openAttr !== null, "menu failed to open without JS");
         await page.close();
       } finally {
-        await noJs.tracing.stop({ path: join(traceDir, siteId + "-jsoff.zip") });
+        if (traceDir !== null) await noJs.tracing.stop({ path: join(traceDir, siteId + "-jsoff.zip") });
         await noJs.close();
       }
     } finally {

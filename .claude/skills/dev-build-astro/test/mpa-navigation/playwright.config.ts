@@ -20,7 +20,7 @@ export default defineConfig({
   reporter: [['list']],
   use: {
     baseURL: MPA_BASE_URL,
-    trace: 'on',
+    trace: process.env.TAMDOMA_DIAGNOSTIC_RERUN === '1' ? 'on' : 'off',
     video: 'off',
     launchOptions: {
       channel: 'chromium',

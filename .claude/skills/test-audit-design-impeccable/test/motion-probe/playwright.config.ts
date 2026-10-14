@@ -32,9 +32,8 @@ export default defineConfig({
       env: { ...process.env, ...launchOptionsEnv() }
     },
     viewport: { width: 360, height: 800 },
-    trace: 'on',
-    video: 'off',
-    screenshot: 'only-on-failure'
+    trace: process.env.TAMDOMA_DIAGNOSTIC_RERUN === '1' ? 'on' : 'off',
+    video: 'off'
   },
   projects: [
     {

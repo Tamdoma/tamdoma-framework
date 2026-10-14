@@ -158,7 +158,7 @@ if (CHROME !== undefined) {
         url,
         1440,
         800,
-        png("header-1440.png"),
+        null,
       );
       expect(fit1440.rows).toBe(1);
       expect(fit1440.overflow_px).toBe(0);
@@ -168,7 +168,7 @@ if (CHROME !== undefined) {
         url,
         1024,
         800,
-        png("header-1024.png"),
+        null,
       );
       // Menu mode at 1024: no desktop nav row rendered.
       expect(fit1024.rows).toBe(0);
@@ -192,7 +192,7 @@ if (CHROME !== undefined) {
         server.origin + "/wide.html",
         1440,
         800,
-        png("header-wide.png"),
+        null,
       );
       expect(fitWide.rows).toBe(1);
       expect(fitWide.overflow_px).toBeGreaterThan(0);
@@ -214,14 +214,13 @@ if (CHROME !== undefined) {
         FIXTURE_HTML.replace("h1, h2, h3, [id] { scroll-margin-top: 6rem; }", ""),
       );
       const url = server.origin + "/";
-      const png = (name: string): string => join(root, name);
 
       const scrolled = await pageMeasure.captureScrolled(
         browser,
         url,
         1440,
         800,
-        png("scrolled.png"),
+        null,
       );
       // Even where an element sits under the pinned header, scrolled no
       // longer emits an anchor verdict.
@@ -233,7 +232,7 @@ if (CHROME !== undefined) {
         "sec-2",
         1440,
         800,
-        png("anchor.png"),
+        null,
       );
       expect(anchor.target_visible).toBe(true);
       expect(anchor.covered_by_pinned).toBe(true);

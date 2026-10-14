@@ -24,7 +24,7 @@ export default defineConfig({
     launchOptions: {
       env: { ...process.env, ...launchOptionsEnv() },
     },
-    trace: 'on',
+    trace: process.env.TAMDOMA_DIAGNOSTIC_RERUN === '1' ? 'on' : 'off',
     video: 'off',
   },
   projects: [
