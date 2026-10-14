@@ -72,10 +72,9 @@
     {
       "observation_id": "branded_share_vs_competitor_median",
       "facts": {
-        "target_share": 0.1797752808988764,
+        "target_share": 0.1798,
         "competitor_median_share": 0,
-        "target_count": 16,
-        "target_total": 89,
+        "delta": 0.1798,
         "competitor_count": 1
       },
       "applicable_reports": [
@@ -86,10 +85,9 @@
     {
       "observation_id": "naked_url_share_vs_competitor_median",
       "facts": {
-        "target_share": 0.38202247191011235,
+        "target_share": 0.382,
         "competitor_median_share": 0,
-        "target_count": 34,
-        "target_total": 89,
+        "delta": 0.382,
         "competitor_count": 1
       },
       "applicable_reports": [
@@ -100,10 +98,9 @@
     {
       "observation_id": "exact_match_share_vs_competitor_median",
       "facts": {
-        "target_share": 0.23595505617977527,
-        "competitor_median_share": 0.06097560975609756,
-        "target_count": 21,
-        "target_total": 89,
+        "target_share": 0.236,
+        "competitor_median_share": 0.061,
+        "delta": 0.175,
         "competitor_count": 1
       },
       "applicable_reports": [
@@ -115,7 +112,7 @@
       "observation_id": "zero_coverage_clusters",
       "facts": {
         "count": 1,
-        "cluster_ids": "Heating Repair"
+        "clusters": "Heating Repair"
       },
       "applicable_reports": [
         "team"
@@ -125,7 +122,7 @@
       "observation_id": "target_only_clusters",
       "facts": {
         "count": 5,
-        "cluster_ids": "AC Repair|Ductless Mini-Split|Generator|HVAC Maintenance|Heat Pump"
+        "clusters": "AC Repair; Ductless Mini-Split; Generator; HVAC Maintenance; Heat Pump"
       },
       "applicable_reports": [
         "team",

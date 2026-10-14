@@ -12,7 +12,7 @@ Input source: ahrefs-api
 
 ## Executive Summary
 
-This is a baseline run with no prior canonical pack, so there are no run-over-run deltas. The surge detector found 18 new target links between 2022-07-04 and 2022-07-17, graded critical [us-8407231]. Of 60 target links, 3 are graded high and 0 critical, all from src-073.test [ahrefs-domain-rating]. No target link falls inside the 90-day toxicity window, so the 4-tier toxic tail is empty [toxicity-tier-0]. No disavow line was written [disavow-justification-stance]. Service-page coverage is unavailable for every cluster because the shared technical pack has no findings.json.
+This is a baseline run. No prior canonical pack exists, so the report has no run-over-run deltas. The surge detector found 18 new target links between 2022-07-04 and 2022-07-17, graded critical [us-8407231]. The competitor fixture-rival-test shows its own surge of 25 links between 2022-12-16 and 2022-12-29 [us-8407231]. Of 60 target links, 3 are graded high and none critical [ahrefs-url-rating]. No link falls inside the 90-day toxicity window, so the 4-tier toxic tail is empty. No disavow line was written. Service-page coverage is unavailable for every cluster because the shared technical pack has no findings.json.
 
 ## Scope and Inputs
 
@@ -24,9 +24,12 @@ This is a baseline run with no prior canonical pack, so there are no run-over-ru
 | competitors in manifest | fixture-rival-test |
 | competitor pulls rebuilt | 1 |
 | fixture-rival-test links | 30 |
+| fixture-rival-test anchor rows | 30 |
 | toxicity window (days) | 90 |
 | disavow justification | justified |
 | shared technical pack | .temp/backlink-spine-capture/absent-pack |
+
+The shared technical pack path does not exist, so every coverage row is unavailable.
 
 ## Diff vs Prior Run
 
@@ -37,12 +40,12 @@ Baseline run: no prior canonical pack was available for comparison.
 | bucket | anchor rows | referring domains | share of referring domains |
 |---|---|---|---|
 | branded | 10 | 16 | 0.1798 |
-| naked-url | 5 | 34 | 0.382 |
-| exact-match | 15 | 21 | 0.236 |
+| naked-url | 5 | 34 | 0.3820 |
+| exact-match | 15 | 21 | 0.2360 |
 | generic | 7 | 10 | 0.1124 |
 | other-spam | 8 | 8 | 0.0899 |
 
-Total referring domains across anchor rows: 89. These shares are observed values. The anchor study reports weak ranking correlations and sets no target mix [ahrefs-anchor-study-2020-04-03].
+Total referring domains across anchor rows: 89. Brand share by referring domain: 0.1798.
 
 ## Exact-match Cluster Map
 
@@ -58,18 +61,26 @@ Total referring domains across anchor rows: 89. These shares are observed values
 
 ## Competitor Benchmark
 
-Legacy benchmark shape (no segmented cohorts in the manifest). Counts are referring domains per bucket.
+Legacy benchmark shape: the manifest declares no competitive lines. The table counts referring domains per anchor bucket. The competitor median is taken over 1 competitor.
 
-| metric | target | fixture-rival-test | competitor median |
+| metric | target | competitor median |
+|---|---|---|
+| branded | 16 | 0 |
+| naked_url | 34 | 0 |
+| exact_match | 21 | 15 |
+| generic | 10 | 3 |
+| other_spam | 8 | 228 |
+| total | 89 | 246 |
+
+| observation | target share | competitor median share | delta |
 |---|---|---|---|
-| branded | 16 | 0 | 0 |
-| naked_url | 34 | 0 | 0 |
-| exact_match | 21 | 15 | 15 |
-| generic | 10 | 3 | 3 |
-| other_spam | 8 | 228 | 228 |
-| total | 89 | 246 | 246 |
+| branded share | 0.1798 | 0 | 0.1798 |
+| naked_url share | 0.382 | 0 | 0.382 |
+| exact_match share | 0.236 | 0.061 | 0.175 |
 
-| cluster_id | target referring domains | fixture-rival-test referring domains |
+Exact-match cluster shape (referring domains):
+
+| cluster | target | fixture-rival-test |
 |---|---|---|
 | AC Repair | 1 | 0 |
 | Cooling | 5 | 4 |
@@ -80,28 +91,20 @@ Legacy benchmark shape (no segmented cohorts in the manifest). Counts are referr
 | Heating Repair | 0 | 1 |
 | Plumbing | 1 | 2 |
 
-| observation_id | facts | reports |
-|---|---|---|
-| branded_share_vs_competitor_median | target_share=0.1798; competitor_median_share=0; target_count=16; target_total=89; competitor_count=1 | team, client |
-| naked_url_share_vs_competitor_median | target_share=0.382; competitor_median_share=0; target_count=34; target_total=89; competitor_count=1 | team, client |
-| exact_match_share_vs_competitor_median | target_share=0.236; competitor_median_share=0.061; target_count=21; target_total=89; competitor_count=1 | team, client |
-| zero_coverage_clusters | count=1; cluster_ids=Heating Repair | team |
-| target_only_clusters | count=5; cluster_ids=AC Repair\|Ductless Mini-Split\|Generator\|HVAC Maintenance\|Heat Pump | team, client |
-
-The competitor median is one competitor's value because only fixture-rival-test was pulled. Competitor anchors were classified with the audit target's service, location and cluster vocabulary, which can over-count service anchors for a competitor in a different line of work. Benchmark shares are observations, not targets [ahrefs-anchor-study-2020-04-03].
+Clusters with competitor anchors and no target anchors: Heating Repair. Clusters with target anchors only: AC Repair; Ductless Mini-Split; Generator; HVAC Maintenance; Heat Pump. 228 of 246 competitor referring domains sit in other-spam anchors. These counts describe the two profiles and set no anchor mix. The anchor study behind this kit reports weak correlations only [ahrefs-anchor-study-2020-04-03].
 
 ## Patent-bound Signals
 
 | detector | pattern | severity | scope | citation | finding_id |
 |---|---|---|---|---|---|
-| patent-surge-detection | inbound link surge | critical | competitor:fixture-rival-test | [us-8407231] [us-8577893] | f62c65af4b258f6633cbf9f8a744a588203aaea1 |
+| patent-surge-detection | inbound link surge | critical | fixture-rival-test | [us-8407231] [us-8577893] | f62c65af4b258f6633cbf9f8a744a588203aaea1 |
 | patent-surge-detection | inbound link surge | critical | target | [us-8407231] [us-8577893] | f8987d51fec972df3aa8f902947eed23f9176983 |
-| patent-branded-share | branded share distribution | info | competitor:fixture-rival-test | [us-6285999] | 84fcef958c660fc0b1c9d9d2d6c3d63d88b11049 |
-| patent-branded-share | branded share distribution | info | target | [us-6285999] | 16efc42826b539a085f4f64560e713f15a989e44 |
+| patent-branded-share | branded share distribution | info | fixture-rival-test | [us-6285999] | 84fcef958c660fc0b1c9d9d2d6c3d63d88b11049 |
+| patent-branded-share | branded share distribution | info | target | [us-6285999] | 8685d538f875b2b1178d3651e395baa747ba768b |
 
-The context-fingerprint and source-topicality detectors emitted no findings for either scope. See the sections below and the Analyst Notes.
+The context-fingerprint and source-topicality detectors emitted no findings for either scope. See their sections below.
 
-Target branded share: 10 branded rows of 37 legitimate anchor rows (0.2703), editorial citation gap -10. Competitor fixture-rival-test: 0 branded rows of 9 legitimate anchor rows, gap -7. These are context values. The patent does not prescribe an anchor mix [us-6285999].
+Branded share, target: 10 branded rows of 37 legitimate anchor rows (0.2703). Editorial citation gap: -10. Branded share, fixture-rival-test: 0 of 9 (0.0000), gap -7. This is context only. The patent does not prescribe an anchor mix [us-6285999].
 
 ## Service-page Coverage
 
@@ -117,18 +120,16 @@ Target branded share: 10 branded rows of 37 legitimate anchor rows (0.2703), edi
 
 ## Context Fingerprint Findings
 
-Target: 2 link rows carry both snippet fields. A cluster needs at least 5 rows sharing 3 rare tokens, so no target finding was emitted [us-8577893].
-
-Competitor fixture-rival-test: 28 link rows carry both snippets. The repeated snippet tokens appear in more than the rare-token cutoff of rows, so they do not count as rare and no cluster formed [us-8577893].
+Only 2 target link rows carry both snippet fields. fixture-rival-test has 28 such rows, but 27 share the same snippet text, so no token stays under the rare-token frequency cutoff of 0.12. The detector needs at least 5 rows sharing 3 rare tokens to form a cluster, so it emitted no finding [us-8577893].
 
 ## Link Surge Findings
 
 | scope | window_start | window_end | window_link_count | lookback median daily | surge_ratio | severity | citation |
 |---|---|---|---|---|---|---|---|
-| competitor:fixture-rival-test | 2022-12-14 | 2022-12-27 | 25 | 0 | Infinity | critical | [us-8407231] [us-8577893] |
-| target | 2022-07-04 | 2022-07-17 | 18 | 0 | Infinity | critical | [us-8407231] [us-8577893] |
+| fixture-rival-test | 2022-12-16 | 2022-12-29 | 25 | 0.0 | Infinity | critical | [us-8407231] [us-8577893] |
+| target | 2022-07-04 | 2022-07-17 | 18 | 0.0 | Infinity | critical | [us-8407231] [us-8577893] |
 
-Target daily counts: 1, 0, 0, 5, 2, 0, 1, 2, 0, 0, 0, 2, 3, 2. Competitor fixture-rival-test daily counts: 0, 0, 17, 4, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1. Both lookback medians are 0, so surge_ratio is unbounded (lookback median is 0) for each scope. The patent does not label any velocity threshold as manipulative, so these are review signals and not penalty findings [us-8407231].
+Target daily counts: 1, 0, 0, 5, 2, 0, 1, 2, 0, 0, 0, 2, 3, 2. fixture-rival-test daily counts: 17, 4, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0. Both 90-day lookback medians are 0, so surge_ratio is unbounded in both scopes. The patent does not label any velocity threshold as manipulative, so these are review signals and not penalty findings [us-8407231].
 
 Target window evidence rows:
 
@@ -153,9 +154,39 @@ Target window evidence rows:
 | 2022-07-17T15:35:57Z | https://src-065.test/page/2/ |  | image |
 | 2022-07-17T19:24:58Z | https://src-065.test/category/Cliffside-fs/ |  | image |
 
+fixture-rival-test window evidence rows:
+
+| first_seen | source URL | anchor | link type |
+|---|---|---|---|
+| 2022-12-16T08:20:51Z | https://src-115.test/ | fixturerival-fs | text |
+| 2022-12-16T09:22:04Z | https://src-122.test/ | fixturerival-fs | text |
+| 2022-12-16T09:26:31Z | https://src-113.test/ | fixturerival-fs | text |
+| 2022-12-16T09:50:10Z | https://src-119.test/ | fixturerival-fs | text |
+| 2022-12-16T10:56:48Z | https://src-097.test/ | fixturerival-fs | text |
+| 2022-12-16T11:03:08Z | https://src-114.test/ | fixturerival-fs | text |
+| 2022-12-16T11:15:30Z | https://src-118.test/ | fixturerival-fs | text |
+| 2022-12-16T14:02:16Z | https://src-116.test/ | fixturerival-fs | text |
+| 2022-12-16T14:28:44Z | https://src-106.test/ | fixturerival-fs | text |
+| 2022-12-16T14:47:29Z | https://src-110.test/ | fixturerival-fs | text |
+| 2022-12-16T14:47:35Z | https://src-102.test/ | fixturerival-fs | text |
+| 2022-12-16T15:10:53Z | https://src-100.test/ | fixturerival-fs | text |
+| 2022-12-16T15:19:57Z | https://src-101.test/ | fixturerival-fs | text |
+| 2022-12-16T15:50:59Z | https://src-108.test/ | fixturerival-fs | text |
+| 2022-12-16T18:15:32Z | https://src-117.test/ | fixturerival-fs | text |
+| 2022-12-16T18:43:09Z | https://src-105.test/ | fixturerival-fs | text |
+| 2022-12-16T21:22:46Z | https://src-098.test/ | fixturerival-fs | text |
+| 2022-12-17T01:38:59Z | https://src-104.test/ | fixturerival-fs | text |
+| 2022-12-17T01:40:01Z | https://src-120.test/ | fixturerival-fs | text |
+| 2022-12-17T01:56:59Z | https://src-103.test/ | fixturerival-fs | text |
+| 2022-12-17T04:36:45Z | https://src-112.test/ | fixturerival-fs | text |
+| 2022-12-18T07:21:04Z | https://src-111.test/ | fixturerival-fs | text |
+| 2022-12-19T03:19:11Z | https://src-121.test/ | fixturerival-fs | text |
+| 2022-12-20T16:43:51Z | https://src-124.test/ | . | text |
+| 2022-12-27T08:41:32Z | https://src-109.test/ | fixturerival-fs | text |
+
 ## Link quality audit (Ahrefs vendor signals)
 
-| grade | target count | fixture-rival-test count |
+| grade | target | fixture-rival-test |
 |---|---|---|
 | clean | 2 | 0 |
 | low | 4 | 2 |
@@ -164,15 +195,21 @@ Target window evidence rows:
 | critical | 0 | 0 |
 | ungraded | 0 | 0 |
 
-Total graded links: 60 target, 30 for fixture-rival-test. Competitor grades are context only and never enter the disavow pool [ahrefs-link-attributes].
+Total graded links: 60 target, 30 competitor. Every fixture-rival-test link has Domain Rating of 70 or more. Its 28 medium grades come from followed links with URL Rating under 15 or traffic of 0 [ahrefs-url-rating].
 
-Per-link target grades:
+Target per-link grades:
 
 | grade | source URL | target URL | detector | rule | citation chain | ahrefs_signals |
 |---|---|---|---|---|---|---|
+| clean | https://src-064.test/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | clean-editorial-supported | [ahrefs-is-spam-field] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":43,"url_rating_source":16,"traffic":2860,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| clean | https://src-064.test/ | https://fixture-heating.test/ | ahrefs-spam-signals | clean-editorial-supported | [ahrefs-is-spam-field] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":43,"url_rating_source":16,"traffic":2860,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
 | high | https://src-073.test/ | http://fixture-heating.test/ | ahrefs-spam-signals | high-multi-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] [ahrefs-link-attributes] | {"is_spam":false,"domain_rating_source":8,"url_rating_source":0,"traffic":13,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
 | high | https://src-073.test/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | high-multi-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] [ahrefs-link-attributes] | {"is_spam":false,"domain_rating_source":8,"url_rating_source":6,"traffic":13,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
 | high | https://src-073.test/ | https://fixture-heating.test/ | ahrefs-spam-signals | high-multi-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] [ahrefs-link-attributes] | {"is_spam":false,"domain_rating_source":8,"url_rating_source":6,"traffic":13,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| low | https://src-070.test/us/FS/Cliffside/profile/residential-air-conditioning-contractors/Fixture-Heat-cooling-0593-90190288 | https://www.fixture-heating.test/ | ahrefs-spam-signals | default-low-no-affirmative-quality-marker | [ahrefs-no-spam-score-note] | {"is_spam":false,"domain_rating_source":93,"url_rating_source":4.6,"traffic":23,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":true,"ugc":false,"sponsored":false},"is_redirect":false} |
+| low | https://src-068.test/companylist/us/FS/Cliffside/Fixture-Heat-reviews-6194026.htm | https://fixture-heating.test/ | ahrefs-spam-signals | default-low-no-affirmative-quality-marker | [ahrefs-no-spam-score-note] | {"is_spam":false,"domain_rating_source":90,"url_rating_source":0,"traffic":25,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":true,"ugc":false,"sponsored":false},"is_redirect":false} |
+| low | https://src-065.test/category/Cliffside-fs/ | https://www.fixture-heating.test/electrical/generators/ | ahrefs-spam-signals | low-modest-authority | [ahrefs-domain-rating] [ahrefs-url-rating] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":16,"traffic":10,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
+| low | https://src-071.test/near-me/Fakestate/indian-trail/hvac/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | default-low-no-affirmative-quality-marker | [ahrefs-no-spam-score-note] | {"is_spam":false,"domain_rating_source":81,"url_rating_source":1.6,"traffic":19,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":true,"ugc":false,"sponsored":false},"is_redirect":false} |
 | medium | https://src-065.test/obituaries/ | https://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":12,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
 | medium | https://src-065.test/category/crime/ | https://www.fixture-heating.test/electrical/generators/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":10,"traffic":10,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
 | medium | https://src-064.test/category/news/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":43,"url_rating_source":0.4,"traffic":58,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
@@ -224,14 +261,8 @@ Per-link target grades:
 | medium | https://src-065.test/obituaries/ | https://fixture-heating.test/service-area/Cliffside-fs-heating-cooling/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":12,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
 | medium | https://src-065.test/category/crime/ | http://fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":0,"traffic":10,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
 | medium | https://src-072.test/swap-shop-listings/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | medium-weak-source-followed | [ahrefs-url-rating] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":21,"url_rating_source":0,"traffic":18,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
-| low | https://src-070.test/us/FS/Cliffside/profile/residential-air-conditioning-contractors/Fixture-Heat-cooling-0593-90190288 | https://www.fixture-heating.test/ | ahrefs-spam-signals | default-low-no-affirmative-quality-marker | [ahrefs-no-spam-score-note] | {"is_spam":false,"domain_rating_source":93,"url_rating_source":4.6,"traffic":23,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":true,"ugc":false,"sponsored":false},"is_redirect":false} |
-| low | https://src-068.test/companylist/us/FS/Cliffside/Fixture-Heat-reviews-6194026.htm | https://fixture-heating.test/ | ahrefs-spam-signals | default-low-no-affirmative-quality-marker | [ahrefs-no-spam-score-note] | {"is_spam":false,"domain_rating_source":90,"url_rating_source":0,"traffic":25,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":true,"ugc":false,"sponsored":false},"is_redirect":false} |
-| low | https://src-065.test/category/Cliffside-fs/ | https://www.fixture-heating.test/electrical/generators/ | ahrefs-spam-signals | low-modest-authority | [ahrefs-domain-rating] [ahrefs-url-rating] | {"is_spam":false,"domain_rating_source":28,"url_rating_source":16,"traffic":10,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
-| low | https://src-071.test/near-me/Fakestate/indian-trail/hvac/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | default-low-no-affirmative-quality-marker | [ahrefs-no-spam-score-note] | {"is_spam":false,"domain_rating_source":81,"url_rating_source":1.6,"traffic":19,"traffic_domain":null,"link_type":"text","rel_attributes":{"nofollow":true,"ugc":false,"sponsored":false},"is_redirect":false} |
-| clean | https://src-064.test/ | https://www.fixture-heating.test/ | ahrefs-spam-signals | clean-editorial-supported | [ahrefs-is-spam-field] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":43,"url_rating_source":16,"traffic":2860,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
-| clean | https://src-064.test/ | https://fixture-heating.test/ | ahrefs-spam-signals | clean-editorial-supported | [ahrefs-is-spam-field] [ahrefs-domain-rating] [ahrefs-traffic] | {"is_spam":false,"domain_rating_source":43,"url_rating_source":16,"traffic":2860,"traffic_domain":null,"link_type":"image","rel_attributes":{"nofollow":false,"ugc":false,"sponsored":false},"is_redirect":false} |
 
-Sponsored and UGC subset: no target link carries a sponsored or ugc attribute in this pull [google-link-attributes].
+Sponsored and UGC subset: no target or competitor link carries a sponsored or ugc attribute in this pull [ahrefs-link-attributes].
 
 ## Toxic-link audit (4-tier classification)
 
@@ -256,25 +287,17 @@ Single-detector candidates:
 |---|---|---|---|---|
 | domain:src-073.test | ahrefs-spam-signals | high-multi-weak-source-followed | [ahrefs-domain-rating] [ahrefs-link-attributes] [ahrefs-traffic] [ahrefs-url-rating] | No corroborating [16] or [08] signal - disavow withheld. |
 
+Competitor link grades never enter the disavow pool.
+
 ## Analyst Notes
 
-The 3 high-grade target links all come from src-073.test (DR 8, traffic 13). Two use the brand logo as anchor and the third is a sponsor badge that Ahrefs marks as lost. Check the page by hand before treating the domain as a disavow candidate [ahrefs-domain-rating].
+The three high-grade target links all come from src-073.test (DR 8, traffic 13). Their anchors name the brand, and one reads as a sponsorship credit. Check the page by hand before treating it as a disavow candidate [ahrefs-domain-rating].
 
-The 8 other-spam target anchor rows carry is_spam=true at the anchor level, while every target link row carries is_spam=false. The link-grade pass reads link rows only, so those anchors raised no grade [ahrefs-is-spam-field].
+The 8 other-spam target anchor rows carry is_spam=true at the anchor level, while every link row carries is_spam=false. The link-grade pass reads link rows only, so those anchors did not raise any grade.
 
-Source-topicality had no source-text fields to read on referring-domain or backlink rows for either scope. Rows without source text add no flag, so the detector emitted nothing [us-7603345].
-
-fixture-rival-test shows a critical surge of 25 links between 2022-12-14 and 2022-12-27, and 228 of its 246 anchor referring domains fall in other-spam. Treat its benchmark shares with care [us-8407231].
+Service-page coverage needs a shared technical pack with findings.json at the declared path before it can run.
 
 ## Sources
-
-[us-6285999] US 6,285,999 B1 — Method for node ranking in a linked database
-
-[us-7603345] US 7,603,345 B2 — Detecting spam documents in a phrase based information retrieval system
-
-[us-8407231] US 8,407,231 B2 — Document scoring based on link-based criteria
-
-[us-8577893] US 8,577,893 B1 — Ranking based on reference contexts
 
 [ahrefs-anchor-study-2020-04-03] Ahrefs, Anchor Text: A Data-Driven Guide, 384,614 web pages studied, 2020-04-03
 
@@ -290,8 +313,6 @@ fixture-rival-test shows a critical surge of 25 links between 2022-12-14 and 202
 
 [ahrefs-url-rating] Ahrefs, URL Rating, retrieved 2026-05-04
 
-[google-link-attributes] Google Search Central, Qualify outbound links, retrieved 2026-05-04
-
 [toxicity-tier-0] Toxicity Rules, Tier 0 clean residual, backlink audit tiering contract
 
 [toxicity-tier-1] Toxicity Rules, Tier 1 exact-match keyword review, backlink audit tiering contract
@@ -300,4 +321,8 @@ fixture-rival-test shows a critical surge of 25 links between 2022-12-14 and 202
 
 [toxicity-tier-3] Toxicity Rules, Tier 3 direct spam review, backlink audit tiering contract
 
-[disavow-justification-stance] Google Search Console Help, Disavow links to your site, retrieved 2026-05-03
+[us-6285999] US 6,285,999 B1 — Method for node ranking in a linked database
+
+[us-8407231] US 8,407,231 B2 — Document scoring based on link-based criteria
+
+[us-8577893] US 8,577,893 B1 — Ranking based on reference contexts
