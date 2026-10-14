@@ -462,6 +462,85 @@ describe("build-disavow rule data drives output (criterion 10)", () => {
   });
 });
 
+test("F2: contract-shaped PatentFinding topicality evidence corroborates exact hosts", () => {
+  const run: ReturnType<typeof writeRun> = writeRun(
+    [
+      { host: "off-topic.test", anchor: "furnace repair" },
+      { host: "mismatched.blog", anchor: "furnace repair" },
+    ],
+    {
+      topicality: [
+        {
+          finding_id: "f2-repro-1",
+          detector_id: "patent-source-topicality",
+          citation_keys: ["us-7603345", "us-10235423"],
+          caveats: ["fixture caveat"],
+          severity: "low",
+          scope: "target",
+          pattern_name: "off-topic source placement",
+          evidence: {
+            anchor_rows: [],
+            referring_domain_rows: [
+              {
+                domain: "mismatched.blog",
+                domain_rating: 30,
+                links_to_target: 1,
+                first_seen: "2026-10-01T00:00:00Z",
+                last_seen: "2026-10-10T00:00:00Z",
+                traffic_domain: null,
+                is_spam: false,
+                extra: {},
+              },
+            ],
+            backlink_rows: [
+              {
+                link_id: "link-f2",
+                url_from: "https://off-topic.test/post",
+                url_from_domain: "off-topic.test",
+                url_to: `https://${SITE}/`,
+                anchor: "furnace repair",
+                link_type: "text",
+                rel_attributes: { nofollow: false, ugc: false, sponsored: false },
+                is_redirect: false,
+                is_spam: null,
+                domain_rating_source: 30,
+                url_rating_source: 5,
+                traffic: null,
+                first_seen_link: "2026-10-01T00:00:00Z",
+                last_visited: "2026-10-10T00:00:00Z",
+                last_seen: "2026-10-10T00:00:00Z",
+                link_status: "Live",
+                snippet_left: "",
+                snippet_right: "",
+                extra: {},
+              },
+            ],
+            metrics: { flagged_count: 2, match_score: 0.1, cosine_threshold: 0.2 },
+          },
+        },
+      ],
+    },
+  );
+  try {
+    const result: Spawned = runBuilder(run.manifestPath);
+    expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+    expect(uploadLines(read(run.runRoot, "disavow.txt")).sort()).toEqual(
+      ["domain:mismatched.blog", "domain:off-topic.test"],
+    );
+    const manifest: Record<string, unknown> = readJson(run.runRoot, "manifest.json");
+    const disavow = manifest.disavow_summary as {
+      rendered_candidates: Array<{ host: string; detector_ids: string[]; rule_ids: string[] }>;
+    };
+    for (const host of ["off-topic.test", "mismatched.blog"]) {
+      const c = disavow.rendered_candidates.find((c) => c.host === host);
+      expect(c?.detector_ids).toEqual(["08", "16"]);
+      expect(c?.rule_ids).toContain("topicality-corroborated");
+    }
+  } finally {
+    rmSync(resolve(run.runRoot, "../../../.."), { recursive: true });
+  }
+});
+
 test("F3: prior domain coverage cannot include a protected subdomain", () => {
   const run: ReturnType<typeof writeRun> = writeRun([], {
     protectedDomains: [{ host: "good.partner.test", scope: "host", reason: "partner placement" }],
