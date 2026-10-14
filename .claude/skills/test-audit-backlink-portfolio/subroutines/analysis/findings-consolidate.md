@@ -81,7 +81,7 @@ Write the single structured `findings.json` artifact that promotion and next-run
 
 ```typescript
 interface BacklinkAuditFindings {
-  schema_version: 1;
+  schema_version: 2;
   run_id: string;
   site_slug: string;
   anchor_classification: ClassifiedAnchorSummaryRow[];
@@ -99,7 +99,7 @@ interface BacklinkAuditFindings {
 
 1. Validate `run_root`, `manifest_path`, all four `PatentFinding[]` inputs, `classified_anchor_rows`, `clustered_anchor_rows`, and `run_diff`; otherwise HALT `MISSING_INPUT`. Consolidation runs after the diff script: read `run_diff` verbatim from `[run_root]/analysis/diff.json`.
 2. Read `manifest_path` and consume `run_id` and `site_slug` verbatim. Do not derive or normalize either value locally.
-3. Build `BacklinkAuditFindings` with `schema_version: 1` and `patent_findings` formed by concatenating the four detector arrays in canonical detector order: surge detection, context fingerprint, source topicality, branded share.
+3. Build `BacklinkAuditFindings` with `schema_version: 2` and `patent_findings` formed by concatenating the four detector arrays in canonical detector order: surge detection, context fingerprint, source topicality, branded share.
 4. Preserve each input collection's existing order. Do not sort, filter, dedupe, grade, or rewrite detector output.
 5. Use empty arrays for omitted optional collection inputs and `null` for omitted optional object inputs.
 6. Write `[run_root]/findings.json` from the same object returned as `findings`.
@@ -115,7 +115,7 @@ interface BacklinkAuditFindings {
 After completion, verify:
 
 - [ ] `findings.json` exists at the run root.
-- [ ] Top-level `schema_version`, `run_id`, and `site_slug` are present.
+- [ ] Top-level `schema_version: 2`, `run_id`, and `site_slug` are present.
 - [ ] Anchor classification rows, anchor cluster rows, patent findings, coverage findings, link-grade findings, toxicity summary, competitor benchmark, and run diff are represented without transformation.
 - [ ] `toxicity_summary.flagged_hosts` passes through to `findings.json` unchanged; the prior-pack diff reads it from there.
 - [ ] No report renderer writes `findings.json` as a side artifact.

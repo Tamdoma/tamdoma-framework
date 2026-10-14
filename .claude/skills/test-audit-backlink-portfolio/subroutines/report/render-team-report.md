@@ -80,7 +80,7 @@ Render the team-facing markdown audit report. This subroutine is a pure composit
 2. Load `libraries/citation-resolver-contract.md`, `libraries/caveat-banner-contract.md`, and `libraries/run-diff-contract.md`.
 3. Resolve every citation key referenced by report sections, table rows, findings, and the caveat banner through the shared citation resolver.
 4. If `manifest.disavow_justification.status != "justified"`, render the caveat banner from `libraries/caveat-banner-contract.md`.
-5. Render the Diff vs Prior Run section from `run_diff`. When `run_diff.baseline == true`, render the explicit baseline notice instead of per-dimension deltas.
+5. Render the Diff vs Prior Run section from `run_diff`. When `run_diff.baseline == true`, render the explicit baseline notice instead of per-dimension deltas. When `run_diff.brand_share.counting_changed` is present, render the counting-changed notice with both the current and prior brand-share numbers and never describe it as links gained or lost.
 6. Render the 16 team sections in this exact order:
    1. Audit Header
    2. Executive Summary

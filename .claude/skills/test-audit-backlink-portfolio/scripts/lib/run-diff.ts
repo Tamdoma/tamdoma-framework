@@ -65,7 +65,7 @@ export interface RunDiff {
     resolved_surges: SurgeFinding[];
     persisting_surges: SurgeFinding[];
   };
-  brand_share: { current: number; prior: number; delta: number };
+  brand_share: { current: number; prior: number; delta: number; counting_changed?: true; counting_note?: string };
   toxic_tail: { new_flagged_domains: string[]; no_longer_flagged: string[]; persistent: string[] };
   service_page_coverage: Record<string, { current_state: CoverageState; prior_state: CoverageState; changed: boolean }>;
   competitor_benchmark: Record<string, { target: BenchmarkCell; competitor_median: BenchmarkCell }>;
@@ -88,6 +88,7 @@ export interface CurrentInputs {
 
 export interface PriorInputs {
   runId: string;
+  schemaVersion: number;
   buckets: BucketDistribution;
   brandShare: number;
   clusters: Map<string, number>;
@@ -104,9 +105,13 @@ type PriorPack =
 
 const BUCKETS = ["branded", "naked_url", "exact_match", "generic", "other_spam"] as const;
 const COVERAGE_STATES = new Set<string>(["zero", "one", "covered", "unavailable"]);
-const EXPECTED_PRIOR_SCHEMA_VERSION = 1;
+const ACCEPTED_PRIOR_SCHEMA_VERSIONS = new Set<number>([1, 2]);
 const SURGE_DETECTOR = "patent-surge-detection";
 const MIGRATION_REASON = "prior competitor-benchmark.csv is blended and current run is segmented";
+// Disclosure only: schema_version 1 priors counted brand share under the old
+// rules, so the delta across that boundary is not like-for-like.
+const COUNTING_CHANGED_NOTE =
+  "brand share counting rules changed between the prior pack's schema_version 1 and this run's schema_version 2";
 const PRIOR_ARTIFACTS = ["findings.json", "classification.csv", "cluster.csv", "competitor-benchmark.csv"] as const;
 
 const readCsvGrid = (path: string, code: string): string[][] => {
@@ -331,10 +336,10 @@ const readPriorPack = (packDir: string, currentSegmented: boolean): PriorPack =>
   const findingsPath = join(packDir, "findings.json");
   const findings = readJsonObject(findingsPath, "INVALID_PRIOR_ARTIFACT");
   const reported = findings.schema_version === undefined ? 0 : findings.schema_version;
-  if (reported !== EXPECTED_PRIOR_SCHEMA_VERSION) {
+  if (typeof reported !== "number" || !ACCEPTED_PRIOR_SCHEMA_VERSIONS.has(reported)) {
     throw new DiffRefusal(
       "PRIOR_SCHEMA_VERSION",
-      `prior findings.json schema_version=${String(reported)}, expected ${EXPECTED_PRIOR_SCHEMA_VERSION}`,
+      `prior findings.json schema_version=${String(reported)}, expected 1 or 2`,
     );
   }
   if (typeof findings.run_id !== "string" || findings.run_id === "") {
@@ -346,6 +351,7 @@ const readPriorPack = (packDir: string, currentSegmented: boolean): PriorPack =>
     kind: "ready",
     inputs: {
       runId: findings.run_id,
+      schemaVersion: reported,
       buckets,
       brandShare: brandShare(buckets),
       clusters: clusterCounts(join(packDir, "cluster.csv"), "INVALID_PRIOR_ARTIFACT"),
@@ -506,6 +512,9 @@ const runDiff = (
       current: current.brandShare,
       prior: prior.brandShare,
       delta: current.brandShare - prior.brandShare,
+      ...(prior.schemaVersion === 1
+        ? { counting_changed: true as const, counting_note: COUNTING_CHANGED_NOTE }
+        : {}),
     },
     toxic_tail: {
       new_flagged_domains: current.flaggedHosts.filter((host) => !priorFlagged.has(host)).sort(),

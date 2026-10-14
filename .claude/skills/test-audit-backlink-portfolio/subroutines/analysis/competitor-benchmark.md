@@ -112,7 +112,7 @@ interface BenchmarkObservation {
 6. Segmented path: read `manifest.discovery.cohorts` as the benchmark authority; iterate cohorts in ascending `cluster_id`; filter competitor pulls to `cohort.members`; compute each cohort under its narrowed lens; a cohort with no pulled members uses the no-competitor branch for that cohort only and never borrows another line's competitors.
 7. Merge cluster coverage into `cluster_shape`, with target counts and per-competitor counts keyed by cluster ID.
 8. Emit this deterministic observation set; on segmented runs append `@line:[cluster_id]` to each `observation_id`:
-   - `branded_share_vs_competitor_median` with `applicable_reports: ["team", "client"]`.
+   - `branded_share_vs_competitor_median` with `applicable_reports: ["team", "client"]`. Its target side reads `analysis/shares.json` `brand_share` verbatim, the same branded-refdomains-over-all-refdomains value the branded-share finding reports; the competitor side uses each pull's classified-anchor refdomain sums.
    - `naked_url_share_vs_competitor_median` with `applicable_reports: ["team", "client"]`.
    - `exact_match_share_vs_competitor_median` with `applicable_reports: ["team", "client"]`.
    - `zero_coverage_clusters` with `applicable_reports: ["team"]`.

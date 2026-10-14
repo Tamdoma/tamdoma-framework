@@ -13,6 +13,9 @@ inputs:
     - key: "classified_anchors"
       type: "ClassifiedAnchorSummaryRow[]"
       description: "Anchor rows classified by analysis/anchor-classification."
+    - key: "run_root"
+      type: "path"
+      description: "Path shaped as seo/[site_slug]/backlink-pulls/[run_id]/; the target scope reads analysis/shares.json under it."
 outputs_written: []
 outputs:
   - key: "patent_findings"
@@ -32,6 +35,7 @@ Compute branded-share distribution metrics from classified anchors. This detecto
 |-------|------|-------------|
 | `backlink_pull` | `BacklinkPull` | Canonical backlink pull containing the `manifest.target_site_tokens.brand_tokens` for this target or competitor. |
 | `classified_anchors` | `ClassifiedAnchorSummaryRow[]` | Anchor rows classified into the public anchor buckets. |
+| `run_root` | path | Run folder holding `analysis/shares.json`, read for the target scope's `branded_share`. |
 
 ## PatentFinding Contract
 
@@ -48,25 +52,28 @@ This subroutine emits `PatentFinding[]` per the contract defined in `.claude/ski
 | Primary evidence | `ClassifiedAnchorSummaryRow[]` counts by bucket. |
 | Metrics | `branded_count`, `naked_url_count`, `exact_match_count`, `generic_count`, `spam_count`, `total_legitimate`, `branded_share`, `editorial_citation_gap` |
 
+`branded_share` is branded referring domains over all referring domains: the target scope reads `analysis/shares.json` `brand_share`, competitor scopes compute branded-refdomain sum over all-refdomain sum from that pull's classified anchors. `total_legitimate` remains a reported metric but never feeds `branded_share`.
+
 Severity is always `info`.
 
 ## Procedure
 
 1. Validate `backlink_pull`; otherwise HALT `MISSING_INPUT: backlink_pull`.
 2. Validate `classified_anchors`; otherwise HALT `MISSING_INPUT: classified_anchors`.
-3. Read `backlink_pull.manifest.target_site_tokens.brand_tokens` from the pull being analyzed.
-4. Count rows where `bucket === "branded"`.
-5. Count rows where `bucket === "naked-url"`.
-6. Count rows where `bucket === "exact-match"`.
-7. Count rows where `bucket === "generic"`.
-8. Count rows where `bucket === "other-spam"`.
-9. Compute `total_legitimate = branded_count + naked_url_count + exact_match_count + generic_count`.
-10. Compute `branded_share = branded_count / total_legitimate`; use `0.0` when `total_legitimate` is `0`.
-11. Compute `editorial_citation_gap = branded_count - (naked_url_count + exact_match_count)`.
-12. Emit exactly one finding per scope with `severity: "info"`.
-13. Do not scale severity by ratio and do not emit a percentage prescription.
-14. Read caveat text from the bound kit entry's `## Caveats` section at emission time; do not hardcode caveat strings in this subroutine.
-15. Sort findings by `(scope, competitor_slug || "", pattern_name, finding_id)` before returning.
+3. For the target scope, read `[run_root]/analysis/shares.json`; otherwise HALT `MISSING_INPUT: analysis/shares.json`.
+4. Read `backlink_pull.manifest.target_site_tokens.brand_tokens` from the pull being analyzed.
+5. Count rows where `bucket === "branded"`.
+6. Count rows where `bucket === "naked-url"`.
+7. Count rows where `bucket === "exact-match"`.
+8. Count rows where `bucket === "generic"`.
+9. Count rows where `bucket === "other-spam"`.
+10. Compute `total_legitimate = branded_count + naked_url_count + exact_match_count + generic_count`.
+11. Compute `branded_share`: for the target scope use `analysis/shares.json` `brand_share` verbatim; for competitor scopes compute branded-row `refdomains` sum over all-row `refdomains` sum from that pull's classified anchors, using `0.0` when the all-refdomain sum is `0`.
+12. Compute `editorial_citation_gap = branded_count - (naked_url_count + exact_match_count)`.
+13. Emit exactly one finding per scope with `severity: "info"`.
+14. Do not scale severity by ratio and do not emit a percentage prescription.
+15. Read caveat text from the bound kit entry's `## Caveats` section at emission time; do not hardcode caveat strings in this subroutine.
+16. Sort findings by `(scope, competitor_slug || "", pattern_name, finding_id)` before returning.
 
 ## Threshold Derivation
 
@@ -87,6 +94,7 @@ After completion, verify:
 - [ ] Citation key resolves in `kit/patent-reference/INDEX.md`.
 - [ ] Caveats come from the bound kit entry's `## Caveats` section.
 - [ ] `other-spam` rows are excluded from `total_legitimate`.
+- [ ] Target-scope `branded_share` equals `analysis/shares.json` `brand_share`; competitor scopes use branded refdomains over all refdomains, and `total_legitimate` never feeds `branded_share`.
 - [ ] Severity is always `info`.
 - [ ] No percentage prescription appears in the procedure.
 - [ ] `source_cluster` is mentioned only as fixture/test-oracle calibration evidence.
@@ -96,3 +104,4 @@ After completion, verify:
 
 - `HALT: MISSING_INPUT: backlink_pull` - Required input missing.
 - `HALT: MISSING_INPUT: classified_anchors` - Required input missing.
+- `HALT: MISSING_INPUT: analysis/shares.json` - Target-scope shares artifact missing.
