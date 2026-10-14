@@ -5,7 +5,8 @@
 # prior status: uploaded
 # prior source: google-search-console
 # prior count: 1
-# new count: 0
-# final count: 1
+# new count: 1
+# final count: 2
 # submitted 2026-10-01
+domain:spam-src-100.test
 domain:spine-prior.test

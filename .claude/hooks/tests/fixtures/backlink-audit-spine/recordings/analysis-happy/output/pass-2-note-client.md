@@ -1,12 +1,13 @@
 ---
-report_sha256: 8fa2e0a00f03db075365cd01abad287284f23125d3f569c2921dc60c6e8cd613
+report_sha256: 076ad4732ad6028faccd853c50bcf057a4bbb045d161749bfb0fdd35ebc73d97
 ---
 
-# Pass 2 note: report-client.md
+# Pass-2 review note: report-client.md
 
-No medium or high concerns. Sentences vary in length, entity names stay fixed, and there is no assistant residue or significance inflation.
+Advisory only. Pass 1 cleared this report.
 
-Low concerns:
+1. Location: Finding 4, first sentence. Severity: low. Reason: "look very different" is a generic opener that the following numbers already show. Suggested rewrite: start with the numbers. "16 of your 89 referring domains link with your brand name. For fixture-rival-test, 228 of 246 referring domains use anchors our classifier files as spam."
 
-1. Location: Finding 4 and Finding 5. Reason: both end on "sets no target mix", so the two findings read with the same rhythm. Suggested rewrite for Finding 5: "We report this as context only. The source patent does not define a branded share [us-6285999]."
-2. Location: Disavow Review, "Upload advice: recommended". Reason: next to "No disavow candidates identified this run." a client may read it as a push to upload. Suggested addition: "This refers to keeping your existing file in place. Nothing new needs uploading."
+2. Location: Finding 3 and Recommended Actions. Severity: low. Reason: "three weak links from a single site" and "the three src-073.test pages" refer to the same three links with slightly different nouns. Suggested rewrite: use "the three src-073.test links" in both places.
+
+No medium or high concerns. The report states evidence plainly and keeps link-quality grades, toxic tiers and disavow lines separate.

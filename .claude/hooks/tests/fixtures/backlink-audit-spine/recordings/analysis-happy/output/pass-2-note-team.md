@@ -1,12 +1,13 @@
 ---
-report_sha256: 87d8cfb5e053f48fbe3e3066f291f87c615ecc57bd76bab5b28b3cd5c839db2b
+report_sha256: 3ee19db57cd7888dcc8dfe9021d827e6ba73e95581cee9443aa31db91f949a8b
 ---
 
-# Pass 2 note: report-team.md
+# Pass-2 review note: report-team.md
 
-No medium or high concerns. Most of the report is tables, and the prose sections reuse stable entity names (src-073.test, fixture-rival-test) without elegant variation, trailing -ing phrases, significance inflation, or assistant residue.
+Advisory only. Pass 1 cleared this report.
 
-Low concerns:
+1. Location: Executive Summary, fourth and fifth sentences. Severity: low. Reason: two consecutive sentences open with a count and close with a bracketed citation, which gives the summary a slightly templated rhythm. Suggested rewrite: "Separately, the surge detector found 18 new target links between 2022-07-04 and 2022-07-17 [us-8407231], and src-073.test supplies three high-grade links that the builder withheld because only the vendor-signal pass flagged them [ahrefs-domain-rating]."
 
-1. Location: Anchor Bucket Distribution and Competitor Benchmark intro paragraphs. Reason: both close on a near-identical "sets no target mix" / "carry no target range" sentence, which reads slightly templated. Suggested rewrite for the benchmark paragraph: "With one competitor, the median equals that competitor's share. Treat the deltas as observations only [ahrefs-anchor-study-2020-04-03]."
-2. Location: Disavow Candidates, "Upload advice: recommended" directly after "No disavow candidates identified this run." Reason: a reader may take "recommended" as advice to upload something new. The value is the builder's verbatim field. Suggested addition after it: "The advice applies to the cumulative file, which only carries the prior uploaded line."
+2. Location: Link Surge Findings and Analyst Notes. Severity: low. Reason: the zero-median caveat is stated twice, once per surge paragraph and again in Analyst Notes. Suggested rewrite: keep the Analyst Notes sentence and drop "so surge_ratio is unbounded" from the target paragraph, or the reverse.
+
+No medium or high concerns. The report names entities plainly, uses stable audit terms, and ties each judgment to run data or a cited source.

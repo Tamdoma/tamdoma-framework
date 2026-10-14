@@ -1,4 +1,7 @@
 metric,target,competitor_median
-branded_share,0.1797752808988764,0
-naked_url_share,0.38202247191011235,0
-exact_match_share,0.23595505617977527,0.06097560975609756
+branded,16,0
+naked_url,34,0
+exact_match,21,15
+generic,10,3
+other_spam,8,228
+total,89,246
