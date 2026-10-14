@@ -267,21 +267,32 @@ test('SIGKILL owner kills a launchTestBrowser browser; playwright-test lane brow
   // playwright-test lane: a real `playwright test` process whose config tags
   // launchOptions.env; the spec holds the browser open while we kill the runner.
   const laneDir: string = mkTmp('pw-test-');
-  writeFileSync(join(laneDir, 'playwright.config.ts'), `
-import { defineConfig } from '@playwright/test';
-import { pathToFileURL } from 'node:url';
-const helperUrl = pathToFileURL(process.env.TAMDOMA_BROWSER_HELPER).href;
-const { ensureBrowserOwner, launchOptionsEnv } = await import(helperUrl);
-ensureBrowserOwner();
-export default defineConfig({
-  testDir: '.',
-  testMatch: 'hold.spec.ts',
-  workers: 1,
-  use: { launchOptions: { env: { ...process.env, ...launchOptionsEnv() } } },
-  projects: [{ name: 'chromium' }],
-  timeout: 60000,
-});
-`);
+  // The lane dir is CommonJS, so the config uses the same direct-reaper
+  // preamble as the repo's CJS playwright configs (TLA/import.meta cannot
+  // load under Playwright's require hook).
+  writeFileSync(join(laneDir, 'playwright.config.ts'), [
+    "import { defineConfig } from '@playwright/test';",
+    "import { spawn } from 'node:child_process';",
+    "import { randomUUID } from 'node:crypto';",
+    "import { readFileSync } from 'node:fs';",
+    "const ownerKey = process.pid + '.' + randomUUID();",
+    "const stat = readFileSync('/proc/' + process.pid + '/stat', 'utf8');",
+    "const starttime = stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19];",
+    "spawn(process.execPath, [process.env.TAMDOMA_BROWSER_REAPER, String(process.pid), starttime, 'TAMDOMA_BROWSER_OWNER', ownerKey], { detached: true, stdio: 'ignore' }).unref();",
+    "process.env.TAMDOMA_BROWSER_OWNER = ownerKey;",
+    "if (process.env.TAMDOMA_RUN_ID) process.env.TAMDOMA_BROWSER_RUN = process.env.TAMDOMA_RUN_ID;",
+    'export default defineConfig({',
+    "  testDir: '.',",
+    "  testMatch: 'hold.spec.ts',",
+    '  workers: 1,',
+    // playwright launches the browser with this env object as its whole
+    // environ, so the spread of process.env is required, not additive.
+    '  use: { launchOptions: { env: { ...process.env } } },',
+    "  projects: [{ name: 'chromium' }],",
+    '  timeout: 60000,',
+    '});',
+    '',
+  ].join('\n'));
   writeFileSync(join(laneDir, 'hold.spec.ts'), `
 import { test } from '@playwright/test';
 test('hold the browser', async ({ page }) => {
@@ -298,7 +309,7 @@ test('hold the browser', async ({ page }) => {
   symlinkSync(join(REPO_ROOT, 'node_modules', '@playwright', 'test'), join(laneDir, 'node_modules', '@playwright', 'test'));
   const runner: Subprocess = spawn('node', [join(REPO_ROOT, 'node_modules', 'playwright', 'cli.js'), 'test', '--config', join(laneDir, 'playwright.config.ts'), '--project=chromium'], {
     cwd: laneDir,
-    env: { ...process.env, TAMDOMA_BROWSER_HELPER: HELPER },
+    env: { ...process.env, TAMDOMA_BROWSER_HELPER: HELPER, TAMDOMA_BROWSER_REAPER: join(REPO_ROOT, '.claude/skills/_shared/libraries/browser-owner/reaper.mjs') },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   spawned.push(runner);
