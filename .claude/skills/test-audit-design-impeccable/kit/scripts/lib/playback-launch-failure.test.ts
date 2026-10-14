@@ -172,3 +172,37 @@ test(
   },
   { timeout: 150000 },
 );
+
+test(
+  'playback proof uses a configured CHROME_PATH when PATH has no Chrome',
+  (): void => {
+    const chrome: string = spawnSync('which', ['google-chrome-stable'], { encoding: 'utf8' }).stdout.trim();
+    expect(chrome, 'this real-Chrome lane needs google-chrome-stable installed').not.toBe('');
+    const childTmp: string = mkdtempSync(join(tmpdir(), 'plf-proof-chromepath-'));
+    try {
+      const bin: string = join(childTmp, 'bin');
+      mkdirSync(bin);
+      for (const tool of ['which', 'node', 'blepsis', 'grep', 'readlink', 'dirname', 'mkdir', 'cat']) {
+        symlinkSync(
+          spawnSync('which', [tool], { encoding: 'utf8' }).stdout.trim(),
+          join(bin, tool),
+        );
+      }
+      const run = spawnSync(
+        process.execPath,
+        ['test', '--isolate', '--timeout=150000', PROOF_PATH],
+        {
+          cwd: REPO_ROOT,
+          encoding: 'utf8',
+          timeout: 150000,
+          env: { ...process.env, TMPDIR: childTmp, PATH: bin, CDP_BROWSER_BINARY: '', CHROME_PATH: chrome },
+        },
+      );
+      expect(run.error, 'child run errored or timed out').toBeUndefined();
+      expect(run.status, `${run.stdout ?? ''}\n${run.stderr ?? ''}`).toBe(0);
+    } finally {
+      rmSync(childTmp, { recursive: true, force: true });
+    }
+  },
+  { timeout: 180000 },
+);
