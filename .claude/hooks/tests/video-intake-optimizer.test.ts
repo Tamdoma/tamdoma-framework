@@ -35,6 +35,8 @@ const FFMPEG = require_('ffmpeg-static') as string;
 const FFPROBE = (require_('ffprobe-static') as { path: string }).path;
 const OPTIMIZER_SRC = path.resolve(import.meta.dir, '../../skills/_shared/scripts/video-intake-optimizer.ts');
 const NODE_MODULES = path.resolve(import.meta.dir, '../../../node_modules');
+const FIXTURES = path.resolve(import.meta.dir, 'fixtures/video-intake-optimizer');
+const fixtureBytes = (name: string): Buffer => fs.readFileSync(path.join(FIXTURES, name));
 
 const sha256Hex = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex');
 
@@ -618,6 +620,33 @@ describe('video intake optimizer', () => {
     expect(stray!.remedy).toBe('add a video-uses.json entry or remove the file');
     expect(map.holds.some((h) => h.use_id.endsWith('used.vtt'))).toBe(false);
     expect(map.uses).toHaveLength(1);
+  }, { timeout: 300000 });
+
+  test('F2: a second intake whose content-addressed output exists runs no encode and keeps the output byte-identical', async () => {
+    const specRoot = makeSpecRoot();
+    try {
+      writeSource(specRoot, 'skip.mp4', fixtureBytes('silent-24.mp4'));
+      const use = { use_id: 'skip', source_path: SOURCE_VIDEOS_REL + '/skip.mp4', role: 'background', captions: [], text_alternative: 'Skip' };
+      writeUses(specRoot, [use]);
+      const first = (await runVideoIntake(specRoot, { judge: okJudge })).map;
+      expect(first.uses).toHaveLength(1);
+      const outAbs = path.join(specRoot, first.uses[0].output_path);
+      // Sentinel: different valid MP4 bytes at the content-addressed path. If
+      // the second intake encodes, the encoder output differs from the
+      // sentinel and the use holds on a filename collision; a skipped encode
+      // adopts the sentinel bytes as the output.
+      const sentinel = fixtureBytes('h264-aac-25.mp4');
+      fs.writeFileSync(outAbs, sentinel);
+      let judgedHash = '';
+      const second = (await runVideoIntake(specRoot, { judge: (_o, _p, input) => { judgedHash = input.output_hash; return okJudge(); } })).map;
+      expect(second.holds.find((h) => h.use_id === 'skip')).toBeUndefined();
+      expect(second.uses).toHaveLength(1);
+      expect(judgedHash).toBe(sha256Hex(sentinel));
+      expect(second.uses[0].output_hash).toBe(sha256Hex(sentinel));
+      expect(fs.readFileSync(outAbs).equals(sentinel)).toBe(true);
+    } finally {
+      fs.rmSync(specRoot, { recursive: true, force: true });
+    }
   }, { timeout: 300000 });
 });
 
