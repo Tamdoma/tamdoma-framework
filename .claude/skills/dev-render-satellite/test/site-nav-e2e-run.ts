@@ -616,7 +616,7 @@ for (const siteId of ALL_SITES) {
 
 // ---------- stage 7: Playwright interaction asserts ----------
 
-const { chromium } = await import("@playwright/test") as { chromium: { launch: (o?: Record<string, unknown>) => Promise<ChromiumBrowser> } };
+const { chromium: playwrightChromium } = await import("@playwright/test") as { chromium: { launch: (o?: Record<string, unknown>) => Promise<ChromiumBrowser> } };
 const { launchTestBrowser } = await import("../../_shared/libraries/browser-owner/index.mjs");
 interface ChromiumBrowser {
   newContext(o?: Record<string, unknown>): Promise<ChromiumContext>;
@@ -641,10 +641,16 @@ const staticHttp = await import(join(REPO, ".claude", "skills", "_shared", "libr
 // Playwright-managed Chromium (headless shell): no desktop binary, no
 // desktop extensions, no user cache path named in test code. launchTestBrowser
 // adds the browser-owner tags so a killed run leaves no browser behind.
+// Every Playwright launch in this file goes through this chromium, so the
+// check after the stage counts real launches, not call sites.
 let pwLaunches = 0;
+const chromium = {
+  launch: (o?: Record<string, unknown>): Promise<ChromiumBrowser> => {
+    pwLaunches += 1;
+    return playwrightChromium.launch(o);
+  },
+};
 const pw: ChromiumBrowser = await launchTestBrowser(chromium, { headless: true } as Record<string, unknown>);
-pwLaunches += 1;
-check("browser.pw_launches", pwLaunches === 1, "launches=" + String(pwLaunches));
 // Interaction traces are diagnostic: only a TAMDOMA_DIAGNOSTIC_RERUN=1 run records them.
 const traceDir: string | null = process.env.TAMDOMA_DIAGNOSTIC_RERUN === "1" ? join(runRoot, "traces") : null;
 if (traceDir !== null) mkdirSync(traceDir, { recursive: true });
@@ -710,6 +716,7 @@ try {
 } finally {
   await pw.close();
 }
+check("browser.pw_launches", pwLaunches === 1, "launches=" + String(pwLaunches));
 
 // ---------- stage 8: fixture reviews + real U5 gate ----------
 
