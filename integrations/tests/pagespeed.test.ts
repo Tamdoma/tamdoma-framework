@@ -393,6 +393,23 @@ describe('holds', () => {
     await expectThrow(collect(makeContext()), /schema|invalid|parse/i);
   });
 
+  test('a CrUX 200 with an empty record shape holds instead of storing measured with no values', async () => {
+    seedRun();
+    installRuntime((url, body) =>
+      url.includes('chromeuxreport')
+        ? jsonResponse(200, '{"record":{"collectionPeriod":{}}}')
+        : psiFixture(url)
+    );
+    await expectThrow(collect(makeContext()), /schema|invalid|collection|metric/i);
+    const result = readResult();
+    expect(result.processed).toBe(false);
+    for (const entry of result.urls) {
+      for (const slot of Object.values(entry.field)) {
+        expect(slot.status === 'measured').toBe(false);
+      }
+    }
+  });
+
   test('an API ending the run with nothing measured and identical api_errors stops the step (hand-written 5xx)', async () => {
     seedRun();
     installRuntime((url, body) =>
