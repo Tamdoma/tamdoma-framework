@@ -12,21 +12,28 @@ is kept under 5 MB; durations are shortened per plan D4.
 All commands run from the repo root with `FF=./node_modules/ffmpeg-static/ffmpeg`.
 
 ```sh
-# silent-24.mp4, h264-aac-25.mp4 — committed earlier; same recipes with
-# rate=24 and rate=25 on the testsrc2 input.
+# silent-24.mp4 — h264 yuv420p, silent, 24 fps, 160x120
+$FF -f lavfi -i testsrc2=size=160x120:rate=24:duration=0.4 \
+  -c:v libx264 -pix_fmt yuv420p -an silent-24.mp4
+
+# h264-aac-25.mp4 — h264 + aac, 25 fps, 320x240, 0.25 s (F2 sentinel +
+# audio-track inputs; shortened at the criterion-5 pass)
+$FF -f lavfi -i testsrc2=size=320x240:rate=25:duration=0.25 \
+  -f lavfi -i sine=frequency=440:duration=0.25 \
+  -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest h264-aac-25.mp4
 
 # silent-25.mp4 — h264 yuv420p, silent, 25 fps, 160x120
 $FF -f lavfi -i testsrc2=size=160x120:rate=25:duration=0.4 \
   -c:v libx264 -pix_fmt yuv420p -an silent-25.mp4
 
-# h264-aac-50.mp4 — h264 + aac, 50 fps, 320x240
-$FF -f lavfi -i testsrc2=size=320x240:rate=50:duration=0.5 \
-  -f lavfi -i sine=frequency=440:duration=0.5 \
+# h264-aac-50.mp4 — h264 + aac, 50 fps, 320x240, 0.25 s
+$FF -f lavfi -i testsrc2=size=320x240:rate=50:duration=0.25 \
+  -f lavfi -i sine=frequency=440:duration=0.25 \
   -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest h264-aac-50.mp4
 
-# hevc-4k60.mp4 — hevc hvc1 + aac, 3840x2160, 60 fps, 0.3 s
-$FF -f lavfi -i testsrc2=size=3840x2160:rate=60:duration=0.3 \
-  -f lavfi -i sine=frequency=440:duration=0.3 \
+# hevc-4k60.mp4 — hevc hvc1 + aac, 3840x2160, 60 fps, 0.12 s
+$FF -f lavfi -i testsrc2=size=3840x2160:rate=60:duration=0.12 \
+  -f lavfi -i sine=frequency=440:duration=0.12 \
   -c:v libx265 -tag:v hvc1 -pix_fmt yuv420p -c:a aac -shortest hevc-4k60.mp4
 
 # hdr-hevc.mp4 — hevc yuv420p10le, smpte2084 transfer, bt2020 primaries
