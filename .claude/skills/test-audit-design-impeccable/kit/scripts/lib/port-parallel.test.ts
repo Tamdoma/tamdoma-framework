@@ -60,9 +60,16 @@ describe('two concurrent runs serve on distinct ports', () => {
         fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'));
         copies.push(dir);
       }
+      // The copied formspark config resolves the browser-owner helper relative
+      // to itself and finds none in the copy; point it at the repo install so
+      // the lane's browsers are owned and die with their runner.
+      const helperEnv = {
+        ...spawnEnv(),
+        TAMDOMA_BROWSER_HELPER: path.join(ROOT, '.claude/skills/_shared/libraries/browser-owner/index.mjs'),
+      };
       const [r1, r2] = await Promise.all([
-        spawnCapture(['bunx', 'playwright', 'test', '--output=test-results/run1'], copies[0], spawnEnv()),
-        spawnCapture(['bunx', 'playwright', 'test', '--output=test-results/run2'], copies[1], spawnEnv()),
+        spawnCapture(['bunx', 'playwright', 'test', '--output=test-results/run1'], copies[0], helperEnv),
+        spawnCapture(['bunx', 'playwright', 'test', '--output=test-results/run2'], copies[1], helperEnv),
       ]);
       for (const r of [r1, r2]) {
         expect(r.code, r.output.slice(-4000)).toBe(0);

@@ -109,7 +109,7 @@
   "test:sb-pitch-markdown-leak": "always",
   "test:sb-pitch-motion-mount": "always",
   "test:emdash-kit": "always",
-  "test:e2e:emdash-kit": ".claude/skills/dev-build-astro/",
+  "test:e2e:emdash-kit": "always",
   "test:e2e:hero-small-h1": [
     ".claude/skills/dev-build-astro/",
     ".claude/skills/design-create-compositions/"
