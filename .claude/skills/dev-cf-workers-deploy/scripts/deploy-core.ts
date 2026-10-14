@@ -1633,7 +1633,9 @@ export const runJoinPrep = async (
   try {
     liveDist = await buildAtCommit(handoff.inputs.project_root, liveCommitSha);
     candidateDist = await buildAtCommit(handoff.inputs.project_root, candidateSha);
-    captureBrowser = await (await import("@playwright/test")).chromium.launch({ headless: true });
+    const { chromium } = await import("@playwright/test");
+    const { launchTestBrowser } = await import("../../_shared/libraries/browser-owner/index.mjs");
+    captureBrowser = await launchTestBrowser(chromium, { headless: true });
     live = await captureSite({ distDir: liveDist, browser: captureBrowser });
     candidate = await captureSite({ distDir: candidateDist, browser: captureBrowser });
     candidateRoutes = Object.keys(candidate.routes);

@@ -24,12 +24,14 @@ const FIXTURES_DIR = join(
   ".claude/skills/dev-build-astro/test/variant-parity-fixtures",
 );
 const FIXTURE = join(FIXTURES_DIR, "plain-css");
+const HELPER = join(REPO, ".claude/skills/_shared/libraries/browser-owner/index.mjs");
 
 const CHILD = `
 const mod = await import(${JSON.stringify(MODULE)});
 if (typeof mod.runParity !== "function") { console.error("runParity not exported"); process.exit(9); }
 const { chromium } = await import("@playwright/test");
-const browser = await chromium.launch({ headless: true });
+const { launchTestBrowser } = await import(${JSON.stringify(HELPER)});
+const browser = await launchTestBrowser(chromium, { headless: true });
 const out = process.env.PARITY_OUT;
 const failLaunch = async () => { throw new Error("launch must not be called: browser is injected"); };
 const { code } = await mod.runParity(
