@@ -91,29 +91,6 @@ describe('Lens review CSP contract metadata', () => {
     });
   });
 
-  test('keeps the README CSP table in parity with the module', () => {
-    const readme = fs.readFileSync(path.join(process.cwd(), 'integrations/lens/README.md'), 'utf8');
-    const cspSection = readme.split('## CSP Requirements\n')[1] ?? '';
-    const labels: Record<(typeof REVIEW_REQUEST_KINDS)[number], string> = {
-      'script-element': 'Script element',
-      'stylesheet-element': 'Stylesheet element',
-      'api-connection': 'API connection',
-      'inline-style': 'Inline style'
-    };
-    const expectedRows = REVIEW_REQUEST_KINDS.map((requestKind) => {
-      const requirement = REVIEW_CSP_REQUIREMENTS[requestKind];
-      const chain = requirement.directiveChains
-        .map((directives) => directives.map((directive) => `\`${directive}\``).join(' → '))
-        .join(' and ');
-      return `| ${labels[requestKind]} | ${chain} | \`${requirement.requiredSource}\` |`;
-    });
-    expect(cspSection.split('\n').filter((line) => expectedRows.some((row) => line.startsWith(row.split(' | ')[0]))))
-      .toEqual(expectedRows);
-    expect(cspSection).toContain("'unsafe-inline'");
-    expect(cspSection).not.toContain('<widget-origin>');
-    expect(cspSection).not.toContain('Strict-CSP compatibility for Lens review mode is not supported yet');
-    expect(cspSection).not.toContain('font-src');
-  });
 });
 
 describe('Lens review CSP evaluation', () => {

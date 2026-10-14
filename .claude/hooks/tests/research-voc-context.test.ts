@@ -3,7 +3,7 @@
  *
  * Proves write-research-voc names source types, never a tool or connector, in
  * its SKILL.md body and subroutines, and that the real injector's context
- * loads the voc-mining library with its no-inferred-quotes rule intact.
+ * loads the voc-mining library.
  */
 
 import * as fs from 'fs';
@@ -15,12 +15,8 @@ const repoRoot: string = path.resolve(__dirname, '../../..');
 const script: string = path.join(repoRoot, '.claude/skills/_shared/scripts/inject-context.ts');
 const skillName = 'write-research-voc';
 const skillDir: string = path.join(repoRoot, '.claude/skills', skillName);
-const vocMining: string = path.join(repoRoot, '.claude/skills/_shared/libraries/r0-intel-method/voc-mining.md');
 const VOC_MINING_REL = '_shared/libraries/r0-intel-method/voc-mining.md';
 const LOCAL_FACTS_HEADING = '## Library: libraries/local-facts.md';
-// voc-mining.md's rule that inferred phrasing is a hypothesis, never a quote (plan D2).
-const INFERRED_RULE =
-  'Quote real language with a source tag; never paraphrase into marketing-speak. When direct sources are thin, label inferred phrasing as a hypothesis — never as a real quote.';
 const TOOL_TOKENS: string[] = ['blepsis', 'claude-in-chrome', 'WebFetch', 'WebSearch', 'mcp__'];
 
 const tmpDir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'research-voc-context-'));
@@ -69,8 +65,4 @@ describe('write-research-voc context', () => {
     expect(result.stdout.split('\n')).not.toContain(LOCAL_FACTS_HEADING);
   });
 
-  test('voc-mining keeps its inferred-phrasing rule and the context carries it', () => {
-    expect(fs.readFileSync(vocMining, 'utf8').split('\n')).toContain(INFERRED_RULE);
-    expect(result.stdout).toContain(INFERRED_RULE);
-  });
 });

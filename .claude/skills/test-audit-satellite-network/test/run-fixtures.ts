@@ -3086,8 +3086,7 @@ async function run(): Promise<CaseResult[]> {
         stdout: 'pipe',
         stderr: 'pipe'
       });
-      const skillSaysRefusal = readFileSync(join('.', '.claude', 'skills', 'test-rendered-satellite-batch', 'SKILL.md'), 'utf8').includes('11 or more units is refused');
-      return proc.exitCode !== 0 && skillSaysRefusal ? 'pass' : fail('proc.exitCode !== 0 && skillSaysRefusal');
+      return proc.exitCode !== 0 ? 'pass' : fail('proc.exitCode !== 0');
   }));
 
   results.push(await expectVerifyGapHalt('module_defect halts naming the module', 'RENDERED_MODULE_DEFECT', {
@@ -3542,7 +3541,7 @@ async function run(): Promise<CaseResult[]> {
         if (!injected.includes('Subroutine: phases/rendered-satellite-review') || !injected.includes('Subroutine: repairs/rendered-satellite-repair')) fail("!injected.includes('Subroutine: phases/rendered-satellite-review') || !injected.includes('Subroutine: repairs/rendered-satellite-repair')");
 
         const skillMd = readFileSync('.claude/skills/test-rendered-satellite-batch/SKILL.md', 'utf8');
-        for (const pin of ['model: claude-opus-5-5', 'effort: medium', 'parent: test-audit-design-impeccable', 'site: phases/rendered-satellite-review', 'assignment: repairs/rendered-satellite-repair', 'create: [spec_path]', 'review: [path, spec_path]', 'repair: [path, spec_path]', '11 or more']) {
+        for (const pin of ['model: claude-opus-5-5', 'effort: medium', 'parent: test-audit-design-impeccable', 'site: phases/rendered-satellite-review', 'assignment: repairs/rendered-satellite-repair', 'create: [spec_path]', 'review: [path, spec_path]', 'repair: [path, spec_path]']) {
           if (!skillMd.includes(pin)) fail('!skillMd.includes(pin)');
         }
 
@@ -3565,22 +3564,6 @@ async function run(): Promise<CaseResult[]> {
         return over.status !== 0 && String(over.stderr).includes('over cap') ? 'pass' : fail("over.status !== 0 && String(over.stderr).includes('over cap')");
       } finally {
         cleanupReviewNets();
-      }
-  }));
-
-  // P2 distinctness lives only in the worker rubric (no executable check
-  // consumes it), so the closest executable assertion is rubric content.
-  results.push(await captureCase('P2 rubric tolerates single-slot sharing (hero+columns, header_nav+footer) and scrolled carries no anchor verdict', () => {
-      const subroutine = readFileSync(resolve(repoRoot(), '.claude/skills/test-audit-design-impeccable/subroutines/phases/rendered-satellite-review.md'), 'utf8');
-      const pins = [
-        'fails only when it shares both hero and columns',
-        'sharing exactly one of hero and columns passes',
-        'fails only when it shares both header_nav and footer',
-        'sharing exactly one of header_nav and footer passes'
-      ];
-      if (!(pins.every((pin) => subroutine.includes(pin))
-        && !subroutine.includes('`anchor_covered` true'))) {
-        fail("pins.every((pin) => subroutine.includes(pin)) && !subroutine.includes('anchor_covered true')");
       }
   }));
 

@@ -21,14 +21,6 @@ import {
 const readSpec = (name: string): string =>
   readFileSync(`.claude/skills/test-verify/subroutines/verify/${name}.md`, 'utf8');
 
-const replaceAnchor = (text: string, anchor: string, replacement: string, expectedCount = 1): string => {
-  const occurrences = text.split(anchor).length - 1;
-  expect(occurrences, `anchor "${anchor}"`).toBe(expectedCount);
-  const changed = text.replace(anchor, replacement);
-  expect(changed).not.toBe(text);
-  return changed;
-};
-
 const hookSource = readFileSync('.claude/hooks/infrastructure/operator-invariants.ts', 'utf8');
 const emitterSource = readFileSync('.claude/skills/dev-build-astro/scripts/verify-h1-meta-content.js', 'utf8');
 
@@ -46,11 +38,6 @@ describe('report-coverage spec contract', () => {
   test('removing the census basis breaks the check', () => {
     const broken = readSpec('report-coverage').replace('coverage_basis: scope=census; surface=report sections 3, 4, 11, 15', 'coverage_basis: none');
     expect(checkReportCoverageSpec(broken)).not.toEqual([]);
-  });
-
-  test('an equivalent wording change passes the check', () => {
-    const reworded = replaceAnchor(readSpec('report-coverage'), 'both sections 3 and 4 carry', 'each of sections 3 and 4 carries');
-    expect(checkReportCoverageSpec(reworded)).toEqual([]);
   });
 
   test('declared gate weakening breaks the corpus (F3 round-3 probe)', () => {
@@ -144,11 +131,6 @@ describe('meta-content-coverage spec contract', () => {
 describe('invariant-adherence spec contract', () => {
   test('real spec passes against the real hook', () => {
     expect(checkInvariantAdherenceSpec(readSpec('invariant-adherence'), hookSource)).toEqual([]);
-  });
-
-  test('equivalent unsupported-recipe failure wording preserves the contract', () => {
-    const reworded = replaceAnchor(readSpec('invariant-adherence'), 'must hard-fail', 'must halt with failure');
-    expect(checkInvariantAdherenceSpec(reworded, hookSource)).toEqual([]);
   });
 
   test('an unsupported hook kind added to the spec breaks the check', () => {

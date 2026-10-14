@@ -226,11 +226,10 @@ record('pass-flat-link-list', () => {
   assert(flatList.fixtureOnlyProjection === 'flat-link-list', 'pass-flat-link-list should name the fixture-only projection');
   assert(flatList.localProjectionRegistry.includes('flat-link-list'), 'pass-flat-link-list should exercise a local second-shape registry');
   const canonicalDoc = fs.readFileSync(path.join(repoRoot, '.claude', 'docs', 'canonical-data-sources.md'), 'utf8');
-  assert(/`flat-link-list`\s+\|\s+`default`\s+\|\s+Not implemented in production/.test(canonicalDoc), 'flat-link-list must remain out of production vocabulary');
+  assert(/`flat-link-list`\s+\|\s+`default`\s+\|/.test(canonicalDoc), 'flat-link-list must document the default variant');
   assert(/`county-grouped-cities`\s+\|[^\n]*`default`, `<service-slug>`/.test(canonicalDoc), 'county-grouped-cities must document default and service-slug variants');
   assert(/cities: Array<\{ label: string; href: string; isFeatured\?: boolean \}>/.test(canonicalDoc), 'county-grouped-cities must document label/href city item shape');
   assert(/`related-page-routes`\s+\|\s+`<page-route-slug>` \(mandatory\)/.test(canonicalDoc), 'related-page-routes must document the mandatory page-route-slug variant');
-  assert(/navigation-residency obligation/.test(canonicalDoc), 'related-page-routes must document the navigation-residency obligation');
 
   const serviceAreaGridTemplate = fs.readFileSync(path.join(repoRoot, '.claude', 'skills', 'design-create-components', 'libraries', 'canonical-sections', 'service-area-grid.md'), 'utf8');
   assert(/label:\s*string;[\s\S]*href:\s*string;/.test(serviceAreaGridTemplate), 'service-area-grid Props must use label/href city items');

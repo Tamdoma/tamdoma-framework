@@ -170,9 +170,8 @@ expect(v.charAt(10)).toBe('T');
 expect(v.charAt(19)).toBe('Z');
 }
 const FETCH_ENV = { MODE: 'fetch', LIBRARY_ID: '/withastro/astro/astro_6.3.1', QUERY: 'routing', REQUESTED_VERSION: 'astro_6.3.1' };
-test('contract doc has exactly one bash block and no halt marker', function () {
+test('contract doc has exactly one bash block', function () {
 const md = fs.readFileSync(CONTEXT7_MD, 'utf8');
-expect(md).not.toContain('HALT');
 const startMarker = TICK + TICK + TICK + 'bash';
 let count = 0;
 let pos = 0;

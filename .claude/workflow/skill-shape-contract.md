@@ -32,13 +32,11 @@ The forked worker's context arrives through the handoff skill's ten ordered SKIL
 <a id="cross-skill-lane-annotation"></a>
 ### Cross-Skill Lane Annotation
 
-Any `SKILL.md` directive that uses the base-form verb `Run`, `Invoke`, `Delegate`, `Dispatch`, or `Spawn` followed by a backticked name resolving to a registered framework skill must carry the following sentence verbatim at its form-specific adjacency position:
+For cross-skill directives in `SKILL.md`, the following sentence is recommended guidance. Its wording and placement are not enforced by the skill shape scanner:
 
 > Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and invoke through the `Skill` tool with the handoff path as the argument.
 
-For a list item, adjacency means the directive line and its indented continuation lines before the next blank line or list marker. For a paragraph, adjacency means the containing block or the next non-empty block. For a table directive, adjacency means the same cell. A directive is a list item only when its own line begins with a list marker and a table directive only when its own line begins with `|`, in both cases ignoring leading indentation, so an indented list item and an indented table row keep their own form; every other directive, including one on a list-item continuation line, takes the paragraph rule. Every adjacency window opens at the directive itself, so text preceding a directive never annotates it, and ends at the next directive, so one directive's annotation never satisfies another. The scanner matches the sentence exactly; a paraphrase is a violation. Third-person descriptions such as `invokes` and `runs` are not directives. New scanner finding kinds default to blocking unless the contract explicitly classifies them as report-only.
-
-Directives inside fenced code blocks are exempt; both backtick and tilde fences are recognized. Four-space-indented code blocks are not recognized as code, because an indented block is indistinguishable from a list-item continuation line without a full markdown parser, which this contract does not require. Write example directives in fenced blocks.
+Place the guidance beside the directive it explains. Equivalent wording is allowed. Handoff validation and Skill-lane enforcement remain runtime responsibilities.
 
 When a skill carries a local handoff JSON Schema, that schema owns only `handoff.inputs`. It must not close or redeclare the canonical envelope; envelope fields and their validation belong to `orchestrator/handoff-schema.md` and the live handoff hook.
 
@@ -185,7 +183,7 @@ This contract deliberately defers implementation work:
 
 Scripts that consume handoff path fields must resolve them through `.claude/skills/_shared/libraries/repo-paths`; applying `node:path.resolve` directly to a handoff value violates the runtime contract. Existing skill-local imports of `.claude/hooks/infrastructure/paths` are a bounded legacy exemption pending their dedicated migration; new consumers must use the shared library.
 
-The static verification surface is `.claude/hooks/scripts/scan-skill-shape.ts`, wired into `framework:verify` through `bun run skills:scan`. That scanner owns line-budget enforcement, cross-skill lane annotations, optional operator-supplied tracker exemptions, catalog presence, ID surjection, plural-field visibility, singular-field residue, and leaf-static checks. The six legacy static shape finding kinds remain report-only until the relevant tracker row moves to `migrated` under an explicit `--tracker` config; new finding kinds default to blocking unless this contract explicitly says otherwise.
+The static verification surface is `.claude/hooks/scripts/scan-skill-shape.ts`, wired into `framework:verify` through `bun run skills:scan`. That scanner owns line-budget enforcement, optional operator-supplied tracker exemptions, catalog presence, ID surjection, plural-field visibility, singular-field residue, and leaf-static checks. The six legacy static shape finding kinds remain report-only until the relevant tracker row moves to `migrated` under an explicit `--tracker` config; new finding kinds default to blocking unless this contract explicitly says otherwise.
 
 ## Citation Anchors
 

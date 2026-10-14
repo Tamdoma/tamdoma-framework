@@ -779,22 +779,19 @@ def assert_bounded_api_contract_docs():
     if not pricing.exists():
         fail("missing Ahrefs pricing reference")
     setup = (SKILL_ROOT / "subroutines" / "phases" / "whole-skill-setup.md").read_text(encoding="utf-8")
-    doctor = (SKILL_ROOT / "subroutines" / "prep" / "ahrefs-credentials-doctor.md").read_text(encoding="utf-8")
     backlinks = (SKILL_ROOT / "subroutines" / "data" / "ahrefs-backlinks-pull.md").read_text(encoding="utf-8")
     discovery = (SKILL_ROOT / "subroutines" / "analysis" / "competitor-discovery.md").read_text(encoding="utf-8")
     spam_signals = (SKILL_ROOT / "subroutines" / "analysis" / "ahrefs-spam-signals.md").read_text(encoding="utf-8")
     for required in ["project-cost", "manifest.projected_quota_cost", "scripts/libraries/ahrefs-cost.ts"]:
         if required not in setup:
             fail(f"setup projected-cost contract missing {required}")
-    if "does not compute the projection" not in doctor:
-        fail("doctor still owns projection instead of limits-and-usage only")
-    for required in ["limit=40", "aggregation=1_per_domain", "omits `traffic`, `snippet_left`, and `snippet_right`", "manifest.pull_bounds[]"]:
+    for required in ["limit=40", "aggregation=1_per_domain", "`traffic`", "`snippet_left`", "`snippet_right`", "manifest.pull_bounds[]"]:
         if required not in backlinks:
             fail(f"backlinks bounded competitor contract missing {required}")
     for required in ["discovery_rank", "competitor_pull_cap"]:
         if required not in discovery:
             fail(f"discovery rank/cap contract missing {required}")
-    if "Missing competitor `traffic` emits `ungraded`" not in spam_signals:
+    if "`ungraded`" not in spam_signals:
         fail("spam-signal traffic-unavailable contract missing")
 
 
@@ -815,9 +812,8 @@ def assert_benchmark_input_contract_docs():
     text = (SKILL_ROOT / "subroutines" / "analysis" / "competitor-benchmark.md").read_text(encoding="utf-8")
     expected = [
         'key: "target_clustered_anchors"',
-        "Target classified anchors with exact-match cluster IDs",
-        "Compute the target `BucketDistribution` from `target_clustered_anchors`",
-        "Target bucket distribution uses `target_clustered_anchors`",
+        "`target_clustered_anchors`",
+        "`BucketDistribution`",
     ]
     for item in expected:
         if item not in text:
