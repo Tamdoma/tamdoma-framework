@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import net from "node:net";
 import path from "node:path";
@@ -191,10 +191,6 @@ if (!underBun) {
       wranglerHashBefore = createHash("sha256")
         .update(execFileSync("cat", [WRANGLER_JSONC]))
         .digest("hex");
-      // Miniflare persists local D1/KV under .wrangler across runs; a stale
-      // database would carry prior mutations into baseline assertions. Leftover
-      // guard on the committed tree; the fresh copy cannot contain one.
-      rmSync(path.join(SOURCE, ".wrangler"), { recursive: true, force: true });
       server = await startLocalEmDash({
         projectPath: SITE,
         port: await freePort(),
