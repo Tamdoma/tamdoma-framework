@@ -6,12 +6,10 @@ fix_rounds: 8
 pass_env: [DISPLAY, WAYLAND_DISPLAY, XDG_RUNTIME_DIR]
 implement: subagents
 checks: 
-  test_changed: bun run test:changed
-  selftest: bun run hooks:selftest
-  cheap: bun run framework:verify:cheap
+  verify: bun run framework:verify
 merge_checks:
   verify: bun run framework:verify
-merge_covers: [test_changed, selftest, cheap]
+merge_covers: [verify]
 grounding:
   index: docs/reference-index.md
 broadcast: 
