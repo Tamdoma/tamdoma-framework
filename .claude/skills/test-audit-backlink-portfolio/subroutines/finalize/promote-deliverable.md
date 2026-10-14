@@ -95,6 +95,7 @@ The script emits `HALT: <code>: <detail>` on stderr and exits non-zero:
 - `HALT: staging-incomplete: [phase, artifact...]`
 - `HALT: flip-failed: [artifact]`
 - `HALT: excluded-artifact-leaked: [artifact...]`
+- `HALT: unexpected-destination-artifact: [artifact...]` — the destination holds an entry outside the mapped nine; promotion rolls back before reporting success.
 - `HALT: MANIFEST_IDENTITY_MISMATCH: ...` (from `resolve-run-identity.ts`)
 
 ## Verification

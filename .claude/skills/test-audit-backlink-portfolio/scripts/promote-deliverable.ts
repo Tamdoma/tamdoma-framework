@@ -113,13 +113,24 @@ const promote = (manifestPath: string): void => {
     if (absent.length > 0) {
       throw new PromotionHalt("staging-incomplete", `post-flip: ${absent.join(", ")}`);
     }
-    const leaked = readdirSync(target).filter(
+    const present = readdirSync(target).filter(
+      (entry) => entry !== STAGING && entry !== PRIOR,
+    );
+    const leaked = present.filter(
       (entry) =>
         ["disavow.txt", "disavow-tld-aggressive.txt", "disavow-cumulative.txt", "manifest.json", "raw", "analysis"].includes(entry) ||
         entry.startsWith("pass-2-note-"),
     );
     if (leaked.length > 0) {
       throw new PromotionHalt("excluded-artifact-leaked", leaked.join(", "));
+    }
+    // The pack is exactly the mapped set: a destination entry with no mapped
+    // source (stale, hand-placed, or from a retired map) rejects the promotion
+    // and rolls the destination back to its pre-promotion state.
+    const mapped = new Set(PROMOTION_MAP.map((entry) => entry.dest));
+    const unexpected = present.filter((entry) => !mapped.has(entry));
+    if (unexpected.length > 0) {
+      throw new PromotionHalt("unexpected-destination-artifact", unexpected.join(", "));
     }
   } catch (error) {
     rollback(target, prior, staging);
