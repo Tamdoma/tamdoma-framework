@@ -41,6 +41,7 @@ import {
   overlayOutput,
   restoreConsumerPaths,
   RUN_ID,
+  seedPriorPlace,
   seedRun,
   session,
   SITE,
@@ -285,6 +286,34 @@ describe("backlink-audit-spine known-good replay", () => {
     const completion = runCompletion(runRoot);
     expect(`${completion.status}: ${completion.stderr.trim()}`).toBe("0: ");
     void rebuild;
+  });
+
+  // prior-disavow-lookup criterion 4: the real builder reads the prior list
+  // from the fixed per-site place seo/<site>/disavow/ only. A decoy sibling
+  // run folder with a newer timestamp name must be ignored — the discovery
+  // code path is deleted, not bypassed.
+  test("prior-list: cumulative carries the fixed-place prior and ignores run folders", () => {
+    const { root, runRoot, manifestPath } = spineThroughOverlay();
+    seedPriorPlace(root);
+    const decoy = join(root, "seo", "fixture-heating.test", "backlink-pulls", "2027-01-01T00-00-00Z");
+    mkdirSync(decoy, { recursive: true });
+    writeFileSync(join(decoy, "disavow.txt"), "domain:decoy-newer.test\n", "utf8");
+
+    const disavow = runBuildDisavow(manifestPath);
+    expect(`${disavow.status}: ${disavow.stderr.trim()}`).toBe("0: ");
+    const cumulative = readFileSync(join(runRoot, "disavow-cumulative.txt"), "utf8");
+    expect(cumulative).toContain("domain:spine-prior.test");
+    expect(cumulative).toContain("# prior status: uploaded");
+    expect(cumulative).toContain("# prior source: google-search-console");
+    expect(cumulative).not.toContain("decoy-newer.test");
+
+    const manifest = readJson(manifestPath);
+    const summary = manifest.disavow_summary as Record<string, unknown>;
+    expect(summary.prior_status).toBe("uploaded");
+
+    // The recorded analysis session must have run the resolve stage.
+    const transcript = readFileSync(join(RECORDING_ROOT, "transcript-child.jsonl"), "utf8");
+    expect(transcript).toContain("resolve-prior-disavow.ts");
   });
 });
 

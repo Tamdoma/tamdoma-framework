@@ -141,6 +141,29 @@ def materialize(case_dir: Path, spec: dict) -> tuple[Path, Path]:
             json.dumps(spec["marks"]) + "\n", encoding="utf-8"
         )
 
+    # Fixed per-site place seo/<site>/disavow/ (sibling of backlink-pulls/).
+    # `prior_place` seeds it: meta dict -> prior.yaml, meta_raw -> verbatim yaml,
+    # lines list -> prior.txt, lines null -> no prior.txt. `decoy_run` plants a
+    # sibling run folder with its own disavow.txt the builder must ignore.
+    place = case_dir / "seo" / SITE / "disavow"
+    if "prior_place" in spec:
+        prior_place = spec["prior_place"]
+        place.mkdir(parents=True)
+        if "meta_raw" in prior_place:
+            (place / "prior.yaml").write_text(prior_place["meta_raw"], encoding="utf-8")
+        elif "meta" in prior_place:
+            meta = prior_place["meta"]
+            (place / "prior.yaml").write_text(
+                f"status: {meta['status']}\nsource: {json.dumps(meta['source'])}\ndate: {meta['date']}\n",
+                encoding="utf-8",
+            )
+        if prior_place.get("lines") is not None:
+            (place / "prior.txt").write_text("\n".join(prior_place["lines"]) + "\n", encoding="utf-8")
+    if "decoy_run" in spec:
+        decoy = case_dir / "seo" / SITE / "backlink-pulls" / "2027-01-01T00-00-00Z"
+        decoy.mkdir(parents=True)
+        (decoy / "disavow.txt").write_text("\n".join(spec["decoy_run"]) + "\n", encoding="utf-8")
+
     args = ["bun", str(BUILDER), "--manifest", str(run_root / "manifest.json")]
     prior_path = case_dir / "prior-disavow.txt"
     prior_written = False
@@ -267,6 +290,26 @@ def check_docs() -> None:
             fail(f"disavow-tail-build.md still carries deleted procedure text: {deleted!r}")
         if deleted in tiering:
             fail(f"toxicity-tiering.md still carries deleted procedure text: {deleted!r}")
+    # prior-disavow-lookup: the fixed place, the single-question contract and
+    # the review copy are pinned by doc tokens; --prior-file is deleted so the
+    # builder's only prior source is the derived per-site place.
+    if "resolve-prior-disavow.ts" not in tail or "record-prior-list.ts" not in tail:
+        fail("disavow-tail-build.md missing the fixed-place resolve/record contract")
+    if "--prior-file" in tail:
+        fail("disavow-tail-build.md still names --prior-file")
+    review_path = SKILL_ROOT / "subroutines" / "phases" / "whole-skill-review.md"
+    if review_path.exists():
+        review = review_path.read_text(encoding="utf-8")
+        if "record-prior-upload.ts" not in review or "uploaded" not in review:
+            fail("whole-skill-review.md missing the upload-confirmation record contract")
+    builder_text = BUILDER.read_text(encoding="utf-8")
+    if "--prior-file" in builder_text:
+        fail("build-disavow.ts still accepts --prior-file")
+    # Discovery guard: no directory listing may reach for backlink-pulls run
+    # folders (readdirSync on the spam-signals kit dir is legitimate).
+    for line in builder_text.splitlines():
+        if "readdir" in line and "backlink-pulls" in line:
+            fail(f"build-disavow.ts still scans run folders: {line.strip()!r}")
 
 
 def main() -> int:

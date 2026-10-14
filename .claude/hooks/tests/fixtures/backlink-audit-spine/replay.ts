@@ -104,6 +104,23 @@ export const BUILDER_INPUTS: readonly string[] = [
   "analysis/disavow-legit-marks.json",
 ];
 
+/** prior-disavow-lookup: the fixed per-site place the capture seed and the
+ *  replay prior-list case both write. Kept as constants so capture and
+ *  replay can never drift apart. */
+export const PRIOR_TXT: string = "# submitted 2026-10-01\ndomain:spine-prior.test\n";
+export const PRIOR_YAML: string =
+  'status: uploaded\nsource: "google-search-console"\ndate: "2026-10-01"\n';
+export const PRIOR_PLACE_REL: string = path.join("seo", SITE, "disavow");
+
+/** Seed the fixed per-site disavow place under a workspace root. */
+export function seedPriorPlace(workspaceRoot: string): string {
+  const place = path.join(workspaceRoot, PRIOR_PLACE_REL);
+  fs.mkdirSync(place, { recursive: true });
+  fs.writeFileSync(path.join(place, "prior.txt"), PRIOR_TXT);
+  fs.writeFileSync(path.join(place, "prior.yaml"), PRIOR_YAML);
+  return place;
+}
+
 export const inputFiles = (): string[] => listTree(path.join(RECORDING_ROOT, "input"), "", []);
 export const outputFiles = (): string[] =>
   listTree(path.join(RECORDING_ROOT, "output"), "", []).filter(

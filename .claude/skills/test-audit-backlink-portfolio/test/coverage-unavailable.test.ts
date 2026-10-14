@@ -307,3 +307,29 @@ describe("coverage-unavailable-guard recordings", () => {
     }
   });
 });
+
+// prior-disavow-lookup criterion 3: one real claude -p recording of route
+// review proves the upload-confirmation stage calls record-prior-upload.ts
+// and lands status: uploaded at the fixed per-site place.
+describe("prior-disavow-lookup recordings", () => {
+  const reviewRecording = join(recordings, "..", "prior-disavow-lookup", "review-upload-confirm");
+
+  test("recorded review stage carries dispatch evidence and the upload record", () => {
+    for (const rel of ["session.json", "transcript-child.jsonl", "handoff.json", "meta.json"]) {
+      expect(existsSync(join(reviewRecording, rel)), `review-upload-confirm/${rel} missing`).toBe(true);
+    }
+    const session = JSON.parse(readFileSync(join(reviewRecording, "session.json"), "utf8")) as {
+      dispatches: Array<{ skill: string }>;
+    };
+    expect(session.dispatches.length).toBe(1);
+    expect(session.dispatches[0].skill).toBe(SKILL);
+    const handoff = JSON.parse(readFileSync(join(reviewRecording, "handoff.json"), "utf8")) as { route: string };
+    expect(handoff.route).toBe("review");
+    const transcript = readFileSync(join(reviewRecording, "transcript-child.jsonl"), "utf8");
+    expect(transcript).toContain("record-prior-upload.ts");
+    const meta = readFileSync(join(reviewRecording, "prior-place", "prior.yaml"), "utf8");
+    expect(meta).toContain("status: uploaded");
+    const prior = readFileSync(join(reviewRecording, "prior-place", "prior.txt"), "utf8");
+    expect(prior).toContain("domain:");
+  });
+});

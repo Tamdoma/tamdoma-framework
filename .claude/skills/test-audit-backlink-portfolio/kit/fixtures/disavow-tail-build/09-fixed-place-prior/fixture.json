@@ -1,0 +1,49 @@
+{
+  "case_id": "09-fixed-place-prior",
+  "purpose": "The builder reads the prior list only from the fixed per-site place seo/<site>/disavow/: lines carry verbatim, the cumulative header names prior status and source, and a sibling run folder holding a disavow.txt is ignored.",
+  "links": [
+    {
+      "host": "spam-vendor.test",
+      "anchor": "casino backlinks telegram"
+    }
+  ],
+  "grades": [
+    {
+      "host": "spam-vendor.test",
+      "grade": "high"
+    }
+  ],
+  "prior_place": {
+    "meta": {
+      "status": "uploaded",
+      "source": "google-search-console",
+      "date": "2026-09-01"
+    },
+    "lines": [
+      "# submitted 2026-09-01",
+      "domain:earlier-spam.test"
+    ]
+  },
+  "decoy_run": [
+    "domain:decoy-from-folder.test"
+  ],
+  "expected": {
+    "contains": {
+      "disavow_cumulative": [
+        "domain:earlier-spam.test",
+        "domain:spam-vendor.test",
+        "# prior status: uploaded",
+        "# prior source: google-search-console"
+      ]
+    },
+    "excludes": {
+      "disavow_cumulative": [
+        "decoy-from-folder.test"
+      ]
+    },
+    "manifest_equals": {
+      "disavow_summary.prior_status": "uploaded",
+      "disavow_summary.prior_source": "google-search-console"
+    }
+  }
+}

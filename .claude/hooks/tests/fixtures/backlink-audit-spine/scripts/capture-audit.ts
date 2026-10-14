@@ -43,6 +43,7 @@ import {
   type ReplayConsumer,
 } from "../../../../../workflow/scripts/lib/satellite-replay-consumer";
 import { extractFrontmatter } from "../../../../../hooks/infrastructure/frontmatter-utils";
+import { PRIOR_TXT, PRIOR_YAML } from "../replay";
 
 const ROOT = path.resolve(import.meta.dir, "..", "..", "..", "..", "..", "..");
 const SKILL = "test-audit-backlink-portfolio";
@@ -188,6 +189,12 @@ function seedRun(consumerRoot: string): string {
     rationale: "fixture seed",
   };
   writeJson(path.join(runDir, "manifest.json"), manifest);
+  // prior-disavow-lookup: the fixed per-site place, seeded pre-session so the
+  // recorded analysis resolves a prior list (constants shared with replay).
+  const place = path.join(consumerRoot, "seo", SITE, "disavow");
+  fs.mkdirSync(place, { recursive: true });
+  fs.writeFileSync(path.join(place, "prior.txt"), PRIOR_TXT);
+  fs.writeFileSync(path.join(place, "prior.yaml"), PRIOR_YAML);
   return runDir;
 }
 
@@ -382,6 +389,7 @@ async function capture(consumer: ReplayConsumer): Promise<void> {
   for (const token of [
     "rebuild-analysis-inputs.ts",
     "service-page-coverage.ts",
+    "resolve-prior-disavow.ts",
     "build-disavow.ts",
     "diff-vs-prior-run.ts",
     "surge-findings.json",

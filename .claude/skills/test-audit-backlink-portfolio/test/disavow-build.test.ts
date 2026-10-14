@@ -87,6 +87,8 @@ const writeRun = (
     justification?: Record<string, unknown>;
     protectedDomains?: unknown[];
     prior?: string[]; // lines for a prior disavow file
+    priorPlace?: { status: string; source: string; date: string; lines?: string[] }; // seeds seo/<site>/disavow/
+    decoyRunLines?: string[]; // sibling run folder disavow.txt the builder must ignore
   } = {},
 ): { runRoot: string; manifestPath: string; priorPath: string } => {
   const root = mkdtempSync(join(tmpdir(), "disavow-build-"));
@@ -173,6 +175,25 @@ const writeRun = (
 
   const priorPath = join(root, "prior-disavow.txt");
   if (opts.prior !== undefined) writeFileSync(priorPath, `${opts.prior.join("\n")}\n`, "utf8");
+
+  // prior-disavow-lookup: the fixed per-site place seo/<site>/disavow/ is a
+  // sibling of backlink-pulls/; the builder derives and reads it itself.
+  if (opts.priorPlace !== undefined) {
+    const place = join(root, "seo", SITE, "disavow");
+    mkdirSync(place, { recursive: true });
+    writeFileSync(
+      join(place, "prior.yaml"),
+      `status: ${opts.priorPlace.status}\nsource: ${JSON.stringify(opts.priorPlace.source)}\ndate: ${opts.priorPlace.date}\n`,
+      "utf8",
+    );
+    if (opts.priorPlace.lines !== undefined)
+      writeFileSync(join(place, "prior.txt"), `${opts.priorPlace.lines.join("\n")}\n`, "utf8");
+  }
+  if (opts.decoyRunLines !== undefined) {
+    const decoy = join(root, "seo", SITE, "backlink-pulls", "2027-01-01T00-00-00Z");
+    mkdirSync(decoy, { recursive: true });
+    writeFileSync(join(decoy, "disavow.txt"), `${opts.decoyRunLines.join("\n")}\n`, "utf8");
+  }
   return { runRoot, manifestPath: join(runRoot, "manifest.json"), priorPath };
 };
 
@@ -627,4 +648,60 @@ test("F8: benign full-export hosts count in the TLD share denominator", () => {
   } finally {
     rmSync(resolve(run.runRoot, "../../../.."), { recursive: true });
   }
+});
+
+describe("build-disavow fixed prior place (prior-disavow-lookup)", () => {
+  test("prior.txt under seo/<site>/disavow/ carries verbatim and the header names status and source", () => {
+    const run = writeRun(
+      [{ host: "spam-vendor.test", anchor: "casino backlinks telegram" }],
+      {
+        grades: { "spam-vendor.test": "high" },
+        priorPlace: {
+          status: "uploaded",
+          source: "google-search-console",
+          date: "2026-09-01",
+          lines: ["# submitted 2026-09-01", "domain:earlier-spam.test"],
+        },
+      },
+    );
+    try {
+      const result: Spawned = runBuilder(run.manifestPath);
+      expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+      const cumulative = read(run.runRoot, "disavow-cumulative.txt");
+      expect(cumulative).toContain("# prior status: uploaded");
+      expect(cumulative).toContain("# prior source: google-search-console");
+      expect(cumulative).toContain("domain:earlier-spam.test");
+      expect(cumulative).toContain("domain:spam-vendor.test");
+      const manifest: Record<string, unknown> = readJson(run.runRoot, "manifest.json");
+      const summary = manifest.disavow_summary as { prior_status: string; prior_source: string };
+      expect(summary.prior_status).toBe("uploaded");
+      expect(summary.prior_source).toBe("google-search-console");
+    } finally {
+      rmSync(resolve(run.runRoot, "../../../.."), { recursive: true });
+    }
+  });
+
+  test("a sibling run folder's disavow.txt is ignored", () => {
+    const run = writeRun([], {
+      decoyRunLines: ["domain:decoy-from-folder.test"],
+    });
+    try {
+      const result: Spawned = runBuilder(run.manifestPath);
+      expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+      expect(read(run.runRoot, "disavow-cumulative.txt")).not.toContain("decoy-from-folder.test");
+    } finally {
+      rmSync(resolve(run.runRoot, "../../../.."), { recursive: true });
+    }
+  });
+
+  test("--prior-file is no longer accepted", () => {
+    const run = writeRun([], { prior: ["domain:ignored.test"] });
+    try {
+      const result: Spawned = runBuilder(run.manifestPath, ["--prior-file", run.priorPath]);
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toContain("--prior-file");
+    } finally {
+      rmSync(resolve(run.runRoot, "../../../.."), { recursive: true });
+    }
+  });
 });

@@ -12,5 +12,7 @@ These fixtures define the regression cases for `scripts/build-disavow.ts`. Each 
 | `06-banner-limits` | `06-banner-limits/fixture.json` | Non-justified banner on all three files; cumulative line-limit halt with no truncation. |
 | `07-empty-tail` | `07-empty-tail/fixture.json` | Empty candidate tail renders header-only and non-blocking, empty `flagged_hosts`. |
 | `08-marks-and-protected` | `08-marks-and-protected/fixture.json` | Legit-content marks render review comments only; protected hosts excluded with recorded reason. |
+| `09-fixed-place-prior` | `09-fixed-place-prior/fixture.json` | Builder reads the fixed per-site place `seo/<site>/disavow/`; prior lines carry verbatim, header names status/source, sibling run folders ignored. |
+| `10-prior-statuses` | `10-prior-statuses/fixture.json` | `draft-not-submitted` header label, recorded `none` baseline, `prior-meta-malformed` halts. |
 
-Prior-run *discovery* (fixed per-site location, operator question) is owned by sibling leaf `prior-disavow-lookup` and is deliberately absent here: the builder only consumes a caller-supplied `--prior-file`.
+Prior-run *discovery* is owned by leaf `prior-disavow-lookup`: the builder derives `seo/<site>/disavow/` from the manifest path itself; `--prior-file` is deleted.
