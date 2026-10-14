@@ -674,9 +674,14 @@ const main = (): void => {
 
   const tldText = `${[...headerOf("disavow-tld-aggressive.txt"), ...tldComments].join("\n")}\n`;
 
-  const mergedEntries = [...new Set([...priorLines, ...uploadable.map((r) => r.entry)])].sort((a, b) =>
-    a.localeCompare(b),
-  );
+  const entriesByIdentity: Map<string, string> = new Map();
+  for (const entry of [...priorLines, ...uploadable.map((r) => r.entry)]) {
+    const identity: string = isBareUrlLine(entry)
+      ? `url:${new URL(entry).href}`
+      : `domain:${extractHost(entry)}`;
+    if (!entriesByIdentity.has(identity)) entriesByIdentity.set(identity, entry);
+  }
+  const mergedEntries: string[] = [...entriesByIdentity.values()].sort((a, b) => a.localeCompare(b));
   const cumulativeLines = [
     ...headerOf("disavow-cumulative.txt"),
     `# prior count: ${priorLines.length}`,
