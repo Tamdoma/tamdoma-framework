@@ -1,4 +1,5 @@
-import { afterEach } from "bun:test";
+import { afterEach, expect } from "bun:test";
+import { existsSync } from "fs";
 import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "fs/promises";
 import os from "os";
 import path from "path";
@@ -13,7 +14,10 @@ import type { SiteState } from "../../../../workspaces/seo/satellite-network/lib
 
 const fixtureRoots: string[] = [];
 afterEach(async () => {
-  for (const root of fixtureRoots.splice(0)) await rm(root, { recursive: true, force: true });
+  for (const root of fixtureRoots.splice(0)) {
+    await rm(root, { recursive: true, force: true });
+    expect(existsSync(root)).toBe(false);
+  }
 });
 
 export type Fixture = {

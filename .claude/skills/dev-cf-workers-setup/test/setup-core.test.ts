@@ -200,7 +200,10 @@ beforeEach(() => {
 afterEach(async () => {
   process.env = { ...originalEnv };
   globalThis.fetch = originalFetch;
-  for (const root of fixtureRoots.splice(0)) await rm(root, { recursive: true, force: true });
+  for (const root of fixtureRoots.splice(0)) {
+    await rm(root, { recursive: true, force: true });
+    expect(existsSync(root)).toBe(false);
+  }
 });
 
 test("doctor emits four-class readiness without secret values", async () => {

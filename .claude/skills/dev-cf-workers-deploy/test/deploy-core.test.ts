@@ -944,7 +944,10 @@ afterEach(async () => {
   globalThis.fetch = originalFetch;
   Bun.spawn = originalSpawn;
   Bun.sleep = originalSleep;
-  for (const root of fixtureRoots.splice(0)) await rm(root, { recursive: true, force: true });
+  for (const root of fixtureRoots.splice(0)) {
+    await rm(root, { recursive: true, force: true });
+    expect(existsSync(root)).toBe(false);
+  }
 });
 
 test("writeJsonAtomic preserves formatted JSON output", async () => {
@@ -7876,8 +7879,14 @@ test("gate wiring: buildAtCommit builds each recorded commit in its own worktree
     expect(await readFile(path.join(distV1, "index.html"), "utf8")).toContain("v1");
     expect(await readFile(path.join(distV2, "index.html"), "utf8")).toContain("v2");
   } finally {
-    if (distV1 !== "") await discardBuildTree(distV1);
-    if (distV2 !== "") await discardBuildTree(distV2);
+    if (distV1 !== "") {
+      await discardBuildTree(distV1);
+      expect(existsSync(distV1)).toBe(false);
+    }
+    if (distV2 !== "") {
+      await discardBuildTree(distV2);
+      expect(existsSync(distV2)).toBe(false);
+    }
   }
 }, 300000);
 

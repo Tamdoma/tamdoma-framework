@@ -183,7 +183,6 @@
     ".claude/hooks/tests/ensure-spec-exists.test.ts": 79,
     ".claude/hooks/tests/refine-writer-sync-gate.test.ts": 76,
     ".claude/hooks/tests/scan-section-shape-alignment.test.ts": 76,
-    ".claude/hooks/tests/page-line-missing.test.ts": 72,
     ".claude/hooks/tests/batch-assignment-staging.test.ts": 67,
     ".claude/hooks/tests/browser-path-policy.test.ts": 65,
     ".claude/hooks/tests/residue-triage.test.ts": 62,

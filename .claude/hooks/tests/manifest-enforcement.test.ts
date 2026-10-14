@@ -11,6 +11,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { tryCreateEscapeLinks } from './harness/prereq';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 
 let project: TempProjectRoot;
@@ -428,19 +429,12 @@ test('unit manifest_path symlink under .spec/ that resolves outside is rejected'
 
   const fileLinkPath = path.join(specDir, 'manifest-link.yaml');
   const dirLinkPath = path.join(specDir, 'manifest-link-dir');
-  let invocationPath = '/.spec/writing/_test-unit-manifest-link/manifest-link.yaml';
 
   try {
-    try {
-      fs.symlinkSync(outsideFile, fileLinkPath, 'file');
-    } catch {
-      try {
-        fs.symlinkSync(outsideDir, dirLinkPath, 'junction');
-        invocationPath = '/.spec/writing/_test-unit-manifest-link/manifest-link-dir/manifest.yaml';
-      } catch {
-        throw new Error('MISSING_PREREQ(unprivileged symlink creation): fs.symlinkSync under .spec/ manifest escape test. Provide it: run hooks tests on a host that permits unprivileged symlinks (Linux, or Windows developer mode)');
-      }
-    }
+    const createdLink = tryCreateEscapeLinks(outsideFile, outsideDir, fileLinkPath, dirLinkPath);
+    const invocationPath = createdLink === dirLinkPath
+      ? '/.spec/writing/_test-unit-manifest-link/manifest-link-dir/manifest.yaml'
+      : '/.spec/writing/_test-unit-manifest-link/manifest-link.yaml';
 
     const inv = makeUnitInvocation('write-content', 'units/service-page', {
       unit_id: 'home',
