@@ -1,0 +1,23 @@
+I ran all 20 analysis steps for run 2026-10-14T00-00-00Z and wrote every declared output. The completion gate (`check-analysis-completion.ts`) exits 0.
+
+**Findings**
+- F1. **Surges:** there are 2 critical link surges, one on the target and one on the competitor. Both also appeared in the prior run.
+- F2. **Link grades:** spam-src-101.test is graded critical and src-073.test has 3 links graded high. The competitor has no high or critical links.
+- F3. **Disavow:** disavow.txt has one line, `domain:spam-src-101.test`, and uploading it is recommended. src-073.test was flagged by only one check, so it stays out of disavow.txt.
+- F4. **Change since 2026-10-13:** brand-name anchors went down by 1 and exact-match anchors went up by 2. Brand share fell from 0.1798 to 0.1667. spam-src-101.test is newly flagged and spam-src-100.test is no longer flagged.
+- F5. **Coverage:** all 7 rows are "unavailable" because no technical pack is recorded for this run.
+- F6. **Source topicality:** 0 findings, because the pulls have no source text to check.
+
+**Checks**
+- The citation and style checks passed on both reports.
+- The second-pass review notes raise only low-severity, optional wording points.
+- No audit data was made up. Every value comes from the seeded pulls and the prior run.
+- The temp files in `/tmp/bl-analysis/` and `/tmp/rebuild-2nd.json` are deleted.
+
+**Files**
+- Run outputs: `<consumer>/seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/`
+- Reports: `report-team.md` and `report-client.md` in that folder.
+
+No prior disavow file was supplied. Because of that, `disavow-cumulative.txt` leaves out spam-src-100.test. If the cumulative file needs it, rerun the disavow builder with `--prior-file`.
+
+DONE. Log: `<consumer>/.temp/backlink-spine-capture/analysis-second.log.md`
