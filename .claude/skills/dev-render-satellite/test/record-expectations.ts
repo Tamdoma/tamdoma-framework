@@ -3,14 +3,18 @@
 /**
  * Renderer expectations runner.
  *
- * Default mode verifies every shipped renderers/<v>/: closure.json matches the
- * directory bytes, render.js imports nothing but node: builtins, and each
- * fixture site reproduces the recorded dist/tokens/manifest hashes on the
- * running Bun (which must be listed in runtimes.json). A verified Bun missing
- * from runtimes.json is appended only when every expectation reproduces.
+ * Default mode builds the fixture network once under <runRoot>/seed, then
+ * verifies every shipped renderers/<v>/ on a "default" mode root cloned from
+ * the seed: closure.json matches the directory bytes, render.js imports
+ * nothing but node: builtins, and each fixture site reproduces the recorded
+ * dist/tokens/manifest hashes on the running Bun (which must be listed in
+ * runtimes.json). A verified Bun missing from runtimes.json is appended only
+ * when every expectation reproduces. Each named scenario then runs on its own
+ * mode root cloned from the same seed with its own copied-skills sandbox.
  *
  * --record <v>   run once by freeze-renderer.ts to write expectations.
- * --scenario old-pin | removed-module  sandboxed regressions (see brief C14).
+ * --scenario old-pin | removed-module  sandboxed regressions; standalone
+ *              builds the network on runRoot directly (no seed exists).
  *
  * Usage: bun record-expectations.ts [runRoot] [--record v | --scenario name]
  * [runRoot] defaults to a fresh dir under os.tmpdir(), removed at exit. A
@@ -31,7 +35,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+	activateRunRoot,
 	buildFixtureSites,
+	cloneFixtureSites,
 	copyTree,
 	fixtureSiteUrl,
 	linkOrSandboxClaude,
@@ -421,13 +427,8 @@ async function verifySourceDrift(ctx: RunRoot, version: string): Promise<void> {
 	}
 }
 
-async function scenarioOldPin(runRoot: string): Promise<void> {
-	const ctx = makeRunRoot(runRoot);
-	linkOrSandboxClaude(ctx, REPO, [
-		"dev-render-satellite",
-		"design-create-design-system",
-	]);
-	await buildFixtureSites(ctx, REPO, SITE_IDS);
+async function scenarioOldPin(ctx: RunRoot): Promise<void> {
+	const runRoot = ctx.runRoot;
 	const oldDir = injectVersion(runRoot, "1.2.0", "0.9.0");
 	const site1 = siteRootOf(ctx, "site-1");
 	const site2 = siteRootOf(ctx, "site-2");
@@ -527,10 +528,8 @@ async function scenarioOldPin(runRoot: string): Promise<void> {
 	);
 }
 
-async function scenarioRemovedModule(runRoot: string): Promise<void> {
-	const ctx = makeRunRoot(runRoot);
-	linkOrSandboxClaude(ctx, REPO, ["dev-render-satellite"]);
-	await buildFixtureSites(ctx, REPO, SITE_IDS);
+async function scenarioRemovedModule(ctx: RunRoot): Promise<void> {
+	const runRoot = ctx.runRoot;
 	const oldDir = injectVersion(runRoot, "1.2.0", "0.9.0");
 	// remove 'hero-split' from the sandboxed current modules.json
 	const currentModules = join(
@@ -577,6 +576,38 @@ async function scenarioRemovedModule(runRoot: string): Promise<void> {
 	console.log(
 		"[PASS] removed-module: pinned site renders a module absent from current modules.json",
 	);
+}
+
+type ScenarioName = "old-pin" | "removed-module";
+
+/** Named sandboxed regressions, callable on a caller-prepared run root. */
+export const SCENARIOS: Record<
+	ScenarioName,
+	(ctx: RunRoot) => Promise<void>
+> = {
+	"old-pin": scenarioOldPin,
+	"removed-module": scenarioRemovedModule,
+};
+
+/** Copied-skills sandbox each scenario needs (injected renderers + mutations). */
+const SCENARIO_SKILLS: Record<ScenarioName, string[]> = {
+	"old-pin": ["dev-render-satellite", "design-create-design-system"],
+	"removed-module": ["dev-render-satellite"],
+};
+
+/** Mode root under <runRoot>/<name>: .claude layout, seed clone, activation. */
+function prepareModeRoot(
+	runRoot: string,
+	seedDir: string,
+	name: string,
+	skills: string[] | null,
+): RunRoot {
+	const ctx = makeRunRoot(join(runRoot, name));
+	mkdirSync(ctx.runRoot, { recursive: true });
+	linkOrSandboxClaude(ctx, REPO, skills);
+	cloneFixtureSites(ctx, seedDir);
+	activateRunRoot(ctx);
+	return ctx;
 }
 
 async function recordExpectations(
@@ -666,15 +697,27 @@ async function main(): Promise<number> {
 			return 0;
 		}
 		if (scenarioIdx >= 0) {
-			const name = argv[scenarioIdx + 1];
-			if (name === "old-pin") await scenarioOldPin(runRoot);
-			else if (name === "removed-module") await scenarioRemovedModule(runRoot);
-			else throw new Error(`unknown scenario ${String(name)}`);
+			// Standalone scenario: runRoot IS the mode root; no seed exists, so
+			// the network is built in place (buildFixtureSites self-activates).
+			const name = argv[scenarioIdx + 1] as ScenarioName;
+			const scenario = SCENARIOS[name];
+			if (scenario === undefined)
+				throw new Error(`unknown scenario ${String(name)}`);
+			const ctx = makeRunRoot(runRoot);
+			mkdirSync(ctx.runRoot, { recursive: true });
+			linkOrSandboxClaude(ctx, REPO, SCENARIO_SKILLS[name]);
+			await buildFixtureSites(ctx, REPO, SITE_IDS);
+			await scenario(ctx);
 			return 0;
 		}
-		const ctx = makeRunRoot(runRoot);
-		linkOrSandboxClaude(ctx, REPO, null);
-		await buildFixtureSites(ctx, REPO, SITE_IDS);
+		// The network is built once as an immutable seed; each mode root clones
+		// it: default for frozen/source-drift checks, <name> per scenario.
+		const seedDir = join(runRoot, "seed");
+		const seedCtx = makeRunRoot(seedDir);
+		mkdirSync(seedCtx.runRoot, { recursive: true });
+		linkOrSandboxClaude(seedCtx, REPO, null);
+		await buildFixtureSites(seedCtx, REPO, SITE_IDS);
+		const defaultCtx = prepareModeRoot(runRoot, seedDir, "default", null);
 		const renderersDir = join(SKILL_DIR, "renderers");
 		const versions = readdirSync(renderersDir)
 			.filter((name) => existsSync(join(renderersDir, name, "render.js")))
@@ -683,15 +726,29 @@ async function main(): Promise<number> {
 			throw new Error(`no frozen versions under ${renderersDir}`);
 		const checks: NamedCheck[] = versions.map((version) => ({
 			name: `expectations ${version} reproduce on Bun ${Bun.version}`,
-			run: () => verifyVersion(join(renderersDir, version), ctx),
+			run: () => verifyVersion(join(renderersDir, version), defaultCtx),
 		}));
 		const currentVersion = readJson<{ renderer_version: string }>(
 			join(SKILL_DIR, "modules.json"),
 		).renderer_version;
 		checks.push({
 			name: `current source reproduces frozen ${currentVersion}`,
-			run: () => verifySourceDrift(ctx, currentVersion),
+			run: () => verifySourceDrift(defaultCtx, currentVersion),
 		});
+		for (const name of Object.keys(SCENARIOS) as ScenarioName[]) {
+			checks.push({
+				name: `scenario ${name}`,
+				run: async () => {
+					const ctx = prepareModeRoot(
+						runRoot,
+						seedDir,
+						name,
+						SCENARIO_SKILLS[name],
+					);
+					await SCENARIOS[name](ctx);
+				},
+			});
+		}
 		return reportCheckResults(await runAllChecks(checks));
 	} finally {
 		process.chdir(REPO);

@@ -150,6 +150,27 @@ export function linkOrSandboxClaude(
 		symlinkSync(join(realRepo, "node_modules"), nmLink, "dir");
 }
 
+/**
+ * Pin repo-root resolution and the working directory to ctx.runRoot so every
+ * relative lookup and deferred import lands inside this run's tree.
+ */
+export function activateRunRoot(ctx: RunRoot): void {
+	process.env.CLAUDE_PROJECT_DIR = ctx.runRoot;
+	process.env.TAMDOMA_TEST_SPEC_ROOT = join(ctx.runRoot, ".spec");
+	resetRepoRootCache();
+	process.chdir(ctx.runRoot);
+}
+
+/**
+ * Clone an immutable seed network into ctx.runRoot: the seed's seo/ and
+ * .spec/ trees copy byte-identically. The caller owns .claude layout (link or
+ * sandbox) and activation via activateRunRoot.
+ */
+export function cloneFixtureSites(ctx: RunRoot, seedDir: string): void {
+	copyTree(join(seedDir, "seo"), join(ctx.runRoot, "seo"));
+	copyTree(join(seedDir, ".spec"), join(ctx.runRoot, ".spec"));
+}
+
 /** The renderer no longer rewrites JSON-LD authors; local_qa schema payloads get the expert as Person. */
 export function patchLocalQaAuthors(
 	ctx: RunRoot,
@@ -391,10 +412,7 @@ export async function buildFixtureSites(
 		join(realRepo, FIXTURE_REL, "00-network"),
 		join(ctx.artifactRoot, "00-network"),
 	);
-	process.env.CLAUDE_PROJECT_DIR = ctx.runRoot;
-	process.env.TAMDOMA_TEST_SPEC_ROOT = join(ctx.runRoot, ".spec");
-	resetRepoRootCache();
-	process.chdir(ctx.runRoot);
+	activateRunRoot(ctx);
 	const upstream = await import(
 		join(
 			realRepo,
