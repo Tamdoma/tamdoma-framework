@@ -213,6 +213,15 @@ function parsePsiMeasured(body: string, apiKey: string): LabSlot {
   };
 }
 
+function isValidDateBucket(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value.year === 'number' &&
+    typeof value.month === 'number' &&
+    typeof value.day === 'number'
+  );
+}
+
 function p75Number(value: unknown, metricId: string): number {
   const parsed = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : Number.NaN;
   if (!Number.isFinite(parsed)) {
@@ -229,8 +238,9 @@ function parseCruxMeasured(body: string, apiKey: string): FieldSlot {
     throw new HoldError(`CrUX 200 response failed schema validation: invalid JSON (${redact(describeError(error), apiKey)})`);
   }
   const record = isRecord(parsed) && isRecord(parsed.record) ? parsed.record : null;
-  if (record === null || !isRecord(record.collectionPeriod)) {
-    throw new HoldError('CrUX 200 response failed schema validation: missing record or collectionPeriod');
+  const period = record !== null && isRecord(record.collectionPeriod) ? record.collectionPeriod : null;
+  if (period === null || !isValidDateBucket(period.firstDate) || !isValidDateBucket(period.lastDate)) {
+    throw new HoldError('CrUX 200 response failed schema validation: missing record collectionPeriod dates');
   }
   const rawMetrics = isRecord(record.metrics) ? record.metrics : {};
   const metrics: Record<string, { p75: number; histogram: { good: number; needs_improvement: number; poor: number } }> = {};
@@ -253,10 +263,13 @@ function parseCruxMeasured(body: string, apiKey: string): FieldSlot {
       histogram: { good: densities[0]!, needs_improvement: densities[1]!, poor: densities[2]! }
     };
   }
+  if (Object.keys(metrics).length === 0) {
+    throw new HoldError('CrUX 200 response failed schema validation: record carries no collectable metrics');
+  }
   return {
     status: 'measured',
     metrics,
-    collection_period: record.collectionPeriod
+    collection_period: period
   };
 }
 

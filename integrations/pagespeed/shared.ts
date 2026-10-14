@@ -198,8 +198,22 @@ function validateFieldSlot(value: unknown, label: string): FieldSlot {
   if (status !== 'measured') {
     return slot as unknown as FieldSlot;
   }
-  requireRecord(slot.metrics, `${label}.metrics`);
-  requireRecord(slot.collection_period, `${label}.collection_period`);
+  const metrics = requireRecord(slot.metrics, `${label}.metrics`);
+  const metricEntries = Object.entries(metrics);
+  if (metricEntries.length === 0) {
+    throw pagespeedError(`${label}.metrics must carry at least one metric`);
+  }
+  for (const [metricName, metricValue] of metricEntries) {
+    const metric = requireRecord(metricValue, `${label}.metrics.${metricName}`);
+    requireNumber(metric.p75, `${label}.metrics.${metricName}.p75`);
+    const histogram = requireRecord(metric.histogram, `${label}.metrics.${metricName}.histogram`);
+    requireNumber(histogram.good, `${label}.metrics.${metricName}.histogram.good`);
+    requireNumber(histogram.needs_improvement, `${label}.metrics.${metricName}.histogram.needs_improvement`);
+    requireNumber(histogram.poor, `${label}.metrics.${metricName}.histogram.poor`);
+  }
+  const period = requireRecord(slot.collection_period, `${label}.collection_period`);
+  requireRecord(period.firstDate, `${label}.collection_period.firstDate`);
+  requireRecord(period.lastDate, `${label}.collection_period.lastDate`);
   return slot as unknown as FieldSlot;
 }
 
