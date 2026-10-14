@@ -7,7 +7,7 @@
 import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { basename, dirname, join, resolve } from 'node:path';
-import Ajv2020 from 'ajv/dist/2020';
+import Ajv2020, { type ValidateFunction } from 'ajv/dist/2020';
 import { load as loadYaml } from 'js-yaml';
 import { parse, NodeType, type HTMLElement } from 'node-html-parser';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
@@ -600,6 +600,25 @@ export async function buildPayload(siteRoot: string, siteId: string, auditRunId:
   };
 }
 
+// Schema validators compile once per resolved path and recompile only when
+// statSync mtimeMs/size changes. auditAjv exists for errorsText only; every
+// compile runs on a fresh instance because the schemas carry $id and
+// recompiling a mutated file on one instance throws "schema id already exists".
+const auditAjv = new Ajv2020({ strict: false, allErrors: true });
+const schemaValidators = new Map<string, { mtimeMs: number; size: number; validate: ValidateFunction }>();
+
+function validatorForSchema(schemaPath: string): ValidateFunction {
+  const resolved = resolve(schemaPath);
+  const schemaStat = statSync(resolved);
+  let entry = schemaValidators.get(resolved);
+  if (!entry || entry.mtimeMs !== schemaStat.mtimeMs || entry.size !== schemaStat.size) {
+    const compiler = new Ajv2020({ strict: false, allErrors: true });
+    entry = { mtimeMs: schemaStat.mtimeMs, size: schemaStat.size, validate: compiler.compile(readJson<object>(resolved)) };
+    schemaValidators.set(resolved, entry);
+  }
+  return entry.validate;
+}
+
 // favicon-audit: the record lives at 07-build/favicon-assignment.json and is
 // validated against the shared favicon-render schema, never a second copy.
 const FAVICON_ASSIGNMENT_SCHEMA = '.claude/shared/favicon-marks/favicon-assignment.schema.json';
@@ -625,9 +644,8 @@ export async function verifyFavicon(siteRoot: string, siteId: string): Promise<P
   } catch (error) {
     throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: favicon-assignment.json unparseable: ${(error as Error).message}`);
   }
-  const ajv = new Ajv2020({ strict: false, allErrors: true });
-  const validate = ajv.compile(readJson<object>(FAVICON_ASSIGNMENT_SCHEMA));
-  if (!validate(raw)) throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: favicon-assignment.json: ${ajv.errorsText(validate.errors)}`);
+  const validate = validatorForSchema(FAVICON_ASSIGNMENT_SCHEMA);
+  if (!validate(raw)) throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: favicon-assignment.json: ${auditAjv.errorsText(validate.errors)}`);
   const record = raw as FaviconRecord;
   if (record.site_id !== siteId) throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: favicon-assignment.json site_id ${record.site_id}`);
   const expectedMark = markId(record.shape, record.accent, record.letter);
@@ -1394,11 +1412,9 @@ function validatePostAudit(handoff: AuditHandoff): void {
 
 function validateJsonAgainstSchema(documentPath: string, schemaPath: string): void {
   if (!existsSync(documentPath)) throw new AuditHalt('POST_AUDIT_VALIDATION_FAILED', documentPath);
-  const ajv = new Ajv2020({ strict: false, allErrors: true });
-  const schema = readJson<object>(schemaPath);
   const document = readJson<object>(documentPath);
-  const validate = ajv.compile(schema);
-  if (!validate(document)) throw new AuditHalt('POST_AUDIT_VALIDATION_FAILED', `${documentPath}:${ajv.errorsText(validate.errors)}`);
+  const validate = validatorForSchema(schemaPath);
+  if (!validate(document)) throw new AuditHalt('POST_AUDIT_VALIDATION_FAILED', `${documentPath}:${auditAjv.errorsText(validate.errors)}`);
 }
 
 function validateNetworkReadiness(readinessPath: string): void {
