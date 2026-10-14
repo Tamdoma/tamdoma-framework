@@ -5,11 +5,11 @@ rebuttal: true
 fix_rounds: 8
 pass_env: [DISPLAY, WAYLAND_DISPLAY, XDG_RUNTIME_DIR]
 implement: subagents
-checks: 
-  verify: bun run framework:verify
+checks:
+  cheap: bun run framework:verify:cheap
 merge_checks:
   verify: bun run framework:verify
-merge_covers: [verify]
+merge_covers: [cheap]
 grounding:
   index: docs/reference-index.md
 broadcast: 
