@@ -120,7 +120,6 @@ process.env.CLAUDE_PROJECT_DIR = ctx.runRoot;
 process.env.TAMDOMA_TEST_SPEC_ROOT = join(ctx.runRoot, ".spec");
 process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = "12.4.0";
 process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = "13.10";
-process.env.CHROME_PATH = "/usr/bin/chromium";
 process.chdir(ctx.runRoot);
 const { resetRepoRootCache } = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "repo-paths", "index.ts")) as { resetRepoRootCache: () => void };
 resetRepoRootCache();
@@ -634,12 +633,10 @@ interface ChromiumPage {
 }
 
 const staticHttp = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "static-http.mjs"));
-let pw: ChromiumBrowser;
-try {
-  pw = await launchTestBrowser(chromium, { channel: "chromium", headless: true } as Record<string, unknown>);
-} catch {
-  pw = await launchTestBrowser(chromium, { executablePath: "/usr/bin/chromium", headless: true } as Record<string, unknown>);
-}
+// Playwright-managed Chromium (headless shell): no desktop binary, no
+// desktop extensions, no user cache path named in test code. launchTestBrowser
+// adds the browser-owner tags so a killed run leaves no browser behind.
+const pw: ChromiumBrowser = await launchTestBrowser(chromium, { headless: true } as Record<string, unknown>);
 // Interaction traces are diagnostic: only a TAMDOMA_DIAGNOSTIC_RERUN=1 run records them.
 const traceDir: string | null = process.env.TAMDOMA_DIAGNOSTIC_RERUN === "1" ? join(runRoot, "traces") : null;
 if (traceDir !== null) mkdirSync(traceDir, { recursive: true });

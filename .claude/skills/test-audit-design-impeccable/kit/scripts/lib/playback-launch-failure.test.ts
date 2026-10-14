@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, test } from 'bun:test';
@@ -59,4 +59,150 @@ test(
     }
   },
   { timeout: 150000 },
+);
+
+const CLI_PATH: string = resolve(import.meta.dir, 'playback-probe.mjs');
+const FIXTURE_SERVE: string = resolve(
+  import.meta.dir,
+  '..', '..', '..', 'test', 'variant-review-fixtures', 'playback-content',
+);
+
+// Codec lane rule: the playback CLI is the real-Chrome lane (brief criterion
+// 3). With no override and no Chrome-family binary resolvable it must halt
+// BROWSER_UNAVAILABLE naming the Chrome it needs — never run codecs on the
+// managed Chromium and write a clean exit-0 record (review F1, shown by
+// implementation/review-B-playback-no-chrome.log's exit-0 managed record).
+test(
+  'playback-probe CLI fails naming real Chrome when no Chrome-family binary exists',
+  (): void => {
+    const childTmp: string = mkdtempSync(join(tmpdir(), 'plf-nochrome-'));
+    try {
+      const bin: string = join(childTmp, 'bin');
+      mkdirSync(bin);
+      for (const tool of ['which', 'node', 'blepsis']) {
+        symlinkSync(
+          spawnSync('which', [tool], { encoding: 'utf8' }).stdout.trim(),
+          join(bin, tool),
+        );
+      }
+      const serve: string = join(childTmp, 'serve');
+      cpSync(FIXTURE_SERVE, serve, { recursive: true });
+      const out: string = join(childTmp, 'record.json');
+      const run = spawnSync(
+        process.execPath,
+        [CLI_PATH, '--serve', serve, '--map', join(serve, 'playback-probe-map-variant-01.json'), '--url-path', 'variant-01-content.html', '--out', out],
+        {
+          cwd: REPO_ROOT,
+          encoding: 'utf8',
+          timeout: 120000,
+          env: {
+            ...process.env,
+            TMPDIR: childTmp,
+            PATH: bin,
+            CDP_BROWSER_BINARY: '',
+            CHROME_PATH: '',
+          },
+        },
+      );
+      expect(run.error, 'child run errored or timed out').toBeUndefined();
+      const output: string = `${run.stdout ?? ''}\n${run.stderr ?? ''}`;
+      expect(run.status, output).not.toBe(0);
+      expect(output, 'failure must carry the unavailable-browser reason').toContain(
+        'BROWSER_UNAVAILABLE',
+      );
+      expect(output, 'failure must name the real-Chrome binary the lane pins').toContain(
+        'google-chrome',
+      );
+      expect(existsSync(out), 'no codec record may be written without real Chrome').toBe(false);
+    } finally {
+      rmSync(childTmp, { recursive: true, force: true });
+    }
+  },
+  { timeout: 150000 },
+);
+
+// A configured CHROME_PATH is an explicit real-Chrome override (plan D1): the
+// missing-Chrome sentinel applies only when no override is set (plan D3a), so
+// a CHROME_PATH-only run with no Chrome on PATH must record on that Chrome
+// (review-B F1 re-check: the sentinel rejected the configured browser).
+test(
+  'playback-probe CLI records on a configured CHROME_PATH when PATH has no Chrome',
+  (): void => {
+    const chrome: string = spawnSync('which', ['google-chrome-stable'], { encoding: 'utf8' }).stdout.trim();
+    expect(chrome, 'this real-Chrome lane needs google-chrome-stable installed').not.toBe('');
+    const childTmp: string = mkdtempSync(join(tmpdir(), 'plf-chromepath-'));
+    try {
+      const bin: string = join(childTmp, 'bin');
+      mkdirSync(bin);
+      // The google-chrome wrapper script needs these coreutils; no Chrome name is on PATH.
+      for (const tool of ['which', 'node', 'blepsis', 'grep', 'readlink', 'dirname', 'mkdir', 'cat']) {
+        symlinkSync(
+          spawnSync('which', [tool], { encoding: 'utf8' }).stdout.trim(),
+          join(bin, tool),
+        );
+      }
+      const serve: string = join(childTmp, 'serve');
+      cpSync(FIXTURE_SERVE, serve, { recursive: true });
+      const out: string = join(childTmp, 'record.json');
+      const run = spawnSync(
+        process.execPath,
+        [CLI_PATH, '--serve', serve, '--map', join(serve, 'playback-probe-map-variant-01.json'), '--url-path', 'variant-01-content.html', '--out', out],
+        {
+          cwd: REPO_ROOT,
+          encoding: 'utf8',
+          timeout: 120000,
+          env: {
+            ...process.env,
+            TMPDIR: childTmp,
+            PATH: bin,
+            CDP_BROWSER_BINARY: '',
+            CHROME_PATH: chrome,
+          },
+        },
+      );
+      expect(run.error, 'child run errored or timed out').toBeUndefined();
+      const output: string = `${run.stdout ?? ''}\n${run.stderr ?? ''}`;
+      expect(output, 'a configured CHROME_PATH must not be reported unavailable').not.toContain(
+        'BROWSER_UNAVAILABLE',
+      );
+      expect(existsSync(out), output).toBe(true);
+    } finally {
+      rmSync(childTmp, { recursive: true, force: true });
+    }
+  },
+  { timeout: 150000 },
+);
+
+test(
+  'playback proof uses a configured CHROME_PATH when PATH has no Chrome',
+  (): void => {
+    const chrome: string = spawnSync('which', ['google-chrome-stable'], { encoding: 'utf8' }).stdout.trim();
+    expect(chrome, 'this real-Chrome lane needs google-chrome-stable installed').not.toBe('');
+    const childTmp: string = mkdtempSync(join(tmpdir(), 'plf-proof-chromepath-'));
+    try {
+      const bin: string = join(childTmp, 'bin');
+      mkdirSync(bin);
+      for (const tool of ['which', 'node', 'blepsis', 'grep', 'readlink', 'dirname', 'mkdir', 'cat']) {
+        symlinkSync(
+          spawnSync('which', [tool], { encoding: 'utf8' }).stdout.trim(),
+          join(bin, tool),
+        );
+      }
+      const run = spawnSync(
+        process.execPath,
+        ['test', '--isolate', '--timeout=150000', PROOF_PATH],
+        {
+          cwd: REPO_ROOT,
+          encoding: 'utf8',
+          timeout: 150000,
+          env: { ...process.env, TMPDIR: childTmp, PATH: bin, CDP_BROWSER_BINARY: '', CHROME_PATH: chrome },
+        },
+      );
+      expect(run.error, 'child run errored or timed out').toBeUndefined();
+      expect(run.status, `${run.stdout ?? ''}\n${run.stderr ?? ''}`).toBe(0);
+    } finally {
+      rmSync(childTmp, { recursive: true, force: true });
+    }
+  },
+  { timeout: 180000 },
 );

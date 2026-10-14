@@ -187,10 +187,7 @@ test("stub capture is byte-deterministic across reruns", async () => {
 // carry it; home and /a stay clean.
 // ---------------------------------------------------------------------------
 
-const CHROME =
-  process.env.CHROME_PATH ??
-  (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined);
-
+// Capture runs on the managed Playwright Chromium; no desktop binary needed.
 const DIST_PAGE = (body: string): string =>
   [
     "<!doctype html><html><head><style>",
@@ -204,8 +201,7 @@ const DIST_PAGE = (body: string): string =>
     "<main>" + body + "</main></body></html>",
   ].join("\n");
 
-if (CHROME !== undefined) {
-  process.env.CHROME_PATH = CHROME;
+{
   test(
     "anchor capture navigates at final viewport: reflow cannot strand the target under the header",
     async () => {
@@ -288,6 +284,4 @@ if (CHROME !== undefined) {
     },
     240000,
   );
-} else {
-  test.skip("failed subresource requests land in their own job's entry only", () => {});
 }

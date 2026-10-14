@@ -18,7 +18,8 @@
  * Browser: one headless Chrome-family launch per run via page-measure.mjs,
  * pinned into an isolated BLEPSIS_RUNTIME_DIR via blepsis --port,
  * one tab per capture. Binary resolution: CDP_BROWSER_BINARY, then
- * CHROME_PATH, then PATH probe.
+ * CHROME_PATH, then the Playwright-managed Chromium of the installed
+ * @playwright/test.
  * No usable browser -> "BROWSER_UNAVAILABLE" on stderr, non-zero exit, and
  * nothing written to --out.
  */

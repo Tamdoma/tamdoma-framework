@@ -42,7 +42,7 @@ import { fileURLToPath } from 'node:url';
 import { serveStatic } from '../../../../_shared/libraries/static-http.mjs';
 import {
   activateTab, bcOk, closeBrowser, closePage, evalOnPage, launchIsolatedBrowser,
-  navigateTab, openBlankTab, setViewport,
+  navigateTab, openBlankTab, preferRealChrome, setViewport,
 } from '../../../../_shared/libraries/page-measure.mjs';
 import { assertMapBinding, POLL_HELPER, WAIT_DEADLINE_MS } from './motion-probe.mjs';
 
@@ -800,6 +800,14 @@ async function cli(argv) {
   const server = await serveStatic(args.serve, null);
   let browser = null;
   try {
+    // The codec lane pins real Chrome (playability proof needs its codecs).
+    // With no override (CDP_BROWSER_BINARY or CHROME_PATH) and no Chrome
+    // resolvable it pins the nonexistent sentinel so launchIsolatedBrowser
+    // halts BROWSER_UNAVAILABLE naming google-chrome instead of recording
+    // codec results on managed Chromium.
+    if (preferRealChrome() === null && !process.env.CHROME_PATH?.trim()) {
+      process.env.CDP_BROWSER_BINARY = 'google-chrome-stable';
+    }
     browser = await launchIsolatedBrowser();
     const url = server.origin + '/' + urlPath.split('/').map(encodeURIComponent).join('/');
     const record = await runPlaybackProbe(browser, url, map, server.requests);

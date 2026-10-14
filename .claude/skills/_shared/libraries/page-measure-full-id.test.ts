@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,12 +9,8 @@ import { serveStatic } from "./static-http.mjs";
 
 const LIB_DIR = dirname(fileURLToPath(import.meta.url));
 
-const CHROME =
-  process.env.CHROME_PATH ??
-  (existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined);
-
-if (CHROME !== undefined) {
-  process.env.CHROME_PATH = CHROME;
+// Browser ops run on the managed Playwright Chromium; no desktop binary needed.
+{
 
   test("full-id ops run without pages.json", async () => {
     const root = mkdtempSync(join(tmpdir(), "page-measure-full-id-"));
@@ -65,9 +61,6 @@ if (CHROME !== undefined) {
       "page-measure: runtime removed " + runtimeDir,
     );
   }, 120000);
-} else {
-  test.skip("full-id ops run without pages.json", () => {});
-  test.skip("launch and close log the runtime dir to stderr", () => {});
 }
 
 test("openBlankTab refuses a short target id naming blepsis 8f3ec8e", () => {

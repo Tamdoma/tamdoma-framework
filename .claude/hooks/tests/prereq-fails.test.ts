@@ -45,13 +45,13 @@ function missingPrereq(name: string): string {
   return `MISSING_PREREQ(${name})`;
 }
 
-/** PATH containing only git/bun/which/node so Chrome and blepsis lookups all fail. */
+/** PATH holding only git/bun/which/node plus an empty Playwright browsers dir, so no browser resolves anywhere. */
 function pathWithoutChrome(): NodeJS.ProcessEnv {
   const bin = mkdtempSync(path.join(tmpdir(), 'prereq-fails-bin-'));
   for (const tool of ['git', 'bun', 'which', 'node']) {
     symlinkSync(execFileSync('which', [tool], { encoding: 'utf8' }).trim(), path.join(bin, tool));
   }
-  return { ...process.env, PATH: bin, CDP_BROWSER_BINARY: '', CHROME_PATH: '' };
+  return { ...process.env, PATH: bin, CDP_BROWSER_BINARY: '', CHROME_PATH: '', PLAYWRIGHT_BROWSERS_PATH: path.join(bin, 'no-playwright-browsers') };
 }
 
 function bunTest(file: string, extraArgs: string[], env?: NodeJS.ProcessEnv, timeout?: number): RunResult {
@@ -59,7 +59,7 @@ function bunTest(file: string, extraArgs: string[], env?: NodeJS.ProcessEnv, tim
 }
 
 describe('brief criterion 1: each required proof fails naming the missing prerequisite', () => {
-  test('run-fixtures headless-chrome case fails MISSING_PREREQ with no Chrome on PATH', () => {
+  test('run-fixtures headless-chrome case fails MISSING_PREREQ with no resolvable browser', () => {
     const r = run([BUN, RUN_FIXTURES, '--only', CHROME_CASE], pathWithoutChrome(), 240_000);
     expect(r.status).not.toBe(0);
     expect(r.output).toContain(missingPrereq('headless Chrome'));

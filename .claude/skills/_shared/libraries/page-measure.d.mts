@@ -31,6 +31,9 @@ export class BrowserUnavailableError extends Error {
   diagnostic: string;
   constructor(binary: string | null, diagnostic: string);
 }
+export function managedChromiumPath(): string | null;
+export function realChromeBinary(): string | null;
+export function preferRealChrome(env?: Record<string, string | undefined>): string | null;
 export function resolveBrowserBinary(env: Record<string, string | undefined>): string | null;
 export function bcOk(runtimeDir: string, args: string[]): Promise<void>;
 export function launchIsolatedBrowser(): Promise<IsolatedBrowser>; // throws BrowserUnavailableError when no usable browser
