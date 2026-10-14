@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { linkEvidenceOutside, requireStage1Recording, tryCreateEscapeLinks } from './harness/prereq';
@@ -57,9 +57,11 @@ function pathWithoutChrome(): NodeJS.ProcessEnv {
 
 describe('required proofs fail naming the missing prerequisite', () => {
   test('run-fixtures headless-chrome case fails MISSING_PREREQ with no resolvable browser', () => {
-    const r = run([BUN, RUN_FIXTURES, '--only', 'headless chrome'], pathWithoutChrome(), 240_000);
+    const env: NodeJS.ProcessEnv = pathWithoutChrome();
+    const r = run([BUN, RUN_FIXTURES, '--only', 'headless chrome'], env, 240_000);
     expect(r.status).not.toBe(0);
     expect(r.output).toContain(missingPrereq('headless Chrome'));
+    expect(existsSync(env.PATH!)).toBe(false);
   }, 240_000);
 
   test('csp-spine stage-1 prereq throws MISSING_PREREQ for an absent recording path', () => {
