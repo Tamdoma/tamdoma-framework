@@ -2,6 +2,8 @@
 # Site: https://fixture-serviceco.test/
 # Run: 2026-04-29T12-00-00Z (2026-04-29T12:00:00Z)
 # Scope: exact source hosts only; review every line before upload
+# prior status: absent
+# prior source: none recorded
 # prior count: 0
 # new count: 4
 # final count: 4

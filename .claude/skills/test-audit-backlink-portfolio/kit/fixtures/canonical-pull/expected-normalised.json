@@ -8325,6 +8325,8 @@
       "per_domain_count": 4,
       "prior_file": null,
       "prior_lines": 0,
+      "prior_source": "none recorded",
+      "prior_status": "absent",
       "protected_exclusions": [],
       "rendered_candidates": [
         {
