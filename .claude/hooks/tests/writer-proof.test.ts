@@ -115,11 +115,15 @@ function writerInventory(slug: string): {
 
 describe('writer recording', () => {
   const session = loadSession(WREC);
+  const handoff = readJson(path.join(WREC, 'handoff.json'));
+  const entries = transcriptEntries(WREC);
+  const pin = skillPin('write-batch');
+  const meta = readJson(path.join(WREC, 'meta.json'));
 
   test('records exactly one write-batch dispatch', () => {
     expect(session.dispatches.length).toBe(1);
     expect(session.dispatches[0].skill).toBe('write-batch');
-    expect(readJson(path.join(WREC, 'handoff.json')).$schema).toBe('handoff-v1');
+    expect(handoff.$schema).toBe('handoff-v1');
   });
 
   test('parent launch used the recorded model/effort with Skill allowlist', () => {
@@ -133,14 +137,13 @@ describe('writer recording', () => {
   test('child transcript matches the skill model/effort pin', () => {
     const tier = checkChildTier(
       session.dispatches[0] as never,
-      { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(WREC) },
-      skillPin('write-batch'),
+      { path: session.dispatches[0].child_transcript_path, entries },
+      pin,
     );
     expect(tier.pass).toBe(true);
   });
 
   test('recording carries source, revision, date and capture command', () => {
-    const meta = readJson(path.join(WREC, 'meta.json'));
     expect(meta.skill).toBe('write-batch');
     expect(typeof meta.captured_at).toBe('string');
     expect(meta.revision_hint).toMatch(/^[0-9a-f]{40}$/);
@@ -194,25 +197,29 @@ describe('writer output structures', () => {
 
 describe('extract recording', () => {
   const session = loadSession(EREC);
+  const handoff = readJson(path.join(EREC, 'handoff.json'));
+  const entries = transcriptEntries(EREC);
+  const pin = skillPin('dev-extract-batch');
+  const pageData = Object.fromEntries(UNITS.map((slug) => [slug, readJson(path.join(EREC, 'output', 'page-data', slug + '.json'))]));
 
   test('records exactly one dev-extract-batch dispatch', () => {
     expect(session.dispatches.length).toBe(1);
     expect(session.dispatches[0].skill).toBe('dev-extract-batch');
-    expect(readJson(path.join(EREC, 'handoff.json')).$schema).toBe('handoff-v1');
+    expect(handoff.$schema).toBe('handoff-v1');
   });
 
   test('child transcript matches the skill model/effort pin', () => {
     const tier = checkChildTier(
       session.dispatches[0] as never,
-      { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(EREC) },
-      skillPin('dev-extract-batch'),
+      { path: session.dispatches[0].child_transcript_path, entries },
+      pin,
     );
     expect(tier.pass).toBe(true);
   });
 
   test('entries use the CUSTOM envelope keyed by consumer ID', () => {
     for (const slug of UNITS) {
-      const data = readJson(path.join(EREC, 'output', 'page-data', slug + '.json'));
+      const data = pageData[slug];
       expect(Object.keys(data.sections).sort()).toEqual([...WRITER_SECTIONS[slug]].sort());
       for (const entry of Object.values(data.sections) as Record<string, unknown>[]) {
         expect(typeof entry.sectionId).toBe('string');
@@ -224,11 +231,11 @@ describe('extract recording', () => {
   });
 
   test('writer structures reach page data as structured entries', () => {
-    const repair = readJson(path.join(EREC, 'output', 'page-data', 'water-heater-repair.json')).sections;
+    const repair = pageData['water-heater-repair'].sections;
     expect((repair.benefits.items as unknown[]).length).toBeGreaterThan(0);
     expect((repair['service-intro'].rows as unknown[]).length).toBeGreaterThan(0);
     expect((repair.gallery.images as unknown[]).length).toBe(2);
-    const plans = readJson(path.join(EREC, 'output', 'page-data', 'water-heater-plans.json')).sections;
+    const plans = pageData['water-heater-plans'].sections;
     expect((plans['feature-matrix'].rows as unknown[]).length).toBeGreaterThan(0);
   });
 });

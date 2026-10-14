@@ -450,8 +450,29 @@ function applyFixture(spec: FixtureSpec, e: Evidence): void {
   }
 }
 
+// The receipt embeds absolute paths (gates, sites.json, cwd), so clones must
+// keep the template's directory name: build once, snapshot to <dir>-template,
+// then rm+cpSync the fixed dir per case.
+const template = buildEvidence();
+const TEMPLATE_DIR = template.dir + '-template';
+fs.rmSync(TEMPLATE_DIR, { recursive: true, force: true });
+fs.cpSync(template.dir, TEMPLATE_DIR, { recursive: true });
+cleanupPaths.push(TEMPLATE_DIR);
+const templateReceipt: Receipt = JSON.parse(fs.readFileSync(template.receiptPath, 'utf8')) as Receipt;
+
+function cloneEvidence(): Evidence {
+  fs.rmSync(template.dir, { recursive: true, force: true });
+  fs.cpSync(TEMPLATE_DIR, template.dir, { recursive: true });
+  const receipt: Receipt = structuredClone(templateReceipt);
+  return {
+    ...template,
+    receipt,
+    save: () => writeJson(template.receiptPath, receipt),
+  };
+}
+
 test('passing evidence dir exits 0', () => {
-  const e = buildEvidence();
+  const e = cloneEvidence();
   const { code, result } = runChecker(e);
   expect(code).toBe(0);
   expect(result).toEqual({ pass: true, failure: null });
@@ -463,7 +484,7 @@ expect(fixtureFiles.length).toBeGreaterThanOrEqual(22);
 for (const file of fixtureFiles) {
   const spec = JSON.parse(fs.readFileSync(path.join(fixturesDir, file), 'utf8')) as FixtureSpec;
   test(file + ' exits non-zero with ' + spec.expect, () => {
-    const e = buildEvidence();
+    const e = cloneEvidence();
     applyFixture(spec, e);
     e.save();
     const { code, result } = runChecker(e);
