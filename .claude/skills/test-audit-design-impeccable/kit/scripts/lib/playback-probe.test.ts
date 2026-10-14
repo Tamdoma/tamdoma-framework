@@ -214,6 +214,11 @@ test('pause persistence observes the page re-entry callback inside the window', 
     await closePage(b, target);
     expect(out.ran, JSON.stringify(out)).toBe(true);
     expect(out.paused, JSON.stringify(out)).toBe(true);
+    // F2 discriminator: a geometry-only measure returns before the page's
+    // re-entry callback can unpause the video and emits no `resumed` field;
+    // the callback-reading poll below is wide enough to absorb that early
+    // return, so `resumed === false` is what actually pins the fixed shape.
+    expect(out.resumed, JSON.stringify(out)).toBe(false);
     // The measured window must contain the page's own scroll-exit and
     // re-entry callbacks: a geometry-only read returns before delivery.
     expect(calls.some((c) => c.on === false), JSON.stringify(out)).toBe(true);
