@@ -791,6 +791,25 @@ describe("backlink-audit-spine second-audit diff stage", () => {
 });
 
 describe("backlink-audit-spine diff refusals", () => {
+  test("missing or null prior findings collections refuse instead of becoming empty", () => {
+    const { root, manifestPath } = rec2ThroughDiff();
+    const path: string = join(packDir(root), "findings.json");
+    const original: string = readFileSync(path, "utf8");
+    for (const field of ["patent_findings", "coverage_findings"] as const) {
+      for (const value of [undefined, null]) {
+        const prior: { patent_findings?: object[] | null; coverage_findings?: object[] | null } = JSON.parse(original);
+        if (value === undefined) delete prior[field];
+        else prior[field] = value;
+        writeFileSync(path, JSON.stringify(prior));
+        const diff: SpawnResult = runDiff(manifestPath);
+        expect(diff.status).toBe(1);
+        expect(diff.stderr).toContain("INVALID_PRIOR_ARTIFACT");
+        expect(diff.stderr).toContain("findings.json");
+        expect(diff.stderr).toContain(field);
+      }
+    }
+  });
+
   test("a missing prior pack artifact refuses naming the artifact", () => {
     const { root, runRoot, manifestPath } = rec2ThroughDiff();
     rmSync(join(packDir(root), "cluster.csv"));
