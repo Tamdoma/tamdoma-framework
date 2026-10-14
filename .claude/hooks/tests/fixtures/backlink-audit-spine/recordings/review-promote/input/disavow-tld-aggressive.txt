@@ -1,0 +1,5 @@
+# disavow-tld-aggressive.txt
+# REVIEWER ONLY: TLD-collapse candidates. Do not upload without analyst review.
+# site: fixture-heating.test
+# run: 2026-10-13T00-00-00Z
+# TLD candidates: 0

@@ -1,0 +1,13 @@
+{
+  "generated_at": "2026-10-14T08:59:11Z",
+  "toxicity_window_days": 90,
+  "total_in_window": 0,
+  "by_tier": {
+    "Tier 0": 0,
+    "Tier 1": 0,
+    "Tier 2": 0,
+    "Tier 3": 0
+  },
+  "by_cluster": {},
+  "by_reason": {}
+}

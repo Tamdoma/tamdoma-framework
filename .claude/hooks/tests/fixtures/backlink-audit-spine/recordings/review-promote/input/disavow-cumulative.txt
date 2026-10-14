@@ -1,0 +1,7 @@
+# disavow-cumulative.txt
+# site: fixture-heating.test
+# run: 2026-10-13T00-00-00Z
+# baseline: no prior submitted disavow file found under backlink-pulls/
+# prior count: 0
+# new count: 0
+# final count: 0
