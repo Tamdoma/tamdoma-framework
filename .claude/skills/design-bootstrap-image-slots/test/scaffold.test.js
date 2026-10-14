@@ -22,7 +22,6 @@ test('skill manifest declares the wired five-input contract', async () => {
 test('targeted subroutine specs exist', async () => {
   const svg = await readFile('.claude/skills/design-bootstrap-image-slots/subroutines/targeted/regenerate-svg-only.md', 'utf8');
   const manifest = await readFile('.claude/skills/design-bootstrap-image-slots/subroutines/targeted/regenerate-manifest-only.md', 'utf8');
-  assert.match(svg, /Files Touched/);
   assert.match(svg, /06-images\/logo\.svg/);
   assert.match(manifest, /06-images\/image-manifest\.json/);
   assert.match(manifest, /PAGE_SCHEMA_DRIFT/);

@@ -49,7 +49,7 @@ describe('report-coverage spec contract', () => {
   });
 
   test('an equivalent wording change passes the check', () => {
-    const reworded = replaceAnchor(readSpec('report-coverage'), 'both sections 3 and 4 carry', 'each of sections 3 and 4 carries');
+    const reworded = replaceAnchor(readSpec('report-coverage'), 'renditions=rendered report slice', 'renditions=the rendered report slice');
     expect(checkReportCoverageSpec(reworded)).toEqual([]);
   });
 
@@ -146,8 +146,8 @@ describe('invariant-adherence spec contract', () => {
     expect(checkInvariantAdherenceSpec(readSpec('invariant-adherence'), hookSource)).toEqual([]);
   });
 
-  test('equivalent unsupported-recipe failure wording preserves the contract', () => {
-    const reworded = replaceAnchor(readSpec('invariant-adherence'), 'must hard-fail', 'must halt with failure');
+  test('an equivalent wording change preserves the contract', () => {
+    const reworded = replaceAnchor(readSpec('invariant-adherence'), 'renditions=declared target artifacts', 'renditions=artifacts each declaration names');
     expect(checkInvariantAdherenceSpec(reworded, hookSource)).toEqual([]);
   });
 
