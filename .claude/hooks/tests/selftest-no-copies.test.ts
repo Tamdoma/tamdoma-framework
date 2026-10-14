@@ -55,11 +55,12 @@ test('createLinkedRepo links entries and materializes declared write prefixes fo
     });
     const linked: string = join(repo.root, '.claude');
 
-    // Declared trees become real directories of symlinks to the source.
+    // Declared trees become real directories whose undeclared entries are
+    // symlinks to the source; ancestors of declared write paths stay real.
     expect(lstatSync(linked).isDirectory() && !lstatSync(linked).isSymbolicLink()).toBe(true);
-    const skillLink: string = join(linked, 'skills', 'sk-a');
+    const skillLink: string = join(linked, 'skills');
     expect(lstatSync(skillLink).isSymbolicLink()).toBe(true);
-    expect(readlinkSync(skillLink)).toBe(join(source, '.claude', 'skills', 'sk-a'));
+    expect(readlinkSync(skillLink)).toBe(join(source, '.claude', 'skills'));
     expect(lstatSync(join(linked, 'hooks')).isSymbolicLink()).toBe(true);
 
     // Declared write files are real copies: writes never reach the source.
