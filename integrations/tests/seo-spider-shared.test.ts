@@ -347,9 +347,34 @@ describe('seo-spider shared helpers', () => {
     expect(command).toContain('Response Codes:Redirection (3xx) Inlinks');
     expect(command).toContain('Redirects:Redirect Chains');
     expect(command).toContain('Structured Data:Validation Errors & Warnings');
+    expect(command).toContain('--bulk-export');
+    expect(command).toContain('Structured Data:Contains Structured Data');
     expect(command).not.toContain('Content:All');
     expect(command).not.toContain('Pagination:All');
     expect(command).not.toContain('JavaScript:All');
     expect(command).not.toContain('PageSpeed:All');
+  });
+
+  test('keeps the contains-structured-data bulk export out of core and extended tiers', () => {
+    const settings = getSeoSpiderSettings(makeContext().settings);
+
+    const coreCommand = buildScreamingFrogCommand({
+      settings,
+      sshUser: 'crawlbot',
+      url: 'https://example.com',
+      remoteCrawlDir: 'C:/data/crawls/example-com/run-id/crawl',
+      exportTier: 'core'
+    });
+    expect(coreCommand).not.toContain('Contains Structured Data');
+
+    const extendedCommand = buildScreamingFrogCommand({
+      settings,
+      sshUser: 'crawlbot',
+      url: 'https://example.com',
+      remoteCrawlDir: 'C:/data/crawls/example-com/run-id/crawl',
+      exportTier: 'extended'
+    });
+    expect(extendedCommand).toContain('Links:All Inlinks');
+    expect(extendedCommand).not.toContain('Contains Structured Data');
   });
 });
