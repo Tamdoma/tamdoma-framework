@@ -212,7 +212,7 @@ function validateRuntimeContracts(): void {
   assert(readProductionJaccardThreshold() === readJson<ThresholdFixture>(path.join(skillRoot, 'test', 'fixtures', 'jaccard-threshold.fixture.json')).threshold, 'production and fixture Jaccard thresholds differ');
   validateJaccardPass();
 
-  const missingInput = { ...input, persona_path: path.join(skillRoot, 'test', 'fixtures', 'personas', 'missing-archetype.json') };
+  const missingInput = { ...input, persona_path: path.join(scratchRoot, 'missing-archetype.json') };
   fs.writeFileSync(missingInput.persona_path, `${JSON.stringify({ persona_id: 'missing-archetype', brand_archetype: 'clinical' }, null, 2)}\n`, 'utf8');
   const emptySlugDir = path.join(scratchRoot, 'empty-slug-pools');
   fs.rmSync(emptySlugDir, { recursive: true, force: true });
