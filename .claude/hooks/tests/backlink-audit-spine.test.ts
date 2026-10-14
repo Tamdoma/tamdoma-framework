@@ -48,7 +48,6 @@ import {
   seedRun,
   seedRunAt,
   session,
-  SITE,
 } from "./fixtures/backlink-audit-spine/replay";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
