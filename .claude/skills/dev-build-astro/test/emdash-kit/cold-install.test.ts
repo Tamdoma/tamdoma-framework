@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -27,12 +27,8 @@ test("EmDash cache and worker responses pass with fixture dependencies initially
     });
     cpSync(path.join(repoRoot, "package.json"), path.join(scratch, "package.json"));
     const suiteCopy: string = path.join(skillCopy, "test/emdash-kit");
-    // Recreate the cache-before-worker discovery order of the real cold failure.
-    const testFiles: string[] = readdirSync(suiteCopy).filter((file: string): boolean => file.endsWith(".test.ts") || file.endsWith(".spec.ts")).sort().reverse();
-    const sources: string[] = testFiles.map((file: string): string => readFileSync(path.join(suiteCopy, file), "utf8"));
-    for (const file of testFiles) rmSync(path.join(suiteCopy, file));
-    for (const [index, file] of testFiles.entries()) writeFileSync(path.join(suiteCopy, file), sources[index]);
-    const result: ReturnType<typeof spawnSync> = spawnSync("bun", ["run", "test:emdash-kit"], {
+    // Recreate the cache-before-worker load order of the real cold failure in one bun test process.
+    const result: ReturnType<typeof spawnSync> = spawnSync("bun", ["test", path.join(suiteCopy, "cache-response.test.ts"), path.join(suiteCopy, "worker-response.test.ts")], {
       cwd: scratch,
       encoding: "utf8",
     });
