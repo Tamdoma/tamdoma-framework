@@ -1160,6 +1160,12 @@
       "test:motion-probe",
       "test:port-parallel"
     ],
+    ".claude/skills/test-audit-design-impeccable/test/variant-review-fixtures/playback-content/": [
+      "integrations:verify",
+      "test:canonical-section-coherence",
+      "test:local-business-coverage",
+      "test:playback-probe"
+    ],
     ".claude/skills/test-audit-journey-strategy/scripts/": [
       "integrations:verify",
       "test:ahrefs-client",
