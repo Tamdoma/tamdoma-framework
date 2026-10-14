@@ -89,13 +89,13 @@ function unitOutcomes(): OutcomesApi {
   return outcomesApi;
 }
 
-type AdvanceDecision =
+export type AdvanceDecision =
   | { status: 'advanced'; from: string; to: string; blueprint: string; skill: string; commitIndex: number; commitTotal: number; commitFiles: FrozenStepFile[]; commitUnproven: { roots: string[]; reason: string }[]; commitKey: string }
   | { status: 'already-left'; from: string; current: string }
   | { status: 'cohort-waiting'; from: string; waitingOn: string[] }
   | { status: 'refused'; message: string };
 
-interface CliArgs {
+export interface CliArgs {
   from: string;
   manifest: string | null;
   gateHandoff: string | null;
@@ -679,7 +679,7 @@ export function triageRefusals(
   return names;
 }
 
-function decide(
+export function decide(
   args: CliArgs,
   state: HookStateData,
   snapshot: WorkspaceStateSnapshot,
