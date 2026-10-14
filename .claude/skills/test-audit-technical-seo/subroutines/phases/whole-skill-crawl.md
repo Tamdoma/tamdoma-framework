@@ -59,6 +59,8 @@ Run `bun run integration pagespeed collect --site <site-slug> --run <run-id>` wi
 
 Report the measured and expected slot counts from the collect output. `quota_exhausted` slots do not fail the audit; the same command fills them on a later run.
 
+Then rank the collected metrics: `bun .claude/skills/test-audit-technical-seo/scripts/rank-pagespeed.ts seo/<site-slug>/crawls/<run-id>`. This writes `pagespeed-ranked.json` beside `pagespeed.json`; ingest reads the ranked file.
+
 ### C4. Establish the Analysis Deliverable Directory
 
 Run `bun .claude/skills/test-audit-technical-seo/scripts/prepare-analysis-directory.ts --site-slug <site-slug>` with the normalized slug returned by the C1 pull result.

@@ -135,7 +135,7 @@ describe('seo-spider blueprint and subroutine contracts', () => {
       .split(/\r?\n/)
       .filter((line) => line.trim().startsWith('|') && !/^\|[-\s|]+$/.test(line.trim()) && !line.includes('Handler | File'));
     expect(tableRows).toHaveLength(2);
-    const pagespeedRow = tableRows.find((row) => row.includes('pagespeed.json'));
+    const pagespeedRow = tableRows.find((row) => row.includes('pagespeed-ranked.json'));
     expect(pagespeedRow, 'Run Artifacts keeps the pagespeed row').toBeDefined();
     expect(pagespeedRow).toContain('`pagespeed`');
     expect(pagespeedRow).toContain('site-wide');
@@ -172,6 +172,46 @@ describe('seo-spider blueprint and subroutine contracts', () => {
     expect(crawlDoc).toContain('--site <site-slug>');
     expect(crawlDoc).toContain('--run');
     expect(crawlDoc).toMatch(/run[ -]?id/i);
+  });
+
+  test('the audit crawl ranks pagespeed right after the collect step', () => {
+    const crawlDoc = fs.readFileSync(crawlPhasePath, 'utf8');
+    const collectIndex = crawlDoc.indexOf('bun run integration pagespeed collect');
+    const rankIndex = crawlDoc.indexOf('rank-pagespeed.ts');
+    expect(collectIndex).toBeGreaterThan(-1);
+    expect(rankIndex).toBeGreaterThan(collectIndex);
+    expect(crawlDoc).toContain('bun .claude/skills/test-audit-technical-seo/scripts/rank-pagespeed.ts');
+    expect(crawlDoc).toMatch(/crawls[/<]/);
+  });
+
+  test('ingest reads pagespeed-ranked.json and carries band plus source into findings', () => {
+    const ingest = fs.readFileSync(ingestPath, 'utf8');
+    const runArtifactsSection = ingest.split('### Run Artifacts')[1].split(/\n## /)[0];
+    const row = runArtifactsSection
+      .split(/\r?\n/)
+      .find((line) => line.includes('`pagespeed`'));
+    expect(row).toBeDefined();
+    expect(row).toContain('pagespeed-ranked.json');
+    for (const field of ['`band`', '`source`', '`metric`', '`value`', '`unit`']) {
+      expect(row).toContain(field);
+    }
+    expect(row).not.toContain('severity');
+  });
+
+  test('triage maps pagespeed bands to severities and restates no threshold numbers', () => {
+    const triage = fs.readFileSync(triagePath, 'utf8');
+    const severitySection = triage.match(/## Severity Table[\s\S]*?## Fixability Table/)![0];
+    const rows = severitySection.split(/\r?\n/).filter((line) => line.startsWith('| `pagespeed`'));
+    expect(rows.length).toBeGreaterThanOrEqual(3);
+    expect(rows.some((line) => line.includes('poor') && line.includes('`error`'))).toBe(true);
+    expect(rows.some((line) => /needs.?improvement/i.test(line) && line.includes('`warning`'))).toBe(true);
+    expect(rows.some((line) => line.includes('good') && line.includes('`info`'))).toBe(true);
+    for (const line of rows) {
+      expect(line).toContain('rank-pagespeed.ts');
+      expect(line).toContain('cwv-thresholds.yaml');
+      expect(line).not.toMatch(/2500|4000|0\.1|0\.25|\b200\b|\b500\b/);
+    }
+    expect(triage).toContain('| `pagespeed` | clear engineering optimization already understood | `review-needed` |');
   });
 
   test('triage preserves severity expectations for the previously handled finding types', () => {
