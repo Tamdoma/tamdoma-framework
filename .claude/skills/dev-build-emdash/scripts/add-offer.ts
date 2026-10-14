@@ -807,7 +807,8 @@ export async function previewCompare(input: PreviewCompareInput): Promise<Previe
   const issues: string[] = [];
   const captures: PreviewCompareEvidence["captures"] = [];
   const { chromium } = await import("@playwright/test");
-  const browser = await chromium.launch({ headless: true });
+  const { launchTestBrowser } = await import("../../_shared/libraries/browser-owner/index.mjs");
+  const browser = await launchTestBrowser(chromium, { headless: true } as Record<string, unknown>);
   try {
     const context = await browser.newContext();
     await context.tracing.start({ screenshots: true, snapshots: true });

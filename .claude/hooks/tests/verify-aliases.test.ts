@@ -21,6 +21,9 @@ const fastBaseline = [
   'fingerprint:typecheck',
   'lint',
   'test:schema-version-bumps',
+  // browser-dies-with-run D8: the browser-owner proof is part of the cheap
+  // baseline so every cheap run exercises the leak guard.
+  'test:browser-owner',
   'validators:verify-secret-env',
   'validators:verify-secret-env-index',
   'test:sb-offer-forms',

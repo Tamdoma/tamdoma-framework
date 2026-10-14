@@ -92,14 +92,12 @@
     ".claude/skills/_shared/libraries/fixture-install/": [
       "integrations:verify",
       "test:canonical-section-coherence",
-      "test:e2e:emdash-kit",
       "test:local-business-coverage",
       "test:version-migration"
     ],
     ".claude/skills/_shared/libraries/fixture-install/index.mjs": [
       "integrations:verify",
       "test:canonical-section-coherence",
-      "test:e2e:emdash-kit",
       "test:e2e:hero-small-h1",
       "test:local-business-coverage",
       "test:motion-probe",
@@ -184,48 +182,35 @@
       "test:analytics-apply-gate",
       "test:canonical-section-coherence",
       "test:local-business-coverage",
-      "test:offer-import-gate",
-      "test:offer-tracking"
+      "test:offer-import-gate"
     ],
     ".claude/skills/arch-create-analytics-config/scripts/gtm-import-rules.js": [
       "integrations:verify",
       "test:analytics-apply-gate",
       "test:canonical-section-coherence",
       "test:local-business-coverage",
-      "test:offer-import-gate",
-      "test:offer-tracking"
+      "test:offer-import-gate"
     ],
     ".claude/skills/arch-create-analytics-config/scripts/verify-analytics-apply.js": [
       "integrations:verify",
       "test:analytics-apply-gate",
       "test:canonical-section-coherence",
       "test:local-business-coverage",
-      "test:offer-import-gate",
-      "test:offer-tracking"
+      "test:offer-import-gate"
     ],
     ".claude/skills/arch-create-analytics-config/scripts/verify-gtm-import.js": [
       "integrations:verify",
       "test:analytics-apply-gate",
       "test:canonical-section-coherence",
       "test:local-business-coverage",
-      "test:offer-import-gate",
-      "test:offer-tracking"
+      "test:offer-import-gate"
     ],
     ".claude/skills/arch-create-analytics-config/scripts/verify-offer-import.js": [
       "integrations:verify",
       "test:analytics-apply-gate",
       "test:canonical-section-coherence",
       "test:local-business-coverage",
-      "test:offer-import-gate",
-      "test:offer-tracking"
-    ],
-    ".claude/skills/arch-create-analytics-config/scripts/verify-offer-tracking.ts": [
-      "integrations:verify",
-      "test:analytics-apply-gate",
-      "test:canonical-section-coherence",
-      "test:local-business-coverage",
-      "test:offer-import-gate",
-      "test:offer-tracking"
+      "test:offer-import-gate"
     ],
     ".claude/skills/design-create-components/scripts/": [
       "integrations:verify",
@@ -374,20 +359,6 @@
     ".claude/skills/dev-build-astro/kit/": [
       "integrations:verify",
       "test:canonical-section-coherence",
-      "test:local-business-coverage",
-      "test:sitemap-shape"
-    ],
-    ".claude/skills/dev-build-astro/kit/emdash/local-dev.ts": [
-      "integrations:verify",
-      "test:canonical-section-coherence",
-      "test:e2e:emdash-kit",
-      "test:local-business-coverage",
-      "test:sitemap-shape"
-    ],
-    ".claude/skills/dev-build-astro/kit/emdash/schema-slug.ts": [
-      "integrations:verify",
-      "test:canonical-section-coherence",
-      "test:e2e:emdash-kit",
       "test:local-business-coverage",
       "test:sitemap-shape"
     ],
@@ -755,43 +726,9 @@
       "test:check-extracted-entries",
       "test:local-business-coverage"
     ],
-    ".claude/skills/dev-build-astro/test/emdash-kit/": [
-      "integrations:verify",
-      "test:canonical-section-coherence",
-      "test:e2e:emdash-kit",
-      "test:local-business-coverage"
-    ],
-    ".claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts": [
-      "integrations:verify",
-      "test:canonical-section-coherence",
-      "test:e2e:emdash-kit",
-      "test:local-business-coverage"
-    ],
     ".claude/skills/dev-build-astro/test/emdash-kit/site/": [
       "integrations:verify",
       "test:canonical-section-coherence",
-      "test:e2e:emdash-kit",
-      "test:local-business-coverage",
-      "test:version-migration"
-    ],
-    ".claude/skills/dev-build-astro/test/emdash-kit/site/src/emdash/entry-ids.json": [
-      "integrations:verify",
-      "test:canonical-section-coherence",
-      "test:e2e:emdash-kit",
-      "test:local-business-coverage",
-      "test:version-migration"
-    ],
-    ".claude/skills/dev-build-astro/test/emdash-kit/site/src/emdash/security-headers.json": [
-      "integrations:verify",
-      "test:canonical-section-coherence",
-      "test:e2e:emdash-kit",
-      "test:local-business-coverage",
-      "test:version-migration"
-    ],
-    ".claude/skills/dev-build-astro/test/emdash-kit/site/wrangler.jsonc": [
-      "integrations:verify",
-      "test:canonical-section-coherence",
-      "test:e2e:emdash-kit",
       "test:local-business-coverage",
       "test:version-migration"
     ],
@@ -909,19 +846,9 @@
       "test:local-business-coverage",
       "test:sb-lens-meta"
     ],
-    ".claude/skills/test-audit-backlink-portfolio/scripts/": [
-      "integrations:verify",
-      "test:canonical-section-coherence",
-      "test:local-business-coverage"
-    ],
     ".claude/skills/test-audit-backlink-portfolio/scripts/kit-smoke-check.py": [
       "integrations:verify",
       "test:backlink-kit-smoke",
-      "test:canonical-section-coherence",
-      "test:local-business-coverage"
-    ],
-    ".claude/skills/test-audit-backlink-portfolio/scripts/verify-analysis-completion.ts": [
-      "integrations:verify",
       "test:canonical-section-coherence",
       "test:local-business-coverage"
     ],
@@ -1188,7 +1115,6 @@
       "integrations:verify"
     ],
     "bunfig.toml": [
-      "test:e2e:emdash-kit",
       "test:e2e:hero-small-h1",
       "test:motion-probe",
       "test:version-migration"

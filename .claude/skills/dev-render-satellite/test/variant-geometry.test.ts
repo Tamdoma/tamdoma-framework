@@ -16,6 +16,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { launchTestBrowser } from '../../_shared/libraries/browser-owner/index.mjs';
 import { generateSatelliteTokens } from '../../design-create-design-system/scripts/generate-satellite-tokens';
 import { renderPage, type PageSource } from '../scripts/render-page';
 import { parseTokensYaml } from '../scripts/tokens-css';
@@ -133,7 +134,7 @@ let browser: Browser | null = null;
 let context: BrowserContext | null = null;
 
 async function runMatrix(): Promise<void> {
-  browser = await chromium.launch();
+  browser = await launchTestBrowser(chromium);
   context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await context.tracing.start({ screenshots: true, snapshots: true });
   const page: Page = await context.newPage();
@@ -287,7 +288,7 @@ describe('hierarchy/columns/footer structural matrix', () => {
 
 describe('pinned offsets clear sticky headers plus margin', () => {
   test('every pinned behaviour x header variant x strapline offset covers measured height + 16px', async () => {
-    const ownBrowser = await chromium.launch();
+    const ownBrowser = await launchTestBrowser(chromium);
     try {
       const ownContext = await ownBrowser.newContext({ viewport: { width: 1440, height: 900 } });
       const ownPage = await ownContext.newPage();

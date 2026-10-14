@@ -29,6 +29,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { LENS_MOCKUP_CONTENT_TYPES as MIME } from '../../../../integrations/lens/mockup-types';
 const { chromium } = await import('@playwright/test');
+const { launchTestBrowser } = await import('../../_shared/libraries/browser-owner/index.mjs');
 type Browser = Awaited<ReturnType<typeof chromium.launch>>;
 type Page = Awaited<ReturnType<Browser['newPage']>>;
 
@@ -187,7 +188,7 @@ async function runParity(opts: Options): Promise<{ code: number; report: Report 
     for (const sc of entry.scenarios) if (sc.status === 'untested') report.untested.push({ section, scenario: sc.id });
   }
 
-  const browser: Browser = await chromium.launch({ channel: 'chromium', headless: true });
+  const browser: Browser = await launchTestBrowser(chromium, { channel: 'chromium', headless: true } as Record<string, unknown>);
   try {
     for (const mode of ['native', 'forced-fallback'] as const) {
       const checks: Check[] = [];

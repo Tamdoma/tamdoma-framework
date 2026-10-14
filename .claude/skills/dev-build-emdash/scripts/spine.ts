@@ -727,7 +727,8 @@ function recordedCacheProblems(recording: Recording<Check3CacheFile>): string[] 
 /** First browser visit to a Vite dev server re-optimizes dependencies and reloads the page; a throwaway visit absorbs that reload before the sign-in. */
 const openAdminSessionOnWarmedDevServer: OpenSessionFn = async (siteUrl, opts) => {
   const { chromium } = await import("@playwright/test");
-  const browser = await chromium.launch({ channel: "chromium", headless: true });
+  const { launchTestBrowser } = await import("../../_shared/libraries/browser-owner/index.mjs");
+  const browser = await launchTestBrowser(chromium, { channel: "chromium", headless: true } as Record<string, unknown>);
   try {
     const page = await browser.newPage();
     await page.goto(siteUrl.replace(/\/+$/, "") + "/", { waitUntil: "networkidle" });

@@ -15,7 +15,7 @@
 //       prefix: '/<slug>/<design>/' }
 // Run via:
 //   MOCKUP_BUNDLE_PROOF_DIR=<evidence> MOCKUP_BUNDLE_WALK_JSON=<walk.json> \
-//     npx playwright test .claude/workflow/scripts/e2e/mockup-bundle.spec.mjs \
+//     npx playwright test .claude/workflow/scripts/e2e/mockup-bundle.spec.mjs --config .claude/workflow/scripts/e2e/playwright.config.ts \
 //     --trace=on --output=<evidence>/e2e
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';

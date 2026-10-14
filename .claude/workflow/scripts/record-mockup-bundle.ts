@@ -960,7 +960,7 @@ async function main(): Promise<void> {
     const specPath = path.join(ROOT, '.claude/workflow/scripts/e2e/mockup-bundle.spec.mjs');
     log('running playwright escape proof (trace on, video off)');
     const pw = Bun.spawnSync(
-      ['npx', 'playwright', 'test', specPath, '--trace=on', '--output=' + evidenceRoot + '/e2e'],
+      ['npx', 'playwright', 'test', specPath, '--config', path.join(ROOT, '.claude/workflow/scripts/e2e/playwright.config.ts'), '--trace=on', '--output=' + evidenceRoot + '/e2e'],
       {
         cwd: ROOT,
         env: {

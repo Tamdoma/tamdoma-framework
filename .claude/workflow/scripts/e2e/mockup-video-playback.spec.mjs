@@ -33,7 +33,7 @@
 //     dir_abs entries are .temp paths from capture time and are ignored;
 //     pages are matched by file name under <walk>/../../delivery/pages/.
 // Run via:
-//   npx playwright test .claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs \
+//   npx playwright test .claude/workflow/scripts/e2e/mockup-video-playback.spec.mjs --config .claude/workflow/scripts/e2e/playwright.config.ts \
 //     --trace=on --output=<evidence>/e2e
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -41,6 +41,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, expect, test } from '@playwright/test';
+import { launchTestBrowser } from '../../../skills/_shared/libraries/browser-owner/index.mjs';
 import { serveStatic } from '../../../skills/_shared/libraries/static-http.mjs';
 
 const specDir = path.dirname(fileURLToPath(import.meta.url));
@@ -372,7 +373,7 @@ for (const recorded of pages) {
         // script denies regardless of user activation (verified: page-level
         // play() ran and rejected on both recorded pages).
         const server = await serveStatic(deliveryRoot, rootPrefixAssets);
-        const browser = await chromium.launch({ args: ['--autoplay-policy=user-gesture-required'] });
+        const browser = await launchTestBrowser(chromium, { args: ['--autoplay-policy=user-gesture-required'] });
         try {
           const context = await browser.newContext({ viewport: { width: 480, height: 480 } });
           await context.addInitScript(() => {

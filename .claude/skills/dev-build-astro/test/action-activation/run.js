@@ -95,7 +95,7 @@ async function main() {
   try {
     const spec = await run('bunx', ['playwright', 'test', 'e2e/actions.spec.ts', '--project=chromium', '--output=test-results/actions'], {
       cwd: here,
-      env: { ...process.env, ACTION_BASE_URL: baseUrl },
+      env: { ...process.env, ACTION_BASE_URL: baseUrl, TAMDOMA_BROWSER_HELPER: path.resolve(sourceDir, '../../../_shared/libraries/browser-owner/index.mjs'), },
     });
     process.stdout.write(spec.stdout);
     process.stderr.write(spec.stderr);

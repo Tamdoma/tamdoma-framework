@@ -60,7 +60,7 @@ async function main() {
 
   console.log('motion-probe: playwright spec...');
   const spec = await run('bunx', ['playwright', 'test', '--project=chromium'],
-    { cwd: here, env: { ...process.env, MOTION_PROBE_TEMP: SCRATCH } });
+    { cwd: here, env: { ...process.env, MOTION_PROBE_TEMP: SCRATCH, TAMDOMA_BROWSER_HELPER: path.resolve(sourceDir, '../../../_shared/libraries/browser-owner/index.mjs'), } });
   process.stdout.write(spec.stdout);
   process.stderr.write(spec.stderr);
   if (spec.code !== 0 || !fs.existsSync(statesFile)) {

@@ -873,6 +873,7 @@ async function loadPlaywright() {
 async function observeAnalytics(distDir, routes) {
   if (!hasAnalyticsMarkers(distDir)) return { skipped: true, reason: 'no analytics markers in dist output' };
   const { chromium } = await loadPlaywright();
+  const { launchTestBrowser } = require('../../_shared/libraries/browser-owner/index.mjs');
   const server = serveStatic(distDir);
   await new Promise((resolve, reject) => {
     server.once('error', reject);
@@ -880,7 +881,7 @@ async function observeAnalytics(distDir, routes) {
   });
   const baseUrl = 'http://127.0.0.1:' + server.address().port;
   const perNavigation = [];
-  const browser = await chromium.launch();
+  const browser = await launchTestBrowser(chromium);
   try {
     const targets = routes.slice(0, MAX_OBSERVED_ROUTES);
     for (const route of targets) {
