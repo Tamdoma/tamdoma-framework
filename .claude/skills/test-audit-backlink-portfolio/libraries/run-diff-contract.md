@@ -22,9 +22,9 @@ interface RunDiff {
     removed_clusters: string[];
     per_cluster: {
       [cluster_signature: string]: {
-        current_count: number;
-        prior_count: number;
-        delta: number;
+        current_count: number | null;
+        prior_count: number | null;
+        delta: number | null;
       };
     };
   };
@@ -50,6 +50,12 @@ interface RunDiff {
       changed: boolean;
     };
   };
+  competitor_benchmark: {
+    [row_key: string]: {
+      target: { current: number | null; prior: number | null; delta: number | null };
+      competitor_median: { current: number | null; prior: number | null; delta: number | null };
+    };
+  };
 }
 
 interface BucketDistribution {
@@ -72,7 +78,33 @@ interface BucketDelta {
 
 `SurgeFinding` is the existing `PatentFinding` emitted by `analysis/patent-surge-detection`, filtered to `detector_id === "patent-surge-detection"`.
 
-`service_page_coverage` rows report each side's `coverage_status` verbatim, keyed on the union of cluster signatures present in either side's `coverage_findings`. A side is `"unavailable"` whenever the cluster's coverage entry is unavailable or missing on that side; a missing entry never defaults to `"zero"`. `changed` is `false` whenever either side is `"unavailable"`.
+## Input Sources
+
+Current run, from the manifest's run folder:
+
+- `classification.csv` — `bucket,count` rows; bucket names are underscored.
+- `cluster.csv` — `cluster_signature,link_count` rows.
+- `competitor-benchmark.csv` — `metric,target,competitor_median` rows, or `cluster_id,metric,target,competitor_median` when segmented.
+- `analysis/shares.json` — read for validation only; its `brand_share` must equal the share recomputed from `classification.csv`.
+- `analysis/surge-findings.json` — bare `PatentFinding[]` array.
+- `raw/toxic-links-summary.json` — `flagged_hosts` array.
+- `analysis/coverage-findings.json` — bare `CoverageFinding[]` array.
+- `manifest.json` — `run_id` and `site_slug`.
+
+Prior pack, from `.spec/shared/deliverables/seo/backlink-portfolio-audit/[site_slug]/` under the workspace root:
+
+- `findings.json` — `schema_version`, `run_id`, `patent_findings`, `coverage_findings`, `toxicity_summary.flagged_hosts`.
+- `classification.csv`, `cluster.csv`, `competitor-benchmark.csv` — same column contracts as the current side.
+
+## Dimension Semantics
+
+- `bucket_distribution.target`: counts from each side's `classification.csv`; `delta` is per-bucket current minus prior.
+- `cluster_shape.per_cluster[sig]`: counts from each side's `cluster.csv` `link_count`. A side absent for a signature reports `null`, never `0`, and `delta` is `null` whenever either side is absent. `added_clusters` and `removed_clusters` are sorted signature lists; `per_cluster` keys are sorted.
+- `brand_share`: each side is `branded / total` from its own `classification.csv`. The prior pack has no `shares.json`; both sides compute identically from CSV. The current `analysis/shares.json` is read for validation, and a disagreement with the CSV-derived share refuses `INVALID_INPUT` naming `shares.json`.
+- `toxic_tail`: current flagged hosts come from `raw/toxic-links-summary.json.flagged_hosts`; prior flagged hosts come from `findings.json.toxicity_summary.flagged_hosts`. An absent or non-array `flagged_hosts` on either side refuses naming file and field. `no_longer_flagged` means the host was not seen in this window; it is never evidence the host is clean. All three lists are sorted.
+- `surge_clusters`: current surges come from `analysis/surge-findings.json`, prior surges from `findings.json.patent_findings`, both filtered to `detector_id === "patent-surge-detection"`. `new_surges` and `persisting_surges` hold current-side findings, `resolved_surges` holds prior-side findings, each sorted by surge signature.
+- `service_page_coverage`: current states from `analysis/coverage-findings.json`, prior states from `findings.json.coverage_findings`, keyed on the union of cluster signatures on either side. Every `coverage_status` must be `zero`, `one`, `covered`, or `unavailable`; any other value refuses naming the file and cluster signature. A missing entry on a side reports `unavailable`, never a defaulted state; `changed` is `false` whenever either side is `unavailable`.
+- `competitor_benchmark`: row key is `metric`, or `cluster_id|metric` when the CSV leads with a `cluster_id` column. Each cell is `{current, prior, delta}` with `number | null` values; a side absent for a row key reports `null`, and `delta` is `null` whenever either side is absent. A non-numeric `target` or `competitor_median` cell refuses naming the file. The baseline sentinel leaves this dimension `{}`.
 
 ## Cluster Identity
 
@@ -91,24 +123,22 @@ Normalization rules:
 
 ## Surge Identity
 
-Use upstream `surge_id` directly when present. Otherwise derive:
+Use `evidence.metrics.surge_id` directly when present. Otherwise derive:
 
 ```text
-surge_signature = (week_bucket, anchor_count_tier)
-week_bucket = ISO week of window_start
-anchor_count_tier = floor(log2(anchor_count))
+surge_signature = ISOweek(window_start) + "|" + floor(log2(window_link_count))
 ```
 
-Field mapping: `anchor_count := window_link_count` from existing surge findings. `window_link_count` is the count of links inside the surge window, maps directly to surge size, and is already emitted by `analysis/patent-surge-detection`.
+`window_start` and `window_link_count` come from the finding's `evidence.metrics`. `window_link_count` is the count of links inside the surge window and is already emitted by `analysis/patent-surge-detection`. Metrics that are missing, unparseable, or carry a non-positive `window_link_count` refuse naming the file and field.
 
 ## Baseline Sentinel
 
-On first run, return a `RunDiff` with:
+On first run — no prior pack directory — return a `RunDiff` with:
 
 - `baseline: true`
 - `prior_run_id: null`
-- `current_run_id` from current `findings.json.run_id`
-- Empty added, removed, new, resolved, persistent, and service-coverage sets
+- `current_run_id` from current `manifest.json.run_id`
+- Empty added, removed, per-cluster, new, resolved, persistent, service-coverage, and competitor-benchmark sets
 - Current bucket and brand-share values where available, with prior values set to zero
 
 Renderers check `baseline` before rendering per-dimension detail.
@@ -117,14 +147,23 @@ Renderers check `baseline` before rendering per-dimension detail.
 
 When the current run carries segmented `competitor-benchmark.csv` rows (leading `cluster_id`) and the prior pack carries the old blended CSV shape, return a baseline sentinel with `migration_baseline.reason = "prior competitor-benchmark.csv is blended and current run is segmented"`. This check runs after prior-pack presence is known and before schema-version hard-fails, so the first segmented run against an old blended pack does not half-parse incompatible benchmark rows.
 
-Segmented-to-segmented competitor benchmark comparisons key rows on the composite `(cluster_id, existing row key)`. Legacy-to-legacy comparisons keep the existing row key.
+Segmented-to-segmented competitor benchmark comparisons key rows on `cluster_id|metric`. Legacy-to-legacy comparisons keep `metric` as the row key.
 
 ## Hard-fail Conditions
 
-1. Prior pack directory exists but a required artifact is missing: `prior pack incomplete; missing <artifact_name>`.
-2. A prior artifact's `schema_version` is incompatible with the current diff reader: `prior <artifact_name> schema_version=<v>, expected <expected_v>`.
-3. Current run's `findings.json` lacks `run_id`: `current findings.json missing run_id`.
+Every refusal exits 1 with `CODE: <detail>` on stderr.
+
+1. `USAGE` — missing flag value, duplicate `--manifest`, unexpected argument, or missing required `--manifest`.
+2. `MISSING_INPUT` — the manifest or a required current-run file does not exist; detail names the path.
+3. `MISSING_RUN_ID` — `manifest.json` lacks a non-empty `run_id`.
+4. `INVALID_INPUT` — a current-run file is unparseable, structurally wrong, or violates a column or value contract; detail names the file. Also used when `shares.json.brand_share` disagrees with the CSV-derived share.
+5. `MISSING_PRIOR_ARTIFACT` — the prior pack directory exists but a required artifact is missing: `prior pack incomplete; missing <artifact_name>`.
+6. `INVALID_PRIOR_ARTIFACT` — a prior pack artifact is unparseable, structurally wrong, or violates a column or value contract; detail names the file.
+7. `MISSING_PRIOR_FLAGGED_HOSTS` — prior `findings.json.toxicity_summary.flagged_hosts` is absent or not a string array; detail names file and field.
+8. `MISSING_CURRENT_FLAGGED_HOSTS` — current `raw/toxic-links-summary.json.flagged_hosts` is absent or not a string array; detail names file and field.
+9. `PRIOR_SCHEMA_VERSION` — prior `findings.json schema_version=<v>, expected 1`.
+10. `UNKNOWN_COVERAGE_STATE` — a `coverage_status` outside `zero|one|covered|unavailable` on either side; detail names the file and cluster signature.
 
 ## Schema Version Semantics
 
-Prior artifacts without `schema_version` are treated as `schema_version=0`. The current diff reader expects `schema_version=1`. The first second-run after introducing this field deliberately surfaces mismatches instead of smoothing them.
+Prior `findings.json` without `schema_version` is treated as `schema_version=0`. The current diff reader expects `schema_version=1`. The first second-run after introducing this field deliberately surfaces mismatches instead of smoothing them.
