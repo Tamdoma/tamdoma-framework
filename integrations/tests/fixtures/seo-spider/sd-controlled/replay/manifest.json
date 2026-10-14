@@ -15,7 +15,8 @@
   "files": [
     { "name": "internal_all.csv", "type": "export-tab", "source": "internal all", "rows": 6 },
     { "name": "structured_data_all.csv", "type": "export-tab", "source": "structured data all", "rows": 6 },
-    { "name": "structured_data_error_report.csv", "type": "export-tab", "source": "structured data error report", "rows": 34 }
+    { "name": "structured_data_error_report.csv", "type": "export-tab", "source": "structured data error report", "rows": 34 },
+    { "name": "contains_structured_data_detailed_report.csv", "type": "bulk-export", "source": "structured data contains structured data", "rows": 45 }
   ],
   "status": "complete",
   "url_count": 6,

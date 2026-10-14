@@ -173,7 +173,7 @@ const EXPORT_TIER_FLAGS: Record<ExportTier, { exportTabs: string[]; bulkExport: 
       'URL:All',
       'Hreflang:All'
     ],
-    bulkExport: ['Links:All Inlinks', 'Links:All Outlinks', 'Response Codes:Redirection (3xx) Inlinks'],
+    bulkExport: ['Links:All Inlinks', 'Links:All Outlinks', 'Response Codes:Redirection (3xx) Inlinks', 'Structured Data:Contains Structured Data'],
     saveReport: ['Crawl Overview', 'Redirects:All Redirects', 'Redirects:Redirect Chains', 'Structured Data:Validation Errors & Warnings']
   }
 };

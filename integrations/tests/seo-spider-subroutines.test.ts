@@ -134,10 +134,14 @@ describe('seo-spider blueprint and subroutine contracts', () => {
     const tableRows = runArtifactsSection
       .split(/\r?\n/)
       .filter((line) => line.trim().startsWith('|') && !/^\|[-\s|]+$/.test(line.trim()) && !line.includes('Handler | File'));
-    expect(tableRows).toHaveLength(1);
-    expect(tableRows[0]).toContain('`pagespeed`');
-    expect(tableRows[0]).toContain('pagespeed.json');
-    expect(tableRows[0]).toContain('site-wide');
+    expect(tableRows).toHaveLength(2);
+    const pagespeedRow = tableRows.find((row) => row.includes('pagespeed.json'));
+    expect(pagespeedRow, 'Run Artifacts keeps the pagespeed row').toBeDefined();
+    expect(pagespeedRow).toContain('`pagespeed`');
+    expect(pagespeedRow).toContain('site-wide');
+    const schemaValuesRow = tableRows.find((row) => row.includes('schema-values.json'));
+    expect(schemaValuesRow, 'Run Artifacts gains the schema-values row').toBeDefined();
+    expect(schemaValuesRow).toContain('schema-review');
 
     const tabExportsSection = ingest.split('### Tab Exports')[1].split(/\n### /)[0];
     expect(tabExportsSection).not.toContain('pagespeed_all');
@@ -182,6 +186,38 @@ describe('seo-spider blueprint and subroutine contracts', () => {
   test('the audit crawl step selects the approved technical-audit-v1 profile', () => {
     const crawl = fs.readFileSync(crawlPhasePath, 'utf8');
     expect(crawl).toContain('seo-spider pull --url <target> --config technical-audit-v1');
+  });
+
+  test('the audit crawl runs extract-schema-values after verification when extraction is enabled', () => {
+    const crawl = fs.readFileSync(crawlPhasePath, 'utf8');
+    expect(crawl).toContain('extract-schema-values.ts');
+    expect(crawl).toContain('enabled');
+    expect(crawl).toContain('seo/<site-slug>/crawls/<timestamp>');
+  });
+
+  test('the contains export is registered as the extract-schema-values input, not a findings handler', () => {
+    const ingest = fs.readFileSync(ingestPath, 'utf8');
+    const bulkSection = ingest.split('### Bulk Exports')[1].split(/\n## |\n### /)[0];
+    const row = bulkSection
+      .split(/\r?\n/)
+      .find((line) => line.includes('contains_structured_data_detailed_report'));
+    expect(row, 'Bulk Exports must name contains_structured_data_detailed_report so it is never an unrecognized-export').toBeDefined();
+    expect(row).toContain('extract-schema-values');
+    expect(row).toMatch(/no findings|emits no findings|no findings of its own/i);
+  });
+
+  test('ingest allows the schema-review category and triage classifies it review-needed', () => {
+    const ingest = fs.readFileSync(ingestPath, 'utf8');
+    expect(ingest).toContain('`schema-review`');
+
+    const triage = fs.readFileSync(triagePath, 'utf8');
+    const reviewRows = triage.split(/\r?\n/).filter((line) => line.includes('`schema-review`'));
+    expect(reviewRows.some((line) => line.includes('`warning`')), 'schema-review flag findings need warning severity').toBe(true);
+    expect(reviewRows.some((line) => line.includes('`info`')), 'schema-review unplaced-row findings need info severity').toBe(true);
+    expect(reviewRows.some((line) => line.includes('`review-needed`')), 'schema-review needs review-needed fixability').toBe(true);
+    for (const line of reviewRows) {
+      expect(line).not.toMatch(/violation|manual action/i);
+    }
   });
 
   test('the structured-data-detail ingest contract names every recorded validation-report column', () => {

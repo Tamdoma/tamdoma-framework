@@ -43,6 +43,16 @@ Confirm that:
 
 If the crawl fails, stop and report the concrete failure instead of pretending the crawl succeeded.
 
+### C2a. Extract Schema Values
+
+When `seo/<site-slug>/crawls/<timestamp>/manifest.json` says `structured_data_extraction` is `enabled`, run:
+
+```
+bun .claude/skills/test-audit-technical-seo/scripts/extract-schema-values.ts seo/<site-slug>/crawls/<timestamp>
+```
+
+It writes `schema-values.json` at the crawl root. A `not_captured` manifest skips this step entirely.
+
 ### C3. Collect Page Speed
 
 Run `bun run integration pagespeed collect --site <site-slug> --run <run-id>` with `<site-slug>` and `<run-id>` taken from the C1 pull result (`site.slug`, `crawl.runId`).

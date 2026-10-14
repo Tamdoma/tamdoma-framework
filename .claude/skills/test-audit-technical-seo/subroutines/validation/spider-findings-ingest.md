@@ -127,6 +127,7 @@ Relationship and multi-row exports. Do not flatten away source-destination conte
 | `links-inlinks` | `all_inlinks`, `links_all_inlinks` | `Source`, `Destination` | `Anchor`, `Type`, `Status Code`, `Status`, `Follow`, `Target`, `Link Position`, `Link Origin` | `internal-link` | Emit internal-link graph facts, redirected inlinks, dead-end candidates, and non-indexable-only inlinks. |
 | `links-outlinks` | `all_outlinks`, `links_all_outlinks` | `Source`, `Destination` | `Anchor`, `Type`, `Status Code`, `Status`, `Follow`, `Target`, `Link Position`, `Link Origin` | `external-link` | Emit external link health, localhost/staging outlinks, and destination-status facts. |
 | `redirects-3xx-inlinks` | `redirection_3xx_inlinks`, `response_codes_redirection_3xx_inlinks` | `Source`, `Destination` | `Status Code`, `Status`, `Anchor`, `Target`, `Link Position`, `Link Origin` | `redirected-inlink` | Emit pages still linking to redirected URLs. Match the actual full-tier export filename `redirection_(3xx)_inlinks.csv` after normalization. |
+| `schema-values-input` | `contains_structured_data_detailed_report` | `URL`, `Subject`, `Predicate`, `Object` | — | none | Input to `bun .claude/skills/test-audit-technical-seo/scripts/extract-schema-values.ts`, not a findings handler: emit no findings of its own. The file's presence in `raw/` or `manifest.files` is recognized, so it is never an `unrecognized-export` and never a `data_not_available` target. |
 
 ### Saved Reports
 
@@ -166,6 +167,7 @@ Crawl-root JSON files written beside `raw/` by the pull; `provenance.json` and `
 | Handler | File | Shape | Output Categories | Extraction Notes |
 |---------|------|-------|-------------------|------------------|
 | `pagespeed` | `pagespeed.json` | per-URL lab and field results plus site-wide origin field data | `pagespeed`, `data_not_available` | File written by `bun run integration pagespeed collect`; emit `data_not_available` when the file is absent. Label lab (`mobile`/`desktop`) and field (`PHONE`/`DESKTOP`) values separately. Show origin entries once as site-wide and only beside pages whose own record is `no_data`. Report the coverage counts and every slot not `measured` with its status. |
+| `schema-values` | `schema-values.json` | `run_id`, `rules`, `pages` entities, `unplaced`, `flags` | `schema-review`, `data_not_available` | Written by `extract-schema-values.ts` on `enabled` runs. Emit one site-scoped `schema-review` finding per `flags[]` entry carrying `rule`, `pages` and `evidence` verbatim, and one `schema-review` site finding listing `unplaced` rows when any exist. Emit `data_not_available` with handler `schema-values` only when `manifest.structured_data_extraction` is `enabled` and the file is absent; when the manifest is `not_captured` an absent file emits nothing. |
 
 ## Conditional Handler Rules
 
@@ -202,6 +204,7 @@ Crawl-root JSON files written beside `raw/` by the pull; `provenance.json` and `
   - `redirect`
   - `redirect-chain`
   - `redirected-inlink`
+  - `schema-review`
   - `security-header`
   - `site-overview`
   - `sitemap-membership`
