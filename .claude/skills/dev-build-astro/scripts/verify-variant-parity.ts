@@ -28,7 +28,7 @@
  * the injected browser and never closes it; without one it launches its own
  * via deps.launch and closes it in finally.
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,6 +37,15 @@ const { chromium } = await import('@playwright/test');
 const { launchTestBrowser } = await import('../../_shared/libraries/browser-owner/index.mjs');
 type Browser = Awaited<ReturnType<typeof chromium.launch>>;
 type Page = Awaited<ReturnType<Browser['newPage']>>;
+const REPO_ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..');
+
+// Every browser this module launches goes through here, counted on entry;
+// selfTest reads the count to fail a per-fixture relaunch.
+const launchStats = { attempts: 0 };
+const launchParityBrowser = (): Promise<Browser> => {
+  launchStats.attempts += 1;
+  return launchTestBrowser(chromium, { channel: 'chromium', headless: true } as Record<string, unknown>);
+};
 
 const WIDTHS = [360, 1440];
 const BOX_TOLERANCE_PX = 1;
@@ -196,7 +205,7 @@ export async function runParity(opts: Options, deps: ParityDeps = {}): Promise<{
   }
 
   const own = deps.browser === undefined;
-  const browser: Browser = deps.browser ?? await (deps.launch ?? (() => launchTestBrowser(chromium, { channel: 'chromium', headless: true } as Record<string, unknown>)))();
+  const browser: Browser = deps.browser ?? await (deps.launch ?? launchParityBrowser)();
   try {
     for (const mode of ['native', 'forced-fallback'] as const) {
       const checks: Check[] = [];
@@ -277,9 +286,15 @@ export async function selfTest(fixturesDir: string): Promise<number> {
   const { mkdtempSync } = await import('node:fs');
   const os = await import('node:os');
   const outRoot = mkdtempSync(path.join(os.tmpdir(), 'variant-parity-selftest-'));
+  // Scratch goes on every exit path: return, process.exit and a throw.
+  process.on('exit', () => rmSync(outRoot, { recursive: true, force: true }));
+  if (!path.relative(REPO_ROOT, outRoot).startsWith('..')) {
+    console.error('self-test scratch ' + outRoot + ' is inside the checkout ' + REPO_ROOT);
+    return 1;
+  }
   const names = readdirSync(fixturesDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
   if (!names.length) { console.error('no fixtures under ' + fixturesDir); return 1; }
-  const browser: Browser = await launchTestBrowser(chromium, { channel: 'chromium', headless: true } as Record<string, unknown>);
+  const browser: Browser = await launchParityBrowser();
   let failures = 0;
   try {
     for (const name of names) {
@@ -303,7 +318,10 @@ export async function selfTest(fixturesDir: string): Promise<number> {
   } finally {
     await browser.close();
   }
-  console.log('self-test artifacts: ' + outRoot);
+  if (launchStats.attempts !== 1) {
+    console.error('[FAIL] launch budget: ' + launchStats.attempts + ' browser launch attempts, expected 1 shared'); failures += 1;
+  }
+  console.log('self-test artifacts (removed at exit): ' + outRoot);
   return failures ? 1 : 0;
 }
 

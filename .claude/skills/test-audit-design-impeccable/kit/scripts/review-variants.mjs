@@ -35,7 +35,7 @@ import {
   copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dump as dumpYaml, load as loadYaml } from 'js-yaml';
 import { readActiveSet, selectedArtifactDeps } from '../../../_shared/scripts/active-set.ts';
@@ -43,7 +43,7 @@ import { specPath } from '../../../../hooks/infrastructure/paths.ts';
 import { serveStatic } from '../../../_shared/libraries/static-http.mjs';
 import {
   BrowserUnavailableError, capturePage, closeBrowser, closeCaseBrowser,
-  closePage, evalOnPage, launchIsolatedBrowser, openCaseBrowser, openPage,
+  closePage, evalOnPage, launchIsolatedBrowser, launchStats, openCaseBrowser, openPage,
   probeTransform, setViewport, VIEWPORTS,
 } from '../../../_shared/libraries/page-measure.mjs';
 import { EXPR_CONVERSION_ACTIONS, EXPR_FIRST_SCREEN } from './lib/landing-measures.mjs';
@@ -60,7 +60,12 @@ const LANDING_PLAN = join(FIXTURES_DIR, '_variant-assignments-landing.yaml');
 const CALLER_SELF_TEST_OUT = process.env.REVIEW_VARIANTS_SELF_TEST_OUT;
 let selfTestOut = CALLER_SELF_TEST_OUT;
 const SELF_TEST_OUT = () => {
-  if (selfTestOut === undefined) selfTestOut = mkdtempSync(join(tmpdir(), 'rendered-variant-review-'));
+  if (selfTestOut === undefined) {
+    const owned = mkdtempSync(join(tmpdir(), 'rendered-variant-review-'));
+    // Owned scratch goes on every exit path: success, fail() and a throw.
+    process.on('exit', () => rmSync(owned, { recursive: true, force: true }));
+    selfTestOut = owned;
+  }
   return selfTestOut;
 };
 
@@ -689,6 +694,10 @@ export async function runSelfTestCase(c, noState, sharedBrowser) {
       }
     }
     const errs = [];
+    if (c.name === 'pass' && !r.timedOut) {
+      const launches = (r.stderr || '').split('\n').filter((l) => l.startsWith('page-measure: runtime /')).length;
+      if (launches !== 1) errs.push('spawned CLI started ' + launches + ' browsers, expected 1');
+    }
     if (r.timedOut) {
       errs.push('timed out after ' + ((c.timeoutMs ?? SELF_TEST_TIMEOUT_MS) / 1000) + 's');
       if (teardownTimedOut) errs.push('teardown did not finish within ' + (TEARDOWN_GRACE_MS / 1000) + 's');
@@ -719,6 +728,10 @@ export async function runSelfTestCase(c, noState, sharedBrowser) {
 }
 
 async function selfTest() {
+  // A checkout write is drift for the checkout guard: scratch must sit outside.
+  if (!relative(REPO_ROOT, SELF_TEST_OUT()).startsWith('..')) {
+    fail('self-test scratch ' + SELF_TEST_OUT() + ' is inside the checkout ' + REPO_ROOT, 1);
+  }
   // Pin --state to a nonexistent file so a live workspace selection record can
   // never contaminate the self-test.
   const noState = join(SELF_TEST_OUT(), 'no-state.md');
@@ -762,10 +775,15 @@ async function selfTest() {
     if (r.errs.length === 0) process.stdout.write('PASS ' + r.name + ' (' + r.elapsed.toFixed(1) + 's)\n');
     else { failed += 1; process.stdout.write('FAIL ' + r.name + ' (' + r.elapsed.toFixed(1) + 's): ' + r.errs.join('; ') + '\n'); }
   }
+  // Launch budget: in this process, one missing-browser attempt plus the
+  // shared launch; the spawned CLI case launches in its own process.
+  if (launchStats.attempts !== 2) {
+    failed += 1;
+    process.stdout.write('FAIL launch-budget: ' + launchStats.attempts + ' in-process launch attempts, expected 2\n');
+  }
   if (failed > 0) fail('self-test failures: ' + failed, 1);
   process.stdout.write('self-test ok: ' + results.length + ' cases, slowest ' + slowest.name
     + ' ' + slowest.elapsed.toFixed(1) + 's, artifacts in ' + SELF_TEST_OUT() + '\n');
-  if (CALLER_SELF_TEST_OUT === undefined) rmSync(SELF_TEST_OUT(), { recursive: true, force: true });
 }
 
 // ---------------------------------------------------------------------------

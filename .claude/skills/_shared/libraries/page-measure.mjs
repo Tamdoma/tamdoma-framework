@@ -29,9 +29,10 @@ const LAUNCH_TIMEOUT_MS = 15000;
 const CHROME_NAMES = ['google-chrome-stable', 'google-chrome'];
 const STDERR_TAIL_BYTES = 8192;
 
-// Successful launchIsolatedBrowser launches; callers sharing one launch
-// read this to detect a hidden per-caller relaunch.
-export const launchStats = { launches: 0 };
+// launches: successful launchIsolatedBrowser launches; attempts: calls,
+// counted on entry. Callers sharing one launch read these to detect a hidden
+// per-caller relaunch.
+export const launchStats = { launches: 0, attempts: 0 };
 
 export class BrowserUnavailableError extends Error {
   constructor(binary, diagnostic) {
@@ -469,6 +470,7 @@ function makeRuntimeDir() {
 }
 
 export async function launchIsolatedBrowser() {
+  launchStats.attempts += 1;
   ensureBrowserOwner();
   const runtimeDir = makeRuntimeDir();
   process.stderr.write('page-measure: runtime ' + runtimeDir + '\n');

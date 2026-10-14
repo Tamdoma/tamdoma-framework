@@ -18,6 +18,24 @@ const BLEPSIS_INSTALL = 'Install blepsis: \`git clone https://github.com/Tamdoma
 // during --self-test so the stub blepsis shadows any real install.
 let adapterPathPrefix = '';
 
+// Real time normally, a virtual clock during --self-test: the stub adapter
+// answers at once, so retry and poll waits advance now() without sleeping.
+let clock = {
+  now: () => Date.now(),
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+};
+
+function virtualClock() {
+  let skippedMs = 0;
+  return {
+    now: () => Date.now() + skippedMs,
+    sleep: (ms) => {
+      skippedMs += ms;
+      return Promise.resolve();
+    }
+  };
+}
+
 const PROVIDERS = {
   gtm: {
     globalExpression: (id) => `Object.prototype.hasOwnProperty.call(window.google_tag_manager || {}, ${JSON.stringify(id)})`,
@@ -215,10 +233,6 @@ function serveDist(distPath) {
   });
 }
 
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 async function pollContainerGlobal(target, expression, deadline) {
   for (;;) {
     const result = await runAdapter(['eval', target, expression]);
@@ -226,8 +240,8 @@ async function pollContainerGlobal(target, expression, deadline) {
       return { ok: false, error: result.stderr.trim() || `eval exited ${result.status}` };
     }
     if (result.stdout.trim() === 'true') return { ok: true };
-    if (Date.now() >= deadline) return { ok: false };
-    await sleep(POLL_INTERVAL_MS);
+    if (clock.now() >= deadline) return { ok: false };
+    await clock.sleep(POLL_INTERVAL_MS);
   }
 }
 
@@ -238,8 +252,8 @@ async function pollLoaderRequest(target, loaderMatch, deadline) {
       return { ok: false, error: result.stderr.trim() || `network exited ${result.status}` };
     }
     if (result.stdout.split('\n').some((line) => loaderMatch(line))) return { ok: true };
-    if (Date.now() >= deadline) return { ok: false };
-    await sleep(POLL_INTERVAL_MS);
+    if (clock.now() >= deadline) return { ok: false };
+    await clock.sleep(POLL_INTERVAL_MS);
   }
 }
 
@@ -368,7 +382,7 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
         );
       }
       console.error(`SCRIPT_EXECUTION_ADAPTER_RETRY: open_tab: ${code}: retrying launch (attempt ${attempt}/${OPEN_TAB_MAX_ATTEMPTS})`);
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+      await clock.sleep(2000);
     }
     const targetMatch = opened.stdout.match(/Opened new tab:\s+(\S+)/);
     if (!targetMatch) {
@@ -396,10 +410,10 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
         );
       }
       console.error(`SCRIPT_EXECUTION_ADAPTER_RETRY: navigate: ${code}: retrying (attempt ${attempt}/${OPEN_TAB_MAX_ATTEMPTS})`);
-      await new Promise((resolve) => setTimeout(resolve, 2000));
+      await clock.sleep(2000);
     }
 
-    const deadline = Date.now() + POLL_DEADLINE_MS;
+    const deadline = clock.now() + POLL_DEADLINE_MS;
     const globalResult = await pollContainerGlobal(target, provider.globalExpression(id), deadline);
     const loaderResult = await pollLoaderRequest(target, (line) => provider.loaderMatch(line, id), deadline);
 
@@ -501,6 +515,7 @@ async function selfTest() {
     return 1;
   }
   adapterPathPrefix = path.join(scriptExecutionGateFixtureRoot(), 'bin') + ':';
+  clock = virtualClock();
   process.env.SCRIPT_EXECUTION_STUB_STATE = path.join(os.tmpdir(), `script-execution-stub-${process.pid}.json`);
 
   const cases = [

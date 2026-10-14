@@ -407,6 +407,11 @@ function buildSelfCases(): SelfCase[] {
 async function selfTest(fixturesDir: string): Promise<number> {
   const outRoot = mkdtempSync(path.join(os.tmpdir(), 'offer-tracking-selftest-'));
   try {
+    const repoRoot = path.resolve(import.meta.dir, '..', '..', '..', '..');
+    if (!path.relative(repoRoot, outRoot).startsWith('..')) {
+      console.error('self-test scratch ' + outRoot + ' is inside the checkout ' + repoRoot);
+      return 1;
+    }
     return await runSelfCases(fixturesDir, outRoot);
   } finally {
     rmSync(outRoot, { recursive: true, force: true });

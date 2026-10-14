@@ -1,7 +1,7 @@
 // D4 meta-tests: every changed multi-case runner must report ALL case
 // failures, not stop at the first. Each test copies the runner's fixture root
 // to os.tmpdir() scratch (outside any git repo), corrupts two cases, runs the
-// runner as a child process, and asserts exit!=0 plus both case names in output.
+// runner as a child process, and asserts exit!=0 plus a failure line naming each case.
 // Runners without a fixture root (page-map, motion-mount) are corrupted through
 // the runner's own *_SEED_BREAK env seam instead.
 
@@ -53,10 +53,13 @@ function flipExpectStatus(root, name) {
   });
 }
 
+// Each corrupted case must own a failure line: its name as a whole token on a
+// "[FAIL]" or "expected exit" line, so a "[PASS] <name>" line does not count.
 function expectBothReported(result, names) {
   expect(result.status).not.toBe(0);
+  const failureLines = result.output.split('\n').filter((line) => /\[FAIL\]|expected exit/.test(line)).join('\n');
   for (const name of names) {
-    expect(result.output).toContain(name);
+    expect(failureLines).toMatch(new RegExp(`(?<![\\w-])${name}(?![\\w-])`));
   }
 }
 

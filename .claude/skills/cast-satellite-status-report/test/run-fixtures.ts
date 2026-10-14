@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { runDryRun } from '../scripts/run-dry-run';
 import { runPerNetwork } from '../scripts/run-per-network';
@@ -624,36 +624,39 @@ process.env.NODE_ENV = 'test';
 // keeps file-relative skill lookups working for schema/template reads.
 process.env.CLAUDE_PROJECT_DIR = tempRoot;
 process.env.TAMDOMA_TEST_SPEC_ROOT = join(tempRoot, '.spec');
-// Partial .claude mirror: siblings resolve the live tree through symlinks,
-// while the two files withTemporaryText rewrites sit on real copies so a
-// parallel reader never sees the drift mutation in the checkout.
-mkdirSync(join(tempRoot, '.claude'), { recursive: true });
-for (const entry of readdirSync(join(checkoutRoot, '.claude'))) {
-  if (entry === 'skills') continue;
-  symlinkSync(join(checkoutRoot, '.claude', entry), join(tempRoot, '.claude', entry), 'dir');
-}
-mkdirSync(join(tempRoot, '.claude', 'skills'), { recursive: true });
-for (const entry of readdirSync(join(checkoutRoot, '.claude', 'skills'))) {
-  if (entry === 'cast-satellite-status-report') continue;
-  symlinkSync(join(checkoutRoot, '.claude', 'skills', entry), join(tempRoot, '.claude', 'skills', entry), 'dir');
-}
-mkdirSync(join(tempRoot, '.claude', 'skills', 'cast-satellite-status-report'), { recursive: true });
-for (const entry of readdirSync(join(checkoutRoot, '.claude', 'skills', 'cast-satellite-status-report'))) {
-  const live = join(checkoutRoot, '.claude', 'skills', 'cast-satellite-status-report', entry);
-  const mirror = join(tempRoot, '.claude', 'skills', 'cast-satellite-status-report', entry);
-  if (entry === 'data') {
-    mkdirSync(mirror, { recursive: true });
-    for (const f of readdirSync(live)) writeFileSync(join(mirror, f), readFileSync(join(live, f)));
-  } else {
-    symlinkSync(live, mirror, statSync(live).isDirectory() ? 'dir' : 'file');
-  }
-}
-resetRepoRootCache();
-process.chdir(tempRoot);
 let results: CaseResult[];
 let runCompleted = false;
 let cleanupFailure: unknown;
 try {
+  if (!relative(checkoutRoot, tempRoot).startsWith('..')) {
+    throw new Error(`fixture scratch ${tempRoot} is inside the checkout ${checkoutRoot}`);
+  }
+  // Partial .claude mirror: siblings resolve the live tree through symlinks,
+  // while the two files withTemporaryText rewrites sit on real copies so a
+  // parallel reader never sees the drift mutation in the checkout.
+  mkdirSync(join(tempRoot, '.claude'), { recursive: true });
+  for (const entry of readdirSync(join(checkoutRoot, '.claude'))) {
+    if (entry === 'skills') continue;
+    symlinkSync(join(checkoutRoot, '.claude', entry), join(tempRoot, '.claude', entry), 'dir');
+  }
+  mkdirSync(join(tempRoot, '.claude', 'skills'), { recursive: true });
+  for (const entry of readdirSync(join(checkoutRoot, '.claude', 'skills'))) {
+    if (entry === 'cast-satellite-status-report') continue;
+    symlinkSync(join(checkoutRoot, '.claude', 'skills', entry), join(tempRoot, '.claude', 'skills', entry), 'dir');
+  }
+  mkdirSync(join(tempRoot, '.claude', 'skills', 'cast-satellite-status-report'), { recursive: true });
+  for (const entry of readdirSync(join(checkoutRoot, '.claude', 'skills', 'cast-satellite-status-report'))) {
+    const live = join(checkoutRoot, '.claude', 'skills', 'cast-satellite-status-report', entry);
+    const mirror = join(tempRoot, '.claude', 'skills', 'cast-satellite-status-report', entry);
+    if (entry === 'data') {
+      mkdirSync(mirror, { recursive: true });
+      for (const f of readdirSync(live)) writeFileSync(join(mirror, f), readFileSync(join(live, f)));
+    } else {
+      symlinkSync(live, mirror, statSync(live).isDirectory() ? 'dir' : 'file');
+    }
+  }
+  resetRepoRootCache();
+  process.chdir(tempRoot);
   results = await run();
   runCompleted = true;
 } finally {
