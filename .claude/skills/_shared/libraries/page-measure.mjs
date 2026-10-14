@@ -575,7 +575,9 @@ export async function closeCaseBrowser(caseBrowser) {
   try {
     await cdpBrowser(caseBrowser.port, 'Target.disposeBrowserContext', { browserContextId: caseBrowser.browserContextId });
   } catch (e) {
-    if (!(e instanceof Error && /not found/i.test(e.message))) throw e;
+    // CDP phrases a missing context several ways ("Failed to find browser
+    // context with id ..."), so any find/context phrasing counts as gone.
+    if (!(e instanceof Error && /not found|context with id|find browser context/i.test(e.message))) throw e;
   }
 }
 
@@ -630,9 +632,10 @@ export async function closePage(browser, target) {
   try {
     await closePageTarget(browser.port, target);
   } catch (e) {
-    // A target already gone needs no close; other failures propagate or the
-    // caller's tab stays open unaccounted.
-    if (!(e instanceof Error && /not found/i.test(e.message))) throw e;
+    // A target already gone needs no close ("No target with given id"
+    // included: a disposed case context takes its tabs with it); other
+    // failures propagate or the caller's tab stays open unaccounted.
+    if (!(e instanceof Error && /not found|no target with given id/i.test(e.message))) throw e;
   }
 }
 

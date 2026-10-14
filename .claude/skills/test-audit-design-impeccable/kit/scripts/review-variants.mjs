@@ -26,6 +26,8 @@
  * Shared-browser contract: run(variantsDir, planPath, outDir, statePath, deps)
  * with deps.browser injects a launch the caller owns (never closed here); each
  * reviewed artifact still gets its own openCaseBrowser context on that launch.
+ * deps.signal (AbortSignal, optional) aborts in-flight artifact work by
+ * disposing the open case context, then run's own teardown completes.
  */
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -226,6 +228,15 @@ export async function run(variantsDir, planPath, outDir, statePath, deps = {}) {
       // Each artifact gets an isolated CDP browser context on the shared
       // launch; the measure and any probes for the artifact run on it.
       const caseBrowser = await openCaseBrowser(browser);
+      // deps.signal lets the caller cancel this case: disposing the context
+      // makes in-flight blepsis/CDP ops error out, and the finally below
+      // re-runs closeCaseBrowser (already-disposed is tolerated). The aborted
+      // re-check covers an abort landing between open and registration.
+      if (deps.signal) {
+        const abortCase = () => { closeCaseBrowser(caseBrowser).catch(() => {}); };
+        deps.signal.addEventListener('abort', abortCase, { once: true });
+        if (deps.signal.aborted) abortCase();
+      }
       try {
         const result = await reviewVariant(
           caseBrowser, started.port, started.requests, variantsDir, artifact.path, outDir, plan);
@@ -577,6 +588,9 @@ function casePlanPath(c, caseDir) {
 
 const SELF_TEST_CONCURRENCY = 4;
 const SELF_TEST_TIMEOUT_MS = 120000;
+// After a deadline abort, how long runSelfTestCase waits for the cancelled
+// run's teardown (context dispose, server close, out writes) before reporting.
+const TEARDOWN_GRACE_MS = 90000;
 
 // Async child run with a per-case deadline. The child is spawned detached so a
 // deadline kill takes the whole process group: the reviewed run launches its
@@ -611,6 +625,7 @@ export async function runSelfTestCase(c, noState, sharedBrowser) {
   if (c.seed) { mkdirSync(outDir, { recursive: true }); c.seed(outDir); }
   try {
     let r;
+    let teardownTimedOut = false;
     if (c.kind === 'missing-browser') {
       // In-process proof: a bogus CDP_BROWSER_BINARY makes the launch throw
       // BrowserUnavailableError. This case runs serially before the shared
@@ -637,19 +652,35 @@ export async function runSelfTestCase(c, noState, sharedBrowser) {
       // In-process on the shared launch under a per-case deadline (the
       // spawned case's runCaseChild timeout equivalent): a thrown error or
       // a timeout is the case's stderr-equivalent text for the report and
-      // self-test.log. running keeps a no-op catch so a post-deadline
-      // settlement can never surface as an unhandled rejection.
+      // self-test.log. On deadline the run is aborted and joined under a
+      // bounded grace so its teardown (context dispose, server close, out
+      // writes) finishes before this case's finally deletes caseDir. running
+      // keeps a no-op catch so a post-deadline settlement can never surface
+      // as an unhandled rejection.
       const timeoutMs = c.timeoutMs ?? SELF_TEST_TIMEOUT_MS;
+      const controller = new AbortController();
       let timer = null;
       const deadline = new Promise((resolve) => {
         timer = setTimeout(() => resolve({ status: 1, timedOut: true, stderr: '' }), timeoutMs);
       });
-      const running = run(caseDir, casePlanPath(c, caseDir), outDir, noState, { browser: sharedBrowser })
+      const running = run(caseDir, casePlanPath(c, caseDir), outDir, noState,
+        { browser: sharedBrowser, signal: controller.signal })
         .then(() => ({ status: 0, stderr: '' }))
         .catch((err) => ({ status: 1, stderr: String(err.stack || err) }));
       running.catch(() => {});
       try {
         r = await Promise.race([running, deadline]);
+        if (r.timedOut) {
+          controller.abort();
+          let graceTimer = null;
+          const grace = new Promise((resolve) => {
+            graceTimer = setTimeout(() => resolve('grace'), TEARDOWN_GRACE_MS);
+          });
+          if ((await Promise.race([running.then(() => null), grace])) === 'grace') {
+            teardownTimedOut = true;
+          }
+          clearTimeout(graceTimer);
+        }
       } finally {
         clearTimeout(timer);
       }
@@ -657,6 +688,7 @@ export async function runSelfTestCase(c, noState, sharedBrowser) {
     const errs = [];
     if (r.timedOut) {
       errs.push('timed out after ' + ((c.timeoutMs ?? SELF_TEST_TIMEOUT_MS) / 1000) + 's');
+      if (teardownTimedOut) errs.push('teardown did not finish within ' + (TEARDOWN_GRACE_MS / 1000) + 's');
     } else if (c.kind === 'missing-browser') {
       if (r.status === 0) errs.push('exit 0, expected non-zero');
       if (!(r.stderr || '').includes('BROWSER_UNAVAILABLE')) errs.push('stderr missing BROWSER_UNAVAILABLE');
