@@ -290,6 +290,10 @@ function getEffortFailures(): Record<string, any> {
   return (readState() as unknown as Record<string, any>).effort_failures || {};
 }
 
+function getDeferredProgressions(): Record<string, any> {
+  return (readState() as unknown as Record<string, any>).deferred_progressions || {};
+}
+
 function writeLiveSuccessLog(logPath: string, skill: string): void {
   writeFile(
     path.join(TEMP_ROOT, logPath.replace(/^\/+/, '')),
@@ -342,6 +346,7 @@ test('2c: reversed order holds stop then drains on receipt', () => {
   expect(early.status, 'early stop exit: ' + early.stderr).toBe(0);
   expect(windowOpen(handoff), 'window stays open while stop held').toBe(true);
   expect(getPendingStops()[sessionId + ':a1'] !== undefined, 'early stop held').toBe(true);
+  expect(readEvidenceRecords(), 'held stop records nothing yet').toEqual([]);
 
   const receipt = runPosttoolReceipt(SKILL, handoff, { status: 'forked', agentId: 'a1', background: true }, { session_id: sessionId, tool_use_id: toolUseId });
   expect(receipt.status, 'receipt exit: ' + receipt.stderr).toBe(0);
@@ -350,8 +355,42 @@ test('2c: reversed order holds stop then drains on receipt', () => {
   const dispatch = getDispatches()[normalizeRepoRelative(handoff)];
   expect(dispatch?.claimed_at !== undefined, 'drained dispatch claimed').toBe(true);
   expect(dispatch?.completed_at !== undefined, 'drained dispatch completed').toBe(true);
+  const records = readEvidenceRecords();
+  expect(records.length, 'drain appends exactly one evidence record').toBe(1);
+  expect(records[0].status).toBe('verified');
+  expect(records[0].source, 'drained stop stamps the early-stop source').toBe('early-stop');
+  expect(records[0].dispatch_id).toBe(sessionId + ':' + toolUseId);
   expect(getPendingStops()[sessionId + ':a1'], 'held stop drained').toBe(undefined);
   expectProgressed(handoff);
+}, { timeout: 120000 });
+
+test('taskstop-space: spaced stop message with fuzzy input still completes', () => {
+  clearStateArtifacts();
+  const { handoff, log } = pathsFor('taskstop-space');
+  const sessionId = 'sess-taskstop-space';
+  const toolUseId = 'tu-taskstop-space';
+  writeHandoff(handoff, log, 'stop-taskstop-space');
+  removeLog(log);
+
+  expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
+  expect(runPosttoolReceipt(SKILL, handoff, { status: 'forked', agentId: 'a9spaced1', background: true }, { session_id: sessionId, tool_use_id: toolUseId }).status, 'receipt').toBe(0);
+  const commitsBefore = stepCommits();
+
+  const stopped = runTaskstop({
+    hook_event_name: 'PostToolUse',
+    tool_name: 'TaskStop',
+    tool_input: { task_id: SKILL },
+    tool_response: 'Successfully stopped task: a9spaced1 (/' + SKILL + ' /.spec/...)',
+    session_id: sessionId,
+    tool_use_id: 'tu-taskstop-space-stop'
+  });
+  expect(stopped.status, 'spaced TaskStop exit: ' + stopped.stderr).toBe(0);
+
+  expect(windowOpen(handoff), 'spaced message closes window').toBe(false);
+  const dispatch = getDispatches()[normalizeRepoRelative(handoff)];
+  expect(dispatch?.claimed_at !== undefined, 'spaced message claimed').toBe(true);
+  expect(dispatch?.completed_at !== undefined, 'spaced message completed').toBe(true);
+  expect(stepCommits(), 'spaced message does not progress').toEqual(commitsBefore);
 }, { timeout: 120000 });
 
 test('2h: pre-agent launch failure closes window without progression', () => {
@@ -640,6 +679,64 @@ test('effort-g: mismatch with passing ordinary gates still blocks progression', 
   expect(getEffortFailures()[run.dispatchId]?.status, 'mismatch writes effort failure').toBe('mismatch');
   expectSlotReleased(run);
   expect(stepCommits(), 'mismatch does not progress despite passing gates').toEqual(commitsBefore);
+}, { timeout: 120000 });
+
+test('effort-i: TaskStop with a derived transcript records verified and releases the slot', () => {
+  clearStateArtifacts();
+  ensureEffortSkill(EFFORT_SLOT);
+  ensureEffortSkill(EFFORT_WORKER);
+  const run = runEffortDispatch('taskstop');
+  const derived = path.join(path.dirname(mainTranscriptPath(run.sessionId)), run.sessionId, 'subagents', 'agent-' + run.agentId + '.jsonl');
+  writeVerifiedForkTranscript(derived, run.agentId, run.sessionId);
+  writeLiveSuccessLog(run.log, EFFORT_WORKER);
+
+  const stopped = runTaskstop({
+    hook_event_name: 'PostToolUse',
+    tool_name: 'TaskStop',
+    tool_input: { task_id: run.agentId },
+    tool_response: 'Successfully stopped task:' + run.agentId,
+    session_id: run.sessionId,
+    tool_use_id: 'tu-effort-taskstop-stop',
+    transcript_path: mainTranscriptPath(run.sessionId)
+  });
+  expect(stopped.status, 'taskstop exit: ' + stopped.stderr).toBe(0);
+
+  const record = expectSingleEvidence(run);
+  expect(record.status).toBe('verified');
+  expect(record.source).toBe('taskstop');
+  expect(record.transcript_path).toBe(derived);
+  expectSlotReleased(run);
+  expect(windowOpen(run.handoff), 'TaskStop closes window').toBe(false);
+  expectProgressed(run.handoff);
+}, { timeout: 120000 });
+
+test('effort-j: TaskStop without a derived transcript records unverified without deferring', () => {
+  clearStateArtifacts();
+  ensureEffortSkill(EFFORT_SLOT);
+  ensureEffortSkill(EFFORT_WORKER);
+  const run = runEffortDispatch('taskstop-miss');
+  writeLiveSuccessLog(run.log, EFFORT_WORKER);
+  const commitsBefore = stepCommits();
+
+  const stopped = runTaskstop({
+    hook_event_name: 'PostToolUse',
+    tool_name: 'TaskStop',
+    tool_input: { task_id: run.agentId },
+    tool_response: 'Successfully stopped task:' + run.agentId,
+    session_id: run.sessionId,
+    tool_use_id: 'tu-effort-taskstop-miss-stop',
+    transcript_path: mainTranscriptPath(run.sessionId)
+  });
+  expect(stopped.status, 'taskstop exit: ' + stopped.stderr).toBe(0);
+
+  const record = expectSingleEvidence(run);
+  expect(record.status).toBe('unverified');
+  expect(record.reason).toBe('missing-transcript');
+  expect(record.source).toBe('taskstop');
+  expect(getEffortFailures()[run.dispatchId], 'unverified writes no effort failure').toBe(undefined);
+  expect(getDeferredProgressions()[run.dispatchId], 'failed delivery defers nothing').toBeUndefined();
+  expectSlotReleased(run);
+  expect(stepCommits(), 'unverified TaskStop does not progress').toEqual(commitsBefore);
 }, { timeout: 120000 });
 
 afterAll(() => {
