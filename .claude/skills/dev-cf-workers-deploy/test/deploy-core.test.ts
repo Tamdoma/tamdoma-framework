@@ -7364,10 +7364,21 @@ const fixtureSiteKey = (siteDir: string): string => {
 };
 
 const fixtureSiteCaptureCounts = new Map<string, number>();
+const fixtureSiteCaptures = new Map<string, Promise<SiteCapture>>();
 
-const captureFixtureSite = async (siteDir: string): Promise<SiteCapture> => {
+// compareSites never mutates a capture, so cases whose site inputs are
+// byte-identical share one capture instead of reloading it in the browser.
+const captureFixtureSite = (siteDir: string): Promise<SiteCapture> => {
   const key = fixtureSiteKey(siteDir);
+  const shared = fixtureSiteCaptures.get(key);
+  if (shared !== undefined) return shared;
   fixtureSiteCaptureCounts.set(key, (fixtureSiteCaptureCounts.get(key) ?? 0) + 1);
+  const capture = captureFixtureSiteOnce(siteDir);
+  fixtureSiteCaptures.set(key, capture);
+  return capture;
+};
+
+const captureFixtureSiteOnce = async (siteDir: string): Promise<SiteCapture> => {
   const routesFile = path.join(siteDir, "routes.json");
   const distDir = path.join(siteDir, "dist");
   if (!existsSync(routesFile)) return await captureSite({ distDir, browser: sharedCaptureBrowser });
