@@ -230,12 +230,21 @@ function countTarget(body: string, url: string): number {
   return bodyLinks(body).filter((link) => link.target_url === url).length;
 }
 
-function main(): void {
-  const [briefPath, bodyPath] = process.argv.slice(2);
-  if (briefPath === undefined || bodyPath === undefined || process.argv.length !== 4) {
+export function main(args: string[]): number {
+  const [briefPath, bodyPath] = args;
+  if (briefPath === undefined || bodyPath === undefined || args.length !== 2) {
     process.stderr.write('usage: assemble-page.ts <brief_path> <body_path>\n');
-    process.exit(2);
+    return 2;
   }
+  try {
+    return assemble(briefPath, bodyPath);
+  } catch (error) {
+    process.stderr.write((error instanceof Error ? error.message : String(error)) + '\n');
+    return 1;
+  }
+}
+
+function assemble(briefPath: string, bodyPath: string): number {
   if (!existsSync(briefPath)) fail('INPUT_MISSING: brief ' + briefPath);
   if (!existsSync(bodyPath)) fail('INPUT_MISSING: body ' + bodyPath);
 
@@ -262,11 +271,11 @@ function main(): void {
   const addFinding = (kind: string, paragraph: number, detail: string): void => {
     findings.push({ kind, paragraph, detail });
   };
-  const emitFindings = (): never => {
+  const emitFindings = (): number => {
     for (const finding of findings) {
       process.stdout.write('ASSEMBLY_FINDING ' + finding.kind + ' ' + slug + ' paragraph-' + finding.paragraph + ' ' + finding.detail + '\n');
     }
-    process.exit(1);
+    return 1;
   };
 
   // SOURCE_CHANGED guard: a bound hash pins the on-disk page until the page
@@ -291,7 +300,7 @@ function main(): void {
       }
     }
   }
-  if (findings.length > 0) emitFindings();
+  if (findings.length > 0) return emitFindings();
 
   // Prose scans on the session body, one finding per paragraph.
   const sessionParas = paragraphs(sessionBody);
@@ -305,7 +314,7 @@ function main(): void {
   // Evidence draft: must exist, match the slug, carry meta_description and judgments.
   if (!existsSync(evidencePath)) {
     addFinding('links', 0, 'evidence_draft_missing: ' + evidencePath);
-    emitFindings();
+    return emitFindings();
   }
   const rawDraft = readJson(evidencePath, 'evidence draft');
   const draft = rawDraft as unknown as EvidenceDraft;
@@ -344,7 +353,7 @@ function main(): void {
   if ((disclaimerSentences.length > 0 || disclaimerHash !== undefined) && disclaimerHash !== sessionHash) {
     addFinding('paragraphs', 0, 'disclaimer_body_sha256_mismatch: expected ' + sessionHash + ' found ' + String(disclaimerHash));
   }
-  if (findings.length > 0) emitFindings();
+  if (findings.length > 0) return emitFindings();
 
   // Client-link injection via the contract helper, skipped for swap-repair
   // bodies which are already-published Markdown. Dilutor links are written by
@@ -415,7 +424,7 @@ function main(): void {
       }
     }
   }
-  if (findings.length > 0) emitFindings();
+  if (findings.length > 0) return emitFindings();
 
   const finalBody = '\n' + injected.trimStart();
   // Anchor judgments cover the final body; paragraph diagnostics come from the
@@ -518,7 +527,7 @@ function main(): void {
       }
     }
   }
-  if (findings.length > 0) emitFindings();
+  if (findings.length > 0) return emitFindings();
 
   // Front matter: contract fields from the brief, meta_description from the
   // draft, provenance fields preserved from an existing page.
@@ -582,6 +591,7 @@ function main(): void {
   atomicWrite(pagePath, serializeMarkdownDocument(frontmatter, finalBody));
   atomicWrite(evidencePath, JSON.stringify(finalEvidence, null, 2) + '\n');
   process.stdout.write('ASSEMBLY_OK ' + slug + ' ' + finalHash + '\n');
+  return 0;
 }
 
 function planPageFor(brief: Brief): LinkPlanPage {
@@ -594,10 +604,5 @@ function planPageFor(brief: Brief): LinkPlanPage {
 }
 
 if (import.meta.main) {
-  try {
-    main();
-  } catch (error) {
-    process.stderr.write((error instanceof Error ? error.message : String(error)) + '\n');
-    process.exit(1);
-  }
+  process.exitCode = main(process.argv.slice(2));
 }
