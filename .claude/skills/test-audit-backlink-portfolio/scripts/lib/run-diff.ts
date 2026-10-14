@@ -349,8 +349,8 @@ const readPriorPack = (packDir: string, currentSegmented: boolean): PriorPack =>
       brandShare: brandShare(buckets),
       clusters: clusterCounts(join(packDir, "cluster.csv"), "INVALID_PRIOR_ARTIFACT"),
       benchmark: benchmarkTable(benchmarkGrid, benchmarkPath, "INVALID_PRIOR_ARTIFACT"),
-      surges: surgeFindings(findings.patent_findings ?? [], findingsPath, "INVALID_PRIOR_ARTIFACT"),
-      coverage: coverageStates(findings.coverage_findings ?? [], findingsPath, "INVALID_PRIOR_ARTIFACT"),
+      surges: surgeFindings(findings.patent_findings, `${findingsPath}: patent_findings`, "INVALID_PRIOR_ARTIFACT"),
+      coverage: coverageStates(findings.coverage_findings, `${findingsPath}: coverage_findings`, "INVALID_PRIOR_ARTIFACT"),
       flaggedHosts: flaggedHosts(
         typeof toxicity === "object" && toxicity !== null ? (toxicity as JsonObject).flagged_hosts : undefined,
         `${findingsPath}: toxicity_summary.flagged_hosts`,
