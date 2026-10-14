@@ -39,6 +39,9 @@ try {
     env: {
       ...process.env,
       FIXTURE_INSTALL_HELPER: path.resolve(here, '../../../_shared/libraries/fixture-install/index.mjs'),
+      // Same story for the browser-owner helper run.js forwards to the
+      // playwright spawn; the copied config cannot resolve it relatively.
+      TAMDOMA_BROWSER_HELPER: path.resolve(here, '../../../_shared/libraries/browser-owner/index.mjs'),
       MPA_SCRIPTS_DIR: path.resolve(here, '../../scripts'),
     },
   });
