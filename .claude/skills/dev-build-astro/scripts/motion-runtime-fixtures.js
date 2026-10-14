@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const { chromium } = require('@playwright/test');
+const { launchTestBrowser } = require('../../_shared/libraries/browser-owner/index.mjs');
 
 const ANIMATED = '[data-animate]';
 const MIME = {
@@ -94,7 +95,7 @@ async function runMotionRuntimeFixtures(kitDir) {
   });
   const baseUrl = 'http://127.0.0.1:' + server.address().port;
 
-  const browser = await chromium.launch({ channel: 'chromium', headless: true });
+  const browser = await launchTestBrowser(chromium, { channel: 'chromium', headless: true });
   let failures = 0;
   try {
     for (const fixture of FIXTURES) {

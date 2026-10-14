@@ -31,6 +31,7 @@ import os from 'node:os';
 import path from 'node:path';
 import yaml from 'js-yaml';
 const { chromium } = await import('@playwright/test');
+const { launchTestBrowser } = await import('../../_shared/libraries/browser-owner/index.mjs');
 type Browser = Awaited<ReturnType<typeof chromium.launch>>;
 type Page = Awaited<ReturnType<Browser['newPage']>>;
 
@@ -128,7 +129,7 @@ export async function runOfferTrackingCheck(input: TrackingInput): Promise<Track
   let ignoredNoEn = 0;
   let pending: PendingRequest[] = [];
 
-  const browser: Browser = await chromium.launch({ channel: 'chromium', headless: true });
+  const browser: Browser = await launchTestBrowser(chromium, { channel: 'chromium', headless: true } as Record<string, unknown>);
   try {
     const ctx = await browser.newContext({ viewport: VIEWPORT });
     await ctx.route(/\/g\/collect/, async (route) => {

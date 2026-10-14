@@ -613,6 +613,7 @@ for (const siteId of ALL_SITES) {
 // ---------- stage 7: Playwright interaction asserts ----------
 
 const { chromium } = await import("@playwright/test") as { chromium: { launch: (o?: Record<string, unknown>) => Promise<ChromiumBrowser> } };
+const { launchTestBrowser } = await import("../../_shared/libraries/browser-owner/index.mjs");
 interface ChromiumBrowser {
   newContext(o?: Record<string, unknown>): Promise<ChromiumContext>;
   close(): Promise<void>;
@@ -635,9 +636,9 @@ interface ChromiumPage {
 const staticHttp = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "static-http.mjs"));
 let pw: ChromiumBrowser;
 try {
-  pw = await chromium.launch({ channel: "chromium", headless: true });
+  pw = await launchTestBrowser(chromium, { channel: "chromium", headless: true } as Record<string, unknown>);
 } catch {
-  pw = await chromium.launch({ executablePath: "/usr/bin/chromium", headless: true });
+  pw = await launchTestBrowser(chromium, { executablePath: "/usr/bin/chromium", headless: true } as Record<string, unknown>);
 }
 const traceDir = join(runRoot, "traces");
 mkdirSync(traceDir, { recursive: true });

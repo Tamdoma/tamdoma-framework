@@ -87,7 +87,8 @@ export async function freezeCheck(baseUrl: string, evidenceDir: string): Promise
   const tracePath: string = path.join(dir, "freeze-check-trace.zip");
 
   const { chromium } = await import("@playwright/test");
-  const browser = await chromium.launch({ channel: "chromium", headless: true });
+  const { launchTestBrowser } = await import("../../_shared/libraries/browser-owner/index.mjs");
+  const browser = await launchTestBrowser(chromium, { channel: "chromium", headless: true } as Record<string, unknown>);
   const ctx: BrowserContext = await browser.newContext();
   await ctx.tracing.start({ screenshots: true, snapshots: true });
   try {

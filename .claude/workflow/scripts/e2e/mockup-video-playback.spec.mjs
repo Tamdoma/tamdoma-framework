@@ -41,6 +41,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, expect, test } from '@playwright/test';
+import { launchTestBrowser } from '../../../skills/_shared/libraries/browser-owner/index.mjs';
 import { serveStatic } from '../../../skills/_shared/libraries/static-http.mjs';
 
 const specDir = path.dirname(fileURLToPath(import.meta.url));
@@ -372,7 +373,7 @@ for (const recorded of pages) {
         // script denies regardless of user activation (verified: page-level
         // play() ran and rejected on both recorded pages).
         const server = await serveStatic(deliveryRoot, rootPrefixAssets);
-        const browser = await chromium.launch({ args: ['--autoplay-policy=user-gesture-required'] });
+        const browser = await launchTestBrowser(chromium, { args: ['--autoplay-policy=user-gesture-required'] });
         try {
           const context = await browser.newContext({ viewport: { width: 480, height: 480 } });
           await context.addInitScript(() => {

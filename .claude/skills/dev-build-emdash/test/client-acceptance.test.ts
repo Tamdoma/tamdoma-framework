@@ -7,6 +7,7 @@ import { copyFixture, freePort } from "./helpers/index";
 import { renderLocalWranglerConfig } from "../../dev-build-astro/kit/emdash/local-dev";
 import { sendClientInvite, verifyClientAcceptance } from "../scripts/verify-client-acceptance";
 const { CLAIM_START_PATH, claimSetup } = await import("../scripts/setup-claim.playwright");
+const { launchTestBrowser } = await import("../../_shared/libraries/browser-owner/index.mjs");
 import { ceremonyCreate, ceremonyGet, openAdminSession } from "../scripts/admin-session";
 
 const HERE = import.meta.dir;
@@ -189,7 +190,7 @@ async function attemptRawRestore(siteUrl: string, envPath: string, rawCount: num
   const hostname: string = new URL(base).hostname;
   const saved: Record<string, unknown> = readPasskeyCredential(envPath);
   const mod = await import("@playwright/test");
-  const browser = await mod.chromium.launch({ channel: "chromium", headless: true });
+  const browser = await launchTestBrowser(mod.chromium, { channel: "chromium", headless: true } as Record<string, unknown>);
   try {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
@@ -280,7 +281,7 @@ test("client acceptance on scratch local EmDash", async () => {
     if (inviteToken === null) throw new Error("inviteUrl has no token param");
 
     const mod = await import("@playwright/test");
-    browser = await mod.chromium.launch({ channel: "chromium", headless: true });
+    browser = await launchTestBrowser(mod.chromium, { channel: "chromium", headless: true } as Record<string, unknown>);
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     await page.goto(server.origin + "/", { waitUntil: "load" });

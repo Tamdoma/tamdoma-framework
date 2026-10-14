@@ -349,7 +349,7 @@ function resolveProducer(records: CompositionRecord[], route: string, dataSectio
 }
 
 interface ChromiumLike {
-  launch(options: { headless: boolean }): Promise<BrowserLike>;
+  launch(options: Record<string, unknown>): Promise<BrowserLike>;
 }
 interface BrowserLike {
   newContext(options: Record<string, unknown>): Promise<ContextLike>;
@@ -375,8 +375,9 @@ async function measure(projectPath: string, distRoot: string, compositionDirs: s
   const compositionRecords = compositionDirs.flatMap(compositionRecordsForDir);
 
   const { chromium } = (await import('@playwright/test')) as unknown as { chromium: ChromiumLike };
+  const { launchTestBrowser } = await import('../../_shared/libraries/browser-owner/index.mjs');
   const server = await serveStatic(distRoot, null);
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchTestBrowser(chromium, { headless: true } as Record<string, unknown>);
   const findings: Finding[] = [];
   let measuredElements = 0;
   try {

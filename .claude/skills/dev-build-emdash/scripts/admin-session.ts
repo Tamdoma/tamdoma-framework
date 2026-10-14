@@ -351,7 +351,8 @@ export async function openAdminSession(
   const hostname: string = new URL(base).hostname;
 
   const { chromium } = await import("@playwright/test");
-  const browser: import("@playwright/test").Browser = await chromium.launch({ channel: "chromium", headless: true });
+  const { launchTestBrowser } = await import("../../_shared/libraries/browser-owner/index.mjs");
+  const browser: import("@playwright/test").Browser = await launchTestBrowser(chromium, { channel: "chromium", headless: true } as Record<string, unknown>);
   try {
     const ctx: BrowserContext = await browser.newContext();
     const page: Page = await ctx.newPage();

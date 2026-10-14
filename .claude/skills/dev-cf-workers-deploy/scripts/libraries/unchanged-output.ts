@@ -747,7 +747,8 @@ export const captureSite = async (source: CaptureSource, observe?: { routeFetchC
   }
 
   const { chromium } = await import("@playwright/test");
-  const browser = await chromium.launch({ headless: true });
+  const { launchTestBrowser } = await import("../../../_shared/libraries/browser-owner/index.mjs");
+  const browser = await launchTestBrowser(chromium, { headless: true } as Record<string, unknown>);
   try {
     // One context per route: an asset request the previous page defers past
     // networkidle is cancelled by that context's close instead of bleeding
