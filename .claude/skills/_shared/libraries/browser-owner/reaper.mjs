@@ -23,7 +23,11 @@ if (!Number.isInteger(watchPid) || watchPid <= 0 || watchStarttime === undefined
   process.exit(2);
 }
 const needle = envName + '=' + envValue;
-const tmpRoot = tmpdir() + sep;
+// Browser dirs may land in /tmp even when the run has a scoped TMPDIR:
+// page-measure falls back to /tmp when the runtime path would exceed
+// NAME_MAX. Only remove dirs that sit inside a temp root.
+const tmpRoots = [tmpdir() + sep, '/tmp' + sep];
+const underTmp = (dir) => tmpRoots.some((root) => dir.startsWith(root));
 
 function ownerAlive() {
   try {
@@ -164,7 +168,7 @@ try {
 const deadline = Date.now() + 60000;
 const targets = new Set([...dirs, ...udds]);
 for (const dir of targets) {
-  if (!dir.startsWith(tmpRoot)) continue;
+  if (!underTmp(dir)) continue;
   while (existsSync(dir) && Date.now() < deadline) {
     rmSync(dir, { recursive: true, force: true });
     if (existsSync(dir)) await sleep(200);
