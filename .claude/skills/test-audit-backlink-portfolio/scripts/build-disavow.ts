@@ -652,7 +652,10 @@ const main = (): void => {
       }
       const host = extractHost(line);
       if (host === null) fail("prior-disavow-malformed", `${priorPath}: malformed line '${line}'`);
-      if (hostIsProtected(host, protectedDomains)) {
+      const coversProtectedSubdomain: boolean = !isBareUrlLine(line) && protectedDomains.some(
+        (protectedDomain) => protectedDomain.host.endsWith(`.${host}`),
+      );
+      if (hostIsProtected(host, protectedDomains) || coversProtectedSubdomain) {
         fail("protected-prior-conflict", `${priorPath}: '${line}' covers a protected host`);
       }
       priorLines.push(line);
