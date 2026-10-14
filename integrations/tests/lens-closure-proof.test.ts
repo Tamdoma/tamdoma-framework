@@ -15,6 +15,7 @@ import {
 } from '../lens/closure-proof';
 import type { ObservedFile } from '../lens/closure-proof';
 import resolve from '../lens/commands/resolve';
+import { linkEvidenceOutside } from '../../.claude/hooks/tests/harness/prereq';
 
 const originalFetch = globalThis.fetch;
 const tempDirs: string[] = [];
@@ -725,11 +726,7 @@ describe('Lens resolve closure boundary', () => {
     const outsideDir = makeTempDir();
     fs.writeFileSync(path.join(outsideDir, 'home.md'), '# Updated');
     fs.mkdirSync(path.join(deliverableDir, 'copy'), { recursive: true });
-    try {
-      fs.symlinkSync(path.join(outsideDir, 'home.md'), path.join(deliverableDir, 'copy/home.md'), 'file');
-    } catch {
-      throw new Error("MISSING_PREREQ(unprivileged symlink creation): fs.symlinkSync for deliverable evidence path. Provide it: run integration tests on a host that permits unprivileged symlinks (Linux, or Windows developer mode)");
-    }
+    linkEvidenceOutside(path.join(outsideDir, 'home.md'), path.join(deliverableDir, 'copy/home.md'));
     return captureClosureProofError(() => resolve(createContext(resolveArgs({
       'applied-annotations': writeManifest(),
       'deliverable-dir': deliverableDir

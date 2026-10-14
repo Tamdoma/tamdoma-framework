@@ -50,6 +50,7 @@ import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
 import { runPrep } from '../../skills/dev-cf-workers-deploy/scripts/deploy-core';
 import { createScratchRepo } from './harness/scratch-repo';
+import { requireStage1Recording } from './harness/prereq';
 import { resetRepoRootCache, setRepoRootOverride } from '../../skills/_shared/libraries/repo-paths';
 import type { CspPolicyFile } from '../../skills/_shared/libraries/csp/compile';
 // @ts-expect-error untyped .mjs shared library, loadable by Node and Bun without a build step
@@ -375,9 +376,7 @@ describe('stage table', () => {
 describe('stage 1: arch-create-analytics-config recording', () => {
   const load = (): SessionJson => {
     const sessionPath = path.join(STAGE1, 'session.json');
-    if (!fs.existsSync(sessionPath)) {
-      throw new Error('MISSING_PREREQ(csp-spine stage-1 recording): fixtures/csp-spine/recordings/stage-1/session.json absent. Provide it: it is committed at .claude/hooks/tests/fixtures/csp-spine/recordings/stage-1; recapture with .claude/hooks/tests/fixtures/csp-spine/scripts/capture.ts --stage 1');
-    }
+    requireStage1Recording(sessionPath);
     return readJson(sessionPath) as SessionJson;
   };
 
