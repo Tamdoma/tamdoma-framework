@@ -8,10 +8,10 @@ inputs:
   - key: network_config_path
     type: path
     description: Satellite network configuration JSON path.
-  optional:
   - key: network_root
     type: path
     description: Satellite network root directory.
+  optional: []
   variants: []
 ---
 
@@ -25,6 +25,7 @@ Compare per-site payloads after every per-site pass has succeeded.
 
 - `handoff.inputs.payload_paths`
 - `handoff.inputs.network_config_path`
+- `handoff.inputs.network_root`
 - `handoff.outputs.network_dir`
 - `handoff.outputs.log_path`
 

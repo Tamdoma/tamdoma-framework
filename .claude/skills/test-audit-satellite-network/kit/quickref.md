@@ -19,7 +19,7 @@ The handoff must provide `mode: "per-site"`, `site_root`, `network_config_path`,
 bun .claude/skills/test-audit-satellite-network/scripts/run-network-comparison.ts path/to/handoff.json
 ```
 
-The handoff must provide `mode: "network-comparison"`, `payload_paths`, `network_config_path`, `ledger_path`, `outputs.network_dir`, and `outputs.log_path`.
+The handoff must provide `mode: "network-comparison"`, `payload_paths`, `network_config_path`, `network_root`, `ledger_path`, `outputs.network_dir`, and `outputs.log_path`.
 
 ## Failure Trace Lookup
 
