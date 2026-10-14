@@ -18,6 +18,8 @@ import {
   capturePage,
   captureScrolled,
   measureHeaderFit,
+  openCaseBrowser,
+  closeCaseBrowser,
   type IsolatedBrowser,
 } from "./page-measure.mjs";
 import { serveStatic } from "./static-http.mjs";
@@ -25,6 +27,10 @@ import { treeHash } from "./tree-hash";
 
 export const CAPTURE_WIDTHS = [360, 1440] as const;
 const CAPTURE_SCHEMA_VERSION = "1.0.0";
+
+// Live captures take one CDP browser context per site on the caller's shared
+// browser (site-nav D6); the runner reports contexts against launches.
+export const captureStats = { contexts: 0 };
 
 export class SiteCaptureHalt extends Error {
   constructor(
@@ -405,6 +411,8 @@ const captureSitePages = async (
     return results;
   }
 
+  const caseBrowser = await openCaseBrowser(browser);
+  captureStats.contexts += 1;
   const server = await serveStatic(dist, null);
   try {
     const results: ManifestPage[] = [];
@@ -432,7 +440,7 @@ const captureSitePages = async (
             .sort();
         let merged: Record<string, unknown>;
         if (job.state === "default") {
-          const measured = await capturePage(browser, url, job.width, pngPath);
+          const measured = await capturePage(caseBrowser, url, job.width, pngPath);
           merged = {
             ...measured,
             url_path: urlPath,
@@ -444,12 +452,12 @@ const captureSitePages = async (
         } else {
           const measured =
             job.state === "menu-open"
-              ? await captureMenuOpen(browser, url, job.width, job.height, pngPath)
+              ? await captureMenuOpen(caseBrowser, url, job.width, job.height, pngPath)
               : job.state === "scrolled"
-                ? await captureScrolled(browser, url, job.width, job.height, pngPath)
+                ? await captureScrolled(caseBrowser, url, job.width, job.height, pngPath)
                 : job.state === "anchor"
-                  ? await captureAnchor(browser, url, job.anchor_id ?? "", job.width, job.height, pngPath)
-                  : await measureHeaderFit(browser, url, job.width, job.height, pngPath);
+                  ? await captureAnchor(caseBrowser, url, job.anchor_id ?? "", job.width, job.height, pngPath)
+                  : await measureHeaderFit(caseBrowser, url, job.width, job.height, pngPath);
           merged = {
             url_path: urlPath,
             width: job.width,
@@ -480,7 +488,11 @@ const captureSitePages = async (
     }
     return results;
   } finally {
-    await server.close();
+    try {
+      await server.close();
+    } finally {
+      await closeCaseBrowser(caseBrowser);
+    }
   }
 };
 

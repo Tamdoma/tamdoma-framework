@@ -9,6 +9,12 @@ export interface IsolatedBrowser {
   child: ChildProcess;
 }
 
+// One isolated CDP browser context per case on a shared IsolatedBrowser
+// (shared-test-browser); tab ops accept either handle shape.
+export interface CaseBrowser extends IsolatedBrowser {
+  browserContextId: string;
+}
+
 export interface MeasuredPage {
   overflow_x_px: number;
   console_errors: string[];
@@ -36,26 +42,29 @@ export function realChromeBinary(): string | null;
 export function preferRealChrome(env?: Record<string, string | undefined>): string | null;
 export function resolveBrowserBinary(env: Record<string, string | undefined>): string | null;
 export function bcOk(runtimeDir: string, args: string[]): Promise<void>;
+export const launchStats: { launches: number };
 export function launchIsolatedBrowser(): Promise<IsolatedBrowser>; // throws BrowserUnavailableError when no usable browser
+export function openCaseBrowser(browser: IsolatedBrowser): Promise<CaseBrowser>;
+export function closeCaseBrowser(caseBrowser: CaseBrowser): Promise<void>;
 export function closeBrowser(browser: IsolatedBrowser): Promise<void>;
 export function activateTab(port: number, targetPrefix: string): Promise<void>;
-export function openBlankTab(browser: IsolatedBrowser): Promise<string>;
-export function navigateTab(browser: IsolatedBrowser, target: string, url: string): Promise<void>;
-export function openPage(browser: IsolatedBrowser, url: string): Promise<string>;
-export function closePage(browser: IsolatedBrowser, target: string): Promise<void>;
-export function setViewport(browser: IsolatedBrowser, target: string, width: number, height?: number): Promise<void>;
-export function evalOnPage(browser: IsolatedBrowser, target: string, expr: string): Promise<unknown>;
-export function measurePage(browser: IsolatedBrowser, url: string, width: number): Promise<MeasuredPage>;
-export function capturePage(browser: IsolatedBrowser, url: string, width: number, pngPath: string): Promise<MeasuredPage>;
+export function openBlankTab(browser: IsolatedBrowser | CaseBrowser): Promise<string>;
+export function navigateTab(browser: IsolatedBrowser | CaseBrowser, target: string, url: string): Promise<void>;
+export function openPage(browser: IsolatedBrowser | CaseBrowser, url: string): Promise<string>;
+export function closePage(browser: IsolatedBrowser | CaseBrowser, target: string): Promise<void>;
+export function setViewport(browser: IsolatedBrowser | CaseBrowser, target: string, width: number, height?: number): Promise<void>;
+export function evalOnPage(browser: IsolatedBrowser | CaseBrowser, target: string, expr: string): Promise<unknown>;
+export function measurePage(browser: IsolatedBrowser | CaseBrowser, url: string, width: number): Promise<MeasuredPage>;
+export function capturePage(browser: IsolatedBrowser | CaseBrowser, url: string, width: number, pngPath: string): Promise<MeasuredPage>;
 
 // Nav-chrome capture ops (site-nav plan D8); pngPath null skips the PNG.
 export interface MenuOpenMeasure { open: boolean; controls: number; last_link_visible: boolean }
 export interface ScrolledMeasure { scroll_y: number; pinned_visible: boolean; anchor_covered: boolean }
 export interface AnchorMeasure { target_visible: boolean; covered_by_pinned: boolean }
 export interface HeaderFitMeasure { rows: number; overflow_px: number }
-export function captureMenuOpen(browser: IsolatedBrowser, url: string, width: number, height: number, pngPath: string | null): Promise<MenuOpenMeasure>;
-export function captureScrolled(browser: IsolatedBrowser, url: string, width: number, height: number, pngPath: string | null): Promise<ScrolledMeasure>;
-export function captureAnchor(browser: IsolatedBrowser, url: string, anchorId: string, width: number, height: number, pngPath: string | null): Promise<AnchorMeasure>;
-export function measureHeaderFit(browser: IsolatedBrowser, url: string, width: number, height: number, pngPath: string | null): Promise<HeaderFitMeasure>;
+export function captureMenuOpen(browser: IsolatedBrowser | CaseBrowser, url: string, width: number, height: number, pngPath: string | null): Promise<MenuOpenMeasure>;
+export function captureScrolled(browser: IsolatedBrowser | CaseBrowser, url: string, width: number, height: number, pngPath: string | null): Promise<ScrolledMeasure>;
+export function captureAnchor(browser: IsolatedBrowser | CaseBrowser, url: string, anchorId: string, width: number, height: number, pngPath: string | null): Promise<AnchorMeasure>;
+export function measureHeaderFit(browser: IsolatedBrowser | CaseBrowser, url: string, width: number, height: number, pngPath: string | null): Promise<HeaderFitMeasure>;
 
 export function probeTransform(html: string): string;

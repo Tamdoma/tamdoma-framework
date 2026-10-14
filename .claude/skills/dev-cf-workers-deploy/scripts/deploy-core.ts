@@ -1625,6 +1625,7 @@ export const runJoinPrep = async (
   const gateResultPath = path.join(evidenceDir, UNCHANGED_OUTPUT_NAME);
   let liveDist: string | null = null;
   let candidateDist: string | null = null;
+  let captureBrowser: Awaited<ReturnType<(typeof import("@playwright/test"))["chromium"]["launch"]>> | undefined;
   let live: SiteCapture;
   let candidate: SiteCapture;
   let gate: GateResult;
@@ -1632,11 +1633,15 @@ export const runJoinPrep = async (
   try {
     liveDist = await buildAtCommit(handoff.inputs.project_root, liveCommitSha);
     candidateDist = await buildAtCommit(handoff.inputs.project_root, candidateSha);
-    live = await captureSite({ distDir: liveDist });
-    candidate = await captureSite({ distDir: candidateDist });
+    const { chromium } = await import("@playwright/test");
+    const { launchTestBrowser } = await import("../../_shared/libraries/browser-owner/index.mjs");
+    captureBrowser = await launchTestBrowser(chromium, { headless: true } as Record<string, unknown>);
+    live = await captureSite({ distDir: liveDist, browser: captureBrowser });
+    candidate = await captureSite({ distDir: candidateDist, browser: captureBrowser });
     candidateRoutes = Object.keys(candidate.routes);
     gate = compareSites(live, candidate, declaredAdditionsFor(offer), joinRoutesFor(config, offers, offerSlug, handoff.inputs.project_config_path).required);
   } finally {
+    await captureBrowser?.close();
     if (candidateDist !== null) await discardBuildTree(candidateDist);
     if (liveDist !== null) await discardBuildTree(liveDist);
   }

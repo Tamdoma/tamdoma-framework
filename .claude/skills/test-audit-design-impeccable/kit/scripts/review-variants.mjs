@@ -22,6 +22,12 @@
  * @playwright/test.
  * No usable browser -> "BROWSER_UNAVAILABLE" on stderr, non-zero exit, and
  * nothing written to --out.
+ *
+ * Shared-browser contract: run(variantsDir, planPath, outDir, statePath, deps)
+ * with deps.browser injects a launch the caller owns (never closed here); each
+ * reviewed artifact still gets its own openCaseBrowser context on that launch.
+ * deps.signal (AbortSignal, optional) aborts in-flight artifact work by
+ * disposing the open case context, then run's own teardown completes.
  */
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -36,8 +42,9 @@ import { readActiveSet, selectedArtifactDeps } from '../../../_shared/scripts/ac
 import { specPath } from '../../../../hooks/infrastructure/paths.ts';
 import { serveStatic } from '../../../_shared/libraries/static-http.mjs';
 import {
-  capturePage, closeBrowser, closePage, evalOnPage, launchIsolatedBrowser,
-  openPage, probeTransform, setViewport, VIEWPORTS,
+  BrowserUnavailableError, capturePage, closeBrowser, closeCaseBrowser,
+  closePage, evalOnPage, launchIsolatedBrowser, openCaseBrowser, openPage,
+  probeTransform, setViewport, VIEWPORTS,
 } from '../../../_shared/libraries/page-measure.mjs';
 import { EXPR_CONVERSION_ACTIONS, EXPR_FIRST_SCREEN } from './lib/landing-measures.mjs';
 import { disallowedFiles } from './lib/disallowed-assets.mjs';
@@ -61,6 +68,16 @@ const SELF_TEST_OUT = () => {
 function fail(message, code = 1) {
   process.stderr.write(message + '\n');
   process.exit(code);
+}
+
+// Thrown by run() for input-validation failures; the CLI maps code
+// MISSING_INPUT/INVALID_INPUT to exit 2 and everything else to exit 1.
+export class ReviewVariantsError extends Error {
+  constructor(message, code) {
+    super(message);
+    this.name = 'ReviewVariantsError';
+    this.code = code;
+  }
 }
 
 function parseArgs(argv) {
@@ -171,26 +188,29 @@ async function reviewVariant(browser, serverPort, requests, variantsDir, file, o
   };
 }
 
-async function run(variantsDir, planPath, outDir, statePath) {
-  if (!existsSync(variantsDir)) fail('MISSING_INPUT: --variants-dir ' + variantsDir, 2);
-  if (!existsSync(planPath)) fail('MISSING_INPUT: --plan ' + planPath, 2);
+export async function run(variantsDir, planPath, outDir, statePath, deps = {}) {
+  if (!existsSync(variantsDir)) throw new ReviewVariantsError('MISSING_INPUT: --variants-dir ' + variantsDir, 'MISSING_INPUT');
+  if (!existsSync(planPath)) throw new ReviewVariantsError('MISSING_INPUT: --plan ' + planPath, 'MISSING_INPUT');
   const plan = loadYaml(readFileSync(planPath, 'utf8')) || {};
 
   const { artifacts } = readActiveSet({ variantsDir, assignmentsPath: planPath, statePath });
   if (artifacts.length === 0) {
-    fail('MISSING_INPUT: --plan ' + planPath + ' declares no variants', 2);
+    throw new ReviewVariantsError('MISSING_INPUT: --plan ' + planPath + ' declares no variants', 'MISSING_INPUT');
   }
   if (artifacts.length === 1) {
     const fields = planFields(plan, stemOf(artifacts[0].path), artifacts[0].path);
     if (fields.section_ids.length === 0 && fields.hard_requirements.length === 0) {
-      fail('PLAN_REQUIREMENTS_MISSING: ' + artifacts[0].path
-        + ' — single-artifact review requires section_ids or hard_requirements in the plan', 1);
+      throw new ReviewVariantsError('PLAN_REQUIREMENTS_MISSING: ' + artifacts[0].path
+        + ' — single-artifact review requires section_ids or hard_requirements in the plan', 'PLAN_REQUIREMENTS_MISSING');
     }
   }
 
-  let browser = null;
-  if (artifacts.some((a) => !a.missing)) {
-    browser = await launchIsolatedBrowser();
+  // deps.browser injects a caller-owned launch (never closed here); otherwise
+  // deps.launch (default launchIsolatedBrowser) supplies one this run closes.
+  let browser = deps.browser ?? null;
+  const own = browser === null;
+  if (browser === null && artifacts.some((a) => !a.missing)) {
+    browser = await (deps.launch ?? launchIsolatedBrowser)();
   }
   let server = null;
   try {
@@ -205,45 +225,61 @@ async function run(variantsDir, planPath, outDir, statePath) {
           JSON.stringify({ file: artifact.path, missing_output: true, files: [] }, null, 2) + '\n');
         continue;
       }
-      const result = await reviewVariant(
-        browser, started.port, started.requests, variantsDir, artifact.path, outDir, plan);
-      // Probe stage: a probe-map-<stem>.json the reviewing agent wrote into
-      // --out during the measure window drives the recorded motion probe.
-      // Malformed map JSON or an artifact identity mismatch is fail-closed:
-      // the error propagates and the run dies, leaving earlier evidence.
-      const mapPath = join(outDir, 'probe-map-' + stem + '.json');
-      if (existsSync(mapPath)) {
-        const map = JSON.parse(readFileSync(mapPath, 'utf8'));
-        assertMapBinding(map, artifact.path, join(variantsDir, artifact.path));
-        const probe = await runMotionProbe(browser, variantUrl(started.port, artifact.path), map);
-        const probeName = stem + '-probe.json';
-        writeFileSync(join(outDir, probeName), JSON.stringify(probe, null, 2) + '\n');
-        result.motion_probe = probeName;
-      } else {
-        result.motion_probe = null;
+      // Each artifact gets an isolated CDP browser context on the shared
+      // launch; the measure and any probes for the artifact run on it.
+      const caseBrowser = await openCaseBrowser(browser);
+      // deps.signal lets the caller cancel this case: disposing the context
+      // makes in-flight blepsis/CDP ops error out, and the finally below
+      // re-runs closeCaseBrowser (already-disposed is tolerated). The aborted
+      // re-check covers an abort landing between open and registration.
+      if (deps.signal) {
+        const abortCase = () => { closeCaseBrowser(caseBrowser).catch(() => {}); };
+        deps.signal.addEventListener('abort', abortCase, { once: true });
+        if (deps.signal.aborted) abortCase();
       }
-      // Playback stage: playback-probe-map-<stem>.json drives the video
-      // playback probe (separate map schema and record). The serving
-      // server's request log is passed so reduced_motion request counts are
-      // real traffic. Same fail-closed rule as the motion stage.
-      const playbackMapPath = join(outDir, 'playback-probe-map-' + stem + '.json');
-      if (existsSync(playbackMapPath)) {
-        const map = JSON.parse(readFileSync(playbackMapPath, 'utf8'));
-        assertMapBinding(map, artifact.path, join(variantsDir, artifact.path));
-        const playback = await runPlaybackProbe(
-          browser, variantUrl(started.port, artifact.path), map, started.requests);
-        const playbackName = stem + '-playback.json';
-        writeFileSync(join(outDir, playbackName), JSON.stringify(playback, null, 2) + '\n');
-        result.playback_probe = playbackName;
-      } else {
-        result.playback_probe = null;
+      try {
+        const result = await reviewVariant(
+          caseBrowser, started.port, started.requests, variantsDir, artifact.path, outDir, plan);
+        // Probe stage: a probe-map-<stem>.json the reviewing agent wrote into
+        // --out during the measure window drives the recorded motion probe.
+        // Malformed map JSON or an artifact identity mismatch is fail-closed:
+        // the error propagates and the run dies, leaving earlier evidence.
+        const mapPath = join(outDir, 'probe-map-' + stem + '.json');
+        if (existsSync(mapPath)) {
+          const map = JSON.parse(readFileSync(mapPath, 'utf8'));
+          assertMapBinding(map, artifact.path, join(variantsDir, artifact.path));
+          const probe = await runMotionProbe(caseBrowser, variantUrl(started.port, artifact.path), map);
+          const probeName = stem + '-probe.json';
+          writeFileSync(join(outDir, probeName), JSON.stringify(probe, null, 2) + '\n');
+          result.motion_probe = probeName;
+        } else {
+          result.motion_probe = null;
+        }
+        // Playback stage: playback-probe-map-<stem>.json drives the video
+        // playback probe (separate map schema and record). The serving
+        // server's request log is passed so reduced_motion request counts are
+        // real traffic. Same fail-closed rule as the motion stage.
+        const playbackMapPath = join(outDir, 'playback-probe-map-' + stem + '.json');
+        if (existsSync(playbackMapPath)) {
+          const map = JSON.parse(readFileSync(playbackMapPath, 'utf8'));
+          assertMapBinding(map, artifact.path, join(variantsDir, artifact.path));
+          const playback = await runPlaybackProbe(
+            caseBrowser, variantUrl(started.port, artifact.path), map, started.requests);
+          const playbackName = stem + '-playback.json';
+          writeFileSync(join(outDir, playbackName), JSON.stringify(playback, null, 2) + '\n');
+          result.playback_probe = playbackName;
+        } else {
+          result.playback_probe = null;
+        }
+        writeFileSync(join(outDir, stem + '.json'), JSON.stringify(result, null, 2) + '\n');
+      } finally {
+        await closeCaseBrowser(caseBrowser);
       }
-      writeFileSync(join(outDir, stem + '.json'), JSON.stringify(result, null, 2) + '\n');
     }
     process.stdout.write('reviewed ' + artifacts.length + ' variant(s) -> ' + outDir + '\n');
   } finally {
     if (server) await server.close();
-    if (browser) await closeBrowser(browser);
+    if (own && browser) await closeBrowser(browser);
   }
 }
 
@@ -552,7 +588,9 @@ function casePlanPath(c, caseDir) {
 
 const SELF_TEST_CONCURRENCY = 4;
 const SELF_TEST_TIMEOUT_MS = 120000;
-const SELF_TEST_MB_TIMEOUT_MS = 60000;
+// After a deadline abort, how long runSelfTestCase waits for the cancelled
+// run's teardown (context dispose, server close, out writes) before reporting.
+const TEARDOWN_GRACE_MS = 90000;
 
 // Async child run with a per-case deadline. The child is spawned detached so a
 // deadline kill takes the whole process group: the reviewed run launches its
@@ -579,22 +617,82 @@ function runCaseChild(argv, opts, timeoutMs) {
   });
 }
 
-async function runSelfTestCase(c, noState) {
+export async function runSelfTestCase(c, noState, sharedBrowser) {
   const started = Date.now();
   const caseDir = c.setup ? c.setup() : (c.dir ?? join(FIXTURES_DIR, c.name));
   const outDir = join(SELF_TEST_OUT(), c.name);
   rmSync(outDir, { recursive: true, force: true });
   if (c.seed) { mkdirSync(outDir, { recursive: true }); c.seed(outDir); }
   try {
-    const r = await runCaseChild([fileURLToPath(import.meta.url),
-      '--variants-dir', caseDir, '--plan', casePlanPath(c, caseDir), '--state', noState, '--out', outDir],
-      { env: c.env ?? process.env }, c.timeoutMs ?? SELF_TEST_TIMEOUT_MS);
+    let r;
+    let teardownTimedOut = false;
+    if (c.kind === 'missing-browser') {
+      // In-process proof: a bogus CDP_BROWSER_BINARY makes the launch throw
+      // BrowserUnavailableError. This case runs serially before the shared
+      // launch (see selfTest), so the env save/restore can never overlap
+      // another case's browser use.
+      const saved = process.env.CDP_BROWSER_BINARY;
+      process.env.CDP_BROWSER_BINARY = '/nonexistent/browser/binary';
+      try {
+        const leaked = await launchIsolatedBrowser();
+        await closeBrowser(leaked);
+        r = { status: 0, stderr: '', browserUnavailable: false };
+      } catch (err) {
+        r = { status: 1, stderr: String(err.stack || err), browserUnavailable: err instanceof BrowserUnavailableError };
+      } finally {
+        if (saved === undefined) delete process.env.CDP_BROWSER_BINARY;
+        else process.env.CDP_BROWSER_BINARY = saved;
+      }
+    } else if (c.name === 'pass') {
+      // The one spawned-CLI integration case: argv/env/timeout unchanged.
+      r = await runCaseChild([fileURLToPath(import.meta.url),
+        '--variants-dir', caseDir, '--plan', casePlanPath(c, caseDir), '--state', noState, '--out', outDir],
+        { env: c.env ?? process.env }, c.timeoutMs ?? SELF_TEST_TIMEOUT_MS);
+    } else {
+      // In-process on the shared launch under a per-case deadline (the
+      // spawned case's runCaseChild timeout equivalent): a thrown error or
+      // a timeout is the case's stderr-equivalent text for the report and
+      // self-test.log. On deadline the run is aborted and joined under a
+      // bounded grace so its teardown (context dispose, server close, out
+      // writes) finishes before this case's finally deletes caseDir. running
+      // keeps a no-op catch so a post-deadline settlement can never surface
+      // as an unhandled rejection.
+      const timeoutMs = c.timeoutMs ?? SELF_TEST_TIMEOUT_MS;
+      const controller = new AbortController();
+      let timer = null;
+      const deadline = new Promise((resolve) => {
+        timer = setTimeout(() => resolve({ status: 1, timedOut: true, stderr: '' }), timeoutMs);
+      });
+      const running = run(caseDir, casePlanPath(c, caseDir), outDir, noState,
+        { browser: sharedBrowser, signal: controller.signal })
+        .then(() => ({ status: 0, stderr: '' }))
+        .catch((err) => ({ status: 1, stderr: String(err.stack || err) }));
+      running.catch(() => {});
+      try {
+        r = await Promise.race([running, deadline]);
+        if (r.timedOut) {
+          controller.abort();
+          let graceTimer = null;
+          const grace = new Promise((resolve) => {
+            graceTimer = setTimeout(() => resolve('grace'), TEARDOWN_GRACE_MS);
+          });
+          if ((await Promise.race([running.then(() => null), grace])) === 'grace') {
+            teardownTimedOut = true;
+          }
+          clearTimeout(graceTimer);
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    }
     const errs = [];
     if (r.timedOut) {
       errs.push('timed out after ' + ((c.timeoutMs ?? SELF_TEST_TIMEOUT_MS) / 1000) + 's');
+      if (teardownTimedOut) errs.push('teardown did not finish within ' + (TEARDOWN_GRACE_MS / 1000) + 's');
     } else if (c.kind === 'missing-browser') {
       if (r.status === 0) errs.push('exit 0, expected non-zero');
       if (!(r.stderr || '').includes('BROWSER_UNAVAILABLE')) errs.push('stderr missing BROWSER_UNAVAILABLE');
+      if (r.status !== 0 && r.browserUnavailable !== true) errs.push('error is not BrowserUnavailableError');
       if (existsSync(outDir) && readdirSync(outDir).length > 0) errs.push('files written to out dir');
     } else if (c.expectFail !== undefined) {
       if (r.status === 0) errs.push('exit 0, expected non-zero');
@@ -624,28 +722,38 @@ async function selfTest() {
   const log = [];
   mkdirSync(SELF_TEST_OUT(), { recursive: true });
 
-  // Missing-browser case: explicit nonexistent binary must yield BROWSER_UNAVAILABLE and no files.
-  const specs = [...SELF_TEST_CASES, {
+  // The missing-browser case mutates process.env.CDP_BROWSER_BINARY in-place;
+  // run it serially and in-process before the shared launch so no pooled case
+  // (spawned or in-process) can observe the poisoned env.
+  const first = await runSelfTestCase({
     name: 'missing-browser',
     kind: 'missing-browser',
     dir: join(FIXTURES_DIR, 'pass'),
-    timeoutMs: SELF_TEST_MB_TIMEOUT_MS,
-    env: { ...process.env, CDP_BROWSER_BINARY: '/nonexistent/browser/binary' },
-  }];
-  const results = new Array(specs.length);
+  }, noState, null);
+  const results = new Array(SELF_TEST_CASES.length + 1);
+  results[0] = first;
+  log.push('=== ' + first.name + ' ===\n' + first.stderr.trim() + '\n' + first.errs.join('\n'));
+  // One shared launch for every pooled in-process case; a launch failure
+  // propagates once for the whole lane before any pooled case runs.
+  const sharedBrowser = await launchIsolatedBrowser();
   let next = 0;
-  async function worker() {
-    while (next < specs.length) {
-      const i = next++;
-      const done = await runSelfTestCase(specs[i], noState);
-      results[i] = done;
-      log.push('=== ' + done.name + ' ===\n' + done.stderr.trim() + '\n' + done.errs.join('\n'));
-    }
-  }
-  await Promise.all(Array.from({ length: Math.min(SELF_TEST_CONCURRENCY, specs.length) }, worker));
-  writeFileSync(join(SELF_TEST_OUT(), 'self-test.log'), log.join('\n') + '\n');
   let failed = 0;
-  let slowest = results[0];
+  let slowest = null;
+  try {
+    async function worker() {
+      while (next < SELF_TEST_CASES.length) {
+        const i = next++;
+        const done = await runSelfTestCase(SELF_TEST_CASES[i], noState, sharedBrowser);
+        results[i + 1] = done;
+        log.push('=== ' + done.name + ' ===\n' + done.stderr.trim() + '\n' + done.errs.join('\n'));
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(SELF_TEST_CONCURRENCY, SELF_TEST_CASES.length) }, worker));
+  } finally {
+    await closeBrowser(sharedBrowser);
+  }
+  writeFileSync(join(SELF_TEST_OUT(), 'self-test.log'), log.join('\n') + '\n');
+  slowest = results[0];
   for (const r of results) {
     if (r.elapsed > slowest.elapsed) slowest = r;
     if (r.errs.length === 0) process.stdout.write('PASS ' + r.name + ' (' + r.elapsed.toFixed(1) + 's)\n');
@@ -659,12 +767,21 @@ async function selfTest() {
 
 // ---------------------------------------------------------------------------
 
-const args = parseArgs(process.argv.slice(2));
-if (args.selfTest) {
-  await selfTest();
-} else {
-  if (!args.variantsDir || !args.plan || !args.out) {
-    fail('Usage: review-variants.mjs --variants-dir <dir> --plan <_variant-assignments.yaml> --out <dir> [--state <state.md>] | --self-test', 2);
+if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
+  const args = parseArgs(process.argv.slice(2));
+  if (args.selfTest) {
+    await selfTest();
+  } else {
+    if (!args.variantsDir || !args.plan || !args.out) {
+      fail('Usage: review-variants.mjs --variants-dir <dir> --plan <_variant-assignments.yaml> --out <dir> [--state <state.md>] | --self-test', 2);
+    }
+    try {
+      await run(args.variantsDir, args.plan, args.out, args.state ?? specPath('orchestrator', 'state.md'));
+    } catch (err) {
+      if (err instanceof ReviewVariantsError && (err.code === 'MISSING_INPUT' || err.code === 'INVALID_INPUT')) {
+        fail(err.message, 2);
+      }
+      fail(err instanceof Error ? (err.stack ?? err.message) : String(err), 1);
+    }
   }
-  await run(args.variantsDir, args.plan, args.out, args.state ?? specPath('orchestrator', 'state.md'));
 }

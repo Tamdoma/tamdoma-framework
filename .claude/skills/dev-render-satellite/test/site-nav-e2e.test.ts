@@ -67,6 +67,9 @@ describe("site-nav e2e", () => {
       "gate.envelope",
       "neg.menu_evidence",
       "neg.chrome_mix",
+      "browser.capture_launches",
+      "browser.pw_launches",
+      "browser.capture_contexts",
     ]) {
       expect(ids).toContain(expected);
     }

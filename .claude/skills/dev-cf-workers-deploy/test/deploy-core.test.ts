@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { chromium, request, type APIResponse, type BrowserContext } from "@playwright/test";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, symlinkSync } from "fs";
 import { chmod, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "fs/promises";
@@ -6506,7 +6506,7 @@ test("join prep refuses an emdash hub on a protected route the dist server answe
   expect(haltError.context.uncompared_routes).toBe("/release/v1.0");
   const gate = JSON.parse(await readFile(path.join(fixture.logsDir, "unchanged-output.json"), "utf8")) as GateResult & { uncompared?: string[] };
   expect(gate.uncompared).toEqual(["/release/v1.0"]);
-  const capture = await captureSite({ distDir: path.join(fixture.projectRoot, "src-site") });
+  const capture = await captureSite({ distDir: path.join(fixture.projectRoot, "src-site"), browser: sharedCaptureBrowser });
   expect(capture.routes["/release/v1.0"].documentStatus).toBe(404);
 }, 300000);
 
@@ -7354,11 +7354,11 @@ const loadFixtureDeclaredAdditions = async (fixtureCaseDir: string, scratchDir: 
 const captureFixtureSite = async (liveDir: string): Promise<SiteCapture> => {
   const routesFile = path.join(liveDir, "routes.json");
   const distDir = path.join(liveDir, "dist");
-  if (!existsSync(routesFile)) return await captureSite({ distDir });
+  if (!existsSync(routesFile)) return await captureSite({ distDir, browser: sharedCaptureBrowser });
   const routes = JSON.parse(await readFile(routesFile, "utf8")) as string[];
   const served = await serveDistDir(distDir);
   try {
-    return await captureSite({ baseUrl: served.url, routes });
+    return await captureSite({ baseUrl: served.url, routes, browser: sharedCaptureBrowser });
   } finally {
     served.close();
   }
@@ -7408,7 +7408,7 @@ for (const fixtureCase of unchangedFixtureCases.filter((entry) => entry.mode ===
     globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
     const declared = await loadFixtureDeclaredAdditions(caseDir, fixture.root);
     const live = await captureFixtureSite(path.join(caseDir, "live"));
-    const candidate = await captureSite({ distDir: path.join(caseDir, "candidate", "dist") });
+    const candidate = await captureSite({ distDir: path.join(caseDir, "candidate", "dist"), browser: sharedCaptureBrowser });
     const result = compareSites(live, candidate, declared);
     expect(result.pass).toBe(fixtureCase.pass);
     for (const route of fixtureCase.notBuilt ?? []) {
@@ -7422,11 +7422,11 @@ test("gate wiring: URL capture equals dist capture", async () => {
   if (fixtureCase === undefined) throw new Error("missing url-equality fixture");
   const distDir = path.join(UNCHANGED_FIXTURES_DIR, fixtureCase.name, "live", "dist");
   globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => await originalFetch(input, init));
-  const byDist = await captureSite({ distDir });
+  const byDist = await captureSite({ distDir, browser: sharedCaptureBrowser });
   const served = await serveDistDir(distDir);
   let byUrl: SiteCapture;
   try {
-    byUrl = await captureSite({ baseUrl: served.url, routes: Object.keys(byDist.routes) });
+    byUrl = await captureSite({ baseUrl: served.url, routes: Object.keys(byDist.routes), browser: sharedCaptureBrowser });
   } finally {
     served.close();
   }
@@ -7514,7 +7514,7 @@ test("capture reset asset rejects naming its URL and settles every handler", asy
     res.writeHead(404).end();
   });
   try {
-    const failure = await captureSite({ baseUrl: served.url, routes: ["/"] }).then(
+    const failure = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser }).then(
       () => {
         throw new Error("captureSite resolved despite reset /app.js");
       },
@@ -7566,27 +7566,27 @@ test("capture cancels a fetched response disposed during its own context close",
     }
     return originalBody.call(this);
   });
-  const originalLaunch: typeof chromium.launch = chromium.launch.bind(chromium);
-  const launchSpy = spyOn(chromium, "launch").mockImplementation(async (options) => {
-    const browser = await originalLaunch(options);
-    const originalNewContext: typeof browser.newContext = browser.newContext.bind(browser);
-    browser.newContext = async (contextOptions): Promise<BrowserContext> => {
-      const context: BrowserContext = await originalNewContext(contextOptions);
-      const originalClose: typeof context.close = context.close.bind(context);
-      context.close = async (closeOptions): Promise<void> => {
-        await originalClose(closeOptions);
-        releaseBody();
-      };
-      return context;
+  // The shared lane browser owns the launch; the spy wraps its newContext
+  // so context.close still resolves the held body. The timer fallback keeps
+  // a regression in that release visible as a wrong capture instead of a
+  // test timeout.
+  setTimeout(() => releaseBody(), 5000).unref();
+  const originalNewContext: typeof sharedCaptureBrowser.newContext = sharedCaptureBrowser.newContext.bind(sharedCaptureBrowser);
+  const contextSpy = spyOn(sharedCaptureBrowser, "newContext").mockImplementation(async (contextOptions): Promise<BrowserContext> => {
+    const context: BrowserContext = await originalNewContext(contextOptions);
+    const originalClose: typeof context.close = context.close.bind(context);
+    context.close = async (closeOptions): Promise<void> => {
+      await originalClose(closeOptions);
+      releaseBody();
     };
-    return browser;
+    return context;
   });
   try {
-    const capture = await captureSite({ baseUrl: served.url, routes: ["/"] });
+    const capture = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser });
     expect(bodyStarted).toBe(true);
     expect(capture.routes["/"].responses.some((response) => new URL(response.url).pathname === "/late")).toBe(false);
   } finally {
-    launchSpy.mockRestore();
+    contextSpy.mockRestore();
     bodySpy.mockRestore();
     await samplingContext.dispose();
     await served.close();
@@ -7610,7 +7610,7 @@ test("capture records the sha256 of a zero-byte response", async () => {
     res.writeHead(404).end();
   });
   try {
-    const capture = await captureSite({ baseUrl: served.url, routes: ["/"] });
+    const capture = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser });
     const empty = capture.routes["/"].responses.find((r) => new URL(r.url).pathname === "/empty.js");
     expect(empty?.sha256).toBe(createHash("sha256").digest("hex"));
   } finally {
@@ -7643,7 +7643,7 @@ test("capture fulfills the page with decoded gzip bytes and digests them", async
     res.writeHead(404).end();
   });
   try {
-    const capture = await captureSite({ baseUrl: served.url, routes: ["/"] });
+    const capture = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser });
     const responses = capture.routes["/"].responses;
     const style = responses.find((r) => new URL(r.url).pathname === "/style.css");
     expect(style?.sha256).toBe(createHash("sha256").update(css).digest("hex"));
@@ -7677,7 +7677,7 @@ test("capture rejects naming a registered service worker and settles every handl
     res.writeHead(404).end();
   });
   try {
-    const failure = await captureSite({ baseUrl: served.url, routes: ["/"] }).then(
+    const failure = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser }).then(
       () => {
         throw new Error("captureSite resolved despite service worker registration");
       },
@@ -7729,7 +7729,7 @@ test("capture replays redirect statuses for the browser and digests non-redirect
     res.writeHead(404).end();
   });
   try {
-    const capture = await captureSite({ baseUrl: served.url, routes: ["/"] });
+    const capture = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser });
     const responses = capture.routes["/"].responses;
     expect(responses.some((r) => new URL(r.url).pathname === "/redirected")).toBe(false);
     const target = responses.find((r) => new URL(r.url).pathname === "/target.txt");
@@ -7788,7 +7788,7 @@ test("capture resolves past a request the server never answers", async () => {
     res.writeHead(404).end();
   });
   try {
-    const capture = await captureSite({ baseUrl: served.url, routes: ["/"] });
+    const capture = await captureSite({ baseUrl: served.url, routes: ["/"], browser: sharedCaptureBrowser });
     expect(capture.routes["/"].htmlNormalized).toContain("<h1>original</h1>");
     expect(capture.routes["/"].htmlNormalized).not.toContain("<h1>second</h1>");
     expect(capture.routes["/"].responses.some((r) => new URL(r.url).pathname === "/hung.png")).toBe(false);
@@ -7885,7 +7885,7 @@ test("disk capture refuses an encoded traversal request that escapes the dist ro
       path.join(distDir, "index.html"),
       '<!doctype html><img src="/%2E%2E%2Fsecret.txt"><script>fetch("/%2E%2E%2Fsecret.txt").catch(() => undefined);</script>',
     );
-    const capture = await captureSite({ distDir });
+    const capture = await captureSite({ distDir, browser: sharedCaptureBrowser });
     const notFoundSha = createHash("sha256").update(Buffer.from("Not found")).digest("hex");
     const secretSha = createHash("sha256").update(Buffer.from("outside-the-dist-root")).digest("hex");
     const responses = capture.routes["/"].responses;
@@ -7952,7 +7952,7 @@ test("disk capture resolves local requests without route.fetch and matches serve
       '<!doctype html><script>fetch("' + servedExternal.url + '/asset.txt?w=" + innerWidth).catch(() => undefined);</script>'
         + '<img src="/missing.png">',
     );
-    const capture = await captureSite({ distDir }, observe);
+    const capture = await captureSite({ distDir, browser: sharedCaptureBrowser }, observe);
     const externalSha = createHash("sha256").update(externalBody).digest("hex");
     const notFoundSha = createHash("sha256").update(Buffer.from("Not found")).digest("hex");
     const diskResponses = capture.routes["/"].responses;
@@ -7964,7 +7964,7 @@ test("disk capture resolves local requests without route.fetch and matches serve
     expect(missing?.sha256).toBe(notFoundSha);
 
     servedDist = await serveDistDir(distDir);
-    const byUrl = await captureSite({ baseUrl: servedDist.url, routes: Object.keys(capture.routes) });
+    const byUrl = await captureSite({ baseUrl: servedDist.url, routes: Object.keys(capture.routes), browser: sharedCaptureBrowser });
     const signature = (r: { url: string; sha256: string }): string => {
       const u = new URL(r.url);
       return u.pathname + u.search + "=" + r.sha256;
@@ -7980,5 +7980,99 @@ test("disk capture resolves local requests without route.fetch and matches serve
     servedDist?.close();
     await servedExternal.close();
     await rm(parent, { recursive: true, force: true });
+  }
+}, 300000);
+
+// ---------------------------------------------------------------------------
+// shared-test-browser: one Playwright browser for the whole file. Every
+// captureSite below (and in captureFixtureSite) runs on it with a fresh
+// context per route; two launch-boundary cases keep their own seam.
+// ---------------------------------------------------------------------------
+
+let sharedCaptureBrowser: import("@playwright/test").Browser;
+beforeAll(async () => {
+  const { chromium: pw } = await import("@playwright/test");
+  sharedCaptureBrowser = await pw.launch({ headless: true });
+});
+afterAll(async () => {
+  await sharedCaptureBrowser?.close();
+});
+
+test("captureSite runs on the injected browser and opens a fresh context per route", async () => {
+  const launchSpy = spyOn(chromium, "launch");
+  const ctxSpy = spyOn(sharedCaptureBrowser, "newContext");
+  const served = await serveHttp((req, res) => {
+    if (req.url === "/" || req.url === "/two") {
+      res.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><h1>r</h1>");
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  try {
+    const capture = await captureSite({ baseUrl: served.url, routes: ["/", "/two"], browser: sharedCaptureBrowser });
+    expect(Object.keys(capture.routes).sort()).toEqual(["/", "/two"]);
+    expect(launchSpy).not.toHaveBeenCalled();
+    expect(ctxSpy).toHaveBeenCalledTimes(2);
+    for (const call of ctxSpy.mock.calls) expect(call).toEqual([]);
+  } finally {
+    launchSpy.mockRestore();
+    ctxSpy.mockRestore();
+    await served.close();
+  }
+}, 300000);
+
+test("captureSite rejects once with the launch error when its browser cannot start", async () => {
+  const failure = await captureSite({ baseUrl: "http://127.0.0.1:1", routes: ["/"], launchOptions: { executablePath: "/nonexistent/browser/shared-test-browser" } }).then(
+    () => {
+      throw new Error("captureSite resolved despite an unlaunchable browser");
+    },
+    (err: unknown) => err,
+  );
+  expect(String(failure instanceof Error ? failure.message : failure)).toMatch(
+    /executable.*exist|launch|ENOENT|browser/i,
+  );
+}, 300000);
+
+test("two contexts on the shared browser cannot see each other's cookies, storage or service workers", async () => {
+  const served = await serveHttp((req, res) => {
+    const pathname = req.url ?? "/";
+    if (pathname === "/sw.js") {
+      res.writeHead(200, { "content-type": "text/javascript" }).end("self.addEventListener('fetch', () => undefined);");
+      return;
+    }
+    res.writeHead(200, { "content-type": "text/html" }).end("<!doctype html>");
+  });
+  try {
+    const first = await sharedCaptureBrowser.newContext();
+    const second = await sharedCaptureBrowser.newContext();
+    try {
+      const setter = await first.newPage();
+      await setter.goto(served.url + "/");
+      await setter.evaluate(() => {
+        document.cookie = "probe-cookie=set";
+        localStorage.setItem("probe-store", "set");
+        void navigator.serviceWorker.register("/sw.js");
+      });
+      await setter.waitForTimeout(400);
+      const own = await setter.evaluate(async () => ({
+        cookie: document.cookie,
+        store: localStorage.getItem("probe-store"),
+        workers: (await navigator.serviceWorker.getRegistrations()).length,
+      }));
+      expect(own).toEqual({ cookie: "probe-cookie=set", store: "set", workers: 1 });
+      const reader = await second.newPage();
+      await reader.goto(served.url + "/");
+      const isolated = await reader.evaluate(async () => ({
+        cookie: document.cookie,
+        store: localStorage.getItem("probe-store"),
+        workers: (await navigator.serviceWorker.getRegistrations()).length,
+      }));
+      expect(isolated).toEqual({ cookie: "", store: null, workers: 0 });
+    } finally {
+      await first.close();
+      await second.close();
+    }
+  } finally {
+    await served.close();
   }
 }, 300000);

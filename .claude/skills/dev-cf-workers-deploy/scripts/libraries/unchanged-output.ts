@@ -80,7 +80,10 @@ export type GateResult = {
   uncompared?: string[];
 };
 
-type CaptureSource = { distDir: string } | { baseUrl: string; routes: string[] };
+type CaptureSource = ({ distDir: string } | { baseUrl: string; routes: string[] }) & {
+  browser?: Chromium;
+  launchOptions?: Parameters<(typeof import("@playwright/test"))["chromium"]["launch"]>[0];
+};
 
 const WIDTHS = [390, 1440];
 const VIEWPORT_HEIGHT = 900;
@@ -728,6 +731,9 @@ const captureRoute = async (
   };
 };
 
+// source.browser is a caller-owned browser to reuse: it is never launched or
+// closed here. Without it, captureSite launches headless Chromium (spread with
+// launchOptions) and closes it on exit; either way each route gets a fresh context.
 export const captureSite = async (source: CaptureSource, observe?: { routeFetchCount: number }): Promise<SiteCapture> => {
   const distMode = "distDir" in source;
   let baseUrl: string;
@@ -748,7 +754,8 @@ export const captureSite = async (source: CaptureSource, observe?: { routeFetchC
 
   const { chromium } = await import("@playwright/test");
   const { launchTestBrowser } = await import("../../../_shared/libraries/browser-owner/index.mjs");
-  const browser = await launchTestBrowser(chromium, { headless: true } as Record<string, unknown>);
+  const own = source.browser === undefined;
+  const browser = source.browser ?? await launchTestBrowser(chromium, { headless: true, ...source.launchOptions } as Record<string, unknown>);
   try {
     // One context per route: an asset request the previous page defers past
     // networkidle is cancelled by that context's close instead of bleeding
@@ -789,7 +796,7 @@ export const captureSite = async (source: CaptureSource, observe?: { routeFetchC
       throw firstFailure;
     }
   } finally {
-    await browser.close();
+    if (own) await browser.close();
   }
 };
 
