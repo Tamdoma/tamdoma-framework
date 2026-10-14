@@ -4,7 +4,7 @@
  *
  * Selects framework:verify leaf scripts for the paths changed since
  * $AKROGON_BASE, then runs the selection sequentially. Changed paths are
- * accounted for by, in order: ownership folders, the test-changed-paths.json
+ * accounted for by, in order: ownership folders and files, the test-changed-paths.json
  * skip list and shared-file map, the .claude/hooks/checksums.json rule, and
  * the package.json script-delta rule. A path no rule accounts for selects all
  * leaves. A leaf with no auto-detectable skill folder and no entry in
@@ -82,8 +82,8 @@ export function loadOwnership(filePath: string): OwnershipMap {
   const map: OwnershipMap = {};
   for (const [name, entry] of Object.entries(parsed)) {
     const valid = entry === 'always'
-      || (typeof entry === 'string' && entry.endsWith('/'))
-      || (Array.isArray(entry) && entry.length > 0 && entry.every((folder) => typeof folder === 'string' && folder.endsWith('/')));
+      || (typeof entry === 'string' && entry !== '')
+      || (Array.isArray(entry) && entry.length > 0 && entry.every((folder) => typeof folder === 'string' && folder !== ''));
     assert(valid, `test-changed-ownership: invalid entry for ${name}`);
     map[name] = entry as OwnershipEntry;
   }
@@ -250,7 +250,8 @@ export function selectionForChanges(
       }
     }
     for (const folder of folders) {
-      if (changedPath.startsWith(folder)) {
+      const isOwned = folder.endsWith('/') ? changedPath.startsWith(folder) : changedPath === folder;
+      if (isOwned) {
         counted = true;
         for (const [name, owner] of owned) {
           if (owner.folders.includes(folder)) {
