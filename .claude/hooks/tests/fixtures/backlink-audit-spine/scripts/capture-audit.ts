@@ -4,21 +4,27 @@
  *
  * Captures one real `claude -p` session dispatching
  * test-audit-backlink-portfolio on route `analysis` over a run folder seeded
- * from the scrubbed pull-slice fixture. The child runs the whole analysis
+ * from a scrubbed pull-slice fixture. The child runs the whole analysis
  * phase — rebuild entry, detectors, reports, pass-1/citation checks, pass-2
- * notes, completion gate — inside a createReplayConsumer built from this
- * worktree's committed HEAD (refuses a dirty tree).
+ * notes, diff-vs-prior-run, completion gate — inside a createReplayConsumer
+ * built from this worktree's committed HEAD (refuses a dirty tree).
  *
  * Recording layout (replay: ../../backlink-audit-spine.test.ts):
- *   recordings/analysis-happy/input/     seeded run tree before the session
- *   recordings/analysis-happy/output/    run-tree diff after the session
+ *   recordings/<case>/input/     seeded run tree before the session
+ *   recordings/<case>/output/    run-tree diff after the session
+ *   recordings/analysis-second/prior-pack/   promoted run-1 pack (only under --case analysis-second)
  *   session.json, transcript-child.jsonl, handoff.json, captures/, meta.json
+ *
+ * --case analysis-second first materializes the recorded run-1 tree inside
+ * the consumer, promotes it with the real promote-deliverable.ts, snapshots
+ * the produced pack into prior-pack/, then seeds the pull-slice-second run
+ * and launches the session over it.
  *
  * Consumer paths are tokenized to `<consumer>` in recorded text files.
  * Cleanup removes the evidence dir (consumer included) and the consumer's
  * trust key; an absence check prints the result.
  *
- * Usage: bun .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts
+ * Usage: bun .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts [--case analysis-happy|analysis-second]
  * The worktree must be clean and committed; the consumer archives HEAD.
  */
 import { execFileSync, spawnSync } from "node:child_process";
@@ -33,6 +39,7 @@ import {
 } from "../../../../../workflow/scripts/lib/session-trace";
 import {
   createReplayConsumer,
+  scriptEnv,
   type ReplayConsumer,
 } from "../../../../../workflow/scripts/lib/satellite-replay-consumer";
 import { extractFrontmatter } from "../../../../../hooks/infrastructure/frontmatter-utils";
@@ -40,14 +47,41 @@ import { extractFrontmatter } from "../../../../../hooks/infrastructure/frontmat
 const ROOT = path.resolve(import.meta.dir, "..", "..", "..", "..", "..", "..");
 const SKILL = "test-audit-backlink-portfolio";
 const SKILL_DIR = path.join(ROOT, ".claude", "skills", SKILL);
-const SLICE = path.join(SKILL_DIR, "kit", "fixtures", "pull-slice");
 const FIXTURE_ROOT = path.join(ROOT, ".claude", "hooks", "tests", "fixtures", "backlink-audit-spine");
-const RECORDING_DIR = path.join(FIXTURE_ROOT, "recordings", "analysis-happy");
 
 const SITE = "fixture-heating.test";
-const RUN_ID = "2026-10-13T00-00-00Z";
+// Per-case seeds and targets: analysis-happy replays the first pull-slice
+// run; analysis-second materializes that run's recording, promotes it to the
+// consumer's deliverables tree, then audits the second pull-slice run.
+const CASES = {
+  "analysis-happy": {
+    slice: path.join(SKILL_DIR, "kit", "fixtures", "pull-slice"),
+    runId: "2026-10-13T00-00-00Z",
+    priorRun: false,
+  },
+  "analysis-second": {
+    slice: path.join(SKILL_DIR, "kit", "fixtures", "pull-slice-second"),
+    runId: "2026-10-14T00-00-00Z",
+    priorRun: true,
+  },
+} as const;
+type CaseName = keyof typeof CASES;
+
+function parseCase(argv: string[]): CaseName {
+  if (argv.length === 0) return "analysis-happy";
+  if (argv.length === 2 && argv[0] === "--case" && argv[1] in CASES) return argv[1] as CaseName;
+  throw new Error("capture-audit: usage: capture-audit.ts [--case analysis-happy|analysis-second]");
+}
+
+const CASE: CaseName = parseCase(process.argv.slice(2));
+const SLICE = CASES[CASE].slice;
+const RUN_ID = CASES[CASE].runId;
+const RECORDING_DIR = path.join(FIXTURE_ROOT, "recordings", CASE);
+const CAPTURE_FLAG = CASE === "analysis-happy" ? "" : " --case " + CASE;
+const PRIOR_RECORDING = path.join(FIXTURE_ROOT, "recordings", "analysis-happy");
+const PRIOR_RUN_ID = CASES["analysis-happy"].runId;
+const PRIOR_RUN_REL = path.join("seo", SITE, "backlink-pulls", PRIOR_RUN_ID);
 const RUN_REL = path.join("seo", SITE, "backlink-pulls", RUN_ID);
-const CASE = "analysis-happy";
 const LAUNCH = { model: "claude-sonnet-5-5", effort: "medium", skipPermissions: false } as const;
 const STRIPPED_ENV = [
   "ANTHROPIC_API_KEY",
@@ -164,6 +198,54 @@ function seedOrchestratorState(consumerRoot: string): void {
   fs.rmSync(path.join(consumerRoot, ".spec", "orchestrator", "session-lease.json"), { force: true });
 }
 
+// Anchored under the consumer root; promote-deliverable.ts derives the same
+// target from the manifest's run folder. Same shape as capture-review's.
+const packAbs = (consumerRoot: string): string =>
+  path.join(consumerRoot, ".spec", "shared", "deliverables", "seo", "backlink-portfolio-audit", SITE);
+
+// analysis-second only: the completed run-1 tree stands in for the prior
+// audit. Recorded files carry <consumer> tokens for that recording's
+// consumer root; restore them to this capture's consumer root.
+function seedPriorRun(consumerRoot: string): string {
+  const runDir = path.join(consumerRoot, PRIOR_RUN_REL);
+  fs.rmSync(runDir, { recursive: true, force: true });
+  for (const tree of ["input", "output"]) {
+    for (const rel of collectFiles(path.join(PRIOR_RECORDING, tree), "", [])) {
+      const src = path.join(PRIOR_RECORDING, tree, rel);
+      const dest = path.join(runDir, rel);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      if (isText(src)) {
+        fs.writeFileSync(dest, fs.readFileSync(src, "utf8").split(CONSUMER_TOKEN).join(consumerRoot));
+      } else {
+        fs.copyFileSync(src, dest);
+      }
+    }
+  }
+  return runDir;
+}
+
+// analysis-second only: promote the materialized run-1 pack with the real
+// script, then snapshot it into recordings/analysis-second/prior-pack/ for
+// the replay's prior-state restore. Runs before the session launches so the
+// run-2 diff reads it for real.
+function promotePriorRun(consumer: ReplayConsumer): void {
+  const runDir = seedPriorRun(consumer.root);
+  const promote = spawnSync(
+    "bun",
+    [path.join(consumer.root, ".claude", "skills", SKILL, "scripts", "promote-deliverable.ts"), "--manifest", path.join(runDir, "manifest.json")],
+    { cwd: consumer.root, env: scriptEnv(consumer), encoding: "utf8" },
+  );
+  if (promote.status !== 0) {
+    fail("promote-deliverable.ts failed on run-1: " + promote.stderr);
+  }
+  const packDir = packAbs(consumer.root);
+  const packFiles = collectFiles(packDir, "", []);
+  if (packFiles.length === 0) fail("promote produced no prior pack at " + packDir);
+  for (const rel of packFiles) {
+    copyTokenized(path.join(packDir, rel), path.join(RECORDING_DIR, "prior-pack", rel), consumer.root);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Recording
 // ---------------------------------------------------------------------------
@@ -230,6 +312,7 @@ function recordSession(consumer: ReplayConsumer, session: SessionRecord, wallMs:
 // ---------------------------------------------------------------------------
 
 async function capture(consumer: ReplayConsumer): Promise<void> {
+  if (CASES[CASE].priorRun) promotePriorRun(consumer);
   const runDir = seedRun(consumer.root);
   seedOrchestratorState(consumer.root);
 
@@ -300,11 +383,21 @@ async function capture(consumer: ReplayConsumer): Promise<void> {
     "rebuild-analysis-inputs.ts",
     "service-page-coverage.ts",
     "build-disavow.ts",
+    "diff-vs-prior-run.ts",
+    "surge-findings.json",
     "check-analysis-completion.ts",
   ]) {
     if (!transcriptText.includes(token)) fail("transcript never shows " + token);
   }
-  for (const rel of ["report-team.md", "report-client.md", "pass-2-note-team.md", "pass-2-note-client.md", "findings.json"]) {
+  for (const rel of [
+    "report-team.md",
+    "report-client.md",
+    "pass-2-note-team.md",
+    "pass-2-note-client.md",
+    "findings.json",
+    "analysis/diff.json",
+    "analysis/surge-findings.json",
+  ]) {
     if (!fs.existsSync(path.join(runDir, rel))) fail("session did not write " + path.join(RUN_REL, rel));
   }
   // The recorded run must pass the real completion gate before it ships.
@@ -319,8 +412,8 @@ async function capture(consumer: ReplayConsumer): Promise<void> {
   recordSession(consumer, session, wallMs);
   writeJson(path.join(RECORDING_DIR, "meta.json"), {
     case: CASE,
-    capture_command: "bun .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts",
-    source: "live claude -p session, skill dispatch " + SKILL + " route analysis over the pull-slice run",
+    capture_command: "bun .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts" + CAPTURE_FLAG,
+    source: "live claude -p session, skill dispatch " + SKILL + " route analysis over the " + path.basename(SLICE) + " run",
     revision: consumer.revision,
     recorded_at: new Date().toISOString(),
     claude_version: spawnSync("claude", ["--version"], { encoding: "utf8" }).stdout.trim(),
