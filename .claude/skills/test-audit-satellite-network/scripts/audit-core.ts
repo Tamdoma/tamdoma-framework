@@ -210,12 +210,6 @@ interface Readiness {
   halt_code?: string;
 }
 
-export interface PayloadFavicon {
-  mark_id: string;
-  linked_href: string;
-  linked_sha256: string;
-}
-
 export interface Payload {
   _schema_version: '3.0.0' | '3.1.0' | '3.2.0';
   site_id: string;
@@ -243,8 +237,18 @@ export interface Payload {
   // halts PHOTO_HASH_SHARED when a hash appears on two sites.
   photo_hashes: string[];
   archetype: string;
+
   voice_seed: string;
   design_system_slug: string;
+}
+
+// Declared after Payload: verify-satellite-vocabulary-enums matches
+// `interface Payload{...}` lazily, so a PayloadFavicon block above Payload
+// would win the match and resolve _schema_version to nothing.
+export interface PayloadFavicon {
+  mark_id: string;
+  linked_href: string;
+  linked_sha256: string;
 }
 
 interface NetworkPairwiseResult {
