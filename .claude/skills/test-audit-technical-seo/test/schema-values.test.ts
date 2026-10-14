@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -270,4 +270,29 @@ describe("extract-schema-values: rule data and recorded run fixtures", () => {
     expect(manifest.files?.some((file) => file.name === CONTAINS_CSV), "live fixture manifest.files must name the contains export").toBe(true);
     expect(readdirSync(join(crawlsDir))).toContain("2026.08.11.04.53.58");
   });
+});
+
+
+test("shared nested subjects expand on every acyclic reference while cycles stay bounded", () => {
+  const url = "http://example.test/";
+  const dir = seedRun([
+    businessPage(url, "https://id.test/#one", "One Biz"),
+    line(url, "subject1", schema("address"), "subject2"),
+    line(url, "subject1", schema("location"), "subject2"),
+    line(url, "subject2", TYPE, schema("PostalAddress")),
+    line(url, "subject2", schema("streetAddress"), "1 Main St"),
+    line(url, "subject2", schema("parentOrganization"), "subject1"),
+  ].join("\n"), "enabled", url);
+  try {
+    const result = run(dir);
+    expect(result.status, result.stderr).toBe(0);
+    const entity = entitiesOf(readOutput(dir), url)[0];
+    expect(entity.properties.location).toEqual(entity.properties.address);
+    expect(entity.properties.location).toEqual({
+      types: ["PostalAddress"],
+      properties: { streetAddress: "1 Main St", parentOrganization: "subject1" },
+    });
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });
