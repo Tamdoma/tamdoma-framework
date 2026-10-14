@@ -121,6 +121,13 @@ async function waitForGone(name: string, value: string, timeoutMs = 10000): Prom
   throw new Error(`processes still carry ${name}=${value} after ${timeoutMs}ms`);
 }
 
+// process.env minus the ownership vars the runner under test must mint
+// itself; copying them would hand it a live parent's run id.
+function withoutOwnerEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const { TAMDOMA_RUN_ID: _r, TAMDOMA_BROWSER_OWNER: _o, TAMDOMA_BROWSER_RUN: _t, TAMDOMA_BROWSER_DIR: _d, ...rest } = env;
+  return rest;
+}
+
 function pidAlive(pid: number): boolean {
   try { process.kill(pid, 0); return true; } catch { return false; }
 }
@@ -150,7 +157,7 @@ function spawnScript(source: string, stateDir: string, env: Record<string, strin
   const script: string = join(stateDir, 'lane.mjs');
   writeFileSync(script, source);
   const child: Subprocess = spawn(process.execPath, [script], {
-    env: { ...process.env, ...env },
+    env: { ...withoutOwnerEnv(process.env), ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   child.stderr.on('data', (d) => { childErr.set(child, (childErr.get(child) ?? '') + d.toString()); });
@@ -256,7 +263,11 @@ test('SIGKILL of the run owner kills the lane browser while the lane child stays
   let lastError: unknown = null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     runner = spawn(process.execPath, runnerArgs, {
-      env: { ...process.env, AKROGON_BASE: 'HEAD' },
+      // Strip any inherited run ownership so the fixture runner mints its
+      // own: a live parent run id would be preserved by ensureRunOwner and
+      // the browser would carry a tag owned by that still-live parent,
+      // making waitForGone hang (observed as N3).
+      env: { ...withoutOwnerEnv(process.env), AKROGON_BASE: 'HEAD' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     runner.stderr.on('data', (d) => { childErr.set(runner!, (childErr.get(runner!) ?? '') + d.toString()); });
@@ -389,7 +400,7 @@ test('hold the browser', async ({ page }) => {
   symlinkSync(join(REPO_ROOT, 'node_modules', '@playwright', 'test'), join(laneDir, 'node_modules', '@playwright', 'test'));
   const runner: Subprocess = spawn('node', [join(REPO_ROOT, 'node_modules', 'playwright', 'cli.js'), 'test', '--config', join(laneDir, 'playwright.config.ts'), '--project=chromium'], {
     cwd: laneDir,
-    env: { ...process.env, TAMDOMA_BROWSER_HELPER: HELPER, TAMDOMA_BROWSER_REAPER: join(REPO_ROOT, '.claude/skills/_shared/libraries/browser-owner/reaper.mjs') },
+    env: { ...withoutOwnerEnv(process.env), TAMDOMA_BROWSER_HELPER: HELPER, TAMDOMA_BROWSER_REAPER: join(REPO_ROOT, '.claude/skills/_shared/libraries/browser-owner/reaper.mjs') },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   spawned.push(runner);
