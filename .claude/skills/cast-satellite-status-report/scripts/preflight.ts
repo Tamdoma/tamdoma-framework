@@ -8,6 +8,8 @@ import { foundationSchemaPaths } from './lib/paths';
 import { haltCodes, StatusHalt } from './lib/halt-codes';
 import { readHandoff, resolvePaths, type StatusHandoff } from './lib/state-types';
 
+// Module instance serves errorsText only; each schema version compiles on its
+// own instance (see validateJson).
 const ajv = new Ajv2020({ strict: false, allErrors: true });
 addFormats(ajv);
 
@@ -44,7 +46,11 @@ function validateJson(documentPath: string, schemaPath: string, haltCode: string
   let entry = schemaValidators.get(schemaPath);
   if (!entry || entry.mtimeMs !== schemaStat.mtimeMs || entry.size !== schemaStat.size) {
     const schema = JSON.parse(readFileSync(schemaPath, 'utf8')) as object;
-    entry = { mtimeMs: schemaStat.mtimeMs, size: schemaStat.size, validate: ajv.compile(schema) };
+    // Fresh instance per schema version: the schemas carry $id, so recompiling
+    // a mutated file on a shared instance throws "schema id already exists".
+    const compiler = new Ajv2020({ strict: false, allErrors: true });
+    addFormats(compiler);
+    entry = { mtimeMs: schemaStat.mtimeMs, size: schemaStat.size, validate: compiler.compile(schema) };
     schemaValidators.set(schemaPath, entry);
   }
   if (!entry.validate(document)) throw new StatusHalt(haltCode, `${documentPath}:${ajv.errorsText(entry.validate.errors)}`);

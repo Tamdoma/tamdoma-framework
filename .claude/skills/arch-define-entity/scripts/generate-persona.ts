@@ -628,7 +628,9 @@ function validatePersona(persona: Persona): void {
   const { mtimeMs, size } = statSync(schemaPath);
   if (!personaValidator || personaValidator.path !== schemaPath || personaValidator.mtimeMs !== mtimeMs || personaValidator.size !== size) {
     const schema = readJson<object>(schemaPath);
-    personaValidator = { path: schemaPath, mtimeMs, size, validate: personaAjv.compile(schema) };
+    // Fresh instance per schema version: persona.schema.json carries $id, so
+    // recompiling a mutated file on a shared instance throws.
+    personaValidator = { path: schemaPath, mtimeMs, size, validate: new Ajv2020({ allErrors: true, strict: false }).compile(schema) };
   }
   const validate = personaValidator.validate;
   if (!validate(persona)) {
