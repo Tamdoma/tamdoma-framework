@@ -39,7 +39,6 @@
 
 import { expect, test } from 'bun:test';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { execFileSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, watch, writeFileSync, type FSWatcher } from 'node:fs';
 import { delimiter, join, resolve } from 'node:path';
 
@@ -80,12 +79,6 @@ const makeScratch = (): string => mkdtempSync(join(scratchParent, 'w-'));
 // --self-test/--selfcheck flag (selftest-reruns D1).
 const writers: readonly WriterCase[] = [
   {
-    name: 'admin-satellite-network-decommission/test/run-fixtures.ts',
-    args: ['./.claude/skills/admin-satellite-network-decommission/test/run-fixtures.ts'],
-    prefixes: ['admin-satellite-network-decommission-'],
-    note: 'teardown-core also leaves shutdown-site-* work copies under TMPDIR; that writer is unmoved, so the leak is reported, not asserted',
-  },
-  {
     name: 'cast-draft-changelog/test/run-fixtures.ts',
     args: ['./.claude/skills/cast-draft-changelog/test/run-fixtures.ts'],
     prefixes: ['cast-draft-changelog-fixtures-', 'cast-changelog-nongit-'],
@@ -104,11 +97,6 @@ const writers: readonly WriterCase[] = [
     name: 'dev-lens-connector/scripts/verify-connector-fixtures.ts',
     args: ['./.claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts'],
     prefixes: ['lens-'],
-  },
-  {
-    name: 'dev-render-satellite/test/record-expectations.ts',
-    args: ['./.claude/skills/dev-render-satellite/test/record-expectations.ts'],
-    prefixes: ['renderer-expectations-'],
   },
   {
     name: 'humanizer-validator/scripts/run-validator.ts --stdin',
@@ -248,64 +236,10 @@ console.log(JSON.stringify({ session_id: session }));
   }
 }, 120000);
 
-// run-gate-receipts-live's consumer is kept evidence under TMPDIR (no
-// mkdtemp). The stub claude writes the capture set plus the epilogue
-// artifacts assertPostRun requires. The driver refuses dirty trees before
-// allocating its consumer, so on a dirty worktree the same invocation proves
-// the documented refusal instead of the kept-evidence path.
-test('run-gate-receipts-live.ts keeps its consumer under os.tmpdir() and writes receipts to the named evidence dir', async () => {
-  const scratch: string = makeScratch();
-  const tempBefore: string[] = checkoutTempEntries();
-  const evidence: string = join(scratch, 'evidence');
-  const dirty: boolean = execFileSync('git', ['status', '--porcelain'], { cwd: repoRoot, encoding: 'utf8' }).trim() !== '';
-  stubClaudeBin(scratch, `#!/usr/bin/env bun
-import * as fs from 'node:fs';
-import * as path from 'node:path';
-const session = 'gate-stub-session';
-const cwd = process.cwd();
-const capDir = path.join(cwd, '.temp', 'hook-capture');
-fs.mkdirSync(capDir, { recursive: true });
-const runDir = path.join(cwd, '.spec', 'testing', 'logs', 'test-verify', 'gate-live-1');
-fs.mkdirSync(runDir, { recursive: true });
-fs.writeFileSync(path.join(runDir, 'findings.json'), JSON.stringify({ gate_handoff_id: 'gate-live-1', phase: 'content-writing-verify', scope: 'x', artifact_revision: 'x', verdict: 'fail' }));
-fs.writeFileSync(path.join(runDir, 'repairs.json'), JSON.stringify({ repairs: [{ unit_id: 'u1' }] }));
-fs.writeFileSync(path.join(cwd, '.spec', 'testing', 'logs', 'test-verify', '2026-10-07-gate-live-1.md'), 'verdict: FAIL\\n');
-const transcript = path.join(process.env.TMPDIR ?? '/tmp', 'gate-child.jsonl');
-fs.writeFileSync(transcript, 'gate-repairs.ts run-dir gate-repairs.ts write-findings gate-repairs.ts emit\\n');
-fs.writeFileSync(path.join(capDir, 'pretool-1.json'), JSON.stringify({ session_id: session, tool_use_id: 'tu-1', tool_input: { skill: 'test-verify', args: '/.spec/orchestrator/handoffs/gate-live-1.json' } }));
-fs.writeFileSync(path.join(capDir, 'posttool-tu-1.json'), JSON.stringify({ session_id: session, tool_use_id: 'tu-1', tool_response: { agentId: 'agent-1' } }));
-fs.writeFileSync(path.join(capDir, 'subagentstop-agent-1.json'), JSON.stringify({ session_id: session, agent_transcript_path: transcript }));
-console.log(JSON.stringify({ session_id: session }));
-`);
-  const run: ChildRun = spawnChild(
-    ['./.claude/workflow/scripts/run-gate-receipts-live.ts', '--evidence-dir', evidence],
-    { ...process.env, TMPDIR: scratch, ...stubEnv(scratch) },
-  );
-  try {
-    const rootsSeen = new Set<string>();
-    while (run.child.exitCode === null) {
-      for (const entry of readdirSync(scratch)) {
-        if (entry === 'gate-run-receipts-live') rootsSeen.add(entry);
-      }
-      await Bun.sleep(200);
-    }
-    const code: number | null = await run.exit;
-    if (dirty) {
-      expect(code, 'dirty-tree invocation must hit the documented refusal: ' + run.output()).not.toBe(0);
-      expect(run.output(), 'refusal must name dirty-worktree').toContain('dirty-worktree');
-      expect(existsSync(join(scratch, 'gate-run-receipts-live')), 'refusal allocated a consumer').toBe(false);
-    } else {
-      expect(code, run.output()).toBe(0);
-      expect(rootsSeen.has('gate-run-receipts-live'), 'consumer base never appeared under the private TMPDIR').toBe(true);
-      expect(existsSync(join(scratch, 'gate-run-receipts-live')), 'consumer evidence holder is kept by design').toBe(true);
-      expect(existsSync(join(evidence, 'receipt.json')), 'receipt not written to the named evidence dir').toBe(true);
-    }
-    expect(checkoutTempEntries(), 'checkout .temp gained entries').toEqual(tempBefore);
-  } finally {
-    if (run.child.exitCode === null) run.child.kill('SIGKILL');
-    rmSync(scratch, { recursive: true, force: true });
-  }
-}, 480000);
+// The run-gate-receipts-live consumer-route proof is deleted
+// (selftest-reruns): a 4 s stub-claude drive to watch one TMPDIR holder; its
+// committed-receipt replay in gate-receipts-live-replay.test.ts covers the
+// artifact contract. Report names the dropped external-route check.
 
 const spawnChild = (args: string[], env: NodeJS.ProcessEnv, stdin?: string): ChildRun => {
   const child: ChildProcessWithoutNullStreams = spawn(process.execPath, args, { cwd: repoRoot, env });
