@@ -33,11 +33,12 @@ import {
 	readFileSync,
 	readdirSync,
 	rmSync,
+	statSync,
 	writeFileSync,
 } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import Ajv2020 from "ajv/dist/2020";
+import Ajv2020, { type ValidateFunction } from "ajv/dist/2020";
 import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";
 import {
 	networkArtifactRoot,
@@ -177,11 +178,29 @@ interface PhotosDoc {
 	_content_hashes: Record<string, string>;
 }
 
-function photosSchemaValidator() {
+let photosValidator:
+	| { path: string; mtimeMs: number; size: number; validate: ValidateFunction }
+	| null = null;
+
+function photosSchemaValidator(): ValidateFunction {
 	const schemaPath = path.join(SKILL_DIR, "schemas", "photos.schema.json");
-	return new Ajv2020({ allErrors: true, strict: false }).compile(
-		JSON.parse(readFileSync(schemaPath, "utf8")) as object,
-	);
+	const { mtimeMs, size } = statSync(schemaPath);
+	if (
+		!photosValidator ||
+		photosValidator.path !== schemaPath ||
+		photosValidator.mtimeMs !== mtimeMs ||
+		photosValidator.size !== size
+	) {
+		photosValidator = {
+			path: schemaPath,
+			mtimeMs,
+			size,
+			validate: new Ajv2020({ allErrors: true, strict: false }).compile(
+				JSON.parse(readFileSync(schemaPath, "utf8")) as object,
+			),
+		};
+	}
+	return photosValidator.validate;
 }
 
 /** The frozen bundle's prepare mode for one site (plan D4). */

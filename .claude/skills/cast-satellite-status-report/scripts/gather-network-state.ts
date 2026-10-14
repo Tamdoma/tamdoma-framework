@@ -1,8 +1,8 @@
 #!/usr/bin/env bun
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import Ajv2020 from 'ajv/dist/2020';
+import Ajv2020, { type ValidateFunction } from 'ajv/dist/2020';
 import { haltCodes, ArtifactJsonParseError, ArtifactValidationError, MissingRequiredFieldError, StatusHalt } from './lib/halt-codes';
 import { skillDataPath } from './lib/paths';
 import { networkArtifactRoot, siteArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
@@ -107,6 +107,17 @@ const dripSchema = {
     }
   }
 };
+
+const ajv = new Ajv2020({ strict: false, allErrors: true });
+
+const artifactValidators = new Map<object, ValidateFunction>([
+  [personaSchema, ajv.compile(personaSchema)],
+  [deploySchema, ajv.compile(deploySchema)],
+  [auditSchema, ajv.compile(auditSchema)],
+  [dripSchema, ajv.compile(dripSchema)]
+]);
+
+const stateValidators = new Map<string, { mtimeMs: number; size: number; validate: ValidateFunction }>();
 
 export function gatherNetworkState(handoff: StatusHandoff): NetworkState {
   const paths = resolvePaths(handoff);
@@ -280,9 +291,8 @@ function readOptionalArtifact<T>(path: string, schema: object, site: Ledger['sit
 }
 
 function validateArtifact(path: string, artifact: object, schema: object): void {
-  const ajv = new Ajv2020({ strict: false, allErrors: true });
-  const validate = ajv.compile(schema);
-  if (!validate(artifact)) throw new ArtifactValidationError('ARTIFACT_VALIDATION_FAILED', `${path}:${ajv.errorsText(validate.errors)}`);
+  const validate = artifactValidators.get(schema);
+  if (validate === undefined || !validate(artifact)) throw new ArtifactValidationError('ARTIFACT_VALIDATION_FAILED', `${path}:${ajv.errorsText(validate?.errors ?? null)}`);
 }
 
 function dripSummary(drip: DripArtifact | null): string {
@@ -309,10 +319,14 @@ function readRiskDefaults(): RiskEntry[] {
 }
 
 function validateState(state: NetworkState): void {
-  const schema = readJson<object>(skillDataPath('network-state.schema.json'));
-  const ajv = new Ajv2020({ strict: false, allErrors: true });
-  const validate = ajv.compile(schema);
-  if (!validate(state)) throw new StatusHalt(haltCodes.networkStateModelVersionDrift, ajv.errorsText(validate.errors));
+  const path = skillDataPath('network-state.schema.json');
+  const { mtimeMs, size } = statSync(path);
+  const cached = stateValidators.get(path);
+  const entry = cached !== undefined && cached.mtimeMs === mtimeMs && cached.size === size
+    ? cached
+    : { mtimeMs, size, validate: new Ajv2020({ strict: false, allErrors: true }).compile(readJson<object>(path)) };
+  if (entry !== cached) stateValidators.set(path, entry);
+  if (!entry.validate(state)) throw new StatusHalt(haltCodes.networkStateModelVersionDrift, ajv.errorsText(entry.validate.errors));
 }
 
 if (import.meta.main) {

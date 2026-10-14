@@ -7,6 +7,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
+import type { ValidateFunction } from 'ajv';
 import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { geoKey } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import type { SiteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
@@ -146,7 +147,41 @@ function readJson<T>(filePath: string): T {
   return JSON.parse(fs.readFileSync(filePath, 'utf8')) as T;
 }
 
+interface SourceFileStat {
+  mtimeMs: number;
+  size: number;
+}
+
+let sourcesCache: { stats: Map<string, SourceFileStat>; sources: SchemaMapperSources } | null = null;
+
+function statSourceFiles(mapping: MappingFile): Map<string, SourceFileStat> {
+  const files = [path.join(schemaSkillDir, 'mapping.json'), path.join(schemaSkillDir, 'schema.schema.json')];
+  for (const siteType of Object.keys(mapping.cells)) {
+    for (const cell of Object.values(mapping.cells[siteType])) {
+      files.push(path.join(schemaSkillDir, 'templates', cell.template_id + '.json'));
+    }
+  }
+  const stats = new Map<string, SourceFileStat>();
+  for (const file of files) {
+    const s = fs.statSync(file);
+    stats.set(file, { mtimeMs: s.mtimeMs, size: s.size });
+  }
+  return stats;
+}
+
+function statsMatch(a: Map<string, SourceFileStat>, b: Map<string, SourceFileStat>): boolean {
+  if (a.size !== b.size) return false;
+  for (const [file, stat] of a) {
+    const other = b.get(file);
+    if (other === undefined || other.mtimeMs !== stat.mtimeMs || other.size !== stat.size) return false;
+  }
+  return true;
+}
+
 function loadSchemaSources(): SchemaMapperSources {
+  if (sourcesCache !== null && statsMatch(sourcesCache.stats, statSourceFiles(sourcesCache.sources.mapping))) {
+    return sourcesCache.sources;
+  }
   const mapping = readJson<MappingFile>(path.join(schemaSkillDir, 'mapping.json'));
   const templates: Record<string, SchemaTemplate> = {};
   for (const siteType of Object.keys(mapping.cells)) {
@@ -154,11 +189,13 @@ function loadSchemaSources(): SchemaMapperSources {
       templates[cell.template_id] = readJson<SchemaTemplate>(path.join(schemaSkillDir, 'templates', cell.template_id + '.json'));
     }
   }
-  return {
+  const sources: SchemaMapperSources = {
     mapping,
     templates,
     outputSchema: readJson<Record<string, unknown>>(path.join(schemaSkillDir, 'schema.schema.json'))
   };
+  sourcesCache = { stats: statSourceFiles(mapping), sources };
+  return sources;
 }
 
 const OMIT = '\u0000omit';  // sentinel: drop the key carrying this rendered value (service_area_only streetAddress)
@@ -366,6 +403,8 @@ interface RenderFromSourcesArgs extends RenderArgs {
   sources: SchemaMapperSources;
 }
 
+const outputSchemaValidators = new WeakMap<object, ValidateFunction<SiteSchema>>();
+
 export function renderSiteSchema(args: RenderArgs): SiteSchema {
   return renderSiteSchemaFromSources({ ...args, sources: loadSchemaSources() });
 }
@@ -373,7 +412,11 @@ export function renderSiteSchema(args: RenderArgs): SiteSchema {
 export function renderSiteSchemaFromSources(args: RenderFromSourcesArgs): SiteSchema {
   const bound = { ...args, intake: requireIntake(args.intake, args.siteType) };
   const { mapping, templates, outputSchema } = args.sources;
-  const validate = new Ajv2020({ allErrors: true, strict: false }).compile<SiteSchema>(outputSchema);
+  let validate = outputSchemaValidators.get(outputSchema);
+  if (validate === undefined) {
+    validate = new Ajv2020({ allErrors: true, strict: false }).compile<SiteSchema>(outputSchema);
+    outputSchemaValidators.set(outputSchema, validate);
+  }
   const pages: Record<string, SchemaPage> = {};
   for (const sitemapPage of bound.sitemap.pages) {
     const context = { site_type: bound.siteType, page_kind: sitemapPage.page_kind, slug: sitemapPage.slug };

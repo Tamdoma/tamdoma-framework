@@ -11,10 +11,11 @@ import {
 	readdirSync,
 	readFileSync,
 	rmSync,
+	statSync,
 	writeFileSync,
 } from "node:fs";
 import path from "node:path";
-import Ajv2020 from "ajv/dist/2020";
+import Ajv2020, { type ValidateFunction } from "ajv/dist/2020";
 import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";
 import type {
 	ContactPair,
@@ -515,6 +516,35 @@ function stampMatches(
 	}
 }
 
+const photosValidators = new Map<
+	string,
+	{ mtimeMs: number; size: number; validate: ValidateFunction }
+>();
+
+function photosValidator(schemaPath: string): ValidateFunction {
+	const key = path.resolve(schemaPath);
+	const schemaStat = statSync(schemaPath);
+	let entry = photosValidators.get(key);
+	if (
+		!entry ||
+		entry.mtimeMs !== schemaStat.mtimeMs ||
+		entry.size !== schemaStat.size
+	) {
+		const schema = JSON.parse(readFileSync(schemaPath, "utf8")) as object;
+		// Fresh instance per schema version: photos.schema.json carries $id,
+		// so recompiling a mutated file on a shared instance throws
+		// "schema id already exists".
+		const compiler = new Ajv2020({ allErrors: true, strict: false });
+		entry = {
+			mtimeMs: schemaStat.mtimeMs,
+			size: schemaStat.size,
+			validate: compiler.compile(schema),
+		};
+		photosValidators.set(key, entry);
+	}
+	return entry.validate;
+}
+
 function loadPhotosFile(
 	siteRoot: string,
 	siteId: string,
@@ -535,9 +565,7 @@ function loadPhotosFile(
 	// and the repo root in source, matching the bootstrap loader's layout.
 	const schemaPath =
 		".claude/skills/dev-render-satellite/schemas/photos.schema.json";
-	const validate = new Ajv2020({ allErrors: true, strict: false }).compile(
-		JSON.parse(readFileSync(schemaPath, "utf8")) as object,
-	);
+	const validate = photosValidator(schemaPath);
 	if (!validate(raw)) {
 		const findings = (validate.errors ?? [])
 			.map((error) => `${error.instancePath || "/"} ${error.message}`)
