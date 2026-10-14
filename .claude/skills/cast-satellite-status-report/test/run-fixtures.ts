@@ -1,7 +1,9 @@
 #!/usr/bin/env bun
 
+import { spyOn } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import Ajv2020 from 'ajv/dist/2020';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
@@ -583,6 +585,12 @@ async function run(): Promise<CaseResult[]> {
   results.push({ name: 'CANONICAL_HANDOFF_PATH_FIELDS', status: canonical.written && existsSync(join(tempRoot, '.temp', 'canonical-output', 'STATUS.html')) && existsSync(join(tempRoot, '.temp', 'canonical-status-report.log.json')) ? 'pass' : 'fail' });
 
   reset();
+  const compileSpy = spyOn(Ajv2020.prototype, 'compile');
+  runDryRun(handoff({ mode: 'dry-run' }));
+  const recompiles = compileSpy.mock.calls.length;
+  compileSpy.mockRestore();
+  results.push({ name: 'VALIDATOR_COMPILE_ONCE', status: recompiles === 0 ? 'pass' : 'fail' });
+
   // The drift cases need the whole module graph anchored at a private skill
   // copy: skillDataPath resolves import.meta.dir, so swapping live data/ races
   // parallel siblings while a copied graph reads the swapped copy instead.
@@ -599,6 +607,9 @@ async function run(): Promise<CaseResult[]> {
   const copyModule = await import(join(driftRoot, '.claude', 'skills', 'cast-satellite-status-report', 'scripts', 'run-dry-run.ts'));
   const copyRunDryRun = copyModule.runDryRun as typeof runDryRun;
   try {
+    // Warm the copied module's validator cache: the drift mutations below must
+    // still be seen on a second call keyed to the same schema path.
+    copyRunDryRun(handoff({ mode: 'dry-run' }));
     const rulesPath = join(driftRoot, '.claude', 'skills', 'cast-satellite-status-report', 'data', 'risk-register-defaults.json');
     const rules = readFileSync(rulesPath, 'utf8');
     results.push(withTemporaryText(rulesPath, rules.replace('"_rules_version": "1.0.0"', '"_rules_version": "2.0.0"'), () => (
