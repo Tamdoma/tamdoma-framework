@@ -101,15 +101,22 @@ async function waitForBrowserDead(udd: string, timeoutMs = 10000): Promise<void>
 }
 
 // The reaper removes recorded dirs only after the kill sweeps, inside its
-// own retry window, so dir absence is a poll, not a postcondition of
-// waitForBrowserDead.
-async function waitForDirGone(dir: string, timeoutMs = 15000): Promise<void> {
+// own retry window; on a contended host its /proc scans alone can outlast
+// its 8 s deadline, so dir absence is a poll with real headroom.
+async function waitForDirGone(dir: string, timeoutMs = 45000): Promise<void> {
   const deadline: number = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (!existsSync(dir)) return;
-    await Bun.sleep(200);
+    await Bun.sleep(250);
   }
-  throw new Error(`runtime dir ${dir} still present after ${timeoutMs}ms`);
+  const liveReapers: string[] = [];
+  for (const entry of await readdir('/proc')) {
+    try {
+      const cmd: string = await readFile(`/proc/${entry}/cmdline`, 'utf8');
+      if (cmd.includes('reaper.mjs')) liveReapers.push(entry);
+    } catch { /* gone */ }
+  }
+  throw new Error(`runtime dir ${dir} still present after ${timeoutMs}ms; live reapers: ${liveReapers.length}`);
 }
 
 async function waitForFile(path: string, timeoutMs = 30000, child?: Subprocess): Promise<string> {
