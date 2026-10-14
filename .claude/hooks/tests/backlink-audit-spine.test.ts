@@ -395,6 +395,34 @@ describe("backlink-audit-spine known-good replay", () => {
     expect(cumulative).toContain("# prior status: uploaded");
     const recordedCumulative = readFileSync(join(reuseRoot, "output", "disavow-cumulative.txt"), "utf8");
     expect(cumulative).toBe(recordedCumulative);
+  // coverage-page-inventory criterion 8: the spine seeds the slice-host
+  // technical pack (produced by the real inventory mapper on the recorded
+  // export rewritten to the slice host) and replays the recorded
+  // unclear-marks file before the coverage stage runs.
+  test("coverage stage runs for real on the recorded pack and replayed unclear marks", () => {
+    const { root, runRoot, coverage } = spineThroughDisavow();
+    expect(`${coverage.status}: ${coverage.stderr.trim()}`).toBe("0: ");
+    const manifest = readJson(join(runRoot, "manifest.json"));
+    expect(typeof (manifest.technical_pack as { root?: unknown })?.root).toBe("string");
+    const findings = JSON.parse(readFileSync(join(runRoot, "analysis", "coverage-findings.json"), "utf8")) as Array<Record<string, unknown>>;
+    expect(findings.length).toBeGreaterThan(0);
+    // The seeded pack carries a real page_inventory: coverage emits counted
+    // states and the crawl date, not the no-pack unavailable reason.
+    for (const finding of findings) {
+      expect(finding.source_used).toBe("technical-seo-audit");
+      expect(typeof finding.crawl_date).toBe("string");
+      expect(`${finding.unavailable_reason ?? ""}`).not.toContain("shared-pack");
+    }
+    expect(findings.some((f) => (f.service_page_count as number) > 0)).toBe(true);
+    // The recorded session's unclear-marks file is replayed input: it must
+    // exist in the recording and the fresh output must equal the recorded
+    // bytes (marks-aware second pass).
+    const marks = join(runRoot, "analysis", "coverage-unclear-marks.json");
+    expect(existsSync(marks)).toBe(true);
+    const recorded = readFileSync(join(RECORDING_ROOT, "output", "analysis", "coverage-findings.json"), "utf8")
+      .split("<consumer>").join(root);
+    expect(readFileSync(join(runRoot, "analysis", "coverage-findings.json"), "utf8")).toBe(recorded);
+
   });
 });
 
@@ -1030,6 +1058,37 @@ describe("backlink-audit-spine diff refusals", () => {
     const diff = runDiff(manifestPath);
     expect(diff.status).not.toBe(0);
     expect(diff.stderr).toContain("shares.json");
+  });
+
+  // coverage-page-inventory criterion 6: a prior pack whose coverage entries
+  // lack crawl_date is pre-inventory evidence; the diff marks this run the
+  // coverage baseline instead of diffing stale states, and a cluster absent
+  // from the prior side stays unavailable, never zero.
+  test("a prior pack without crawl_date marks the run the coverage baseline", () => {
+    const { root, runRoot, manifestPath } = rec2ThroughDiff();
+    const priorPath = join(packDir(root), "findings.json");
+    const prior = JSON.parse(readFileSync(priorPath, "utf8")) as {
+      coverage_findings?: Array<Record<string, unknown>>;
+    };
+    expect((prior.coverage_findings ?? []).length).toBeGreaterThan(0);
+    for (const entry of prior.coverage_findings ?? []) delete entry.crawl_date;
+    writeFileSync(priorPath, JSON.stringify(prior, null, 2) + "\n", "utf8");
+    const diff = runDiff(manifestPath);
+    expect(`${diff.status}: ${diff.stderr.trim()}`).toBe("0: ");
+    const parsed = JSON.parse(diff.stdout) as {
+      baseline: boolean;
+      coverage_baseline?: { reason: string };
+      service_page_coverage: Record<string, { current_state: string; prior_state: string; changed: boolean }>;
+    };
+    expect(parsed.coverage_baseline).toBeDefined();
+    expect(typeof parsed.coverage_baseline!.reason).toBe("string");
+    for (const [, row] of Object.entries(parsed.service_page_coverage)) {
+      expect(row.prior_state).toBe("unavailable");
+      expect(row.changed).toBe(false);
+    }
+    // Other dimensions still diff normally: not a full-run baseline.
+    expect(parsed.baseline).toBe(false);
+    void runRoot;
   });
 
   test("a coverage state outside the contract refuses naming the file and cluster", () => {

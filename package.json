@@ -139,7 +139,7 @@
     "test:ahrefs-env-runner": "bun test ./.claude/skills/test-audit-backlink-portfolio/scripts/test/",
     "test:backlink-kit-smoke": "python3 .claude/skills/test-audit-backlink-portfolio/scripts/kit-smoke-check.py",
     "test:backlink-canonical-pull-fixture": "python3 .claude/skills/test-audit-backlink-portfolio/scripts/verify-canonical-pull-fixture.py",
-    "test:backlink-coverage": "bun test ./.claude/skills/test-audit-backlink-portfolio/test/coverage-unavailable.test.ts",
+    "test:backlink-coverage": "bun test ./.claude/skills/test-audit-backlink-portfolio/test/coverage-unavailable.test.ts ./.claude/skills/test-audit-backlink-portfolio/test/coverage-inventory.test.ts",
     "test:backlink-disavow-build": "bun test ./.claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts",
     "test:backlink-disavow-tail-build": "python3 .claude/skills/test-audit-backlink-portfolio/scripts/verify-disavow-tail-build-fixtures.py",
     "test:backlink-single-cohort-benchmark": "python3 .claude/skills/test-audit-backlink-portfolio/scripts/verify-single-cohort-benchmark-fixture.py",
