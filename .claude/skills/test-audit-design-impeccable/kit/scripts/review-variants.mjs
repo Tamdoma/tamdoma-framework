@@ -613,9 +613,9 @@ async function runSelfTestCase(c, noState, sharedBrowser) {
     let r;
     if (c.kind === 'missing-browser') {
       // In-process proof: a bogus CDP_BROWSER_BINARY makes the launch throw
-      // BrowserUnavailableError. launchIsolatedBrowser reads the env
-      // synchronously at invocation, so the save/restore window never
-      // overlaps another case's browser use.
+      // BrowserUnavailableError. This case runs serially before the shared
+      // launch (see selfTest), so the env save/restore can never overlap
+      // another case's browser use.
       const saved = process.env.CDP_BROWSER_BINARY;
       process.env.CDP_BROWSER_BINARY = '/nonexistent/browser/binary';
       try {
@@ -634,13 +634,24 @@ async function runSelfTestCase(c, noState, sharedBrowser) {
         '--variants-dir', caseDir, '--plan', casePlanPath(c, caseDir), '--state', noState, '--out', outDir],
         { env: c.env ?? process.env }, c.timeoutMs ?? SELF_TEST_TIMEOUT_MS);
     } else {
-      // In-process on the shared launch: a thrown error is the case's
-      // stderr-equivalent text for the report and self-test.log.
+      // In-process on the shared launch under a per-case deadline (the
+      // spawned case's runCaseChild timeout equivalent): a thrown error or
+      // a timeout is the case's stderr-equivalent text for the report and
+      // self-test.log. running keeps a no-op catch so a post-deadline
+      // settlement can never surface as an unhandled rejection.
+      const timeoutMs = c.timeoutMs ?? SELF_TEST_TIMEOUT_MS;
+      let timer = null;
+      const deadline = new Promise((resolve) => {
+        timer = setTimeout(() => resolve({ status: 1, timedOut: true, stderr: '' }), timeoutMs);
+      });
+      const running = run(caseDir, casePlanPath(c, caseDir), outDir, noState, { browser: sharedBrowser })
+        .then(() => ({ status: 0, stderr: '' }))
+        .catch((err) => ({ status: 1, stderr: String(err.stack || err) }));
+      running.catch(() => {});
       try {
-        await run(caseDir, casePlanPath(c, caseDir), outDir, noState, { browser: sharedBrowser });
-        r = { status: 0, stderr: '' };
-      } catch (err) {
-        r = { status: 1, stderr: String(err.stack || err) };
+        r = await Promise.race([running, deadline]);
+      } finally {
+        clearTimeout(timer);
       }
     }
     const errs = [];
@@ -679,39 +690,42 @@ async function selfTest() {
   const log = [];
   mkdirSync(SELF_TEST_OUT(), { recursive: true });
 
-  // Missing-browser case runs in-process: a bogus CDP_BROWSER_BINARY during
-  // the proof launch must yield BrowserUnavailableError and no files.
-  const specs = [...SELF_TEST_CASES, {
+  // The missing-browser case mutates process.env.CDP_BROWSER_BINARY in-place;
+  // run it serially and in-process before the shared launch so no pooled case
+  // (spawned or in-process) can observe the poisoned env.
+  const first = await runSelfTestCase({
     name: 'missing-browser',
     kind: 'missing-browser',
     dir: join(FIXTURES_DIR, 'pass'),
-  }];
-  // One shared launch for every in-process case; a launch failure propagates
-  // once for the whole lane before any case runs.
+  }, noState, null);
+  const results = new Array(SELF_TEST_CASES.length + 1);
+  results[0] = first;
+  log.push('=== ' + first.name + ' ===\n' + first.stderr.trim() + '\n' + first.errs.join('\n'));
+  // One shared launch for every pooled in-process case; a launch failure
+  // propagates once for the whole lane before any pooled case runs.
   const sharedBrowser = await launchIsolatedBrowser();
-  const results = new Array(specs.length);
   let next = 0;
   let failed = 0;
   let slowest = null;
   try {
     async function worker() {
-      while (next < specs.length) {
+      while (next < SELF_TEST_CASES.length) {
         const i = next++;
-        const done = await runSelfTestCase(specs[i], noState, sharedBrowser);
-        results[i] = done;
+        const done = await runSelfTestCase(SELF_TEST_CASES[i], noState, sharedBrowser);
+        results[i + 1] = done;
         log.push('=== ' + done.name + ' ===\n' + done.stderr.trim() + '\n' + done.errs.join('\n'));
       }
     }
-    await Promise.all(Array.from({ length: Math.min(SELF_TEST_CONCURRENCY, specs.length) }, worker));
-    writeFileSync(join(SELF_TEST_OUT(), 'self-test.log'), log.join('\n') + '\n');
-    slowest = results[0];
-    for (const r of results) {
-      if (r.elapsed > slowest.elapsed) slowest = r;
-      if (r.errs.length === 0) process.stdout.write('PASS ' + r.name + ' (' + r.elapsed.toFixed(1) + 's)\n');
-      else { failed += 1; process.stdout.write('FAIL ' + r.name + ' (' + r.elapsed.toFixed(1) + 's): ' + r.errs.join('; ') + '\n'); }
-    }
+    await Promise.all(Array.from({ length: Math.min(SELF_TEST_CONCURRENCY, SELF_TEST_CASES.length) }, worker));
   } finally {
     await closeBrowser(sharedBrowser);
+  }
+  writeFileSync(join(SELF_TEST_OUT(), 'self-test.log'), log.join('\n') + '\n');
+  slowest = results[0];
+  for (const r of results) {
+    if (r.elapsed > slowest.elapsed) slowest = r;
+    if (r.errs.length === 0) process.stdout.write('PASS ' + r.name + ' (' + r.elapsed.toFixed(1) + 's)\n');
+    else { failed += 1; process.stdout.write('FAIL ' + r.name + ' (' + r.elapsed.toFixed(1) + 's): ' + r.errs.join('; ') + '\n'); }
   }
   if (failed > 0) fail('self-test failures: ' + failed, 1);
   process.stdout.write('self-test ok: ' + results.length + ' cases, slowest ' + slowest.name

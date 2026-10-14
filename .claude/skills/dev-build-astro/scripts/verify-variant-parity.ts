@@ -271,7 +271,7 @@ export async function runParity(opts: Options, deps: ParityDeps = {}): Promise<{
   return { code: report.failures.length ? 1 : 0, report };
 }
 
-async function selfTest(fixturesDir: string): Promise<number> {
+export async function selfTest(fixturesDir: string): Promise<number> {
   // Scratch root must live under os.tmpdir(): the checkout-guard treats a
   // repo .temp/ write as checkout drift and it races parallel selftest cases.
   const { mkdtempSync } = await import('node:fs');
