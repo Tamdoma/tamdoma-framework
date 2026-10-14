@@ -37,6 +37,16 @@ const { chromium } = await import('@playwright/test');
 const { launchTestBrowser } = await import('../../_shared/libraries/browser-owner/index.mjs');
 type Browser = Awaited<ReturnType<typeof chromium.launch>>;
 type Page = Awaited<ReturnType<Browser['newPage']>>;
+const REPO_ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..');
+
+// Every browser this module launches goes through here; selfTest reads the
+// count to fail a per-fixture relaunch.
+const launchStats = { launches: 0 };
+const launchParityBrowser = async (): Promise<Browser> => {
+  const browser: Browser = await launchTestBrowser(chromium, { channel: 'chromium', headless: true } as Record<string, unknown>);
+  launchStats.launches += 1;
+  return browser;
+};
 
 const WIDTHS = [360, 1440];
 const BOX_TOLERANCE_PX = 1;
@@ -196,7 +206,7 @@ export async function runParity(opts: Options, deps: ParityDeps = {}): Promise<{
   }
 
   const own = deps.browser === undefined;
-  const browser: Browser = deps.browser ?? await (deps.launch ?? (() => launchTestBrowser(chromium, { channel: 'chromium', headless: true } as Record<string, unknown>)))();
+  const browser: Browser = deps.browser ?? await (deps.launch ?? launchParityBrowser)();
   try {
     for (const mode of ['native', 'forced-fallback'] as const) {
       const checks: Check[] = [];
@@ -277,9 +287,13 @@ export async function selfTest(fixturesDir: string): Promise<number> {
   const { mkdtempSync } = await import('node:fs');
   const os = await import('node:os');
   const outRoot = mkdtempSync(path.join(os.tmpdir(), 'variant-parity-selftest-'));
+  if (!path.relative(REPO_ROOT, outRoot).startsWith('..')) {
+    console.error('self-test scratch ' + outRoot + ' is inside the checkout ' + REPO_ROOT);
+    return 1;
+  }
   const names = readdirSync(fixturesDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
   if (!names.length) { console.error('no fixtures under ' + fixturesDir); return 1; }
-  const browser: Browser = await launchTestBrowser(chromium, { channel: 'chromium', headless: true } as Record<string, unknown>);
+  const browser: Browser = await launchParityBrowser();
   let failures = 0;
   try {
     for (const name of names) {
@@ -302,6 +316,9 @@ export async function selfTest(fixturesDir: string): Promise<number> {
     }
   } finally {
     await browser.close();
+  }
+  if (launchStats.launches !== 1) {
+    console.error('[FAIL] launch budget: ' + launchStats.launches + ' browser launches, expected 1 shared'); failures += 1;
   }
   console.log('self-test artifacts: ' + outRoot);
   return failures ? 1 : 0;

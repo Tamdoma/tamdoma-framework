@@ -60,36 +60,3 @@ test(
   },
   130_000,
 );
-
-// Criterion 1's whole-lane launch budget for variant-parity: --self-test must
-// launch exactly one browser for the entire fixture loop. The injection test
-// above proves runParity honors an injected browser, but a selfTest that
-// stopped passing it would still pass that test while launching one browser
-// per fixture. This case counts chromium.launch calls across the real
-// self-test loop: the shared launch inside selfTest plus any per-fixture
-// fallback launch inside runParity's own default.
-const CHILD_LANE = `
-const { chromium } = await import("@playwright/test");
-let launches = 0;
-const orig = chromium.launch.bind(chromium);
-chromium.launch = async (opts) => { launches += 1; return orig(opts); };
-const mod = await import(${JSON.stringify(MODULE)});
-if (typeof mod.selfTest !== "function") { console.error("selfTest not exported"); process.exit(9); }
-const code = await mod.selfTest(${JSON.stringify(FIXTURES_DIR)});
-console.log("launches=" + launches + " code=" + code);
-if (code !== 0) process.exit(11);
-process.exit(launches === 1 ? 0 : 12);
-`;
-
-test(
-  "self-test launches exactly one browser across the whole fixture loop",
-  () => {
-    const run = spawnSync("bun", ["-e", CHILD_LANE], {
-      cwd: REPO,
-      encoding: "utf8",
-      timeout: 600_000,
-    });
-    expect({ status: run.status, stdout: (run.stdout ?? "").slice(-600), stderr: (run.stderr ?? "").slice(-1200) }).toMatchObject({ status: 0 });
-  },
-  620_000,
-);

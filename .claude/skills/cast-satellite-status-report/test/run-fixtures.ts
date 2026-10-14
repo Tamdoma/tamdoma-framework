@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { runDryRun } from '../scripts/run-dry-run';
 import { runPerNetwork } from '../scripts/run-per-network';
@@ -20,6 +20,9 @@ import { treeHashSync } from '../../_shared/libraries/tree-hash';
 // scratch repo the fixture runs inside (CLAUDE_PROJECT_DIR + cwd).
 const checkoutRoot = process.cwd();
 const tempRoot = mkdtempSync(join(tmpdir(), 'cast-satellite-status-report-'));
+if (!relative(checkoutRoot, tempRoot).startsWith('..')) {
+  throw new Error(`fixture scratch ${tempRoot} is inside the checkout ${checkoutRoot}`);
+}
 const repoRoot = tempRoot;
 const networkId = 'fixture-network-2026-q2';
 const networkRoot = join(tempRoot, 'network');

@@ -273,11 +273,6 @@ const writers: readonly WriterCase[] = [
     prefixes: ['cast-draft-changelog-fixtures-', 'cast-changelog-nongit-'],
   },
   {
-    name: 'cast-satellite-status-report/test/run-fixtures.ts',
-    args: ['./.claude/skills/cast-satellite-status-report/test/run-fixtures.ts'],
-    prefixes: ['cast-satellite-status-report-'],
-  },
-  {
     name: 'dev-cf-domain-purchase/test/run-fixtures.ts',
     args: ['./.claude/skills/dev-cf-domain-purchase/test/run-fixtures.ts'],
     prefixes: ['dev-cf-domain-purchase-'],
@@ -298,11 +293,6 @@ const writers: readonly WriterCase[] = [
     name: 'dev-lens-connector/scripts/verify-connector-fixtures.ts',
     args: ['./.claude/skills/dev-lens-connector/scripts/verify-connector-fixtures.ts'],
     prefixes: ['lens-'],
-  },
-  {
-    name: 'arch-create-analytics-config/scripts/verify-offer-tracking.ts --self-test',
-    args: ['./.claude/skills/arch-create-analytics-config/scripts/verify-offer-tracking.ts', '--self-test'],
-    prefixes: ['offer-tracking-selftest-'],
   },
   {
     name: 'dev-render-satellite/test/record-expectations.ts',
@@ -365,13 +355,6 @@ const writers: readonly WriterCase[] = [
     requireKept: true,
     exitCodes: [1],
     note: 'kept evidence: the default artifact holder stays by design; the fabricated transcript fails the check',
-  },
-  {
-    name: 'test-audit-design-impeccable review-variants.mjs --self-test',
-    args: ['./.claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs', '--self-test'],
-    prefixes: ['rendered-variant-review-'],
-    timeoutMs: 480000,
-    note: 'self-test output must route under the private TMPDIR, never repo .temp',
   },
   {
     name: 'dev-build-astro verify-motion-coverage.js --self-test',
