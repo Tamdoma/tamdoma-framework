@@ -470,27 +470,15 @@ test('recorded template repair passes pre-assembly only with its assigned slot a
     const { asset } = wireExtractedImages(project, 'services', page, section.consumer, source);
     fs.mkdirSync(project, { recursive: true });
     fs.copyFileSync(path.join(rec, 'inputs', 'component-map.json'), path.join(project, '_component-map.json'));
-    const dataPath = path.join(project, 'src', 'data', 'services', page + '.json');
-    const writeData = (images: { slot: string; src: string; alt: string; source: string }[]): void => {
-      const data = JSON.parse(fs.readFileSync(dataPath, 'utf8')) as Record<string, { images?: unknown[]; image?: unknown }>;
-      data[section.consumer]!.images = images;
-      data[section.consumer]!.image = images.length === 1 ? images[0] : undefined;
-      if (images.length !== 1) delete data[section.consumer]!.image;
-      fs.writeFileSync(dataPath, JSON.stringify(data, null, 2));
-    };
-    const wired = JSON.parse(fs.readFileSync(dataPath, 'utf8')) as Record<string, { images: { slot: string; src: string; alt: string; source: string }[] }>;
     const verify = (): { exitCode: number; output: string } => {
       const proc = Bun.spawnSync(['node', path.join(REPO_ROOT, '.claude/skills/dev-build-astro/scripts/verify-composition-coverage.js'),
         '--project-path', project, '--composition-maps-path', compositions], { cwd: REPO_ROOT, stdout: 'pipe', stderr: 'pipe' });
       return { exitCode: proc.exitCode, output: proc.stdout.toString() + proc.stderr.toString() };
     };
-    const complete = verify();
-    expect(complete.exitCode, complete.output).toBe(0);
-    writeData([]);
-    const missingSlot = verify();
-    expect(missingSlot.exitCode).toBe(1);
-    expect(missingSlot.output).toContain('IMAGE_SLOT_UNASSIGNED');
-    writeData(wired[section.consumer]!.images);
+    // One verify respawn kept for the mechanism the ISA checker cannot prove:
+    // a manifest-bound public asset missing its bytes. The wired-complete and
+    // IMAGE_SLOT_UNASSIGNED lanes duplicate the ISA check (--data) already run
+    // real in the two-member test below.
     fs.unlinkSync(asset);
     const missingBytes = verify();
     expect(missingBytes.exitCode).toBe(1);
@@ -743,7 +731,8 @@ describe('media intake spine', () => {
 
   // The recorded delivery staged into a fresh bundle: intake runs real over
   // the committed source pool, the committed shared assets tree is the
-  // pre-staged input, and the adapter verifies the result.
+  // pre-staged input, and the adapter verifies the result. Staged once per
+  // process; the stage-4 tests below only read or append to it.
   const stageRecordedDelivery = async (specRoot: string): Promise<{ bundleDir: string; provenanceFiles: BundleFileEntry[]; recorded: { files: BundleFileEntry[] } }> => {
     const recorded = JSON.parse(fs.readFileSync(path.join(MOCKUP_DELIVERY, 'assets', RECORDED_PROVENANCE), 'utf8')) as { files: BundleFileEntry[] };
     copyDirContents(path.join(MOCKUP_DELIVERY, 'sources'), path.join(specRoot, SOURCE_PHOTOS_REL));
@@ -800,6 +789,15 @@ describe('media intake spine', () => {
     const sessions = new Map(STAGE4_SESSIONS.map((s) => [s.dir, readMockupSession(MOCKUP_RECORDINGS, s.dir)]));
     const walk = JSON.parse(fs.readFileSync(path.join(MOCKUP_EVIDENCE, 'walk.json'), 'utf8')) as WalkJson;
 
+    let delivery: ReturnType<typeof stageRecordedDelivery> | null = null;
+    const recordedDelivery = (): ReturnType<typeof stageRecordedDelivery> => {
+      if (delivery === null) {
+        const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'media-spine-stage4-'));
+        delivery = stageRecordedDelivery(specRoot);
+      }
+      return delivery;
+    };
+
     test('each recorded session parses, dispatched the stage skill, and passes its tier pin', () => {
       for (const { dir, skill } of STAGE4_SESSIONS) {
         const session = sessions.get(dir)!;
@@ -838,13 +836,16 @@ describe('media intake spine', () => {
     });
 
     test('connected replay: recorded sources and assets reproduce the recorded delivery; recorded pages resolve inside it', async () => {
-      const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'media-spine-stage4-'));
-      const { bundleDir, provenanceFiles, recorded } = await stageRecordedDelivery(specRoot);
+      const { bundleDir, provenanceFiles, recorded } = await recordedDelivery();
+      const specRoot = path.resolve(bundleDir, '..', '..');
 
       // Stage 1 reproduces the recorded pool: each map output basename lands
       // in the recorded provenance with the same derivative hash.
       const liveMap = JSON.parse(fs.readFileSync(path.join(specRoot, PHOTO_MAP_REL), 'utf8')) as PhotoMap;
       verifyRecordedPool(liveMap, recorded.files);
+      // F4: the staged assets carry the brand logo as a plain asset beside the
+      // pool entries (a fresh capture map includes it through the same path).
+      expect(provenanceFiles.some((file) => file.delivered_path === 'assets/logo.svg' && file.kind === 'asset')).toBe(true);
 
       const recordedPoolFiles: BundleFileEntry[] = recorded.files.filter((file) => file.kind === 'photo' || file.kind === 'logo');
       const poolPaths: Set<string> = new Set(recordedPoolFiles.map((file) => file.delivered_path));
@@ -891,21 +892,8 @@ describe('media intake spine', () => {
       }
     }, { timeout: 120000 });
 
-    test('F4: a fresh capture map includes the brand logo beside its pool entries', async () => {
-      const specRoot: string = fs.mkdtempSync(path.join(os.tmpdir(), 'media-spine-fresh-capture-'));
-      try {
-        const { provenanceFiles } = await stageRecordedDelivery(specRoot);
-        const liveMap: PhotoMap = JSON.parse(fs.readFileSync(path.join(specRoot, PHOTO_MAP_REL), 'utf8')) as PhotoMap;
-        expect(provenanceFiles.some((file) => file.delivered_path === 'assets/logo.svg' && file.kind === 'asset')).toBe(true);
-        verifyRecordedPool(liveMap, provenanceFiles);
-      } finally {
-        fs.rmSync(specRoot, { recursive: true, force: true });
-      }
-    }, { timeout: 120000 });
-
     test('connected replay goes red: a recorded page rewritten to an unstaged photo ref fails the same validation', async () => {
-      const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'media-spine-stage4-broken-'));
-      const { bundleDir, provenanceFiles } = await stageRecordedDelivery(specRoot);
+      const { bundleDir, provenanceFiles } = await recordedDelivery();
       const verified = new Set(resolveReviewedBundle(bundleDir).files.map((f) => f.delivered_path));
       const page = 'variant-01-harbor-ledger.html';
       const original = fs.readFileSync(path.join(MOCKUP_DELIVERY, 'pages', page), 'utf8');
@@ -1205,11 +1193,21 @@ describe('media intake spine', () => {
       return bundleDir;
     };
 
+    // Staged once per process: both stage-6 tests read the same bundle; only
+    // the copied Astro site mutates between them.
+    let stage6: Promise<{ specRoot: string; bundleDir: string }> | null = null;
+    const stage6Delivery = (): Promise<{ specRoot: string; bundleDir: string }> => {
+      if (stage6 === null) {
+        const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'media-spine-stage6-'));
+        stage6 = stage6Bundle(specRoot).then((bundleDir) => ({ specRoot, bundleDir }));
+      }
+      return stage6;
+    };
+
     test('map, publish, check and the offer lane run real; astro build proves dist bytes', async () => {
-      const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'media-spine-stage6-'));
+      const { specRoot, bundleDir } = await stage6Delivery();
       const site = copyStage6Site();
       try {
-        const bundleDir = await stage6Bundle(specRoot);
         const bundleBytes = (rel: string): Buffer => fs.readFileSync(path.join(bundleDir, rel));
         const introGroupDir = 'media/videos/intro-clip-' + createHash('sha256').update(bundleBytes(VIDEO_MEMBER_PATHS[0])).digest('hex').slice(0, 8) + '/';
 
@@ -1322,7 +1320,6 @@ describe('media intake spine', () => {
         expect(fs.existsSync(offerDistFile), 'offer hero in dist').toBe(true);
         expect(fs.readFileSync(offerDistFile)).toEqual(bundleBytes(OFFER_HERO_IDENTITY));
       } finally {
-        fs.rmSync(specRoot, { recursive: true, force: true });
         fs.rmSync(site, { recursive: true, force: true });
       }
     }, { timeout: 120000 });
@@ -1330,10 +1327,9 @@ describe('media intake spine', () => {
     // check never opens src/data JSON, so the unproven-URL failure comes from
     // the page's own url literal; publish reports no error for data values.
     test('check goes red on an unmapped url literal, then green again after restore', async () => {
-      const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'media-spine-stage6-red-'));
+      const { specRoot, bundleDir } = await stage6Delivery();
       const site = copyStage6Site();
       try {
-        const bundleDir = await stage6Bundle(specRoot);
         expect(runPublisher('map', site, specRoot, bundleDir).code).toBe(0);
         const astroPage = path.join(site, 'src', 'pages', 'index.astro');
         const original = fs.readFileSync(astroPage, 'utf8');
@@ -1347,7 +1343,6 @@ describe('media intake spine', () => {
         const restored = runPublisher('check', site, specRoot, bundleDir);
         expect(restored.code, 'check after restore: ' + restored.stderr).toBe(0);
       } finally {
-        fs.rmSync(specRoot, { recursive: true, force: true });
         fs.rmSync(site, { recursive: true, force: true });
       }
     }, { timeout: 120000 });

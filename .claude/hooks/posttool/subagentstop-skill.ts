@@ -38,18 +38,13 @@ function effortLevelOf(raw: Record<string, unknown>): string | null {
 
 
 
-async function main(): Promise<void> {
-  const hookData = await readHookStdinJson();
-  if (!hookData) exitAllow();
-
-  const raw = hookData.raw;
-  captureHookStdin('subagentstop', raw);
+export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitMs?: number): Promise<'held' | 'completed' | 'noop'> {
   const sessionId = firstNonEmptyString([raw.session_id, raw.sessionId]);
   if (sessionId !== null) {
     try { refreshLease(sessionId, leaseNow()); } catch {}
   }
   const agentId = firstNonEmptyString([raw.agent_id, raw.agentId]);
-  if (!sessionId || !agentId) exitAllow();
+  if (!sessionId || !agentId) return 'noop';
 
   const terminalEvidence = firstNonEmptyString([raw.last_assistant_message, raw.lastAssistantMessage]) ?? undefined;
   const agentTranscriptPath = firstNonEmptyString([raw.agent_transcript_path, raw.agentTranscriptPath]);
@@ -64,12 +59,12 @@ async function main(): Promise<void> {
     } catch (error) {
       console.log(`[subagentstop-skill] Hold warning: ${(error as Error).message}`);
     }
-    exitAllow();
+    return 'held';
   }
 
   if (agentTranscriptPath !== null) {
     try {
-      waitForForkComplete(agentTranscriptPath, agentId, sessionId);
+      waitForForkComplete(agentTranscriptPath, agentId, sessionId, forkWaitMs);
     } catch (error) {
       console.log(`[subagentstop-skill] Evidence wait warning: ${(error as Error).message}`);
     }
@@ -93,7 +88,19 @@ async function main(): Promise<void> {
   } catch (error) {
     console.log(`[subagentstop-skill] Completion warning: ${(error as Error).message}`);
   }
+  return 'completed';
+}
+
+async function main(): Promise<void> {
+  const hookData = await readHookStdinJson();
+  if (!hookData) exitAllow();
+
+  const raw = hookData.raw;
+  captureHookStdin('subagentstop', raw);
+  await handleSubagentStop(raw);
   exitAllow();
 }
 
-main();
+if (import.meta.main) {
+  main();
+}

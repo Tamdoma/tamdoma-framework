@@ -226,6 +226,46 @@ function readTranscript(file: string): TranscriptEntry[] {
     .map((line) => JSON.parse(line) as TranscriptEntry);
 }
 
+// Recorded files are immutable, so each recording parses once per run: sessions
+// by dir/name and transcripts by session dir feed every sibling test.
+const memoized = <T>(fn: () => T): (() => T) => {
+  let cached: { value: T } | undefined;
+  return () => {
+    if (cached === undefined) {
+      cached = { value: fn() };
+    }
+    return cached.value;
+  };
+};
+const sessionCache = new Map<string, RecordedSession>();
+const recOf = (dir: string, name: string): RecordedSession => {
+  const key: string = dir + ' ' + name;
+  let rec: RecordedSession | undefined = sessionCache.get(key);
+  if (rec === undefined) {
+    rec = sessionAt(dir, name);
+    sessionCache.set(key, rec);
+  }
+  return rec;
+};
+const entriesCache = new Map<string, TranscriptEntry[]>();
+const entriesOf = (rec: RecordedSession): TranscriptEntry[] => {
+  let entries: TranscriptEntry[] | undefined = entriesCache.get(rec.dir);
+  if (entries === undefined) {
+    entries = childEntries(rec);
+    entriesCache.set(rec.dir, entries);
+  }
+  return entries;
+};
+// tierOf on the shared transcript parse.
+const tierCheck = (rec: RecordedSession, expected: { model: string; effort: string }): ReturnType<typeof tierOf> => {
+  const transcriptPath: string = path.join(rec.dir, 'transcript-child.jsonl');
+  return checkChildTier(
+    { ...rec.session.dispatches[0], child_transcript_path: transcriptPath },
+    { path: transcriptPath, entries: entriesOf(rec) },
+    expected,
+  );
+};
+
 const ed07: Record<string, string> = (() => {
   const { _fixture: _marker, ...identity } = readJson<Record<string, string>>(path.join(SEED_ROOT, 'editorial-identity-ed-07.json'));
   return identity;
@@ -390,13 +430,23 @@ const webRecorded = (...rel: string[]): string => {
   expect(fs.existsSync(file), 'missing website recording file: ' + path.relative(repoRoot, file)).toBe(true);
   return file;
 };
+const yamlCache = new Map<string, unknown>();
 const loadYamlFile = <T>(file: string): T => yaml.load(fs.readFileSync(file, 'utf8')) as T;
-const webManifest = (): WebManifest => loadYamlFile<WebManifest>(webRecorded(WEB_CONTENT_DIR, 'manifest.yaml'));
-const webSpec = (unit: WebUnit): WebSpec => loadYamlFile<WebSpec>(webRecorded(path.relative('/' + WEB_WS_REL, unit.spec_path)));
+const loadYamlOnce = <T>(file: string): T => {
+  let value: unknown = yamlCache.get(file);
+  if (value === undefined) {
+    value = yaml.load(fs.readFileSync(file, 'utf8'));
+    yamlCache.set(file, value);
+  }
+  return value as T;
+};
+const webManifest = (): WebManifest => loadYamlOnce<WebManifest>(webRecorded(WEB_CONTENT_DIR, 'manifest.yaml'));
+const webSpec = (unit: WebUnit): WebSpec => loadYamlOnce<WebSpec>(webRecorded(path.relative('/' + WEB_WS_REL, unit.spec_path)));
 const sourcePathsByUnit = (items: readonly WebWorkItem[]): Record<string, string[]> =>
   Object.fromEntries(items.map((item): [string, string[]] => [item.unit_id, item.source_paths]));
+const businessInfo = memoized((): string => fs.readFileSync(path.join(WEB_BUSINESS_FIXTURE, 'business', 'info.md'), 'utf8'));
 const businessRecord = (label: string): string => {
-  const match = new RegExp(`^- ${label}:\\s*(.+)$`, 'm').exec(fs.readFileSync(path.join(WEB_BUSINESS_FIXTURE, 'business', 'info.md'), 'utf8'));
+  const match = new RegExp(`^- ${label}:\\s*(.+)$`, 'm').exec(businessInfo());
   if (match === null) throw new Error('fixture business/info.md has no ' + label + ' record');
   return match[1].trim();
 };
@@ -464,7 +514,7 @@ interface ResearchToolUse { type: string; name: string; input: { file_path?: str
 interface ResearchEntry extends TranscriptEntry { message?: { content?: string | ResearchToolUse[] } }
 interface ResearchHandoff { skill: string; outputs: { business_paths: string[] } }
 
-const researchSession = (name: ResearchCase): RecordedSession => sessionAt(path.join(RESEARCH_ROOT, name), '01-research');
+const researchSession = (name: ResearchCase): RecordedSession => recOf(path.join(RESEARCH_ROOT, name), '01-research');
 const researchFile = (name: ResearchCase, which: 'before' | 'after'): string => {
   const file: string = path.join(RESEARCH_ROOT, name, '01-research', 'research-' + which + '.md');
   expect(fs.existsSync(file), 'missing research recording file: ' + path.relative(repoRoot, file)).toBe(true);
@@ -472,11 +522,19 @@ const researchFile = (name: ResearchCase, which: 'before' | 'after'): string => 
 };
 const researchFront = (file: string): ResearchFront => yaml.load(fs.readFileSync(file, 'utf8').split(/^---$/m)[1]) as ResearchFront;
 const toolUsesOf = (rec: RecordedSession): ResearchToolUse[] =>
-  (childEntries(rec) as ResearchEntry[])
+  (entriesOf(rec) as ResearchEntry[])
     .filter((entry) => entry.type === 'assistant' && Array.isArray(entry.message?.content))
     .flatMap((entry) => entry.message?.content as ResearchToolUse[])
     .filter((block) => block.type === 'tool_use');
-const researchToolUses = (name: ResearchCase): ResearchToolUse[] => toolUsesOf(researchSession(name));
+const researchUsesCache = new Map<ResearchCase, ResearchToolUse[]>();
+const researchToolUses = (name: ResearchCase): ResearchToolUse[] => {
+  let uses: ResearchToolUse[] | undefined = researchUsesCache.get(name);
+  if (uses === undefined) {
+    uses = toolUsesOf(researchSession(name));
+    researchUsesCache.set(name, uses);
+  }
+  return uses;
+};
 const writesTo = (uses: readonly ResearchToolUse[], file: string): ResearchToolUse[] =>
   uses.filter((block) => (block.name === 'Write' || block.name === 'Edit') && (block.input.file_path ?? '').endsWith(file));
 const writesToResearch = (uses: readonly ResearchToolUse[]): ResearchToolUse[] => writesTo(uses, WEB_VOC);
@@ -504,9 +562,17 @@ type LocalCaptureMeta = {
   }[];
 };
 
-const localSession = (dir: string): RecordedSession => sessionAt(LOCAL_REC, dir);
+const localSession = (dir: string): RecordedSession => recOf(LOCAL_REC, dir);
 const localBusiness = (step: LocalStep, ...rel: string[]): string => path.join(LOCAL_REC, 'snapshots', step, 'business', ...rel);
-const localFacts = (step: LocalStep): LocalFacts => parseLocalFacts(fs.readFileSync(localBusiness(step, 'facts', 'local.md'), 'utf8'));
+const localFactsCache = new Map<LocalStep, LocalFacts>();
+const localFacts = (step: LocalStep): LocalFacts => {
+  let facts: LocalFacts | undefined = localFactsCache.get(step);
+  if (facts === undefined) {
+    facts = parseLocalFacts(fs.readFileSync(localBusiness(step, 'facts', 'local.md'), 'utf8'));
+    localFactsCache.set(step, facts);
+  }
+  return facts;
+};
 const sameBytes = (a: string, b: string): boolean => fs.readFileSync(a).equals(fs.readFileSync(b));
 // The driver's seed edits: the FIXTURE owner claim from seed(), and the S3 gap row.
 const seededGeoAreas = (step: LocalStep): string => {
@@ -541,7 +607,7 @@ describe('stage 2: research', () => {
       expect(rec.session.dispatches.length).toBe(1);
       expect(rec.session.dispatches[0].skill).toBe(RESEARCH_SKILL_NAME);
       expect(rec.expectedChild).toEqual(RESEARCH_PIN);
-      expect(tierOf(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
+      expect(tierCheck(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
     });
 
     test(`${name}: the real validation admits the handoff business_paths against the real SKILL produces`, () => {
@@ -566,7 +632,7 @@ describe('stage 2: research', () => {
       const rec: RecordedSession = localSession(dir);
       expect(rec.session.dispatches.length).toBe(1);
       expect(rec.session.dispatches[0].skill).toBe(RESEARCH_SKILL_NAME);
-      expect(tierOf(rec, RESEARCH_PIN), rec.dir).toEqual({ pass: true, failure: null });
+      expect(tierCheck(rec, RESEARCH_PIN), rec.dir).toEqual({ pass: true, failure: null });
     });
 
     test(`local ${dir}: the handoff business_paths are the VOC and facts pair, both declared by the real SKILL produces`, () => {
@@ -725,15 +791,40 @@ describe('stage 3: prep', () => {
     interface ToolResult { type: string; content?: string }
     interface LocalSpec { unit_id: string; unit_type: string; inputs: { area_facts?: AreaRow[] } }
 
-    const specNames = (dir: string): string[] => fs.readdirSync(dir).filter((name) => name.endsWith('.yaml') && !name.startsWith('_') && name !== 'internal-links.yaml').sort();
-    const localSpec = (dir: string, name: string): LocalSpec => loadYamlFile<LocalSpec>(path.join(dir, name));
+    const specNameCache = new Map<string, string[]>();
+    const specNames = (dir: string): string[] => {
+      let names: string[] | undefined = specNameCache.get(dir);
+      if (names === undefined) {
+        names = fs.readdirSync(dir).filter((name) => name.endsWith('.yaml') && !name.startsWith('_') && name !== 'internal-links.yaml').sort();
+        specNameCache.set(dir, names);
+      }
+      return names;
+    };
+    const specCache = new Map<string, LocalSpec>();
+    const localSpec = (dir: string, name: string): LocalSpec => {
+      const key: string = dir + '/' + name;
+      let spec: LocalSpec | undefined = specCache.get(key);
+      if (spec === undefined) {
+        spec = loadYamlFile<LocalSpec>(path.join(dir, name));
+        specCache.set(key, spec);
+      }
+      return spec;
+    };
     const researchIdsOf = (spec: LocalSpec): string[] => (spec.inputs.area_facts ?? []).filter((row) => row.origin === 'research').map((row) => row.id as string);
+    // S4's allocate request and tool-result texts feed three sibling tests; parse once.
+    const s4Request = memoized((): AllocateRequest['units'] => allocateRequestOf(localSession('04-s4-prep')).units);
+    const s4Results = memoized((): string[] =>
+      (entriesOf(localSession('04-s4-prep')) as { type: string; message?: { content?: string | ToolResult[] } }[])
+        .filter((entry) => entry.type === 'user' && Array.isArray(entry.message?.content))
+        .flatMap((entry) => entry.message?.content as ToolResult[])
+        .filter((block) => block.type === 'tool_result')
+        .map((block) => block.content ?? ''));
     for (const dir of ['04-s4-prep', '07-s7-prep-rewrite']) {
       test(`${dir}: checkChildTier passes on the write-content dispatch at claude-sonnet-5-5/high`, () => {
         const rec: RecordedSession = localSession(dir);
         expect(rec.session.dispatches.length).toBe(1);
         expect(rec.session.dispatches[0].skill).toBe('write-content');
-        expect(tierOf(rec, WEB_WRITER_PIN), rec.dir).toEqual({ pass: true, failure: null });
+        expect(tierCheck(rec, WEB_WRITER_PIN), rec.dir).toEqual({ pass: true, failure: null });
       });
     }
 
@@ -751,7 +842,7 @@ describe('stage 3: prep', () => {
       const run = Bun.spawnSync({
         cmd: [process.execPath, ALLOCATE, localBusiness('s3', 'facts', 'local.md'), specDir],
         cwd: repoRoot,
-        stdin: Buffer.from(JSON.stringify(allocateRequestOf(localSession('04-s4-prep')))),
+        stdin: Buffer.from(JSON.stringify({ units: s4Request() })),
         stdout: 'pipe',
         stderr: 'pipe',
       });
@@ -766,12 +857,8 @@ describe('stage 3: prep', () => {
     test('a location page holds one research row per researched place, a folder row per entry-less place, and S4 printed EXHAUSTED for each', () => {
       const facts: LocalFacts = parseLocalFacts(fs.readFileSync(localBusiness('s3', 'facts', 'local.md'), 'utf8'));
       const entryLess: string[] = placesWithoutEntries(facts);
-      const request: AllocateRequest['units'] = allocateRequestOf(localSession('04-s4-prep')).units;
-      const results: string[] = (childEntries(localSession('04-s4-prep')) as { type: string; message?: { content?: string | ToolResult[] } }[])
-        .filter((entry) => entry.type === 'user' && Array.isArray(entry.message?.content))
-        .flatMap((entry) => entry.message?.content as ToolResult[])
-        .filter((block) => block.type === 'tool_result')
-        .map((block) => block.content ?? '');
+      const request: AllocateRequest['units'] = s4Request();
+      const results: string[] = s4Results();
       const locations: LocalSpec[] = specNames(S4_SPECS).map((name) => localSpec(S4_SPECS, name)).filter((spec) => spec.unit_type === 'location-page');
       expect(locations.length).toBeGreaterThan(0);
       for (const spec of locations) {
@@ -790,15 +877,11 @@ describe('stage 3: prep', () => {
 
     test('S4 requests the place added after research for every area-using unit, reports it UNRESEARCHED and researches nothing', () => {
       const rec: RecordedSession = localSession('04-s4-prep');
-      const request: AllocateRequest['units'] = allocateRequestOf(rec).units;
+      const request: AllocateRequest['units'] = s4Request();
       expect(localFacts('s3').scope.places.map((row) => row.place)).not.toContain(LATE_PLACE);
       expect(request.length).toBeGreaterThan(0);
       for (const unit of request) expect(unit.places, unit.unit_id).toContain(LATE_PLACE);
-      const results: string[] = (childEntries(rec) as { type: string; message?: { content?: string | { type: string; content?: string }[] } }[])
-        .filter((entry) => entry.type === 'user' && Array.isArray(entry.message?.content))
-        .flatMap((entry) => entry.message?.content as { type: string; content?: string }[])
-        .filter((block) => block.type === 'tool_result')
-        .map((block) => block.content ?? '');
+      const results: string[] = s4Results();
       expect(results.some((text) => text.split('\n').includes('UNRESEARCHED ' + LATE_PLACE))).toBe(true);
       expect(toolUsesOf(rec).filter((block) => /^(WebSearch|WebFetch|mcp__)/.test(block.name)).map((block) => block.name)).toEqual([]);
     });
@@ -853,19 +936,19 @@ describe('stage 3: prep', () => {
     const SAB_AREAS: readonly string[] = ['Union County', 'Morris County'];
     interface SabSpec { unit_id: string; unit_type: string; route: string; inputs: { area_facts?: { origin: 'research' | 'folder'; id?: string; place: string }[] } }
 
-    const sabFacts = (): LocalFacts => parseLocalFacts(fs.readFileSync(path.join(SAB_REC, 'snapshots', 's1', 'business', 'facts', 'local.md'), 'utf8'));
-    const sabSpecs = (): SabSpec[] =>
+    const sabFacts = memoized((): LocalFacts => parseLocalFacts(fs.readFileSync(path.join(SAB_REC, 'snapshots', 's1', 'business', 'facts', 'local.md'), 'utf8')));
+    const sabSpecs = memoized((): SabSpec[] =>
       fs.readdirSync(SAB_SPECS)
         .filter((name) => name.endsWith('.yaml') && !name.startsWith('_') && name !== 'internal-links.yaml')
         .sort()
-        .map((name) => loadYamlFile<SabSpec>(path.join(SAB_SPECS, name)));
+        .map((name) => loadYamlFile<SabSpec>(path.join(SAB_SPECS, name))));
     // A SERVICE-AREA page's county, from its /service-areas/<slug>/ route.
     const countyOf = (spec: SabSpec): string => {
       const county: string | undefined = SAB_AREAS.find((area) => spec.route === `/service-areas/${area.toLowerCase().replace(/ /g, '-')}/`);
       if (county === undefined) throw new Error(`${spec.unit_id}: route ${spec.route} names no service area`);
       return county;
     };
-    const areaPages = (): SabSpec[] => sabSpecs().filter((spec) => spec.unit_type === 'location-page');
+    const areaPages = memoized((): SabSpec[] => sabSpecs().filter((spec) => spec.unit_type === 'location-page'));
 
     test('S1 saves one null-location place per service area, each with research entries', () => {
       const facts: LocalFacts = sabFacts();
@@ -874,7 +957,7 @@ describe('stage 3: prep', () => {
     });
 
     test('S2 requests each service-area page for its own county and the service page for every county', () => {
-      const request: AllocateRequest['units'] = allocateRequestOf(sessionAt(SAB_REC, '02-s2-prep')).units;
+      const request: AllocateRequest['units'] = allocateRequestOf(recOf(SAB_REC, '02-s2-prep')).units;
       const placesOf = (unitId: string): string[] => request.find((unit) => unit.unit_id === unitId)?.places ?? [];
       expect(areaPages().map(countyOf).sort()).toEqual([...SAB_AREAS].sort());
       for (const spec of areaPages()) expect(placesOf(spec.unit_id), spec.unit_id).toEqual([countyOf(spec)]);
@@ -904,7 +987,7 @@ describe('stage 3: prep', () => {
     let created: RunResult;
 
     const root = (): string => project.root;
-    const createdHandoff = (): WebBatchHandoff & ParsedHandoff => readJson<WebBatchHandoff & ParsedHandoff>(path.join(root(), handoffRel));
+    const createdHandoff = memoized((): WebBatchHandoff & ParsedHandoff => readJson<WebBatchHandoff & ParsedHandoff>(path.join(root(), handoffRel)));
 
     function copyInto(src: string, rel: string): void {
       fs.mkdirSync(path.dirname(path.join(root(), rel)), { recursive: true });
@@ -961,11 +1044,11 @@ describe('stage 3: prep', () => {
     }
 
     test('checkChildTier passes on the prep dispatch at claude-sonnet-5-5/high', () => {
-      const prep = sessionAt(WEB_HAPPY, '01-prep');
+      const prep = recOf(WEB_HAPPY, '01-prep');
       expect(prep.session.dispatches.length).toBe(1);
       expect(prep.session.dispatches[0].skill).toBe('write-content');
       expect(prep.expectedChild).toEqual(WEB_WRITER_PIN);
-      expect(tierOf(prep, prep.expectedChild)).toEqual({ pass: true, failure: null });
+      expect(tierCheck(prep, prep.expectedChild)).toEqual({ pass: true, failure: null });
     });
 
     test('every spec names exactly the voice file and carries no retired voice key or neutral default', () => {
@@ -1059,27 +1142,27 @@ describe('stage 3: prep', () => {
       repoRooted.startsWith('/' + WEB_WS_REL + '/')
         ? rec(REC_WS, repoRooted.slice(WEB_WS_REL.length + 2))
         : rec(REC_SITE, repoRooted.slice(SITE_REL.length + 2));
-    const recordedHandoffs = (): RewriteHandoff[] =>
+    const recordedHandoffs = memoized((): RewriteHandoff[] =>
       fs.readdirSync(rec(REC_WS, WEB_HANDOFF_DIR))
         .filter((name) => /^website-writing-r2-b\d+\.json$/.test(name))
-        .map((name) => readJson<RewriteHandoff>(path.join(REC_WS, WEB_HANDOFF_DIR, name)));
+        .map((name) => readJson<RewriteHandoff>(path.join(REC_WS, WEB_HANDOFF_DIR, name))));
     // The recording's prep picked the unit id, the IA fixes the route.
-    const unit = (): WebUnit => {
+    const unit = memoized((): WebUnit => {
       const found: WebUnit[] = loadYamlFile<WebManifest>(rec(REC_WS, WEB_CONTENT_DIR, 'manifest.yaml')).units.filter((u) => u.route === ROUTE);
       if (found.length !== 1) throw new Error('expected 1 recorded manifest row at route ' + ROUTE + ', got ' + found.length);
       return found[0];
-    };
-    const recordedItem = (): RewriteItem => {
+    });
+    const recordedItem = memoized((): RewriteItem => {
       const item = recordedHandoffs().flatMap((h) => h.work.items).find((i) => i.unit_id === unit().unit_id);
       if (item === undefined) throw new Error('recorded rewrite handoffs carry no ' + unit().unit_id + ' item');
       return item;
-    };
-    const extractUnit = (): ExtractUnit => {
+    });
+    const extractUnit = memoized((): ExtractUnit => {
       const page = '/' + WEB_WS_REL + '/' + WEB_CONTENT_DIR + '/' + unit().path;
       const found = loadYamlFile<{ units: ExtractUnit[] }>(rec(REC_SITE, 'manifest.yaml')).units.find((u) => u.spec_path === page);
       if (found === undefined) throw new Error('recorded extraction manifest has no row for ' + page);
       return found;
-    };
+    });
 
     // A temp git repo with the business fixture plus the saved-source edits,
     // the inputs and the recorded specs and pages, then the real rewrite.
@@ -1167,14 +1250,14 @@ describe('stage 3: prep', () => {
   });
 
   describe('website lane (replayed no-voc prep: no voc/research.md, no approval)', () => {
-    const rec = (): RecordedSession => sessionAt(websiteCaseDir('no-voc'), '01-prep');
+    const rec = memoized((): RecordedSession => recOf(websiteCaseDir('no-voc'), '01-prep'));
     const ws: string = path.join(websiteCaseDir('no-voc'), 'artifacts', 'workspaces', 'website');
 
     test('checkChildTier passes on the prep dispatch at claude-sonnet-5-5/high', () => {
       expect(rec().session.dispatches.length).toBe(1);
       expect(rec().session.dispatches[0].skill).toBe('write-content');
       expect(rec().expectedChild).toEqual(WEB_WRITER_PIN);
-      expect(tierOf(rec(), rec().expectedChild)).toEqual({ pass: true, failure: null });
+      expect(tierCheck(rec(), rec().expectedChild)).toEqual({ pass: true, failure: null });
     });
 
     test('prep halts with NO_CUSTOMER_WORDS and writes no spec, published assignments or manifest', () => {
@@ -1192,16 +1275,16 @@ describe('stage 3: prep', () => {
   describe('website lane (replayed no-voc-approved prep: no voc/research.md, with an approval)', () => {
     const caseRoot: string = websiteCaseDir('no-voc-approved');
     const ws: string = path.join(caseRoot, 'artifacts', 'workspaces', 'website');
-    const rec = (): RecordedSession => sessionAt(caseRoot, '01-prep');
-    const approval = (): string =>
-      readJson<{ inputs: { no_customer_words_approval: string } }>(path.join(rec().dir, 'handoff.json')).inputs.no_customer_words_approval;
-    const manifest = (): WebManifest => loadYamlFile<WebManifest>(path.join(ws, WEB_CONTENT_DIR, 'manifest.yaml'));
+    const rec = memoized((): RecordedSession => recOf(caseRoot, '01-prep'));
+    const approval = memoized((): string =>
+      readJson<{ inputs: { no_customer_words_approval: string } }>(path.join(rec().dir, 'handoff.json')).inputs.no_customer_words_approval);
+    const manifest = memoized((): WebManifest => loadYamlFile<WebManifest>(path.join(ws, WEB_CONTENT_DIR, 'manifest.yaml')));
 
     test('checkChildTier passes on the prep dispatch at claude-sonnet-5-5/high', () => {
       expect(rec().session.dispatches.length).toBe(1);
       expect(rec().session.dispatches[0].skill).toBe('write-content');
       expect(rec().expectedChild).toEqual(WEB_WRITER_PIN);
-      expect(tierOf(rec(), rec().expectedChild)).toEqual({ pass: true, failure: null });
+      expect(tierCheck(rec(), rec().expectedChild)).toEqual({ pass: true, failure: null });
     });
 
     test('every spec carries voc.research_path: null and source_paths hold only the voice sources', () => {
@@ -1244,20 +1327,20 @@ describe('stage 4: write', () => {
       { label: 'word cap', pattern: RETIRED_WORD_CAP },
     ];
 
-    const writeEntries = (): WebEntry[] => childEntries(sessionAt(WEB_HAPPY, '02-write-1')) as WebEntry[];
-    const batchItems = (): WebWorkItem[] => readJson<WebBatchHandoff>(path.join(sessionAt(WEB_HAPPY, '02-write-1').dir, 'handoff.json')).work.items;
+    const writeEntries = memoized((): WebEntry[] => entriesOf(recOf(WEB_HAPPY, '02-write-1')) as WebEntry[]);
+    const batchItems = memoized((): WebWorkItem[] => readJson<WebBatchHandoff>(path.join(recOf(WEB_HAPPY, '02-write-1').dir, 'handoff.json')).work.items);
     const pageFile = (unit: WebUnit): string => webRecorded(WEB_CONTENT_DIR, unit.path);
 
     test('checkChildTier passes on the slot worker at claude-sonnet-5-5/high and on verify at claude-opus-5-5/medium', () => {
-      const write = sessionAt(WEB_HAPPY, '02-write-1');
-      const verify = sessionAt(WEB_HAPPY, '03-verify');
+      const write = recOf(WEB_HAPPY, '02-write-1');
+      const verify = recOf(WEB_HAPPY, '03-verify');
       expect(write.session.dispatches.length).toBe(1);
       expect(write.session.dispatches[0].skill).toBe(EXPECTED_SLOT);
       expect(write.expectedChild).toEqual(WEB_WRITER_PIN);
       expect(verify.session.dispatches.length).toBe(1);
       expect(verify.session.dispatches[0].skill).toBe('test-verify');
       expect(verify.expectedChild).toEqual(WEB_VERIFY_PIN);
-      for (const rec of [write, verify]) expect(tierOf(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
+      for (const rec of [write, verify]) expect(tierCheck(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
     });
 
     test('the worker context and assistant text carry no retired name, path or word cap', () => {
@@ -1316,15 +1399,31 @@ describe('stage 4: write', () => {
       const log: string = fs.readFileSync(webRecorded('logs', 'testing', 'test-verify', '2026-10-09-hollow-brook-content-writing-verify.md'), 'utf8');
       expect(log).toMatch(/^## Final Verdict\s+PASS\b/m);
       expect(readJson<{ verdict: string }>(webRecorded('logs', 'testing', 'test-verify', 'website-happy-verify-001', 'findings.json')).verdict).toBe('pass');
-      expect(sessionAt(WEB_HAPPY, '03-verify').returnText.trimStart()).toMatch(/^PASS\b/);
+      expect(recOf(WEB_HAPPY, '03-verify').returnText.trimStart()).toMatch(/^PASS\b/);
     });
   });
 
   describe('satellite lane (recorded claude-sonnet-5-5/high run on the Summit seed)', () => {
-    test('(a) real prepare-briefs on the seed reproduces the recorded briefs', () => {
+    // One real makeRepo+prepare-briefs run feeds (a), (b) and (e): each briefs
+    // snapshot is taken before (e) writes bodies/evidence/pages around it.
+    const prepared = memoized(() => {
       const root: string = makeRepo();
       prepare(root);
-      const fresh: Map<string, string> = preparedBriefs(root);
+      return { root, briefs: preparedBriefs(root) };
+    });
+    const recordedDispatchDirs = memoized(dispatchDirs);
+    const dispatchTranscripts = memoized((): Map<string, TranscriptEntry[]> =>
+      new Map(recordedDispatchDirs().map((dir): [string, TranscriptEntry[]] => {
+        const file: string = recorded(dir, 'transcript.jsonl');
+        return [dir, readTranscript(file)];
+      })));
+    const dispatchText = memoized((): { file: string; text: string }[] => [
+      ...recordedDispatchDirs().map((dir) => recorded(dir, 'transcript.jsonl')),
+      ...recordedNames('handoffs', 'round-1').map((name) => recorded('handoffs', 'round-1', name)),
+    ].map((file) => ({ file, text: fs.readFileSync(file, 'utf8') })));
+
+    test('(a) real prepare-briefs on the seed reproduces the recorded briefs', () => {
+      const { root, briefs: fresh } = prepared();
       const expected: Map<string, Brief> = recordedBriefs();
       expect([...fresh.keys()]).toEqual([...expected.keys()]);
       for (const [name, text] of fresh) {
@@ -1333,10 +1432,8 @@ describe('stage 4: write', () => {
     });
 
     test('(b) no brief carries a ban list and every brief carries ed-07', () => {
-      const root: string = makeRepo();
-      prepare(root);
       const briefs: Brief[] = [
-        ...[...preparedBriefs(root).values()].map((text) => JSON.parse(text) as Brief),
+        ...[...prepared().briefs.values()].map((text) => JSON.parse(text) as Brief),
         ...recordedBriefs().values(),
       ];
       expect(briefs.length).toBeGreaterThan(0);
@@ -1347,12 +1444,7 @@ describe('stage 4: write', () => {
     });
 
     test('(c) recorded child transcript and handoffs carry no ban list or reroll text', () => {
-      const files: string[] = [
-        ...dispatchDirs().map((dir) => recorded(dir, 'transcript.jsonl')),
-        ...recordedNames('handoffs', 'round-1').map((name) => recorded('handoffs', 'round-1', name)),
-      ];
-      for (const file of files) {
-        const text: string = fs.readFileSync(file, 'utf8');
+      for (const { file, text } of dispatchText()) {
         for (const forbidden of FORBIDDEN_WRITER_TEXT) {
           expect(text.includes(forbidden), path.relative(repoRoot, file) + ' contains ' + forbidden).toBe(false);
         }
@@ -1363,14 +1455,14 @@ describe('stage 4: write', () => {
       const meta: RecordingMeta = readJson<RecordingMeta>(recorded('meta.json'));
       expect(meta.launch.slot).toBe(EXPECTED_SLOT);
       expect(meta.child).toEqual(EXPECTED_TIER);
-      expect(meta.tier_checks.length).toBe(dispatchDirs().length);
-      for (const dir of dispatchDirs()) {
+      expect(meta.tier_checks.length).toBe(recordedDispatchDirs().length);
+      for (const dir of recordedDispatchDirs()) {
         const stored: StoredSession = readJson<StoredSession>(recorded(dir, 'session.json'));
         expect(stored.dispatch.skill, dir + ' dispatched skill').toBe(EXPECTED_SLOT);
         const transcriptPath: string = recorded(dir, 'transcript.jsonl');
         const verdict = checkChildTier(
           { ...stored.dispatch, child_transcript_path: transcriptPath },
-          { path: transcriptPath, entries: readTranscript(transcriptPath) },
+          { path: transcriptPath, entries: dispatchTranscripts().get(dir) as TranscriptEntry[] },
           EXPECTED_TIER,
         );
         expect(verdict, dir + ' tier check').toEqual({ pass: true, failure: null });
@@ -1378,14 +1470,13 @@ describe('stage 4: write', () => {
     });
 
     test('(e) recorded bodies and evidence assemble, finalize and verify with links and allowlist intact', () => {
-      const root: string = makeRepo();
-      prepare(root);
+      const root: string = prepared().root;
       const dir: string = contentDir(root);
       const place = (from: string[], to: string): void => {
         writeText(path.join(dir, to), fs.readFileSync(recorded(...from), 'utf8').split(CONSUMER_PLACEHOLDER).join(root));
       };
       place(['chrome.json'], 'chrome.json');
-      const briefs: Map<string, string> = preparedBriefs(root);
+      const briefs: Map<string, string> = prepared().briefs;
       for (const briefName of briefs.keys()) {
         const slug: string = briefName.slice(0, -'.json'.length);
         place(['bodies', slug + '.body.md'], path.join('bodies', slug + '.body.md'));
@@ -1442,7 +1533,7 @@ function reviewRecorded(lane: ReviewLane, ...rel: string[]): string {
 function reviewSession(lane: ReviewLane, dirName: string): ReturnType<typeof sessionAt> {
   for (const name of ['session.json', 'transcript-child.jsonl', 'return.txt']) reviewRecorded(lane, dirName, name);
   reviewRecorded(lane, 'meta.json');
-  return sessionAt(reviewRecorded(lane), dirName);
+  return recOf(reviewRecorded(lane), dirName);
 }
 
 const reviewTree = (lane: ReviewLane, side: 'before' | 'after'): Record<string, string> => readTree(reviewRecorded(lane, side));
@@ -1457,7 +1548,7 @@ function expectRecordedVerify(lane: 'website' | 'landing', verdict: RegExp): voi
   expect(rec.session.dispatches.length).toBe(1);
   expect(rec.session.dispatches[0].skill).toBe('test-verify');
   expect(rec.expectedChild).toEqual(declaredPin(repoRoot, 'test-verify'));
-  expect(tierOf(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
+  expect(tierCheck(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
   expect(fs.readFileSync(reviewRecorded(lane, 'verify-log.md'), 'utf8')).toMatch(verdict);
   expect(rec.returnText.trimStart()).toMatch(/^PASS\b/);
 }
@@ -1514,20 +1605,27 @@ describe('stage 5: review', () => {
   for (const lane of REVIEW_LANES) {
     describe(lane + ' lane (recorded write-review-copy run on planted stage-4 copy)', () => {
       const plants: LanePlants = REVIEW_PLANTS[lane];
+      // One parse per recorded artifact feeds all sibling assertions in the lane.
+      const beforeTree = memoized(() => reviewTree(lane, 'before'));
+      const afterTree = memoized(() => reviewTree(lane, 'after'));
+      const afterResults = memoized(() => plantResults(plants, afterTree()));
+      const reviewLog = memoized(() => fs.readFileSync(reviewRecorded(lane, 'log.md'), 'utf8'));
+      const reviewRec = memoized(() => reviewSession(lane, '01-review'));
+      const reviewMeta = memoized(() => readJson<ReviewMeta>(reviewRecorded(lane, 'meta.json')));
 
       test('(a) before/ is REVIEW_PLANTS applied to the stage-4 output', () => {
-        const before: Record<string, string> = reviewTree(lane, 'before');
+        const before: Record<string, string> = beforeTree();
         const planted: Record<string, string> = applyReviewPlants(plants, stage4Files(lane));
         for (const [rel, text] of Object.entries(planted)) expect(before[rel], rel).toBe(text);
       });
 
       test('(b) the review child ran at meta.json pin, which is the live write-review-copy pin', () => {
-        const meta: ReviewMeta = readJson<ReviewMeta>(reviewRecorded(lane, 'meta.json'));
+        const meta: ReviewMeta = reviewMeta();
         expect(meta.pin).toEqual(declaredPin(repoRoot, REVIEW_SKILL));
-        const rec = reviewSession(lane, '01-review');
+        const rec = reviewRec();
         expect(rec.session.dispatches.length).toBe(1);
         expect(rec.session.dispatches[0].skill).toBe(REVIEW_SKILL);
-        expect(tierOf(rec, meta.pin), rec.dir).toEqual({ pass: true, failure: null });
+        expect(tierCheck(rec, meta.pin), rec.dir).toEqual({ pass: true, failure: null });
       });
 
       test('(c) compareLane finds no invariant change between before/ and after/', () => {
@@ -1535,25 +1633,23 @@ describe('stage 5: review', () => {
       });
 
       test('(d) every planted defect is gone and every brief miss is present in after/', () => {
-        const edited = plantResults(plants, reviewTree(lane, 'after')).filter((result) => !isApprovedPlant(result.plant));
+        const edited = afterResults().filter((result) => !isApprovedPlant(result.plant));
         expect(edited.length).toBeGreaterThan(0);
         expect(failedPlants(edited)).toEqual([]);
       });
 
       test('(e) each plant has a complete ## Edits row naming its page', () => {
-        expect(failedPlants(editsLogged(plants, fs.readFileSync(reviewRecorded(lane, 'log.md'), 'utf8')))).toEqual([]);
+        expect(failedPlants(editsLogged(plants, reviewLog()))).toEqual([]);
       });
 
       test('(f) approved text stays byte-present and is flagged in the log and the reply', () => {
-        const log: string = fs.readFileSync(reviewRecorded(lane, 'log.md'), 'utf8');
-        const reply: string = reviewSession(lane, '01-review').returnText;
-        const approved = plantResults(plants, reviewTree(lane, 'after')).filter((result) => isApprovedPlant(result.plant));
+        const approved = afterResults().filter((result) => isApprovedPlant(result.plant));
         expect(failedPlants(approved)).toEqual([]);
-        expect(failedPlants(approvedFlagged(plants, log, reply))).toEqual([]);
+        expect(failedPlants(approvedFlagged(plants, reviewLog(), reviewRec().returnText))).toEqual([]);
       });
 
       test('(g) the acceptable file is unchanged', () => {
-        expect(acceptableUnchanged(plants, reviewTree(lane, 'before'), reviewTree(lane, 'after')), plants.acceptable_file).toBe(true);
+        expect(acceptableUnchanged(plants, beforeTree(), afterTree()), plants.acceptable_file).toBe(true);
       });
 
       test('(h) ' + LANE_CHECKS[lane].label, () => {
@@ -1634,12 +1730,12 @@ describe('stage 6: verify', () => {
   test('(c) the recorded content-writing-verify ran check-writing-pages.ts clean and reports PASS at its tier', () => {
     for (const name of ['session.json', 'transcript-child.jsonl', 'return.txt']) verifyRecorded('01-verify', name);
     verifyRecorded('meta.json');
-    const rec = sessionAt(VERIFY_RECORDING_ROOT, '01-verify');
+    const rec = recOf(VERIFY_RECORDING_ROOT, '01-verify');
     expect(rec.session.dispatches.length).toBe(1);
     expect(rec.session.dispatches[0].skill).toBe('test-verify');
     expect(rec.expectedChild).toEqual(declaredPin(repoRoot, 'test-verify'));
-    expect(tierOf(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
-    const blocks: VerifyBlock[] = (childEntries(rec) as VerifyEntry[]).flatMap(blocksOf);
+    expect(tierCheck(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
+    const blocks: VerifyBlock[] = (entriesOf(rec) as VerifyEntry[]).flatMap(blocksOf);
     const calls: VerifyBlock[] = blocks.filter((block) => block.type === 'tool_use' && block.name === 'Bash' && (block.input?.command ?? '').includes('check-writing-pages.ts'));
     expect(calls.length, 'Bash calls to check-writing-pages.ts').toBeGreaterThan(0);
     const results: VerifyBlock[] = calls.map((call) => blocks.find((block) => block.type === 'tool_result' && block.tool_use_id === call.id) ?? { type: 'missing' });
@@ -1698,13 +1794,13 @@ describe('stage 4 write, landing (replayed)', () => {
     expect(verify.expectedChild).toEqual(VERIFY_PIN);
     for (const rec of [research, prep, execution, verify]) {
       expect(rec.session.dispatches.length).toBe(1);
-      expect(tierOf(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
+      expect(tierCheck(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
     }
   });
 
   test('copy-execution child transcript carries no formula stock', () => {
     // Attachment entries are harness context (global CLAUDE.md, the skill list, tool schemas), not the writer's own context.
-    const text: string = childEntries(execution)
+    const text: string = entriesOf(execution)
       .filter((entry) => entry.type !== 'attachment')
       .map((entry) => JSON.stringify(entry))
       .join('\n');
@@ -1712,7 +1808,7 @@ describe('stage 4 write, landing (replayed)', () => {
       const match = pattern.exec(text);
       return match ? [`"${label}" in copy-execution transcript: "${match[0]}"`] : [];
     });
-    expect(childEntries(execution).length).toBeGreaterThan(0);
+    expect(entriesOf(execution).length).toBeGreaterThan(0);
     expect(leaks).toEqual([]);
   });
 
@@ -2044,47 +2140,51 @@ describe('spine checkers', () => {
 
 describe('stage 4 write (pitch-writing-brief): accept recording', () => {
   const CASE = 'accept';
+  const transcriptPath: string = path.join(recordingDir(CASE), 'transcript-child.jsonl');
+  const dispatch = memoized(() => singleDispatch(CASE));
+  const transcriptLines = memoized(() => childLines(CASE));
+  const transcriptText = memoized(() => readRecordedText(CASE, 'transcript-child.jsonl'));
+  const handoff = memoized(() => readRecordedJson<HandoffFile>(CASE, 'handoff.json'));
+  const artifact = memoized(() => readRecordedJson<{ [key: string]: Json }>(CASE, 'output/pitch-copy.json'));
+  const allowlist = memoized(() => parseAllowlist(artifact()));
 
   test('session.json has exactly one write-draft-pitch-copy dispatch', () => {
-    expect(singleDispatch(CASE).skill).toBe('write-draft-pitch-copy');
+    expect(dispatch().skill).toBe('write-draft-pitch-copy');
   });
 
   test('the child ran at claude-sonnet-5-5 / high', () => {
-    const transcriptPath = path.join(recordingDir(CASE), 'transcript-child.jsonl');
     const tier = checkChildTier(
-      { ...singleDispatch(CASE), child_transcript_path: transcriptPath },
-      { path: transcriptPath, entries: childLines(CASE) },
+      { ...dispatch(), child_transcript_path: transcriptPath },
+      { path: transcriptPath, entries: transcriptLines() },
       { model: 'claude-sonnet-5-5', effort: 'high' },
     );
     expect(tier).toEqual({ pass: true, failure: null });
   });
 
   test('the child transcript names no retired method', () => {
-    expect(retiredNameHits(readRecordedText(CASE, 'transcript-child.jsonl'))).toEqual([]);
+    expect(retiredNameHits(transcriptText())).toEqual([]);
   });
 
   test('handoff binds the agency business folder and carries no brand_voice', () => {
-    const { inputs } = readRecordedJson<HandoffFile>(CASE, 'handoff.json');
+    const { inputs } = handoff();
     expect(normalizeDir(String(inputs.business_data_path))).toBe(AGENCY_SOURCE_ROOT);
     expect(Object.keys(inputs)).not.toContain('brand_voice');
   });
 
   test('output/pitch-copy.json carries markdownFields, copy and a non-empty allowlist', () => {
-    const artifact = readRecordedJson<{ [key: string]: Json }>(CASE, 'output/pitch-copy.json');
-    expect(Array.isArray(artifact.markdownFields)).toBe(true);
-    const copyFields = Object.keys(artifact).filter(
-      (key) => key !== 'markdownFields' && key !== 'proper_noun_allowlist' && isNonEmpty(artifact[key]),
+    expect(Array.isArray(artifact().markdownFields)).toBe(true);
+    const copyFields = Object.keys(artifact()).filter(
+      (key) => key !== 'markdownFields' && key !== 'proper_noun_allowlist' && isNonEmpty(artifact()[key]),
     );
     expect(copyFields.length).toBeGreaterThan(0);
-    expect(parseAllowlist(artifact).length).toBeGreaterThan(0);
+    expect(allowlist().length).toBeGreaterThan(0);
   });
 
   test('allowlist owners and sources resolve against the recorded inputs', () => {
-    const allowlist = parseAllowlist(readRecordedJson<{ [key: string]: Json }>(CASE, 'output/pitch-copy.json'));
     const agencyFiles = filesUnder(path.join(recordingDir(CASE), 'inputs', 'business'));
     const manifest = readRecordedJson<SourceManifest>(CASE, 'inputs/source-manifest.json');
-    expect(ownershipErrors(allowlist, agencyFiles, manifest)).toEqual([]);
-    expect(allowlist.some((entry) => entry.owner === 'agency')).toBe(true);
+    expect(ownershipErrors(allowlist(), agencyFiles, manifest)).toEqual([]);
+    expect(allowlist().some((entry) => entry.owner === 'agency')).toBe(true);
   });
 });
 

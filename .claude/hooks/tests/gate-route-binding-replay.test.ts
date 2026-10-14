@@ -57,12 +57,12 @@ function transcriptEntries(): TranscriptEntryShape[] {
 // verifiers (metadata-boundary, content-specimen) are documented in
 // post-build-gate.md as non-gate-list entries, so they may appear here but
 // never in expectedGateList() output.
-function recordedVerifyScripts(): { script: string; command: string }[] {
+function recordedVerifyScripts(entries: TranscriptEntryShape[]): { script: string; command: string }[] {
   // Script path may arrive via a shell variable ($S/verify-404.js); match
   // any verify-* basename after the runner, normalized to scripts/<basename>.
   const pattern = /(?:^|[\s;&|"'\x60]|\$\()(?:bun|bunx|node)\s+\S*?(verify-[\w.-]+\.(?:js|ts))/g;
   const rows: { script: string; command: string }[] = [];
-  for (const entry of transcriptEntries()) {
+  for (const entry of entries) {
     if (entry.type !== 'assistant') continue;
     for (const part of entry.message?.content ?? []) {
       if (part.name !== 'Bash') continue;
@@ -75,21 +75,17 @@ function recordedVerifyScripts(): { script: string; command: string }[] {
   return rows;
 }
 
-// The full gate list — every script verification-gates.json may name.
-function allGateScripts(): Set<string> {
-  const gates = readJson<{ gates: Gate[] }>(GATES_FILE).gates;
-  return new Set(gates.map((gate) => gate.script ?? ''));
-}
-
-// Enabled gates bound to ROUTE, in file order: the exact run contract.
-function enabledListOrder(): { id: string; script: string }[] {
-  const gates = readJson<{ gates: Gate[] }>(GATES_FILE).gates;
-  return gates
-    .filter((gate) => gate.enabled !== false && Array.isArray(gate.routes) && gate.routes.includes(ROUTE))
-    .map((gate) => ({ id: gate.id, script: gate.script ?? '' }));
-}
 
 describe('gate-route-binding build-verify recording', () => {
+  // The child transcript and the gate file parse once for all five tests.
+  const entries: TranscriptEntryShape[] = transcriptEntries();
+  const recorded: { script: string; command: string }[] = recordedVerifyScripts(entries);
+  const gates: { gates: Gate[] } = readJson<{ gates: Gate[] }>(GATES_FILE);
+  const gateSet: Set<string> = new Set(gates.gates.map((gate) => gate.script ?? ''));
+  const enabledOrder: { id: string; script: string }[] = gates.gates
+    .filter((gate) => gate.enabled !== false && Array.isArray(gate.routes) && gate.routes.includes(ROUTE))
+    .map((gate) => ({ id: gate.id, script: gate.script ?? '' }));
+
   test('recording carries the expected artifacts and one dev-build-astro dispatch', () => {
     for (const name of ['meta.json', 'session.json', 'child-transcript.jsonl', 'worker.log.md', 'commands.json', 'handoff.json']) {
       expect(fs.existsSync(path.join(REC, name)), name).toBe(true);
@@ -110,7 +106,7 @@ describe('gate-route-binding build-verify recording', () => {
     // Criterion 11's required model stage: the transcript's assistant entries
     // are the forked child's messages; every observed model must be Sonnet 5.5.
     const transcriptModels = [...new Set(
-      transcriptEntries()
+      entries
         .filter((e) => e.type === 'assistant' && typeof e.message?.model === 'string')
         .map((e) => e.message!.model as string),
     )];
@@ -120,8 +116,7 @@ describe('gate-route-binding build-verify recording', () => {
   });
 
   test('no recorded verify command names a gate script absent from the list', () => {
-    const recorded = recordedVerifyScripts();
-    const allowed = allGateScripts();
+    const allowed = gateSet;
     const subroutine = new Set(['scripts/verify-metadata-boundary.js', 'scripts/verify-content-specimen.js']);
     expect(recorded.length, 'no verify-* invocations found in child transcript').toBeGreaterThan(0);
     for (const row of recorded) {
@@ -133,7 +128,7 @@ describe('gate-route-binding build-verify recording', () => {
   });
 
   test('enabled route-bound gates ran exactly once each, in list order', () => {
-    const recorded = recordedVerifyScripts().map((r) => r.script);
+    const recordedScripts = recorded.map((r) => r.script);
     // The recording predates deferred-gates-enable (brief C1), which turned
     // on the four deferred gates; re-recording needs a live
     // claude-sonnet-5-5 run. Exclude those four here: the full current set
@@ -145,17 +140,17 @@ describe('gate-route-binding build-verify recording', () => {
       'scripts/verify-consent-lifecycle.js',
       'scripts/verify-schema-conformance.js',
     ]);
-    const expected = enabledListOrder()
+    const expected = enabledOrder
       .filter((g) => !deferred.has(g.script))
       .map((g) => g.script);
-    const gateRuns = recorded.filter((script) => allGateScripts().has(script));
+    const gateRuns = recordedScripts.filter((script) => gateSet.has(script));
     expect(gateRuns).toEqual(expected);
   });
 
   test('composition-coverage precedes architecture-compliance when both run', () => {
-    const recorded = recordedVerifyScripts().map((r) => r.script);
-    const composition = recorded.indexOf('scripts/verify-composition-coverage.js');
-    const architecture = recorded.indexOf('scripts/verify-astro-architecture.js');
+    const recordedScripts = recorded.map((r) => r.script);
+    const composition = recordedScripts.indexOf('scripts/verify-composition-coverage.js');
+    const architecture = recordedScripts.indexOf('scripts/verify-astro-architecture.js');
     if (composition !== -1 && architecture !== -1) {
       expect(composition).toBeLessThan(architecture);
     }
@@ -163,7 +158,6 @@ describe('gate-route-binding build-verify recording', () => {
 
   test('commands.json mirrors the transcript-derived list', () => {
     const commands = readJson<CommandRow[]>(path.join(REC, 'commands.json'));
-    const recorded = recordedVerifyScripts();
     expect(commands.map((c) => c.script)).toEqual(recorded.map((r) => r.script));
     expect(commands.map((c) => c.command)).toEqual(recorded.map((r) => r.command));
   });

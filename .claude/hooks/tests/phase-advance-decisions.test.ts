@@ -1,0 +1,1730 @@
+import { test, expect, beforeAll, afterAll } from 'bun:test';
+import * as fs from 'fs';
+import * as path from 'path';
+import { load as loadYaml, dump as dumpYaml } from 'js-yaml';
+
+/**
+ * phase-advance-decisions Test
+ *
+ * In-process coverage of advance-phase.ts's decide() and
+ * enter-blueprint.ts's enterBlueprintChecked(): every refused / advanced /
+ * cohort-waiting / already-left outcome the spawned replay file used to
+ * prove per case is asserted here against the exported decision functions
+ * inside withLeaseLock(withProgression(...)). Real spawned runs for the
+ * process boundary itself (usage exit 2, step-commit stdout, lease-lock
+ * races, checkpoint approval, the reconcile main, and the posttool->stop
+ * progression pair) stay in phase-advance-replays.test.ts.
+ *
+ * Dispatch records, unit outcomes, triage problems and acceptances are
+ * seeded as files/state directly: the decisive read is the close logic,
+ * not the hook plumbing that wrote the records.
+ */
+
+const SOURCE_ROOT = process.cwd();
+const TEMP_ROOT = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'phase-advance-decisions-'));
+const TEST_SPEC_ROOT = path.join(TEMP_ROOT, '.spec');
+process.env.CLAUDE_PROJECT_DIR = TEMP_ROOT;
+process.env.TAMDOMA_TEST_SPEC_ROOT = TEST_SPEC_ROOT;
+delete process.env.CLAUDE_CODE_EFFORT_LEVEL;
+delete process.env.CLAUDE_CODE_MODEL;
+
+const { resetRepoRootCache, setRepoRootOverride } = require('../../skills/_shared/libraries/repo-paths');
+const { withProgression, enterBlueprintChecked } = require('../infrastructure/hook-state');
+const { withLeaseLock } = require('../infrastructure/session-lease');
+const { readHookState, invalidateCache, resetState, mutateHookStateStrict } = require('../infrastructure/hook-state');
+const { parseWorkspaceStateSnapshot } = require('../infrastructure/phase-actor');
+const { readBlueprint } = require('../infrastructure/blueprint-resolution');
+const { readExtensionRegistry } = require('../infrastructure/extension-registry');
+const { resetWorkspaceCache } = require('../infrastructure/paths');
+const { extractFrontmatter } = require('../infrastructure/frontmatter-utils');
+const { applyAnswerToState, checkerProblemId } = require('../infrastructure/residue-triage');
+const { openDeclaredOutputAuthority } = require('../pretool/declared-output-window');
+const { evaluateAttempt } = require('../../skills/_shared/scripts/unit-outcomes');
+const { decide } = require('../../workflow/scripts/advance-phase');
+
+// ============================================================================
+// Fixture seeding (blueprints + skills under TEMP_ROOT)
+// ============================================================================
+
+const BP_DIR = path.join(TEMP_ROOT, '.claude/workspaces/global/blueprints');
+
+function skillMd(name: string, frontmatterExtra = ''): void {
+  const dir = path.join(TEMP_ROOT, '.claude/skills', name);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'SKILL.md'), [
+    '---',
+    'name: ' + name,
+    'description: replay fixture skill',
+    'argument-kind: handoff',
+    'output-type: log',
+    frontmatterExtra,
+    '---',
+    '# ' + name,
+    ''
+  ].join('\n'));
+}
+
+function writeBlueprint(file: string, frontmatter: string): void {
+  fs.mkdirSync(BP_DIR, { recursive: true });
+  fs.writeFileSync(path.join(BP_DIR, file), '---\n' + frontmatter + '---\n# body\n');
+}
+
+let previousCwd = '';
+
+beforeAll(() => {
+  previousCwd = process.cwd();
+  process.chdir(TEMP_ROOT);
+  setRepoRootOverride(TEMP_ROOT);
+
+  fs.cpSync(path.join(SOURCE_ROOT, '.claude', 'schemas'), path.join(TEMP_ROOT, '.claude', 'schemas'), { recursive: true });
+  const pkgDir = path.join(TEMP_ROOT, '.claude', 'workspaces', 'global');
+  fs.mkdirSync(BP_DIR, { recursive: true });
+  fs.writeFileSync(
+    path.join(pkgDir, 'manifest.yaml'),
+    'name: global\nscope: global\ndefault_planning_root: .spec/workspaces/global/\n'
+  );
+
+  skillMd('test-pa-worker');
+  skillMd('test-pa-bound', [
+    'inputs:',
+    '  required:',
+    '    - key: network_id',
+    '      type: string',
+    ''
+  ].join('\n'));
+
+  // a1 sits two slots behind a2 so a stale --from a1 refuses instead of
+  // reporting already-left; ax is the immediate predecessor for that case.
+  writeBlueprint('test-adv-basic.md', [
+    'blueprint: test-adv-basic',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: a1',
+    '    skill: test-pa-worker',
+    '  - name: ax',
+    '    skill: test-pa-worker',
+    '  - name: a2',
+    '    skill: test-pa-worker',
+    '  - name: a3',
+    '    skill: test-pa-worker',
+    '    checkpoint: true',
+    '  - name: a4',
+    '    skill: test-pa-worker',
+    ''
+  ].join('\n'));
+
+  writeBlueprint('test-adv-par.md', [
+    'blueprint: test-adv-par',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: units',
+    '    skill: test-pa-worker',
+    '    parallelizable: true',
+    '  - name: review',
+    '    skill: test-pa-worker',
+    '    repairs_with: test-pa-worker',
+    '  - name: done',
+    '    skill: test-pa-worker',
+    ''
+  ].join('\n'));
+
+  writeBlueprint('test-adv-cohort.md', [
+    'blueprint: test-adv-cohort',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: h1',
+    '    skill: test-pa-worker',
+    '    parallelizable: true',
+    '    parallel-with: h2',
+    '  - name: h2',
+    '    skill: test-pa-worker',
+    '    parallelizable: true',
+    '    parallel-with: h1',
+    '  - name: after',
+    '    skill: test-pa-worker',
+    ''
+  ].join('\n'));
+
+  writeBlueprint('test-adv-cohort2.md', [
+    'blueprint: test-adv-cohort2',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: c1',
+    '    skill: test-pa-worker',
+    '    parallel-with: c2',
+    '  - name: c2',
+    '    skill: test-pa-worker',
+    '    parallel-with: c1',
+    '  - name: after',
+    '    skill: test-pa-worker',
+    ''
+  ].join('\n'));
+
+  writeBlueprint('test-adv-dual.md', [
+    'blueprint: test-adv-dual',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: d1',
+    '    skill: test-pa-worker',
+    '    parallelizable: true',
+    '    repairs_with: test-pa-worker',
+    '  - name: d2',
+    '    skill: test-pa-worker',
+    ''
+  ].join('\n'));
+
+  writeBlueprint('test-adv-plain.md', [
+    'blueprint: test-adv-plain',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: p1',
+    '    skill: test-pa-worker',
+    '  - name: p2',
+    '    skill: test-pa-worker',
+    ''
+  ].join('\n'));
+
+  writeBlueprint('test-adv-bind.md', [
+    'blueprint: test-adv-bind',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'bindings: [network_id]',
+    'entry_phases: [b1, b2]',
+    'phases:',
+    '  - name: b1',
+    '    skill: test-pa-bound',
+    '  - name: b2',
+    '    skill: test-pa-worker',
+    ''
+  ].join('\n'));
+
+  writeBlueprint('test-adv-offer.md', [
+    'blueprint: test-adv-offer',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'bindings: [offer_slug]',
+    'project_binding: offer_slug',
+    'phases:',
+    '  - name: u1',
+    '    skill: test-pa-worker',
+    '    parallelizable: true',
+    ''
+  ].join('\n'));
+
+  writeBlueprint('test-adv-offer-ext.md', [
+    'blueprint: test-adv-offer-ext',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'bindings: [offer_slug]',
+    'project_binding: offer_slug',
+    'extension_points:',
+    '  - after_phase: u1',
+    '    extension_ids: [fixture-extension-proof]',
+    'phases:',
+    '  - name: u1',
+    '    skill: test-pa-worker',
+    '    parallelizable: true',
+    ''
+  ].join('\n'));
+
+  fs.cpSync(
+    path.join(SOURCE_ROOT, '.claude', 'extensions', 'fixture-extension-proof'),
+    path.join(TEMP_ROOT, '.claude', 'extensions', 'fixture-extension-proof'),
+    { recursive: true }
+  );
+});
+
+afterAll(() => {
+  process.chdir(previousCwd);
+  resetRepoRootCache();
+  resetWorkspaceCache();
+  fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
+});
+
+// ============================================================================
+// State helpers (root control plane)
+// ============================================================================
+
+function orchestratorDir(): string {
+  return path.join(TEST_SPEC_ROOT, 'orchestrator');
+}
+
+function statePath(): string {
+  return path.join(orchestratorDir(), 'state.md');
+}
+
+function resetAll(): void {
+  setRepoRootOverride(TEMP_ROOT);
+  fs.rmSync(path.join(TEST_SPEC_ROOT), { recursive: true, force: true });
+  fs.rmSync(path.join(TEMP_ROOT, '.temp'), { recursive: true, force: true });
+  resetWorkspaceCache();
+  fs.mkdirSync(orchestratorDir(), { recursive: true });
+  fs.writeFileSync(path.join(TEST_SPEC_ROOT, 'config.md'), [
+    '---',
+    '_schema_version: "1.0.0"',
+    '_created_with: "tamdoma-framework/1.0.0"',
+    'mode: direct',
+    'started: null',
+    '---',
+    '# Project Configuration',
+    ''
+  ].join('\n'));
+  resetState();
+}
+
+function writeState(fm: string): void {
+  fs.mkdirSync(orchestratorDir(), { recursive: true });
+  fs.writeFileSync(statePath(), '---\n' + fm + '\n---\n# state\n');
+}
+
+function blueprintState(blueprintName: string, phase: string, index: number, extra = ''): void {
+  writeState(
+    'mode: blueprint\n' +
+    'blueprint: ' + blueprintName + '\n' +
+    'phase: ' + phase + '\n' +
+    'current_phase_index: ' + index + '\n' +
+    'phase_entered_at: ' + Date.now() + '\n' +
+    (extra ? extra + '\n' : '')
+  );
+}
+
+function readState(): any {
+  return parseWorkspaceStateSnapshot(fs.readFileSync(statePath(), 'utf8'), statePath());
+}
+
+function hookState(): any {
+  return readHookState(true);
+}
+
+function dispatches(): Record<string, any> {
+  return hookState().skill_dispatches ?? {};
+}
+
+function setHookField(mutate: (state: any) => void, dir = orchestratorDir()): void {
+  const p = path.join(dir, '.hook-state.json');
+  if (!fs.existsSync(p)) {
+    fs.writeFileSync(p, '{}');
+  }
+  const raw = JSON.parse(fs.readFileSync(p, 'utf8'));
+  mutate(raw);
+  fs.writeFileSync(p, JSON.stringify(raw));
+}
+
+function setStateField(key: string, value: string): void {
+  const content = fs.readFileSync(statePath(), 'utf8');
+  const re = new RegExp('^' + key + ':.*$', 'm');
+  const next = re.test(content)
+    ? content.replace(re, key + ': ' + value)
+    : content.replace(/^---\n/, '---\n' + key + ': ' + value + '\n');
+  fs.writeFileSync(statePath(), next);
+}
+
+// ============================================================================
+// Handoff / record / outcome seeding
+// ============================================================================
+
+let handoffSeq = 0;
+
+interface HandoffOpts {
+  manifestPath?: string;
+  units?: string[];
+  reportDir?: string;
+  dir?: string;
+}
+
+function phaseHandoff(skill: string, phase: string, blueprintName: string, opts: HandoffOpts = {}): { abs: string; handoff: Record<string, any> } {
+  const n = ++handoffSeq;
+  const outputs: Record<string, string> = {
+    log_path: '/.spec/testing/logs/' + phase + '-' + n + '.md'
+  };
+  if (opts.units || opts.manifestPath) {
+    outputs.deliverable_dir = '/.temp/outputs/' + phase + '-' + n;
+  }
+  if (opts.reportDir) {
+    outputs.report_dir = opts.reportDir;
+  }
+  const inputs: Record<string, unknown> = {};
+  if (opts.manifestPath) {
+    inputs.manifest_path = opts.manifestPath;
+  }
+  const handoff: Record<string, any> = {
+    $schema: 'handoff-v1',
+    id: 'h-' + n,
+    mode: 'blueprint',
+    skill,
+    blueprint: blueprintName,
+    phase,
+    objective: 'phase ' + phase + ' work',
+    inputs,
+    outputs
+  };
+  if (opts.units) {
+    handoff.work = { items: opts.units.map((unitId) => ({ unit_id: unitId })) };
+  }
+  const abs = path.join(opts.dir ?? orchestratorDir(), 'handoffs', 'h-' + n + '-' + phase + '.json');
+  return { abs, handoff };
+}
+
+function writeHandoff(abs: string, handoff: Record<string, unknown>): void {
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, JSON.stringify(handoff, null, 2));
+}
+
+function handoffArg(handoffAbs: string): string {
+  return '/.spec/' + path.relative(TEST_SPEC_ROOT, handoffAbs).split(path.sep).join('/');
+}
+
+function dispatchKey(handoffAbs: string): string {
+  return '.spec/' + path.relative(TEST_SPEC_ROOT, handoffAbs).split(path.sep).join('/');
+}
+
+function specRel(fieldPath: string): string {
+  return fieldPath.startsWith('/.spec/')
+    ? path.join(TEST_SPEC_ROOT, fieldPath.slice('/.spec/'.length))
+    : path.join(TEMP_ROOT, fieldPath);
+}
+
+function specRef(absInSpec: string): string {
+  return '/.spec/' + path.relative(TEST_SPEC_ROOT, absInSpec).split(path.sep).join('/');
+}
+
+function writeFactsLog(handoff: Record<string, any>, facts?: Array<{ unit_id: string; result: 'done' | 'failed' | 'not_run' }>): void {
+  const items = Array.isArray(handoff.work?.items) ? handoff.work.items : [];
+  const units = facts ?? items.map((item: any) => ({ unit_id: item.unit_id, result: 'done' as const }));
+  const residue = units.some((u: { result: string }) => u.result !== 'done');
+  const fm = [
+    'skill: ' + handoff.skill,
+    'result: ' + (residue ? 'PARTIAL' : 'DONE'),
+    ...(residue ? ['coverage:', '  residue:', '    - unfinished units remain'] : ['coverage: complete']),
+    'units:',
+    ...units.flatMap((u: { unit_id: string; result: string }) => [
+      '  - unit_id: ' + u.unit_id,
+      '    result: ' + u.result,
+      '    outputs: []',
+      '    findings: []'
+    ])
+  ].join('\n');
+  const abs = specRel(handoff.outputs.log_path);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, '---\n' + fm + '\n---\n\n# log\n');
+}
+
+// One admitted dispatch record written straight into hook state: what a
+// pretool admission + stop completion leave behind, without the hook run.
+function seedRecord(
+  skill: string,
+  phase: string,
+  blueprintName: string,
+  opts: HandoffOpts & { record?: Record<string, unknown>; facts?: Array<{ unit_id: string; result: 'done' | 'failed' | 'not_run' }> } = {},
+  dir = orchestratorDir()
+): { abs: string; handoff: Record<string, any>; key: string } {
+  const h = phaseHandoff(skill, phase, blueprintName, { ...opts, dir });
+  writeHandoff(h.abs, h.handoff);
+  if (opts.manifestPath !== undefined || opts.facts !== undefined || opts.units !== undefined) {
+    writeFactsLog(h.handoff, opts.facts);
+  }
+  if (opts.manifestPath !== undefined) {
+    evaluateAttempt(handoffArg(h.abs), h.handoff.outputs.log_path);
+  }
+  const key = dispatchKey(h.abs);
+  const enteredAt = dir === orchestratorDir() ? readState().phaseEnteredAt : wsReadState().phaseEnteredAt;
+  const opened = (enteredAt ?? Date.now()) + 1;
+  const setField = dir === orchestratorDir() ? setHookField : wsSetHookField;
+  setField((s) => {
+    s.skill_dispatches = s.skill_dispatches || {};
+    s.skill_dispatches[key] = {
+      session_id: 'session-adv',
+      skill,
+      handoff_path: handoffArg(h.abs),
+      log_path: h.handoff.outputs.log_path,
+      window_key: key,
+      opened_at: opened,
+      completed_at: opened + 1,
+      ...(opts.record ?? {})
+    };
+  });
+  return { abs: h.abs, handoff: h.handoff, key };
+}
+
+function writeManifest(name: string, units: Array<{ unit_id: string; path: string }>, writeFiles = true): string {
+  const dir = path.join(TEST_SPEC_ROOT, 'testing', 'manifests');
+  fs.mkdirSync(dir, { recursive: true });
+  const abs = path.join(dir, name);
+  fs.writeFileSync(abs, JSON.stringify({ units }, null, 2));
+  if (writeFiles) {
+    for (const unit of units) {
+      const target = path.join(dir, unit.path);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, 'unit file\n');
+    }
+  }
+  return abs;
+}
+
+function writeRepairs(dirAbs: string, gateHandoffId: string, repairs: unknown[], blueprint = 'test-adv-par'): void {
+  fs.mkdirSync(dirAbs, { recursive: true });
+  fs.writeFileSync(path.join(dirAbs, 'repairs.json'), JSON.stringify({
+    blueprint,
+    output_dir: '',
+    units_per_batch: 4,
+    gate_handoff_id: gateHandoffId,
+    repairs
+  }, null, 2));
+}
+
+// ============================================================================
+// In-process seams
+// ============================================================================
+
+function runDecide(args: { from: string; manifest?: string | null; gateHandoff?: string | null }): any {
+  return withLeaseLock(null, () =>
+    withProgression((state, snapshot, content) =>
+      decide({ from: args.from, manifest: args.manifest ?? null, gateHandoff: args.gateHandoff ?? null }, state, snapshot, content)));
+}
+
+function runEnter(input: { blueprint: string; bindings?: Record<string, string>; atPhase?: string | null }): any {
+  return withLeaseLock(null, () =>
+    withProgression((state, snapshot, content) =>
+      enterBlueprintChecked(state, snapshot, content, {
+        blueprint: input.blueprint,
+        bindings: input.bindings ?? {},
+        atPhase: input.atPhase ?? null
+      })));
+}
+
+// An accepted-current triage problem seed: the record-residue-acceptance
+// path without its CLI parse.
+function acceptProblem(problemId: string, phase: string): void {
+  mutateHookStateStrict((state: any) => {
+    applyAnswerToState(state, problemId, 'good enough', 'accepted for test', 'replay-op', { phase, enteredAt: readState().phaseEnteredAt });
+  });
+}
+
+function seedTriageProblem(over: Record<string, unknown>): Record<string, any> {
+  const problem = {
+    problem_id: 'p-' + (++handoffSeq),
+    kind: 'leftover',
+    location: '/.spec/testing/logs/lo-' + handoffSeq + '.md',
+    obligation: 'leftover artifact',
+    phase: 'units',
+    skill: 'test-pa-worker',
+    effect: 'blocks close',
+    recommendation: 'fix',
+    evidence: 'test evidence',
+    uncertainty: 'none',
+    evidence_revision: 'rev-' + handoffSeq,
+    scope: { obligations: ['leftover artifact'], artifact_revision: 'rev-' + handoffSeq },
+    acceptable: true,
+    ...over
+  };
+  setHookField((s) => {
+    s.triage_problems = s.triage_problems || {};
+    s.triage_problems[problem.problem_id as string] = problem;
+  });
+  return problem;
+}
+
+// ============================================================================
+// decide() refusals
+// ============================================================================
+
+test('decide refuses a close when no current phase is recorded', () => {
+  setRepoRootOverride(TEMP_ROOT);
+  try {
+    resetAll();
+    writeState('mode: blueprint\nblueprint: test-adv-basic\nphase: a2\ncurrent_phase_index: 2\nphase_entered_at: ' + Date.now() + '\n');
+    const outcome = withLeaseLock(null, () =>
+      withProgression((state, snapshot, content) =>
+        decide({ from: 'a1', manifest: null, gateHandoff: null }, state, snapshot, content)));
+    expect(outcome.status).toBe('refused');
+    expect(outcome.message).toContain('a1');
+  } finally {
+    resetRepoRootCache();
+  }
+});
+
+test('decide refuses --from a phase that is not current and names the live phase', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const outcome = runDecide({ from: 'a3' });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('not current');
+  expect(outcome.message).toContain('a1');
+});
+
+test('decide refuses --from with no current phase index at all', () => {
+  resetAll();
+  writeState('mode: blueprint\nblueprint: test-adv-basic\nphase: null\ncurrent_phase_index: null\nphase_entered_at: ' + Date.now() + '\n');
+  const outcome = runDecide({ from: 'a1' });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('not current');
+});
+
+test('decide refuses blueprint state without phase_entered_at and names the repair path', () => {
+  resetAll();
+  writeState('mode: blueprint\nblueprint: test-adv-basic\nphase: a1\ncurrent_phase_index: 0\n');
+  const outcome = runDecide({ from: 'a1' });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('phase_entered_at');
+  expect(outcome.message).toContain('enter-blueprint');
+});
+
+test('decide refuses a checkpoint phase close as operator-approval only', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a3', 3);
+  const outcome = runDecide({ from: 'a3' });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('checkpoint');
+});
+
+test('decide refuses a plain phase with no completed record as advancing on completion', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const outcome = runDecide({ from: 'a1' });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('completion');
+});
+
+test('decide refuses a repairs_with phase without --gate-handoff', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'review', 1);
+  const outcome = runDecide({ from: 'review' });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('--gate-handoff');
+});
+
+test('decide refuses a parallelizable phase without --manifest', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const outcome = runDecide({ from: 'units' });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('--manifest');
+});
+
+test('decide refuses a dual-flag phase missing either flag', () => {
+  resetAll();
+  blueprintState('test-adv-dual', 'd1', 0);
+  const gateOnly = runDecide({ from: 'd1', gateHandoff: '/.spec/testing/gates/dual/g.json' });
+  expect(gateOnly.status).toBe('refused');
+  expect(gateOnly.message).toContain('--manifest');
+  const manifestOnly = runDecide({ from: 'd1', manifest: '/.spec/testing/manifests/m.json' });
+  expect(manifestOnly.status).toBe('refused');
+  expect(manifestOnly.message).toContain('--gate-handoff');
+});
+
+test('decide refuses a close while pending_halt is live', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-ph.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
+  setHookField((s) => {
+    s.pending_halt = { skill: 'test-pa-worker', missingInputs: [], reason: 'test halt', timestamp: Date.now() };
+  });
+  const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('pending_halt');
+});
+
+test('decide refuses a close while a pending_verification_gate finding names the phase', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-pvg.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
+  setHookField((s) => {
+    s.pending_verification_gates = {
+      'must-say-ok::default': {
+        skill: 'test-pa-worker',
+        gateId: 'must-say-ok',
+        finding_id: 'default',
+        script: 'evidence',
+        phase: 'units',
+        output: 'Evidence file not found',
+        set_at: Date.now()
+      }
+    };
+  });
+  const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('pending_verification_gate');
+});
+
+test('decide refuses a close while an effort failure names the phase', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-ef.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
+  setHookField((s) => {
+    s.effort_failures = {
+      'session-adv:tu-x': { skill: 'test-pa-worker', phase: 'units', status: 'unverified', record_id: 'rec-1' }
+    };
+  });
+  const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('effort_failures');
+});
+
+test('decide refuses a close while a deferred progression names the phase', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-def.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const rec = seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
+  setHookField((s) => {
+    s.deferred_progressions = {
+      'session-adv:tu-def': { skillName: 'test-pa-worker', logPath: rec.handoff.outputs.log_path, handoff_path: handoffArg(rec.abs), opened_at: Date.now() }
+    };
+  });
+  const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('deferred_progressions');
+  // Drained deferral: the same close proceeds.
+  setHookField((s) => { delete s.deferred_progressions; });
+  const clear = runDecide({ from: 'units', manifest: specRef(m) });
+  expect(clear.status).toBe('advanced');
+  expect(clear.to).toBe('review');
+});
+
+test('decide refuses manifest coverage naming the missing unit', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-cov.json', [
+    { unit_id: 'u1', path: 'u1.txt' },
+    { unit_id: 'u2', path: 'u2-missing.txt' }
+  ]);
+  fs.rmSync(path.join(TEST_SPEC_ROOT, 'testing/manifests/u2-missing.txt'), { force: true });
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: specRef(m),
+    units: ['u1', 'u2'],
+    facts: [{ unit_id: 'u1', result: 'done' }, { unit_id: 'u2', result: 'not_run' }]
+  });
+  const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('coverage incomplete');
+  expect(outcome.message).toContain('u2');
+});
+
+test('decide refuses a manifest no admitted record names', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', { units: ['u1'] });
+  const m = writeManifest('m-noname.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('manifest_path');
+});
+
+test('decide refuses a record naming a different manifest', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const mine = writeManifest('m-mine.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const other = writeManifest('m-other.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(other), units: ['u1'] });
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(mine), units: ['u1'] });
+  const outcome = runDecide({ from: 'units', manifest: specRef(mine) });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('names manifest');
+});
+
+test('decide refuses a gate close without a bound repairs.json', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'review', 1);
+  const rec = seedRecord('test-pa-worker', 'review', 'test-adv-par', { reportDir: '/.spec/testing/gates/nr' });
+  const outcome = runDecide({ from: 'review', gateHandoff: specRef(rec.abs) });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('repairs.json');
+});
+
+test('decide refuses a gate close when the bound repairs list is non-empty', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'review', 1);
+  const rec = seedRecord('test-pa-worker', 'review', 'test-adv-par', { reportDir: '/.spec/testing/gates/nr2' });
+  writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/gates/nr2'), rec.handoff.id, [
+    { unit_id: 'u1', path: 'u1.txt', kind: 'fix', items: [] }
+  ]);
+  const outcome = runDecide({ from: 'review', gateHandoff: specRef(rec.abs) });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('repair');
+});
+
+test('decide refuses --gate-handoff that is not the latest-opened record', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'review', 1);
+  const g1 = seedRecord('test-pa-worker', 'review', 'test-adv-par');
+  const g2 = seedRecord('test-pa-worker', 'review', 'test-adv-par', { record: { opened_at: readState().phaseEnteredAt + 50 } });
+  const outcome = runDecide({ from: 'review', gateHandoff: specRef(g1.abs) });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('latest');
+});
+
+test('decide refuses a gate close when no admitted record exists for the phase', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'review', 1);
+  const outcome = runDecide({ from: 'review', gateHandoff: '/.spec/orchestrator/handoffs/nonexistent.json' });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('no admitted dispatch record');
+});
+
+test('decide refuses a log-only gate when only the bare logs dir holds repairs.json', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'review', 1);
+  const g = seedRecord('test-pa-worker', 'review', 'test-adv-par');
+  const logsDir = path.dirname(specRel(g.handoff.outputs.log_path));
+  writeRepairs(logsDir, g.handoff.id, []);
+  const bare = runDecide({ from: 'review', gateHandoff: specRef(g.abs) });
+  expect(bare.status).toBe('refused');
+  expect(bare.message).toContain('repairs.json');
+  writeRepairs(path.join(logsDir, 'h-not-g'), 'h-not-g', []);
+  const foreign = runDecide({ from: 'review', gateHandoff: specRef(g.abs) });
+  expect(foreign.status).toBe('refused');
+  expect(foreign.message).toContain('repairs.json');
+});
+
+test('decide refuses unfinished dispatch records for the closing phase', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-unfin.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  // Gate-attempt shape: no unit obligations, unfinished and forked.
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', { record: { completed_at: undefined, forked: true, agent_id: 'agent-x' } });
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
+  const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('unfinished dispatch records');
+});
+
+test('decide refuses an expired unfinished record', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-exp.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const stale = seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
+  setHookField((s) => {
+    const rec = s.skill_dispatches[stale.key];
+    delete rec.completed_at;
+    rec.opened_at = Date.now() - 90 * 24 * 60 * 60 * 1000;
+    rec.forked = true;
+    rec.agent_id = 'agent-old';
+    setStateField('phase_entered_at', String(rec.opened_at - 1000));
+  });
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
+  const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('unfinished dispatch records');
+});
+
+test('decide refuses an unexcused failed record naming the uncovered units', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-fail.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: specRef(m),
+    units: ['u1'],
+    facts: [{ unit_id: 'u1', result: 'not_run' }],
+    record: { failure_evidence: 'residue coverage in log' }
+  });
+  const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('coverage incomplete');
+});
+
+test('decide refuses live triage problems for the phase (leftover, checker, hard-break)', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-tri.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
+
+  const leftover = seedTriageProblem({ kind: 'leftover' });
+  // Leftover stays live only while a failed dispatch references its log; a
+  // no-units failed record superseded by the proven record keeps the run
+  // to the triage backstop.
+  const fail = seedRecord('test-pa-worker', 'units', 'test-adv-par', { record: { failure_evidence: 'x', opened_at: readState().phaseEnteredAt - 10 } });
+  setHookField((s) => {
+    s.skill_dispatches[fail.key].log_path = leftover.location;
+  });
+
+  const checker = seedTriageProblem({ kind: 'checker', problem_id: checkerProblemId('gate-x', 'f-1', 'units'), location: 'checker:gate-x:f-1', obligation: 'units' });
+
+  setHookField((s) => {
+    s.hard_breaks = { 'hb-1': { boundary: 'execution', category: 'dispatch-failure', detail: 'broke', phase: 'units', dispatch: fail.key, recorded_at: Date.now() } };
+  });
+  const hb = seedTriageProblem({ kind: 'hard-break', evidence_revision: 'hb-1', dispatch: fail.key, acceptable: false });
+
+  const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('triage');
+  expect(outcome.message).toContain('leftover');
+  expect(outcome.message).toContain(checker.problem_id);
+  expect(outcome.message).toContain(hb.problem_id);
+});
+
+test('decide refuses a non-member close against a seeded cohort tracker', () => {
+  resetAll();
+  blueprintState('test-adv-cohort2', 'c1', 0);
+  seedRecord('test-pa-worker', 'c1', 'test-adv-cohort2');
+  setHookField((s) => {
+    s.cohort_tracker = { slotIndex: 0, phases: ['c2', 'zz'], completed: [], blueprint: 'test-adv-cohort2', set_at: Date.now() };
+  });
+  const outcome = runDecide({ from: 'c1' });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('not a member of cohort');
+});
+
+test('decide refuses on an invalid extension selection', () => {
+  resetAll();
+  blueprintState('test-adv-offer-ext', 'u1', 0, 'selected_extension_ids: [not-offered-x]');
+  const outcome = runDecide({ from: 'u1', manifest: '/.spec/testing/manifests/m.json' });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('Invalid extension selection');
+  expect(outcome.message).toContain('not-offered-x');
+});
+
+test('decide refuses with no active sequence outside blueprint mode', () => {
+  resetAll();
+  writeState('mode: direct\nworkflow_state: ready\n');
+  const outcome = runDecide({ from: 'a1' });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('no active blueprint phase sequence');
+});
+
+// ============================================================================
+// decide() transitions and cohort handling
+// ============================================================================
+
+test('decide advances a plain phase with a completed record', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  seedRecord('test-pa-worker', 'a1', 'test-adv-basic');
+  const outcome = runDecide({ from: 'a1' });
+  expect(outcome.status).toBe('advanced');
+  expect(outcome.from).toBe('a1');
+  expect(outcome.to).toBe('ax');
+  expect(readState().phase).toBe('ax');
+  expect(readState().currentPhaseIndex).toBe(1);
+  expect(Object.keys(dispatches()).length).toBe(0);
+});
+
+test('decide advances a parallelizable phase on manifest coverage and deletes the phase records', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-close.json', [
+    { unit_id: 'u1', path: 'u1.txt' },
+    { unit_id: 'u2', path: 'u2.txt' }
+  ]);
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u2'], record: { opened_at: readState().phaseEnteredAt + 50 } });
+  const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+  expect(outcome.status).toBe('advanced');
+  expect(outcome.to).toBe('review');
+  const st = readState();
+  expect(st.phase).toBe('review');
+  expect(st.currentPhaseIndex).toBe(1);
+  const keys = Object.keys(dispatches()).filter((key) => key.includes('-units.json'));
+  expect(keys.length).toBe(0);
+});
+
+test('decide advances a gate phase on a clean bound repairs.json', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'review', 1);
+  const g = seedRecord('test-pa-worker', 'review', 'test-adv-par', { reportDir: '/.spec/testing/gates/g1' });
+  writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/gates/g1'), g.handoff.id, []);
+  const outcome = runDecide({ from: 'review', gateHandoff: specRef(g.abs) });
+  expect(outcome.status).toBe('advanced');
+  expect(outcome.to).toBe('done');
+  expect(readState().currentPhaseIndex).toBe(2);
+});
+
+test('decide advances a log-only gate on the bound <log_dir>/<id> receipt', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'review', 1);
+  const g = seedRecord('test-pa-worker', 'review', 'test-adv-par');
+  const logsDir = path.dirname(specRel(g.handoff.outputs.log_path));
+  writeRepairs(path.join(logsDir, g.handoff.id), g.handoff.id, []);
+  const outcome = runDecide({ from: 'review', gateHandoff: specRef(g.abs) });
+  expect(outcome.status).toBe('advanced');
+  expect(outcome.to).toBe('done');
+});
+
+test('decide advances a dual-flag phase when coverage and the accepted envelope both hold', () => {
+  resetAll();
+  blueprintState('test-adv-dual', 'd1', 0);
+  const m = writeManifest('m-dual.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  seedRecord('test-pa-worker', 'd1', 'test-adv-dual', { manifestPath: specRef(m), units: ['u1'] });
+  const g = seedRecord('test-pa-worker', 'd1', 'test-adv-dual', { manifestPath: specRef(m), reportDir: '/.spec/testing/gates/dual1', record: { opened_at: readState().phaseEnteredAt + 50 } });
+  writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/gates/dual1'), g.handoff.id, [], 'test-adv-dual');
+  const outcome = runDecide({ from: 'd1', manifest: specRef(m), gateHandoff: specRef(g.abs) });
+  expect(outcome.status).toBe('advanced');
+  expect(outcome.to).toBe('d2');
+});
+
+test('decide closes the final phase to completed', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'review', 1);
+  const g = seedRecord('test-pa-worker', 'review', 'test-adv-par');
+  const logsDir = path.dirname(specRel(g.handoff.outputs.log_path));
+  writeRepairs(path.join(logsDir, g.handoff.id), g.handoff.id, []);
+  const outcome = runDecide({ from: 'review', gateHandoff: specRef(g.abs) });
+  expect(outcome.status).toBe('advanced');
+  expect(outcome.to).toBe('done');
+  expect(readState().phase).toBe('done');
+});
+
+test('decide reports already-left when the slot moved past --from', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a2', 2);
+  const outcome = runDecide({ from: 'ax' });
+  expect(outcome.status).toBe('already-left');
+  expect(outcome.current).toBe('a2');
+  expect(readState().phase).toBe('a2');
+});
+
+test('decide cohort: first member waits, last member advances and clears the tracker', () => {
+  resetAll();
+  blueprintState('test-adv-cohort', 'h1', 0);
+  const m = writeManifest('m-cohort.json', [{ unit_id: 'w1', path: 'w1.txt' }]);
+  seedRecord('test-pa-worker', 'h1', 'test-adv-cohort', { manifestPath: specRef(m), units: ['w1'] });
+  seedRecord('test-pa-worker', 'h2', 'test-adv-cohort', { manifestPath: specRef(m), units: ['w1'], record: { opened_at: readState().phaseEnteredAt + 50 } });
+
+  const close1 = runDecide({ from: 'h1', manifest: specRef(m) });
+  expect(close1.status).toBe('cohort-waiting');
+  expect(close1.waitingOn).toEqual(['h2']);
+  expect(readState().currentPhaseIndex).toBe(0);
+  const tracker = hookState().cohort_tracker;
+  expect(tracker).toBeDefined();
+  expect(tracker.completed).toEqual(['h1']);
+
+  const close2 = runDecide({ from: 'h2', manifest: specRef(m) });
+  expect(close2.status).toBe('advanced');
+  expect(close2.to).toBe('after');
+  const st = readState();
+  expect(st.phase).toBe('after');
+  expect(st.currentPhaseIndex).toBe(2);
+  expect(hookState().cohort_tracker).toBeUndefined();
+});
+
+test('decide cohort: non-parallelizable members close through the tracker too', () => {
+  resetAll();
+  blueprintState('test-adv-cohort2', 'c1', 0);
+  seedRecord('test-pa-worker', 'c1', 'test-adv-cohort2');
+  seedRecord('test-pa-worker', 'c2', 'test-adv-cohort2', { record: { opened_at: readState().phaseEnteredAt + 50 } });
+
+  const close1 = runDecide({ from: 'c1' });
+  expect(close1.status).toBe('cohort-waiting');
+  expect(hookState().cohort_tracker.completed).toEqual(['c1']);
+  expect(readState().currentPhaseIndex).toBe(0);
+
+  const close2 = runDecide({ from: 'c2' });
+  expect(close2.status).toBe('advanced');
+  expect(readState().phase).toBe('after');
+  expect(hookState().cohort_tracker).toBeUndefined();
+
+  const again = runDecide({ from: 'c2' });
+  expect(again.status).toBe('already-left');
+  expect(again.current).toBe('after');
+});
+
+test('decide closes a TTL-old completed generation superseded by a repair record', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-ttl.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
+
+  // A repair record: inputs.manifest_path parses as a repairs envelope, so it
+  // adds no generation inventory.
+  const repairsDir = path.join(TEST_SPEC_ROOT, 'testing/repairs-ttl');
+  writeRepairs(repairsDir, 'gate-ttl', [
+    { unit_id: 'u1', path: 'u1.txt', kind: 'fix', items: [] }
+  ]);
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: specRef(path.join(repairsDir, 'repairs.json')),
+    units: ['u1'],
+    record: { opened_at: readState().phaseEnteredAt + 50 }
+  });
+
+  const old = Date.now() - 90 * 24 * 60 * 60 * 1000;
+  setHookField((s) => {
+    for (const key of Object.keys(s.skill_dispatches ?? {})) {
+      s.skill_dispatches[key].opened_at = old;
+      s.skill_dispatches[key].completed_at = old;
+    }
+    setStateField('phase_entered_at', String(old - 1000));
+  });
+
+  const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+  expect(outcome.status).toBe('advanced');
+  expect(outcome.to).toBe('review');
+  expect(readState().phase).toBe('review');
+});
+
+test('decide accepts a superseded failed record once a later dispatch proves its units', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-r2.json', [
+    { unit_id: 'u1', path: 'u1.txt' },
+    { unit_id: 'u2', path: 'u2.txt' }
+  ]);
+  const manifestRef = specRef(m);
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    facts: [{ unit_id: 'u1', result: 'failed' }],
+    record: { failure_evidence: 'residue coverage in log' }
+  });
+
+  // Close while the coverage gap stands: refused, naming u1.
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: manifestRef, units: ['u2'], record: { opened_at: readState().phaseEnteredAt + 50 } });
+  const closeFailed = runDecide({ from: 'units', manifest: manifestRef });
+  expect(closeFailed.status).toBe('refused');
+  expect(closeFailed.message).toContain('coverage incomplete');
+  expect(closeFailed.message).toContain('u1');
+
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: manifestRef, units: ['u1'], record: { opened_at: readState().phaseEnteredAt + 60 } });
+  const close = runDecide({ from: 'units', manifest: manifestRef });
+  expect(close.status).toBe('advanced');
+  expect(close.to).toBe('review');
+});
+
+// ============================================================================
+// enterBlueprintChecked selection cases
+// ============================================================================
+
+test('enter: writes the managed tuple and binds the declared entry phase', () => {
+  resetAll();
+  writeState('mode: direct\nworkflow_state: ready\n');
+  const result = runEnter({ blueprint: 'test-adv-plain' });
+  expect(result.status).toBe('entered');
+  expect(result.phase).toBe('p1');
+  expect(result.phaseIndex).toBe(0);
+  const st = readState();
+  expect(st.mode).toBe('blueprint');
+  expect(st.blueprint).toBe('test-adv-plain');
+  expect(st.phase).toBe('p1');
+  expect(st.currentPhaseIndex).toBe(0);
+  expect(st.phaseEnteredAt).not.toBeNull();
+  expect(fs.readFileSync(statePath(), 'utf8')).toContain('_schema_version: "1.1.1"');
+  expect(fs.readFileSync(statePath(), 'utf8')).toContain('_created_with: "tamdoma-framework/1.0.0"');
+});
+
+test('enter: --at selects a declared entry phase index; undeclared and absent entry phases refuse', () => {
+  resetAll();
+  writeState('mode: direct\nworkflow_state: ready\n');
+
+  const bad = runEnter({ blueprint: 'test-adv-bind', atPhase: 'zzz', bindings: { network_id: 'A' } });
+  expect(bad.status).toBe('refused');
+  expect(bad.message).toContain('ENTRY_PHASE_NOT_DECLARED');
+
+  const good = runEnter({ blueprint: 'test-adv-bind', atPhase: 'b2', bindings: { network_id: 'A' } });
+  expect(good.status).toBe('entered');
+  expect(good.phase).toBe('b2');
+  const st = readState();
+  expect(st.phase).toBe('b2');
+  expect(st.currentPhaseIndex).toBe(1);
+
+  const noEntry = runEnter({ blueprint: 'test-adv-plain', atPhase: 'p2' });
+  expect(noEntry.status).toBe('refused');
+  expect(noEntry.message).toContain('ENTRY_PHASE_NOT_DECLARED');
+});
+
+test('enter: binding refusals name the mismatch; a provided binding flows into the drafted handoff and re-entry overwrites it', () => {
+  resetAll();
+  writeState('mode: direct\nworkflow_state: ready\n');
+
+  const missing = runEnter({ blueprint: 'test-adv-bind' });
+  expect(missing.status).toBe('refused');
+  expect(missing.message).toContain('BLUEPRINT_BINDING_INVALID');
+  expect(missing.message).toContain('network_id');
+
+  const extra = runEnter({ blueprint: 'test-adv-bind', bindings: { network_id: 'A', surprise: 'x' } });
+  expect(extra.status).toBe('refused');
+  expect(extra.message).toContain('BLUEPRINT_BINDING_INVALID');
+  expect(extra.message).toContain('surprise');
+
+  expect(runEnter({ blueprint: 'test-adv-bind', bindings: { network_id: 'A' } }).status).toBe('entered');
+  expect(readState().blueprintBindings.network_id).toBe('A');
+
+  const { draft } = require('../infrastructure/handoff-resolver');
+  const report = draft({
+    skillName: 'test-pa-bound',
+    mode: 'blueprint',
+    manifest: { required: [{ key: 'network_id', type: 'string' }] },
+    userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md', deliverable_dir: '.spec/test/deliverables/' } }
+  });
+  expect(report.status).toBe('RESOLVED');
+  const field = report.resolved_fields.find((f: any) => f.key === 'network_id');
+  expect(field).toBeDefined();
+  expect(field.source).toBe('blueprint_binding');
+  expect((report.draft_handoff.inputs as any).network_id).toBe('A');
+
+  expect(runEnter({ blueprint: 'test-adv-bind', bindings: { network_id: 'B' } }).status).toBe('entered');
+  const report2 = draft({ skillName: 'test-pa-bound', mode: 'blueprint', manifest: { required: [{ key: 'network_id', type: 'string' }] }, userOverlay: { outputs: { log_path: '.spec/test/logs/path-policy.md', deliverable_dir: '.spec/test/deliverables/' } } });
+  expect((report2.draft_handoff.inputs as any).network_id).toBe('B');
+});
+
+test('enter: refuses while unfinished blueprint-mode records stay open', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-open.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'], record: { completed_at: undefined } });
+  const result = runEnter({ blueprint: 'test-adv-basic' });
+  expect(result.status).toBe('refused');
+  expect(result.message).toContain('Unfinished blueprint-mode records');
+  // Once the prior walk is gone (records deleted), re-entry on the stale phase refuses the close.
+  setHookField((s) => { delete s.skill_dispatches; });
+  expect(runEnter({ blueprint: 'test-adv-par' }).status).toBe('entered');
+  const stale = runDecide({ from: 'review', gateHandoff: '/.spec/orchestrator/handoffs/nonexistent.json' });
+  expect(stale.status).toBe('refused');
+});
+
+// ============================================================================
+// Offer-walk family (workspace-scoped state)
+// ============================================================================
+
+function wsOrchestratorDir(): string {
+  return path.join(TEST_SPEC_ROOT, 'workspaces', 'global', 'orchestrator');
+}
+
+function wsStatePath(): string {
+  return path.join(wsOrchestratorDir(), 'state.md');
+}
+
+function wsHookStatePath(): string {
+  return path.join(wsOrchestratorDir(), '.hook-state.json');
+}
+
+function writeRootWorkspaceSentinel(workspace = 'global'): void {
+  writeState('workspace: ' + workspace);
+  resetWorkspaceCache();
+}
+
+function wsWriteState(fm: string): void {
+  fs.mkdirSync(wsOrchestratorDir(), { recursive: true });
+  fs.writeFileSync(wsStatePath(), '---\n' + fm + '\n---\n# state\n');
+}
+
+function wsBlueprintState(blueprintName: string, phase: string, index: number, extra = ''): void {
+  wsWriteState(
+    'mode: blueprint\n' +
+    'blueprint: ' + blueprintName + '\n' +
+    'phase: ' + phase + '\n' +
+    'current_phase_index: ' + index + '\n' +
+    'phase_entered_at: ' + Date.now() + '\n' +
+    (extra ? extra + '\n' : '')
+  );
+}
+
+function wsReadState(): any {
+  return parseWorkspaceStateSnapshot(fs.readFileSync(wsStatePath(), 'utf8'), wsStatePath());
+}
+
+function wsHookState(): any {
+  const p = wsHookStatePath();
+  return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {};
+}
+
+function wsDispatches(): Record<string, any> {
+  return wsHookState().skill_dispatches ?? {};
+}
+
+function wsSetHookField(mutate: (state: any) => void): void {
+  setHookField(mutate, wsOrchestratorDir());
+}
+
+function seedWsCompletedRecord(over: Record<string, unknown> = {}): { abs: string; handoff: Record<string, any>; key: string } {
+  const h = phaseHandoff('test-pa-worker', 'u1', 'test-adv-offer', { dir: wsOrchestratorDir() });
+  writeHandoff(h.abs, h.handoff);
+  const key = dispatchKey(h.abs);
+  const opened = (wsReadState().phaseEnteredAt ?? 0) + 1;
+  wsSetHookField((s) => {
+    s.skill_dispatches = s.skill_dispatches || {};
+    s.skill_dispatches[key] = {
+      session_id: 'session-adv',
+      skill: 'test-pa-worker',
+      handoff_path: handoffArg(h.abs),
+      log_path: h.handoff.outputs.log_path,
+      window_key: key,
+      opened_at: opened,
+      completed_at: opened + 1,
+      ...over
+    };
+  });
+  return { abs: h.abs, handoff: h.handoff, key };
+}
+
+function writeExtensionSelection(ids: string[], log: Array<Record<string, unknown>>): void {
+  const content = fs.readFileSync(wsStatePath(), 'utf8');
+  const match = content.match(/^---\n([\s\S]*?)\n---([\s\S]*)$/);
+  if (!match) throw new Error('no frontmatter in ' + wsStatePath());
+  const fm = loadYaml(match[1]) as Record<string, unknown>;
+  fm.selected_extension_ids = ids;
+  fm.extension_selection_log = log;
+  fs.writeFileSync(wsStatePath(), '---\n' + dumpYaml(fm) + '---' + match[2]);
+}
+
+test('offer-bind: invalid project binding values refuse with state unchanged', () => {
+  resetAll();
+  writeRootWorkspaceSentinel();
+  wsBlueprintState('test-adv-offer', 'u1', 0);
+  seedWsCompletedRecord();
+
+  for (const value of ['../x', 'Offer A', '']) {
+    const stateBytes = fs.readFileSync(wsStatePath(), 'utf8');
+    const rootBytes = fs.readFileSync(statePath(), 'utf8');
+    const hookBefore = wsHookState();
+
+    const r = runEnter({ blueprint: 'test-adv-offer', bindings: { offer_slug: value } });
+    expect(r.status).toBe('refused');
+    expect(r.message).toContain('BLUEPRINT_BINDING_INVALID');
+
+    expect(fs.readFileSync(wsStatePath(), 'utf8')).toBe(stateBytes);
+    expect(fs.readFileSync(statePath(), 'utf8')).toBe(rootBytes);
+    expect(wsHookState()).toEqual(hookBefore);
+  }
+});
+
+test('offer-walk: a walk to completed leaves a receipt with every dispatch path', () => {
+  resetAll();
+  writeRootWorkspaceSentinel();
+  expect(runEnter({ blueprint: 'test-adv-offer', bindings: { offer_slug: 'offer-a' } }).status).toBe('entered');
+
+  const m = writeManifest('m-offer.json', [
+    { unit_id: 'w1', path: 'w1.txt' },
+    { unit_id: 'w2', path: 'w2.txt' }
+  ]);
+  const manifestRef = specRef(m);
+  seedRecord('test-pa-worker', 'u1', 'test-adv-offer', { manifestPath: manifestRef, units: ['w1'] }, wsOrchestratorDir());
+  seedRecord('test-pa-worker', 'u1', 'test-adv-offer', { manifestPath: manifestRef, units: ['w2'], record: { opened_at: wsReadState().phaseEnteredAt + 50 } }, wsOrchestratorDir());
+
+  const close = runDecide({ from: 'u1', manifest: manifestRef });
+  expect(close.status).toBe('advanced');
+  expect(close.to).toBe('completed');
+  expect(wsReadState().phase).toBe('completed');
+  const preRecords = wsDispatches();
+  expect(Object.keys(preRecords).length).toBe(2);
+  const minOpened = Math.min(...(Object.values(preRecords) as Array<any>).map((d) => d.opened_at));
+  const preStepCommits = (wsHookState().step_commits ?? []) as string[];
+  expect(preStepCommits).toEqual([]);
+
+  const reEntry = runEnter({ blueprint: 'test-adv-offer', bindings: { offer_slug: 'offer-b' } });
+  expect(reEntry.status).toBe('entered');
+  const expectedPath = path.join(wsOrchestratorDir(), 'walks', 'test-adv-offer', 'offer-a', minOpened + '.json');
+  expect(reEntry.receiptPath).toBe(expectedPath);
+  expect(fs.existsSync(expectedPath)).toBe(true);
+
+  const receipt = JSON.parse(fs.readFileSync(expectedPath, 'utf8'));
+  expect(receipt.schema).toBe('walk-receipt-v1');
+  expect(receipt.blueprint).toBe('test-adv-offer');
+  expect(receipt.bindings).toEqual({ offer_slug: 'offer-a' });
+  expect(receipt.phase).toBe('completed');
+  expect(receipt.workflow_state).toBe('ready');
+  expect(receipt.finished).toBe(true);
+  expect(receipt.step_commits).toEqual(preStepCommits);
+  expect(typeof receipt.written_at).toBe('string');
+  const receiptKeys = receipt.dispatches.map((d: any) => d.key).sort();
+  expect(receiptKeys).toEqual(Object.keys(preRecords).sort());
+  for (const [key, record] of Object.entries(preRecords) as Array<[string, any]>) {
+    const d = receipt.dispatches.find((x: any) => x.key === key);
+    expect(d).toBeDefined();
+    expect(d.skill).toBe(record.skill);
+    expect(d.handoff_path).toBe(record.handoff_path);
+    expect(d.log_path).toBe(record.log_path);
+    expect(d.opened_at).toBe(record.opened_at);
+    expect(d.completed_at).toBe(record.completed_at);
+  }
+  expect(wsDispatches()).toEqual({});
+
+  const st = wsReadState();
+  expect(st.blueprint).toBe('test-adv-offer');
+  expect(st.blueprintBindings.offer_slug).toBe('offer-b');
+});
+
+test('offer-walk: an unwritable walks dir refuses entry with state and hook-state unchanged', () => {
+  resetAll();
+  writeRootWorkspaceSentinel();
+  wsBlueprintState('test-adv-offer', 'u1', 0);
+  seedWsCompletedRecord();
+
+  const walksDir = path.join(wsOrchestratorDir(), 'walks');
+  fs.mkdirSync(walksDir, { recursive: true });
+  fs.chmodSync(walksDir, 0o555);
+  try {
+    const stateBytes = fs.readFileSync(wsStatePath(), 'utf8');
+    const rootBytes = fs.readFileSync(statePath(), 'utf8');
+    const hookBefore = wsHookState();
+
+    const r = runEnter({ blueprint: 'test-adv-offer', bindings: { offer_slug: 'offer-b' } });
+    expect(r.status).toBe('refused');
+    expect(r.message).toContain('WALK_RECEIPT_WRITE_FAILED');
+
+    expect(fs.readFileSync(wsStatePath(), 'utf8')).toBe(stateBytes);
+    expect(fs.readFileSync(statePath(), 'utf8')).toBe(rootBytes);
+    expect(wsHookState()).toEqual(hookBefore);
+    expect(fs.readdirSync(walksDir)).toEqual([]);
+  } finally {
+    fs.chmodSync(walksDir, 0o755);
+  }
+});
+
+test('offer-walk: walking the same slug twice writes a second receipt and keeps the first', () => {
+  resetAll();
+  writeRootWorkspaceSentinel();
+  expect(runEnter({ blueprint: 'test-adv-offer', bindings: { offer_slug: 'offer-a' } }).status).toBe('entered');
+
+  const m = writeManifest('m-offer-twice.json', [{ unit_id: 'w1', path: 'w1.txt' }]);
+  const manifestRef = specRef(m);
+  seedRecord('test-pa-worker', 'u1', 'test-adv-offer', { manifestPath: manifestRef, units: ['w1'] }, wsOrchestratorDir());
+  expect(runDecide({ from: 'u1', manifest: manifestRef }).status).toBe('advanced');
+  const pre1 = wsDispatches();
+  const firstOpened = Math.min(...(Object.values(pre1) as Array<any>).map((d) => d.opened_at));
+  const receipt1 = path.join(wsOrchestratorDir(), 'walks', 'test-adv-offer', 'offer-a', firstOpened + '.json');
+
+  expect(runEnter({ blueprint: 'test-adv-offer', bindings: { offer_slug: 'offer-b' } }).status).toBe('entered');
+  expect(fs.existsSync(receipt1)).toBe(true);
+  const bytes1 = fs.readFileSync(receipt1, 'utf8');
+  expect(wsDispatches()).toEqual({});
+
+  // offer-b leaves no records, so this re-entry writes no receipt.
+  expect(runEnter({ blueprint: 'test-adv-offer', bindings: { offer_slug: 'offer-a' } }).status).toBe('entered');
+
+  seedRecord('test-pa-worker', 'u1', 'test-adv-offer', { manifestPath: manifestRef, units: ['w1'] }, wsOrchestratorDir());
+  expect(runDecide({ from: 'u1', manifest: manifestRef }).status).toBe('advanced');
+  const pre2 = wsDispatches();
+  const secondOpened = Math.min(...(Object.values(pre2) as Array<any>).map((d) => d.opened_at));
+  const receipt2 = path.join(wsOrchestratorDir(), 'walks', 'test-adv-offer', 'offer-a', secondOpened + '.json');
+  expect(receipt2).not.toBe(receipt1);
+
+  const out = runEnter({ blueprint: 'test-adv-offer', bindings: { offer_slug: 'offer-b' } });
+  expect(out.status).toBe('entered');
+  expect(out.receiptPath).toBe(receipt2);
+  expect(fs.existsSync(receipt2)).toBe(true);
+  expect(JSON.parse(fs.readFileSync(receipt2, 'utf8')).bindings).toEqual({ offer_slug: 'offer-a' });
+  expect(fs.readFileSync(receipt1, 'utf8')).toBe(bytes1);
+});
+
+test('offer-walk: re-entry clears the mockup selection while the route fields survive', () => {
+  resetAll();
+  writeRootWorkspaceSentinel();
+  expect(runEnter({ blueprint: 'test-adv-offer', bindings: { offer_slug: 'offer-a' } }).status).toBe('entered');
+
+  const content = fs.readFileSync(wsStatePath(), 'utf8');
+  const match = content.match(/^---\n([\s\S]*?)\n---([\s\S]*)$/);
+  if (!match) throw new Error('no frontmatter in ' + wsStatePath());
+  const seeded = loadYaml(match[1]) as Record<string, unknown>;
+  seeded.selected_artifact_path = 'variant-01-bold.html';
+  seeded.selected_artifact_hash = 'deadbeef';
+  seeded.selection_log = [{ words: 'client picked variant one', date: new Date().toISOString(), source: 'planned' }];
+  fs.writeFileSync(wsStatePath(), '---\n' + dumpYaml(seeded) + '---' + match[2]);
+  const before = extractFrontmatter(fs.readFileSync(wsStatePath(), 'utf8')) as any;
+  expect(before.selected_artifact_path).toBe('variant-01-bold.html');
+  expect(before.selection_log).toHaveLength(1);
+
+  const re = runEnter({ blueprint: 'test-adv-offer', bindings: { offer_slug: 'offer-b' } });
+  expect(re.status).toBe('entered');
+  const after = extractFrontmatter(fs.readFileSync(wsStatePath(), 'utf8')) as any;
+  expect(after.selected_artifact_path).toBeNull();
+  expect(after.selected_artifact_hash).toBeNull();
+  expect(after.selection_log).toEqual([]);
+  expect(after.blueprint).toBe('test-adv-offer');
+  expect(after.phase).toBe('u1');
+  expect(after.current_phase_index).toBe(0);
+  expect(after.blueprint_bindings).toEqual({ offer_slug: 'offer-b' });
+});
+
+test('offer-walk: re-entry clears extension selection while offers re-resolve unchanged', () => {
+  resetAll();
+  writeRootWorkspaceSentinel();
+  expect(runEnter({ blueprint: 'test-adv-offer-ext', bindings: { offer_slug: 'offer-a' } }).status).toBe('entered');
+
+  writeExtensionSelection(['fixture-extension-proof'], [
+    { action: 'add', extension_id: 'fixture-extension-proof', recorded_at: new Date().toISOString() }
+  ]);
+  const before = extractFrontmatter(fs.readFileSync(wsStatePath(), 'utf8')) as any;
+  expect(before.selected_extension_ids).toEqual(['fixture-extension-proof']);
+  expect(before.extension_selection_log).toHaveLength(1);
+
+  const re = runEnter({ blueprint: 'test-adv-offer-ext', bindings: { offer_slug: 'offer-b' } });
+  expect(re.status).toBe('entered');
+  const after = extractFrontmatter(fs.readFileSync(wsStatePath(), 'utf8')) as any;
+  expect(after.selected_extension_ids).toEqual([]);
+  expect(after.extension_selection_log).toEqual([]);
+
+  const content = (readBlueprint('test-adv-offer-ext') as any).content;
+  const blueprintFm = extractFrontmatter(content) as any;
+  const registry = readExtensionRegistry(TEMP_ROOT);
+  expect(registry.findings).toEqual([]);
+  const descriptions = new Map<string, string>(
+    registry.extensions.map((e: any) => [e.id, e.manifest.description])
+  );
+  const offers = (blueprintFm.extension_points as Array<any>).map((point) => ({
+    after_phase: point.after_phase,
+    offers: (point.extension_ids as string[]).map((id) => ({
+      extension_id: id,
+      description: descriptions.get(id)
+    }))
+  }));
+  expect(offers).toEqual([{
+    after_phase: 'u1',
+    offers: [{
+      extension_id: 'fixture-extension-proof',
+      description: 'Fixture proof that an extension inserts a phase boundary and contributes to a target phase under framework:verify.'
+    }]
+  }]);
+});
+
+// ============================================================================
+// Admission and residue acceptance (seeded dispositions)
+// ============================================================================
+
+test('admission: a second blueprint dispatch on an unfinished window key is refused', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const h = phaseHandoff('test-pa-worker', 'a1', 'test-adv-basic');
+  writeHandoff(h.abs, h.handoff);
+  const identity = { sessionId: 'session-adv', skillName: 'test-pa-worker' };
+  openDeclaredOutputAuthority(handoffArg(h.abs), h.handoff, identity);
+  expect(() => openDeclaredOutputAuthority(handoffArg(h.abs), h.handoff, identity)).toThrow(/unfinished dispatch record/);
+  const rec = dispatches()[dispatchKey(h.abs)];
+  expect(rec).toBeDefined();
+  expect(rec.completed_at).toBeUndefined();
+});
+
+test('accept: failed manifest record closes after acceptance without a superseding dispatch', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-acc.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const manifestRef = specRef(m);
+  const failed = seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: manifestRef,
+    units: ['u1'],
+    facts: [{ unit_id: 'u1', result: 'not_run' }],
+    record: { failure_evidence: 'residue coverage in log' }
+  });
+
+  const blocked = runDecide({ from: 'units', manifest: manifestRef });
+  expect(blocked.status).toBe('refused');
+  expect(blocked.message).toContain('coverage incomplete');
+
+  // Checker problem bound to u1 in this manifest: accepting it covers the
+  // unit's obligation for this request.
+  const { readOutcomes } = require('../../skills/_shared/scripts/unit-outcomes');
+  const store = readOutcomes(path.dirname(m));
+  const request = Object.values(store.requests)[0] as any;
+  const requestId = Object.keys(store.requests)[0];
+  const unitRecord = request.units['u1'] as any;
+  const problem = seedTriageProblem({
+    kind: 'checker',
+    location: 'checker:u1-check:f-1',
+    obligation: 'u1',
+    dispatch: failed.key,
+    bindings: {
+      artifacts: {},
+      evaluator: {
+        manifest_path: manifestRef.replace(/^\//, ''),
+        request_id: requestId,
+        unit_ids: ['u1'],
+        unit_revisions: { u1: { attempt_id: unitRecord.attempt_id, input_revision: unitRecord.input_revision } }
+      }
+    }
+  });
+  acceptProblem(problem.problem_id, 'units');
+
+  const close = runDecide({ from: 'units', manifest: manifestRef });
+  expect(close.status).toBe('advanced');
+  expect(close.to).toBe('review');
+  expect(readState().phase).toBe('review');
+});
+
+test('accept: failed plain-phase record closes after acceptance', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const failed = seedRecord('test-pa-worker', 'a1', 'test-adv-basic', { record: { failure_evidence: 'gate crashed' } });
+
+  const refused = runDecide({ from: 'a1' });
+  expect(refused.status).toBe('refused');
+  expect(refused.message).toContain('neither superseded nor accepted');
+
+  const problem = seedTriageProblem({
+    kind: 'checker',
+    phase: 'a1',
+    dispatch: failed.key,
+    location: 'checker:solo-check:f-1',
+    obligation: 'a1 gate'
+  });
+  acceptProblem(problem.problem_id, 'a1');
+
+  const close = runDecide({ from: 'a1' });
+  expect(close.status).toBe('advanced');
+  expect(close.to).toBe('ax');
+  expect(readState().phase).toBe('ax');
+});
+
+test('accept: failed gate record closes after acceptance with a bound repairs.json', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'review', 1);
+  const g = seedRecord('test-pa-worker', 'review', 'test-adv-par', {
+    reportDir: '/.spec/testing/gates/acc-g',
+    record: { failure_evidence: 'gate crashed' }
+  });
+  writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/gates/acc-g'), g.handoff.id, [], 'test-adv-par');
+
+  const refused = runDecide({ from: 'review', gateHandoff: specRef(g.abs) });
+  expect(refused.status).toBe('refused');
+  expect(refused.message).toContain('failure_evidence');
+
+  const problem = seedTriageProblem({
+    kind: 'checker',
+    phase: 'review',
+    dispatch: g.key,
+    location: 'checker:gate-check:f-1',
+    obligation: 'review gate'
+  });
+  acceptProblem(problem.problem_id, 'review');
+
+  const close = runDecide({ from: 'review', gateHandoff: specRef(g.abs) });
+  expect(close.status).toBe('advanced');
+  expect(close.to).toBe('done');
+});
+
+// ============================================================================
+// Hook-side cohort completions through processProgression
+// ============================================================================
+
+const { processProgression } = require('../posttool/posttool-core');
+const { parseBlueprintPhases } = require('../infrastructure/phase-actor');
+
+function hookCompletion(blueprintName: string, phaseName: string, logPath = '/.spec/testing/logs/hook.md'): any {
+  const statePathNow = statePath();
+  const content = fs.readFileSync(statePathNow, 'utf8');
+  const snapshot = parseWorkspaceStateSnapshot(content, statePathNow);
+  const phases = parseBlueprintPhases(blueprintName);
+  const phaseIndex = phases.findIndex((p: any) => p.name === phaseName);
+  processProgression({
+    skillName: 'test-pa-worker',
+    logPath,
+    mode: 'blueprint',
+    blueprintName,
+    phaseName,
+    phaseIndex,
+    phaseResolution: { status: 'resolved', blueprint: blueprintName, phases, selectionFingerprint: 'test' },
+    phaseSnapshot: snapshot,
+    phaseStateContent: content,
+    opened_at: (snapshot.phaseEnteredAt ?? 0) + 1,
+    verificationDisposition: 'skip'
+  });
+}
+
+test('hook completion of a non-parallelizable cohort member records the tracker; the second member completes the slot', () => {
+  resetAll();
+  blueprintState('test-adv-cohort2', 'c1', 0);
+
+  hookCompletion('test-adv-cohort2', 'c1');
+  const tracker = hookState().cohort_tracker;
+  expect(tracker).toBeDefined();
+  expect(tracker.completed).toEqual(['c1']);
+  expect(readState().currentPhaseIndex).toBe(0);
+
+  hookCompletion('test-adv-cohort2', 'c2');
+  expect(hookState().cohort_tracker).toBeUndefined();
+  const st = readState();
+  expect(st.phase).toBe('after');
+  expect(st.currentPhaseIndex).toBe(2);
+});
+
+test('mixed cohort slot: ordinary completion first, then the parallelizable member closes once via decide', () => {
+  resetAll();
+  writeBlueprint('test-adv-cohort3.md', [
+    'blueprint: test-adv-cohort3',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: m1',
+    '    skill: test-pa-worker',
+    '    parallel-with: m2',
+    '  - name: m2',
+    '    skill: test-pa-worker',
+    '    parallelizable: true',
+    '    parallel-with: m1',
+    '  - name: after',
+    '    skill: test-pa-worker',
+    ''
+  ].join('\n'));
+  blueprintState('test-adv-cohort3', 'm1', 0);
+
+  hookCompletion('test-adv-cohort3', 'm1');
+  const tracker = hookState().cohort_tracker;
+  expect(tracker).toBeDefined();
+  expect(tracker.completed).toEqual(['m1']);
+
+  const m = writeManifest('m-mixed-a.json', [{ unit_id: 'w1', path: 'w1.txt' }]);
+  seedRecord('test-pa-worker', 'm2', 'test-adv-cohort3', { manifestPath: specRef(m), units: ['w1'] });
+  expect(readState().currentPhaseIndex).toBe(0);
+  expect(hookState().cohort_tracker.completed).toEqual(['m1']);
+
+  const close = runDecide({ from: 'm2', manifest: specRef(m) });
+  expect(close.status).toBe('advanced');
+  expect(close.to).toBe('after');
+  expect(readState().phase).toBe('after');
+  expect(hookState().cohort_tracker).toBeUndefined();
+
+  const again = runDecide({ from: 'm2', manifest: specRef(m) });
+  expect(again.status).toBe('already-left');
+});
+
+test('mixed cohort slot: the parallelizable member hook completion writes no tracker', () => {
+  resetAll();
+  writeBlueprint('test-adv-cohort3.md', [
+    'blueprint: test-adv-cohort3',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: m1',
+    '    skill: test-pa-worker',
+    '    parallel-with: m2',
+    '  - name: m2',
+    '    skill: test-pa-worker',
+    '    parallelizable: true',
+    '    parallel-with: m1',
+    '  - name: after',
+    '    skill: test-pa-worker',
+    ''
+  ].join('\n'));
+  blueprintState('test-adv-cohort3', 'm1', 0);
+  const m = writeManifest('m-mixed-b.json', [{ unit_id: 'w1', path: 'w1.txt' }]);
+  seedRecord('test-pa-worker', 'm2', 'test-adv-cohort3', { manifestPath: specRef(m), units: ['w1'] });
+
+  hookCompletion('test-adv-cohort3', 'm2');
+  expect(hookState().cohort_tracker).toBeUndefined();
+  expect(readState().currentPhaseIndex).toBe(0);
+
+  hookCompletion('test-adv-cohort3', 'm1');
+  expect(hookState().cohort_tracker.completed).toEqual(['m1']);
+
+  const close = runDecide({ from: 'm2', manifest: specRef(m) });
+  expect(close.status).toBe('advanced');
+  expect(readState().phase).toBe('after');
+  const again = runDecide({ from: 'm2', manifest: specRef(m) });
+  expect(again.status).toBe('already-left');
+});

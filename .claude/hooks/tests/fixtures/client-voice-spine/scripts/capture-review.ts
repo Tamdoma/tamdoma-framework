@@ -486,8 +486,8 @@ async function prepareConsumer(dir: string, pin: Pin | null): Promise<ReplayCons
   return consumer;
 }
 
-function keepFailure(laneDir: string, pin: string, lane: ReviewLane, error: Error): void {
-  const dest: string = path.join(EVIDENCE_ROOT, 'failures', pin + '-' + lane);
+export function keepFailure(evidenceRoot: string, laneDir: string, pin: string, lane: ReviewLane, error: Error): void {
+  const dest: string = path.join(evidenceRoot, 'failures', pin + '-' + lane);
   fs.rmSync(dest, { recursive: true, force: true });
   if (fs.existsSync(laneDir)) fs.cpSync(laneDir, dest, { recursive: true });
   writeText(path.join(dest, 'error.txt'), (error.stack ?? error.message) + '\n');
@@ -526,7 +526,7 @@ async function runPinTest(packet: Record<ReviewLane, LanePlants>, lanes: readonl
       } catch (thrown) {
         // RB3: a failed session keeps its evidence and the run goes on to the next lane and pin.
         const error: Error = asError(thrown);
-        keepFailure(laneDir, label, lane, error);
+        keepFailure(EVIDENCE_ROOT, laneDir, label, lane, error);
         runs.push({ pin: label, lane, ran: false, error: error.message });
       }
       log(summaryRow(runs[runs.length - 1]));
@@ -569,7 +569,7 @@ async function runRecord(): Promise<number> {
     try {
       run = await runLane(consumer, lane, REVIEW_PLANTS[lane], laneDir, true);
     } catch (thrown) {
-      keepFailure(laneDir, label, lane, asError(thrown));
+      keepFailure(EVIDENCE_ROOT, laneDir, label, lane, asError(thrown));
       throw thrown;
     }
     writeMeta(laneDir, consumer, lane, pin, run.outcomes);

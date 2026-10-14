@@ -81,7 +81,7 @@ import {
 
 // Kept-evidence root: a fresh mkdtemp under os.tmpdir() resolved in main.
 // Failure evidence lands inside it, so the root survives as the failure holder.
-function failureDir(evidenceRoot: string, caseName: string): string {
+export function failureDir(evidenceRoot: string, caseName: string): string {
   return path.join(evidenceRoot, 'failure-' + caseName + '-' + new Date().toISOString().replace(/[:.]/g, '-'));
 }
 const FIXTURE_ROOT: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/website');
@@ -714,7 +714,7 @@ function cleanup(evidenceRoot: string, evidenceDir: string, expectAbsent: boolea
 // Main
 // ---------------------------------------------------------------------------
 
-function writeRecording(dir: string, run: CaseRun): void {
+export function writeRecording(dir: string, run: CaseRun): void {
   fs.rmSync(dir, { recursive: true, force: true });
   for (const [index, outcome] of run.outcomes.entries()) recordSession(run.consumer.root, dir, index, outcome);
   recordArtifacts(run.consumer.root, dir);
