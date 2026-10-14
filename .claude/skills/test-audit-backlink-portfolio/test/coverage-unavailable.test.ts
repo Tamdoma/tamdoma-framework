@@ -77,11 +77,37 @@ describe("service-page-coverage entry", () => {
     expect(noCsv.stderr).toContain("cluster.csv");
   });
 
-  test("every cluster is unavailable with reason and no seed or severity on the no-inventory pack", () => {
+  // A supplied pack is verified before it is read: the fixture pack carries
+  // no provenance.target_host, so it is refused LEGACY_PACK like any legacy
+  // pack. The verify refusal ends sourcing, it does not end the run.
+  test("a legacy supplied pack is refused and reported unavailable", () => {
     const { runRoot, manifestPath } = makeRun();
     const packDir = join(dirname(manifestPath), "pack");
     mkdirSync(packDir, { recursive: true });
     cpSync(noInventoryPack, join(packDir, "findings.json"));
+
+    const result = spawn(["bun", coverageEntry, "--manifest", manifestPath, "--shared-pack-root", packDir]);
+    expect(result.status).toBe(0);
+    for (const finding of readFindings(runRoot)) {
+      expect(finding.coverage_status).toBe("unavailable");
+      expect(`${finding.unavailable_reason}`).toContain("shared-pack-refused:LEGACY_PACK");
+    }
+  });
+
+  // Declared-provenance copy of the same fixture: provenance.target_host set
+  // to the manifest's normalized target host so verifyPack accepts it, then
+  // the inventory probe still reports unavailable.
+  const provenancePack = (dir: string): string => {
+    mkdirSync(dir, { recursive: true });
+    const findings = JSON.parse(readFileSync(noInventoryPack, "utf8")) as Record<string, unknown>;
+    findings.provenance = { target_host: "fixture-heating.test" };
+    writeFileSync(join(dir, "findings.json"), `${JSON.stringify(findings)}\n`, "utf8");
+    return dir;
+  };
+
+  test("every cluster is unavailable with reason and no seed or severity on the no-inventory pack", () => {
+    const { runRoot, manifestPath } = makeRun();
+    const packDir = provenancePack(join(dirname(manifestPath), "pack"));
 
     const result = spawn(["bun", coverageEntry, "--manifest", manifestPath, "--shared-pack-root", packDir]);
     expect(result.status).toBe(0);
@@ -105,22 +131,66 @@ describe("service-page-coverage entry", () => {
     }
   });
 
-  test("missing pack findings also resolves unavailable, naming the absent findings.json", () => {
+  test("missing pack findings is refused PACK_MISSING and reported unavailable", () => {
     const { runRoot, manifestPath } = makeRun();
     const absentDir = join(runRoot, "no-such-pack");
     const result = spawn(["bun", coverageEntry, "--manifest", manifestPath, "--shared-pack-root", absentDir]);
     expect(result.status).toBe(0);
     for (const finding of readFindings(runRoot)) {
       expect(finding.coverage_status).toBe("unavailable");
-      expect(`${finding.unavailable_reason}`).toContain("findings.json");
+      expect(`${finding.unavailable_reason}`).toContain("shared-pack-refused:PACK_MISSING");
     }
+  });
+
+  test("a recorded binding is re-verified on read and drift is refused PACK_CHANGED", () => {
+    const { runRoot, manifestPath } = makeRun();
+    const packDir = provenancePack(join(dirname(dirname(dirname(dirname(runRoot)))), ".spec", "packs", "audited"));
+    const findings = JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, unknown>;
+    const { createHash } = require("node:crypto") as typeof import("node:crypto");
+    findings.technical_pack = {
+      root: ".spec/packs/audited",
+      findings_sha256: createHash("sha256").update(readFileSync(join(packDir, "findings.json"))).digest("hex"),
+      target_host: "fixture-heating.test",
+    };
+    writeFileSync(manifestPath, `${JSON.stringify(findings, null, 2)}\n`, "utf8");
+
+    const result = spawn(["bun", coverageEntry, "--manifest", manifestPath]);
+    expect(result.status).toBe(0);
+    for (const finding of readFindings(runRoot)) {
+      expect(`${finding.unavailable_reason}`).toContain("page_inventory");
+    }
+
+    // Deliberate break: replay drift — the recorded pack bytes change after
+    // binding. The second read must refuse the recorded sha.
+    const mutated = JSON.parse(readFileSync(join(packDir, "findings.json"), "utf8")) as Record<string, unknown>;
+    mutated.__drift = true;
+    writeFileSync(join(packDir, "findings.json"), `${JSON.stringify(mutated)}\n`, "utf8");
+    const drifted = spawn(["bun", coverageEntry, "--manifest", manifestPath]);
+    expect(drifted.status).toBe(0);
+    for (const finding of readFindings(runRoot)) {
+      expect(`${finding.unavailable_reason}`).toContain("shared-pack-refused:PACK_CHANGED");
+    }
+  });
+
+  test("a --shared-pack-root that differs from the recorded binding refuses PACK_MISMATCH", () => {
+    const { runRoot, manifestPath } = makeRun();
+    const packDir = provenancePack(join(dirname(dirname(dirname(dirname(runRoot)))), ".spec", "packs", "audited"));
+    const findings = JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, unknown>;
+    const { createHash } = require("node:crypto") as typeof import("node:crypto");
+    findings.technical_pack = {
+      root: ".spec/packs/audited",
+      findings_sha256: createHash("sha256").update(readFileSync(join(packDir, "findings.json"))).digest("hex"),
+      target_host: "fixture-heating.test",
+    };
+    writeFileSync(manifestPath, `${JSON.stringify(findings, null, 2)}\n`, "utf8");
+    const result = spawn(["bun", coverageEntry, "--manifest", manifestPath, "--shared-pack-root", join(runRoot, "elsewhere")]);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("PACK_MISMATCH");
   });
 
   test("makes no network request and reads no sitemap", () => {
     const { runRoot, manifestPath } = makeRun();
-    const packDir = join(runRoot, "pack-with-sitemap");
-    mkdirSync(packDir, { recursive: true });
-    cpSync(noInventoryPack, join(packDir, "findings.json"));
+    const packDir = provenancePack(join(runRoot, "pack-with-sitemap"));
     // A sitemap file inside the pack must be ignored; a fetch to the target
     // must be impossible (preload replaces fetch/net/dgram with throwing stubs).
     writeFileSync(join(packDir, "sitemap.xml"), "<urlset xmlns='http://www.sitemaps.org/schemas/sitemap/0.9'></urlset>\n");
