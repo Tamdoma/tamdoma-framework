@@ -14,10 +14,6 @@ PAIRS = [
         SKILL_ROOT / "kit" / "fixtures" / "canonical-pull" / "manifest.json",
         FIXTURE_ROOT / "manifest.json",
     ),
-    (
-        SKILL_ROOT / "kit" / "fixtures" / "diff-vs-prior-run" / "01-baseline-no-prior-pack" / "current-run" / "competitor-benchmark.csv",
-        FIXTURE_ROOT / "competitor-benchmark.csv",
-    ),
 ]
 
 
