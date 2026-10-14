@@ -1,7 +1,9 @@
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import rule from '../infrastructure/enforcement/rules/context-embed';
-import { repoRelativePath, repoRoot, rootSpecDir } from '../infrastructure/paths';
+import { repoRelativePath, rootSpecDir } from '../infrastructure/paths';
+import { resetRepoRootCache, setRepoRootOverride } from '../../skills/_shared/libraries/repo-paths';
 import type { RuleResult } from '../types';
 
 import { afterAll, expect, test } from 'bun:test';
@@ -25,7 +27,6 @@ function assertHasNotice(result: RuleResult, code: string): void {
 }
 
 const TEST_ROOT = path.join(rootSpecDir(), '_test-context-embed');
-const ROOTED_REPO_TEST_ROOT = path.join(repoRoot(), '.context-embed-test');
 
 const VOICE_POPULATED = `  voice:
     core_theme: "Core tagline"
@@ -81,7 +82,6 @@ function setupFiles(): { unitSpecPath: string; brandVoicePath: string } {
 
 function cleanup(): void {
   fs.rmSync(TEST_ROOT, { recursive: true, force: true });
-  fs.rmSync(ROOTED_REPO_TEST_ROOT, { recursive: true, force: true });
 }
 
 function runContextEmbed(unitSpecPath: string, brandVoicePath: string, unitTarget: string): RuleResult {
@@ -128,21 +128,30 @@ test('unit target in the task prompt triggers unit execution context checks', ()
 });
 
 test('rooted non-marker unit spec paths retain the repo-root convention', () => {
-  fs.mkdirSync(ROOTED_REPO_TEST_ROOT, { recursive: true });
-  fs.writeFileSync(
-    path.join(ROOTED_REPO_TEST_ROOT, 'unit-spec.yaml'),
-    unitSpecYaml(VOICE_POPULATED),
-    'utf8'
-  );
+  // The repo root is a private temp dir so the rooted spec never lands in the checkout.
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'context-embed-rooted-'));
+  resetRepoRootCache();
+  setRepoRootOverride(root);
+  try {
+    fs.mkdirSync(path.join(root, '.context-embed-test'), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, '.context-embed-test', 'unit-spec.yaml'),
+      unitSpecYaml(VOICE_POPULATED),
+      'utf8'
+    );
 
-  const result = runContextEmbed(
-    '/.context-embed-test/unit-spec.yaml',
-    '/.context-embed-test/brand-voice.md',
-    'units/service-page'
-  );
+    const result = runContextEmbed(
+      '/.context-embed-test/unit-spec.yaml',
+      '/.context-embed-test/brand-voice.md',
+      'units/service-page'
+    );
 
-  assertNoBlocks(result);
-  assertHasNotice(result, 'context-embed-validated');
+    assertNoBlocks(result);
+    assertHasNotice(result, 'context-embed-validated');
+  } finally {
+    resetRepoRootCache();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('malformed YAML unit spec blocks as unreadable', () => {
