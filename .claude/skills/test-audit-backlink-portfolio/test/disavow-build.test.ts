@@ -400,8 +400,15 @@ describe("build-disavow protected domains and prior lines (criterion 5)", () => 
     rmSync(first.runRoot, { recursive: true, force: true });
 
     // Prior lines carry verbatim into cumulative.
-    const second = robertRun({ prior: ["domain:earlier-spam.test", "# old comment", "domain:dup-ok.test"] });
-    const carried = runBuilder(second.manifestPath, ["--prior-file", second.priorPath]);
+    const second = robertRun({
+      priorPlace: {
+        status: "uploaded",
+        source: "legacy upload",
+        date: "2026-05-01",
+        lines: ["domain:earlier-spam.test", "# old comment", "domain:dup-ok.test"],
+      },
+    });
+    const carried = runBuilder(second.manifestPath);
     expect(`${carried.status}: ${carried.stderr.trim()}`).toBe("0: ");
     const cumulative = read(second.runRoot, "disavow-cumulative.txt");
     expect(cumulative).toContain("domain:earlier-spam.test");
@@ -410,10 +417,15 @@ describe("build-disavow protected domains and prior lines (criterion 5)", () => 
 
     // A prior line covering a protected host stops the build.
     const third = robertRun({
-      prior: ["domain:legacy-good.test"],
+      priorPlace: {
+        status: "uploaded",
+        source: "legacy upload",
+        date: "2026-05-01",
+        lines: ["domain:legacy-good.test"],
+      },
       protectedDomains: [{ host: "legacy-good.test", scope: "host", reason: "operator-marked good" }],
     });
-    const halt = runBuilder(third.manifestPath, ["--prior-file", third.priorPath]);
+    const halt = runBuilder(third.manifestPath);
     expect(halt.status).not.toBe(0);
     expect(halt.stderr).toContain("protected");
     rmSync(third.runRoot, { recursive: true, force: true });
@@ -565,14 +577,20 @@ test("F2: contract-shaped PatentFinding topicality evidence corroborates exact h
 test("F3: prior domain coverage cannot include a protected subdomain", () => {
   const run: ReturnType<typeof writeRun> = writeRun([], {
     protectedDomains: [{ host: "good.partner.test", scope: "host", reason: "partner placement" }],
-    prior: ["domain:partner.test"],
+    priorPlace: {
+      status: "uploaded",
+      source: "legacy upload",
+      date: "2026-05-01",
+      lines: ["domain:partner.test"],
+    },
   });
   try {
-    const result: Spawned = runBuilder(run.manifestPath, ["--prior-file", run.priorPath]);
+    const result: Spawned = runBuilder(run.manifestPath);
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain("protected-prior-conflict");
-    writeFileSync(run.priorPath, "https://partner.test/specific-page\n");
-    const urlResult: Spawned = runBuilder(run.manifestPath, ["--prior-file", run.priorPath]);
+    const place = join(resolve(run.runRoot, "../../.."), SITE, "disavow");
+    writeFileSync(join(place, "prior.txt"), "https://partner.test/specific-page\n");
+    const urlResult: Spawned = runBuilder(run.manifestPath);
     expect(`${urlResult.status}: ${urlResult.stderr.trim()}`).toBe("0: ");
   } finally {
     rmSync(resolve(run.runRoot, "../../../.."), { recursive: true });
@@ -615,11 +633,16 @@ test("F6: cumulative entries preserve the first prior spelling per normalized id
     [{ host: "spam-vendor.test", anchor: "casino backlinks telegram" }],
     {
       grades: { "spam-vendor.test": "high" },
-      prior: ["domain:SPAM-VENDOR.TEST", "https://OLD-SPAM.test/post", "https://old-spam.test/post"],
+      priorPlace: {
+        status: "uploaded",
+        source: "legacy upload",
+        date: "2026-05-01",
+        lines: ["domain:SPAM-VENDOR.TEST", "https://OLD-SPAM.test/post", "https://old-spam.test/post"],
+      },
     },
   );
   try {
-    const result: Spawned = runBuilder(run.manifestPath, ["--prior-file", run.priorPath]);
+    const result: Spawned = runBuilder(run.manifestPath);
     expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
     expect(uploadLines(read(run.runRoot, "disavow-cumulative.txt")).sort()).toEqual(
       ["domain:SPAM-VENDOR.TEST", "https://OLD-SPAM.test/post"].sort(),
