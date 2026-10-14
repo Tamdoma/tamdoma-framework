@@ -437,7 +437,7 @@ describe("favicon e2e", () => {
 	);
 
 	test(
-		"a site pinned to 1.6.3 renders without favicon artifacts (criterion 8)",
+		"a site pinned to 1.6.3 renders without favicon artifacts; the audit halts its comparison FAVICON_RECORD_MISSING (criterion 8)",
 		() => {
 			const { root, result } = runChild("fav-oldpin", [
 				"--sites",
@@ -445,7 +445,18 @@ describe("favicon e2e", () => {
 				"--pin-version",
 				"1.6.3:site-1",
 			]);
-			expect(result.first.ok).toBe(true);
+			// The render succeeds; the held old-pin site carries no record so the
+			// network comparison halts and the network build reports the failure.
+			expect(result.first.ok).toBe(false);
+			expect(result.first.code).toBe("NETWORK_BUILD_FAILED");
+			expect(result.first.message ?? "").toContain("favicon-assignment.json");
+			const auditLog = JSON.parse(
+				readFileSync(
+					join(root, "seo", "satellite-network", "fixture-network-2026-q1", "09-network", "network-audit.log.json"),
+					"utf8",
+				),
+			) as { halt_code?: string };
+			expect(auditLog.halt_code).toBe("FAVICON_RECORD_MISSING");
 			expect(
 				existsSync(
 					join(siteDir(root, "site-1"), "07-build", "favicon-assignment.json"),

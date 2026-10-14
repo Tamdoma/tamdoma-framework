@@ -192,22 +192,31 @@ describe('contact page end-to-end', () => {
     // The update cycle opens sites 1-4 and marks the fifth site deployed, so
     // the update plan treats it as read-only and its draws stay reserved.
     const ledgerPath = join(net.controlRoot, 'ledger.json');
-    await updateNetworkLedger(ledgerPath, (ledger) => openUpdateCycle(ledger, {
-      cycle_id: 'cycle-1',
-      opened_at: FROZEN,
-      sites: [
-        ...AFFECTED.map((site_id) => ({ site_id, state: 'open' as const })),
-        { site_id: PEER, state: 'deployed' as const }
-      ].map((site) => ({
-        site_id: site.site_id,
-        state: site.state,
-        suggestions_sha256: 'a'.repeat(64),
-        baseline_revision: 'b'.repeat(64),
-        baseline_dist_tree_hash: 'c'.repeat(64),
-        ideas: []
-      })),
-      gate_intent: null
-    }));
+    await updateNetworkLedger(ledgerPath, (ledger) => {
+      const updated = openUpdateCycle(ledger, {
+        cycle_id: 'cycle-1',
+        opened_at: FROZEN,
+        sites: [
+          ...AFFECTED.map((site_id) => ({ site_id, state: 'open' as const })),
+          { site_id: PEER, state: 'deployed' as const }
+        ].map((site) => ({
+          site_id: site.site_id,
+          state: site.state,
+          suggestions_sha256: 'a'.repeat(64),
+          baseline_revision: 'b'.repeat(64),
+          baseline_dist_tree_hash: 'c'.repeat(64),
+          ideas: []
+        })),
+        gate_intent: null
+      });
+      // favicon-audit: PEER never renders in this run, so it must not sit in
+      // the audit's held set; mark it archived alongside its deployed cycle
+      // entry (cycle state and site lifecycle are independent fields).
+      updated.sites = updated.sites.map((site) =>
+        site.site_id === PEER ? { ...site, current_state: 'archived' } : site
+      );
+      return updated;
+    });
 
     await runPlan({ config: net.configPath, controlRoot: net.controlRoot, artifactRoot: net.artifactRoot, now: FROZEN });
 

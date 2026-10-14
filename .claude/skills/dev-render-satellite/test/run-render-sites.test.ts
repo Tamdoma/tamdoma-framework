@@ -160,6 +160,28 @@ describe("dev-render-satellite e2e", () => {
 		expect(networkBuild[networkBuild.length - 1]?.status).toBe("completed");
 		for (const siteId of ["site-1", "site-2", "site-3", "site-4"]) {
 			const dist = join(siteDir(root, siteId), "07-build", "dist");
+			// favicon-audit criterion 1: each per-site payload carries the site's
+			// mark id, the linked icon href and the sha256 of the linked file.
+			const payload = JSON.parse(
+				readFileSync(
+					join(siteDir(root, siteId), "08-audit", "per-site-comparison-payload.json"),
+					"utf8",
+				),
+			) as {
+				_schema_version: string;
+				favicon: { mark_id: string; linked_href: string; linked_sha256: string } | null;
+			};
+			expect(payload._schema_version).toBe("3.2.0");
+			const faviconRecord = JSON.parse(
+				readFileSync(
+					join(siteDir(root, siteId), "07-build", "favicon-assignment.json"),
+					"utf8",
+				),
+			) as { mark_id: string; png_sha256: string };
+			expect(payload.favicon).not.toBeNull();
+			expect(payload.favicon?.mark_id).toBe(faviconRecord.mark_id);
+			expect(payload.favicon?.linked_href).toBe("/favicon.png");
+			expect(payload.favicon?.linked_sha256).toBe(faviconRecord.png_sha256);
 			expect(existsSync(join(dist, "index.html"))).toBe(true);
 			expect(existsSync(join(dist, "sitemap.xml"))).toBe(true);
 			expect(existsSync(join(dist, "robots.txt"))).toBe(true);
@@ -332,7 +354,12 @@ describe("dev-render-satellite e2e", () => {
 			afterAssignment: { renderer_version: string; source: string; slots: Record<string, string> };
 			recordVersion: string;
 		};
-		expect(twoVersion.pinOld.ok).toBe(true);
+		// favicon-audit: the 0.9.0-pinned render predates favicon artifacts, so
+		// its held-site comparison halts; the lane still proves migration.
+		expect(twoVersion.pinOld.ok).toBe(false);
+		expect(
+			(twoVersion.pinOld as unknown as { message?: string }).message ?? "",
+		).toContain("favicon-assignment.json");
 		expect(twoVersion.removedModule.ok).toBe(false);
 		expect(twoVersion.removedModule.code).toBe("VARIANT_ASSIGNMENT_INVALID");
 		expect(twoVersion.removedModule.message ?? "").toContain("site-3");

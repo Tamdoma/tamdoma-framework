@@ -46,10 +46,14 @@ const PAIR_KINDS: PageKind[] = ["home", "article"];
 // Two layout skeletons. Chrome is header/nav/footer; main is the rest. Prose
 // differs per site while structure stays fixed, so the pair split is pure
 // layout.
+const FAVICON_LINK =
+  '<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">';
 const SKELETON_A = (title: string, text: string): string =>
   "<html><head><title>" +
   title +
-  '</title></head><body><header><nav><a href="/">Home</a><a href="/articles/guide">Guide</a></nav></header>' +
+  "</title>" +
+  FAVICON_LINK +
+  '</head><body><header><nav><a href="/">Home</a><a href="/articles/guide">Guide</a></nav></header>' +
   "<main><article><h1>" +
   title +
   "</h1><p>" +
@@ -59,7 +63,9 @@ const SKELETON_A = (title: string, text: string): string =>
 const SKELETON_B = (title: string, text: string): string =>
   "<html><head><title>" +
   title +
-  '</title></head><body><header><div><a href="/">Home</a></div></header>' +
+  "</title>" +
+  FAVICON_LINK +
+  '</head><body><header><div><a href="/">Home</a></div></header>' +
   "<article><h2>" +
   title +
   "</h2><p>" +
@@ -135,7 +141,7 @@ const writePairSite = (ctx: Ctx, spec: PairSite): string => {
   );
   writeText(
     join(dist, "404.html"),
-    "<html><body><p>not found</p></body></html>",
+    "<html><head>" + FAVICON_LINK + "</head><body><p>not found</p></body></html>",
   );
   writeText(join(dist, "robots.txt"), "User-agent: *\nAllow: /\n");
   writeText(
@@ -208,6 +214,60 @@ const writePairSite = (ctx: Ctx, spec: PairSite): string => {
     built_at: FROZEN,
   });
   return siteRoot;
+};
+
+// favicon-audit: each held pair site carries a recorded mark and the PNG its
+// pages link, drawn with the shared catalog so record, dist and bytes agree.
+// Marks differ per site (shape indexed by site number, letter per site).
+const writePairFavicon = async (
+  ctx: Ctx,
+  siteId: string,
+  index: number,
+): Promise<{ mark_id: string; linked_href: string; linked_sha256: string }> => {
+  const draw = await import(
+    join(REPO, ".claude", "shared", "favicon-marks", "draw.ts")
+  );
+  const shapeList = ["roundel", "rounded-square", "hexagon", "shield", "diamond", "chamfer"];
+  const letter = String.fromCharCode(65 + index);
+  const mark = draw.markId(
+    shapeList[index % shapeList.length] as Parameters<typeof draw.markId>[0],
+    "ring",
+    letter,
+  );
+  const [shape, accent] = mark.split(":") as [
+    Parameters<typeof draw.drawFaviconPng>[0]["shape"],
+    Parameters<typeof draw.drawFaviconPng>[0]["accent"],
+  ];
+  const tools = draw.faviconToolVersions();
+  const recipe = {
+    catalog_version: "1.0.0",
+    library_version: "1.0.0",
+    size: 96,
+    colors: { bg: "#f4f6f8", ink: "#36414c", accent: "#376103" },
+    font_file: ".claude/shared/favicon-marks/fonts/LiberationSans-Bold.ttf",
+    font_sha256: draw.faviconFontSha256(),
+    sharp_version: tools.sharp,
+    libvips_version: tools.libvips,
+  };
+  const svg = draw.drawFaviconSvg({ shape, accent, letter, recipe });
+  const png = await draw.drawFaviconPng({ shape, accent, letter, recipe });
+  const pngSha = createHash("sha256").update(png).digest("hex");
+  const siteRoot = join(ctx.artifactRoot, siteId);
+  writeJson(join(siteRoot, "07-build", "favicon-assignment.json"), {
+    schema_version: "1.0.0",
+    site_id: siteId,
+    shape,
+    accent,
+    letter,
+    mark_id: mark,
+    recipe,
+    svg_sha256: createHash("sha256").update(svg).digest("hex"),
+    png_href: "/favicon.png",
+    png_sha256: pngSha,
+    png_size: 96,
+  });
+  writeFileSync(join(siteRoot, "07-build", "dist", "favicon.png"), png);
+  return { mark_id: mark, linked_href: "/favicon.png", linked_sha256: pngSha };
 };
 
 // Strict-schema ledger for the four pair sites; updateNetworkLedger validates
@@ -385,13 +445,14 @@ export async function runPhase(): Promise<void> {
 
     const payloadPaths: string[] = [];
     for (const [index, site] of PAIR_SITES.entries()) {
+      const favicon = await writePairFavicon(ctx, site.siteId, index);
       const payload = await audit.buildPayload(
         roots[index],
         site.siteId,
         sha256("rendered-pairs|" + site.siteId),
       );
       if (
-        payload._schema_version !== "3.1.0" ||
+        (payload as { _schema_version: string })._schema_version !== "3.2.0" ||
         (payload.tag_shingles ?? []).length !== PAGES.length * REGIONS.length
       ) {
         fail("PAIR_PAYLOAD", site.siteId + " payload missing tag shingles");
@@ -401,7 +462,7 @@ export async function runPhase(): Promise<void> {
         "08-audit",
         "per-site-comparison-payload.json",
       );
-      writeJson(payloadPath, payload);
+      writeJson(payloadPath, { ...payload, favicon });
       payloadPaths.push(payloadPath);
     }
 

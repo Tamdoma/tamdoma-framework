@@ -29,6 +29,7 @@
  * then refuses a baseline deploy plus each recorded-input mutation.
  */
 
+import { createHash } from "node:crypto";
 import {
 	existsSync,
 	mkdirSync,
@@ -219,47 +220,21 @@ const faviconCandidates = (letter: string): string[] =>
 		FAVICON_ACCENTS.map((accent) => `${shape}:${accent}:${letter}`),
 	);
 
-/** Minimal valid favicon-assignment.json for a fake held site (never redrawn: fakes are not render targets). */
-function fakeFaviconRecord(
-	siteId: string,
-	markId: string,
-): Record<string, unknown> {
-	const [shape, accent, letter] = markId.split(":") as [string, string, string];
-	return {
-		schema_version: "1.0.0",
-		site_id: siteId,
-		shape,
-		accent,
-		letter,
-		mark_id: markId,
-		recipe: {
-			catalog_version: "1.0.0",
-			library_version: "1.0.0",
-			size: 96,
-			colors: { bg: "#112233", ink: "#eeeeee", accent: "#446688" },
-			font_file: ".claude/shared/favicon-marks/fonts/LiberationSans-Bold.ttf",
-			font_sha256: sha256(siteId),
-			sharp_version: "0.35.4",
-			libvips_version: "8.18.6",
-		},
-		svg_sha256: sha256(`${siteId}|svg`),
-		png_href: "/favicon.png",
-		png_sha256: sha256(`${siteId}|png`),
-		png_size: 96,
-	};
-}
-
 /**
  * Fabricate held sites that record `marks` for the target letter: each gets a
- * config entry cloned from site-4 (schema-valid) and a 07-build record. A
- * ledger row is added only for entries named "<id>:archived" (archived marks
- * are released). Requires --sites so the fakes never become render targets.
+ * config entry cloned from site-4 (schema-valid), the full artifact set
+ * favicon-audit demands of a held site (persona, sitemap, weave manifest,
+ * build record, dist pages linking the drawn PNG, favicon record and a fresh
+ * 08-audit payload), all consistent under the audit's freshness and
+ * record-redraw checks. A ledger row is added only for entries named
+ * "<id>:archived" (archived marks are released). Requires --sites so the
+ * fakes never become render targets.
  */
-function fabricateHeldSites(
+async function fabricateHeldSites(
 	ctx: RunRoot,
 	siteIds: string[],
 	marks: string[],
-): { held: Record<string, string> } {
+): Promise<{ held: Record<string, string> }> {
 	if (siteIds.length === 0)
 		throw new Error("held-site fabrication requires --sites");
 	const configPath = join(ctx.controlRoot, "satellite-network-config.json");
@@ -284,7 +259,7 @@ function fabricateHeldSites(
 	).site_type_distribution;
 	distribution.info_or_blog = (distribution.info_or_blog ?? 0) + marks.length;
 	const held: Record<string, string> = {};
-	marks.forEach((mark, index) => {
+	for (const [index, mark] of marks.entries()) {
 		const fakeId = `site-${maxId + 1 + index}`;
 		const entry = JSON.parse(JSON.stringify(template)) as Record<
 			string,
@@ -296,15 +271,202 @@ function fabricateHeldSites(
 		(entry.domain as Record<string, unknown>).preferred_name =
 			`${fakeId.replaceAll("-", "")}.fixture.test`;
 		config.sites.push(entry);
-		mkdirSync(join(siteRootOf(ctx, fakeId), "07-build"), { recursive: true });
-		writeJson(
-			join(siteRootOf(ctx, fakeId), "07-build", "favicon-assignment.json"),
-			fakeFaviconRecord(fakeId, mark),
-		);
+		await writeFabricatedHeldSite(ctx, fakeId, mark);
 		held[fakeId] = mark;
-	});
+	}
 	writeJson(configPath, config);
 	return { held };
+}
+
+/**
+ * favicon-audit: a live fabricated held site must satisfy the same checks a
+ * rendered site does. Draw the mark for real (the audit redraws the recipe
+ * and compares bytes), link it from every dist page, then write a 3.2.0
+ * payload whose favicon field echoes the record.
+ */
+async function writeFabricatedHeldSite(
+	ctx: RunRoot,
+	siteId: string,
+	markId: string,
+): Promise<void> {
+	const draw = await import(
+		join(REPO, ".claude", "shared", "favicon-marks", "draw.ts")
+	);
+	const [shape, accent, letter] = markId.split(":") as [
+		string,
+		string,
+		string,
+	];
+	const tools = draw.faviconToolVersions();
+	const recipe = {
+		catalog_version: "1.0.0",
+		library_version: "1.0.0",
+		size: 96,
+		colors: { bg: "#112233", ink: "#eeeeee", accent: "#446688" },
+		font_file: ".claude/shared/favicon-marks/fonts/LiberationSans-Bold.ttf",
+		font_sha256: draw.faviconFontSha256(),
+		sharp_version: tools.sharp,
+		libvips_version: tools.libvips,
+	};
+	const svg = draw.drawFaviconSvg({ shape, accent, letter, recipe });
+	const png = await draw.drawFaviconPng({ shape, accent, letter, recipe });
+	const pngSha = createHash("sha256").update(png).digest("hex");
+	const siteRoot = siteRootOf(ctx, siteId);
+	const dist = join(siteRoot, "07-build", "dist");
+	mkdirSync(dist, { recursive: true });
+	const iconLink =
+		'<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">';
+	const html =
+		"<html><head><title>" +
+		siteId +
+		"</title>" +
+		iconLink +
+		'</head><body><main><h1>' +
+		siteId +
+		" held fixture</h1><p>Fabricated held site " +
+		siteId +
+		" monsoon drain notes for the Tucson grid.</p><ul><li>one</li><li>two</li></ul></main><footer>Footer " +
+		siteId +
+		"</footer></body></html>";
+	writeFileSync(join(dist, "index.html"), html);
+	writeFileSync(
+		join(dist, "404.html"),
+		"<html><head>" + iconLink + "</head><body><p>not found</p></body></html>",
+	);
+	writeFileSync(join(dist, "robots.txt"), "User-agent: *\nAllow: /\n");
+	writeFileSync(
+		join(dist, "sitemap.xml"),
+		"<urlset><url><loc>/</loc></url></urlset>",
+	);
+	writeFileSync(join(dist, "favicon.png"), png);
+	writeJson(join(siteRoot, "01-persona", "persona.json"), {
+		_schema_version: "1.0.0",
+		site_id: siteId,
+		working_title: siteId + " Fixture",
+		archetype: "guide",
+		voice_seed: "voice-" + siteId,
+	});
+	writeJson(join(siteRoot, "03-ia", "sitemap.json"), {
+		site_id: siteId,
+		pages: [
+			{ url_path: "/", page_kind: "home", slug: "home", depth: 1 },
+		],
+	});
+	writeJson(join(siteRoot, "04-content", "link-plan.json"), { links: [] });
+	writeJson(join(siteRoot, "04-content", "dilutors.json"), { urls: [] });
+	// checkChromeRepeat reads chrome.json per payload site; strings carry the
+	// site id so fabricated peers never share a chrome string.
+	writeJson(join(siteRoot, "04-content", "chrome.json"), {
+		_schema_version: "1.0.0",
+		site_id: siteId,
+		nav_labels: {},
+		menu_label: "Menu " + siteId,
+		not_found: {
+			heading: "Not found on " + siteId,
+			body: "This page is missing on " + siteId + ".",
+			return_link: "Return home to " + siteId,
+		},
+		footer_line: "Footer line for " + siteId + ".",
+	});
+	writeJson(join(siteRoot, "04-content", "weave-manifest.json"), {
+		_schema_version: "1.0.0",
+		site_id: siteId,
+		placed_dilutor_urls: [],
+		pages: [{ slug: "index", kind: "home", links: [] }],
+	});
+	writeJson(join(siteRoot, "06-images", "image-manifest.json"), {
+		_schema_version: "1.0.0",
+		images: [],
+	});
+	writeJson(join(siteRoot, "07-build", "build-record.json"), {
+		_schema_version: "1.0.0",
+		site_id: siteId,
+		renderer_version: "1.0.0",
+		site_url: "https://" + siteId + ".fixture.test",
+		dist_tree_hash: "pending",
+		input_hashes: {
+			persona: "x",
+			sitemap: "x",
+			page_schema: "x",
+			link_plan: "x",
+			dilutors: "x",
+			content: "x",
+			weave_manifest: "x",
+			tokens: sha256("tokens|" + siteId),
+			images: "x",
+			variant_assignment: "x",
+		},
+		built_at: FROZEN,
+	});
+	writeJson(join(siteRoot, "07-build", "favicon-assignment.json"), {
+		schema_version: "1.0.0",
+		site_id: siteId,
+		shape,
+		accent,
+		letter,
+		mark_id: markId,
+		recipe,
+		svg_sha256: createHash("sha256").update(svg).digest("hex"),
+		png_href: "/favicon.png",
+		png_sha256: pngSha,
+		png_size: 96,
+	});
+	const auditCore = await import(
+		join(
+			REPO,
+			".claude",
+			"skills",
+			"test-audit-satellite-network",
+			"scripts",
+			"audit-core.ts",
+		)
+	);
+	const payload = await auditCore.buildPayload(
+		siteRoot,
+		siteId,
+		sha256("held|" + siteId),
+	);
+	mkdirSync(join(siteRoot, "08-audit"), { recursive: true });
+	writeJson(join(siteRoot, "08-audit", "per-site-comparison-payload.json"), {
+		...payload,
+		favicon: {
+			mark_id: markId,
+			linked_href: "/favicon.png",
+			linked_sha256: pngSha,
+		},
+	});
+}
+
+/**
+ * favicon-audit: the held set is every non-archived config site, rendered or
+ * not. Runs that render only some sites must archive the baseline config
+ * sites they leave unrendered, or the audit halts FAVICON_PAYLOAD_MISSING
+ * on them. Baseline ids come from the config read at startup; fabricated
+ * sites were pushed after that read so their ledger rows stay live.
+ */
+function archiveUnrenderedHeldSites(
+	ctx: RunRoot,
+	baselineIds: string[],
+	renderedIds: string[],
+): void {
+	const ledgerPath = join(ctx.controlRoot, "ledger.json");
+	const ledger = readJson<{
+		sites: Array<Record<string, unknown>>;
+	}>(ledgerPath);
+	const rendered = new Set(renderedIds);
+	let changed = false;
+	for (const row of ledger.sites) {
+		const siteId = String(row.site_id);
+		if (
+			baselineIds.includes(siteId) &&
+			!rendered.has(siteId) &&
+			row.current_state !== "archived"
+		) {
+			row.current_state = "archived";
+			changed = true;
+		}
+	}
+	if (changed) writeJson(ledgerPath, ledger);
 }
 
 /** Mark a fabricated held site archived in the ledger so its mark is released. */
@@ -577,7 +739,16 @@ async function runTwoVersionUpgrade(
 		}
 	};
 	const prior = await call(OLD);
-	if (!prior.ok) return { ok: false, stage: "pin-old", ...prior };
+	// favicon-audit: the old renderer predates favicon artifacts, so a pinned
+	// render carries no favicon-assignment.json and the held-site comparison
+	// halts the network build. That halt is the pinned render's expected
+	// outcome here; anything else aborts the lane.
+	const pinnedAuditRefusal =
+		prior.ok === false &&
+		prior.code === "NETWORK_BUILD_FAILED" &&
+		String(prior.message ?? "").includes("favicon-assignment.json");
+	if (!prior.ok && !pinnedAuditRefusal)
+		return { ok: false, stage: "pin-old", ...prior };
 	const priorFile = readJson<{
 		renderer_version: string;
 		source: string;
@@ -735,12 +906,16 @@ async function runPhotoLane(
 	render: PhotoLaneRender,
 	opts: Args,
 	config: Record<string, unknown>,
+	baselineIds: string[],
 ): Promise<Record<string, unknown>> {
 	const mode = opts.photo as string;
 	const spec =
 		opts.photoSpec === null ? null : readJson<PhotoSpec>(opts.photoSpec);
 	const affected = spec?.sites ?? ["site-1", "site-2", "site-3"];
 	const allIds = ["site-1", "site-2", "site-3", "site-4"];
+	// favicon-audit: only affected sites render in the photo lane; archive the
+	// rest so the audit's held set equals the rendered set.
+	archiveUnrenderedHeldSites(ctx, baselineIds, affected);
 	const evidenceDir = join(ctx.runRoot, ".fixture-evidence");
 	const result: Record<string, unknown> = {};
 	const tokenGen = await import(
@@ -920,15 +1095,26 @@ async function runPhotoLane(
 				"audit-core.ts",
 			)
 		);
+		// favicon-audit: path inventory must equal the held set, not
+		// "whatever payload files exist"; the audit checks every non-archived
+		// site has a listed, existing payload.
+		const ledgerRows = readJson<{ sites: Array<{ site_id: string; current_state: string }> }>(
+			join(ctx.controlRoot, "ledger.json"),
+		).sites;
+		const archived = new Set(
+			ledgerRows
+				.filter((row) => row.current_state === "archived")
+				.map((row) => row.site_id),
+		);
 		const payloadPaths = allIds
+			.filter((siteId) => !archived.has(siteId))
 			.map((siteId) =>
 				join(
 					siteRootOf(ctx, siteId),
 					"08-audit",
 					"per-site-comparison-payload.json",
 				),
-			)
-			.filter((filePath) => existsSync(filePath));
+			);
 		try {
 			await auditCore.runNetworkComparison({
 				$schema: "handoff-v1",
@@ -984,6 +1170,12 @@ async function main(): Promise<void> {
 	const config = readJson<Record<string, unknown>>(
 		join(ctx.controlRoot, "satellite-network-config.json"),
 	);
+	// favicon-audit: ids in the config at startup are the baseline set; a run
+	// that renders fewer sites archives the unrendered baseline rows so the
+	// audit's held set matches what actually rendered.
+	const baselineIds = (
+		(config.sites as Array<{ site_id: string }>) ?? []
+	).map((site) => site.site_id);
 
 	if (opts.variantFixture !== null) {
 		const [siteId, pairs] = opts.variantFixture.split(":") as [string, string];
@@ -1117,7 +1309,7 @@ async function main(): Promise<void> {
 	if (opts.faviconHeld !== null) {
 		const letter = letterOf(ctx, opts.faviconHeld);
 		const candidates = faviconCandidates(letter);
-		const fake = fabricateHeldSites(
+		const fake = await fabricateHeldSites(
 			ctx,
 			opts.sites ?? [],
 			candidates.slice(0, 2),
@@ -1133,10 +1325,8 @@ async function main(): Promise<void> {
 		!(opts.rerender && opts.faviconReassign.length > 0)
 	) {
 		const letter = letterOf(ctx, opts.faviconExhausted);
-		result.faviconHeld = fabricateHeldSites(
-			ctx,
-			opts.sites ?? [],
-			faviconCandidates(letter),
+		result.faviconHeld = (
+			await fabricateHeldSites(ctx, opts.sites ?? [], faviconCandidates(letter))
 		).held;
 		configMutated = true;
 	}
@@ -1173,14 +1363,16 @@ async function main(): Promise<void> {
 	};
 
 	if (opts.photo !== null) {
-		Object.assign(result, await runPhotoLane(ctx, render, opts, config));
+		Object.assign(result, await runPhotoLane(ctx, render, opts, config, baselineIds));
 	} else if (opts.twoVersionUpgrade !== null) {
+		archiveUnrenderedHeldSites(ctx, baselineIds, [opts.twoVersionUpgrade]);
 		result.first = await runTwoVersionUpgrade(
 			ctx,
 			render,
 			opts.twoVersionUpgrade,
 		);
 	} else {
+		archiveUnrenderedHeldSites(ctx, baselineIds, opts.sites ?? baselineIds);
 		if (configMutated) await reconcileIdentityBindings(ctx, renderIds);
 		result.first = await callRender({});
 		result.favicons = faviconsOf(ctx);
@@ -1276,7 +1468,7 @@ async function main(): Promise<void> {
 				),
 			);
 			exhaustedForReassign = record.letter;
-			fabricateHeldSites(
+			await fabricateHeldSites(
 				ctx,
 				opts.sites ?? [],
 				faviconCandidates(record.letter).filter(
