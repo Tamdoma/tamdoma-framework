@@ -306,10 +306,10 @@ const groupIdentities = (
 	const groups = new Map<string, Identity>();
 	for (const { url, entities } of pages) {
 		const seenOnPage = new Set<string>();
-		for (const entity of entities) {
+		for (const [index, entity] of entities.entries()) {
 			if (!isBusiness(entity, types)) continue;
-			const key = identityKey(entity, rules);
-			if (key === null || seenOnPage.has(key)) continue;
+			const key = identityKey(entity, rules) ?? `page:${url}#entity:${index}`;
+			if (seenOnPage.has(key)) continue;
 			seenOnPage.add(key);
 			const group = groups.get(key) ?? { key, occurrences: [] };
 			group.occurrences.push({ page: url, entity });
