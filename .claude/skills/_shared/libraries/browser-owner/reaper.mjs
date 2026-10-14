@@ -161,7 +161,7 @@ try {
     if (line.trim() !== '') dirs.add(line.trim());
   }
 } catch { /* no registry: environ-only coverage */ }
-const deadline = Date.now() + 8000;
+const deadline = Date.now() + 60000;
 const targets = new Set([...dirs, ...udds]);
 for (const dir of targets) {
   if (!dir.startsWith(tmpRoot)) continue;

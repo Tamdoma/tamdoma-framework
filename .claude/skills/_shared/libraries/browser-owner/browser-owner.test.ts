@@ -103,7 +103,7 @@ async function waitForBrowserDead(udd: string, timeoutMs = 10000): Promise<void>
 // The reaper removes recorded dirs only after the kill sweeps, inside its
 // own retry window; on a contended host its /proc scans alone can outlast
 // its 8 s deadline, so dir absence is a poll with real headroom.
-async function waitForDirGone(dir: string, timeoutMs = 45000): Promise<void> {
+async function waitForDirGone(dir: string, timeoutMs = 120000): Promise<void> {
   const deadline: number = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (!existsSync(dir)) return;
