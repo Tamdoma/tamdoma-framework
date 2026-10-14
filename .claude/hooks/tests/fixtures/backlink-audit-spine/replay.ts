@@ -129,10 +129,14 @@ export const outputFiles = (): string[] =>
 export const agentOutputs = (): string[] =>
   outputFiles().filter((rel) => !DETERMINISTIC_OWNED.includes(rel));
 
-/** Copy the recorded seeded run tree into `runRoot` under a temp workspace. */
+/** Copy the recorded seeded run tree into `runRoot` under a temp workspace.
+ *  The capture seeds the fixed per-site prior place before launch, so the
+ *  replay workspace seeds it too — the place sits outside the recorded run
+ *  tree and cannot come from `input/`. */
 export function seedRun(workspaceRoot: string): { runRoot: string; manifestPath: string } {
   const runRoot = path.join(workspaceRoot, "seo", SITE, "backlink-pulls", RUN_ID);
   fs.mkdirSync(runRoot, { recursive: true });
+  seedPriorPlace(workspaceRoot);
   for (const rel of inputFiles()) {
     const src = path.join(RECORDING_ROOT, "input", rel);
     const dest = path.join(runRoot, rel);

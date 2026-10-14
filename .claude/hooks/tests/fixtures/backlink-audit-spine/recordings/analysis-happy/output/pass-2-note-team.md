@@ -1,10 +1,12 @@
 ---
-report_sha256: a9229265f6877ba7c08fbeaf9fc6066a3e39ccc3c0fda6bec9a0c5d37a5f8148
+report_sha256: 87d8cfb5e053f48fbe3e3066f291f87c615ecc57bd76bab5b28b3cd5c839db2b
 ---
 
 # Pass 2 note: report-team.md
 
-Advisory only. No medium or high concerns. The prose is short, reuses stable entity names (spam-src-100.test, src-073.test, fixture-rival-test), and ties each claim to run data or a citation key. No assistant residue or significance inflation found.
+No medium or high concerns. Most of the report is tables, and the prose sections reuse stable entity names (src-073.test, fixture-rival-test) without elegant variation, trailing -ing phrases, significance inflation, or assistant residue.
 
-1. Severity low. Location: Competitor Benchmark closing paragraph and Patent-bound Signals branded-share paragraph. Reason: both end on the same "context only" sentence shape, which reads slightly templated across sections. Suggested rewrite for the benchmark paragraph: "One competitor was pulled, and the anchor study reports weak correlations, so treat these shares as a reference point and not a goal [ahrefs-anchor-study-2020-04-03]."
-2. Severity low. Location: Link Surge Findings paragraph. Reason: "surge_ratio is unbounded" is correct but terse for a reader who has not seen the detector. Suggested rewrite: "Both 90-day lookback medians are 0, so the ratio has no finite value."
+Low concerns:
+
+1. Location: Anchor Bucket Distribution and Competitor Benchmark intro paragraphs. Reason: both close on a near-identical "sets no target mix" / "carry no target range" sentence, which reads slightly templated. Suggested rewrite for the benchmark paragraph: "With one competitor, the median equals that competitor's share. Treat the deltas as observations only [ahrefs-anchor-study-2020-04-03]."
+2. Location: Disavow Candidates, "Upload advice: recommended" directly after "No disavow candidates identified this run." Reason: a reader may take "recommended" as advice to upload something new. The value is the builder's verbatim field. Suggested addition after it: "The advice applies to the cumulative file, which only carries the prior uploaded line."

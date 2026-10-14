@@ -1,14 +1,40 @@
-The analysis run finished with result DONE. The final completion check passed, and it never had to stop and hand back a refusal.
+The analysis route finished and the completion gate passed, but step 20 is not done. The harness blocked my write to `.temp/backlink-spine-capture/analysis-happy.log.md` because subagents can't write report files. I didn't try to get around the block. The log content is below for you to write to that path.
 
-1. **Data:** fixture-heating.test has 61 links from 61 referring domains, with 45 anchors. The competitor fixture-rival-test has 30 links.
-2. **Link surges:** both sites have one rated critical. The target's ran from 2022-07-04 to 2022-07-17 (18 links). The competitor's ran from 2022-12-16 to 2022-12-29 (25 links).
-3. **Disavow:** `disavow.txt` lists one domain, spam-src-100.test, and the advice is to upload it. src-073.test was flagged by only one check, so it is listed as a candidate and not disavowed.
-4. **Service-page coverage:** all 7 results are "unavailable" because the run has no technical pack.
-5. **Change since last run:** none to compare. There is no earlier run, so this one is the baseline.
-6. **Reports:** I wrote `report-team.md` and `report-client.md`. Both pass the citation and first writing check with 0 issues. The second-pass review notes for each report raise only small wording suggestions.
+## Results
+- **Link grades:** the target has 60 links (2 clean, 4 low, 51 medium, 3 high on src-073.test). The competitor has 30 links (2 low, 28 medium).
+- **Findings:** `findings.json` holds 4 patent findings and 90 link grades. Two of the patent findings are critical link surges, both with no earlier links to compare against:
+  - Target: 18 links from 2022-07-04 to 2022-07-17.
+  - Competitor: 25 links from 2022-12-16 to 2022-12-29.
+- **Disavow:** the new run adds 0 domains. The cumulative file keeps the 1 domain already uploaded (`domain:spine-prior.test`). src-073.test was withheld because only one detector flagged it.
+- **Coverage:** all 7 service-page coverage clusters are unavailable because there's no technical pack.
+- **Diff:** this is a baseline run, since there's no prior pack to compare against.
+- **Checks:** the citation check and anti-AI-smell pass 1 pass on both reports, the temporal sanity check passes, and `check-analysis-completion.ts` exits 0. The pass-2 notes raise only low concerns.
 
-The skill's detection steps are written as instructions, not code, so I ran them through temporary scripts and deleted those afterwards. Two of those checks (repeated anchor context and source topic) found nothing, because the test data has almost no page text around the links.
+Temp files in `/tmp/bl-work` and `/tmp/rebuild-out.json` are deleted.
 
-All run files are in `seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/`.
+## Log content for `.temp/backlink-spine-capture/analysis-happy.log.md`
+```markdown
+---
+skill: test-audit-backlink-portfolio
+result: DONE
+status: success
+coverage: complete
+local_plans: [phases/whole-skill-analysis, analysis/competitor-benchmark, analysis/patent-surge-detection, analysis/patent-context-fingerprint, analysis/patent-source-topicality, analysis/patent-branded-share, analysis/ahrefs-spam-signals, analysis/service-page-coverage, validation/temporal-distribution-sanity, analysis/disavow-tail-build, analysis/diff-vs-prior-run, analysis/findings-consolidate, report/render-team-report, report/render-client-report, validation/source-citation-check, validation/anti-ai-smell]
+inventory: (all under seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/)
+  analysis/{competitor-benchmark,link-grades,source-topicality-findings,coverage-findings,diff,source-citation-team,source-citation-client,validation-pass-1-team,validation-pass-1-client}.json
+  competitor-benchmark.csv, findings.json, report-team.md, report-client.md, pass-2-note-team.md, pass-2-note-client.md
+  disavow.txt, disavow-tld-aggressive.txt, disavow-cumulative.txt, raw/toxic-links.csv, raw/toxic-links-summary.json
+---
+# Analysis checkpoint: fixture-heating.test / 2026-10-13T00-00-00Z
+Manifest: seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json
+Counts: target 60 backlinks / 60 refdomains / 45 anchors. Competitor fixture-rival-test 30 / 30 / 30.
+Reports: report-team.md, report-client.md.
+Validators: source-citation pass/pass, pass-1 pass/pass, SANITY_OK, completion gate `analysis completion ok`.
+Promotion readiness: ready for review.
+## Handoff Notes
+- Pass-1 density was counted on prose only. Tables were excluded.
+- The surge ratio is written as "Infinity" because the lookback medians are 0.
+- Upload advice "recommended" comes from the builder, but there is no new disavow line. Both pass-2 notes say this may read as a push to upload.
+```
 
-Log: `<consumer>/.temp/backlink-spine-capture/analysis-happy.log.md`
+Return value once the log is written: `DONE\nLog: .temp/backlink-spine-capture/analysis-happy.log.md`
