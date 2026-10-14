@@ -289,8 +289,6 @@ const assignCluster = (anchor: string, taxonomy: Record<string, string[]> | null
 };
 
 const hostOf = (link: BacklinkRow): string => {
-  const declared = link.url_from_domain?.trim() ?? "";
-  if (declared !== "") return declared.toLowerCase().replace(/\.+$/, "");
   const candidate = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(link.url_from)
     ? link.url_from
     : `https://${link.url_from}`;
