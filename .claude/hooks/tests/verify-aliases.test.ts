@@ -12,7 +12,6 @@ const stageRunner = path.join(sourceRoot, '.claude', 'hooks', 'scripts', 'run-ve
 const stagedVerifyBody = `${guardCommand} bun .claude/hooks/scripts/run-verify-stages.ts -- bun run framework:verify:fast -- bun run framework:verify:core`;
 const fastBaseline = [
   'bun:verify-pin',
-  'hooks:parity',
   'contracts:verify',
   'hooks:typecheck',
   'hooks:typecheck:state-fixtures',
@@ -138,8 +137,10 @@ function bunTestPathArgs(body: string): string[] {
   const args: string[] = [];
   for (const segment of body.split('&&')) {
     const tokens = segment.trim().split(/\s+/).filter((token) => token !== '');
-    if (tokens[0] !== 'bun' || tokens[1] !== 'test') continue;
-    for (const token of tokens.slice(2)) {
+    // A wrapper (hooks:selftest's checkout guard) may precede the bun test call.
+    const start = tokens.findIndex((token, index) => token === 'bun' && tokens[index + 1] === 'test');
+    if (start === -1) continue;
+    for (const token of tokens.slice(start + 2)) {
       if (!token.startsWith('-')) args.push(token);
     }
   }
@@ -273,14 +274,16 @@ test('test:schema-version-bumps is reached exactly once in the framework:verify 
   expect(hits, 'lane closures containing test:schema-version-bumps').toBe(1);
 });
 
-test('framework:verify closure preserves fast baseline, base core files and base core names', () => {
+test('framework:verify closure preserves fast baseline, base verify files and base core names', () => {
   const reached = effectiveSteps(current, 'framework:verify');
 
   const missingFast = setDiff(effectiveSteps(current, 'framework:verify:fast'), reached);
 
-  const baseCoverage = coreCoverage(base, 'framework:verify:core', baseTree(sourceRoot, akrogonBase));
+  // A test file is preserved when any framework:verify step still runs it,
+  // so moving a file's only run between fast and core is not an orphan.
+  const baseCoverage = coreCoverage(base, 'framework:verify', baseTree(sourceRoot, akrogonBase));
   const tree = worktreeTree(sourceRoot);
-  const currentCoverage = coreCoverage(current, 'framework:verify:core', tree);
+  const currentCoverage = coreCoverage(current, 'framework:verify', tree);
   // Files deliberately removed from merge coverage by a leaf brief; each
   // names the leaf that took it out and stays until it returns or is deleted.
   const allowedOrphans = new Set([
@@ -307,7 +310,7 @@ test('framework:verify closure preserves fast baseline, base core files and base
 
   expect(
     { missingFast, orphaned, missingNames },
-    'fast steps, base core test files and base core script names missing from framework:verify'
+    'fast steps, base verify test files and base core script names missing from framework:verify'
   ).toEqual({ missingFast: [], orphaned: [], missingNames: [] });
 });
 

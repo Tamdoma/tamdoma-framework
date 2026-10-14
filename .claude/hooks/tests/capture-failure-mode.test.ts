@@ -8,7 +8,7 @@
  * Each case spawns the real driver (bun <script>) under a private TMPDIR and
  * a private HOME, with PATH prefixed by a stub 'claude' that exits 1, so
  * launchSkillSession takes its real failure path ('claude exited 1') at the
- * first session. Two variants per script:
+ * first session. Two variants:
  *
  *   caller   --evidence-root <holder> with an unrelated sentinel file and a
  *            stale trust-store entry under the holder prefix: the exit is
@@ -18,7 +18,10 @@
  *            kept set.
  *   default  no flag: the printed 'evidence root: <dir>' under TMPDIR
  *            becomes the failure holder (kept + printed), with consumer
- *            trees pruned inside it.
+ *            trees pruned inside it. Run on capture-verify.ts only: a
+ *            driver's default differs from caller only in the one
+ *            mkdtemp expression that names the root; the failure path
+ *            after it is the one caller mode runs on every driver.
  *
  * createReplayConsumer refuses a dirty worktree before any allocation, so
  * when the checkout is dirty the same invocation proves the documented
@@ -59,6 +62,15 @@ const failureCase = (caseName: string, required: readonly string[]): CaptureSpec
   requiredRel: required.map((rel) => new RegExp('^failure-' + caseName + '-[^/]+/' + rel + '$')),
   allowedRootEntry: [new RegExp('^failure-' + caseName + '-'), new RegExp('^' + SENTINEL + '$')],
 });
+
+const VERIFY_CAPTURE: CaptureSpec = {
+  name: 'capture-verify.ts --case record',
+  script: scriptsDir + '/capture-verify.ts',
+  args: ['--case', 'record'],
+  failurePrefix: /^website$/,
+  requiredRel: [/^website\/error\.txt$/],
+  allowedRootEntry: [/^website$/, new RegExp('^' + SENTINEL + '$')],
+};
 
 const CAPTURES: readonly CaptureSpec[] = [
   {
@@ -114,14 +126,7 @@ const CAPTURES: readonly CaptureSpec[] = [
     // The partial lane tree under record/<pin>/<lane>/ is kept evidence too.
     allowedRootEntry: [/^(failures|record)$/, new RegExp('^' + SENTINEL + '$')],
   },
-  {
-    name: 'capture-verify.ts --case record',
-    script: scriptsDir + '/capture-verify.ts',
-    args: ['--case', 'record'],
-    failurePrefix: /^website$/,
-    requiredRel: [/^website\/error\.txt$/],
-    allowedRootEntry: [/^website$/, new RegExp('^' + SENTINEL + '$')],
-  },
+  VERIFY_CAPTURE,
 ];
 
 interface ChildRun {
@@ -278,36 +283,37 @@ for (const spec of CAPTURES) {
     },
     480000,
   );
-
-  test(
-    spec.name + ' names the default evidence root as the failure holder',
-    async () => {
-      const statusBefore: string = gitStatus();
-      const dirty: boolean = worktreeDirty();
-      const prepared: PreparedRun = prepareRun('default', spec);
-      try {
-        const code: number | null = await prepared.run.exit;
-        const output: string = prepared.run.output();
-        expect(code, spec.name + ' must exit non-zero on a stub-claude failure:\n' + output).not.toBe(0);
-        const rootMatch = /evidence root: (\/[^\s]+)/.exec(output);
-        expect(rootMatch, spec.name + ': no printed evidence root:\n' + output).not.toBeNull();
-        const evidenceRoot: string = rootMatch![1];
-        expect(evidenceRoot.startsWith(prepared.scratch), spec.name + ': default root ' + evidenceRoot + ' escaped the private TMPDIR').toBe(true);
-        if (dirty) {
-          expect(output, 'dirty-tree invocation must hit the documented refusal').toContain('dirty-worktree');
-        } else {
-          expect(output, spec.name + ': the stub claude must be the failure point:\n' + output).toContain('claude exited 1');
-          expect(existsSync(evidenceRoot), spec.name + ': default root must survive as the failure holder:\n' + output).toBe(true);
-          expectKeptFailure(spec, evidenceRoot, output, false);
-          const keys: string[] = trustKeys(prepared.home);
-          expect(keys.filter((key) => key.startsWith(evidenceRoot)), 'trust entries under the default root survived: ' + keys.join(', ')).toEqual([]);
-        }
-      } finally {
-        // In finally: same reasoning as the caller variant.
-        expectNoNewEntries(statusBefore, spec.name + ' default run');
-        rmSync(prepared.scratch, { recursive: true, force: true });
-      }
-    },
-    480000,
-  );
 }
+
+test(
+  VERIFY_CAPTURE.name + ' names the default evidence root as the failure holder',
+  async () => {
+    const spec: CaptureSpec = VERIFY_CAPTURE;
+    const statusBefore: string = gitStatus();
+    const dirty: boolean = worktreeDirty();
+    const prepared: PreparedRun = prepareRun('default', spec);
+    try {
+      const code: number | null = await prepared.run.exit;
+      const output: string = prepared.run.output();
+      expect(code, spec.name + ' must exit non-zero on a stub-claude failure:\n' + output).not.toBe(0);
+      const rootMatch = /evidence root: (\/[^\s]+)/.exec(output);
+      expect(rootMatch, spec.name + ': no printed evidence root:\n' + output).not.toBeNull();
+      const evidenceRoot: string = rootMatch![1];
+      expect(evidenceRoot.startsWith(prepared.scratch), spec.name + ': default root ' + evidenceRoot + ' escaped the private TMPDIR').toBe(true);
+      if (dirty) {
+        expect(output, 'dirty-tree invocation must hit the documented refusal').toContain('dirty-worktree');
+      } else {
+        expect(output, spec.name + ': the stub claude must be the failure point:\n' + output).toContain('claude exited 1');
+        expect(existsSync(evidenceRoot), spec.name + ': default root must survive as the failure holder:\n' + output).toBe(true);
+        expectKeptFailure(spec, evidenceRoot, output, false);
+        const keys: string[] = trustKeys(prepared.home);
+        expect(keys.filter((key) => key.startsWith(evidenceRoot)), 'trust entries under the default root survived: ' + keys.join(', ')).toEqual([]);
+      }
+    } finally {
+      // In finally: same reasoning as the caller variant.
+      expectNoNewEntries(statusBefore, spec.name + ' default run');
+      rmSync(prepared.scratch, { recursive: true, force: true });
+    }
+  },
+  480000,
+);

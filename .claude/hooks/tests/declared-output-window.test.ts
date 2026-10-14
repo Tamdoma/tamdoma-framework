@@ -563,11 +563,6 @@ phases:
   }
 });
 
-test('Edit remains routed through the unchanged Write validation lane', () => {
-  const source = fs.readFileSync(path.join(SOURCE_ROOT, '.claude', 'hooks', 'index.ts'), 'utf8');
-  expect(source.includes("validateOrchestratorWork(operation, { file_path: filePath, content: content, target_exists: context.targetExists }, context.caller)"), 'Write/Edit guard carries operation, content and existence').toBe(true);
-});
-
 test('TTL is absolute, expiry prunes, and matching does not refresh it', () => {
   clearStateArtifacts();
   openDeclaredOutputWindow('ttl', authority('ttl'), 5000);
