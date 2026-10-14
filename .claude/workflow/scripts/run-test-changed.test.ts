@@ -595,6 +595,21 @@ test('param-bound reads defer past brackets in strings, annotations, nesting and
   }
 });
 
+// slow-lane-reads: a helper read fed exact paths at every call site records
+// those files, not the common dir they share.
+test('param-bound read fed exact paths records the files, not their common dir', async () => {
+  const { computeReadSets } = await import('./test-changed-reads');
+  const repo = mkRepo2('test-changed-exact-', alwaysOwnership, emptyPaths);
+  const workers = '.claude/skills/dev-cf-workers-deploy/scripts/check.ts';
+  const shared = '.claude/skills/_shared/libraries/lib.ts';
+  fs.writeFileSync(path.join(repo.root, '.claude/skills/dev-cf-pages-deploy/scripts/check.ts'),
+    `import * as fs from 'fs';\nfunction readOne(file: string) { return fs.readFileSync(file, 'utf8'); }\nreadOne('${workers}');\nreadOne('${shared}');\n`, 'utf8');
+  const pages = computeReadSets(fixtureScripts('passing'), repo.root).get('test:suite-pages')!;
+  expect(pages.files).toContain(workers);
+  expect(pages.files).toContain(shared);
+  expect(pages.dirs).not.toContain('.claude/skills/');
+});
+
 // Criterion 3: a package.json change editing one scripts entry selects that
 // script, scripts reaching it and always owners; other changes select all.
 test('package.json scripts entry edit selects it, removed key selects all', () => {
