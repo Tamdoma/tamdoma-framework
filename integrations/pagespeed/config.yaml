@@ -1,0 +1,12 @@
+integration: pagespeed
+status: active
+
+profiles:
+  local:
+    credentials:
+      api_key_env: PAGESPEED_API_KEY
+    env_file: .env
+
+commands:
+  - doctor
+  - collect

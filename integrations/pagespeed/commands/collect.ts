@@ -1,0 +1,632 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import type { IntegrationCommand, IntegrationCommandResult } from '../../_internal/types';
+import {
+  FORM_FACTORS,
+  type FieldSlot,
+  type FormFactor,
+  type LabMetricValue,
+  type LabOpportunity,
+  type LabSlot,
+  type PagespeedFile,
+  RETRIED_STATUSES,
+  STRATEGIES,
+  type SlotStatus,
+  type Strategy,
+  getPagespeedRuntime,
+  listEligibleUrls,
+  originOf,
+  parsePagespeedFile,
+  redact,
+  runDirFor
+} from '../shared';
+
+const PSI_ENDPOINT = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed';
+const CRUX_ENDPOINT = 'https://chromeuxreport.googleapis.com/v1/records:queryRecord';
+const RETRY_WAITS_MS = [10_000, 30_000, 60_000];
+const CRUX_MIN_INTERVAL_MS = 500;
+const HOLD_REASONS: ReadonlySet<string> = new Set(['API_KEY_INVALID', 'SERVICE_DISABLED', 'PERMISSION_DENIED']);
+const LAB_METRIC_IDS = [
+  'largest-contentful-paint',
+  'cumulative-layout-shift',
+  'total-blocking-time',
+  'first-contentful-paint',
+  'speed-index'
+];
+const CRUX_METRIC_IDS = ['largest_contentful_paint', 'interaction_to_next_paint', 'cumulative_layout_shift'];
+
+class HoldError extends Error {}
+
+type CallOutcome =
+  | { kind: 'response'; status: number; body: string }
+  | { kind: 'quota' }
+  | { kind: 'failed'; status_code: number; reason: string };
+
+interface GoogleError {
+  code: number | null;
+  status: string | null;
+  message: string;
+  reasons: string[];
+  domains: string[];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function describeGoogleError(body: string): GoogleError | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    return null;
+  }
+  if (!isRecord(parsed) || !isRecord(parsed.error)) {
+    return null;
+  }
+  const error = parsed.error;
+  const reasons: string[] = [];
+  if (Array.isArray(error.details)) {
+    for (const detail of error.details) {
+      if (isRecord(detail) && typeof detail.reason === 'string') {
+        reasons.push(detail.reason);
+      }
+    }
+  }
+  const domains: string[] = [];
+  if (Array.isArray(error.errors)) {
+    for (const item of error.errors) {
+      if (isRecord(item) && typeof item.domain === 'string') {
+        domains.push(item.domain);
+      }
+    }
+  }
+  return {
+    code: typeof error.code === 'number' ? error.code : null,
+    status: typeof error.status === 'string' ? error.status : null,
+    message: typeof error.message === 'string' ? error.message : body.slice(0, 500),
+    reasons,
+    domains
+  };
+}
+
+function holdReasonFor(body: string): string | null {
+  const error = describeGoogleError(body);
+  if (!error) {
+    return null;
+  }
+  const reason = error.reasons.find((candidate) => HOLD_REASONS.has(candidate));
+  if (reason) {
+    return reason;
+  }
+  return error.status !== null && HOLD_REASONS.has(error.status) ? error.status : null;
+}
+
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function apiErrorReason(body: string, apiKey: string): string {
+  const error = describeGoogleError(body);
+  const summary = error === null ? body.slice(0, 500) : `${error.status ?? 'HTTP_ERROR'} ${error.message}`;
+  return redact(summary.slice(0, 500), apiKey);
+}
+
+async function callApi(
+  apiLabel: string,
+  requestUrl: string,
+  apiKey: string,
+  init?: RequestInit
+): Promise<CallOutcome> {
+  const runtime = getPagespeedRuntime();
+  const safeUrl = redact(requestUrl, apiKey);
+  for (let attempt = 0; attempt <= RETRY_WAITS_MS.length; attempt += 1) {
+    let response: Response;
+    try {
+      response = await runtime.fetch(requestUrl, init);
+    } catch (error) {
+      if (attempt < RETRY_WAITS_MS.length) {
+        const wait = RETRY_WAITS_MS[attempt]!;
+        console.warn({ event: 'pagespeed_retry', api: apiLabel, url: safeUrl, status: 'network', wait_ms: wait });
+        await runtime.sleep(wait);
+        continue;
+      }
+      return { kind: 'failed', status_code: 0, reason: redact(describeError(error), apiKey) };
+    }
+    const body = await response.text();
+    const holdReason = holdReasonFor(body);
+    if (holdReason !== null) {
+      const error = describeGoogleError(body);
+      throw new HoldError(
+        `${apiLabel} reported ${holdReason}: ${redact(error?.message ?? body.slice(0, 500), apiKey)}`
+      );
+    }
+    if (response.status === 429 || response.status >= 500) {
+      if (attempt < RETRY_WAITS_MS.length) {
+        const wait = RETRY_WAITS_MS[attempt]!;
+        console.warn({ event: 'pagespeed_retry', api: apiLabel, url: safeUrl, status: response.status, wait_ms: wait });
+        await runtime.sleep(wait);
+        continue;
+      }
+      if (response.status === 429) {
+        return { kind: 'quota' };
+      }
+      return { kind: 'failed', status_code: response.status, reason: apiErrorReason(body, apiKey) };
+    }
+    return { kind: 'response', status: response.status, body };
+  }
+  return { kind: 'failed', status_code: 0, reason: 'retry loop exited unexpectedly' };
+}
+
+function parsePsiMeasured(body: string, apiKey: string): LabSlot {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch (error) {
+    throw new HoldError(`PSI 200 response failed schema validation: invalid JSON (${describeError(error)})`);
+  }
+  const root = isRecord(parsed) && isRecord(parsed.lighthouseResult) ? parsed.lighthouseResult : null;
+  if (root === null) {
+    throw new HoldError('PSI 200 response failed schema validation: missing lighthouseResult');
+  }
+  const categories = isRecord(root.categories) ? root.categories : null;
+  const performance = categories !== null && isRecord(categories.performance) ? categories.performance : null;
+  if (performance === null || typeof performance.score !== 'number') {
+    throw new HoldError('PSI 200 response failed schema validation: missing categories.performance.score');
+  }
+  const audits = isRecord(root.audits) ? root.audits : {};
+  const metrics: Record<string, LabMetricValue> = {};
+  for (const metricId of LAB_METRIC_IDS) {
+    const audit = audits[metricId];
+    if (!isRecord(audit) || typeof audit.numericValue !== 'number' || typeof audit.numericUnit !== 'string') {
+      throw new HoldError(
+        `PSI 200 response failed schema validation: audit ${metricId} missing numericValue/numericUnit`
+      );
+    }
+    metrics[metricId] = { value: audit.numericValue, unit: audit.numericUnit };
+  }
+  if (typeof root.lighthouseVersion !== 'string') {
+    throw new HoldError('PSI 200 response failed schema validation: missing lighthouseVersion');
+  }
+  const runWarnings = Array.isArray(root.runWarnings)
+    ? root.runWarnings.filter((warning): warning is string => typeof warning === 'string').map((warning) => redact(warning, apiKey))
+    : [];
+  const opportunities: LabOpportunity[] = Object.entries(audits)
+    .filter(
+      ([id, audit]) =>
+        !LAB_METRIC_IDS.includes(id) &&
+        isRecord(audit) &&
+        isRecord(audit.metricSavings) &&
+        typeof audit.metricSavings.LCP === 'number'
+    )
+    .map(([id, audit]) => ({ id, savings_ms: (audit as { metricSavings: { LCP: number } }).metricSavings.LCP }))
+    .sort((left, right) => right.savings_ms - left.savings_ms)
+    .slice(0, 5);
+  return {
+    status: 'measured',
+    score: performance.score,
+    metrics,
+    opportunities,
+    run_warnings: runWarnings,
+    lighthouse_version: root.lighthouseVersion,
+    ...(typeof root.fetchTime === 'string' ? { fetch_time: root.fetchTime } : {})
+  };
+}
+
+function p75Number(value: unknown, metricId: string): number {
+  const parsed = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : Number.NaN;
+  if (!Number.isFinite(parsed)) {
+    throw new HoldError(`CrUX 200 response failed schema validation: metric ${metricId} missing p75`);
+  }
+  return parsed;
+}
+
+function parseCruxMeasured(body: string): FieldSlot {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch (error) {
+    throw new HoldError(`CrUX 200 response failed schema validation: invalid JSON (${describeError(error)})`);
+  }
+  const record = isRecord(parsed) && isRecord(parsed.record) ? parsed.record : null;
+  if (record === null || !isRecord(record.collectionPeriod)) {
+    throw new HoldError('CrUX 200 response failed schema validation: missing record or collectionPeriod');
+  }
+  const rawMetrics = isRecord(record.metrics) ? record.metrics : {};
+  const metrics: Record<string, { p75: number; histogram: { good: number; needs_improvement: number; poor: number } }> = {};
+  for (const metricId of CRUX_METRIC_IDS) {
+    const metric = rawMetrics[metricId];
+    if (metric === undefined) {
+      continue;
+    }
+    if (!isRecord(metric) || !isRecord(metric.percentiles)) {
+      throw new HoldError(`CrUX 200 response failed schema validation: metric ${metricId} missing percentiles`);
+    }
+    const p75 = p75Number(metric.percentiles.p75, metricId);
+    const histogram = Array.isArray(metric.histogram) ? metric.histogram : [];
+    const densities = histogram.map((bin) => (isRecord(bin) && typeof bin.density === 'number' ? bin.density : Number.NaN));
+    if (densities.length < 3 || densities.slice(0, 3).some((density) => !Number.isFinite(density))) {
+      throw new HoldError(`CrUX 200 response failed schema validation: metric ${metricId} missing histogram`);
+    }
+    metrics[metricId] = {
+      p75,
+      histogram: { good: densities[0]!, needs_improvement: densities[1]!, poor: densities[2]! }
+    };
+  }
+  return {
+    status: 'measured',
+    metrics,
+    collection_period: record.collectionPeriod
+  };
+}
+
+async function runPsiSlot(url: string, strategy: Strategy, apiKey: string): Promise<LabSlot | 'quota'> {
+  const requestUrl =
+    PSI_ENDPOINT +
+    '?url=' +
+    encodeURIComponent(url) +
+    '&strategy=' +
+    strategy +
+    '&category=performance&key=' +
+    apiKey;
+  const outcome = await callApi('PSI', requestUrl, apiKey);
+  if (outcome.kind === 'quota') {
+    return 'quota';
+  }
+  if (outcome.kind === 'failed') {
+    return {
+      status: 'api_error',
+      status_code: outcome.status_code,
+      reason: outcome.reason,
+      request_url: redact(requestUrl, apiKey)
+    };
+  }
+  if (outcome.status === 200) {
+    return parsePsiMeasured(outcome.body, apiKey);
+  }
+  if (outcome.status === 400) {
+    const error = describeGoogleError(outcome.body);
+    if (error?.domains.includes('lighthouse')) {
+      return { status: 'page_error', reason: redact(error.message, apiKey) };
+    }
+  }
+  return {
+    status: 'api_error',
+    status_code: outcome.status,
+    reason: apiErrorReason(outcome.body, apiKey),
+    request_url: redact(requestUrl, apiKey)
+  };
+}
+
+async function runCruxSlot(
+  target: { url: string } | { origin: string },
+  formFactor: FormFactor,
+  apiKey: string
+): Promise<FieldSlot | 'quota'> {
+  const requestUrl = `${CRUX_ENDPOINT}?key=${apiKey}`;
+  const body = JSON.stringify({ ...target, formFactor });
+  const outcome = await callApi('CrUX', requestUrl, apiKey, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body
+  });
+  if (outcome.kind === 'quota') {
+    return 'quota';
+  }
+  if (outcome.kind === 'failed') {
+    return {
+      status: 'api_error',
+      status_code: outcome.status_code,
+      reason: outcome.reason,
+      request_url: redact(requestUrl, apiKey)
+    };
+  }
+  if (outcome.status === 404) {
+    const error = describeGoogleError(outcome.body);
+    if (error !== null && error.status === 'NOT_FOUND') {
+      return { status: 'no_data' };
+    }
+  }
+  if (outcome.status === 200) {
+    return parseCruxMeasured(outcome.body);
+  }
+  return {
+    status: 'api_error',
+    status_code: outcome.status,
+    reason: apiErrorReason(outcome.body, apiKey),
+    request_url: redact(requestUrl, apiKey)
+  };
+}
+
+function everySlot(file: PagespeedFile, visit: (status: SlotStatus) => void): void {
+  for (const entry of file.urls) {
+    for (const strategy of STRATEGIES) {
+      visit(entry.lab[strategy].status);
+    }
+    for (const formFactor of FORM_FACTORS) {
+      visit(entry.field[formFactor].status);
+    }
+  }
+  for (const slots of Object.values(file.origin_field)) {
+    for (const formFactor of FORM_FACTORS) {
+      visit(slots[formFactor].status);
+    }
+  }
+}
+
+function refreshSummary(file: PagespeedFile): void {
+  const lab: Record<Strategy, { expected: number; measured: number }> = {
+    mobile: { expected: 0, measured: 0 },
+    desktop: { expected: 0, measured: 0 }
+  };
+  const field: Record<FormFactor, { expected: number; measured: number; no_data: number }> = {
+    PHONE: { expected: 0, measured: 0, no_data: 0 },
+    DESKTOP: { expected: 0, measured: 0, no_data: 0 }
+  };
+  const originField: Record<FormFactor, { expected: number; measured: number; no_data: number }> = {
+    PHONE: { expected: 0, measured: 0, no_data: 0 },
+    DESKTOP: { expected: 0, measured: 0, no_data: 0 }
+  };
+  for (const entry of file.urls) {
+    for (const strategy of STRATEGIES) {
+      lab[strategy].expected += 1;
+      if (entry.lab[strategy].status === 'measured') {
+        lab[strategy].measured += 1;
+      }
+    }
+    for (const formFactor of FORM_FACTORS) {
+      field[formFactor].expected += 1;
+      if (entry.field[formFactor].status === 'measured') {
+        field[formFactor].measured += 1;
+      }
+      if (entry.field[formFactor].status === 'no_data') {
+        field[formFactor].no_data += 1;
+      }
+    }
+  }
+  for (const slots of Object.values(file.origin_field)) {
+    for (const formFactor of FORM_FACTORS) {
+      originField[formFactor].expected += 1;
+      if (slots[formFactor].status === 'measured') {
+        originField[formFactor].measured += 1;
+      }
+      if (slots[formFactor].status === 'no_data') {
+        originField[formFactor].no_data += 1;
+      }
+    }
+  }
+  file.counts = { lab, field, origin_field: originField };
+  let retried = false;
+  let labUnmeasured = false;
+  everySlot(file, (status) => {
+    if (RETRIED_STATUSES.has(status)) {
+      retried = true;
+    }
+  });
+  for (const entry of file.urls) {
+    for (const strategy of STRATEGIES) {
+      if (entry.lab[strategy].status !== 'measured') {
+        labUnmeasured = true;
+      }
+    }
+  }
+  file.processed = !retried;
+  file.full_lab_coverage = !labUnmeasured;
+}
+
+function persist(file: PagespeedFile, filePath: string): void {
+  refreshSummary(file);
+  const tmpPath = `${filePath}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(file, null, 2));
+  fs.renameSync(tmpPath, filePath);
+}
+
+interface ApiStats {
+  attempted: number;
+  measured: number;
+  apiErrors: { status_code: number; reason: string }[];
+}
+
+function recordSlot(stats: ApiStats, slot: LabSlot | FieldSlot): void {
+  if (slot.status === 'measured') {
+    stats.measured += 1;
+  }
+  if (slot.status === 'api_error') {
+    stats.apiErrors.push({ status_code: slot.status_code ?? 0, reason: slot.reason ?? '' });
+  }
+}
+
+function checkIdenticalFailure(apiLabel: string, stats: ApiStats): void {
+  if (stats.attempted === 0 || stats.measured > 0 || stats.apiErrors.length !== stats.attempted) {
+    return;
+  }
+  const first = stats.apiErrors[0]!;
+  const identical = stats.apiErrors.every(
+    (entry) => entry.status_code === first.status_code && entry.reason === first.reason
+  );
+  if (identical) {
+    throw new HoldError(
+      apiLabel +
+        ' failed for every attempted slot with identical api_error ' +
+        first.status_code +
+        ' ' +
+        first.reason
+    );
+  }
+}
+
+async function labPass(file: PagespeedFile, apiKey: string, filePath: string): Promise<void> {
+  const stats: ApiStats = { attempted: 0, measured: 0, apiErrors: [] };
+  let quota = false;
+  for (const entry of file.urls) {
+    for (const strategy of STRATEGIES) {
+      const slot = entry.lab[strategy];
+      if (!RETRIED_STATUSES.has(slot.status)) {
+        continue;
+      }
+      if (quota) {
+        entry.lab[strategy] = { status: 'quota_exhausted' };
+        persist(file, filePath);
+        continue;
+      }
+      stats.attempted += 1;
+      const result = await runPsiSlot(entry.url, strategy, apiKey);
+      if (result === 'quota') {
+        quota = true;
+        entry.lab[strategy] = { status: 'quota_exhausted' };
+      } else {
+        entry.lab[strategy] = result;
+        recordSlot(stats, result);
+      }
+      persist(file, filePath);
+    }
+  }
+  checkIdenticalFailure('PageSpeed Insights', stats);
+}
+
+async function fieldPass(file: PagespeedFile, apiKey: string, filePath: string): Promise<void> {
+  const stats: ApiStats = { attempted: 0, measured: 0, apiErrors: [] };
+  const runtime = getPagespeedRuntime();
+  let quota = false;
+  let calls = 0;
+  const pace = async (): Promise<void> => {
+    if (calls > 0) {
+      await runtime.sleep(CRUX_MIN_INTERVAL_MS);
+    }
+    calls += 1;
+  };
+  const runSlot = async (
+    target: { url: string } | { origin: string },
+    formFactor: FormFactor
+  ): Promise<FieldSlot> => {
+    await pace();
+    stats.attempted += 1;
+    const result = await runCruxSlot(target, formFactor, apiKey);
+    if (result === 'quota') {
+      quota = true;
+      return { status: 'quota_exhausted' };
+    }
+    recordSlot(stats, result);
+    return result;
+  };
+  for (const entry of file.urls) {
+    for (const formFactor of FORM_FACTORS) {
+      const slot = entry.field[formFactor];
+      if (!RETRIED_STATUSES.has(slot.status)) {
+        continue;
+      }
+      entry.field[formFactor] = quota ? { status: 'quota_exhausted' } : await runSlot({ url: entry.url }, formFactor);
+      persist(file, filePath);
+    }
+  }
+  for (const [origin, slots] of Object.entries(file.origin_field)) {
+    for (const formFactor of FORM_FACTORS) {
+      const slot = slots[formFactor];
+      if (!RETRIED_STATUSES.has(slot.status)) {
+        continue;
+      }
+      slots[formFactor] = quota ? { status: 'quota_exhausted' } : await runSlot({ origin }, formFactor);
+      persist(file, filePath);
+    }
+  }
+  checkIdenticalFailure('Chrome UX Report', stats);
+}
+
+function emptyFile(runId: string, site: string): PagespeedFile {
+  return {
+    run_id: runId,
+    site,
+    collected: [],
+    counts: {
+      lab: { mobile: { expected: 0, measured: 0 }, desktop: { expected: 0, measured: 0 } },
+      field: { PHONE: { expected: 0, measured: 0, no_data: 0 }, DESKTOP: { expected: 0, measured: 0, no_data: 0 } },
+      origin_field: { PHONE: { expected: 0, measured: 0, no_data: 0 }, DESKTOP: { expected: 0, measured: 0, no_data: 0 } }
+    },
+    processed: false,
+    full_lab_coverage: false,
+    urls: [],
+    origin_field: {}
+  };
+}
+
+function pendingUrlSlots(url: string): PagespeedFile['urls'][number] {
+  return {
+    url,
+    lab: { mobile: { status: 'pending' }, desktop: { status: 'pending' } },
+    field: { PHONE: { status: 'pending' }, DESKTOP: { status: 'pending' } }
+  };
+}
+
+function statusCounts(file: PagespeedFile): Record<string, number> {
+  const counts: Record<string, number> = {};
+  everySlot(file, (status) => {
+    counts[status] = (counts[status] ?? 0) + 1;
+  });
+  return counts;
+}
+
+const collect: IntegrationCommand = async (ctx): Promise<IntegrationCommandResult> => {
+  const site = typeof ctx.args.site === 'string' ? ctx.args.site.trim() : '';
+  if (!site) {
+    throw new Error('collect requires --site <site-slug>');
+  }
+  const run = typeof ctx.args.run === 'string' ? ctx.args.run.trim() : '';
+  if (!run) {
+    throw new Error('collect requires --run <run-id>');
+  }
+  const runDir = runDirFor(site, run);
+  if (!fs.existsSync(runDir)) {
+    throw new Error(`Missing run folder: ${runDir}`);
+  }
+  const eligible = await listEligibleUrls(runDir);
+  if (ctx.apiKey === null) {
+    throw new Error('PAGESPEED_API_KEY is not set; add it to .env before running collect');
+  }
+  const apiKey = ctx.apiKey;
+  const runtime = getPagespeedRuntime();
+  const started = runtime.now().toISOString();
+  const filePath = path.join(runDir, 'pagespeed.json');
+
+  const file = fs.existsSync(filePath) ? parsePagespeedFile(fs.readFileSync(filePath, 'utf8')) : emptyFile(run, site);
+  for (const url of eligible) {
+    if (!file.urls.some((entry) => entry.url === url)) {
+      file.urls.push(pendingUrlSlots(url));
+    }
+  }
+  for (const entry of file.urls) {
+    const origin = originOf(entry.url);
+    file.origin_field[origin] ??= {
+      PHONE: { status: 'pending' },
+      DESKTOP: { status: 'pending' }
+    };
+  }
+  persist(file, filePath);
+
+  let failure: unknown = null;
+  try {
+    await labPass(file, apiKey, filePath);
+    await fieldPass(file, apiKey, filePath);
+  } catch (error) {
+    failure = error;
+  }
+  file.collected.push({ started, ended: runtime.now().toISOString() });
+  persist(file, filePath);
+  if (failure !== null) {
+    throw failure;
+  }
+
+  return {
+    ok: true,
+    action: 'collect',
+    site,
+    run_id: run,
+    path: filePath,
+    counts: file.counts,
+    status_counts: statusCounts(file),
+    processed: file.processed,
+    full_lab_coverage: file.full_lab_coverage,
+    not_fully_covered: !(file.processed && file.full_lab_coverage)
+  };
+};
+
+export default collect;
