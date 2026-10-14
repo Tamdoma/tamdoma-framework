@@ -25,15 +25,15 @@
         },
         "excludes": {
           "disavow_tld_aggressive": ["domain:spammytld"],
-          "disavow_txt": ["spammytld"],
-          "disavow_cumulative": ["spammytld"]
+          "disavow_txt": ["domain:spammytld\n"],
+          "disavow_cumulative": ["domain:spammytld\n"]
         },
         "comments_only": ["disavow_tld_aggressive"]
       }
     },
     {
       "run": {
-        "rules_mutation": {"adopted: true\n    tld_syntax_status": "adopted: false\n    tld_syntax_status"},
+        "rules_mutation": {"adopted: true\n    render: comment": "adopted: false\n    render: comment"},
         "links": [
           {"host": "a1.spammytld", "anchor": "casino backlinks telegram"},
           {"host": "a2.spammytld", "anchor": "casino backlinks telegram"},

@@ -1,0 +1,8 @@
+[
+  {
+    "detector_id": "08",
+    "host": "long-form-tier3.ref.test",
+    "scope": "target",
+    "finding": "off-topic placement"
+  }
+]

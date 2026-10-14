@@ -6,8 +6,9 @@ subroutine_kind: "analysis"
 runs_in_scope: "target-only"
 description: |
   Classify target-scope backlinks into deterministic Tier 0/1/2/3 toxicity
-  rows, write raw/toxic-links.csv and raw/toxic-links-summary.json, and update
-  manifest.toxicity_summary from the same aggregate value.
+  rows via the build-disavow entry: it writes raw/toxic-links.csv and
+  raw/toxic-links-summary.json and updates manifest.toxicity_summary from the
+  same aggregate value, including flagged_hosts.
 inputs:
   required:
     - key: "run_root"
@@ -58,15 +59,24 @@ It does not write disavow files, make upload decisions, or consume competitor pu
 
 ## Runtime Kits
 
-Read these sources before classification:
+Tiering is code, not procedure. The agent does not classify rows itself; it invokes the deterministic builder:
 
-- `libraries/free-text-stripping.md`
+```
+bun .claude/skills/test-audit-backlink-portfolio/scripts/build-disavow.ts --manifest <manifest_path>
+```
+
+The builder owns the evaluation order and reads these sources as data:
+
+- `libraries/free-text-stripping.md` (implemented by `scripts/lib/pull-rebuild.ts`)
 - `kit/toxicity-rules/INDEX.md`
 - `kit/toxicity-rules/EVALUATION-ORDER.md`
-- `kit/spam-signals/INDEX.md`
+- `kit/toxicity-rules/tier-*.md` `parameters:` frontmatter
+- `kit/spam-signals/` detection lists
+- `kit/disavow-rules/rules-adopted.yaml` (`anchor-content-mass-spam` parameters)
 - `kit/patent-reference/INDEX.md`
+- `analysis/anchor-cluster-keywords` remains the owner of cluster assignment semantics; the builder applies that contract when writing the `Cluster` column.
 
-If any resolver key required by the evaluation order is missing, HALT `KIT_RESOLUTION_MISS`.
+If any resolver key required by the evaluation order is missing, the builder HALTs `KIT_RESOLUTION_MISS`.
 
 ## Output Shapes
 
@@ -96,6 +106,7 @@ interface ToxicLinkSummary {
   by_tier: Record<"Tier 0" | "Tier 1" | "Tier 2" | "Tier 3", number>;
   by_cluster: Record<string, number>;
   by_reason: Record<string, number>;
+  flagged_hosts: string[];
 }
 ```
 
@@ -107,28 +118,15 @@ Tier, Reason, Cluster, Anchor, Referring domain, Referring page URL, Target URL,
 
 Do not add patent keys to the CSV. Consumers resolve patent support by translating the row's `Tier` to `toxicity-tier-{0,1,2,3}` and reading `kit/toxicity-rules/INDEX.md`.
 
+`flagged_hosts` is the sorted unique list of exact source hosts of in-window Tier 1, Tier 2, and Tier 3 rows. `analysis/findings-consolidate` embeds it in `findings.json` unchanged; the prior-pack diff reads it.
+
 ## Procedure
 
-1. Validate `run_root`, `manifest_path`, and `backlink_pull`; otherwise HALT `MISSING_INPUT`.
-2. Confirm this invocation is target-scope. If `backlink_pull.manifest.competitor_slug` exists or the handoff dispatch target is a competitor pull, HALT `WRONG_SCOPE`.
-3. Read the manifest and require `target_site_tokens`; otherwise HALT `MISSING_TARGET_SITE_TOKENS`.
-4. Read `toxicity_window_days` from the manifest. Use no parallel config path.
-5. Read the runtime kits and resolve `toxicity-tier-0`, `toxicity-tier-1`, `toxicity-tier-2`, and `toxicity-tier-3`.
-6. Filter `backlink_pull.links` to rows whose first-seen timestamp is inside the toxicity window. Drop off-window rows before tier evaluation.
-7. For each in-window row, evaluate first-match-wins:
-   1. Tier 3 direct spam-signal hit from `kit/spam-signals/`.
-   2. Tier 3 long-form row when the raw anchor is over 80 characters, has no target-owned domain or brand evidence, and surrounding text contains a required `body_scrape_sentinels` value.
-   3. Tier 3 competitor-domain token hit only when `target_site_tokens.competitor_domain_tokens` is non-empty; otherwise this rule is a no-op.
-   4. Invoke `libraries/free-text-stripping.md` once.
-   5. Tier 2 programmatic concatenation when the residual combines multiple service, location, or commercial tokens.
-   6. Tier 1 exact-match keyword when the residual matches one `service_tokens` entry.
-   7. Tier 0 residual clean.
-8. Assign `Cluster` after tier selection by resolving `target_site_tokens.cluster_taxonomy` through `analysis/anchor-cluster-keywords`; only explicit `cluster_taxonomy: {}` emits `null` for every row.
-9. Sort rows by Tier 1, Tier 2, Tier 3, Tier 0, then by `First seen` ascending.
-10. Aggregate once from `ToxicLinkRow[]` into one `ToxicLinkSummary`.
-11. Write `raw/toxic-links.csv`.
-12. Write `raw/toxic-links-summary.json` from the same `ToxicLinkSummary`.
-13. Update `manifest.toxicity_summary` with the same `ToxicLinkSummary` through temp-file write and atomic rename.
+1. Validate `run_root`, `manifest_path`, and `backlink_pull` presence in the dispatch context; otherwise HALT `MISSING_INPUT`.
+2. Confirm this invocation is target-scope. If the dispatch target is a competitor pull, HALT `WRONG_SCOPE` before invoking the builder.
+3. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/build-disavow.ts --manifest <manifest_path>` at the step the phase subroutine names (after the detector and marks inputs exist). A non-zero exit propagates its HALT line unchanged.
+4. The builder performs the classification: in-window filtering on `toxicity_window_days`, first-match-wins tiering per `kit/toxicity-rules/EVALUATION-ORDER.md` (Tier 3 spam signals, long-form sentinel and competitor-domain rules, free-text stripping, Tier 2 programmatic concatenation, Tier 1 exact-match, Tier 0 residual, then the `anchor-content-mass-spam` escalation), cluster assignment, fixed-order sorting, and writes `raw/toxic-links.csv`, `raw/toxic-links-summary.json` and `manifest.toxicity_summary` (including `flagged_hosts`) from one aggregate.
+5. Read back `manifest.toxicity_summary` and `raw/toxic-links-summary.json` as this subroutine's returned values.
 
 ## Outputs
 
@@ -143,16 +141,13 @@ Empty-window runs are valid. They write a header-only CSV, a JSON summary with `
 
 After completion, verify:
 
-- [ ] The subroutine runs only on target scope and HALTs `WRONG_SCOPE` for competitor dispatch.
+- [ ] The subroutine runs only on target scope and HALTs `WRONG_SCOPE` for competitor dispatch before invoking the builder.
 - [ ] `run_root`, `manifest_path`, and `backlink_pull` are required frontmatter inputs.
-- [ ] Off-window rows are excluded before tier evaluation.
+- [ ] The builder produced `raw/toxic-links.csv`, `raw/toxic-links-summary.json`, and a manifest `toxicity_summary` carrying `flagged_hosts`.
 - [ ] The CSV header matches the fixed column order exactly.
-- [ ] CSV rows are sorted Tier 1, Tier 2, Tier 3, Tier 0, then `First seen` ascending.
-- [ ] `raw/toxic-links-summary.json` and `manifest.toxicity_summary` are written from the same `ToxicLinkSummary`.
 - [ ] Missing `brand_tokens`, `service_tokens`, or `body_scrape_sentinels` HALTs in `prep/target-resolution` before this subroutine runs.
-- [ ] Empty `competitor_domain_tokens` and empty `cluster_taxonomy` no-op without relaxing required token fields.
-- [ ] Sponsored links with service-keyword anchors may land in Tier 1; [11] decides whether they are renderable.
-- [ ] No disavow file is written here.
+- [ ] Off-window exclusion, first-match-wins tiering, sorting and aggregation are the builder's job; verify them through `test:backlink-toxicity-spam-kits` and the spine replay, not by re-deriving rows.
+- [ ] No report or review file is written here.
 
 ## HALT Conditions
 

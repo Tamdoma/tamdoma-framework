@@ -13,12 +13,25 @@ Retrieval date for web sources: 2026-05-03.
   - Target-scope Tier 1, Tier 2, and Tier 3 rows enter the candidate pool.
   - Tier 0 rows do not enter the candidate pool.
   - No [16] row emits a disavow line by itself, including Tier 3.
-  - [16] candidates render only when a same-root [15] or [08] detector also supports the line.
+  - [16] candidates render only when a same-source-host [15] or [08] detector also supports the line.
 - Entry type: `domain`, unless a future upstream row provides a URL-specific finding under an adopted URL rule.
 - Provenance:
   - Local patent kit: `kit/patent-reference/us-8577893.md`, `us-8407231.md`, `us-7603345.md`, and `us-10235423.md`.
   - Local [16] tier contract: `kit/toxicity-rules/`.
 - Rationale: [16] maps toxic-tail evidence to patent-bound tiers before [11] decides whether the domain has enough independent detector agreement to write an upload line.
+
+### Rule: anchor-content-mass-spam
+
+- Rule ID: `anchor-content-mass-spam`
+- Adoption status: adopted
+- Applies to: normalized in-window backlink anchors.
+- Escalation:
+  - The same normalized anchor (lowercase, whitespace collapsed, no word stripping) of at least 200 characters on at least 10 distinct exact source hosts escalates the row to Tier 3 with reason `anchor-mass-spam`, even when the anchor names the target.
+  - URL-only anchors are excluded.
+  - The escalation renders only with a second detector family; in practice [15] high or critical on the same source host.
+- Rendered lines carry the reason label `automated mass spam, likely ignored by Google`.
+- Provenance: `issues/chart/backlink-audit-run/forks/disavow-scope.md` (operator 2026-10-12, Q1 1a).
+- Rationale: a mass-distributed promotional anchor across many hosts is machine-placed spam; a missed unsolicited spam link costs little while a disavowed good link costs traffic, so the label keeps review framing.
 
 ### Rule: link-grade-target-scope-consensus
 
@@ -27,11 +40,11 @@ Retrieval date for web sources: 2026-05-03.
 - Applies to: target-scope [15] normalized `LinkGradeFinding[]` where `grade == "high"` or `grade == "critical"`.
 - Candidate entries:
   - High and critical findings are domain candidates by default.
-  - Multiple [15] findings on the same root domain collapse to one detector contribution.
+  - Multiple [15] findings on the same exact source host collapse to one detector contribution.
   - Competitor-scope [15] findings never enter the candidate pool.
 - Sponsored/UGC rule:
   - Sponsored and UGC findings are not blanket-dropped.
-  - When `link_summary.link_type` is `sponsored` or `ugc` and matched [15] signals do not include `is_spam === true`, rendering requires a same-root [16] Tier 2/3 signal or a same-root [08] source-topicality signal.
+  - When `link_summary.link_type` is `sponsored` or `ugc` and matched [15] signals do not include `is_spam === true`, rendering requires a same-source-host [16] Tier 2/3 signal or a same-source-host [08] source-topicality signal.
   - If that stricter corroboration is absent, keep the candidate in the single-detector review pool and do not write it to `disavow.txt`.
 - Entry type: `domain`.
 - Provenance:
@@ -47,7 +60,7 @@ Retrieval date for web sources: 2026-05-03.
 - Applies to: detector [08] `PatentFinding[]` where `detector_id == "patent-source-topicality"`.
 - Candidate entries:
   - A source-topicality finding enters the candidate pool.
-  - It renders only when corroborated by a same-root-domain [16] toxic-tier candidate or same-root-domain [15] high/critical finding.
+  - It renders only when corroborated by a same-source-host [16] toxic-tier candidate or same-source-host [15] high/critical finding.
 - Entry type: `domain`.
 - Provenance:
   - `.claude/skills/test-audit-backlink-portfolio/subroutines/analysis/patent-source-topicality.md`.
@@ -61,9 +74,9 @@ Retrieval date for web sources: 2026-05-03.
 - Adoption status: adopted
 - Applies to: the collapsed [16], [15], and [08] candidate pool.
 - Candidate entries:
-  - A candidate may render to `disavow.txt` and `disavow-cumulative.txt` only when it has at least two distinct detector families.
+  - A candidate may render to `disavow.txt` and `disavow-cumulative.txt` only when it has at least two distinct detector families on the same exact source host (no root collapse, no PSL).
   - Distinct detector families are [16] toxicity tiering, [15] Ahrefs spam signals, and [08] patent-source-topicality.
-  - [15] counts as one detector even when multiple high or critical link-grade findings share a root domain.
+  - [15] counts as one detector even when multiple high or critical link-grade findings share an exact source host.
   - Single-detector candidates are withheld from disavow files and retained for the team report.
 - Provenance:
   - Every rendered line carries merged source IDs, rule IDs, and detector IDs from at least two detector families.
@@ -78,9 +91,9 @@ Retrieval date for web sources: 2026-05-03.
   - TLD candidates stay in the shared candidate pool as `entry_type: "tld"`.
   - Only `disavow-tld-aggressive.txt` may render TLD candidates.
   - `disavow.txt` and `disavow-cumulative.txt` must filter TLD candidates out.
-- Upload token:
-  - Pinned token: `domain:abc`.
-  - Runtime status: `tld_syntax_status: pinned-domain-abc`.
+- Reviewer rendering:
+  - TLD candidates render only as `#`-prefixed comment lines naming the TLD, the corroborated candidate count and the toxic share; no uploadable `domain:{tld}` token is emitted.
+  - Runtime status: comment-only.
 - Provenance:
   - John Mueller Bluesky post, 2026-03-06, gives `domain:abc` as the TLD-level token and warns that individual domains cannot be exempted.
   - Search Engine Roundtable, 2026-03-11, reports that the method is undocumented and cautioned as a broad action.

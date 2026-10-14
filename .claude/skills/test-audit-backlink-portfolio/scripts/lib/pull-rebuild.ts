@@ -102,12 +102,6 @@ export interface BacklinkPull {
   links: BacklinkRow[];
 }
 
-export interface StripEvidence {
-  kind: "url" | "domain" | "brand";
-  token: string;
-  matched_text: string;
-}
-
 export interface ClassifiedAnchorSummaryRow extends AnchorSummaryRow {
   bucket: "branded" | "naked-url" | "exact-match" | "generic" | "other-spam";
   other_spam_kind?: "spam" | "other";
@@ -131,7 +125,7 @@ export interface RebuildResult {
   competitors: Record<string, RebuiltPull>;
 }
 
-type ManifestRecord = Record<string, unknown>;
+export type ManifestRecord = Record<string, unknown>;
 type CsvSource = "anchors" | "referring_domains" | "backlinks";
 
 const REQUIRED_COLUMNS: Record<CsvSource, string[]> = {
@@ -292,16 +286,16 @@ const escapeRegExp = (value: string): string => value.replace(/[.*+?^$\{\}()|[\]
 const normalizeLabel = (label: string): string =>
   label.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
 
-const readJsonFile = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;
+export const readJsonFile = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;
 
-const writeJsonAtomic = (path: string, value: unknown): void => {
+export const writeJsonAtomic = (path: string, value: unknown): void => {
   mkdirSync(dirname(path), { recursive: true });
   const tempPath = join(dirname(path), `.${basename(path)}.tmp`);
   writeFileSync(tempPath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
   renameSync(tempPath, path);
 };
 
-const writeTextAtomic = (path: string, content: string): void => {
+export const writeTextAtomic = (path: string, content: string): void => {
   mkdirSync(dirname(path), { recursive: true });
   const tempPath = join(dirname(path), `.${basename(path)}.tmp`);
   writeFileSync(tempPath, content, "utf8");
@@ -311,11 +305,11 @@ const writeTextAtomic = (path: string, content: string): void => {
 const csvEscape = (value: string): string =>
   /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 
-const csvText = (header: string, rows: string[][]): string =>
+export const csvText = (header: string, rows: string[][]): string =>
   `${[header, ...rows.map((row) => row.map(csvEscape).join(","))].join("\n")}\n`;
 
 // Quoted-cell CSV parser: "" escapes, quoted embedded commas/newlines, CRLF.
-const parseCsvRows = (text: string, path: string): string[][] => {
+export const parseCsvRows = (text: string, path: string): string[][] => {
   const rows: string[][] = [];
   let field = "";
   let record: string[] = [];
@@ -501,12 +495,19 @@ const buildBacklinkRows = (table: ResolvedTable): BacklinkRow[] =>
 // then brand tokens, whitespace collapse, lowercase.
 const URL_FORM = /(?:https?:\/\/|\/\/)[^\s"'<>]+|www\.[^\s"'<>]+/gi;
 
-interface StrippedText {
+export interface StripEvidence {
+  kind: "url" | "domain" | "brand";
+  token: string;
+  matched_text: string;
+}
+
+export interface StrippedText {
   residual: string;
   evidence: StripEvidence[];
 }
 
-const stripFreeText = (anchor: string, domainTokens: string[], brandTokens: string[]): StrippedText => {
+
+export const stripFreeText = (anchor: string, domainTokens: string[], brandTokens: string[]): StrippedText => {
   const evidence: StripEvidence[] = [];
   const apexes = new Map<string, string>();
   for (const token of domainTokens) {
@@ -612,7 +613,7 @@ const classifyAnchors = (
 
 // anchor-cluster-keywords.md precedence: non-empty declared taxonomy (casing
 // kept) > omitted/non-object > default > present empty object = no clusters.
-const resolveClusterTaxonomy = (tokens: TargetSiteTokens | undefined): Record<string, string[]> | null => {
+export const resolveClusterTaxonomy = (tokens: TargetSiteTokens | undefined): Record<string, string[]> | null => {
   const taxonomy = tokens?.cluster_taxonomy;
   if (taxonomy === undefined || taxonomy === null || typeof taxonomy !== "object" || Array.isArray(taxonomy)) {
     return DEFAULT_CLUSTER_TAXONOMY;

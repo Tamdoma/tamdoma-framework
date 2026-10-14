@@ -28,10 +28,28 @@ conditional_rules:
     reason: "GSC documents URL line syntax, but no direct GSC criterion for the isolated-page inclusion rule was found."
   tld_collapse:
     adopted: true
-    tld_syntax_status: pinned-domain-abc
-    rendered_token_template: "domain:{tld_without_dot}"
+    render: comment
+    comment_template: "# tld: {tld} - {toxic_count} corroborated candidates, toxic share {share}"
     reviewer_only: true
 rules:
+  - rule_id: anchor-content-mass-spam
+    kind: tier-escalation
+    adopted: true
+    sources:
+      - source_id: disavow-scope-fork-2026-10-12
+        source_type: local
+        path: "issues/chart/backlink-audit-run/forks/disavow-scope.md"
+    applies_to:
+      input: "normalized in-window backlink anchors"
+    parameters:
+      min_anchor_chars: 200
+      min_distinct_source_hosts: 10
+      exclude_url_only: true
+      normalization: "lowercase, whitespace collapsed, no word stripping"
+    escalates_to:
+      tier: "Tier 3"
+      reason: "anchor-mass-spam"
+    render_label: "automated mass spam, likely ignored by Google"
   - rule_id: tier-primary-toxic-tail
     kind: inclusion
     adopted: true
@@ -54,6 +72,7 @@ rules:
         - "Tier 3"
     entry_types:
       - domain
+    render_label: "patent-flagged toxic tail corroborated by a second detector"
     conditions:
       target_scope_only: true
       tier_0_enters_pool: false
@@ -88,6 +107,7 @@ rules:
     filters:
       competitor_scope_enters_pool: false
     provenance_field: "rule_hits[].citation_chain"
+    render_label: "vendor-flagged high-risk link corroborated by a second detector"
     conditions:
       counts_as_detector_family: ahrefs-spam-signals
       renders_without_second_detector: false
@@ -100,6 +120,7 @@ rules:
             - toxicity-tiering:tier_2
             - toxicity-tiering:tier_3
             - patent-source-topicality
+      host_matching: exact_source_host
   - rule_id: topicality-corroborated
     kind: inclusion
     adopted: true
@@ -115,10 +136,11 @@ rules:
       detector_id: patent-source-topicality
     entry_types:
       - domain
+    render_label: "off-topic source placement corroborated by a second detector"
     conditions:
       enters_pool: true
       renders_without_second_detector: false
-      requires_same_root_domain_corroboration:
+      requires_same_source_host_corroboration:
         - tier-primary-toxic-tail
         - link-grade-target-scope-consensus
   - rule_id: two-detector-consensus-gate
@@ -138,6 +160,7 @@ rules:
       - domain
       - url
     conditions:
+      host_matching: exact_source_host
       minimum_distinct_detector_families: 2
       detector_families:
         - toxicity-tiering
@@ -165,6 +188,7 @@ rules:
     conditions:
       toxic_candidate_minimum: 5
       toxic_share_minimum: 0.95
+      render: comment
       output_file: "disavow-tld-aggressive.txt"
       excluded_from:
         - "disavow.txt"

@@ -11,7 +11,10 @@ committed HEAD.
 `handoff.json`, `captures/`, `meta.json`. Consumer paths are tokenized as
 `<consumer>`; the consumer dir and its `~/.claude.json` trust key are removed
 at run end. `no-network.ts` is the preload the spine test puts on every
-script spawn.
+script spawn. Deterministic-owned run files include the disavow builder's
+outputs (`raw/toxic-links.csv`, `raw/toxic-links-summary.json`,
+`disavow*.txt`), replayed by a real `build-disavow.ts` run after the agent
+overlay; re-recorded by leaf disavow-evidence-scope.
 
 Re-capture: commit the tree, then
 `bun .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts`.

@@ -108,8 +108,9 @@ Render the team-facing markdown audit report. This subroutine is a pure composit
    - one sponsored/UGC subset table for findings whose `link_summary.link_type` is `sponsored` or `ugc`;
    - one optional table labelled `User-supplied CSV enrichment (not Ahrefs API)` for sourced `spam_score_raw` values only;
    - no rendered Ahrefs spam-score claim outside that explicit CSV-enrichment label.
-12. In section 14, render upload-line provenance from `disavow_summary.rendered_candidates`, including entry, detector IDs, rule IDs, and source IDs. Render a separate `Single-detector candidates` sub-table from `disavow_summary.single_detector_candidates`. For [15]-only rows, render the exact withheld note `No corroborating [16] or [08] signal - disavow withheld.`.
-13. If `disavow_summary.per_domain_count == 0`, render `No disavow candidates identified this run.` in the Disavow Candidates section.
+12. In section 14, render upload-line provenance from `disavow_summary.rendered_candidates`, including entry, detector IDs, rule IDs, source IDs, and each candidate's `reason_label`. Render a separate `Single-detector candidates` sub-table from `disavow_summary.single_detector_candidates`. For [15]-only rows, render the exact withheld note `No corroborating [16] or [08] signal - disavow withheld.`
+13. State upload advice verbatim as `Upload advice: <disavow_summary.upload_advice>` in the Disavow Candidates section (`recommended` or `optional`); nothing is ever uploaded automatically.
+14. If `disavow_summary.per_domain_count == 0`, render `No disavow candidates identified this run.` in the Disavow Candidates section.
 14. Write only `seo/[site_slug]/backlink-pulls/[run_id]/report-team.md` after all citation checks pass.
 
 ## Outputs
@@ -128,6 +129,7 @@ Render the team-facing markdown audit report. This subroutine is a pure composit
 - [ ] Sponsored/UGC [15] findings render in their own review subset.
 - [ ] Rendered disavow candidates use `disavow_summary.rendered_candidates` provenance, while single-detector candidates render with withheld rationale and do not appear as upload lines.
 - [ ] Empty toxicity renders `No disavow candidates identified this run.`.
+- [ ] Rendered candidates carry their `reason_label` and the section states `Upload advice:` from `disavow_summary.upload_advice`.
 - [ ] Markdown table escaping covers pipes, backticks, and embedded newlines.
 - [ ] Segmented competitor benchmarks render one table per `cluster_id` in ascending order with cohort source and lens fields.
 

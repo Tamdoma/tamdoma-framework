@@ -269,3 +269,13 @@ ugc-002.ref.test,27,1,2026-01-02T09:00:00Z,2026-04-22T09:00:00Z,2811,false,ugc
 ugc-003.ref.test,28,1,2026-01-03T09:00:00Z,2026-04-22T09:00:00Z,2922,false,ugc
 ugc-004.ref.test,29,1,2026-01-04T09:00:00Z,2026-04-22T09:00:00Z,3033,false,ugc
 ugc-005.ref.test,30,1,2026-01-05T09:00:00Z,2026-04-22T09:00:00Z,3144,false,ugc
+sponsored-tier1.ref.test,30,1,2026-02-20T09:00:00Z,2026-04-20T09:00:00Z,0,false,toxicity-tier
+exact-tier1.ref.test,30,1,2026-03-01T09:00:00Z,2026-04-21T09:00:00Z,0,false,toxicity-tier
+programmatic-tier2.ref.test,30,1,2026-03-05T09:00:00Z,2026-04-21T09:00:00Z,0,false,toxicity-tier
+telegram-tier3.ref.test,30,1,2026-03-10T09:00:00Z,2026-04-22T09:00:00Z,0,true,toxicity-tier
+competitor-token-tier3.ref.test,30,1,2026-03-12T09:00:00Z,2026-04-22T09:00:00Z,0,false,toxicity-tier
+long-form-tier3.ref.test,30,1,2026-03-13T09:00:00Z,2026-04-22T09:00:00Z,0,false,toxicity-tier
+clean-tier0.ref.test,30,1,2026-03-15T09:00:00Z,2026-04-22T09:00:00Z,0,false,toxicity-tier
+generic-tier0.ref.test,30,1,2026-03-16T09:00:00Z,2026-04-22T09:00:00Z,0,false,toxicity-tier
+long-branded-tier0.ref.test,30,1,2026-03-17T09:00:00Z,2026-04-22T09:00:00Z,0,false,toxicity-tier
+off-window-tier3.ref.test,30,1,2025-10-01T09:00:00Z,2025-10-03T09:00:00Z,0,true,toxicity-tier

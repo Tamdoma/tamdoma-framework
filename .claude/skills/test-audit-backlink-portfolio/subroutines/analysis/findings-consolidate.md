@@ -89,7 +89,7 @@ interface BacklinkAuditFindings {
   patent_findings: PatentFinding[];
   coverage_findings: CoverageFinding[];
   link_grade_findings: LinkGradeFinding[];
-  toxicity_summary: ToxicLinkSummary | null;
+  toxicity_summary: ToxicLinkSummary | null;  // includes flagged_hosts
   competitor_benchmark: CompetitorBenchmark | null;
   run_diff: RunDiff;
 }
@@ -117,4 +117,5 @@ After completion, verify:
 - [ ] `findings.json` exists at the run root.
 - [ ] Top-level `schema_version`, `run_id`, and `site_slug` are present.
 - [ ] Anchor classification rows, anchor cluster rows, patent findings, coverage findings, link-grade findings, toxicity summary, competitor benchmark, and run diff are represented without transformation.
+- [ ] `toxicity_summary.flagged_hosts` passes through to `findings.json` unchanged; the prior-pack diff reads it from there.
 - [ ] No report renderer writes `findings.json` as a side artifact.
