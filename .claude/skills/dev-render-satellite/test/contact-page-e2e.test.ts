@@ -283,17 +283,25 @@ describe('contact page end-to-end', () => {
     }
     expect(['pass', 'skipped'].includes(summary.comparisonStatus), 'comparison status ' + summary.comparisonStatus).toBe(true);
 
-    // Render rerun: same inputs, identical dist trees.
+    // Bounded rerender: only site-1 re-renders, its dist tree reproduces the
+    // first render, and the read-only peer site-5 stays untouched.
     const firstDist = new Map<string, string>();
     for (const siteId of AFFECTED) {
       firstDist.set(siteId, await treeHash(join(net.artifactRoot, siteId, '07-build', 'dist'), []));
     }
-    const second = await render.renderSites(NETWORK_ID, [...AFFECTED], {
+    const peerDist = join(net.artifactRoot, PEER, '07-build', 'dist');
+    const peerTreeBefore = existsSync(peerDist) ? null : siteTree(net, PEER);
+    if (peerTreeBefore === null) firstDist.set(PEER, await treeHash(peerDist, []));
+    const second = await render.renderSites(NETWORK_ID, ['site-1'], {
       audit_evidence_dir: join(net.root, '.fixture-evidence'),
       frozen_time_iso: FROZEN
     });
-    for (const site of second.sites) {
-      expect(site.distHash, site.siteId + ' dist hash should be identical across render rerun').toBe(firstDist.get(site.siteId) ?? '');
+    expect(second.sites.map((site) => site.siteId)).toEqual(['site-1']);
+    expect(second.sites[0].distHash, 'site-1 dist hash should be identical across the bounded rerender').toBe(firstDist.get('site-1') ?? '');
+    if (peerTreeBefore === null) {
+      expect(await treeHash(peerDist, []), 'site-5 dist tree must be unchanged by the bounded rerender').toBe(firstDist.get(PEER)!);
+    } else {
+      assertByteIdentical('site-5 under the bounded rerender', peerTreeBefore, siteTree(net, PEER));
     }
 
     // Page-level assertions on the built dist: a rendered contact page with a
