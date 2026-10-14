@@ -26,7 +26,11 @@ const fastBaseline = [
   'validators:verify-secret-env-index',
   'test:sb-offer-forms',
   'test:backlink-canonical-pull-fixture',
-  'test:backlink-toxicity-spam-kits'
+  'test:backlink-toxicity-spam-kits',
+  // disavow-evidence-scope F7: the boundary proofs run in the cheap lane so
+  // the configured checks command reaches them before merge.
+  'test:backlink-disavow-build',
+  'test:backlink-disavow-tail-build'
 ];
 
 interface PackageManifest {
