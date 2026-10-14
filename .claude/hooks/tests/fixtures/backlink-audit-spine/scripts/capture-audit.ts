@@ -330,8 +330,11 @@ async function main(): Promise<void> {
       fail("recording tree has staged/modified files; commit or revert first");
     }
     for (const rel of untracked) {
-      if (!rel.startsWith(path.join(recRel, CASE))) fail("untracked non-case entry under recordings: " + rel);
-      fs.rmSync(path.join(ROOT, rel), { recursive: true, force: true });
+      const dirRel = rel.endsWith(path.sep) ? rel.slice(0, -1) : rel;
+      if (dirRel !== recRel && !dirRel.startsWith(path.join(recRel, CASE))) {
+        fail("untracked non-case entry under recordings: " + rel);
+      }
+      fs.rmSync(path.join(ROOT, dirRel), { recursive: true, force: true });
     }
   }
 
