@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, rmdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
@@ -616,15 +616,6 @@ async function run(): Promise<CaseResult[]> {
   return results;
 }
 
-// ledger.schema.json pins artifact_root to ^seo/satellite-network/..., so the
-// fixture must live at the repo root; prune the parents it leaves behind.
-function removeFixtureArtifacts(): void {
-  rmSync(artifactRoot, { recursive: true, force: true });
-  for (const dir of [dirname(artifactRoot), dirname(dirname(artifactRoot))]) {
-    if (existsSync(dir) && readdirSync(dir).length === 0) rmdirSync(dir);
-  }
-}
-
 const previousNodeEnv = process.env.NODE_ENV;
 const previousProjectDir = process.env.CLAUDE_PROJECT_DIR;
 const previousSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
@@ -676,7 +667,6 @@ try {
   process.chdir(checkoutRoot);
   try {
     rmSync(tempRoot, { recursive: true, force: true });
-    removeFixtureArtifacts();
   } catch (cleanupError) {
     // A cleanup failure must not mask the test error already propagating.
     if (runCompleted) {
