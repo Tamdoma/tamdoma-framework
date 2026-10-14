@@ -801,10 +801,11 @@ async function cli(argv) {
   let browser = null;
   try {
     // The codec lane pins real Chrome (playability proof needs its codecs).
-    // With no override and no Chrome resolvable it pins the nonexistent
-    // sentinel so launchIsolatedBrowser halts BROWSER_UNAVAILABLE naming
-    // google-chrome instead of recording codec results on managed Chromium.
-    if (preferRealChrome() === null) {
+    // With no override (CDP_BROWSER_BINARY or CHROME_PATH) and no Chrome
+    // resolvable it pins the nonexistent sentinel so launchIsolatedBrowser
+    // halts BROWSER_UNAVAILABLE naming google-chrome instead of recording
+    // codec results on managed Chromium.
+    if (preferRealChrome() === null && !process.env.CHROME_PATH?.trim()) {
       process.env.CDP_BROWSER_BINARY = 'google-chrome-stable';
     }
     browser = await launchIsolatedBrowser();
