@@ -3,6 +3,7 @@ import { chromium, request, type APIResponse, type BrowserContext } from "@playw
 import { existsSync, mkdtempSync, readdirSync, readFileSync, symlinkSync } from "fs";
 import { chmod, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "fs/promises";
 import { tmpdir } from "os";
+import { createRequire } from "node:module";
 import path from "path";
 import { pathToFileURL } from "url";
 import { dump, load } from "js-yaml";
@@ -25,7 +26,7 @@ import { repoRelativePath, resetRepoRootCache, resolveRepoPathField } from "../.
 
 const checkoutRoot: string = path.resolve(import.meta.dir, "..", "..", "..", "..");
 const fixtureRoots: string[] = [];
-import { buildAtCommit, captureSite, compareSites, discardBuildTree, formKeysFromHtml, resolveDistFile, serveDistDir, type DeclaredAdditions, type GateResult, type SiteCapture } from "../scripts/libraries/unchanged-output";
+import { buildAtCommit, captureSite, compareSites, discardBuildTree, discoverDistRoutes, formKeysFromHtml, normalizeRoute, resolveDistFile, serveDistDir, type DeclaredAdditions, type GateResult, type SiteCapture } from "../scripts/libraries/unchanged-output";
 import { commitExactFiles, provisionRepository, pushProductionBranch, resolveTransportRemote, verifyRemoteProductionCommit } from "../scripts/libraries/repo-provision";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
 import { DeployHalt } from "../scripts/libraries/halt-codes";
@@ -7381,13 +7382,449 @@ const captureFixtureSite = (siteDir: string): Promise<SiteCapture> => {
   return capture;
 };
 
-// SiteCapture from dist files without a browser: replicate captureSite's
+// ---- Browser-free dist reader -------------------------------------------
+// SiteCapture from dist files without a browser, replicating captureSite's
 // dist semantics (resolveDistFile statuses, response digests, normalized
 // markup, form keys, sitemaps) so gate-wiring cases test the gate join, not
-// Chromium. routes.json sites keep closedRouteSet false like URL captures.
-// A site dir contains dist/; a bare dist dir is used as-is.
-const readDistSite = (siteDir: string): Promise<SiteCapture> =>
-  Promise.reject(new Error(`readDistSite not implemented: ${siteDir}`));
+// Chromium. The span machinery below is ported verbatim from
+// unchanged-output.ts (which exports only captureSite); the
+// `URL capture equals dist capture` test guards this port against drift.
+
+const DIST_ORIGIN = "http://192.0.2.1";
+
+type DistHtmlTag = {
+  name: string;
+  closing: boolean;
+  start: number;
+  innerStart: number;
+  end: number;
+  textEnd: number | null;
+};
+
+type DistAttrValue = { name: string; value: string; start: number; end: number };
+type DistTextSpan = { start: number; end: number };
+
+const DIST_URL_ATTRS = new Set(["action", "href", "poster", "src", "srcset"]);
+const DIST_RAW_TEXT_TAGS = new Set(["script", "style"]);
+const DIST_TAG_NAME_RE = /^\/?([a-zA-Z][^\s/>]*)/;
+const DIST_ATTR_NAME_RE = /^[^\s=\/>]+/;
+
+const distTagEnd = (html: string, from: number): number => {
+  let quote = "";
+  for (let i = from; i < html.length; i += 1) {
+    const ch = html[i];
+    if (quote !== "") {
+      if (ch === quote) quote = "";
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === ">") {
+      return i;
+    }
+  }
+  return html.length;
+};
+
+function* distEachTag(html: string): Generator<DistHtmlTag> {
+  let cursor = 0;
+  while (true) {
+    const lt = html.indexOf("<", cursor);
+    if (lt === -1) return;
+    if (html.startsWith("<!--", lt)) {
+      const close = html.indexOf("-->", lt + 4);
+      if (close === -1) return;
+      cursor = close + 3;
+      continue;
+    }
+    if (html.startsWith("<!", lt)) {
+      cursor = distTagEnd(html, lt + 1) + 1;
+      continue;
+    }
+    const m = html.slice(lt + 1, lt + 64).match(DIST_TAG_NAME_RE);
+    if (m === null) {
+      cursor = lt + 1;
+      continue;
+    }
+    const end = distTagEnd(html, lt + 1);
+    const name = m[1].toLowerCase();
+    const closing = m[0].startsWith("/");
+    const textEnd = !closing && DIST_RAW_TEXT_TAGS.has(name) ? html.toLowerCase().indexOf(`</${name}`, end + 1) : null;
+    yield { name, closing, start: lt, innerStart: lt + 1 + m[0].length, end, textEnd };
+    cursor = textEnd === null || textEnd === -1 ? end : textEnd;
+  }
+}
+
+const isDistHtmlSpace = (ch: string): boolean => ch === " " || ch === "\t" || ch === "\n" || ch === "\r" || ch === "\f";
+
+const distTagAttrs = (html: string, tag: DistHtmlTag): DistAttrValue[] => {
+  const attrs: DistAttrValue[] = [];
+  let i = tag.innerStart;
+  while (i < tag.end) {
+    const ch = html[i];
+    if (isDistHtmlSpace(ch) || ch === "/") {
+      i += 1;
+      continue;
+    }
+    const m = html.slice(i, tag.end).match(DIST_ATTR_NAME_RE);
+    if (m === null) {
+      i += 1;
+      continue;
+    }
+    const name = m[0].toLowerCase();
+    i += m[0].length;
+    let j = i;
+    while (j < tag.end && isDistHtmlSpace(html[j])) j += 1;
+    if (j >= tag.end || html[j] !== "=") {
+      attrs.push({ name, value: "", start: i, end: i });
+      continue;
+    }
+    i = j + 1;
+    while (i < tag.end && isDistHtmlSpace(html[i])) i += 1;
+    if (i >= tag.end) {
+      attrs.push({ name, value: "", start: i, end: i });
+      break;
+    }
+    const q = html[i];
+    if (q === '"' || q === "'") {
+      const close = html.indexOf(q, i + 1);
+      const valueEnd = close === -1 || close > tag.end ? tag.end : close;
+      attrs.push({ name, value: html.slice(i + 1, valueEnd), start: i + 1, end: valueEnd });
+      i = valueEnd + 1;
+    } else {
+      const vStart = i;
+      while (i < tag.end && !isDistHtmlSpace(html[i]) && html[i] !== ">") i += 1;
+      attrs.push({ name, value: html.slice(vStart, i), start: vStart, end: i });
+    }
+  }
+  return attrs;
+};
+
+const DIST_CSS_URL_RE = /url\(\s*(["']?)([^"')]*?)\s*\1\s*\)/gd;
+
+const distCssUrlSpans = (text: string, base: number): DistTextSpan[] => {
+  const spans: DistTextSpan[] = [];
+  for (const m of text.matchAll(DIST_CSS_URL_RE)) {
+    const inner = m.indices?.[2];
+    if (inner === undefined) continue;
+    spans.push({ start: base + inner[0], end: base + inner[1] });
+  }
+  return spans;
+};
+
+const distCssUrlLiterals = (text: string): string[] => {
+  const out: string[] = [];
+  for (const m of text.matchAll(DIST_CSS_URL_RE)) {
+    const inner = m.indices?.[2];
+    if (inner === undefined) continue;
+    out.push(text.slice(inner[0], inner[1]));
+  }
+  return out;
+};
+
+const { parse: parseDistScript } = createRequire(import.meta.url)("@babel/parser") as {
+  parse: (code: string, options: { sourceType: "module"; errorRecovery: boolean }) => unknown;
+};
+
+type DistBabelNode = {
+  type: string;
+  start?: number | null;
+  end?: number | null;
+  name?: unknown;
+  value?: unknown;
+  operator?: unknown;
+  computed?: unknown;
+  callee?: unknown;
+  object?: unknown;
+  property?: unknown;
+  arguments?: unknown;
+  source?: unknown;
+  left?: unknown;
+  right?: unknown;
+  quasis?: unknown;
+  expressions?: unknown;
+  [key: string]: unknown;
+};
+
+const isDistBabelNode = (value: unknown): value is DistBabelNode =>
+  typeof value === "object" && value !== null && typeof (value as { type?: unknown }).type === "string";
+
+const DIST_LOADER_CALLS = new Set(["fetch", "require", "open", "sendBeacon", "importScripts", "import"]);
+const DIST_LOADER_CLASSES = new Set(["URL", "WebSocket", "EventSource", "Worker", "SharedWorker", "Request"]);
+
+// Port of unchanged-output.ts scriptRefSpans: static-string spans in
+// resource-reference positions (loader calls, module specifiers, .src
+// assignments), including every conditional branch's string.
+const distScriptRefSpans = (text: string, base: number): DistTextSpan[] => {
+  const spans: DistTextSpan[] = [];
+  let program: unknown;
+  try {
+    program = (parseDistScript(text, { sourceType: "module", errorRecovery: true }) as { program?: unknown }).program;
+  } catch {
+    return [];
+  }
+  const pushStaticText = (node: unknown): void => {
+    if (!isDistBabelNode(node)) return;
+    if (node.type === "StringLiteral" && typeof node.start === "number" && typeof node.end === "number") {
+      spans.push({ start: base + node.start + 1, end: base + node.end - 1 });
+      return;
+    }
+    if (node.type === "TemplateLiteral" && Array.isArray(node.expressions) && node.expressions.length === 0
+      && Array.isArray(node.quasis) && node.quasis.length === 1) {
+      const quasi = node.quasis[0];
+      if (isDistBabelNode(quasi) && typeof quasi.start === "number" && typeof quasi.end === "number") {
+        spans.push({ start: base + quasi.start, end: base + quasi.end });
+      }
+    }
+  };
+  const memberName = (member: unknown): string | null => {
+    if (!isDistBabelNode(member)) return null;
+    if (member.type !== "MemberExpression" && member.type !== "OptionalMemberExpression") return null;
+    if (!isDistBabelNode(member.property)) return null;
+    if (!member.computed && member.property.type === "Identifier" && typeof member.property.name === "string") {
+      return member.property.name;
+    }
+    if (member.computed === true && member.property.type === "StringLiteral" && typeof member.property.value === "string") {
+      return member.property.value;
+    }
+    return null;
+  };
+  const calleeName = (callee: unknown): string | null => {
+    if (!isDistBabelNode(callee)) return null;
+    if (callee.type === "Identifier" && typeof callee.name === "string") return callee.name;
+    if (callee.type === "Import") return "import";
+    return memberName(callee);
+  };
+  const collectStrings = (node: unknown): void => {
+    if (Array.isArray(node)) {
+      for (const el of node) collectStrings(el);
+      return;
+    }
+    if (!isDistBabelNode(node)) return;
+    pushStaticText(node);
+    for (const [key, value] of Object.entries(node)) {
+      if (key === "loc" || key === "leadingComments" || key === "trailingComments" || key === "innerComments" || key === "extra") continue;
+      if (value !== null && typeof value === "object") collectStrings(value);
+    }
+  };
+  const visit = (node: unknown): void => {
+    if (Array.isArray(node)) {
+      for (const el of node) visit(el);
+      return;
+    }
+    if (!isDistBabelNode(node)) return;
+    if ((node.type === "ImportDeclaration" || node.type === "ExportNamedDeclaration" || node.type === "ExportAllDeclaration") && "source" in node) {
+      pushStaticText(node.source);
+    } else if (node.type === "CallExpression" || node.type === "OptionalCallExpression") {
+      const name = calleeName(node.callee);
+      if (name !== null && DIST_LOADER_CALLS.has(name)) {
+        collectStrings(node.arguments);
+      }
+    } else if (node.type === "NewExpression") {
+      const name = calleeName(node.callee);
+      if (name !== null && DIST_LOADER_CLASSES.has(name)) {
+        collectStrings(node.arguments);
+      }
+    } else if (node.type === "AssignmentExpression" && node.operator === "=" && memberName(node.left) === "src") {
+      collectStrings(node.right);
+    }
+    for (const [key, value] of Object.entries(node)) {
+      if (key === "loc" || key === "leadingComments" || key === "trailingComments" || key === "innerComments" || key === "extra") continue;
+      if (value !== null && typeof value === "object") visit(value);
+    }
+  };
+  visit(program);
+  return spans;
+};
+
+const distSubstitutableSpans = (html: string): DistTextSpan[] => {
+  const spans: DistTextSpan[] = [];
+  for (const tag of distEachTag(html)) {
+    if (tag.closing) continue;
+    for (const attr of distTagAttrs(html, tag)) {
+      if (DIST_URL_ATTRS.has(attr.name)) spans.push({ start: attr.start, end: attr.end });
+      else if (attr.name === "style") spans.push(...distCssUrlSpans(html.slice(attr.start, attr.end), attr.start));
+    }
+    if (tag.textEnd !== null) {
+      const bodyStart = tag.end + 1;
+      const bodyEnd = tag.textEnd === -1 ? html.length : tag.textEnd;
+      const body = html.slice(bodyStart, bodyEnd);
+      spans.push(...(tag.name === "style" ? distCssUrlSpans(body, bodyStart) : distScriptRefSpans(body, bodyStart)));
+    }
+  }
+  const ordered = spans.sort((a, b) => a.start - b.start);
+  const merged: DistTextSpan[] = [];
+  for (const span of ordered) {
+    const last = merged[merged.length - 1];
+    if (last !== undefined && span.start <= last.end) last.end = Math.max(last.end, span.end);
+    else merged.push({ ...span });
+  }
+  return merged;
+};
+
+const distSitemaps = (distDir: string): Record<string, string[]> => {
+  const root = path.resolve(distDir);
+  const out: Record<string, string[]> = {};
+  for (const entry of readdirSync(root)) {
+    if (!/^sitemap[^/]*\.xml$/.test(entry)) continue;
+    out[`/${entry}`] = [...readFileSync(path.join(root, entry), "utf8").matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((m) => m[1]);
+  }
+  return out;
+};
+
+// URL strings a real page load requests, per load position. href and action
+// are only substitutable spans, never fetch sources (anchors, form actions,
+// sitemap hosts stay literal); script literals resolve against the page URL,
+// CSS url() against the CSS file's own URL.
+const distLoadRefs = (html: string): { attrs: string[]; scripts: { inline: string[]; external: string[] }; inlineStyles: string[]; styleTags: string[] } => {
+  const attrs: string[] = [];
+  const scripts: { inline: string[]; external: string[] } = { inline: [], external: [] };
+  const inlineStyles: string[] = [];
+  const styleTags: string[] = [];
+  for (const tag of distEachTag(html)) {
+    if (tag.closing) continue;
+    const attrsByName = distTagAttrs(html, tag);
+    const rel = attrsByName.find((a) => a.name === "rel")?.value.toLowerCase();
+    const loadingTag = new Set(["script", "img", "iframe", "embed", "audio", "video", "track", "source", "input"]).has(tag.name);
+    const linkLoads = tag.name === "link" && rel !== undefined && rel !== "canonical" && rel !== "alternate";
+    for (const attr of attrsByName) {
+      if (attr.name === "style") {
+        for (const u of distCssUrlLiterals(attr.value)) inlineStyles.push(u);
+        continue;
+      }
+      if (!DIST_URL_ATTRS.has(attr.name)) continue;
+      if (attr.name === "action") continue;
+      if (attr.name === "href" && !linkLoads) continue;
+      if (!loadingTag && !linkLoads) continue;
+      if (attr.name === "srcset") {
+        for (const candidate of attr.value.split(",")) {
+          const url = candidate.trim().split(/\s+/)[0];
+          if (url) attrs.push(url);
+        }
+        continue;
+      }
+      if (attr.value === "") continue;
+      if (tag.name === "script" && attr.name === "src") scripts.external.push(attr.value);
+      else attrs.push(attr.value);
+    }
+    if (tag.textEnd !== null) {
+      const bodyStart = tag.end + 1;
+      const bodyEnd = tag.textEnd === -1 ? html.length : tag.textEnd;
+      const body = html.slice(bodyStart, bodyEnd);
+      if (tag.name === "style") {
+        for (const u of distCssUrlLiterals(body)) styleTags.push(u);
+      } else if (tag.name === "script") {
+        for (const span of distScriptRefSpans(body, bodyStart)) scripts.inline.push(html.slice(span.start, span.end));
+      }
+    }
+  }
+  return { attrs, scripts, inlineStyles, styleTags };
+};
+
+// One route's RouteCapture, matching captureRoute's collection: document plus
+// every resolved load gets a {url, sha256} response (404 -> sha of "Not
+// found"), deduped on url+sha; documents never enter loadedRefs; htmlNormalized
+// substitutes loaded-response needles inside substitutable spans only.
+const readDistRoute = (distDir: string, route: string): SiteCapture["routes"][string] => {
+  const resolved = resolveDistFile(distDir, decodeURIComponent(route));
+  const html = resolved.status === 200 ? resolved.body.toString("utf8") : "Not found";
+  const responses: { url: string; sha256: string }[] = [];
+  const seen = new Set<string>();
+  const documentUrls = new Set<string>();
+  const push = (url: string, body: Buffer): void => {
+    const sha256 = createHash("sha256").update(body).digest("hex");
+    const key = `${url}\n${sha256}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    responses.push({ url, sha256 });
+  };
+  const docUrl = `${DIST_ORIGIN}${route === "/" ? "/" : route}`;
+  documentUrls.add(docUrl);
+  push(docUrl, resolved.status === 200 ? resolved.body : Buffer.from("Not found"));
+
+  const scannedFiles = new Set<string>();
+  const load = (literal: string, baseUrl: string): void => {
+    if (literal === "") return;
+    let u: URL;
+    try {
+      u = new URL(literal, baseUrl);
+    } catch {
+      return;
+    }
+    if (u.origin !== DIST_ORIGIN) return;
+    const file = resolveDistFile(distDir, decodeURIComponent(u.pathname));
+    const body = file.status === 200 ? file.body : Buffer.from("Not found");
+    push(u.href, body);
+    const ext = path.extname(file.status === 200 ? file.file : u.pathname).toLowerCase();
+    if (file.status !== 200 || scannedFiles.has(file.file)) return;
+    if (ext === ".js" || ext === ".mjs") {
+      scannedFiles.add(file.file);
+      const text = file.body.toString("utf8");
+      for (const span of distScriptRefSpans(text, 0)) load(text.slice(span.start, span.end), docUrl);
+    } else if (ext === ".css") {
+      scannedFiles.add(file.file);
+      const text = file.body.toString("utf8");
+      for (const u2 of distCssUrlLiterals(text)) load(u2, u.href);
+    }
+  };
+
+  const refs = distLoadRefs(html);
+  for (const url of refs.attrs) load(url, docUrl);
+  for (const s of refs.scripts.external) load(s, docUrl);
+  for (const s of refs.scripts.inline) load(s, docUrl);
+  for (const u of refs.inlineStyles) load(u, docUrl);
+  for (const u of refs.styleTags) load(u, docUrl);
+
+  const baseFile = route === "/" ? "/" : route.slice(0, route.lastIndexOf("/") + 1) || "/";
+  const baseDir = route === "/" ? "/" : `${route}/`;
+  const loadedRefs: { needle: string; replacement: string }[] = [];
+  for (const r of responses) {
+    if (documentUrls.has(r.url)) continue;
+    const u = new URL(r.url);
+    const needles = new Set<string>([r.url, u.pathname + u.search]);
+    for (const base of [baseFile, baseDir]) {
+      const rel = path.posix.relative(base, u.pathname);
+      if (rel !== "") needles.add(rel + u.search);
+    }
+    for (const needle of needles) loadedRefs.push({ needle, replacement: `sha256:${r.sha256}` });
+  }
+  loadedRefs.sort((a, b) => b.needle.length - a.needle.length);
+  const spans = distSubstitutableSpans(html);
+  const parts: string[] = [];
+  let pos = 0;
+  for (const span of spans) {
+    parts.push(html.slice(pos, span.start));
+    let spanText = html.slice(span.start, span.end);
+    for (const { needle, replacement } of loadedRefs) spanText = spanText.split(needle).join(replacement);
+    parts.push(spanText);
+    pos = span.end;
+  }
+  parts.push(html.slice(pos));
+  return {
+    htmlNormalized: parts.join(""),
+    responses,
+    formKeys: formKeysFromHtml(html),
+    documentStatus: resolved.status === 200 ? 200 : 404,
+  };
+};
+
+// A site dir contains dist/; a bare dist dir is used as-is. routes.json pins
+// the request-time route set and closedRouteSet false like a URL capture.
+const readDistSite = async (siteDir: string): Promise<SiteCapture> => {
+  const site = path.join(siteDir, "dist");
+  const distDir = existsSync(site) ? site : siteDir;
+  const routesFile = path.join(siteDir, "routes.json");
+  let routes: string[];
+  let closedRouteSet: boolean;
+  if (existsSync(routesFile)) {
+    routes = (JSON.parse(await readFile(routesFile, "utf8")) as string[]).map(normalizeRoute);
+    closedRouteSet = false;
+  } else {
+    routes = discoverDistRoutes(distDir);
+    closedRouteSet = true;
+  }
+  const captured: SiteCapture["routes"] = {};
+  for (const route of routes) captured[route] = readDistRoute(distDir, route);
+  return { routes: captured, sitemaps: distSitemaps(distDir), closedRouteSet };
+};
 
 const captureFixtureSiteOnce = async (siteDir: string): Promise<SiteCapture> => {
   return await readDistSite(siteDir);
