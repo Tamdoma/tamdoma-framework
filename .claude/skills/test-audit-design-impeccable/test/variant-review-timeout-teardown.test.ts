@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
-import { spawnSync } from "node:child_process";
+import { spawnSync, type SpawnSyncReturns } from "node:child_process";
+import { existsSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { bcOk } from "../../_shared/libraries/page-measure.mjs";
 
 // shared-test-browser review-B F3 reproduction: a timed-out in-process
 // self-test case must be cancelled and joined before the case returns — its
@@ -32,7 +34,9 @@ const seenLeakedPage = () => fetch('http://127.0.0.1:' + browser.port + '/json/l
   .then((r) => r.json())
   .then((list) => list.some((t) => t.type === 'page'));
 try {
-  const noState = join(mkdtempSync(join(tmpdir(), 'rv-timeout-state-')), 'no-state.md');
+  const stateDir = mkdtempSync(join(tmpdir(), 'rv-timeout-state-'));
+  const noState = join(stateDir, 'no-state.md');
+  console.log('fixture=' + browser.child.pid + ' ' + browser.runtimeDir + ' ' + stateDir);
   const c = {
     name: 'timeout-teardown',
     timeoutMs: 1500,
@@ -61,15 +65,42 @@ try {
 }
 `;
 
-test(
-  "a timed-out in-process self-test case releases its browser context before returning",
-  () => {
-    const run = spawnSync("bun", ["-e", CHILD], {
+test.each([false, true])(
+  "timeout child closes its browser and removes scratch on forced failure=%s",
+  async (forceFailure: boolean): Promise<void> => {
+    const script: string = forceFailure
+      ? CHILD.replace("timedOut && !leaked ? 0 : 11", "11")
+      : CHILD;
+    const run: SpawnSyncReturns<string> = spawnSync("bun", ["-e", script], {
       cwd: REPO,
       encoding: "utf8",
       timeout: 180_000,
     });
-    expect({ status: run.status, stdout: (run.stdout ?? "").slice(-600), stderr: (run.stderr ?? "").slice(-1200) }).toMatchObject({ status: 0 });
+    const metadata: RegExpMatchArray | null = run.stdout.match(/^fixture=(\d+) (\S+) (\S+)$/m);
+    if (metadata === null) throw new Error("Missing browser fixture metadata: " + run.stderr);
+    const browserPid: number = Number(metadata[1]);
+    const runtimeDir: string = metadata[2];
+    const stateDir: string = metadata[3];
+    const processPath: string = "/proc/" + browserPid;
+    try {
+      expect({ status: run.status, stdout: run.stdout.slice(-600), stderr: run.stderr.slice(-1200) })
+        .toMatchObject({ status: forceFailure ? 11 : 0 });
+      expect(existsSync(processPath)).toBe(false);
+      expect(existsSync(runtimeDir)).toBe(false);
+      expect(existsSync(stateDir)).toBe(false);
+    } finally {
+      if (existsSync(runtimeDir)) await bcOk(runtimeDir, ["stop"]);
+      if (existsSync(processPath)) {
+        process.kill(browserPid, "SIGTERM");
+        const deadline: number = Date.now() + 10_000;
+        while (existsSync(processPath) && Date.now() < deadline) {
+          await new Promise<void>((resolve) => setTimeout(resolve, 100));
+        }
+        expect(existsSync(processPath)).toBe(false);
+      }
+      rmSync(runtimeDir, { recursive: true, force: true });
+      rmSync(stateDir, { recursive: true, force: true });
+    }
   },
   190_000,
 );
