@@ -1,9 +1,8 @@
-// Scans every script reachable from the shared test drivers for scratch-root
-// creation sites that write inside the checkout. Test-run scratch must live
-// under os.tmpdir(); a root anchored at the checkout (repoRoot(), REPO, ROOT,
-// checkoutRoot, process.cwd(), committed test dirs) mutates the working tree
-// from parallel lanes and re-creates the checkout-guard / dirty-worktree races
-// this leaf removes. Fails naming each violating site; prints the inventory.
+// Scans every script reachable from the shared test drivers for fs writes
+// whose destination is anchored at the checkout. Test-run scratch must live
+// under os.tmpdir(); a write under repoRoot(), process.cwd(), the source dir
+// or a relative path mutates the working tree from parallel lanes and
+// re-creates the checkout-guard / dirty-worktree races. Fails naming each site.
 import { describe, expect, test } from 'bun:test';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -97,42 +96,74 @@ const localImports = (file: string, seen: Set<string>): void => {
   }
 };
 
-// ---- anchor classification ------------------------------------------------
+// ---- destination classification ------------------------------------------
 
 type AnchorClass = 'sanctioned' | 'checkout' | 'review';
 
-// Identifier names that bind scratch space outside the checkout by convention.
-const SANCTIONED_NAMES = new Set([
-  'tmpdir', 'os.tmpdir()', 'tempRoot', 'TEMP_ROOT', 'tempRootName', 'scratchRoot', 'scratch', 'scratchParent',
-  'fixtureRoot', 'fixtureDir', 'fx', 'tmpProject', 'tmpRoot', 'tmpDir', 'dir', 'root', 'base.root',
-  'projectRoot', 'project.root', 'compRoot', 'compScratch.root', 'proofScratch.root',
-  'consumer', 'f.consumer', 'consumer.root', 'CONSUMER', 'repo', 'repoRoot',
-]);
+// A destination is judged by its base, never by its name: only an os temp base
+// is private, and only these bases are the checkout. Anything else is review.
+const TEMP_BASE = /^(?:os\.)?tmpdir\(\)$|^process\.env\.TMPDIR$/;
+const CHECKOUT_BASE = /^(?:process\.cwd\(\)|repoRoot\(\)|import\.meta\.dirname|import\.meta\.dir|__dirname|fileURLToPath\(import\.meta\.url\))$/;
 
-// Collect `const <id> = <expr>` bindings in a file so `repoRoot` / `cwd` style
-// anchors resolve to their real base instead of their name.
-const bindingClasses = (lines: string[]): Map<string, AnchorClass> => {
-  const map = new Map<string, AnchorClass>();
-  const bindRe = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(.+)/;
-  for (const line of lines) {
-    const m = line.match(bindRe);
-    if (!m) continue;
-    const [, id, expr] = m;
-    if (/mkdtemp|tmpdir|TMPDIR|makeTemp|createScratch|scratchParent|createFixtureRoot|createTempRepo|tempRoot|fixture/i.test(expr)) {
-      map.set(id, 'sanctioned');
-    } else if (/process\.cwd\(\)|repoRoot\(\)|REPO_ROOT|\bREPO\b|\bROOT\b|checkoutRoot|__dirname|SCRIPT_DIR|fileURLToPath|import\.meta\.url|process\.env\.PWD/.test(expr)) {
-      map.set(id, /\?\?|\|\||options\./.test(expr) ? 'review' : 'checkout');
+// Top-level arguments of a call, given the text after its `(`.
+const callArgs = (rest: string): string[] => {
+  const args: string[] = [];
+  let depth = 0;
+  let cur = '';
+  let quote = '';
+  for (const ch of rest) {
+    if (quote) {
+      cur += ch;
+      if (ch === quote) quote = '';
+      continue;
     }
+    if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+    else if ('([{'.includes(ch)) depth++;
+    else if (')]}'.includes(ch)) {
+      if (depth === 0) break;
+      depth--;
+    } else if (ch === ',' && depth === 0) {
+      args.push(cur.trim());
+      cur = '';
+      continue;
+    }
+    cur += ch;
   }
-  return map;
+  if (cur.trim()) args.push(cur.trim());
+  return args;
 };
 
-// First path.join/resolve argument on the same line holding a `.temp`-family
-// literal decides where the root is anchored.
-const anchorOf = (line: string): { token: string | null; bare: boolean } => {
-  const joinM = line.match(/(?:join|resolve)\(\s*([^,]+)/);
-  if (!joinM) return { token: null, bare: true };
-  return { token: joinM[1].trim(), bare: false };
+// `cwd` is the class of a relative path: the checkout, unless the file chdirs.
+const classify = (raw: string, bindings: Map<string, AnchorClass>, cwd: AnchorClass): AnchorClass => {
+  const e = raw.trim().replace(/^await\s+/, '').replace(/\s+as\s+[\w.]+$/, '').replace(/[;,]$/, '');
+  if (/\?\?|\|\||\?\s|\s:\s/.test(e)) return 'review'; // fallbacks and ternaries: the base is caller-chosen.
+  if (TEMP_BASE.test(e)) return 'sanctioned';
+  if (CHECKOUT_BASE.test(e) || /^resolveIn(?:Repo|Claude)\(/.test(e)) return 'checkout';
+  const call = e.match(/^(?:path\.|fs\.|fsp\.|os\.)?(?:join|resolve|mkdtempSync|mkdtemp|realpathSync|dirname)\(([\s\S]*)$/);
+  if (call) {
+    const first = callArgs(call[1])[0];
+    return first === undefined ? 'review' : classify(first, bindings, cwd);
+  }
+  const tpl = e.match(/^`\$\{([^}]+)\}/);
+  if (tpl) return classify(tpl[1], bindings, cwd);
+  const lit = e.match(/^(['"`])([^'"`$]*)\1$/);
+  if (lit) return lit[2].startsWith('/') ? 'sanctioned' : cwd;
+  const id = e.match(/^[A-Za-z_$][\w$]*/);
+  return id ? (bindings.get(id[0]) ?? 'review') : 'review';
+};
+
+// `const <id> = <expr>` bindings, resolved in file order. A name bound twice
+// with different bases (separate scopes) is review, never a guess.
+const bindingClasses = (lines: string[], cwd: AnchorClass): Map<string, AnchorClass> => {
+  const map = new Map<string, AnchorClass>();
+  lines.forEach((line, i) => {
+    const m = line.match(/(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(.+)/);
+    if (!m) return;
+    const cls = classify([m[2], ...lines.slice(i + 1, i + 4)].join(' '), map, cwd);
+    const prev = map.get(m[1]);
+    map.set(m[1], prev === undefined || prev === cls ? cls : 'review');
+  });
+  return map;
 };
 
 // True while inside a `...` template literal: those lines are spawned-script
@@ -147,27 +178,9 @@ const templateSpans = (lines: string[]): boolean[] => {
   });
 };
 
-const WRITE_VERB = /mkdtemp|mkdir|write|writeFile|appendFile|rmSync|rm -rf|cpSync|renameSync|emit|--output|outputDir/;
-
-const classifyAnchor = (token: string | null, bare: boolean, bindings: Map<string, AnchorClass>, line: string): AnchorClass => {
-  if (bare) {
-    // Relative constants resolved elsewhere (*_REL) and lines without a join are review-level.
-    if (/=\s*path\.join\(\s*['"]\.temp['"]/.test(line) && /_REL|RELATIVE|CAPTURE_REL\b/.test(line)) return 'sanctioned';
-    if (!/join|resolve|mkdtemp|mkdir/.test(line)) return 'review';
-    return 'checkout';
-  }
-  const t = token as string;
-  const idM = t.match(/^[A-Za-z_$][\w$.()]*/);
-  const id = idM ? idM[0] : t;
-  const bound = bindings.get(id);
-  if (bound) return bound;
-  if (SANCTIONED_NAMES.has(id) || /^tmp|fx\b|scratch|fixture|ensure/i.test(id)) return 'sanctioned';
-  if (/\(\)$/.test(id)) return 'sanctioned'; // ensureRunRoot()-style helpers return scratch.
-  if (/^['"][^'"]+['"]$/.test(t)) return 'sanctioned'; // literal base like '/repo' (outside the checkout).
-  if (id === 'repoRoot') return 'review'; // convention: a parameter or fixture-bound root.
-  if (/repoRoot\(\)|\bREPO\b|\bROOT\b|checkoutRoot|process\.cwd\(\)|__dirname|\bhere\b|REPO_ROOT|resolveInRepo|base\.root/.test(t)) return 'checkout';
-  return 'review';
-};
+// fs mutations; the destination is the second argument for copy, move and link.
+const WRITE_CALL = /(?:\b(?:fs|fsp|promises)\.|(?<![\w.]))(mkdirSync|mkdtempSync|writeFileSync|appendFileSync|rmSync|cpSync|renameSync|symlinkSync|copyFileSync|linkSync|chmodSync)\(|\b(?:fs|fsp|promises)\.(mkdir|mkdtemp|writeFile|appendFile|rm|cp|rename|symlink|copyFile)\(|\bBun\.write\(/g;
+const SECOND_ARG = /^(?:cp|rename|symlink|copyFile|link)/;
 
 // ---- finding rules ---------------------------------------------------------
 
@@ -176,89 +189,46 @@ interface Finding {
   line: number;
   text: string;
   kind: string;
-  tier: 'violation' | 'review';
 }
 
-const scanFile = (file: string, bindings: Map<string, AnchorClass>): Finding[] => {
+// Unresolved destinations (parameters, fallbacks) are not judged: only a
+// checkout-anchored base fails.
+const scanFile = (file: string): Finding[] => {
   const findings: Finding[] = [];
-  const lines = read(file).split('\n');
+  const src = read(file);
+  const lines = src.split('\n');
+  const cwd: AnchorClass = /\bprocess\.chdir\(/.test(src) ? 'review' : 'checkout';
+  const bindings = bindingClasses(lines, cwd);
   const inTemplate = templateSpans(lines);
-  // `const ID = <checkout-anchored temp path>` candidates; upgraded to
-  // violations when ID later appears as a write target.
-  const candidates: Array<{ id: string; i: number; line: string }> = [];
   lines.forEach((line, i) => {
-    const trimmed = line.trim();
-    const push = (kind: string, tier: 'violation' | 'review'): void => {
-      findings.push({ file, line: i + 1, text: trimmed.slice(0, 150), kind, tier });
+    if (inTemplate[i] || /^\s*(?:\/\/|\*)/.test(line)) return;
+    const push = (kind: string): void => {
+      findings.push({ file, line: i + 1, text: line.trim().slice(0, 150), kind });
     };
-
-    // `.temp` (or results-ish dirs) anchored somewhere.
-    if (/['"]\.temp['"]|['"]test-results['"]|['"]\.e2e-evidence['"]/.test(line)) {
-      if (inTemplate[i]) return; // spawned-script source or fixture text.
-      if (/mkdirSync\('\.temp|writeFileSync\('\.temp/.test(line)) return; // single-line stub source.
-      if (/tmpdir|TMPDIR|scratchParent/.test(line)) return;
-      // Exclusion / skip-dir sets are names, not roots.
-      if (/new Set\(|SKIP_DIRS|skipDir|continue;|\.map\(/.test(line)) return;
-      // Env / arg fallbacks: the `.temp` path is the operator-overridable default.
-      if (/\?\?|\|\||outIdx|evidenceArg|TAMDOMA_|process\.env\./.test(line)) {
-        push('overridable-root', 'review');
-        return;
-      }
-      const ctx = lines.slice(Math.max(0, i - 2), i + 3).join('\n');
-      if (/expect\(|\.toBe|\.toContain|assert/.test(ctx)) return;
-      const { token, bare } = anchorOf(line);
-      if (bare && !/join|resolve|mkdtemp|mkdir|write|output/.test(line)) {
-        push('temp-literal', 'review');
-        return;
-      }
-      const cls = classifyAnchor(token, bare, bindings, line);
-      if (cls !== 'checkout') {
-        if (cls === 'review') push('unresolved-root', 'review');
-        return;
-      }
-      // Config keys (artifactDir:, output:,) are values, not roots.
-      if (/^\s*[a-zA-Z_$][\w$]*\s*:/.test(trimmed)) {
-        push('config-value', 'review');
-        return;
-      }
-      // Checkout-anchored. A write on the same line is a direct violation; a
-      // plain `const ID =` declaration is staged for write-target lookup.
-      const declM = line.match(/(?:const|let)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*(?:await\s+)?(?:path\.)?(?:join|resolve|mkdtemp|mkdtempSync)\(/);
-      if (declM) {
-        candidates.push({ id: declM[1], i, line });
-        return;
-      }
-      push('checkout-anchored-root', WRITE_VERB.test(line) ? 'violation' : 'review');
-      return;
+    const text = [line, ...lines.slice(i + 1, i + 4)].join(' ');
+    for (const m of line.matchAll(WRITE_CALL)) {
+      // A call inside a string is child-script source, not a write by this file.
+      if (((line.slice(0, m.index).match(/(?<!\\)['"`]/g) ?? []).length % 2) === 1) continue;
+      const verb = m[1] ?? m[2] ?? 'write';
+      const args = callArgs(text.slice(text.indexOf(m[0]) + m[0].length));
+      const dest = args[SECOND_ARG.test(verb) ? 1 : 0];
+      if (dest === undefined) continue;
+      if (classify(dest, bindings, cwd) === 'checkout') push('checkout-write');
     }
 
     // Playwright --output under the committed tree.
     const outM = line.match(/--output[=\s]+(\S+)/);
-    if (outM && !inTemplate[i]) {
+    if (outM) {
       const target = outM[1].replace(/['"`]/g, '');
       if (/\$\{?\w+\}?|tmpdir|TMPDIR|mktemp/.test(target)) return;
-      if (target.startsWith('.claude/')) push('checkout-output-dir', 'violation');
+      if (target.startsWith('.claude/')) push('checkout-output-dir');
       else if (/^test-results/.test(target)) {
         // A relative --output resolves against the spawn cwd: `cwd: X` or the argument after the args array.
         const cwdM = line.match(/cwd:\s*([A-Za-z_$][\w$.()]*)/) ?? line.match(/\]\s*,\s*([A-Za-z_$][\w$.()]*)/);
-        const cls = cwdM ? classifyAnchor(cwdM[1], false, bindings, line) : 'checkout';
-        if (cls === 'checkout') push('checkout-output-dir', 'violation');
-        else if (cls === 'review') push('unresolved-output-dir', 'review');
+        if ((cwdM ? classify(cwdM[1], bindings, cwd) : cwd) === 'checkout') push('checkout-output-dir');
       }
     }
   });
-
-  // A checkout-anchored `.temp`-family path declaration is itself the defect:
-  // test-run scratch has no legitimate anchor inside the checkout.
-  for (const cand of candidates) {
-    findings.push({
-      file,
-      line: cand.i + 1,
-      text: cand.line.trim().slice(0, 150),
-      kind: 'checkout-anchored-root',
-      tier: 'violation',
-    });
-  }
   return findings;
 };
 
@@ -284,14 +254,9 @@ describe('scratch-root inventory', () => {
     // Remove this audit file itself; its rules only mention `.temp` inside regex strings.
     scanned.delete(path.join(TEST_DIR, 'scratch-root-inventory.test.ts'));
 
-    const violations: Finding[] = [];
-    const review: Finding[] = [];
-    for (const f of scanned) {
-      const bindings = bindingClasses(read(f).split('\n'));
-      for (const finding of scanFile(f, bindings)) {
-        (finding.tier === 'violation' ? violations : review).push(finding);
-      }
-    }
+    // A CLI-guarded script reached only by import runs none of its CLI writes.
+    const cliOnly = (f: string): boolean => !entryFiles.has(f) && /\bimport\.meta\.main\b|require\.main === module/.test(read(f));
+    const violations: Finding[] = [...scanned].filter((f) => !cliOnly(f)).flatMap(scanFile);
 
     // package.json --output args are entry points, not files.
     for (const [name, cmd] of Object.entries(scripts)) {
@@ -299,20 +264,13 @@ describe('scratch-root inventory', () => {
         const target = m[1].replace(/['"]/g, '');
         if (/\$\{?\w+\}?/.test(target)) continue; // env-pinned outputs are operator-owned.
         if (target.startsWith('.claude/')) {
-          violations.push({ file: 'package.json', line: 0, text: `${name} ${m[0]}`, kind: 'checkout-output-dir', tier: 'violation' });
+          violations.push({ file: 'package.json', line: 0, text: `${name} ${m[0]}`, kind: 'checkout-output-dir' });
         }
       }
     }
 
     const fmt = (f: Finding): string => `${f.kind} ${path.relative(ROOT, f.file)}:${f.line} | ${f.text}`;
-    const report = [
-      `scanned ${scanned.size} files`,
-      '--- violations ---',
-      ...violations.map(fmt),
-      '--- review (unresolved anchors, verify by hand) ---',
-      ...review.map(fmt),
-    ].join('\n');
-    expect(violations.map(fmt).join('\n'), report).toBe('');
+    expect(violations.map(fmt).join('\n'), `scanned ${scanned.size} files`).toBe('');
     // ~1.2s quiet; ~88s measured inside a saturated selftest lane.
   }, { timeout: 120000 });
 
