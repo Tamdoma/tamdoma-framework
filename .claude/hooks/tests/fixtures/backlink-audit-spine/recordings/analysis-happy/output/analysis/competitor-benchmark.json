@@ -72,8 +72,9 @@
     {
       "observation_id": "branded_share_vs_competitor_median",
       "facts": {
-        "target_share": 0.2222,
+        "target_share": 0.2222222222222222,
         "competitor_median_share": 0,
+        "delta": 0.2222222222222222,
         "competitor_count": 1
       },
       "applicable_reports": [
@@ -84,8 +85,9 @@
     {
       "observation_id": "naked_url_share_vs_competitor_median",
       "facts": {
-        "target_share": 0.1111,
+        "target_share": 0.1111111111111111,
         "competitor_median_share": 0,
+        "delta": 0.1111111111111111,
         "competitor_count": 1
       },
       "applicable_reports": [
@@ -96,8 +98,9 @@
     {
       "observation_id": "exact_match_share_vs_competitor_median",
       "facts": {
-        "target_share": 0.3333,
-        "competitor_median_share": 0.2333,
+        "target_share": 0.3333333333333333,
+        "competitor_median_share": 0.23333333333333334,
+        "delta": 0.09999999999999998,
         "competitor_count": 1
       },
       "applicable_reports": [
