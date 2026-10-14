@@ -44,6 +44,7 @@ import {
 	copyTree,
 	linkOrSandboxClaude,
 	makeRunRoot,
+	type RunRoot,
 	readJson,
 	sha256,
 	siteRootOf,
@@ -77,6 +78,13 @@ interface Args {
 	twoVersionUpgrade: string | null;
 	photo: string | null;
 	photoSpec: string | null;
+	faviconReassign: string[];
+	faviconReassignNotTarget: boolean;
+	faviconExhausted: string | null;
+	faviconHeld: string | null;
+	faviconBreakDraw: string | null;
+	faviconMismatch: string | null;
+	mutatePersona: string | null;
 }
 
 function args(): Args {
@@ -96,6 +104,13 @@ function args(): Args {
 		twoVersionUpgrade: null,
 		photo: null,
 		photoSpec: null,
+		faviconReassign: [],
+		faviconReassignNotTarget: false,
+		faviconExhausted: null,
+		faviconHeld: null,
+		faviconBreakDraw: null,
+		faviconMismatch: null,
+		mutatePersona: null,
 	};
 	for (let index = 0; index < argv.length; index += 1) {
 		const arg = argv[index] as string;
@@ -113,13 +128,258 @@ function args(): Args {
 		else if (arg === "--two-version-upgrade")
 			out.twoVersionUpgrade = argv[++index] as string;
 		else if (arg === "--photo") out.photo = argv[++index] as string;
-		else if (arg === "--photo-spec")
-			out.photoSpec = argv[++index] as string;
+		else if (arg === "--photo-spec") out.photoSpec = argv[++index] as string;
 		else if (arg === "--sites")
 			out.sites = (argv[++index] as string).split(",");
+		else if (arg === "--favicon-reassign")
+			out.faviconReassign.push(argv[++index] as string);
+		else if (arg === "--favicon-reassign-not-target")
+			out.faviconReassignNotTarget = true;
+		else if (arg === "--favicon-exhausted")
+			out.faviconExhausted = argv[++index] as string;
+		else if (arg === "--favicon-held")
+			out.faviconHeld = argv[++index] as string;
+		else if (arg === "--favicon-break-draw")
+			out.faviconBreakDraw = argv[++index] as string;
+		else if (arg === "--favicon-mismatch")
+			out.faviconMismatch = argv[++index] as string;
+		else if (arg === "--mutate-persona")
+			out.mutatePersona = argv[++index] as string;
 		else out.root = arg;
 	}
 	return out;
+}
+
+/** Tree sha map for byte-identity assertions around a halted render. */
+function treeSnapshot(root: string): Record<string, string> {
+	return Object.fromEntries(
+		walk(root)
+			.filter((rel) => rel !== "render-result.json")
+			.map((rel) => [
+				rel.split(sep).join("/"),
+				sha256(readFileSync(join(root, rel))),
+			]),
+	) as Record<string, string>;
+}
+
+/** favicon-assignment.json plus png/token shas for every site that has one. */
+function faviconsOf(ctx: RunRoot): Record<string, unknown> {
+	const out: Record<string, unknown> = {};
+	for (const siteId of readdirSync(ctx.artifactRoot)) {
+		const recordPath = join(
+			siteRootOf(ctx, siteId),
+			"07-build",
+			"favicon-assignment.json",
+		);
+		if (!existsSync(recordPath)) continue;
+		const pngPath = join(
+			siteRootOf(ctx, siteId),
+			"07-build",
+			"dist",
+			"favicon.png",
+		);
+		const tokensPath = join(
+			siteRootOf(ctx, siteId),
+			"05-design-system",
+			"tokens.yaml",
+		);
+		out[siteId] = {
+			record: readJson<Record<string, unknown>>(recordPath),
+			record_sha256: sha256(readFileSync(recordPath)),
+			png_sha256: existsSync(pngPath) ? sha256(readFileSync(pngPath)) : null,
+			tokens_sha256: existsSync(tokensPath)
+				? sha256(readFileSync(tokensPath))
+				: null,
+		};
+	}
+	return out;
+}
+
+/** business_name.slice(0,1).toUpperCase() of the built site. */
+function letterOf(ctx: RunRoot, siteId: string): string {
+	const persona = readJson<Record<string, unknown>>(
+		join(siteRootOf(ctx, siteId), "01-persona", "persona.json"),
+	);
+	return String(persona.business_name).slice(0, 1).toUpperCase();
+}
+
+/** Catalog literals (design 5a): 6 shapes x 4 accents, shape-major order. */
+const FAVICON_SHAPES = [
+	"roundel",
+	"rounded-square",
+	"hexagon",
+	"shield",
+	"diamond",
+	"chamfer",
+] as const;
+const FAVICON_ACCENTS = ["ring", "dot", "bar", "tick"] as const;
+
+const faviconCandidates = (letter: string): string[] =>
+	FAVICON_SHAPES.flatMap((shape) =>
+		FAVICON_ACCENTS.map((accent) => `${shape}:${accent}:${letter}`),
+	);
+
+/** Minimal valid favicon-assignment.json for a fake held site (never redrawn: fakes are not render targets). */
+function fakeFaviconRecord(
+	siteId: string,
+	markId: string,
+): Record<string, unknown> {
+	const [shape, accent, letter] = markId.split(":") as [string, string, string];
+	return {
+		schema_version: "1.0.0",
+		site_id: siteId,
+		shape,
+		accent,
+		letter,
+		mark_id: markId,
+		recipe: {
+			catalog_version: "1.0.0",
+			library_version: "1.0.0",
+			size: 96,
+			colors: { bg: "#112233", ink: "#eeeeee", accent: "#446688" },
+			font_file: ".claude/shared/favicon-marks/fonts/LiberationSans-Bold.ttf",
+			font_sha256: sha256(siteId),
+			sharp_version: "0.35.4",
+			libvips_version: "8.18.6",
+		},
+		svg_sha256: sha256(`${siteId}|svg`),
+		png_href: "/favicon.png",
+		png_sha256: sha256(`${siteId}|png`),
+		png_size: 96,
+	};
+}
+
+/**
+ * Fabricate held sites that record `marks` for the target letter: each gets a
+ * config entry cloned from site-4 (schema-valid) and a 07-build record. A
+ * ledger row is added only for entries named "<id>:archived" (archived marks
+ * are released). Requires --sites so the fakes never become render targets.
+ */
+function fabricateHeldSites(
+	ctx: RunRoot,
+	siteIds: string[],
+	marks: string[],
+): { held: Record<string, string> } {
+	if (siteIds.length === 0)
+		throw new Error("held-site fabrication requires --sites");
+	const configPath = join(ctx.controlRoot, "satellite-network-config.json");
+	const config = readJson<{
+		sites: Array<Record<string, unknown>>;
+		strategy: Record<string, unknown>;
+	}>(configPath);
+	const template = config.sites.find(
+		(site) => site.site_id === "site-4",
+	) as Record<string, unknown>;
+	const maxId = Math.max(
+		...config.sites.map((site) => {
+			const match = /^site-(\d+)$/.exec(String(site.site_id));
+			return match === null ? 0 : Number(match[1]);
+		}),
+	);
+	// local_qa is count-capped by site_type_distribution if/then clauses;
+	// info_or_blog is uncapped. The distribution count must track the clones
+	// or the config fails schema validation.
+	const distribution = (
+		config.strategy as { site_type_distribution: Record<string, number> }
+	).site_type_distribution;
+	distribution.info_or_blog = (distribution.info_or_blog ?? 0) + marks.length;
+	const held: Record<string, string> = {};
+	marks.forEach((mark, index) => {
+		const fakeId = `site-${maxId + 1 + index}`;
+		const entry = JSON.parse(JSON.stringify(template)) as Record<
+			string,
+			unknown
+		>;
+		entry.site_id = fakeId;
+		entry.site_type = "info_or_blog";
+		delete entry.entity_intake;
+		(entry.domain as Record<string, unknown>).preferred_name =
+			`${fakeId.replaceAll("-", "")}.fixture.test`;
+		config.sites.push(entry);
+		mkdirSync(join(siteRootOf(ctx, fakeId), "07-build"), { recursive: true });
+		writeJson(
+			join(siteRootOf(ctx, fakeId), "07-build", "favicon-assignment.json"),
+			fakeFaviconRecord(fakeId, mark),
+		);
+		held[fakeId] = mark;
+	});
+	writeJson(configPath, config);
+	return { held };
+}
+
+/** Mark a fabricated held site archived in the ledger so its mark is released. */
+function archiveHeldSite(ctx: RunRoot, fakeId: string): void {
+	const ledgerPath = join(ctx.controlRoot, "ledger.json");
+	const ledger = readJson<{
+		sites: Array<Record<string, unknown>>;
+	}>(ledgerPath);
+	const template = ledger.sites.find(
+		(site) => site.site_id === "site-4",
+	) as Record<string, unknown>;
+	const row = JSON.parse(JSON.stringify(template)) as Record<string, unknown>;
+	row.site_id = fakeId;
+	row.current_state = "archived";
+	row.artifact_root = `seo/satellite-network/${NETWORK_ID}/${fakeId}`;
+	writeJson(ledgerPath, { ...ledger, sites: [...ledger.sites, row] });
+}
+
+/**
+ * Rewriting the config or a persona changes what the audit's identity check
+ * derives (config canonical hash seeds siteSeed; persona_id feeds the
+ * binding), so every rendered site's 02-schema _identity_binding_hash is
+ * re-derived and rewritten to stay audit-consistent.
+ */
+async function reconcileIdentityBindings(
+	ctx: RunRoot,
+	siteIds: string[] | undefined,
+): Promise<void> {
+	const configPath = join(ctx.controlRoot, "satellite-network-config.json");
+	const config = readJson<{
+		sites: Array<Record<string, unknown>>;
+		geography: { country?: string };
+	}>(configPath);
+	const { sha256: sha256Hex } = await import(
+		join(REPO, ".claude", "hooks", "infrastructure", "hash-canonical.ts")
+	);
+	const { stableJsonForHash } = await import(
+		join(REPO, ".claude", "hooks", "infrastructure", "hash-canonical.ts")
+	);
+	const { identityBindingHash } = await import(
+		join(
+			REPO,
+			".claude",
+			"skills",
+			"arch-plan-satellite-network",
+			"scripts",
+			"schema-mapper.ts",
+		)
+	);
+	const configHash = sha256Hex(stableJsonForHash(config as never));
+	for (const siteId of siteIds ?? config.sites.map((s) => String(s.site_id))) {
+		const schemaPath = join(
+			siteRootOf(ctx, siteId),
+			"02-schema",
+			"schema.json",
+		);
+		if (!existsSync(schemaPath)) continue;
+		const site = config.sites.find((entry) => entry.site_id === siteId);
+		if (site === undefined) continue;
+		const persona = readJson<Record<string, unknown>>(
+			join(siteRootOf(ctx, siteId), "01-persona", "persona.json"),
+		);
+		const schema = readJson<Record<string, unknown>>(schemaPath);
+		schema._identity_binding_hash = identityBindingHash(
+			(site.entity_intake as never) ?? null,
+			String(persona.persona_id),
+			{
+				city: String(site.target_city),
+				region: String(site.region),
+				country: String(config.geography?.country),
+			} as never,
+			`${configHash}|${siteId}` as never,
+		);
+		writeJson(schemaPath, schema);
+	}
 }
 
 /** Audit-internal sampling, replicated so evidence files line up with what runPerSite expects. */
@@ -257,9 +517,7 @@ function injectRendererVersion(
 	for (const rel of walk(dstDir)
 		.filter((name) => name !== "closure.json" && name !== "runtimes.json")
 		.sort()) {
-		closure[rel.split(sep).join("/")] = sha256(
-			readFileSync(join(dstDir, rel)),
-		);
+		closure[rel.split(sep).join("/")] = sha256(readFileSync(join(dstDir, rel)));
 	}
 	writeJson(join(dstDir, "closure.json"), {
 		renderer_version: dstVersion,
@@ -288,7 +546,13 @@ async function runTwoVersionUpgrade(
 	const siteRoot = siteRootOf(ctx, siteId);
 	const OLD = "0.9.0";
 	const CURRENT = readJson<{ renderer_version: string }>(
-		join(ctx.runRoot, ".claude", "skills", "dev-render-satellite", "modules.json"),
+		join(
+			ctx.runRoot,
+			".claude",
+			"skills",
+			"dev-render-satellite",
+			"modules.json",
+		),
 	).renderer_version;
 	injectRendererVersion(ctx.runRoot, CURRENT, OLD);
 	const outcome = (error: unknown): Record<string, unknown> => ({
@@ -296,16 +560,18 @@ async function runTwoVersionUpgrade(
 		code: (error as { code?: string }).code ?? "UNKNOWN",
 		message: (error as Error).message,
 	});
-	const call = async (
-		toVersion: string,
-	): Promise<Record<string, unknown>> => {
+	const call = async (toVersion: string): Promise<Record<string, unknown>> => {
 		try {
 			const summary = await render.renderSites(NETWORK_ID, [siteId], {
 				audit_evidence_dir: evidence,
 				frozen_time_iso: FROZEN,
 				renderer_upgrade: { to_version: toVersion, site_ids: [siteId] },
 			});
-			return { ok: true, sites: summary.sites, comparison: summary.comparisonStatus };
+			return {
+				ok: true,
+				sites: summary.sites,
+				comparison: summary.comparisonStatus,
+			};
 		} catch (error) {
 			return outcome(error);
 		}
@@ -401,11 +667,11 @@ async function runTwoVersionUpgrade(
 }
 
 /** Restrict affected sites to the given ids; every other config site is a read-only peer. */
-function restrictAffected(ctx: ReturnType<typeof makeRunRoot>, ids: string[]): void {
-	const ledgerPath = join(
-		ctx.controlRoot,
-		"ledger.json",
-	);
+function restrictAffected(
+	ctx: ReturnType<typeof makeRunRoot>,
+	ids: string[],
+): void {
+	const ledgerPath = join(ctx.controlRoot, "ledger.json");
 	const ledger = readJson<Record<string, unknown>>(ledgerPath);
 	ledger.update_cycles = [
 		{
@@ -425,12 +691,29 @@ function restrictAffected(ctx: ReturnType<typeof makeRunRoot>, ids: string[]): v
 	writeJson(ledgerPath, ledger);
 }
 
+/** Loose renderSites signature: options ride along as a record so flags for not-yet-implemented options (favicon_reassign) compile against today's RenderSitesOptions. */
+interface RenderCall {
+	renderSites: (
+		networkId: string,
+		siteIds: string[] | undefined,
+		options: Record<string, unknown>,
+	) => Promise<{
+		sites: unknown[];
+		comparisonStatus: string;
+		reportPath: string;
+	}>;
+}
+
 interface PhotoLaneRender {
 	renderSites: (
 		networkId: string,
 		siteIds: string[] | undefined,
 		options: Record<string, unknown>,
-	) => Promise<{ sites: unknown[]; comparisonStatus: string; reportPath: string }>;
+	) => Promise<{
+		sites: unknown[];
+		comparisonStatus: string;
+		reportPath: string;
+	}>;
 }
 
 const outcomeOf = (error: unknown): Record<string, unknown> => ({
@@ -618,10 +901,7 @@ async function runPhotoLane(
 	result.first = await runRender();
 	if (mode === "supplied" && (result.first as { ok: boolean }).ok) {
 		result.sourceBytes = Object.fromEntries(
-			photoPaths.map((filePath) => [
-				filePath,
-				sha256(readFileSync(filePath)),
-			]),
+			photoPaths.map((filePath) => [filePath, sha256(readFileSync(filePath))]),
 		);
 		result.photoBefore = photoHashes();
 		result.second = await runRender();
@@ -685,13 +965,15 @@ async function main(): Promise<void> {
 	const opts = args();
 	const ctx = makeRunRoot(resolve(opts.root));
 	mkdirSync(ctx.runRoot, { recursive: true });
-	// Two-version tests mutate the skill's renderer set, so the skill must be a
-	// real copy inside the run root, not a symlink back to the checkout.
-	linkOrSandboxClaude(
-		ctx,
-		REPO,
-		opts.twoVersionUpgrade === null ? null : ["dev-render-satellite"],
-	);
+	// Two-version tests mutate the skill's renderer set; break-draw corrupts
+	// the shared favicon font. Both need real copies inside the run root.
+	const sandboxSkills =
+		opts.twoVersionUpgrade !== null || opts.faviconBreakDraw !== null
+			? ["dev-render-satellite"]
+			: null;
+	const sandboxShared =
+		opts.faviconBreakDraw !== null ? ["favicon-marks"] : null;
+	linkOrSandboxClaude(ctx, REPO, sandboxSkills, sandboxShared);
 	process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = "12.4.0";
 	process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = "13.10";
 
@@ -712,7 +994,13 @@ async function main(): Promise<void> {
 		// read the modules.json the render module will see (sandbox-aware).
 		const versionRoot = opts.twoVersionUpgrade === null ? REPO : ctx.runRoot;
 		const currentVersion = readJson<{ renderer_version: string }>(
-			join(versionRoot, ".claude", "skills", "dev-render-satellite", "modules.json"),
+			join(
+				versionRoot,
+				".claude",
+				"skills",
+				"dev-render-satellite",
+				"modules.json",
+			),
 		).renderer_version;
 		writeJson(
 			join(siteRootOf(ctx, siteId), "07-build", "variant-assignment.json"),
@@ -753,16 +1041,18 @@ async function main(): Promise<void> {
 	}
 
 	// Sandboxed runs must execute the copied render-sites so the injected
-	// renderers/<v>/ set and mutated modules.json are what the render sees.
+	// renderers/<v>/ set, mutated modules.json or corrupted favicon font are
+	// what the render sees.
+	const sandboxed = sandboxSkills !== null;
 	const renderModulePath = join(
-		opts.twoVersionUpgrade === null ? REPO : ctx.runRoot,
+		sandboxed ? ctx.runRoot : REPO,
 		".claude",
 		"skills",
 		"dev-render-satellite",
 		"scripts",
 		"render-sites.ts",
 	);
-	const render = await import(renderModulePath);
+	const render = (await import(renderModulePath)) as unknown as RenderCall;
 	// Photo modes seed evidence inside runPhotoLane: the section page is
 	// injected there and sampling must see it, and exiftool rows only exist
 	// after the gate places files.
@@ -820,35 +1110,80 @@ async function main(): Promise<void> {
 			? undefined
 			: readJson<{ to_version: string; site_ids: string[] }>(opts.upgrade);
 	const result: Record<string, unknown> = {};
-	if (opts.photo !== null) {
-		Object.assign(
-			result,
-			await runPhotoLane(ctx, render, opts, config),
+
+	// Favicon held-set fabrications land before the first render so the plan
+	// phase sees them; every fake site is a non-target.
+	let configMutated = false;
+	if (opts.faviconHeld !== null) {
+		const letter = letterOf(ctx, opts.faviconHeld);
+		const candidates = faviconCandidates(letter);
+		const fake = fabricateHeldSites(
+			ctx,
+			opts.sites ?? [],
+			candidates.slice(0, 2),
 		);
-	} else if (opts.twoVersionUpgrade !== null) {
-		result.first = await runTwoVersionUpgrade(ctx, render, opts.twoVersionUpgrade);
-	} else {
+		archiveHeldSite(ctx, Object.keys(fake.held)[0] as string);
+		result.faviconHeld = fake.held;
+		configMutated = true;
+	}
+	// With --rerender + --favicon-reassign the exhaustion is deferred to the
+	// second render (the reassigned site's letter pool is drained there).
+	if (
+		opts.faviconExhausted !== null &&
+		!(opts.rerender && opts.faviconReassign.length > 0)
+	) {
+		const letter = letterOf(ctx, opts.faviconExhausted);
+		result.faviconHeld = fabricateHeldSites(
+			ctx,
+			opts.sites ?? [],
+			faviconCandidates(letter),
+		).held;
+		configMutated = true;
+	}
+
+	let lastPreTree: Record<string, string> | null = null;
+	const callRender = async (
+		extraOptions: Record<string, unknown>,
+	): Promise<Record<string, unknown>> => {
+		lastPreTree = treeSnapshot(ctx.runRoot);
 		try {
 			const summary = await render.renderSites(NETWORK_ID, renderIds, {
 				audit_evidence_dir: join(ctx.runRoot, ".fixture-evidence"),
 				frozen_time_iso: FROZEN,
 				renderer_upgrade: upgrade,
 				dev_source: opts.devSource,
+				...extraOptions,
 			});
-			result.first = {
+			return {
 				ok: true,
 				sites: summary.sites,
 				comparison: summary.comparisonStatus,
 				reportPath: summary.reportPath,
 			};
 		} catch (error) {
-			result.first = {
+			result.treeBeforeHalt = lastPreTree;
+			result.treeAfterHalt = treeSnapshot(ctx.runRoot);
+			return {
 				ok: false,
 				code: (error as { code?: string }).code ?? "UNKNOWN",
 				message: (error as Error).message,
 				siteId: (error as { siteId?: string | null }).siteId ?? null,
 			};
 		}
+	};
+
+	if (opts.photo !== null) {
+		Object.assign(result, await runPhotoLane(ctx, render, opts, config));
+	} else if (opts.twoVersionUpgrade !== null) {
+		result.first = await runTwoVersionUpgrade(
+			ctx,
+			render,
+			opts.twoVersionUpgrade,
+		);
+	} else {
+		if (configMutated) await reconcileIdentityBindings(ctx, renderIds);
+		result.first = await callRender({});
+		result.favicons = faviconsOf(ctx);
 	}
 	if (opts.rerender && (result.first as { ok: boolean }).ok) {
 		const hashes: Record<string, string> = {};
@@ -868,40 +1203,121 @@ async function main(): Promise<void> {
 			).treeHash(dist, []);
 		}
 		result.firstHashes = hashes;
-		try {
-			const summary2 = await render.renderSites(NETWORK_ID, renderIds, {
-				audit_evidence_dir: join(ctx.runRoot, ".fixture-evidence"),
-				frozen_time_iso: FROZEN,
-			});
-			result.second = {
-				ok: true,
-				sites: summary2.sites,
-				comparison: summary2.comparisonStatus,
-			};
-			const hashes2: Record<string, string> = {};
-			for (const siteId of buildIds) {
-				const dist = join(siteRootOf(ctx, siteId), "07-build", "dist");
-				hashes2[siteId] = await (
-					await import(
-						join(
-							REPO,
-							".claude",
-							"skills",
-							"_shared",
-							"libraries",
-							"tree-hash.ts",
-						)
-					)
-				).treeHash(dist, []);
-			}
-			result.secondHashes = hashes2;
-		} catch (error) {
-			result.second = {
-				ok: false,
-				code: (error as { code?: string }).code ?? "UNKNOWN",
-				message: (error as Error).message,
-			};
+
+		// Favicon pre-second-render mutations.
+		if (opts.mutatePersona !== null) {
+			const personaPath = join(
+				siteRootOf(ctx, opts.mutatePersona),
+				"01-persona",
+				"persona.json",
+			);
+			const persona = readJson<Record<string, string>>(personaPath);
+			const id = persona.persona_id as string;
+			// Regenerated tokens must stay on the same theme_mode or the audit's
+			// recorded contrast evidence mismatches; suffix-walk until the mode
+			// digest lands on the original theme.
+			const { satelliteThemeMode } = await import(
+				join(
+					REPO,
+					".claude",
+					"skills",
+					"design-create-design-system",
+					"scripts",
+					"generate-satellite-tokens.ts",
+				)
+			);
+			const mode = satelliteThemeMode(id);
+			const suffixes = "0123456789abcdef".split("");
+			const suffix = suffixes.find(
+				(char) =>
+					satelliteThemeMode(`${id.slice(0, -1)}${char}`) === mode &&
+					char !== id.slice(-1),
+			);
+			if (suffix === undefined)
+				throw new Error(`no same-theme persona_id suffix for ${id}`);
+			persona.persona_id = `${id.slice(0, -1)}${suffix}`;
+			persona.business_name = `${persona.business_name} II`;
+			writeJson(personaPath, persona);
 		}
+		if (opts.mutatePersona !== null) configMutated = true;
+		if (opts.faviconMismatch !== null) {
+			const recordPath = join(
+				siteRootOf(ctx, opts.faviconMismatch),
+				"07-build",
+				"favicon-assignment.json",
+			);
+			const record = readJson<{
+				recipe: { colors: { bg: string } };
+			}>(recordPath);
+			record.recipe.colors.bg =
+				record.recipe.colors.bg === "#000000" ? "#ffffff" : "#000000";
+			writeJson(recordPath, record);
+		}
+		if (opts.faviconBreakDraw !== null) {
+			writeFileSync(
+				join(
+					ctx.runRoot,
+					".claude",
+					"shared",
+					"favicon-marks",
+					"fonts",
+					"LiberationSans-Bold.ttf",
+				),
+				Buffer.alloc(64, 0),
+			);
+		}
+		let exhaustedForReassign: string | null = null;
+		if (opts.faviconExhausted !== null && opts.faviconReassign.length > 0) {
+			const record = readJson<{ letter: string; mark_id: string }>(
+				join(
+					siteRootOf(ctx, opts.faviconReassign[0] as string),
+					"07-build",
+					"favicon-assignment.json",
+				),
+			);
+			exhaustedForReassign = record.letter;
+			fabricateHeldSites(
+				ctx,
+				opts.sites ?? [],
+				faviconCandidates(record.letter).filter(
+					(mark) => mark !== record.mark_id,
+				),
+			);
+			configMutated = true;
+		}
+		if (configMutated) await reconcileIdentityBindings(ctx, renderIds);
+		if (opts.faviconReassignNotTarget) {
+			const configIds = (config.sites as Array<{ site_id: string }>).map(
+				(site) => site.site_id,
+			);
+			const excluded = configIds.find((id) => !(opts.sites ?? []).includes(id));
+			if (excluded !== undefined) opts.faviconReassign.push(excluded);
+		}
+
+		result.second = await callRender(
+			opts.faviconReassign.length > 0
+				? { favicon_reassign: opts.faviconReassign }
+				: {},
+		);
+		result.secondFavicons = faviconsOf(ctx);
+		result.exhaustedForReassign = exhaustedForReassign;
+		const hashes2: Record<string, string> = {};
+		for (const siteId of buildIds) {
+			const dist = join(siteRootOf(ctx, siteId), "07-build", "dist");
+			hashes2[siteId] = await (
+				await import(
+					join(
+						REPO,
+						".claude",
+						"skills",
+						"_shared",
+						"libraries",
+						"tree-hash.ts",
+					)
+				)
+			).treeHash(dist, []);
+		}
+		result.secondHashes = hashes2;
 	}
 	const treeHashMod = await import(
 		join(REPO, ".claude", "skills", "_shared", "libraries", "tree-hash.ts")
@@ -950,26 +1366,29 @@ async function main(): Promise<void> {
 				(entry) => entry.site_id === "site-2",
 			),
 		};
-		await ledgerMod.updateNetworkLedger(ledgerFilePath, (ledger: Record<string, unknown>) => ({
-			...ledger,
-			update_cycles: [
-				{
-					cycle_id: "cycle-1",
-					opened_at: FROZEN,
-					sites: [
-						{
-							site_id: "site-1",
-							suggestions_sha256: sha256("cycle-1|suggestions"),
-							baseline_revision: sha256("cycle-1|site-1|revision"),
-							baseline_dist_tree_hash: firstDist,
-							ideas: [],
-							state: "open",
-						},
-					],
-					gate_intent: null,
-				},
-			],
-		}));
+		await ledgerMod.updateNetworkLedger(
+			ledgerFilePath,
+			(ledger: Record<string, unknown>) => ({
+				...ledger,
+				update_cycles: [
+					{
+						cycle_id: "cycle-1",
+						opened_at: FROZEN,
+						sites: [
+							{
+								site_id: "site-1",
+								suggestions_sha256: sha256("cycle-1|suggestions"),
+								baseline_revision: sha256("cycle-1|site-1|revision"),
+								baseline_dist_tree_hash: firstDist,
+								ideas: [],
+								state: "open",
+							},
+						],
+						gate_intent: null,
+					},
+				],
+			}),
+		);
 		try {
 			const cycleSummary = await render.renderSites(NETWORK_ID, undefined, {
 				audit_evidence_dir: join(ctx.runRoot, ".fixture-evidence"),
@@ -980,16 +1399,12 @@ async function main(): Promise<void> {
 			}>(ledgerFilePath);
 			const comparison = readJson<{
 				pairwise: Array<{ left_site_id: string; right_site_id: string }>;
-			}>(
-				join(
-					ctx.artifactRoot,
-					"09-network",
-					"network-comparison.json",
-				),
-			);
+			}>(join(ctx.artifactRoot, "09-network", "network-comparison.json"));
 			result.cycle = {
 				ok: true,
-				renderedSites: cycleSummary.sites.map((site: { siteId: string }) => site.siteId),
+				renderedSites: (cycleSummary.sites as Array<{ siteId: string }>).map(
+					(site) => site.siteId,
+				),
 				comparison: cycleSummary.comparisonStatus,
 				site2: {
 					distBefore: site2Before.distHash,
@@ -1014,6 +1429,9 @@ async function main(): Promise<void> {
 				),
 				site1Record: existsSync(
 					join(siteRootOf(ctx, "site-1"), "07-build", "build-record.json"),
+				),
+				sites: (cycleSummary.sites as Array<{ siteId: string }>).map(
+					(site) => site.siteId,
 				),
 			};
 		} catch (error) {
@@ -1121,10 +1539,13 @@ async function main(): Promise<void> {
 				mutate: (ledger: Record<string, unknown>) => void,
 			): Promise<() => Promise<void>> => {
 				const prior = readFileSync(ledgerFilePath, "utf8");
-				await ledgerMod.updateNetworkLedger(ledgerFilePath, (ledger: Record<string, unknown>) => {
-					mutate(ledger as unknown as Record<string, unknown>);
-					return ledger;
-				});
+				await ledgerMod.updateNetworkLedger(
+					ledgerFilePath,
+					(ledger: Record<string, unknown>) => {
+						mutate(ledger as unknown as Record<string, unknown>);
+						return ledger;
+					},
+				);
 				return async () => writeFileSync(ledgerFilePath, prior);
 			};
 			const cases: Array<{
@@ -1186,12 +1607,14 @@ async function main(): Promise<void> {
 					apply: () =>
 						editLedger((ledger) => {
 							const log = ledger.phase_log as Array<Record<string, unknown>>;
-							const entry = [...log].reverse().find(
-								(item) =>
-									item.phase === "site-render" &&
-									item.site_id === opts.deploy &&
-									item.status === "completed",
-							);
+							const entry = [...log]
+								.reverse()
+								.find(
+									(item) =>
+										item.phase === "site-render" &&
+										item.site_id === opts.deploy &&
+										item.status === "completed",
+								);
 							if (entry !== undefined) entry.output_hash = "0".repeat(64);
 						}),
 				},

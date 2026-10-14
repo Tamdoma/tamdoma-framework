@@ -1,0 +1,394 @@
+/**
+ * Favicon plan/verify/commit for render-sites.ts: the favicon marks the site
+ * keeps forever (07-build/favicon-assignment.json) plus the PNG it ships at
+ * /favicon.png. Planning runs before any write so exhaustion and bad
+ * --favicon-reassign flags halt a clean tree; verification redraws a recorded
+ * recipe before the bundle runs so drift halts before output moves; commit
+ * writes the PNG into the dist tree hash.
+ *
+ * The held set is every config site whose ledger row is not archived (a site
+ * with no ledger row counts as live). Held marks come only from committed
+ * records, so fabricated or future sites hold marks without being renderable.
+ * New marks are letter-indexed: first free candidate in catalog order, the
+ * reassigned site's own mark excluded. Archived sites release their marks.
+ */
+
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";
+import {
+	type AccentName,
+	drawFaviconPng,
+	drawFaviconSvg,
+	type FaviconDrawInput,
+	type FaviconRecipe,
+	faviconFontSha256,
+	faviconToolVersions,
+	markCandidates,
+	type ShapeName,
+} from "../../../shared/favicon-marks/draw";
+import { siteArtifactRoot } from "../../../workspaces/seo/satellite-network/lib/network-paths";
+import type {
+	NetworkLedger,
+	SatelliteNetworkConfig,
+} from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
+import {
+	writeAtomic,
+	writeJsonAtomic,
+} from "../../_shared/libraries/atomic-write";
+import { RenderNetworkHalt } from "./render-sites";
+import { parseTokensYaml } from "./tokens-css";
+
+export interface FaviconPlanEntry {
+	siteId: string;
+	markId: string;
+	shape: ShapeName;
+	accent: AccentName;
+	letter: string;
+}
+
+export interface FaviconVerification {
+	kind: "new" | "recorded";
+	png: Buffer;
+}
+
+export interface FaviconCommitResult {
+	href: string;
+	sha256: string;
+}
+
+export interface FaviconRecord {
+	schema_version: "1.0.0";
+	site_id: string;
+	shape: ShapeName;
+	accent: AccentName;
+	letter: string;
+	mark_id: string;
+	recipe: FaviconRecipe;
+	svg_sha256: string;
+	png_href: string;
+	png_sha256: string;
+	png_size: number;
+}
+
+const SKILL_DIR = path.resolve(
+	path.dirname(fileURLToPath(import.meta.url)),
+	"..",
+);
+const MARKS_DIR = path.resolve(
+	SKILL_DIR,
+	"..",
+	"..",
+	"shared",
+	"favicon-marks",
+);
+const ASSIGNMENT_SCHEMA = JSON.parse(
+	readFileSync(path.join(MARKS_DIR, "favicon-assignment.schema.json"), "utf8"),
+) as object;
+const MARKS_VERSION = (
+	JSON.parse(readFileSync(path.join(MARKS_DIR, "version.json"), "utf8")) as {
+		version: string;
+	}
+).version;
+
+export const faviconRecordPath = (siteRoot: string): string =>
+	path.join(siteRoot, "07-build", "favicon-assignment.json");
+
+const tokensPath = (siteRoot: string): string =>
+	path.join(siteRoot, "05-design-system", "tokens.yaml");
+
+const personaPath = (siteRoot: string): string =>
+	path.join(siteRoot, "01-persona", "persona.json");
+
+const parseMarkId = (
+	markId: string,
+): { shape: ShapeName; accent: AccentName; letter: string } => {
+	const [shape, accent, letter] = markId.split(":");
+	return { shape: shape as ShapeName, accent: accent as AccentName, letter };
+};
+
+/** First letter of persona.business_name, upper-cased (design Q5 5b). */
+function letterFor(siteId: string, siteRoot: string): string {
+	if (!existsSync(personaPath(siteRoot)))
+		throw new RenderNetworkHalt(
+			"INPUT_MISSING",
+			siteId,
+			`required input missing: ${personaPath(siteRoot)}`,
+		);
+	const persona = JSON.parse(readFileSync(personaPath(siteRoot), "utf8")) as {
+		business_name?: unknown;
+	};
+	const name = persona.business_name;
+	if (typeof name !== "string" || name.length === 0)
+		throw new RenderNetworkHalt(
+			"INPUT_MISSING",
+			siteId,
+			`persona.business_name missing or empty: ${personaPath(siteRoot)}`,
+		);
+	return name.slice(0, 1).toUpperCase();
+}
+
+interface RecordedMark {
+	mark_id: string;
+	letter: string;
+}
+
+// null when absent, "corrupt" when present but unreadable: a damaged record
+// must halt as drift, never be silently re-assigned over.
+function readRecordedMark(recordPath: string): RecordedMark | "corrupt" | null {
+	if (!existsSync(recordPath)) return null;
+	try {
+		const record = JSON.parse(readFileSync(recordPath, "utf8")) as {
+			mark_id?: unknown;
+			letter?: unknown;
+		};
+		if (typeof record.mark_id === "string" && typeof record.letter === "string")
+			return { mark_id: record.mark_id, letter: record.letter };
+		return "corrupt";
+	} catch {
+		return "corrupt";
+	}
+}
+
+/**
+ * The marks this run must produce: every live held site's recorded mark, plus
+ * one entry per render target that needs a mark (no record yet or operator
+ * reassign). Halts before any write on FAVICON_MARKS_EXHAUSTED or
+ * FAVICON_REASSIGN_NOT_TARGET.
+ */
+export function planFavicons(input: {
+	networkId: string;
+	config: SatelliteNetworkConfig;
+	ledger: NetworkLedger;
+	targets: Map<string, string>; // site_id -> resolved renderer version
+	currentVersion: string;
+	favicon_reassign: string[];
+}): Map<string, FaviconPlanEntry> {
+	const currentVersion = new Set(
+		[...input.targets.entries()]
+			.filter(([, version]) => version === input.currentVersion)
+			.map(([siteId]) => siteId),
+	);
+	const archivedIds = new Set(
+		input.ledger.sites
+			.filter((site) => site.current_state === "archived")
+			.map((site) => site.site_id),
+	);
+	const siteRoot = (siteId: string): string =>
+		siteArtifactRoot(input.networkId, siteId);
+
+	// Live held sites and the marks their records hold.
+	const heldMarks = new Set<string>();
+	const recordedMark = new Map<string, RecordedMark>();
+	const liveIds: string[] = [];
+	const corruptIds: string[] = [];
+	for (const site of input.config.sites) {
+		if (archivedIds.has(site.site_id)) continue;
+		liveIds.push(site.site_id);
+		const recorded = readRecordedMark(
+			faviconRecordPath(siteRoot(site.site_id)),
+		);
+		if (recorded === "corrupt") {
+			corruptIds.push(site.site_id);
+		} else if (recorded !== null) {
+			recordedMark.set(site.site_id, recorded);
+			heldMarks.add(recorded.mark_id);
+		}
+	}
+	if (corruptIds.length > 0)
+		throw new RenderNetworkHalt(
+			"FAVICON_RECORD_MISMATCH",
+			corruptIds[0] ?? null,
+			`site(s) ${corruptIds.join(", ")} carry unreadable favicon-assignment.json records`,
+		);
+
+	// --favicon-reassign: only a live held site rendered on the current
+	// renderer and carrying a record is eligible; anything else halts.
+	const reassignSet = new Set(input.favicon_reassign);
+	for (const siteId of reassignSet) {
+		if (
+			!liveIds.includes(siteId) ||
+			!currentVersion.has(siteId) ||
+			!recordedMark.has(siteId)
+		)
+			throw new RenderNetworkHalt(
+				"FAVICON_REASSIGN_NOT_TARGET",
+				siteId,
+				`site ${siteId} is not an eligible favicon reassignment target (live config site, current-version render target, recorded mark required)`,
+			);
+	}
+
+	const plan = new Map<string, FaviconPlanEntry>();
+	const blocked: string[] = [];
+	const remainingByLetter = new Map<string, number>();
+	for (const siteId of liveIds) {
+		const isTarget = currentVersion.has(siteId);
+		const isReassign = reassignSet.has(siteId);
+		if (!isTarget && !isReassign) continue;
+		const recorded = recordedMark.get(siteId);
+		if (recorded !== undefined && !isReassign) continue; // keeps its mark
+		const letter =
+			recorded !== undefined
+				? recorded.letter
+				: letterFor(siteId, siteRoot(siteId));
+		const exclude = isReassign ? (recorded?.mark_id ?? "") : "";
+		const pick = markCandidates(letter).find(
+			(mark) => !heldMarks.has(mark) && mark !== exclude,
+		);
+		if (pick === undefined) {
+			blocked.push(siteId);
+			remainingByLetter.set(letter, 0);
+			continue;
+		}
+		heldMarks.add(pick);
+		plan.set(siteId, { siteId, markId: pick, ...parseMarkId(pick) });
+	}
+	if (blocked.length > 0)
+		throw new RenderNetworkHalt(
+			"FAVICON_MARKS_EXHAUSTED",
+			blocked[0] ?? null,
+			`no free favicon mark for site(s) ${blocked.join(", ")} (remaining capacity for their letters: ${[...remainingByLetter.entries()].map(([letter, n]) => `${letter}=${n}`).join(", ")})`,
+		);
+	return plan;
+}
+
+/**
+ * Redraw an existing record's recipe before the bundle runs. Identical bytes
+ * pass silently; any drift halts FAVICON_RECORD_MISMATCH before the dist
+ * moves. Sites with a fresh plan entry skip verification: their record is
+ * written at commit. Returns null for non-record sites.
+ */
+export async function verifyFaviconRecord(input: {
+	siteId: string;
+	siteRoot: string;
+	favicon: FaviconPlanEntry | undefined;
+}): Promise<FaviconVerification | null> {
+	if (input.favicon !== undefined) return null;
+	const recordPath = faviconRecordPath(input.siteRoot);
+	if (!existsSync(recordPath)) return null;
+	let record: FaviconRecord;
+	try {
+		record = JSON.parse(readFileSync(recordPath, "utf8")) as FaviconRecord;
+	} catch (error) {
+		throw new RenderNetworkHalt(
+			"FAVICON_RECORD_MISMATCH",
+			input.siteId,
+			`site ${input.siteId} favicon-assignment.json is unparseable: ${(error as Error).message}`,
+		);
+	}
+	const drawInput: FaviconDrawInput = {
+		shape: record.shape,
+		accent: record.accent,
+		letter: record.letter,
+		recipe: record.recipe,
+	};
+	let svg: string;
+	let png: Buffer;
+	try {
+		svg = drawFaviconSvg(drawInput);
+		png = await drawFaviconPng(drawInput);
+	} catch (error) {
+		throw new RenderNetworkHalt(
+			"FAVICON_RENDER_FAILED",
+			input.siteId,
+			`site ${input.siteId} favicon redraw failed: ${(error as Error).message}`,
+		);
+	}
+	if (
+		sha256Hex(svg) !== record.svg_sha256 ||
+		sha256Hex(png) !== record.png_sha256 ||
+		record.png_size !== record.recipe.size ||
+		record.png_href !== "/favicon.png"
+	)
+		throw new RenderNetworkHalt(
+			"FAVICON_RECORD_MISMATCH",
+			input.siteId,
+			`site ${input.siteId} favicon-assignment.json no longer matches a redraw of its recorded recipe`,
+		);
+	return { kind: "recorded", png };
+}
+
+/**
+ * Write favicon.png into the dist before treeHash; for a fresh plan entry,
+ * build the recipe from the bundle-stamped tokens.yaml and write the record
+ * first (record exists even if a later step fails). Returns the public href
+ * and PNG sha for the build record inputs.
+ */
+export async function commitFavicon(input: {
+	siteId: string;
+	siteRoot: string;
+	distDir: string;
+	favicon: FaviconPlanEntry | undefined;
+	verified: FaviconVerification | null;
+}): Promise<FaviconCommitResult | null> {
+	const recordPath = faviconRecordPath(input.siteRoot);
+	if (input.favicon === undefined) {
+		if (!existsSync(recordPath)) return null; // old-pin site: no favicon
+		const png = input.verified?.png;
+		if (png === undefined)
+			throw new RenderNetworkHalt(
+				"FAVICON_RENDER_FAILED",
+				input.siteId,
+				`site ${input.siteId} has a favicon record but no verified bytes to commit`,
+			);
+		mkdirSync(input.distDir, { recursive: true });
+		await writeAtomic(path.join(input.distDir, "favicon.png"), png);
+		return { href: "/favicon.png", sha256: sha256Hex(png) };
+	}
+	const tokens = parseTokensYaml(
+		readFileSync(tokensPath(input.siteRoot), "utf8"),
+	);
+	const palette =
+		tokens.schemes[tokens.themeMode === "both" ? "light" : tokens.themeMode];
+	const tools = faviconToolVersions();
+	const recipe: FaviconRecipe = {
+		catalog_version: MARKS_VERSION,
+		library_version: MARKS_VERSION,
+		size: 96,
+		colors: {
+			bg: palette.surface.base,
+			ink: palette.text.primary,
+			accent: palette.brand.accent,
+		},
+		font_file: ".claude/shared/favicon-marks/fonts/LiberationSans-Bold.ttf",
+		font_sha256: faviconFontSha256(),
+		sharp_version: tools.sharp,
+		libvips_version: tools.libvips,
+	};
+	const drawInput: FaviconDrawInput = {
+		shape: input.favicon.shape,
+		accent: input.favicon.accent,
+		letter: input.favicon.letter,
+		recipe,
+	};
+	let svg: string;
+	let png: Buffer;
+	try {
+		svg = drawFaviconSvg(drawInput);
+		png = await drawFaviconPng(drawInput);
+	} catch (error) {
+		throw new RenderNetworkHalt(
+			"FAVICON_RENDER_FAILED",
+			input.siteId,
+			`site ${input.siteId} favicon draw failed: ${(error as Error).message}`,
+		);
+	}
+	const record: FaviconRecord = {
+		schema_version: "1.0.0",
+		site_id: input.siteId,
+		shape: input.favicon.shape,
+		accent: input.favicon.accent,
+		letter: input.favicon.letter,
+		mark_id: input.favicon.markId,
+		recipe,
+		svg_sha256: sha256Hex(svg),
+		png_href: "/favicon.png",
+		png_sha256: sha256Hex(png),
+		png_size: recipe.size,
+	};
+	await writeJsonAtomic(recordPath, record, ASSIGNMENT_SCHEMA);
+	mkdirSync(input.distDir, { recursive: true });
+	await writeAtomic(path.join(input.distDir, "favicon.png"), png);
+	return { href: "/favicon.png", sha256: sha256Hex(png) };
+}

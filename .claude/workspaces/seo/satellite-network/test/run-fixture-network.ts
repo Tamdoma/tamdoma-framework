@@ -308,7 +308,9 @@ export const execAuditSites = async (ctx: RunCtx): Promise<string> => {
     await buildRecord.writeBuildRecord(siteRoot(ctx, s), {
       _schema_version: '1.0.0',
       site_id: s.site_id,
-      renderer_version: '1.0.0',
+      // Recorded dists ship from the current frozen renderer; keep the stub
+      // record on the same version or the audit's pin check drifts per bump.
+      renderer_version: (await import(join(REPO, '.claude', 'skills', 'dev-render-satellite', 'scripts', 'render-sites.ts'))).RENDERER_VERSION,
       site_url: siteUrl,
       dist_tree_hash: await (await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'tree-hash.ts'))).treeHash(join(siteRoot(ctx, s), '07-build', 'dist'), []),
       input_hashes: await buildRecord.currentBuildInputHashes(siteRoot(ctx, s)),

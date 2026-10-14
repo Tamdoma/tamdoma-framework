@@ -3,6 +3,8 @@ import json
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 FIXTURE_ROOT = SKILL_ROOT / "kit" / "fixtures" / "single-cohort-benchmark" / "legacy-golden"
 CANONICAL_PULL_VERIFIER = SKILL_ROOT / "scripts" / "verify-canonical-pull-fixture.py"

@@ -11,6 +11,7 @@ import { CONTACT_FIELD_PROFILES, CONTACT_LAYOUTS } from '../../../workspaces/seo
 import type { PageContext, PlacedPhoto, RenderedPage } from '../templates/context';
 import { esc, escAttr } from '../templates/context';
 import type { VariantSlot } from './variant-assignment';
+import { FAVICON_SIZE } from '../../../shared/favicon-marks/catalog';
 
 /**
  * The slot module ids this renderer implements. Variants like brand-center or
@@ -488,7 +489,9 @@ export function renderPage(
     '<meta name="description" content="' + escAttr(source.metaDescription) + '">' +
     (source.noindex || isNotFound ? '<meta name="robots" content="noindex">' : '') +
     '<link rel="stylesheet" href="' + escAttr(ctx.assets.stylesheet) + '">' +
-    '<link rel="icon" type="image/svg+xml" href="' + escAttr(ctx.assets.logo) + '">' +
+    (ctx.assets.favicon === null
+      ? ''
+      : '<link rel="icon" type="image/png" sizes="' + FAVICON_SIZE + 'x' + FAVICON_SIZE + '" href="' + escAttr(ctx.assets.favicon) + '">') +
     (isNotFound ? '' : '<link rel="canonical" href="' + escAttr(canonicalUrl(ctx.siteUrl, source.urlPath)) + '">') +
     '<meta property="og:title" content="' + escAttr(source.title) + '">' +
     '<meta property="og:description" content="' + escAttr(source.metaDescription) + '">' +

@@ -29,18 +29,20 @@ interface CliArgs {
 	auditEvidenceDir?: string;
 	frozenTimeIso?: string;
 	devSource?: boolean;
+	faviconReassign: string[];
 }
 
 function usage(): never {
 	console.error(
 		"usage: run-sites.ts --network <id> [--sites a,b] [--upgrade file.json] " +
-			"[--audit-evidence-dir dir] [--frozen-time iso] [--dev-source]",
+			"[--audit-evidence-dir dir] [--frozen-time iso] [--dev-source] " +
+			"[--favicon-reassign site-id ...]",
 	);
 	process.exit(2);
 }
 
 function parseArgs(argv: string[]): CliArgs {
-	const out: CliArgs = { networkId: "" };
+	const out: CliArgs = { networkId: "", faviconReassign: [] };
 	for (let index = 0; index < argv.length; index += 1) {
 		const arg = argv[index] as string;
 		const next = (): string => {
@@ -67,7 +69,10 @@ function parseArgs(argv: string[]): CliArgs {
 		} else if (arg === "--audit-evidence-dir") out.auditEvidenceDir = next();
 		else if (arg === "--frozen-time") out.frozenTimeIso = next();
 		else if (arg === "--dev-source") out.devSource = true;
-		else usage();
+		else if (arg === "--favicon-reassign") {
+			const siteId = next();
+			if (!out.faviconReassign.includes(siteId)) out.faviconReassign.push(siteId);
+		} else usage();
 	}
 	if (out.networkId.length === 0) usage();
 	return out;
@@ -81,6 +86,7 @@ async function main(): Promise<number> {
 			audit_evidence_dir: args.auditEvidenceDir,
 			frozen_time_iso: args.frozenTimeIso,
 			dev_source: args.devSource,
+			favicon_reassign: args.faviconReassign,
 		});
 		console.log(
 			"rendered " +
