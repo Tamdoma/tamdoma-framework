@@ -3923,21 +3923,24 @@ test('work.parallel_max on a worker pin matching no group errors', () => {
 });
 
 test('work.parallel_max bound stays disabled when the pool file is unreadable', () => {
-  const poolPath = resolveInRepo('.claude', 'skills', '_shared', 'constants', 'batch-slot-pool.json');
-  const movedPath = poolPath + '.moved';
+  const mirrorRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'handoff-schema-no-pool-'));
+  copyClaudeMirror(path.resolve(__dirname, '../../..'), mirrorRoot);
+  fs.rmSync(path.join(mirrorRoot, '.claude', 'skills', '_shared', 'constants', 'batch-slot-pool.json'));
   const handoff = makeLogSkillPostureHandoff('ghost-worker-9');
   handoff.outputs = {
     log_path: '.spec/administration/logs/ghost-worker-9/posture.md',
     deliverable_dir: '.spec/administration/deliverables/posture/'
   };
   handoff.work = { items: ['fixture'], parallel_max: 99 };
-  fs.renameSync(poolPath, movedPath);
+  resetRepoRootCache();
+  setRepoRootOverride(mirrorRoot);
   try {
     const result = validateHandoffSchema(handoff, 'ghost-worker-9');
     assertNotContains(result.errors, 'work.parallel_max', 'unreadable pool disables the bound');
     assertNotContains(result.errors, 'unknown-batch-worker', 'unreadable pool disables worker resolution');
   } finally {
-    fs.renameSync(movedPath, poolPath);
+    resetRepoRootCache();
+    fs.rmSync(mirrorRoot, { recursive: true, force: true });
   }
 });
 
@@ -5010,8 +5013,8 @@ test('destructive sites leave live-root decoys byte-identical', () => {
   const liveRoot = createScratchRepo('handoff-schema-live-root-');
   resetRepoRootCache();
   setRepoRootOverride(liveRoot.root);
-  const liveHandoffsDir = path.join(repoRoot(), '.spec', 'workspaces', 'website', 'orchestrator', 'handoffs');
-  const liveWebsiteDir = path.join(repoRoot(), 'website');
+  const liveHandoffsDir = path.join(liveRoot.root, '.spec', 'workspaces', 'website', 'orchestrator', 'handoffs');
+  const liveWebsiteDir = path.join(liveRoot.root, 'website');
   const decoyParkPath = path.join(liveHandoffsDir, 'park-blueprint-omitted-none-armed_gate.json');
   const decoySiblingPath = path.join(liveHandoffsDir, 'unrelated-sibling-decoy.txt');
   const decoyWebsitePath = path.join(liveWebsiteDir, 'decoy.txt');
