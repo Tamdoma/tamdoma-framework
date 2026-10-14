@@ -11,7 +11,7 @@ outputs_written:
   - path: "seo/[site_slug]/backlink-pulls/[run_id]/analysis/diff.json"
   - path: "seo/[site_slug]/backlink-pulls/[run_id]/analysis/link-grades.json"
   - path: "seo/[site_slug]/backlink-pulls/[run_id]/raw/toxic-links-summary.json"
-  - path: "seo/[site_slug]/backlink-pulls/[run_id]/analysis/extra-report.json"
+  - path: "seo/[site_slug]/backlink-pulls/[run_id]/extra-report.json"
 ---
 
 # Fixture subroutine

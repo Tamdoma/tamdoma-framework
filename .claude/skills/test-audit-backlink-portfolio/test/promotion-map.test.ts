@@ -40,7 +40,7 @@ describe("verify-promotion-map", () => {
     const result = runVerifier(["--skill-root", join(fixtureRoot, "unmapped-declared-output")]);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("declared-output-unmapped");
-    expect(result.stderr).toContain("analysis/extra-report.json");
+    expect(result.stderr).toContain("extra-report.json");
   });
 
   test("a map source with no writer outputs_written entry fails naming the source", () => {
