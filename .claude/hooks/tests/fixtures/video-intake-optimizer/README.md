@@ -12,23 +12,24 @@ is kept under 5 MB; durations are shortened per plan D4.
 All commands run from the repo root with `FF=./node_modules/ffmpeg-static/ffmpeg`.
 
 ```sh
-# silent-24.mp4 — h264 yuv420p, silent, 24 fps, 160x120
-$FF -f lavfi -i testsrc2=size=160x120:rate=24:duration=0.4 \
+# silent-24.mp4 — h264 yuv420p, silent, 24 fps, 160x120, 0.5 s
+# (0.5 s floor: shorter sources encode under the 0.400 s VTT cue length)
+$FF -f lavfi -i testsrc2=size=160x120:rate=24:duration=0.5 \
   -c:v libx264 -pix_fmt yuv420p -an silent-24.mp4
 
 # h264-aac-25.mp4 — h264 + aac, 25 fps, 320x240, 0.25 s (F2 sentinel +
 # audio-track inputs; shortened at the criterion-5 pass)
-$FF -f lavfi -i testsrc2=size=320x240:rate=25:duration=0.25 \
-  -f lavfi -i sine=frequency=440:duration=0.25 \
+$FF -f lavfi -i testsrc2=size=320x240:rate=25:duration=0.4 \
+  -f lavfi -i sine=frequency=440:duration=0.4 \
   -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest h264-aac-25.mp4
 
-# silent-25.mp4 — h264 yuv420p, silent, 25 fps, 160x120
-$FF -f lavfi -i testsrc2=size=160x120:rate=25:duration=0.4 \
+# silent-25.mp4 — h264 yuv420p, silent, 25 fps, 160x120, 0.5 s
+$FF -f lavfi -i testsrc2=size=160x120:rate=25:duration=0.5 \
   -c:v libx264 -pix_fmt yuv420p -an silent-25.mp4
 
-# h264-aac-50.mp4 — h264 + aac, 50 fps, 320x240, 0.25 s
-$FF -f lavfi -i testsrc2=size=320x240:rate=50:duration=0.25 \
-  -f lavfi -i sine=frequency=440:duration=0.25 \
+# h264-aac-50.mp4 — h264 + aac, 50 fps, 320x240, 0.4 s
+$FF -f lavfi -i testsrc2=size=320x240:rate=50:duration=0.4 \
+  -f lavfi -i sine=frequency=440:duration=0.4 \
   -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest h264-aac-50.mp4
 
 # hevc-4k60.mp4 — hevc hvc1 + aac, 3840x2160, 60 fps, 0.05 s
@@ -51,13 +52,13 @@ $FF -f lavfi -i "testsrc2=size=160x120:rate=30:duration=0.5,format=yuva420p" \
   -c:v qtrle -pix_fmt argb alpha.mov
 
 # sixch-51.mp4 — h264 + aac 5.1 (6 channels)
-$FF -f lavfi -i testsrc2=size=160x120:rate=30:duration=0.5 \
-  -f lavfi -i sine=frequency=440:duration=0.5 \
-  -f lavfi -i sine=frequency=450:duration=0.5 \
-  -f lavfi -i sine=frequency=460:duration=0.5 \
-  -f lavfi -i sine=frequency=470:duration=0.5 \
-  -f lavfi -i sine=frequency=480:duration=0.5 \
-  -f lavfi -i sine=frequency=490:duration=0.5 \
+$FF -f lavfi -i testsrc2=size=160x120:rate=30:duration=0.4 \
+  -f lavfi -i sine=frequency=440:duration=0.4 \
+  -f lavfi -i sine=frequency=450:duration=0.4 \
+  -f lavfi -i sine=frequency=460:duration=0.4 \
+  -f lavfi -i sine=frequency=470:duration=0.4 \
+  -f lavfi -i sine=frequency=480:duration=0.4 \
+  -f lavfi -i sine=frequency=490:duration=0.4 \
   -filter_complex '[1:a][2:a][3:a][4:a][5:a][6:a]amerge=inputs=6,channelmap=channel_layout=5.1[a]' \
   -map 0:v -map '[a]' -c:v libx264 -c:a aac -shortest sixch-51.mp4
 
