@@ -775,12 +775,11 @@ async function selfTest() {
     if (r.errs.length === 0) process.stdout.write('PASS ' + r.name + ' (' + r.elapsed.toFixed(1) + 's)\n');
     else { failed += 1; process.stdout.write('FAIL ' + r.name + ' (' + r.elapsed.toFixed(1) + 's): ' + r.errs.join('; ') + '\n'); }
   }
-  // Launch budget: the missing-browser proof never completes a launch and the
-  // spawned CLI case launches in its own process, so only the shared launch
-  // counts in this process.
-  if (launchStats.launches !== 1) {
+  // Launch budget: in this process, one missing-browser attempt plus the
+  // shared launch; the spawned CLI case launches in its own process.
+  if (launchStats.attempts !== 2) {
     failed += 1;
-    process.stdout.write('FAIL launch-budget: ' + launchStats.launches + ' in-process browser launches, expected 1\n');
+    process.stdout.write('FAIL launch-budget: ' + launchStats.attempts + ' in-process launch attempts, expected 2\n');
   }
   if (failed > 0) fail('self-test failures: ' + failed, 1);
   process.stdout.write('self-test ok: ' + results.length + ' cases, slowest ' + slowest.name

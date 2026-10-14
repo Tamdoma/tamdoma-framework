@@ -39,13 +39,12 @@ type Browser = Awaited<ReturnType<typeof chromium.launch>>;
 type Page = Awaited<ReturnType<Browser['newPage']>>;
 const REPO_ROOT = path.resolve(import.meta.dir, '..', '..', '..', '..');
 
-// Every browser this module launches goes through here; selfTest reads the
-// count to fail a per-fixture relaunch.
-const launchStats = { launches: 0 };
-const launchParityBrowser = async (): Promise<Browser> => {
-  const browser: Browser = await launchTestBrowser(chromium, { channel: 'chromium', headless: true } as Record<string, unknown>);
-  launchStats.launches += 1;
-  return browser;
+// Every browser this module launches goes through here, counted on entry;
+// selfTest reads the count to fail a per-fixture relaunch.
+const launchStats = { attempts: 0 };
+const launchParityBrowser = (): Promise<Browser> => {
+  launchStats.attempts += 1;
+  return launchTestBrowser(chromium, { channel: 'chromium', headless: true } as Record<string, unknown>);
 };
 
 const WIDTHS = [360, 1440];
@@ -319,8 +318,8 @@ export async function selfTest(fixturesDir: string): Promise<number> {
   } finally {
     await browser.close();
   }
-  if (launchStats.launches !== 1) {
-    console.error('[FAIL] launch budget: ' + launchStats.launches + ' browser launches, expected 1 shared'); failures += 1;
+  if (launchStats.attempts !== 1) {
+    console.error('[FAIL] launch budget: ' + launchStats.attempts + ' browser launch attempts, expected 1 shared'); failures += 1;
   }
   console.log('self-test artifacts (removed at exit): ' + outRoot);
   return failures ? 1 : 0;
