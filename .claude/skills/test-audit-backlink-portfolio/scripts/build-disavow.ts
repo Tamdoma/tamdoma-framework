@@ -288,12 +288,12 @@ const assignCluster = (anchor: string, taxonomy: Record<string, string[]> | null
   return "";
 };
 
-const hostOf = (link: BacklinkRow): string => {
-  const candidate = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(link.url_from)
-    ? link.url_from
-    : `https://${link.url_from}`;
+const hostFromUrl = (rawUrl: string): string => {
+  const candidate = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
   return new URL(candidate).hostname.toLowerCase().replace(/\.+$/, "");
 };
+
+const hostOf = (link: BacklinkRow): string => hostFromUrl(link.url_from);
 
 const tierize = (pull: BacklinkPull, windowDays: number, ctx: TierContext): ToxicRow[] => {
   const windowStart = new Date(String(pull.manifest.pulled_at)).getTime() - windowDays * 86_400_000;
@@ -424,13 +424,35 @@ const buildObservations = (
     if ((linkType === "sponsored" || linkType === "ugc") && !isSpam) o.sponsoredOrUgcUnflagged = true;
   }
   for (const finding of topicality) {
-    const host = String(finding.host ?? "").toLowerCase();
-    if (String(finding.detector_id ?? "") !== "08" || String(finding.scope ?? "") !== "target" || host === "") {
+    if (String(finding.detector_id ?? "") !== "patent-source-topicality" || String(finding.scope ?? "") !== "target") {
       continue;
     }
-    const o = obs(host);
-    o.families.add("patent-source-topicality");
-    pushRule(o, "topicality-corroborated");
+    const evidence = finding.evidence as Record<string, unknown> | undefined;
+    const hosts = new Set<string>();
+    const backlinkRows = Array.isArray(evidence?.backlink_rows) ? (evidence?.backlink_rows as unknown[]) : [];
+    for (const row of backlinkRows) {
+      if (typeof row !== "object" || row === null) continue;
+      const urlFrom = (row as Record<string, unknown>).url_from;
+      if (typeof urlFrom !== "string" || urlFrom === "") continue;
+      try {
+        hosts.add(hostFromUrl(urlFrom));
+      } catch {
+        continue;
+      }
+    }
+    const domainRows = Array.isArray(evidence?.referring_domain_rows) ? (evidence?.referring_domain_rows as unknown[]) : [];
+    for (const row of domainRows) {
+      if (typeof row !== "object" || row === null) continue;
+      const domain = (row as Record<string, unknown>).domain;
+      if (typeof domain !== "string") continue;
+      const host = domain.toLowerCase().replace(/\.+$/, "");
+      if (host !== "") hosts.add(host);
+    }
+    for (const host of hosts) {
+      const o = obs(host);
+      o.families.add("patent-source-topicality");
+      pushRule(o, "topicality-corroborated");
+    }
   }
   return byHost;
 };
