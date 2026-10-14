@@ -1,6 +1,6 @@
 {
   "case_id": "06-banner-limits",
-  "purpose": "A non-justified run prepends the caution banner to all three files; a prior file so large the cumulative passes the line limit halts instead of truncating.",
+  "purpose": "A non-justified run prepends the caution banner to all three files; a fixed-place prior list so large the cumulative passes the line limit halts instead of truncating.",
   "subcases": [
     {
       "run": {
@@ -19,9 +19,12 @@
     {
       "run": {
         "links": [],
-        "prior_comment_lines": 100000
+        "prior_place": {
+          "meta": {"status": "uploaded", "source": "legacy upload", "date": "2026-05-01"},
+          "txt_raw": {"repeat": "#\n", "times": 100000}
+        }
       },
-      "expected": {"halt": "line-limit-exceeded"}
+      "expected": {"halt": "cumulative-line-limit-exceeded"}
     }
   ]
 }

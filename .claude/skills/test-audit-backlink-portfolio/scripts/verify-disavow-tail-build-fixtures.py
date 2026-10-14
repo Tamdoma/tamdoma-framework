@@ -3,7 +3,7 @@
 
 Each case under kit/fixtures/disavow-tail-build/ describes a synthesized run
 folder (links, Ahrefs grades, marks, justification, protected domains, an
-optional prior file, an optional rules mutation). This verifier materializes
+optional prior place seed, an optional rules mutation). This verifier materializes
 the run in a tmpdir, executes the real builder
 `scripts/build-disavow.ts --manifest <path>` via bun, and applies the case's
 expected assertions to the written files and manifest fields.
@@ -143,7 +143,9 @@ def materialize(case_dir: Path, spec: dict) -> tuple[Path, Path]:
 
     # Fixed per-site place seo/<site>/disavow/ (sibling of backlink-pulls/).
     # `prior_place` seeds it: meta dict -> prior.yaml, meta_raw -> verbatim yaml,
-    # lines list -> prior.txt, lines null -> no prior.txt. `decoy_run` plants a
+    # lines list -> prior.txt, txt_raw -> verbatim prior.txt text or
+    # {repeat: unit, times: n} for bulk content, lines null -> no prior.txt.
+    # `decoy_run` plants a
     # sibling run folder with its own disavow.txt the builder must ignore.
     place = case_dir / "seo" / SITE / "disavow"
     if "prior_place" in spec:
@@ -157,7 +159,12 @@ def materialize(case_dir: Path, spec: dict) -> tuple[Path, Path]:
                 f"status: {meta['status']}\nsource: {json.dumps(meta['source'])}\ndate: {meta['date']}\n",
                 encoding="utf-8",
             )
-        if prior_place.get("lines") is not None:
+        if "txt_raw" in prior_place:
+            txt_raw = prior_place["txt_raw"]
+            if isinstance(txt_raw, dict):
+                txt_raw = txt_raw["repeat"] * txt_raw["times"]
+            (place / "prior.txt").write_text(txt_raw, encoding="utf-8")
+        elif prior_place.get("lines") is not None:
             (place / "prior.txt").write_text("\n".join(prior_place["lines"]) + "\n", encoding="utf-8")
     if "decoy_run" in spec:
         decoy = case_dir / "seo" / SITE / "backlink-pulls" / "2027-01-01T00-00-00Z"
@@ -165,22 +172,6 @@ def materialize(case_dir: Path, spec: dict) -> tuple[Path, Path]:
         (decoy / "disavow.txt").write_text("\n".join(spec["decoy_run"]) + "\n", encoding="utf-8")
 
     args = ["bun", str(BUILDER), "--manifest", str(run_root / "manifest.json")]
-    prior_path = case_dir / "prior-disavow.txt"
-    prior_written = False
-    if "prior" in spec:
-        prior_path.write_text("\n".join(spec["prior"]) + "\n", encoding="utf-8")
-        prior_written = True
-    if spec.get("prior_url_chars"):
-        prior_path.write_text("https://" + "a" * spec["prior_url_chars"] + ".test/x\n", encoding="utf-8")
-        prior_written = True
-    if spec.get("prior_comment_lines"):
-        prior_path.write_text("#\n" * spec["prior_comment_lines"], encoding="utf-8")
-        prior_written = True
-    if spec.get("prior_padded_lines"):
-        prior_path.write_text(("# " + "x" * 210 + "\n") * spec["prior_padded_lines"], encoding="utf-8")
-        prior_written = True
-    if prior_written:
-        args += ["--prior-file", str(prior_path)]
     rules_path = RULES
     if "rules_content" in spec:
         rules_path = case_dir / "rules.yaml"

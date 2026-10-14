@@ -1,6 +1,6 @@
 {
   "case_id": "03-cumulative-dedup",
-  "purpose": "Cumulative output carries an explicit prior file verbatim: prior lines preserved by first-seen rendered text, dedup by normalized key, header states prior/new/final counts.",
+  "purpose": "Cumulative output carries the fixed-place prior list verbatim: prior lines preserved by first-seen rendered text, dedup by normalized key, header states prior/new/final counts.",
   "links": [
     {"host": "spam-vendor.test", "anchor": "casino backlinks telegram"},
     {"host": "dup-host.test", "anchor": "casino backlinks telegram"}
@@ -9,12 +9,15 @@
     {"host": "spam-vendor.test", "grade": "high"},
     {"host": "dup-host.test", "grade": "high"}
   ],
-  "prior": [
-    "# submitted 2026-05-01",
-    "domain:Bad-Example.com",
-    "domain:earlier-spam.test",
-    "domain:dup-host.test"
-  ],
+  "prior_place": {
+    "meta": {"status": "uploaded", "source": "legacy upload", "date": "2026-05-01"},
+    "lines": [
+      "# submitted 2026-05-01",
+      "domain:Bad-Example.com",
+      "domain:earlier-spam.test",
+      "domain:dup-host.test"
+    ]
+  },
   "expected": {
     "contains": {
       "disavow_cumulative": [
@@ -32,7 +35,7 @@
       {"file": "disavow_cumulative", "needle": "domain:Bad-Example.com", "count": 1}
     ],
     "manifest_contains": {
-      "disavow_summary": ["prior-disavow.txt"]
+      "disavow_summary": ["prior.txt"]
     }
   }
 }
