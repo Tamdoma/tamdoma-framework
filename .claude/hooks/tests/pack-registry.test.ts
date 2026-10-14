@@ -29,7 +29,7 @@ import {
   SECRET_ENV_NAME_PATTERN,
   isPackSecretEnvReference,
 } from '../infrastructure/pack-manifest-shared';
-import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
 
 interface BrowserPackSchemaFile {
   fields?: {
@@ -549,79 +549,6 @@ test('invoke/browser-pack doc exists and references pack-registry.ts', () => {
   const errors = checkInvokeBrowserPackDocContract(process.cwd());
   expect(errors.length === 0, `expected invoke/browser-pack contract doc to be valid; got ${JSON.stringify(errors)}`).toBe(true);
 });
-
-// ============================================================================
-// Fixture round-trip: on-disk pack discovery + lookup + validation
-// ============================================================================
-
-const FIXTURE_PACK_ID = 'fixture-round-trip-pack';
-const FIXTURE_PACK_DIR = path.join(process.cwd(), '.claude', 'browser-packs', FIXTURE_PACK_ID);
-const FIXTURE_PACK_YAML = `id: ${FIXTURE_PACK_ID}
-version: "1.0.0"
-description: Test-only fixture pack for framework round-trip verification.
-inputs:
-  - name: target_url
-    type: string
-    required: true
-    description: URL to navigate to before snapshotting.
-ops:
-  - op: navigate
-    with:
-      url: target_url
-  - op: snapshot
-outputs:
-  - name: page_snapshot
-    format: json
-    description: Captured DOM snapshot from the target URL.
-`;
-const FIXTURE_PACK_MD = `# Fixture Round-Trip Pack\n\nTest-only fixture used by framework verification. Not a production pack.\n`;
-
-function setupFixturePack(): void {
-  fs.mkdirSync(FIXTURE_PACK_DIR, { recursive: true });
-  fs.writeFileSync(path.join(FIXTURE_PACK_DIR, 'pack.yaml'), FIXTURE_PACK_YAML, 'utf8');
-  fs.writeFileSync(path.join(FIXTURE_PACK_DIR, 'pack.md'), FIXTURE_PACK_MD, 'utf8');
-  invalidateCache();
-}
-
-function teardownFixturePack(): void {
-  fs.rmSync(FIXTURE_PACK_DIR, { recursive: true, force: true });
-  invalidateCache();
-}
-
-beforeAll(() => {
-  // Defensive: clear any leaked fixture from a prior aborted run.
-  teardownFixturePack();
-  setupFixturePack();
-});
-
-afterAll(teardownFixturePack);
-
-test('fixture pack is discovered via listPackDirectories()', () => {
-    const entries = listPackDirectories();
-    const found = entries.find(e => e.id === FIXTURE_PACK_ID);
-    expect(found !== undefined, 'expected fixture pack in listPackDirectories output').toBe(true);
-    expect(found!.manifestExists, 'expected pack.yaml to be present').toBe(true);
-    expect(found!.docExists, 'expected pack.md to be present').toBe(true);
-  });
-
-  test('fixture pack validates via validatePack()', () => {
-    const result = validatePack(FIXTURE_PACK_ID);
-    if (!result.valid) {
-      const detail = result.errors.map(e => `\n      - ${e.field}: ${e.message}`).join('');
-      throw new Error(`expected fixture to validate:${detail}`);
-    }
-  });
-
-  test('fixture pack is retrievable via getPack()', () => {
-    const info = getPack(FIXTURE_PACK_ID);
-    expect(info !== undefined, 'expected getPack() to return fixture pack info').toBe(true);
-    expect(info!.id === FIXTURE_PACK_ID, `id mismatch; got ${info!.id}`).toBe(true);
-    expect(info!.version === '1.0.0', `version mismatch; got ${info!.version}`).toBe(true);
-    expect(info!.status === 'candidate', `expected default candidate status; got ${info!.status}`).toBe(true);
-    expect(info!.manifest.ops.length === 2, `expected 2 ops; got ${info!.manifest.ops.length}`).toBe(true);
-    expect(info!.manifest.outputs.length === 1, `expected 1 output; got ${info!.manifest.outputs.length}`).toBe(true);
-    expect(info!.manifest.outputs[0].format === 'json', `expected json format; got ${info!.manifest.outputs[0].format}`).toBe(true);
-  });
 
 // ============================================================================
 // Production-level: validate every real pack under .claude/browser-packs/

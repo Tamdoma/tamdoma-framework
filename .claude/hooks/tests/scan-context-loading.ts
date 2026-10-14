@@ -237,7 +237,11 @@ function main(): void {
   }
 
   coverage.sort((left, right) => left.skill.localeCompare(right.skill));
-  fs.writeFileSync(coveragePath, renderCoverage(coverage), 'utf8');
+  const rendered = renderCoverage(coverage);
+  if (!process.argv.includes('--check')) fs.writeFileSync(coveragePath, rendered, 'utf8');
+  else if (fs.readFileSync(coveragePath, 'utf8') !== rendered) {
+    addFailure(failures, 'coverage-drift', coveragePath, 'regenerate with bun .claude/hooks/tests/scan-context-loading.ts');
+  }
 
   console.log('Context Loading Scan');
   console.log('====================');
