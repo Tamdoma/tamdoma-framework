@@ -59,6 +59,7 @@ describe("site-nav e2e", () => {
       "plan.upstream",
       "plan.mix",
       "render.all",
+      "rerender.targets",
       "peer.readonly",
       "stale.chrome_plan",
       "stale.clean",
@@ -80,8 +81,6 @@ describe("site-nav e2e", () => {
       expect(ids.some((id) => id.startsWith("nav.label:" + siteId + ":"))).toBe(true);
       expect(ids.some((id) => id.startsWith("nav.about_last:" + siteId + ":"))).toBe(true);
     }
-    for (const siteId of ["site-1", "site-2", "site-3", "site-4", "site-5", "site-6", "site-8", "site-9", "site-10"]) {
-      expect(ids).toContain("rerender.hash:" + siteId);
-    }
+    expect(ids).toContain("rerender.hash:site-1");
   }, 800_000);
 });

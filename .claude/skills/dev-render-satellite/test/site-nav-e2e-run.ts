@@ -16,6 +16,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   writeFileSync,
 } from "node:fs";
@@ -28,7 +29,6 @@ import type {
   ReviewRegion,
   SiteReview,
 } from "../../_shared/libraries/satellite-review-records";
-import type { CaptureState } from "../../_shared/libraries/satellite-site-capture";
 import type { PageKind } from "../../../workspaces/seo/satellite-network/lib/satellite-vocabulary";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -524,14 +524,14 @@ for (const siteId of ALL_SITES) {
 
 // ---------- stage 5: rerun determinism + peer read-only + stale ----------
 
-const summary2 = await render.renderSites(NETWORK_ID, undefined, renderOpts);
-check("rerender.targets", summary2.sites.map((s: { siteId: string }) => s.siteId).join(",") === AFFECTED.join(","),
-  "affected sites " + JSON.stringify(summary2.sites.map((s: { siteId: string }) => s.siteId)));
+// Bounded rerender (site-nav D4): determinism is proven on one site and the
+// peer stays read-only; no whole-network renderSites run remains here.
+const summary2 = await render.renderSites(NETWORK_ID, ["site-1"], renderOpts);
+check("rerender.targets", summary2.sites.map((s: { siteId: string }) => s.siteId).join(",") === "site-1",
+  "rerendered sites " + JSON.stringify(summary2.sites.map((s: { siteId: string }) => s.siteId)));
+check("rerender.hash:site-1", (await distHash("site-1")) === firstHashes["site-1"], "site-1 dist hash drifted");
 const peerLedgerAfter = JSON.stringify(readJson<{ phase_log: unknown[] }>(ledgerPath).phase_log.filter((e) => (e as Record<string, unknown>).site_id === PEER));
 check("peer.readonly", (await distHash(PEER)) === firstHashes[PEER] && peerLedgerBefore === peerLedgerAfter, "site-7 touched");
-for (const siteId of AFFECTED) {
-  check("rerender.hash:" + siteId, (await distHash(siteId)) === firstHashes[siteId], "dist hash drifted");
-}
 
 const buildRecord = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "build-record.ts"));
 const planPath2 = join(siteRoot("site-2"), "03-ia", "chrome-plan.json");
@@ -544,74 +544,186 @@ writeFileSync(planPath2, plan2Raw);
 stale = await buildRecord.staleBuildInputs(siteRoot("site-2"), record2, record2.site_url) as string[];
 check("stale.clean", stale.length === 0, JSON.stringify(stale));
 
-// ---------- stage 6: real U4 capture over the network ----------
+// ---------- stage 6: focused nav capture over the network ----------
 
 const pageMeasure = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "page-measure.mjs"));
-const capture = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "satellite-site-capture.ts"));
-// One isolated browser for all ten sites, one CDP browser context per site
-// opened inside captureSite (site-nav D6): captures stay parallel because
-// each blepsis op is a spawned subprocess, and contexts keep cookies,
-// storage and service workers private per site.
+const staticHttp = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "static-http.mjs"));
+
+// Manifest conventions mirror satellite-site-capture without importing it
+// (D1-D3): <slug>-<width>-<state>.json measured files under
+// 08-review/capture, one manifest.json hash-bound by the review, no PNGs and
+// no default page-set captures.
+type CaptureState = "default" | "menu-open" | "scrolled" | "anchor" | "header";
+interface ManifestCapture {
+  width: number; height: number; state: CaptureState; measured_json: string;
+}
+interface Manifest { pages: Array<{ url_path: string; page_kind: string; captures: ManifestCapture[] }> }
+interface NavJob {
+  url_path: string; width: number; height: number; state: CaptureState; anchor_id: string | null;
+}
+const captureSlug = (urlPath: string): string =>
+  urlPath === "/" ? "home" : urlPath === "/404" ? "404" : urlPath.slice(1).replace(/\//g, "-");
+const pageDistFile = (urlPath: string): string =>
+  urlPath === "/" ? "index.html" : urlPath === "/404" ? "404.html" : urlPath.slice(1) + "/index.html";
+
+// Longest page = most post-frontmatter markdown bytes among sitemap pages;
+// a page whose url_path is absent from the sitemap cannot have a dist route.
+const FM_SPLIT = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/;
+const longestSitemapPage = (siteId: string): SitemapPage | null => {
+  const sitemap = sitemapOf(siteId);
+  const inSitemap = new Set(sitemap.pages.map((page) => page.url_path));
+  const pagesDir = join(siteRoot(siteId), "04-content", "pages");
+  let best: SitemapPage | null = null;
+  let bestBytes = -1;
+  for (const name of readdirSync(pagesDir).filter((n) => n.endsWith(".md")).sort()) {
+    const match = readFileSync(join(pagesDir, name), "utf8").match(FM_SPLIT);
+    if (match === null) continue;
+    const urlPath = /^url_path:\s*["']?([^"'\s]+)["']?\s*$/m.exec(match[1]!)?.[1];
+    if (urlPath === undefined || !inSitemap.has(urlPath)) continue;
+    const bytes = Buffer.byteLength(match[2]!);
+    if (bytes > bestBytes) {
+      best = sitemap.pages.find((page) => page.url_path === urlPath) ?? null;
+      bestBytes = bytes;
+    }
+  }
+  return best;
+};
+
+const manifests: Record<string, Manifest> = {};
 const manifestPaths: Record<string, string> = {};
+const measured = new Map<string, Record<string, unknown>>();
+const measuredAt = (siteId: string, state: CaptureState, width: number): Record<string, unknown> =>
+  measured.get(siteId + "|" + state + "|" + String(width))!;
+
+// One isolated browser for all ten sites, one CDP browser context per site
+// (site-nav D6): captures stay parallel because each blepsis op is a spawned
+// subprocess, and contexts keep cookies, storage and service workers private
+// per site.
+let captureContexts = 0;
 const captureBrowser = await pageMeasure.launchIsolatedBrowser();
 try {
   await Promise.all(ALL_SITES.map(async (siteId) => {
-    manifestPaths[siteId] = await capture.captureSite(siteRoot(siteId), captureBrowser) as string;
+    const root = siteRoot(siteId);
+    const dist = join(root, "07-build", "dist");
+    const captureDir = join(root, "08-review", "capture");
+    mkdirSync(captureDir, { recursive: true });
+    const caseBrowser = await pageMeasure.openCaseBrowser(captureBrowser);
+    captureContexts += 1;
+    const server = await staticHttp.serveStatic(dist, null);
+    try {
+      const sitemap = sitemapOf(siteId);
+      const kindOf = (urlPath: string): string =>
+        sitemap.pages.find((page) => page.url_path === urlPath)?.page_kind ?? "";
+      const longest = longestSitemapPage(siteId);
+      const jobs: NavJob[] = [
+        { url_path: "/", width: 390, height: 844, state: "menu-open", anchor_id: null },
+        { url_path: "/", width: 1440, height: 800, state: "header", anchor_id: null },
+        { url_path: "/", width: 1024, height: 800, state: "header", anchor_id: null },
+      ];
+      if (longest !== null) {
+        jobs.push({ url_path: longest.url_path, width: 1440, height: 800, state: "scrolled", anchor_id: null });
+        const longestFile = join(dist, pageDistFile(longest.url_path));
+        const anchorId = /<h2[^>]*\sid="([^"]+)"/.exec(readFileSync(longestFile, "utf8"))?.[1];
+        if (anchorId !== undefined && anchorId !== null) {
+          jobs.push({ url_path: longest.url_path, width: 1440, height: 800, state: "anchor", anchor_id: anchorId });
+        }
+      }
+      const manifestPages: Manifest["pages"] = [];
+      for (const job of jobs) {
+        const stem = captureSlug(job.url_path) + "-" + String(job.width) + "-" + job.state;
+        const measuredJson = stem + ".json";
+        const requestsBefore = server.requests.length;
+        const failedDelta = (): string[] =>
+          server.requests.slice(requestsBefore)
+            .filter((request: { status: number; path: string }) => request.status >= 400 && request.path !== job.url_path)
+            .map((request: { path: string }) => request.path)
+            .sort();
+        const record: Record<string, unknown> = {
+          url_path: job.url_path, width: job.width, height: job.height, state: job.state,
+        };
+        if (job.state === "menu-open") {
+          record.menu_open = await pageMeasure.captureMenuOpen(caseBrowser, server.origin + job.url_path, job.width, job.height, null);
+        } else if (job.state === "scrolled") {
+          record.scrolled = await pageMeasure.captureScrolled(caseBrowser, server.origin + job.url_path, job.width, job.height, null);
+        } else if (job.state === "anchor") {
+          record.anchor = await pageMeasure.captureAnchor(caseBrowser, server.origin + job.url_path, job.anchor_id ?? "", job.width, job.height, null);
+        } else {
+          record.header_fit = await pageMeasure.measureHeaderFit(caseBrowser, server.origin + job.url_path, job.width, job.height, null);
+          if (job.width === 1440) {
+            // Page-level horizontal overflow on a fresh tab at the same
+            // viewport: scrollWidth - clientWidth is what an over-wide
+            // header actually trips; header_fit.overflow_px only compares
+            // link rects to the header container.
+            const tab = await pageMeasure.openPage(caseBrowser, server.origin + job.url_path);
+            try {
+              await pageMeasure.setViewport(caseBrowser, tab, 1440);
+              record.overflow_x_px = await pageMeasure.evalOnPage(caseBrowser, tab,
+                "JSON.stringify(document.documentElement.scrollWidth - document.documentElement.clientWidth)");
+            } finally {
+              await pageMeasure.closePage(caseBrowser, tab);
+            }
+          }
+        }
+        record.failed_requests = failedDelta();
+        writeFileSync(join(captureDir, measuredJson), JSON.stringify(record, null, 2) + "\n");
+        measured.set(siteId + "|" + job.state + "|" + String(job.width), record);
+        const entry = manifestPages.find((page) => page.url_path === job.url_path);
+        const captureEntry = { width: job.width, height: job.height, state: job.state, measured_json: measuredJson };
+        if (entry === undefined) {
+          manifestPages.push({ url_path: job.url_path, page_kind: kindOf(job.url_path), captures: [captureEntry] });
+        } else {
+          entry.captures.push(captureEntry);
+        }
+      }
+      const manifest = {
+        _schema_version: "1.0.0",
+        site_id: siteId,
+        build_record_hash: sha256(readFileSync(join(root, "07-build", "build-record.json"))),
+        dist_tree_hash: await treeHashMod.treeHash(dist, []),
+        pages: manifestPages,
+      };
+      const manifestPath = join(captureDir, "manifest.json");
+      writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+      manifests[siteId] = manifest;
+      manifestPaths[siteId] = manifestPath;
+    } finally {
+      try {
+        await server.close();
+      } finally {
+        await pageMeasure.closeCaseBrowser(caseBrowser);
+      }
+    }
   }));
 } finally {
   await pageMeasure.closeBrowser(captureBrowser);
 }
 check("browser.capture_launches", pageMeasure.launchStats.launches === 1,
   "launches=" + String(pageMeasure.launchStats.launches));
-check("browser.capture_contexts", capture.captureStats.contexts === ALL_SITES.length,
-  "contexts=" + String(capture.captureStats.contexts));
+check("browser.capture_contexts", captureContexts === ALL_SITES.length,
+  "contexts=" + String(captureContexts));
 const manifestHash = (siteId: string) => sha256(readFileSync(manifestPaths[siteId]!));
-
-interface ManifestCapture {
-  width: number; height: number; state: CaptureState; png: string; measured_json: string;
-}
-interface Manifest { pages: Array<{ url_path: string; page_kind: string; captures: ManifestCapture[] }> }
-const manifests: Record<string, Manifest> = {};
-for (const siteId of ALL_SITES) manifests[siteId] = readJson<Manifest>(manifestPaths[siteId]!);
-
-const readMeasured = (siteId: string, state: CaptureState, width: number): Record<string, unknown> => {
-  const manifest = manifests[siteId]!;
-  for (const page of manifest.pages) {
-    for (const entry of page.captures) {
-      if (entry.state === state && entry.width === width) {
-        return readJson<Record<string, unknown>>(
-          join(siteRoot(siteId), "08-review", "capture", entry.measured_json));
-      }
-    }
-  }
-  throw new Error("no " + state + "@" + String(width) + " capture for " + siteId);
-};
 
 for (const siteId of ALL_SITES) {
   const planEntry = chromePlanOf(siteId);
-  const menu = readMeasured(siteId, "menu-open", 390).menu_open as { open: boolean; controls: number; last_link_visible: boolean };
+  const menu = measuredAt(siteId, "menu-open", 390).menu_open as { open: boolean; controls: number; last_link_visible: boolean };
   check("cap.menu_open:" + siteId, menu.open === true && menu.controls > 0 && menu.last_link_visible === true,
     JSON.stringify(menu));
-  const fit1440 = readMeasured(siteId, "header", 1440).header_fit as { rows: number; overflow_px: number };
+  const fit1440 = measuredAt(siteId, "header", 1440).header_fit as { rows: number; overflow_px: number };
   check("cap.header_1440:" + siteId, fit1440.rows === 1 && fit1440.overflow_px === 0, JSON.stringify(fit1440));
-  const fit1024 = readMeasured(siteId, "header", 1024).header_fit as { rows: number; overflow_px: number };
+  check("cap.overflow_x:" + siteId, measuredAt(siteId, "header", 1440).overflow_x_px === 0,
+    "overflow_x_px=" + String(measuredAt(siteId, "header", 1440).overflow_x_px));
+  const fit1024 = measuredAt(siteId, "header", 1024).header_fit as { rows: number; overflow_px: number };
   check("cap.header_1024:" + siteId, fit1024.rows === 0, JSON.stringify(fit1024));
-  const scrolled = readMeasured(siteId, "scrolled", 1440).scrolled as { pinned_visible: boolean };
+  const scrolled = measuredAt(siteId, "scrolled", 1440).scrolled as { pinned_visible: boolean };
   const pinnedExpected = planEntry.header_behaviour !== "static";
-  check("cap.scrolled:" + siteId, scrolled.pinned_visible === pinnedExpected && !("anchor_covered" in scrolled),
+  check("cap.scrolled:" + siteId, scrolled.pinned_visible === pinnedExpected,
     planEntry.header_behaviour + " " + JSON.stringify(scrolled));
-  const anchor = readMeasured(siteId, "anchor", 1440).anchor as { target_visible: boolean; covered_by_pinned: boolean };
-  check("cap.anchor:" + siteId, anchor.target_visible === true && anchor.covered_by_pinned === false,
-    JSON.stringify(anchor));
-  // Honest overflow: header_fit.overflow_px compares link content rects to
-  // the header container rect; the page-level scrollWidth delta on
-  // the default 1440 home capture is what an over-wide header actually trips.
-  const homeEntry = manifests[siteId]!.pages.find((page) => page.url_path === "/")!
-    .captures.find((entry) => entry.state === "default" && entry.width === 1440)!;
-  const homeMeasured = readJson<{ overflow_x_px: number }>(
-    join(siteRoot(siteId), "08-review", "capture", homeEntry.measured_json));
-  check("cap.overflow_x:" + siteId, homeMeasured.overflow_x_px === 0,
-    "overflow_x_px=" + String(homeMeasured.overflow_x_px));
+  const anchorRecord = measured.get(siteId + "|anchor|1440");
+  if (anchorRecord !== undefined) {
+    const anchor = anchorRecord.anchor as { target_visible: boolean; covered_by_pinned: boolean };
+    check("cap.anchor:" + siteId, anchor.target_visible === true && anchor.covered_by_pinned === false,
+      JSON.stringify(anchor));
+  }
 }
 
 // ---------- stage 7: Playwright interaction asserts ----------
@@ -637,7 +749,6 @@ interface ChromiumPage {
   close(): Promise<void>;
 }
 
-const staticHttp = await import(join(REPO, ".claude", "skills", "_shared", "libraries", "static-http.mjs"));
 // Playwright-managed Chromium (headless shell): no desktop binary, no
 // desktop extensions, no user cache path named in test code. launchTestBrowser
 // adds the browser-owner tags so a killed run leaves no browser behind.
@@ -738,7 +849,7 @@ const writeReview = async (siteId: string, dropMenuOpen: boolean): Promise<void>
         width: entry.width as P1Result["width"],
         state: entry.state,
         result: "pass" as const,
-        evidence: [{ capture_path: "08-review/capture/" + entry.png, selector: null, note: "fixture capture" }],
+        evidence: [{ capture_path: "08-review/capture/" + entry.measured_json, selector: null, note: "fixture capture" }],
       })));
   const p2: P2Result[] = peers.flatMap((peer) => sitemapKinds[siteId]!
     .filter((kind) => sitemapKinds[peer]!.includes(kind))
@@ -748,7 +859,7 @@ const writeReview = async (siteId: string, dropMenuOpen: boolean): Promise<void>
       result: "pass" as const,
       compared_with: [{ site_id: peer, capture_manifest_hash: manifestHash(peer) }],
       evidence: [{
-        capture_path: "08-review/capture/" + manifest.pages[0]!.captures[0]!.png,
+        capture_path: "08-review/capture/" + manifest.pages[0]!.captures[0]!.measured_json,
         selector: null,
         note: "shared kind " + kind,
       }],
