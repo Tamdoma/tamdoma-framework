@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -95,9 +96,12 @@ async function main() {
   });
   const baseUrl = 'http://127.0.0.1:' + server.address().port;
   console.log('action-activation: serving ' + distDir + ' on ' + baseUrl);
+  const evidenceDir = path.join(os.homedir(), '.local', 'state', 'tamdoma', 'test-evidence');
+  fs.mkdirSync(evidenceDir, { recursive: true });
+  const outputDir = fs.mkdtempSync(path.join(evidenceDir, 'action-e2e-'));
   let code = 1;
   try {
-    const spec = await run('bunx', ['playwright', 'test', 'e2e/actions.spec.ts', '--project=chromium', '--output=test-results/actions'], {
+    const spec = await run('bunx', ['playwright', 'test', 'e2e/actions.spec.ts', '--project=chromium', '--output=' + outputDir], {
       cwd: here,
       env: { ...process.env, ACTION_BASE_URL: baseUrl, TAMDOMA_BROWSER_HELPER: path.resolve(sourceDir, '../../../_shared/libraries/browser-owner/index.mjs'), },
     });
@@ -107,9 +111,9 @@ async function main() {
   } finally {
     await new Promise((resolve) => server.close(() => resolve()));
   }
-  const traces = findTraces(path.join(here, 'test-results'));
+  const traces = findTraces(outputDir);
   console.log('action-activation: trace artifacts: ' + (traces.length > 0 ? traces.join(', ') : 'none'));
-  const reportDir = path.join(here, 'test-results');
+  const reportDir = outputDir;
   fs.mkdirSync(reportDir, { recursive: true });
   const reportPath = path.join(reportDir, 'action-activation-report.json');
   fs.writeFileSync(reportPath, JSON.stringify({
