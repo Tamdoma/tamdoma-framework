@@ -25,6 +25,9 @@ process.chdir(tmpDir);
 const {
   sanitizeCommitMessage, gitStatusPorcelain, gitStageFiles, gitCommitOnly
 } = require('../infrastructure/git-ops') as typeof import('../infrastructure/git-ops');
+const {
+  resetRepoRootCache, setRepoRootOverride
+} = require('../../skills/_shared/libraries/repo-paths') as typeof import('../../skills/_shared/libraries/repo-paths');
 
 function setupTmpRepo(): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'git-ops-test-'));
@@ -119,18 +122,28 @@ test('gitStageFiles: nonexistent path fails with exitCode, never throws', () => 
 });
 
 test('gitStageFiles: timeoutMs is honored and failures never throw', () => {
-  // A 1ms deadline kills git add of a few hundred files before it can finish;
-  // a SIGTERM'd add leaves no index.lock or partial index behind.
-  fs.mkdirSync(path.join(tmpDir, 'timeout-dir'), { recursive: true });
-  const files: string[] = [];
-  for (let i = 0; i < 300; i++) {
-    const rel = 'timeout-dir/t' + i + '.txt';
-    fs.writeFileSync(path.join(tmpDir, rel), 't\n');
-    files.push(rel);
+  // A 1ms deadline kills git add of a few hundred files before it can finish.
+  // The killed child can leave .git/index.lock behind, so the run gets its
+  // own repo: a stale lock must never poison this suite's shared tmpDir.
+  const timeoutDir = setupTmpRepo();
+  resetRepoRootCache();
+  setRepoRootOverride(timeoutDir);
+  try {
+    fs.mkdirSync(path.join(timeoutDir, 'timeout-dir'), { recursive: true });
+    const files: string[] = [];
+    for (let i = 0; i < 300; i++) {
+      const rel = 'timeout-dir/t' + i + '.txt';
+      fs.writeFileSync(path.join(timeoutDir, rel), 't\n');
+      files.push(rel);
+    }
+    const r = gitStageFiles(files, 1);
+    expect(r.ok, 'a 1ms timeout must surface as failure').toBe(false);
+    expect(typeof r.error === 'string' && r.error.length > 0, 'error must be reported').toBe(true);
+  } finally {
+    fs.rmSync(path.join(timeoutDir, '.git', 'index.lock'), { force: true });
+    fs.rmSync(timeoutDir, { recursive: true, force: true });
+    resetRepoRootCache();
   }
-  const r = gitStageFiles(files, 1);
-  expect(r.ok, 'a 1ms timeout must surface as failure').toBe(false);
-  expect(typeof r.error === 'string' && r.error.length > 0, 'error must be reported').toBe(true);
 });
 
 test('gitCommitOnly: commits only the listed files, returns sha', () => {

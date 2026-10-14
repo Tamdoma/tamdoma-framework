@@ -92,6 +92,23 @@ function network() {
 const [command, ...args] = process.argv.slice(2);
 
 if (command === 'open_tab') {
+  // Self-test hook: fail the first N open_tab calls with a real-shaped
+  // blepsis launch envelope so the gate's launch retry can be exercised.
+  const state = readState();
+  const failBudget = parseInt(process.env.SCRIPT_EXECUTION_STUB_OPEN_TAB_FAILURES || '0', 10);
+  const failures = typeof state.openTabFailures === 'number' ? state.openTabFailures : 0;
+  if (failures < failBudget) {
+    state.openTabFailures = failures + 1;
+    writeState(state);
+    const retryable = process.env.SCRIPT_EXECUTION_STUB_OPEN_TAB_RETRYABLE !== 'false';
+    console.error(JSON.stringify({
+      name: 'BrowserCoreError',
+      code: 'browser_launch_failed',
+      retryable,
+      message: 'Browser launch failed: process exited before announcing DevTools (code=1, signal=null)'
+    }));
+    process.exit(1);
+  }
   console.log('Opened new tab: stubtab1  about:blank');
 } else if (command === 'navigate') {
   await navigate(args[1]);

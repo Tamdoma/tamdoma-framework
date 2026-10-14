@@ -51,14 +51,6 @@ function makeTempDir(): string {
   return tempDir;
 }
 
-function makeRepoTempDir(): string {
-  const tempRoot = path.join(process.cwd(), '.temp');
-  fs.mkdirSync(tempRoot, { recursive: true });
-  const tempDir = fs.mkdtempSync(path.join(tempRoot, 'tamdoma-lens-proof-'));
-  tempDirs.push(tempDir);
-  return tempDir;
-}
-
 function repoRelative(filePath: string): string {
   return path.relative(process.cwd(), filePath).replace(/\\/g, '/');
 }
@@ -816,7 +808,7 @@ describe('Lens resolve closure boundary', () => {
   });
 
   test('passes one canonical resolve through the runner with PATCH proof', async () => {
-    const fixtureDir = makeRepoTempDir();
+    const fixtureDir = makeTempDir();
     const appliedAnnotationsPath = writeManifest(manifestValue(), fixtureDir);
     const appliedAnnotationsArgument = repoRelative(appliedAnnotationsPath);
     const deliverableArgument = repoRelative(writeDeliverable(DELIVERABLE_FILES, fs.mkdtempSync(path.join(fixtureDir, 'deliverable-'))));

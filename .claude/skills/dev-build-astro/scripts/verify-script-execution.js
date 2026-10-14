@@ -11,6 +11,7 @@ const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
 const REPORT_NAME = '.script-execution-report.json';
 const POLL_INTERVAL_MS = 500;
 const POLL_DEADLINE_MS = 10000;
+const OPEN_TAB_MAX_ATTEMPTS = 3;
 const BLEPSIS_INSTALL = 'Install blepsis: \`git clone https://github.com/Tamdoma/blepsis && cd blepsis && ./blepsis install\` (Node 22+, Chrome-family browser).';
 
 // Prepended to PATH for adapter spawns: '' normally, the fixture bin dir
@@ -88,18 +89,29 @@ function runAdapter(args) {
   });
 }
 
-function adapterErrorCode(stderr) {
+function adapterErrorEnvelope(stderr) {
+  let envelope = null;
   for (const line of stderr.split('\n')) {
     const trimmed = line.trim();
     if (!trimmed.startsWith('{')) continue;
     try {
       const parsed = JSON.parse(trimmed);
-      if (parsed && typeof parsed.code === 'string' && parsed.code) return parsed.code;
+      if (parsed && typeof parsed.code === 'string' && parsed.code) envelope = parsed;
     } catch (error) {
       void error;
     }
   }
-  return null;
+  return envelope;
+}
+
+function adapterErrorCode(stderr) {
+  const envelope = adapterErrorEnvelope(stderr);
+  return envelope ? envelope.code : null;
+}
+
+function adapterRetryable(stderr) {
+  const envelope = adapterErrorEnvelope(stderr);
+  return envelope !== null && envelope.retryable === true;
 }
 
 function writeReport(projectPath, report) {
@@ -339,14 +351,24 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
   try {
     const url = new URL(entryPathname, origin).href;
 
-    const opened = await runAdapter(['open_tab']);
-    if (opened.status !== 0) {
+    // open_tab spawns the daemon and browser: blepsis marks its whole
+    // transient class retryable (launch, daemon-start, port_unreachable),
+    // and under parallel lanes two consecutive starts can die, so a
+    // bounded three-attempt run with a short settle absorbs the burst.
+    let opened = null;
+    for (let attempt = 1; attempt <= OPEN_TAB_MAX_ATTEMPTS; attempt += 1) {
+      opened = await runAdapter(['open_tab']);
+      if (opened.status === 0) break;
       const code = adapterErrorCode(opened.stderr) || 'adapter_failed';
-      return finish(
-        baseReport({ provider: container.type, id, url, verdict: 'fail', reason: code }),
-        1,
-        `SCRIPT_EXECUTION_ADAPTER_FAILED: open_tab: ${code}: ${opened.stderr.trim().slice(0, 500)}`
-      );
+      if (attempt >= OPEN_TAB_MAX_ATTEMPTS || !adapterRetryable(opened.stderr)) {
+        return finish(
+          baseReport({ provider: container.type, id, url, verdict: 'fail', reason: code }),
+          1,
+          `SCRIPT_EXECUTION_ADAPTER_FAILED: open_tab: ${code} (attempt ${attempt}/${OPEN_TAB_MAX_ATTEMPTS}): ${opened.stderr.trim().slice(0, 500)}`
+        );
+      }
+      console.error(`SCRIPT_EXECUTION_ADAPTER_RETRY: open_tab: ${code}: retrying launch (attempt ${attempt}/${OPEN_TAB_MAX_ATTEMPTS})`);
+      await new Promise((resolve) => setTimeout(resolve, 2000));
     }
     const targetMatch = opened.stdout.match(/Opened new tab:\s+(\S+)/);
     if (!targetMatch) {
@@ -358,14 +380,23 @@ async function verifyScriptExecution(projectPath, analyticsConfigPath, baseUrl =
     }
     target = targetMatch[1];
 
-    const navigated = await runAdapter(['navigate', target, url]);
-    if (navigated.status !== 0) {
+    // navigate rides the same daemon as open_tab: a retryable envelope
+    // (daemon_start_failed after a respawn, port_unreachable) gets the
+    // same bounded retry instead of killing the gate.
+    let navigated = null;
+    for (let attempt = 1; attempt <= OPEN_TAB_MAX_ATTEMPTS; attempt += 1) {
+      navigated = await runAdapter(['navigate', target, url]);
+      if (navigated.status === 0) break;
       const code = adapterErrorCode(navigated.stderr) || 'adapter_failed';
-      return finish(
-        baseReport({ provider: container.type, id, url, verdict: 'fail', reason: code }),
-        1,
-        `SCRIPT_EXECUTION_ADAPTER_FAILED: navigate: ${code}: ${navigated.stderr.trim().slice(0, 500)}`
-      );
+      if (attempt >= OPEN_TAB_MAX_ATTEMPTS || !adapterRetryable(navigated.stderr)) {
+        return finish(
+          baseReport({ provider: container.type, id, url, verdict: 'fail', reason: code }),
+          1,
+          `SCRIPT_EXECUTION_ADAPTER_FAILED: navigate: ${code} (attempt ${attempt}/${OPEN_TAB_MAX_ATTEMPTS}): ${navigated.stderr.trim().slice(0, 500)}`
+        );
+      }
+      console.error(`SCRIPT_EXECUTION_ADAPTER_RETRY: navigate: ${code}: retrying (attempt ${attempt}/${OPEN_TAB_MAX_ATTEMPTS})`);
+      await new Promise((resolve) => setTimeout(resolve, 2000));
     }
 
     const deadline = Date.now() + POLL_DEADLINE_MS;
@@ -437,19 +468,30 @@ function scriptExecutionGateFixtureRoot() {
 }
 
 async function runFixture(name, options) {
-  const fixtureRoot = path.join(scriptExecutionGateFixtureRoot(), name);
+  const fixtureRoot = path.join(scriptExecutionGateFixtureRoot(), options.fixture || name);
   const configPath = options.configPath !== undefined
     ? options.configPath
     : path.join(fixtureRoot, 'analytics-config.yaml');
-  const exitCode = await verifyScriptExecution(fixtureRoot, configPath, '', path.join(fixtureRoot, 'dist'));
-  if (exitCode !== options.exit) {
-    console.error(`fixture ${name}: expected exit ${options.exit}, got ${exitCode}`);
-    return 1;
+  const stubStatePath = process.env.SCRIPT_EXECUTION_STUB_STATE;
+  if (stubStatePath && fs.existsSync(stubStatePath)) fs.rmSync(stubStatePath, { force: true });
+  try {
+    if (options.stubOpenTabFailures !== undefined) {
+      process.env.SCRIPT_EXECUTION_STUB_OPEN_TAB_FAILURES = String(options.stubOpenTabFailures);
+      process.env.SCRIPT_EXECUTION_STUB_OPEN_TAB_RETRYABLE = options.stubOpenTabRetryable === false ? 'false' : 'true';
+    }
+    const exitCode = await verifyScriptExecution(fixtureRoot, configPath, '', path.join(fixtureRoot, 'dist'));
+    if (exitCode !== options.exit) {
+      console.error(`fixture ${name}: expected exit ${options.exit}, got ${exitCode}`);
+      return 1;
+    }
+    const artifactResult = assertArtifact(name, fixtureRoot, options.artifact);
+    if (artifactResult !== 0) return artifactResult;
+    console.log(`[PASS] ${name}`);
+    return 0;
+  } finally {
+    delete process.env.SCRIPT_EXECUTION_STUB_OPEN_TAB_FAILURES;
+    delete process.env.SCRIPT_EXECUTION_STUB_OPEN_TAB_RETRYABLE;
   }
-  const artifactResult = assertArtifact(name, fixtureRoot, options.artifact);
-  if (artifactResult !== 0) return artifactResult;
-  console.log(`[PASS] ${name}`);
-  return 0;
 }
 
 async function selfTest() {
@@ -463,6 +505,12 @@ async function selfTest() {
 
   const cases = [
     ['gtm-pass', { exit: 0, artifact: { verdict: 'pass', containerGlobal: true, loaderRequest: true } }],
+    // One retryable launch failure: the single retry must recover the pass.
+    ['open-tab-retry-pass', { exit: 0, fixture: 'gtm-pass', stubOpenTabFailures: 2, artifact: { verdict: 'pass' } }],
+    // Two retryable launch failures: exactly one retry, so the run must fail.
+    ['open-tab-retry-exhausted', { exit: 1, fixture: 'gtm-pass', stubOpenTabFailures: 3, artifact: { verdict: 'fail' } }],
+    // A non-retryable open_tab failure: never retried, still fails.
+    ['open-tab-nonretryable-fail', { exit: 1, fixture: 'gtm-pass', stubOpenTabFailures: 1, stubOpenTabRetryable: false, artifact: { verdict: 'fail' } }],
     ['gtm-missing-fail', { exit: 1, artifact: { verdict: 'fail' } }],
     ['no-config-noop', { exit: 0, artifact: { verdict: 'noop', reason: true } }],
     ['ga4-pass', { exit: 0, artifact: { verdict: 'pass', containerGlobal: true, loaderRequest: true } }],

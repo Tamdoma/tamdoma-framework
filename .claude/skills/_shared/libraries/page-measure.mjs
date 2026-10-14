@@ -281,8 +281,54 @@ function bc(runtimeDir, args) {
   });
 }
 
+// blepsis marks its transient class retryable in the error envelope:
+// launch/connect/daemon-start failures and mid-session transport drops
+// (port_unreachable, websocket_dropped, cdp_timeout, event_timeout,
+// action_failed). Any op can hit them under parallel lane load, so one
+// bounded retry applies the daemon's own classification.
+function bcRetryable(result) {
+  if (result.status === 0 || result.spawnError === true) return false;
+  // A nonzero exit with no output at all is the engine dying silently
+  // under load (signal kill, OOM): nothing classifiable, the op never
+  // ran, retry once.
+  if (String(result.stderr).trim() === '' && String(result.stdout).trim() === '') return true;
+  for (const line of String(result.stderr).split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('{')) continue;
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (parsed && parsed.retryable === true) return true;
+    } catch {
+      // not an envelope line
+    }
+  }
+  return false;
+}
+
+async function bcTransient(runtimeDir, args) {
+  let r = await bc(runtimeDir, args);
+  // Under load a daemon respawn storm can eat consecutive attempts; two
+  // retries with a short settle absorb the burst while staying bounded.
+  for (let attempt = 1; attempt <= 2 && bcRetryable(r); attempt += 1) {
+    process.stderr.write('page-measure: retryable blepsis ' + args[0] + ' failure (exit ' + r.status + '); retry ' + attempt + '/2\n');
+    await new Promise((res) => setTimeout(res, 2000));
+    r = await bc(runtimeDir, args);
+  }
+  return r;
+}
+
+// Setup/read ops whose dispatch has no page effect may retry a blepsis
+// retryable failure. Mutating ops (eval, click, click_xy, press_key,
+// scroll, reload, emulate_media, set_script_enabled) never retry: a lost
+// response does not prove the command never ran, so a retry could apply
+// it twice. Their ambiguous completions are handled by the caller's
+// measurement-boundary restart (runPlaybackProbe/runMotionProbe).
+const TRANSIENT_RETRY_OPS = new Set(['open_tab', 'navigate', 'list_tabs', 'new_tab']);
+
 export async function bcOk(runtimeDir, args) {
-  const r = await bc(runtimeDir, args);
+  const r = TRANSIENT_RETRY_OPS.has(args[0])
+    ? await bcTransient(runtimeDir, args)
+    : await bc(runtimeDir, args);
   if (r.status !== 0) {
     throw new Error('blepsis ' + args[0] + ' failed: ' + (r.stderr || r.stdout || 'exit ' + r.status).trim());
   }
@@ -337,7 +383,7 @@ async function launchBrowser(binary, runtimeDir) {
       const lines = readFileSync(portFile, 'utf8').trim().split(/\r?\n/);
       if (lines[0] && lines[1]) {
         const port = Number(lines[0]);
-        const pin = await bc(runtimeDir, ['--port', String(port), 'list_tabs']);
+        const pin = await bcTransient(runtimeDir, ['--port', String(port), 'list_tabs']);
         if (pin.status === 0) return { child, port, blepsisMissing: false };
         if (pin.spawnError === true) {
           await stopBrowser(child);
@@ -391,7 +437,21 @@ export async function launchIsolatedBrowser() {
     if (requested) fail(requested, requestedVar + '=' + requested + ' does not exist');
     fail(null, 'no browser binary resolved (probed ' + BROWSER_NAMES.join(', ') + ' on PATH)');
   }
-  const launched = await launchBrowser(binary, runtimeDir);
+  // Transient launch failures (the browser exits mid-start, never writes
+  // DevToolsActivePort before the timeout, or blepsis reports its own
+  // retryable browser_launch_failed envelope pinning a port) get one retry
+  // with a fresh profile dir; a persistent failure reports the second
+  // attempt's diagnostics unchanged.
+  const transient = (d) => /exited -?\d+ during launch/.test(d)
+    || /timeout after \d+ ms waiting for DevToolsActivePort/.test(d)
+    || /browser_launch_failed/.test(d);
+  let launched = await launchBrowser(binary, runtimeDir);
+  for (let attempt = 1; attempt <= 2 && launched.diagnostic !== undefined && transient(launched.diagnostic); attempt += 1) {
+    process.stderr.write('page-measure: transient launch failure (' + launched.diagnostic + '); retry ' + attempt + '/2\n');
+    rmSync(join(runtimeDir, 'browser-profile'), { recursive: true, force: true });
+    await new Promise((res) => setTimeout(res, 2000));
+    launched = await launchBrowser(binary, runtimeDir);
+  }
   if (launched.blepsisMissing === true) fail(binary, 'blepsis could not be spawned. ' + BLEPSIS_INSTALL);
   if (launched.diagnostic !== undefined) fail(binary, binary + ' ' + launched.diagnostic);
   return { runtimeDir, binaryPath: binary, port: launched.port, child: launched.child };

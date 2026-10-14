@@ -109,7 +109,8 @@ export function findSkillFiles(dir: string, files: string[] = []): string[] {
   const entries = fs.readdirSync(dir, { withFileTypes: true });
   for (const entry of entries) {
     const fullPath = path.join(dir, entry.name);
-    if (!entry.isDirectory()) continue;
+    // Follow directory links: run-fixtures' scratch .claude/skills links each skill dir.
+    if (!entry.isDirectory() && !(entry.isSymbolicLink() && fs.statSync(fullPath).isDirectory())) continue;
     if (entry.name === '_template') continue;
 
     if (isValidSkillName(entry.name)) {

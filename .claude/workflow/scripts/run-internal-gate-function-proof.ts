@@ -37,6 +37,7 @@
  */
 
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { execFileSync, spawnSync } from 'child_process';
 import { createHash } from 'crypto';
@@ -45,7 +46,11 @@ import { createAcceptanceConsumer, type AcceptanceConsumer } from './lib/context
 
 const ROOT = path.resolve(__dirname, '../../..');
 const SCRIPT_REL = '.claude/workflow/scripts/run-internal-gate-function-proof.ts';
-const DEFAULT_OUT_DIR = path.join(ROOT, '.temp', 'internal-gate-function-proof');
+let defaultOutDir: string | null = null;
+const DEFAULT_OUT_DIR = (): string => {
+  if (defaultOutDir === null) defaultOutDir = fs.mkdtempSync(path.join(os.tmpdir(), 'internal-gate-function-proof-'));
+  return defaultOutDir;
+};
 const STAGE_REL = '.temp/internal-gate-function-proof'; // inside the consumer
 const RECORDINGS_ROOT = path.join(ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'internal-gate-function', 'recordings');
 const WS = 'website';
@@ -847,7 +852,7 @@ async function main(): Promise<number> {
     process.stderr.write(USAGE + '\n');
     return 2;
   }
-  const outDir = path.resolve(outArg ?? DEFAULT_OUT_DIR);
+  const outDir = path.resolve(outArg ?? DEFAULT_OUT_DIR());
   fs.mkdirSync(outDir, { recursive: true });
 
   // Scrub launcher-affecting vars so every spawned child inherits a clean env.

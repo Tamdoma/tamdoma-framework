@@ -14,7 +14,7 @@ import type { CfRestClient } from "../../dev-cf-workers-deploy/scripts/libraries
 import type { EmdashPreflightEvidence } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
 import type { ImportReceipt, RunSiteImportInput } from "../scripts/import";
 import { copyFixture, freePort } from "./helpers/index";
-import { repoRoot } from "../../_shared/libraries/repo-paths";
+import { resetRepoRootCache, setRepoRootOverride } from "../../_shared/libraries/repo-paths";
 
 type ClaimSetupOpts = import("../scripts/setup-claim.playwright").ClaimSetupOpts;
 type ClaimSetupResult = import("../scripts/setup-claim.playwright").ClaimSetupResult;
@@ -30,6 +30,7 @@ const originalFetch: typeof globalThis.fetch = globalThis.fetch;
 const scratchRoots: string[] = [];
 
 afterEach(async () => {
+  resetRepoRootCache();
   process.env = { ...originalEnv };
   globalThis.fetch = originalFetch;
   while (scratchRoots.length > 0) {
@@ -129,9 +130,9 @@ interface LaunchFixture extends PreflightFixture {
 const setupLaunchFixture = async (): Promise<LaunchFixture> => {
   const tmpProject = await copyFixture("fixture", os.tmpdir());
   track(path.dirname(tmpProject));
-  await mkdir(path.join(repoRoot(), ".temp"), { recursive: true });
-  const repoScratch = await mkdtemp(path.join(repoRoot(), ".temp", "route-cli-launch-"));
+  const repoScratch = await mkdtemp(path.join(os.tmpdir(), "route-cli-launch-"));
   track(repoScratch);
+  setRepoRootOverride(repoScratch);
   const projectRoot = path.join(repoScratch, "project");
   await cp(tmpProject, projectRoot, { recursive: true });
   const registryPath = path.join(projectRoot, "inputs", "deploy-registry.json");

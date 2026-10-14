@@ -32,7 +32,7 @@ export class BrowserUnavailableError extends Error {
   constructor(binary: string | null, diagnostic: string);
 }
 export function resolveBrowserBinary(env: Record<string, string | undefined>): string | null;
-export function bcOk(runtimeDir: string, args: string[]): Promise<string>;
+export function bcOk(runtimeDir: string, args: string[]): Promise<void>;
 export function launchIsolatedBrowser(): Promise<IsolatedBrowser>; // throws BrowserUnavailableError when no usable browser
 export function closeBrowser(browser: IsolatedBrowser): Promise<void>;
 export function activateTab(port: number, targetPrefix: string): Promise<void>;

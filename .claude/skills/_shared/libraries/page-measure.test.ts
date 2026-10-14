@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -247,3 +247,53 @@ if (CHROME !== undefined) {
   test.skip("a fragment arrival under the pinned header still reports covered", () => {});
 }
 
+
+// ---------------------------------------------------------------------------
+// F3 regression (check.fix round 2): a blepsis mutating op that applied its
+// effect and then lost its reply must not be replayed by bcOk. The stub
+// CLI records every invocation and answers with the retryable-class
+// envelope blepsis emits when a Runtime.evaluate response times out
+// post-dispatch (cdp_timeout, retryable:true). Prior code re-dispatched the
+// op; the repaired code fails it once and leaves the retry to the
+// measurement-boundary restart.
+// ---------------------------------------------------------------------------
+
+const BLEPSIS_LOST_REPLY_STUB = `#!/usr/bin/env bun
+// Fake blepsis CLI: counts invocations per op under BLEPSIS_RUNTIME_DIR and
+// always answers the mutating op with a post-dispatch lost-reply envelope.
+import { appendFileSync } from 'node:fs';
+import { join } from 'node:path';
+const dir = process.env.BLEPSIS_RUNTIME_DIR;
+const op = process.argv[2];
+appendFileSync(join(dir, 'invocations.log'), op + '\\n');
+// Mutating op: effect applied, reply lost. Emit the real envelope class.
+console.error(JSON.stringify({ name: 'BrowserCoreError', code: 'cdp_timeout', retryable: true, message: 'Timeout: Runtime.evaluate', context: { method: 'Runtime.evaluate', timeoutMs: 15000 } }));
+console.error('Error: Timeout: Runtime.evaluate');
+process.exit(1);
+`;
+
+test("bcOk does not replay a mutating op whose reply was lost post-dispatch", async () => {
+  const root = mkdtempSync(join(tmpdir(), "page-measure-lost-reply-"));
+  try {
+    const binDir = join(root, "bin");
+    mkdirSync(binDir);
+    writeFileSync(join(binDir, "blepsis"), BLEPSIS_LOST_REPLY_STUB, { mode: 0o755 });
+    const runtimeDir = join(root, "runtime");
+    mkdirSync(runtimeDir);
+    const priorPath = process.env.PATH;
+    process.env.PATH = binDir + ":" + priorPath;
+    try {
+      await expect(
+        pageMeasure.bcOk(runtimeDir, ["eval", "TARGETID", "window.x = 1"]),
+      ).rejects.toThrow(/blepsis eval failed/);
+    } finally {
+      process.env.PATH = priorPath;
+    }
+    const invocations = readFileSync(join(runtimeDir, "invocations.log"), "utf8")
+      .split("\n")
+      .filter((line) => line === "eval");
+    expect(invocations.length).toBe(1);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}, 30000);

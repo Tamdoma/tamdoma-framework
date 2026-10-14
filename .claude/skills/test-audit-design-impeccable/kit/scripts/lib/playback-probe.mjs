@@ -176,13 +176,11 @@ export const TOGGLE_POINT_EXPR = (sel) => 'JSON.stringify((() => {'
   + ' return { state: "reachable", x, y };'
   + '})())';
 
-// Scroll to the farther document edge, require actual exit and re-entry,
-// then hold a bounded observation window: the page's re-entry handlers
-// (IntersectionObserver play() retry) fire after the geometry changes, so a
-// persisting pause must still read paused once those handlers have had the
-// window to run. Window length mirrors the pre-fix re-entry settle.
-export const PAUSE_PERSIST_EXPR = (sel) => '(async () => {'
-  + POLL_HELPER
+// Scroll to the farther document edge and confirm actual viewport exit.
+// Split from PAUSE_BACK_EXPR: a hidden headless tab suspends frames, so
+// IntersectionObserver delivery between the two scrolls needs the tab
+// re-activated by the Node caller — no in-page wait can produce it.
+export const PAUSE_AWAY_EXPR = (sel) => '(async () => {'
   + ' const v = document.querySelector(' + JSON.stringify(sel) + ');'
   + ' if (!v || !(v instanceof HTMLVideoElement)) return JSON.stringify({ ran: false, wait_ms: 0 });'
   + ' const rect = v.getBoundingClientRect();'
@@ -192,20 +190,47 @@ export const PAUSE_PERSIST_EXPR = (sel) => '(async () => {'
   + ' await new Promise((r) => setTimeout(r, 600));'
   + ' const away = v.getBoundingClientRect();'
   + ' if (away.bottom > 0 && away.top < innerHeight) return JSON.stringify({ ran: false, wait_ms: 0 });'
-  + ' v.scrollIntoView({ block: "center", behavior: "instant" });'
-  + ' let back = null;'
-  + ' let reentered = false;'
-  + ' let resumed = null;'
-  + ' const bp = await __ppPoll(1200, () => {'
-  + '   back = v.getBoundingClientRect();'
-  + '   if (back.bottom > 0 && back.top < innerHeight) reentered = true;'
-  + '   if (v.paused === false) resumed = Date.now();'
-  + '   return { hit: v.paused === false };'
-  + ' });'
-  + ' return JSON.stringify({ ran: reentered === true,'
-  + '   paused: v.paused, resumed: resumed !== null,'
-  + '   wait_ms: bp.wait_ms });'
+  + ' return JSON.stringify({ ran: true });'
   + '})()';
+
+// Re-enter, then return the re-entry observation: callers loop this under
+// tab re-activation so a hidden document still delivers the page's
+// IntersectionObserver handlers inside the window.
+export const PAUSE_BACK_EXPR = (sel) => 'JSON.stringify((() => {'
+  + ' const v = document.querySelector(' + JSON.stringify(sel) + ');'
+  + ' v.scrollIntoView({ block: "center", behavior: "instant" });'
+  + ' const back = v.getBoundingClientRect();'
+  + ' return { reentered: back.bottom > 0 && back.top < innerHeight, paused: v.paused };'
+  + '})())';
+
+// A daemon/browser death or dropped transport mid-measure leaves dispatch
+// state unknown, but the page's paused state survives on the tab: the
+// whole measure (scrolls are idempotent) restarts once instead of
+// retrying an op.
+export async function measurePausePersist(browser, target, sel) {
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    try {
+      const away = await evalOnPage(browser, target, PAUSE_AWAY_EXPR(sel));
+      if (away.ran !== true) return { ran: false, wait_ms: 0 };
+      const t0 = Date.now();
+      let reentered = false;
+      let resumed = null;
+      while (Date.now() - t0 < WAIT_DEADLINE_MS) {
+        // A hidden document gets no IO delivery; re-activate each round so the
+        // page's own scroll-exit/re-entry callbacks land inside the window.
+        await activateTab(browser.port, target);
+        const back = await evalOnPage(browser, target, PAUSE_BACK_EXPR(sel));
+        if (back.reentered === true) reentered = true;
+        if (back.paused === false) { resumed = Date.now(); break; }
+        await sleep(100);
+      }
+      return { ran: reentered, paused: resumed === null, resumed: resumed !== null, wait_ms: Date.now() - t0 };
+    } catch (e) {
+      if (attempt >= 2 || !TRANSPORT_LOST.test(String(e && e.message || e))) throw e;
+      process.stderr.write('playback-probe: persist measure lost transport; restarting measurement\n');
+    }
+  }
+}
 
 const CONTENT_PAUSE_POINT_EXPR = (sel) => 'JSON.stringify((() => {'
   + ' const v = document.querySelector(' + JSON.stringify(sel) + ');'
@@ -536,13 +561,25 @@ async function probeBackground(browser, url, item, requests) {
       const beforeWait = await waitForState(browser, target, item.selector, (s) => s.paused === false);
       waitMs += beforeWait.wait_ms;
       if (beforeWait.snap.paused === false) {
+        // One click does not prove a pause: coords resolved before scroll
+        // churn can miss the toggle and leave the video playing, which the
+        // old flow recorded as pause_not_persisted. Verify the pause and
+        // re-click with a freshly resolved point, bounded at two retries;
+        // an observed pause (or a toggle no longer reachable) ends it.
         await bcOk(browser.runtimeDir, ['click_xy', target, String(Math.round(point.x)), String(Math.round(point.y))]);
-        const pausedWait = await waitForState(browser, target, item.selector, (s) => s.paused === true);
+        let pausedWait = await waitForState(browser, target, item.selector, (s) => s.paused === true);
         waitMs += pausedWait.wait_ms;
+        for (let retry = 0; retry < 2 && !pausedWait.hit; retry++) {
+          const p = await evalOnPage(browser, target, TOGGLE_POINT_EXPR(toggleSel));
+          if (p.state !== 'reachable') break;
+          await bcOk(browser.runtimeDir, ['click_xy', target, String(Math.round(p.x)), String(Math.round(p.y))]);
+          pausedWait = await waitForState(browser, target, item.selector, (s) => s.paused === true);
+          waitMs += pausedWait.wait_ms;
+        }
         rec.paused_persists = false;
         rec.paused_persists_reason = 'pause_not_persisted';
         if (pausedWait.snap.paused === true) {
-          const persist = await evalOnPage(browser, target, PAUSE_PERSIST_EXPR(item.selector));
+          const persist = await measurePausePersist(browser, target, item.selector);
           waitMs += persist.wait_ms ?? 0;
           rec.paused_persists = persist.ran === true ? persist.paused === true : 'unknown';
           rec.paused_persists_reason = persist.ran === true
@@ -700,11 +737,28 @@ async function probeItem(browser, url, item, requests) {
  * Returns the playback-probe-v1 record (artifact identity copied from the
  * map; the caller verifies binding via assertMapBinding first).
  */
+// A daemon-side browser respawn drops every open tab: any target-bound op
+// inside one item then fails target_not_found. The item's measurement is
+// invalid at that point, so the whole item re-runs once on a fresh tab
+// rather than surviving as a wrong record.
+const TRANSPORT_LOST = /target_not_found|No open page with target ID|websocket_dropped|port_unreachable|connection_refused|cdp_timeout|event_timeout|action_failed|daemon_start_failed|browser_launch_failed|failed: exit 1/;
+
 export async function runPlaybackProbe(browser, url, map, requests = null) {
   const errs = validatePlaybackMap(map);
   if (errs.length > 0) throw new Error('INVALID_PROBE_MAP: ' + errs.join('; '));
   const items = [];
-  for (const item of map.items) items.push(await probeItem(browser, url, item, requests));
+  for (const item of map.items) {
+    let attempts = 3;
+    for (;;) {
+      try {
+        items.push(await probeItem(browser, url, item, requests));
+        break;
+      } catch (e) {
+        if (--attempts <= 0 || !TRANSPORT_LOST.test(String(e && e.message || e))) throw e;
+        process.stderr.write('playback-probe: ' + item.id + ' lost its tab to a browser respawn; re-running the item\n');
+      }
+    }
+  }
   return {
     schema: RECORD_SCHEMA,
     artifact: { path: map.artifact.path, sha256: map.artifact.sha256 },

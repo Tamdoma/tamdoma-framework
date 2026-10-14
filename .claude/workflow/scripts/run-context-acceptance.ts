@@ -46,7 +46,11 @@ import {
 
 const ROOT = path.resolve(__dirname, '../../..');
 const CONSUMER = CONSUMER_ROOT;
-const EVIDENCE_BASE = path.join(ROOT, '.temp', 'context-acceptance');
+let evidenceBaseDir: string | null = null;
+const EVIDENCE_BASE = (): string => {
+  if (evidenceBaseDir === null) evidenceBaseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'context-acceptance-'));
+  return evidenceBaseDir;
+};
 const PROBE_SKILL = 'test-context-probe';
 const BATCH_WORKER = 'test-context-probe-batch';
 const SLOT_SKILL = 'meta-batch-slot-1';
@@ -56,7 +60,8 @@ const PAD_ABS = path.join(CONSUMER, '.claude', 'skills', PROBE_SKILL, 'subroutin
 const INJECTOR_REL = '.claude/skills/_shared/scripts/inject-context.ts';
 const SETTINGS_LOCAL = path.join(CONSUMER, '.claude', 'settings.local.json');
 const SCRATCH_REL = '.temp/context-acceptance';
-const SCRATCH_ABS = path.join(CONSUMER, SCRATCH_REL);
+const SCRATCH_ABS = (): string => path.join(EVIDENCE_BASE(), 'consumer-scratch');
+const SCRATCH_ALIAS = path.join(CONSUMER, SCRATCH_REL);
 const CAPTURE_REL = '.temp/hook-capture';
 const SKILL_RESPONSE_REL = '.temp/skill-response-capture';
 const HOOK_STATE_ABS = path.join(CONSUMER, '.spec', 'orchestrator', '.hook-state.json');
@@ -143,7 +148,7 @@ function releaseLease(): void {
 interface ClaudeBinary { version: string; path: string }
 
 function claudeBinFor(versionArg: string): { binDir: string; binary: string } {
-  const dir = path.join(EVIDENCE_BASE, 'claude-' + versionArg);
+  const dir = path.join(EVIDENCE_BASE(), 'claude-' + versionArg);
   return { binDir: dir, binary: path.join(dir, 'node_modules', '.bin', 'claude') };
 }
 
@@ -278,14 +283,17 @@ function resetCaseEnvironment(): void {
   fs.rmSync(SETTINGS_LOCAL, { force: true });
   fs.rmSync(path.join(CONSUMER, CAPTURE_REL), { recursive: true, force: true });
   fs.rmSync(path.join(CONSUMER, SKILL_RESPONSE_REL), { recursive: true, force: true });
-  fs.rmSync(SCRATCH_ABS, { recursive: true, force: true });
-  fs.mkdirSync(SCRATCH_ABS, { recursive: true });
+  fs.rmSync(SCRATCH_ALIAS, { recursive: true, force: true });
+  fs.rmSync(SCRATCH_ABS(), { recursive: true, force: true });
+  fs.mkdirSync(SCRATCH_ABS(), { recursive: true });
+  fs.mkdirSync(path.dirname(SCRATCH_ALIAS), { recursive: true });
+  fs.symlinkSync(SCRATCH_ABS(), SCRATCH_ALIAS, 'dir');
   // The wipe clears the materialized scratch hook too; the page-failure case
   // needs it back (first run hit module-not-found and the hook never grew the
   // fixture). Re-materialize from the committed template every case.
   fs.copyFileSync(
     path.join(ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'context-acceptance', 'scratch-hook.ts'),
-    path.join(SCRATCH_ABS, 'scratch-hook.ts'),
+    path.join(SCRATCH_ABS(), 'scratch-hook.ts'),
   );
   fs.rmSync(path.join(CONSUMER, '.spec'), { recursive: true, force: true });
 }
@@ -628,7 +636,7 @@ function copyMatching(srcDir: string, destDir: string, sessionId: string | null)
 // case prepares its own artifacts then shares the launch/evidence machinery.
 // ---------------------------------------------------------------------------
 
-const HANDOFFS_ABS = path.join(CONSUMER, '.temp', 'context-acceptance', 'handoffs');
+const HANDOFFS_ABS = (): string => path.join(SCRATCH_ABS(), 'handoffs');
 const DR_SOURCE = '/home/ivan/Work/personal/Net Reach Consulting/D & R Maintenance & Office Cleaning/.spec/workspaces/website/deliverables';
 const FRESH_SITE_REL = 'website/dr-fresh-site';
 const FRESH_PROJ = 'dr-fresh-site';
@@ -722,7 +730,7 @@ function prepareFreshSite(): Record<string, unknown> {
   const copied: Record<string, string> = {};
   for (const { key, srcRel, destRel } of DR_INPUTS) {
     const src = path.join(DR_SOURCE, srcRel);
-    const dest = path.join(CONSUMER, '.temp', 'context-acceptance', destRel);
+    const dest = path.join(SCRATCH_ABS(), destRel);
     const stat = fs.statSync(src, { throwIfNoEntry: false });
     if (stat === undefined) throw new Error('D&R input missing: ' + src);
     const count = stat.isDirectory() ? copyDir(src, dest) : (() => {
@@ -732,7 +740,7 @@ function prepareFreshSite(): Record<string, unknown> {
       fs.writeFileSync(dest, content);
       return 1;
     })();
-    copied[key] = path.relative(CONSUMER, dest) + ' (' + count + ' files)';
+    copied[key] = path.join(SCRATCH_REL, destRel) + ' (' + count + ' files)';
   }
   const siteRel = FRESH_SITE_REL;
   fs.mkdirSync(path.join(CONSUMER, siteRel), { recursive: true });
@@ -742,7 +750,7 @@ function prepareFreshSite(): Record<string, unknown> {
   // content_collections:true so phases/content-collections writes
   // src/content/config.ts. D&R ships no _font-delivery.json, so the note and
   // the installed iA Writer font supplies real local font bytes.
-  const fontDir = path.join(CONSUMER, '.temp', 'context-acceptance', 'dr', 'font-delivery');
+  const fontDir = path.join(SCRATCH_ABS(), 'dr', 'font-delivery');
   prepareAcceptanceFont(fontDir);
   // Same schema requirements as the prep route: component_map + workspace +
   // verified path inputs, plus the blueprint objective field.
@@ -761,7 +769,7 @@ function prepareFreshSite(): Record<string, unknown> {
     component_map: '.temp/context-acceptance/dr/component-map/_component-map.json',
   };
   const mapSrc = path.join(DR_SOURCE, 'design/components/dr-maintenance/_component-map.json');
-  const mapDest = path.join(CONSUMER, '.temp', 'context-acceptance', 'dr', 'component-map', '_component-map.json');
+  const mapDest = path.join(SCRATCH_ABS(), 'dr', 'component-map', '_component-map.json');
   fs.mkdirSync(path.dirname(mapDest), { recursive: true });
   fs.copyFileSync(mapSrc, mapDest);
   const handoff = {
@@ -828,7 +836,7 @@ const ROOT_STATE = () => path.join(CONSUMER, '.spec', 'orchestrator', 'state.md'
 const WS_STATE = () => path.join(CONSUMER, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
 
 function dbg(line: string): void {
-  const dbgPath = path.join(CONSUMER, '.temp', 'ctx-acc-debug.log');
+  const dbgPath = path.join(EVIDENCE_BASE(), 'ctx-acc-debug.log');
   fs.mkdirSync(path.dirname(dbgPath), { recursive: true });
   fs.appendFileSync(dbgPath, line + '\n');
 }
@@ -918,7 +926,7 @@ function batchLaneFit(manifestRel: string, assignmentsRel: string, objectiveRel:
 
 function prepareBatchSlot(): Record<string, unknown> {
   canonicalState();
-  const work = path.join(CONSUMER, '.temp', 'context-acceptance', 'batch-slot');
+  const work = path.join(SCRATCH_ABS(), 'batch-slot');
   fs.mkdirSync(work, { recursive: true });
   const specsDir = path.join(work, 'specs');
   fs.mkdirSync(specsDir, { recursive: true });
@@ -981,8 +989,8 @@ function prepareBatchSlot(): Record<string, unknown> {
     if (render.status === 'ok' && (best === null || render.text.length > best.chars)) best = { file: rel, chars: render.text.length };
   }
   if (best === null) throw new Error('no batch handoff rendered');
-  fs.mkdirSync(HANDOFFS_ABS, { recursive: true });
-  const slotDest = path.join(HANDOFFS_ABS, 'hand-slot.json');
+  fs.mkdirSync(HANDOFFS_ABS(), { recursive: true });
+  const slotDest = path.join(HANDOFFS_ABS(), 'hand-slot.json');
   fs.copyFileSync(path.join(CONSUMER, best.file), slotDest);
   // Mid-blueprint dispatch: record the uncovered earlier phases so the
   // phase-sequence gate admits the forward jump, exactly as an orchestrator
@@ -1416,7 +1424,7 @@ async function runCase(name: CaseName, claude: ClaudeBinary, evidenceRoot: strin
 
   const agentId = dispatch?.agent_id ?? salvage.agent_id;
   const verdict = deliveryVerdict(childTranscript, agentId);
-  const hookLogPath = path.join(SCRATCH_ABS, 'scratch-hook.log.jsonl');
+  const hookLogPath = path.join(SCRATCH_ABS(), 'scratch-hook.log.jsonl');
   const hookLog = fs.existsSync(hookLogPath)
     ? fs.readFileSync(hookLogPath, 'utf8').split('\n').filter((l) => l.trim() !== '').map((l) => JSON.parse(l) as Record<string, unknown>)
     : null;
@@ -1512,7 +1520,7 @@ function printPlan(): void {
   const head = runGit(['rev-parse', 'HEAD'], ROOT).slice(0, 7);
   console.log('context-acceptance case table (no consumer built)');
   console.log('consumer: ' + CONSUMER_ROOT + ' (rebuilt from HEAD per run, emptied at run end)');
-  console.log('evidence: ' + path.join(EVIDENCE_BASE, head));
+  console.log('evidence: ' + path.join(EVIDENCE_BASE(), head));
   console.log('');
   console.log('| case | expected shape |');
   console.log('|---|---|');
@@ -1592,7 +1600,7 @@ async function main(): Promise<void> {
 
   const head = runGit(['rev-parse', 'HEAD'], ROOT);
   const headShort = head.slice(0, 7);
-  const evidenceRoot = path.join(EVIDENCE_BASE, headShort);
+  const evidenceRoot = path.join(EVIDENCE_BASE(), headShort);
 
   let consumer: AcceptanceConsumer;
   try {
@@ -1658,6 +1666,8 @@ async function main(): Promise<void> {
     if (failed.length > 0) process.exitCode = 1;
   } finally {
     consumer.dispose();
+    fs.rmSync(SCRATCH_ABS(), { recursive: true, force: true });
+    fs.rmSync(SCRATCH_ALIAS, { recursive: true, force: true });
   }
 }
 

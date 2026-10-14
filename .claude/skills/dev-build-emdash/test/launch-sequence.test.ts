@@ -14,7 +14,7 @@ import type { ImportReceipt, RunSiteImportInput } from "../scripts/import";
 type ClaimSetupOpts = import("../scripts/setup-claim.playwright").ClaimSetupOpts;
 type ClaimSetupResult = import("../scripts/setup-claim.playwright").ClaimSetupResult;
 import { copyFixture } from "./helpers/index";
-import { repoRoot } from "../../_shared/libraries/repo-paths";
+import { repoRoot, resetRepoRootCache, setRepoRootOverride } from "../../_shared/libraries/repo-paths";
 const TEST_ACCESS_ID = "TEST-ACCESS-ID-9f2c";
 const TEST_ACCESS_SECRET = "TEST-ACCESS-SECRET-7d1a";
 const TEST_TOKEN = "TEST-EMDASH-TOKEN-4b8e";
@@ -31,6 +31,7 @@ const SEED_SLUGS = ["pages", "site"];
 const scratchRoots: string[] = [];
 const originalEnv: Record<string, string | undefined> = { ...process.env };
 afterEach(async () => {
+  resetRepoRootCache();
   process.env = { ...originalEnv };
   for (const root of scratchRoots.splice(0)) {
     await rm(root, { recursive: true, force: true });
@@ -46,6 +47,7 @@ const captureCoded = async (fn: () => Promise<unknown>): Promise<CodedError> => 
   throw new Error("expected CodedError");
 };
 interface SequenceFixture {
+  repoRoot: string;
   projectRoot: string;
   registryPath: string;
   deployConfigPath: string;
@@ -60,8 +62,9 @@ interface SequenceFixture {
 const setupFixture = async (): Promise<SequenceFixture> => {
   const tmpProject: string = await copyFixture("fixture", os.tmpdir());
   scratchRoots.push(path.dirname(tmpProject));
-  const repoScratch: string = await mkdtemp(path.join(repoRoot(), ".temp", "launch-seq-"));
+  const repoScratch: string = await mkdtemp(path.join(os.tmpdir(), "launch-seq-"));
   scratchRoots.push(repoScratch);
+  setRepoRootOverride(repoScratch);
   const projectRoot: string = path.join(repoScratch, "project");
   await cp(tmpProject, projectRoot, { recursive: true });
   const registryPath: string = path.join(projectRoot, "inputs", "deploy-registry.json");
@@ -105,7 +108,7 @@ const setupFixture = async (): Promise<SequenceFixture> => {
   const pkgAbs: string = path.join(projectRoot, packageRel);
   await mkdir(path.dirname(pkgAbs), { recursive: true });
   await writeFile(pkgAbs, JSON.stringify({ ok: true }) + String.fromCharCode(10));
-  return { projectRoot, registryPath, deployConfigPath, evidenceDir, handoffDir, conversionReceiptPath: receiptPath, workerName, baseUrl, writtenPaths, packageRel };
+  return { repoRoot: repoScratch, projectRoot, registryPath, deployConfigPath, evidenceDir, handoffDir, conversionReceiptPath: receiptPath, workerName, baseUrl, writtenPaths, packageRel };
 };
 interface FetchCall {
   url: string;
@@ -370,11 +373,11 @@ test("runLaunch orders stubs and passes gated headers", async () => {
   expect(launchJson.claim?.adminId).toBe(TEST_ADMIN_ID);
   expect(launchJson.claim?.skipped).toBe(false);
   expect(launchJson.import?.verification).toBe("verified");
-  const prepRaw: string = await readFile(calls.runPrepPath, "utf8");
+  const prepRaw: string = await readFile(path.resolve(fixture.repoRoot, calls.runPrepPath), "utf8");
   const prepJson = JSON.parse(prepRaw) as { inputs: Record<string, unknown> };
   expect(prepJson.inputs["runtime"]).toBe("emdash");
   expect(prepJson.inputs["emdash_alert_inbox"]).toBe(ADMIN_EMAIL);
-  const bringRaw: string = await readFile(calls.bringUpPath, "utf8");
+  const bringRaw: string = await readFile(path.resolve(fixture.repoRoot, calls.bringUpPath), "utf8");
   const bringJson = JSON.parse(bringRaw) as { inputs: Record<string, unknown> };
   expect(bringJson.inputs["deploy_action"]).toBe("bring_up");
 });
@@ -448,13 +451,13 @@ test("runLaunch writes repo-relative handoff paths for L4", async () => {
   await runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps);
   expect(path.isAbsolute(calls.runPrepPath)).toBe(false);
   expect(path.isAbsolute(calls.bringUpPath)).toBe(false);
-  const prepRaw: string = await readFile(path.resolve(calls.runPrepPath), "utf8");
+  const prepRaw: string = await readFile(path.resolve(fixture.repoRoot, calls.runPrepPath), "utf8");
   const prepJson = JSON.parse(prepRaw) as { inputs: Record<string, unknown>; outputs: Record<string, unknown> };
   for (const key of ["project_root", "project_config_path"]) {
     expect(path.isAbsolute(String(prepJson.inputs[key]))).toBe(false);
   }
   expect(path.isAbsolute(String(prepJson.outputs["log_path"]))).toBe(false);
-  const bringRaw: string = await readFile(path.resolve(calls.bringUpPath), "utf8");
+  const bringRaw: string = await readFile(path.resolve(fixture.repoRoot, calls.bringUpPath), "utf8");
   const bringJson = JSON.parse(bringRaw) as { inputs: Record<string, unknown>; outputs: Record<string, unknown> };
   for (const key of ["project_root", "project_config_path", "registry_path"]) {
     expect(path.isAbsolute(String(bringJson.inputs[key]))).toBe(false);

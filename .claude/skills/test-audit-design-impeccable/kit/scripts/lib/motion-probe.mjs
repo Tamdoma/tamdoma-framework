@@ -48,14 +48,25 @@ const SCROLL_SETTLE_MS = 3000;
 // consumes (100 ms interval, one total deadline, last observed state kept
 // on expiry). Exported for playback-probe.mjs (wave 2).
 export const WAIT_DEADLINE_MS = 5000;
+// Yield via a MessageChannel task, not setTimeout: a hidden tab throttles
+// timers to once per second (Chrome can pause them entirely), so a
+// timer-driven poll can sit inside one Runtime.evaluate past the CDP
+// timeout. Task-queue messages are not timer-throttled.
 export const POLL_HELPER = 'function __ppPoll(d, f) {'
   + ' const t0 = Date.now();'
+  + ' const mc = new MessageChannel();'
+  + ' const yieldTask = () => new Promise((r) => {'
+  + '   mc.port1.onmessage = () => r();'
+  + '   mc.port2.postMessage(0);'
+  + ' });'
   + ' return (async () => {'
   + '   let s = f();'
   + '   while (!s.hit && Date.now() - t0 < d) {'
-  + '     await new Promise((r) => setTimeout(r, 100));'
+  + '     await yieldTask();'
   + '     s = f();'
   + '   }'
+  + '   mc.port1.close();'
+  + '   mc.port2.close();'
   + '   return { hit: s.hit === true, wait_ms: Date.now() - t0, state: s };'
   + ' })();'
   + '}';
@@ -488,11 +499,26 @@ async function probeItem(browser, url, item) {
  * browser. Returns the motion-probe-v1 record (artifact identity copied
  * from the map; the caller verifies binding via assertMapBinding first).
  */
+// Same respawn class as playback-probe: a dropped tab fails every
+// target-bound op with target_not_found, so the item re-runs once.
+const TRANSPORT_LOST = /target_not_found|No open page with target ID|websocket_dropped|port_unreachable|connection_refused|cdp_timeout|event_timeout|action_failed|daemon_start_failed|browser_launch_failed|failed: exit 1/;
+
 export async function runMotionProbe(browser, url, map) {
   const errs = validateProbeMap(map);
   if (errs.length > 0) throw new Error('INVALID_PROBE_MAP: ' + errs.join('; '));
   const items = [];
-  for (const item of map.items) items.push(await probeItem(browser, url, item));
+  for (const item of map.items) {
+    let attempts = 3;
+    for (;;) {
+      try {
+        items.push(await probeItem(browser, url, item));
+        break;
+      } catch (e) {
+        if (--attempts <= 0 || !TRANSPORT_LOST.test(String(e && e.message || e))) throw e;
+        process.stderr.write('motion-probe: ' + item.id + ' lost its tab to a browser respawn; re-running the item\n');
+      }
+    }
+  }
   return {
     schema: RECORD_SCHEMA,
     artifact: { path: map.artifact.path, sha256: map.artifact.sha256 },
