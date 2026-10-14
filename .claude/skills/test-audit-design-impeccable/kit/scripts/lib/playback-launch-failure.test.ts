@@ -120,3 +120,55 @@ test(
   },
   { timeout: 150000 },
 );
+
+// A configured CHROME_PATH is an explicit real-Chrome override (plan D1): the
+// missing-Chrome sentinel applies only when no override is set (plan D3a), so
+// a CHROME_PATH-only run with no Chrome on PATH must record on that Chrome
+// (review-B F1 re-check: the sentinel rejected the configured browser).
+test(
+  'playback-probe CLI records on a configured CHROME_PATH when PATH has no Chrome',
+  (): void => {
+    const chrome: string = spawnSync('which', ['google-chrome-stable'], { encoding: 'utf8' }).stdout.trim();
+    expect(chrome, 'this real-Chrome lane needs google-chrome-stable installed').not.toBe('');
+    const childTmp: string = mkdtempSync(join(tmpdir(), 'plf-chromepath-'));
+    try {
+      const bin: string = join(childTmp, 'bin');
+      mkdirSync(bin);
+      // The google-chrome wrapper script needs these coreutils; no Chrome name is on PATH.
+      for (const tool of ['which', 'node', 'blepsis', 'grep', 'readlink', 'dirname', 'mkdir', 'cat']) {
+        symlinkSync(
+          spawnSync('which', [tool], { encoding: 'utf8' }).stdout.trim(),
+          join(bin, tool),
+        );
+      }
+      const serve: string = join(childTmp, 'serve');
+      cpSync(FIXTURE_SERVE, serve, { recursive: true });
+      const out: string = join(childTmp, 'record.json');
+      const run = spawnSync(
+        process.execPath,
+        [CLI_PATH, '--serve', serve, '--map', join(serve, 'playback-probe-map-variant-01.json'), '--url-path', 'variant-01-content.html', '--out', out],
+        {
+          cwd: REPO_ROOT,
+          encoding: 'utf8',
+          timeout: 120000,
+          env: {
+            ...process.env,
+            TMPDIR: childTmp,
+            PATH: bin,
+            CDP_BROWSER_BINARY: '',
+            CHROME_PATH: chrome,
+          },
+        },
+      );
+      expect(run.error, 'child run errored or timed out').toBeUndefined();
+      const output: string = `${run.stdout ?? ''}\n${run.stderr ?? ''}`;
+      expect(output, 'a configured CHROME_PATH must not be reported unavailable').not.toContain(
+        'BROWSER_UNAVAILABLE',
+      );
+      expect(existsSync(out), output).toBe(true);
+    } finally {
+      rmSync(childTmp, { recursive: true, force: true });
+    }
+  },
+  { timeout: 150000 },
+);
