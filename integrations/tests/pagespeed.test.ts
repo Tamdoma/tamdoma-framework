@@ -403,6 +403,22 @@ describe('holds', () => {
 });
 
 describe('key redaction', () => {
+  for (const api of ['PSI', 'CrUX']) {
+    test(`redacts the key from malformed ${api} 200 parse errors (hand-written body)`, async () => {
+      seedRun();
+      const apiKey: string = 'AIzaSENTINELREVIEWKEY123';
+      installRuntime((url: string): Response =>
+        api === 'CrUX' && !url.includes('chromeuxreport')
+          ? psiFixture(url)
+          : jsonResponse(200, `${apiKey} invalid JSON`)
+      );
+      const message: string = await expectThrow(collect(makeContext({ apiKey })), /schema|invalid|parse/i);
+      expect(message).not.toContain(apiKey);
+      expect(fs.readFileSync(pagespeedPath(), 'utf8')).not.toContain(apiKey);
+      expect(readResult().processed).toBe(false);
+    });
+  }
+
   test('the key never appears in errors, records or output', async () => {
     seedRun();
     installRuntime(
