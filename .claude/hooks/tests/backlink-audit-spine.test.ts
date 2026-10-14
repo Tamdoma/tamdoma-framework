@@ -41,13 +41,17 @@ import {
   meta,
   outputFiles,
   overlayAll,
+  overlayExtraction,
   overlayOutput,
   restoreConsumerPaths,
   RUN_ID,
   seedPriorPlace,
   seedRun,
   seedRunAt,
+  seedSiteTree,
   session,
+  siteInputFiles,
+  siteOutputFiles,
 } from "./fixtures/backlink-audit-spine/replay";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -124,6 +128,11 @@ const spineThroughOverlay = (
   const { runRoot, manifestPath } = runId === undefined
     ? seedRun(root)
     : seedRunAt(root, recordingRoot, SITE, runId);
+  // competitor-brand-names: the replayed extraction stage writes the site
+  // vocabulary and its competitor_brands import lands in the manifest before
+  // the rebuild stage consumes them. Recordings without site trees are no-ops.
+  seedSiteTree(runRoot, root, recordingRoot);
+  overlayExtraction(runRoot, root, recordingRoot);
   const rebuild = runRebuild(manifestPath);
   expect(rebuild.status).toBe(0);
   const coverage = runCoverage(manifestPath);
@@ -267,7 +276,7 @@ describe("backlink-audit-spine known-good replay", () => {
     // outputs, not to capture-time values.
     const findings = readJson(join(runRoot, "findings.json"));
     const manifest = readJson(join(runRoot, "manifest.json"));
-    expect(findings.schema_version).toBe(1);
+    expect(findings.schema_version).toBe(2);
     expect(findings.run_id).toBe(manifest.run_id);
     expect(findings.site_slug).toBe(manifest.site_slug);
     const clustered = JSON.parse(readFileSync(join(runRoot, "analysis", "clustered-anchors.json"), "utf8"));
@@ -545,6 +554,8 @@ const overlayRec2AgentOutputs = (runRoot: string, workspaceRoot: string): void =
 const rec2ThroughDiff = (): { root: string; runRoot: string; manifestPath: string; diff: SpawnResult } => {
   const root = makeWorkspace();
   const { runRoot, manifestPath } = seedRun2(root);
+  seedSiteTree(runRoot, root, REC2);
+  overlayExtraction(runRoot, root, REC2);
   restoreRec2PriorPack(root);
   const rebuild = runRebuild(manifestPath);
   expect(rebuild.status).toBe(0);
@@ -642,7 +653,7 @@ describe("backlink-audit-spine promotion stage", () => {
       expect(existsSync(join(target, rel))).toBe(true);
     }
     const findings = readJson(join(target, "findings.json"));
-    expect(findings.schema_version).toBe(1);
+    expect(findings.schema_version).toBe(2);
     expect(findings.run_id).toBe(manifest.run_id);
     // Run folder bytes, including unit-outcomes.json and its lock, unchanged.
     expect(Object.fromEntries(snapshotTree(runRoot))).toEqual(Object.fromEntries(runBefore));
@@ -795,7 +806,7 @@ describe("backlink-audit-spine second-audit recording provenance", () => {
       restoreConsumerPaths(readFileSync(join(REC2, "prior-pack", "findings.json"), "utf8"), ""),
     ) as { run_id: string; schema_version: number; toxicity_summary: { flagged_hosts?: unknown } };
     expect(prior.run_id).toBe(RUN_ID);
-    expect(prior.schema_version).toBe(1);
+    expect(prior.schema_version).toBe(2);
     expect(Array.isArray(prior.toxicity_summary.flagged_hosts)).toBe(true);
   });
 
@@ -1015,6 +1026,111 @@ describe("backlink-audit-spine diff refusals", () => {
     expect(diff.stderr).toContain("coverage-findings.json");
     expect(diff.stderr).toContain(findings[0].cluster_signature);
     void root;
+  });
+});
+
+// competitor-brand-names leaf, criteria 1 and 5. The analysis session's
+// extraction stage writes seo/<site>/target-vocabulary.yaml competitor_brands
+// and imports them into the manifest; replay overlays those outputs before
+// the real rebuild stage so branded matching runs on them for real.
+describe("backlink-audit-spine competitor brand extraction", () => {
+  test("the recording carries the site vocabulary before and after the session", () => {
+    for (const rel of siteInputFiles()) expect(rel).toBe("target-vocabulary.yaml");
+    expect(siteOutputFiles()).toContain("target-vocabulary.yaml");
+  });
+
+  test("replayed extraction reaches the manifest and competitor branded matching runs on it", () => {
+    const root = makeWorkspace();
+    const { runRoot, manifestPath } = seedRun(root);
+    seedSiteTree(runRoot, root);
+    overlayExtraction(runRoot, root);
+    const seeded = readJson(manifestPath) as { competitor_brands?: Record<string, { brands?: unknown; source?: unknown }> };
+    expect(Object.keys(seeded.competitor_brands ?? {}).length).toBeGreaterThan(0);
+    for (const entry of Object.values(seeded.competitor_brands ?? {})) {
+      expect(Array.isArray(entry.brands) && (entry.brands as unknown[]).length > 0).toBe(true);
+      expect(typeof entry.source === "string" && entry.source.length > 0).toBe(true);
+    }
+    const rebuild = runRebuild(manifestPath);
+    expect(`${rebuild.status}: ${rebuild.stderr.trim()}`).toBe("0: ");
+    const rebuilt = JSON.parse(rebuild.stdout) as {
+      competitors: Record<string, { classified_anchors: Array<{ bucket: string }> }>;
+    };
+    const branded = Object.values(rebuilt.competitors).flatMap((pull) =>
+      pull.classified_anchors.filter((row) => row.bucket === "branded"));
+    expect(branded.length).toBeGreaterThan(0);
+  });
+
+  test("an operator-authored competitor_brands entry survives the session verbatim", () => {
+    const inputVocab = readFileSync(join(RECORDING_ROOT, "site-input", "target-vocabulary.yaml"), "utf8");
+    const outputVocab = readFileSync(join(RECORDING_ROOT, "site-output", "target-vocabulary.yaml"), "utf8");
+    expect(inputVocab).toContain("competitor_brands");
+    const operatorLine = inputVocab
+      .split("\n")
+      .find((line) => line.includes("fixture-rival-two.test"));
+    expect(operatorLine, "seed vocabulary must carry an operator-authored competitor_brands entry").toBeDefined();
+    expect(outputVocab).toContain(operatorLine!.trim());
+    // Extraction filled the other competitor: the recorded manifest carries
+    // both entries with source notes.
+    const written = readJson(join(RECORDING_ROOT, "output", "manifest.json")) as {
+      competitor_brands?: Record<string, { source?: string }>;
+    };
+    const brands = written.competitor_brands ?? {};
+    expect(Object.keys(brands).sort()).toEqual(["fixture-rival-two.test", "fixture-rival.test"].sort());
+  });
+
+  test("the second audit's seeded manifest reuses saved brands with no re-extraction", () => {
+    const seeded = JSON.parse(readFileSync(join(REC2, "input", "manifest.json"), "utf8")) as {
+      competitor_brands?: Record<string, unknown>;
+    };
+    expect(Object.keys(seeded.competitor_brands ?? {}).length).toBeGreaterThan(0);
+    expect(listRecorded(join(REC2, "site-output"))).toEqual([]);
+  });
+});
+
+// competitor-brand-names leaf, criteria 3 and 4. findings.json is
+// schema_version 2; a version-1 prior pack discloses the counting change
+// instead of refusing, and every consumer reads the one shares.json brand
+// share.
+describe("backlink-audit-spine version-2 brand counting", () => {
+  test("a version-1 prior pack discloses the counting change rather than refusing", () => {
+    const { root, manifestPath } = rec2ThroughDiff();
+    const priorPath = join(packDir(root), "findings.json");
+    const prior = JSON.parse(readFileSync(priorPath, "utf8")) as { schema_version: number };
+    prior.schema_version = 1;
+    writeFileSync(priorPath, `${JSON.stringify(prior, null, 2)}\n`, "utf8");
+    const diff = runDiff(manifestPath);
+    expect(`${diff.status}: ${diff.stderr.trim()}`).toBe("0: ");
+    const parsed = JSON.parse(diff.stdout) as {
+      brand_share: {
+        current: number;
+        prior: number;
+        counting_changed?: boolean;
+        counting_note?: string;
+      };
+    };
+    expect(typeof parsed.brand_share.current).toBe("number");
+    expect(typeof parsed.brand_share.prior).toBe("number");
+    expect(parsed.brand_share.counting_changed).toBe(true);
+    expect(parsed.brand_share.counting_note).not.toMatch(/gained|lost/i);
+    expect(JSON.stringify(parsed.brand_share)).not.toMatch(/links_gained|links_lost/);
+  });
+
+  test("the branded-share finding, benchmark diff, and shares.json hold one value", () => {
+    const { root, runRoot } = rec2ThroughDiff();
+    const diff = JSON.parse(readFileSync(join(runRoot, "analysis", "diff.json"), "utf8")) as {
+      brand_share: { current: number };
+    };
+    const shares = JSON.parse(readFileSync(join(runRoot, "analysis", "shares.json"), "utf8")) as {
+      brand_share: number;
+    };
+    expect(diff.brand_share.current).toBe(shares.brand_share);
+    const findings = JSON.parse(rec2Text("output/findings.json", root)) as {
+      patent_findings: Array<{ detector_id?: string; scope?: string; evidence?: { metrics?: { branded_share?: number } } }>;
+    };
+    const targetFinding = findings.patent_findings.find(
+      (f) => f.detector_id === "patent-branded-share" && f.scope === "target",
+    );
+    expect(targetFinding?.evidence?.metrics?.branded_share).toBe(shares.brand_share);
   });
 });
 
