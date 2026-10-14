@@ -167,7 +167,7 @@ async function serveSpec(distDir, spec, name) {
   try {
     const spec_ = await run('bunx', ['playwright', 'test', spec, '--project=chromium', '--output=' + outputDir], {
       cwd: here,
-      env: { ...process.env, LEAD_BASE_URL: baseUrl },
+      env: { ...process.env, LEAD_BASE_URL: baseUrl, TAMDOMA_BROWSER_HELPER: path.resolve(sourceDir, '../../../_shared/libraries/browser-owner/index.mjs'), },
     });
     process.stdout.write(spec_.stdout);
     process.stderr.write(spec_.stderr);

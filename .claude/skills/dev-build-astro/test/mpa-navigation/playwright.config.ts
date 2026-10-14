@@ -1,4 +1,9 @@
 import { defineConfig } from '@playwright/test';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const helperPath = process.env.TAMDOMA_BROWSER_HELPER ?? fileURLToPath(new URL('../../../_shared/libraries/browser-owner/index.mjs', import.meta.url));
+const { ensureBrowserOwner, launchOptionsEnv } = await import(pathToFileURL(helperPath).href);
+ensureBrowserOwner();
 
 const MPA_BASE_URL = process.env.MPA_BASE_URL ?? (() => { throw new Error('MPA_BASE_URL is required: playwright config needs the allocated URL its runner serves on 127.0.0.1:0') })();
 
@@ -16,6 +21,7 @@ export default defineConfig({
     launchOptions: {
       channel: 'chromium',
       ignoreDefaultArgs: ['--disable-back-forward-cache'],
+      env: { ...process.env, ...launchOptionsEnv() },
     },
   },
   projects: [

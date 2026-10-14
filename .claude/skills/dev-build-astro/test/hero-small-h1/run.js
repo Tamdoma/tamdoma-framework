@@ -100,7 +100,7 @@ async function main() {
   try {
     const spec = await run('bunx', ['playwright', 'test', 'e2e/hero.spec.ts', '--project=chromium', '--output=test-results/hero'], {
       cwd: here,
-      env: { ...process.env, HERO_BASE_URL: baseUrl },
+      env: { ...process.env, HERO_BASE_URL: baseUrl, TAMDOMA_BROWSER_HELPER: path.resolve(sourceDir, '../../../_shared/libraries/browser-owner/index.mjs'), },
     });
     process.stdout.write(spec.stdout);
     process.stderr.write(spec.stderr);

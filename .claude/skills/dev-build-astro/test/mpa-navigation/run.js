@@ -194,7 +194,7 @@ async function main() {
   console.log('mpa-navigation: serving dist on ' + baseUrl + ' (/about no-store)');
 
   console.log('mpa-navigation: playwright test...');
-  const spec = await run('bunx', ['playwright', 'test', '--project=chromium'], { cwd: here, env: { ...process.env, MPA_BASE_URL: baseUrl } });
+  const spec = await run('bunx', ['playwright', 'test', '--project=chromium'], { cwd: here, env: { ...process.env, MPA_BASE_URL: baseUrl, TAMDOMA_BROWSER_HELPER: path.resolve(sourceDir, '../../../_shared/libraries/browser-owner/index.mjs'), } });
   process.stdout.write(spec.stdout);
   process.stderr.write(spec.stderr);
   if (spec.code !== 0) { console.error('mpa-navigation: playwright spec failed'); failed = true; }

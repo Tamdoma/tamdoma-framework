@@ -123,5 +123,6 @@
   "test:backlink-promotion-smoke": "always",
   "test:backlink-analysis-completion": "always",
   "test:analytics-selftest-aggregation": "always",
-  "test:cast-draft-changelog": "always"
+  "test:cast-draft-changelog": "always",
+  "test:browser-owner": ".claude/skills/_shared/libraries/browser-owner/"
 }
