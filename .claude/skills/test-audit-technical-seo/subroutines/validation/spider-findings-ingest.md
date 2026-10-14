@@ -50,6 +50,7 @@ Invoke after `bun run integration seo-spider pull` or `bun run integration seo-s
   - URL-scoped findings: `address`, `category`, `evidence`, `source_file`, optional metrics
   - Relationship findings: `source_address`, `destination_address`, `category`, `evidence`, `source_file`
   - Site findings: `category`, `scope: site`, `evidence`, `source_file`
+- Write a root object `provenance` on `findings.json` with `target_host`: the lowercase host of the crawl manifest `site` URL (e.g. `https://mdconsultingny.com`), with one leading `www.` stripped and any trailing dot stripped. Never derive it from the folder slug. Leave the object open for later members.
 - Do not assign severity or fixability in this subroutine.
 
 ## Discovery Rules
@@ -83,7 +84,8 @@ Invoke after `bun run integration seo-spider pull` or `bun run integration seo-s
    - when both `Internal:All` and a dedicated export describe the same fact surface, prefer the dedicated export and use `Internal:All` only as join enrichment or fallback context
 6. For conditional handlers, if the export is absent, emit one `category: "data_not_available"` finding naming the missing handler.
 7. Write `findings.json` to `[deliverable_dir]/findings.json`.
-8. Merge the page inventory by running `bun .claude/skills/test-audit-technical-seo/scripts/build-page-inventory.ts --manifest-path <manifest_path> --findings-path [deliverable_dir]/findings.json`. The mapper owns the merge and exits 0 on data gaps; see Page inventory below.
+8. Include in `findings.json` the required root `provenance` object with `target_host` derived from `manifest.site` per Finding Model.
+9. Merge the page inventory by running `bun .claude/skills/test-audit-technical-seo/scripts/build-page-inventory.ts --manifest-path <manifest_path> --findings-path [deliverable_dir]/findings.json`. The mapper owns the merge and exits 0 on data gaps; see Page inventory below.
 
 If a `structured-data` or `structured-data-detail` export is present and `manifest.structured_data_extraction` is `not_captured`, emit one `category: "data_not_available"` finding per gated file with that file's handler, reason `structured-data extraction not captured`, and the export's `source_file` — for a `structured_data_all` export that is handler `structured-data`, reason `structured-data extraction not captured`; a `structured_data_error_report` export uses handler `structured-data-detail` the same way — then skip the `structured-data` summary handler for that file and skip the `structured-data-detail` handler likewise. When `manifest.structured_data_extraction` is `enabled`, preserve the existing summary behavior: populated rows emit `structured-data-summary`, while a genuinely empty export may emit the legitimate confirmed-zero coverage note. The confirmed-zero case also covers an export whose rows all carry `Total Types` 0 — a schema-free page still produces a summary row with zero types, so zero-populated types is not the same as a missing file.
 
@@ -222,6 +224,7 @@ Returns `findings_path`, pointing at the normalized factual findings JSON.
 - [ ] `manifest_path` exists and points at a crawl manifest
 - [ ] `manifest.status` is `complete`
 - [ ] `findings.json` exists in `deliverable_dir`
+- [ ] `findings.json` carries root `provenance.target_host` derived from `manifest.site`
 - [ ] Findings stay factual and do not assign severity or fixability
 - [ ] Existing handled facts for status, titles, descriptions, H1, canonicals, directives, missing alt text, and inlink counts are preserved
 - [ ] Artifact discovery is manifest-first with raw-directory fallback

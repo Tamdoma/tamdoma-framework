@@ -1,0 +1,27 @@
+{
+  "$schema": "handoff-v1",
+  "id": "technical-pack-selection-analysis",
+  "skill": "test-audit-technical-seo",
+  "mode": "direct",
+  "route": "analysis",
+  "objective": "Execute route analysis for the staged mdconsultingny-com Screaming Frog crawl: run validation/spider-findings-ingest over the manifest at inputs.manifest_path to write findings.json under inputs.deliverable_dir per the ingest Finding Model, then run validation/spider-findings-triage over findings_path to write remediation-plan.md in the same deliverable directory.",
+  "inputs": {
+    "manifest_path": ".temp/pack-selection-capture/crawl/mdconsultingny-com/crawls/2026.08.11.04.53.58/manifest.json",
+    "site_slug": "mdconsultingny-com",
+    "deliverable_dir": ".spec/workspaces/seo/deliverables/seo/technical-seo-audit/mdconsultingny-com",
+    "findings_path": ".spec/workspaces/seo/deliverables/seo/technical-seo-audit/mdconsultingny-com/findings.json"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "site_slug",
+    "deliverable_dir",
+    "findings_path"
+  ],
+  "outputs": {
+    "log_path": ".temp/pack-selection-capture/analysis.log.md",
+    "deliverable_dir": ".spec/workspaces/seo/deliverables/seo/technical-seo-audit/mdconsultingny-com"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

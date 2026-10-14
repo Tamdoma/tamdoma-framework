@@ -1,14 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
+import { RunnerHalt, normalizeHost, verifyPack } from "./select-technical-pack";
 
-class RunnerHalt extends Error {
-  readonly code: string;
-
-  constructor(code: string, message: string) {
-    super(`${code}: ${message}`);
-    this.name = "RunnerHalt";
-    this.code = code;
-  }
+interface TechnicalPackRecord {
+  readonly root: string;
+  readonly findings_sha256: string;
+  readonly target_host: string;
 }
 
 type DiscoverySetupKey =
@@ -27,7 +24,7 @@ const DISCOVERY_SETUP_KEYS: readonly DiscoverySetupKey[] = [
 ];
 
 const parseArgs = (argv: string[]): { flags: Map<string, string>; resume: boolean } => {
-  const valueFlags = new Set(["--root", "--site-slug", "--run-id", "--target-url", "--setup-fields-json"]);
+  const valueFlags = new Set(["--root", "--site-slug", "--run-id", "--target-url", "--setup-fields-json", "--technical-pack"]);
   const flags = new Map<string, string>();
   let resume = false;
   for (let index = 0; index < argv.length; index += 1) {
@@ -76,6 +73,7 @@ const buildManifest = (
   runId: string,
   siteSlug: string,
   discoverySetup: Partial<Record<DiscoverySetupKey, unknown>>,
+  technicalPack?: TechnicalPackRecord,
 ): Record<string, unknown> => ({
   run_id: runId,
   site_slug: siteSlug,
@@ -95,9 +93,10 @@ const buildManifest = (
   },
   disavow_justification: { status: "unevaluated" },
   ...(Object.keys(discoverySetup).length === 0 ? {} : { discovery: discoverySetup }),
+  ...(technicalPack === undefined ? {} : { technical_pack: technicalPack }),
 });
 
-const recordedIdentity = (manifestPath: string): { site_slug: string; run_id: string } | null => {
+const recordedManifest = (manifestPath: string): { site_slug: string; run_id: string; technical_pack?: TechnicalPackRecord } | null => {
   let parsed: unknown;
   try {
     parsed = JSON.parse(readFileSync(manifestPath, "utf8"));
@@ -107,7 +106,20 @@ const recordedIdentity = (manifestPath: string): { site_slug: string; run_id: st
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
   const record = parsed as Record<string, unknown>;
   if (typeof record.site_slug !== "string" || typeof record.run_id !== "string") return null;
-  return { site_slug: record.site_slug, run_id: record.run_id };
+  if (record.technical_pack === undefined) {
+    return { site_slug: record.site_slug, run_id: record.run_id };
+  }
+  const pack = record.technical_pack;
+  if (typeof pack !== "object" || pack === null || Array.isArray(pack)) return null;
+  const packRecord = pack as Record<string, unknown>;
+  if (typeof packRecord.root !== "string" || typeof packRecord.findings_sha256 !== "string" || typeof packRecord.target_host !== "string") {
+    return null;
+  }
+  return {
+    site_slug: record.site_slug,
+    run_id: record.run_id,
+    technical_pack: { root: packRecord.root, findings_sha256: packRecord.findings_sha256, target_host: packRecord.target_host },
+  };
 };
 
 // --resume verifies the run's recorded identity against the bound inputs. The
@@ -124,13 +136,58 @@ const resumeManifestPath = (pullsDir: string): string => {
   return candidates[0];
 };
 
+// A recorded technical_pack is part of the run's identity: resume re-verifies
+// it (host + recorded sha256, so drift refuses PACK_CHANGED) and never
+// retro-binds a pack the manifest does not record.
+const checkResume = (
+  recordedPath: string,
+  siteSlug: string,
+  runId: string,
+  root: string,
+  suppliedPack: string | undefined,
+): void => {
+  const identity = recordedManifest(recordedPath);
+  if (identity === null || identity.site_slug !== siteSlug || identity.run_id !== runId) {
+    throw new RunnerHalt("IDENTITY_MISMATCH", `${recordedPath} does not record site_slug=${siteSlug} run_id=${runId}`);
+  }
+  const recorded = identity.technical_pack;
+  if (suppliedPack !== undefined && recorded === undefined) {
+    throw new RunnerHalt("IDENTITY_MISMATCH", `${recordedPath} records no technical_pack; --technical-pack cannot bind one on resume`);
+  }
+  if (recorded !== undefined) {
+    if (suppliedPack !== undefined && resolve(suppliedPack) !== resolve(root, recorded.root)) {
+      throw new RunnerHalt("IDENTITY_MISMATCH", `${recordedPath} records technical_pack root ${recorded.root}`);
+    }
+    verifyPack(resolve(root, recorded.root), recorded.target_host, recorded.findings_sha256);
+  }
+};
+
+// Fresh init verifies a supplied pack before any write: the target host is
+// derived from --target-url by the shared normalizeHost rule, never the raw
+// --site-slug string.
+const freshTechnicalPack = (root: string, targetUrl: string, suppliedPack: string | undefined): TechnicalPackRecord | undefined => {
+  if (suppliedPack === undefined) return undefined;
+  let hostname: string;
+  try {
+    hostname = new URL(targetUrl).hostname;
+  } catch {
+    throw new RunnerHalt("USAGE", `--target-url is not a URL: ${targetUrl}`);
+  }
+  const targetHost = normalizeHost(hostname);
+  const packDir = resolve(suppliedPack);
+  const verified = verifyPack(packDir, targetHost);
+  const rel = relative(root, packDir);
+  return { root: rel === "" || rel.startsWith("..") ? packDir : rel, findings_sha256: verified.findingsSha256, target_host: targetHost };
+};
+
 const main = (): void => {
   const { flags, resume } = parseArgs(process.argv.slice(2));
   const root = resolve(required(flags, "--root"));
   const siteSlug = required(flags, "--site-slug");
   const runId = required(flags, "--run-id");
-  required(flags, "--target-url");
+  const targetUrl = required(flags, "--target-url");
   const discoverySetup = parseDiscoverySetup(flags.get("--setup-fields-json"));
+  const suppliedPack = flags.get("--technical-pack");
 
   const pullsDir = join(root, "seo", siteSlug, "backlink-pulls");
   const runDir = join(pullsDir, runId);
@@ -138,26 +195,21 @@ const main = (): void => {
 
   if (existsSync(manifestPath)) {
     if (!resume) throw new RunnerHalt("MANIFEST_EXISTS", manifestPath);
-    const identity = recordedIdentity(manifestPath);
-    if (identity === null || identity.site_slug !== siteSlug || identity.run_id !== runId) {
-      throw new RunnerHalt("IDENTITY_MISMATCH", `${manifestPath} does not record site_slug=${siteSlug} run_id=${runId}`);
-    }
+    checkResume(manifestPath, siteSlug, runId, root, suppliedPack);
     process.stdout.write(`${manifestPath}\n`);
     return;
   }
 
   if (resume) {
     const recordedPath = resumeManifestPath(pullsDir);
-    const identity = recordedIdentity(recordedPath);
-    if (identity === null || identity.site_slug !== siteSlug || identity.run_id !== runId) {
-      throw new RunnerHalt("IDENTITY_MISMATCH", `${recordedPath} does not record site_slug=${siteSlug} run_id=${runId}`);
-    }
+    checkResume(recordedPath, siteSlug, runId, root, suppliedPack);
     process.stdout.write(`${recordedPath}\n`);
     return;
   }
 
+  const technicalPack = freshTechnicalPack(root, targetUrl, suppliedPack);
   mkdirSync(join(runDir, "raw"), { recursive: true });
-  writeFileSync(manifestPath, `${JSON.stringify(buildManifest(runId, siteSlug, discoverySetup), null, 2)}\n`, "utf8");
+  writeFileSync(manifestPath, `${JSON.stringify(buildManifest(runId, siteSlug, discoverySetup, technicalPack), null, 2)}\n`, "utf8");
   process.stdout.write(`${manifestPath}\n`);
 };
 

@@ -58,10 +58,6 @@ const STRIPPED_ENV = [
   "TAMDOMA_TEST_SPEC_ROOT",
 ] as const;
 
-// A nonexistent shared pack root spelled identically in capture and in the
-// spine test, so coverage's unavailable_reason is a deterministic literal.
-const ABSENT_PACK_REL = path.join(".temp", "backlink-spine-capture", "absent-pack");
-
 function fail(msg: string): never {
   throw new Error("capture-audit: " + msg);
 }
@@ -250,9 +246,11 @@ async function capture(consumer: ReplayConsumer): Promise<void> {
       site_slug: SITE,
       run_id: RUN_ID,
       scope: "analysis",
-      shared_pack_root: ABSENT_PACK_REL,
     },
-    verified_inputs: ["manifest_path", "site_slug", "run_id", "scope", "shared_pack_root"],
+    // The seeded manifest records no technical_pack: the analysis orchestrator
+    // omits shared_pack_root for it, so the recorded handoff must too. The
+    // coverage entry then reports shared-pack-none, never a folder guess.
+    verified_inputs: ["manifest_path", "site_slug", "run_id", "scope"],
     outputs: {
       log_path: path.join(".temp", "backlink-spine-capture", CASE + ".log.md"),
       deliverable_dir: RUN_REL,

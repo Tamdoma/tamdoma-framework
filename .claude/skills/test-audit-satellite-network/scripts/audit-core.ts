@@ -33,6 +33,8 @@ import {
 import { advisoryPairs, type TagShinglePage, tagShinglesFromHtml } from './network-near-similarity';
 import { checkChromeRepeat } from './chrome-repeat';
 import { treeHash } from '../../_shared/libraries/tree-hash';
+import { drawFaviconPng, markId } from '../../../shared/favicon-marks/draw';
+import type { FaviconRecord } from '../../dev-render-satellite/scripts/favicon-assign';
 import {
   buildRecordPath,
   ledgerBuildContract,
@@ -209,16 +211,22 @@ interface Readiness {
 }
 
 export interface Payload {
-  _schema_version: '3.0.0' | '3.1.0';
+  _schema_version: '3.0.0' | '3.1.0' | '3.2.0';
   site_id: string;
   audit_run_id: string;
   source_artifact_hashes: {
     dist_tree_hash: string;
     image_manifest_hash: string;
     build_record_hash?: string;
+    // favicon-audit: sha256 of 07-build/favicon-assignment.json (empty-file
+    // hash when absent); an assignment-only edit halts STALE_PAYLOAD_DETECTED.
+    favicon_assignment_hash?: string;
     link_plan_hash: string;
     persona_hash: string;
   };
+  // favicon-audit: 3.2.0 payloads carry the site's recorded favicon triple;
+  // earlier schemas omit the field.
+  favicon?: PayloadFavicon | null;
   content_shingles: Array<{ page_slug: string; shingle_hashes: string[] }>;
   structural_digests: Array<{ page_slug: string; hash: string }>;
   // Renderer 3.1.0 writes normalized tag shingles for the advisory metric;
@@ -229,8 +237,18 @@ export interface Payload {
   // halts PHOTO_HASH_SHARED when a hash appears on two sites.
   photo_hashes: string[];
   archetype: string;
+
   voice_seed: string;
   design_system_slug: string;
+}
+
+// Declared after Payload: verify-satellite-vocabulary-enums matches
+// `interface Payload{...}` lazily, so a PayloadFavicon block above Payload
+// would win the match and resolve _schema_version to nothing.
+export interface PayloadFavicon {
+  mark_id: string;
+  linked_href: string;
+  linked_sha256: string;
 }
 
 interface NetworkPairwiseResult {
@@ -285,7 +303,7 @@ export class CheckResultHalt extends AuditHalt {
 }
 
 const skillVersion = '1.0.0';
-const payloadSchemaVersions = new Set(['3.0.0', '3.1.0']);
+const payloadSchemaVersions = new Set(['3.0.0', '3.1.0', '3.2.0']);
 const requiredThresholdFields = [
   'cross_site_content_overlap_threshold',
   'url_slug_jaccard_threshold',
@@ -347,9 +365,9 @@ function resolvePreflight(handoff: AuditHandoff): PreflightContext {
     const pageKindCount = new Set(pageKindEntries(siteRoot).map((entry) => entry.page_kind)).size;
     if ((config.lighthouse_sample_size_per_site || 0) < pageKindCount) throw new AuditHalt('LIGHTHOUSE_SAMPLE_TOO_SMALL', `${config.lighthouse_sample_size_per_site || 0} < ${pageKindCount}`);
   }
-  if (handoff.inputs.mode === 'network-comparison' && (!handoff.inputs.payload_paths || handoff.inputs.payload_paths.length === 0)) {
-    throw new AuditHalt('MISSING_INPUTS', 'payload_paths');
-  }
+  // favicon-audit: the empty-payload_paths MISSING_INPUTS fires inside
+  // runNetworkComparisonStrict after the held-set scan, so a held site
+  // missing its payload halts FAVICON_PAYLOAD_MISSING first.
   return {
     lighthouse_version: lighthouseVersion,
     exiftool_version: exiftoolVersion,
@@ -423,6 +441,9 @@ async function runPerSiteStrict(handoff: AuditHandoff): Promise<Readiness> {
     overall_status: 'pass'
   };
   const payload = await buildPayload(siteRoot, siteId, auditRunId);
+  // favicon-audit: the payload carries the verified favicon triple (or null
+  // on a record-free site) so the network comparison needs no redraw.
+  payload.favicon = await verifyFavicon(siteRoot, siteId);
   const readinessPath = join(siteAuditDir, 'deploy-readiness.json');
   const payloadPath = join(siteAuditDir, 'per-site-comparison-payload.json');
   const reportPath = join(siteAuditDir, 'audit-report.md');
@@ -567,12 +588,71 @@ export async function buildPayload(siteRoot: string, siteId: string, auditRunId:
     throw error;
   }
   return {
-    _schema_version: '3.1.0',
+    _schema_version: '3.2.0',
     ...shared,
     tag_shingles: tagShinglesForPages(siteRoot),
-    source_artifact_hashes: { ...baseHashes, build_record_hash: hashFile(buildRecordPath(siteRoot)) },
+    source_artifact_hashes: {
+      ...baseHashes,
+      build_record_hash: hashFile(buildRecordPath(siteRoot)),
+      favicon_assignment_hash: hashFile(faviconAssignmentPath(siteRoot))
+    },
     design_system_slug: 'tokens-' + record.input_hashes.tokens.slice(0, 12)
   };
+}
+
+// favicon-audit: the record lives at 07-build/favicon-assignment.json and is
+// validated against the shared favicon-render schema, never a second copy.
+const FAVICON_ASSIGNMENT_SCHEMA = '.claude/shared/favicon-marks/favicon-assignment.schema.json';
+const faviconAssignmentPath = (siteRoot: string): string => join(siteRoot, '07-build', 'favicon-assignment.json');
+
+/**
+ * favicon-audit per-site check: null when no favicon-assignment.json exists
+ * (pre-1.7.0 pinned sites stay unaudited on favicons). With a record present,
+ * every claim is proven against dist: the mark id recomputed from the
+ * record's shape/accent/letter, the recorded PNG bytes redrawn from the
+ * recorded recipe, every dist HTML page carrying exactly one rel=icon link
+ * with the record's png_href, and the linked file's bytes equal to the
+ * redraw. Any deviation throws FAVICON_RECORD_MISMATCH naming site, page and
+ * values. The letter is not re-derived from the persona: the record's letter
+ * is the frozen identity.
+ */
+export async function verifyFavicon(siteRoot: string, siteId: string): Promise<PayloadFavicon | null> {
+  const recordPath = faviconAssignmentPath(siteRoot);
+  if (!existsSync(recordPath)) return null;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(recordPath, 'utf8'));
+  } catch (error) {
+    throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: favicon-assignment.json unparseable: ${(error as Error).message}`);
+  }
+  const ajv = new Ajv2020({ strict: false, allErrors: true });
+  const validate = ajv.compile(readJson<object>(FAVICON_ASSIGNMENT_SCHEMA));
+  if (!validate(raw)) throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: favicon-assignment.json: ${ajv.errorsText(validate.errors)}`);
+  const record = raw as FaviconRecord;
+  if (record.site_id !== siteId) throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: favicon-assignment.json site_id ${record.site_id}`);
+  const expectedMark = markId(record.shape, record.accent, record.letter);
+  if (record.mark_id !== expectedMark) throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: mark_id ${record.mark_id} != ${expectedMark}`);
+  let png: Buffer;
+  try {
+    png = await drawFaviconPng({ shape: record.shape, accent: record.accent, letter: record.letter, recipe: record.recipe });
+  } catch (error) {
+    throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: favicon redraw failed: ${(error as Error).message}`);
+  }
+  const pngSha256 = createHash('sha256').update(png).digest('hex');
+  if (pngSha256 !== record.png_sha256) throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: png_sha256 ${record.png_sha256} != redraw ${pngSha256}`);
+  const dist = siteDist(siteRoot);
+  const href = record.png_href;
+  for (const filePath of htmlFiles(dist)) {
+    const iconLinks = parse(readFileSync(filePath, 'utf8')).querySelectorAll('link[rel="icon"]');
+    if (iconLinks.length !== 1) throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: ${filePath} has ${iconLinks.length} rel=icon links, expected 1`);
+    const linked = iconLinks[0].getAttribute('href');
+    if (linked !== href) throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: ${filePath} links ${linked ?? 'nothing'} != ${href}`);
+  }
+  const linkedFile = join(dist, href.replace(/^\/+/, ''));
+  if (!existsSync(linkedFile)) throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: ${linkedFile} missing`);
+  const linkedSha256 = createHash('sha256').update(readFileSync(linkedFile)).digest('hex');
+  if (linkedSha256 !== pngSha256) throw new AuditHalt('FAVICON_RECORD_MISMATCH', `${siteId}: ${linkedFile} sha256 ${linkedSha256} != redraw ${pngSha256}`);
+  return { mark_id: record.mark_id, linked_href: href, linked_sha256: linkedSha256 };
 }
 
 // D17: normalized tag shingles per page kind and region for the advisory
@@ -598,18 +678,87 @@ export async function runNetworkComparison(handoff: AuditHandoff): Promise<objec
   }
 }
 
+// favicon-audit: the held set is every configured site minus ledger rows in
+// state 'archived'; configured sites with no ledger row are live.
+function heldSiteIds(config: AuditConfig, ledgerPath: string): string[] {
+  const ledger = readJson<{ sites?: Array<{ site_id?: string; current_state?: string }> }>(ledgerPath);
+  const archived = new Set((ledger.sites || []).filter((row) => row.current_state === 'archived').map((row) => row.site_id));
+  return (config.sites || []).map((site) => site.site_id).filter((siteId) => !archived.has(siteId));
+}
+
+interface HeldSite {
+  siteId: string;
+  siteRoot: string;
+  payloadPath: string;
+}
+
+/**
+ * favicon-audit network-comparison order (design "Owned surfaces"):
+ * resolve the held set first, then scan each held site for a listed,
+ * existing payload and a favicon record before any payload is read. A held
+ * site with no matching payload path, or whose file is missing, halts
+ * FAVICON_PAYLOAD_MISSING; a held site without favicon-assignment.json halts
+ * FAVICON_RECORD_MISSING. Payload paths of archived sites are dropped, so no
+ * later step reads, refreshes or compares them.
+ */
+function heldSitesForComparison(handoff: AuditHandoff, config: AuditConfig): HeldSite[] {
+  if (handoff.inputs.network_root === undefined) throw new AuditHalt('MISSING_INPUTS', 'network_root');
+  const networkRoot = resolveRepoPathField(handoff.inputs.network_root);
+  const ledgerPath = resolveRepoPathField(handoff.inputs.ledger_path as string);
+  const held = heldSiteIds(config, ledgerPath);
+  const payloadPaths = (handoff.inputs.payload_paths || []).map((payloadPath) => resolveRepoPathField(payloadPath));
+  const sites = held.map((siteId) => {
+    const siteRoot = join(networkRoot, siteId);
+    const payloadPath = payloadPaths.find((candidate) => inferSiteRootFromPayloadPath(candidate) === siteRoot);
+    if (payloadPath === undefined || !existsSync(payloadPath)) throw new AuditHalt('FAVICON_PAYLOAD_MISSING', `${siteId}: ${payloadPath ?? join(siteRoot, '08-audit', 'per-site-comparison-payload.json')}`);
+    if (!existsSync(faviconAssignmentPath(siteRoot))) throw new AuditHalt('FAVICON_RECORD_MISSING', `${siteId}: no 07-build/favicon-assignment.json`);
+    return { siteId, siteRoot, payloadPath };
+  });
+  if (payloadPaths.length === 0) throw new AuditHalt('MISSING_INPUTS', 'payload_paths');
+  return sites;
+}
+
+// favicon-audit network checks, run before the minSites skip: a held payload
+// without a 3.2.0 favicon record section halts FAVICON_RECORD_MISSING; two
+// held payloads sharing a mark id halt FAVICON_MARK_SHARED; two sharing the
+// linked PNG bytes halt FAVICON_HASH_SHARED.
+function assertUniqueFavicons(sites: HeldSite[], payloads: Payload[]): void {
+  const faviconOf = new Map<string, PayloadFavicon>();
+  for (const site of sites) {
+    const payload = payloads[sites.indexOf(site)];
+    const favicon = payload.favicon;
+    if (payload._schema_version !== '3.2.0' || favicon === undefined || favicon === null) {
+      throw new AuditHalt('FAVICON_RECORD_MISSING', `${site.siteId}: payload ${site.payloadPath} carries no favicon record (schema ${payload._schema_version})`);
+    }
+    faviconOf.set(site.siteId, favicon);
+  }
+  const markOwner = new Map<string, string>();
+  const hashOwner = new Map<string, string>();
+  for (const [siteId, favicon] of faviconOf) {
+    const markPeer = markOwner.get(favicon.mark_id);
+    if (markPeer !== undefined) throw new AuditHalt('FAVICON_MARK_SHARED', `${markPeer}:${siteId}:${favicon.mark_id}`);
+    markOwner.set(favicon.mark_id, siteId);
+    const hashPeer = hashOwner.get(favicon.linked_sha256);
+    if (hashPeer !== undefined) throw new AuditHalt('FAVICON_HASH_SHARED', `${hashPeer}:${siteId}:${favicon.linked_sha256}`);
+    hashOwner.set(favicon.linked_sha256, siteId);
+  }
+}
+
 async function runNetworkComparisonStrict(handoff: AuditHandoff): Promise<object> {
   preflight(handoff);
+  auditContract(handoff);
   const config = readConfig(handoff);
-  const payloadPaths = (handoff.inputs.payload_paths as string[]).map((payloadPath) => resolveRepoPathField(payloadPath));
+  const sites = heldSitesForComparison(handoff, config);
+  const payloadPaths = sites.map((site) => site.payloadPath);
   const payloads = payloadPaths.map((payloadPath) => {
     const payload = readJson<Payload>(payloadPath);
-    if (!payloadSchemaVersions.has(payload._schema_version)) throw new AuditHalt('PAYLOAD_SCHEMA_VERSION_MISMATCH', payloadPath + ': expected 3.0.0 or 3.1.0, received ' + payload._schema_version);
+    if (!payloadSchemaVersions.has(payload._schema_version)) throw new AuditHalt('PAYLOAD_SCHEMA_VERSION_MISMATCH', payloadPath + ': expected 3.0.0, 3.1.0 or 3.2.0, received ' + payload._schema_version);
     return payload;
   });
   await verifyPayloadFreshness(payloadPaths, payloads);
   networkQAChecks(payloadPaths, payloads, config);
   assertUniquePhotoHashes(payloads);
+  assertUniqueFavicons(sites, payloads);
   checkChromeRepeat(payloadPaths, payloads);
   const minSites = config.network_comparison_min_sites || 2;
   const networkDir = resolveRepoPathField(handoff.outputs.network_dir || join(resolveRepoPathField(handoff.inputs.network_root || '.'), '09-network'));

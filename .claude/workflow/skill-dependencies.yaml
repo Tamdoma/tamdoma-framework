@@ -8,7 +8,7 @@
 
 schema_version: 2
 version: 1.0.0
-last_updated: '2026-10-13'
+last_updated: '2026-10-14'
 input_producers:
   analytics_config_path:
     description: Analytics configuration YAML (GTM container, GA4 config, consent mode, custom events)
@@ -321,7 +321,8 @@ input_producers:
   technical_seo_audit_pack:
     description: >-
       Spider audit findings pack (findings.json with its page_inventory section + remediation-plan.md) written to the
-      blueprint deliverable_dir, co-promoted to shared deliverables and consumed by the technical-seo-fix blueprint.
+      blueprint deliverable_dir, co-promoted to shared deliverables and consumed by the technical-seo-fix blueprint;
+      findings.json declares root provenance.target_host for host identity.
     output_path_pattern: null
     producer_skill: test-audit-technical-seo
   voc_research_path:

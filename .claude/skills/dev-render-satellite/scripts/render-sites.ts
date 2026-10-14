@@ -672,17 +672,23 @@ export async function renderSites(
 		options.network_dir ??
 		path.join(networkArtifactRoot(networkId), "09-network");
 	if (networkBuildFailed === null && !devSource) {
-		// Comparison runs over every site's dist, not only the rendered targets:
-		// unaffected peers are read-only comparison inputs (D17, update-loop Q40).
+		// favicon-audit: the comparison path inventory is the held set (every
+		// configured site that is not archived), not "whatever payload files
+		// exist"; a held site with no payload halts FAVICON_PAYLOAD_MISSING.
+		const archivedSiteIds = new Set(
+			ledger.sites
+				.filter((row) => row.current_state === "archived")
+				.map((row) => row.site_id),
+		);
 		const payloadPaths = config.sites
+			.filter((site) => !archivedSiteIds.has(site.site_id))
 			.map((site) =>
 				path.join(
 					siteArtifactRoot(networkId, site.site_id),
 					"08-audit",
 					"per-site-comparison-payload.json",
 				),
-			)
-			.filter((payloadPath) => existsSync(payloadPath));
+			);
 		try {
 			const comparison = (await runNetworkComparison({
 				$schema: "handoff-v1",

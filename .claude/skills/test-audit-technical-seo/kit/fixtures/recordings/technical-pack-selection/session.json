@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"test-audit-technical-seo\" and args \".temp/pack-selection-capture/handoff.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/tmp/pack-selection-capture-I5GQ9K/consumer",
+  "session_id": "e7e54b62-66e5-4e47-bded-efefcaf225da",
+  "dispatches": [
+    {
+      "session_id": "e7e54b62-66e5-4e47-bded-efefcaf225da",
+      "skill": "test-audit-technical-seo",
+      "handoff_path": ".temp/pack-selection-capture/handoff.json",
+      "tool_use_id": "toolu_01RFX12dB6zXt9FTGjEmVSs3",
+      "agent_id": "a037d1759ead6a579",
+      "child_transcript_path": "/home/ivan/.claude/projects/-tmp-pack-selection-capture-I5GQ9K-consumer/e7e54b62-66e5-4e47-bded-efefcaf225da/subagents/agent-a037d1759ead6a579.jsonl",
+      "dispatched_at": "2026-10-13T14:57:18.639Z",
+      "stopped_at": "2026-10-13T15:04:03.315Z"
+    }
+  ]
+}

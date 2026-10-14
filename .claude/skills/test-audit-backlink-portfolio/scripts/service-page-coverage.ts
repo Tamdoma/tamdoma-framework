@@ -6,7 +6,8 @@
 // Usage: service-page-coverage.ts --manifest <run>/manifest.json [--shared-pack-root <dir>]
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
+import { normalizeHost, RunnerHalt, verifyPack } from "./select-technical-pack";
 
 class CoverageRefusal extends Error {
   readonly code: string;
@@ -34,8 +35,33 @@ interface CoverageFinding {
 
 interface ManifestRecord {
   site_slug?: unknown;
+  target_url?: unknown;
+  technical_pack?: unknown;
   target_site_tokens?: { cluster_taxonomy?: Record<string, string[]> };
 }
+
+interface RecordedPack {
+  readonly root: string;
+  readonly findings_sha256: string;
+  readonly target_host: string;
+}
+
+const recordedPack = (manifest: ManifestRecord): RecordedPack | undefined => {
+  const pack = manifest.technical_pack;
+  if (pack === undefined) return undefined;
+  if (typeof pack !== "object" || pack === null) {
+    throw new CoverageRefusal("MANIFEST_PACK_MALFORMED", "technical_pack is not an object");
+  }
+  const record = pack as Record<string, unknown>;
+  if (
+    typeof record.root !== "string" ||
+    typeof record.findings_sha256 !== "string" ||
+    typeof record.target_host !== "string"
+  ) {
+    throw new CoverageRefusal("MANIFEST_PACK_MALFORMED", "technical_pack requires root, findings_sha256, target_host");
+  }
+  return { root: record.root, findings_sha256: record.findings_sha256, target_host: record.target_host };
+};
 
 const REQUIRED_CLUSTER_COLUMNS = ["cluster_signature", "normalized_label", "link_count"];
 
@@ -144,6 +170,20 @@ const writeJsonAtomic = (path: string, value: unknown): void => {
   renameSync(tempPath, path);
 };
 
+// A supplied pack is verified before it is read: verifyPack is the single
+// refusal path, shared by selection, manifest recording and this entry. A
+// RunnerHalt becomes unavailable_reason `shared-pack-refused:<CODE>: <detail>`
+// — a rejected pack ends sourcing, it does not end the run.
+const verifiedUnavailableReason = (packDir: string, targetHost: string, expectSha256?: string): string => {
+  try {
+    verifyPack(packDir, targetHost, expectSha256);
+  } catch (error) {
+    if (error instanceof RunnerHalt) return `shared-pack-refused:${error.code}: ${error.message}`;
+    throw error;
+  }
+  return unavailableReason(packDir);
+};
+
 // D3 probe: the only pack states this leaf distinguishes. A declared
 // page_inventory is inventory-leaf territory; this entry still reports
 // unavailable, with a reason naming what was found.
@@ -174,13 +214,31 @@ const main = (): void => {
     throw new CoverageRefusal("MISSING_MANIFEST", manifestPath);
   }
   const runRoot = dirname(manifestPath);
-  const packRoot = sharedPackRoot ?? (() => {
-    if (typeof manifest.site_slug !== "string" || manifest.site_slug === "") {
-      throw new CoverageRefusal("MANIFEST_MISSING_SITE_SLUG", manifestPath);
-    }
-    return join(".spec", "shared", "deliverables", "seo", "technical-seo-audit", manifest.site_slug);
-  })();
-  const reason = unavailableReason(packRoot);
+  // manifest lives at <workspace>/seo/<site>/backlink-pulls/<run>/manifest.json.
+  const workspaceRoot = dirname(dirname(dirname(dirname(runRoot))));
+  const recorded = recordedPack(manifest);
+  // D6: the pack is consulted only through the recorded binding — never by
+  // folder guessing. A supplied --shared-pack-root must resolve to that
+  // binding; without a recording, no pack is consulted at all.
+  const reason = recorded !== undefined
+    ? (() => {
+        const bound = resolve(workspaceRoot, recorded.root);
+        if (sharedPackRoot !== undefined && resolve(sharedPackRoot) !== bound) {
+          throw new CoverageRefusal("PACK_MISMATCH", `${sharedPackRoot} differs from recorded technical_pack root ${bound}`);
+        }
+        return verifiedUnavailableReason(bound, recorded.target_host, recorded.findings_sha256);
+      })()
+    : sharedPackRoot === undefined
+      ? "shared-pack-none: no technical_pack recorded; no pack consulted"
+      : (() => {
+          if (typeof manifest.target_url !== "string" || manifest.target_url === "") {
+            throw new CoverageRefusal("MANIFEST_MISSING_TARGET", manifestPath);
+          }
+          return verifiedUnavailableReason(
+            resolve(sharedPackRoot),
+            normalizeHost(new URL(manifest.target_url).hostname),
+          );
+        })();
   const findings: CoverageFinding[] = readClusterCsv(join(runRoot, "cluster.csv"))
     .map((row) => ({
       detector_id: "service-page-coverage",

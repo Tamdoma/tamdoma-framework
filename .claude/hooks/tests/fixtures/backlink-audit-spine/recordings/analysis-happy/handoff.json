@@ -9,15 +9,13 @@
     "manifest_path": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json",
     "site_slug": "fixture-heating.test",
     "run_id": "2026-10-13T00-00-00Z",
-    "scope": "analysis",
-    "shared_pack_root": ".temp/backlink-spine-capture/absent-pack"
+    "scope": "analysis"
   },
   "verified_inputs": [
     "manifest_path",
     "site_slug",
     "run_id",
-    "scope",
-    "shared_pack_root"
+    "scope"
   ],
   "outputs": {
     "log_path": ".temp/backlink-spine-capture/analysis-happy.log.md",

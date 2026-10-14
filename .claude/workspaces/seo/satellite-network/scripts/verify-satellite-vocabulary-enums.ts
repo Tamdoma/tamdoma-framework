@@ -205,6 +205,9 @@ const OWNER_TABLE: Record<string, Owner> = {
   [SKILL('test-audit-satellite-network/data/audit-report.schema.json') + '::/properties/overall_status']: P('pass', 'fail', 'blocked'),
   [SKILL('test-audit-satellite-network/data/network-comparison.schema.json') + '::/properties/pairwise/items/properties/metric']: L(AUDIT_CORE_TS, 'NetworkPairwiseResult.metric'),
   [SKILL('test-audit-satellite-network/data/per-site-comparison-payload.schema.json') + '::/properties/_schema_version']: L(AUDIT_CORE_TS, 'Payload._schema_version'),
+  // Conditional subschema: {3.1.0, 3.2.0} payloads require tag_shingles; pinned
+  // like the other conditional-enum entries (they map no single TS union).
+  [SKILL('test-audit-satellite-network/data/per-site-comparison-payload.schema.json') + '::/allOf/1/if/properties/_schema_version']: P('3.1.0', '3.2.0'),
   [SKILL('test-audit-satellite-network/data/network-comparison.schema.json') + '::/properties/pairwise/items/properties/status']: L(AUDIT_CORE_TS, 'NetworkPairwiseResult.status'),
   [SKILL('test-audit-satellite-network/data/network-comparison.schema.json') + '::/properties/overall_status']: L(AUDIT_CORE_TS, 'AuditStatus'),
   // review region owner is ReviewRegion in satellite-review-records.ts, but it is

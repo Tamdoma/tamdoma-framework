@@ -48,7 +48,7 @@ routes:
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |----|---------|----------|-----------|------------|-------------|
-| `phases/network-comparison` | Run network-level comparison after per-site payloads exist. | The handoff mode is network-comparison. | ordered-only | payload_paths, network_config_path | network-comparison.json, network-deploy-readiness.json |
+| `phases/network-comparison` | Run network-level comparison after per-site payloads exist. | The handoff mode is network-comparison. | ordered-only | payload_paths, network_config_path, network_root | network-comparison.json, network-deploy-readiness.json |
 | `phases/per-site` | Run the per-site Quality Gate batch. | The handoff mode is per-site. | ordered-only | site_root, network_config_path | audit-report.md, deploy-readiness.json, per-site-comparison-payload.json |
 | `phases/rendered-review-prep` | Capture affected sites' dists and open rendered-review batches. | The handoff mode is rendered-review-prep. | ordered-only | network_id | capture manifests, review-manifest.yaml, handoffs |
 | `phases/rendered-review-verify` | Rendered-review gate: comparison rerun, review freshness, P2 coverage, envelope merge, pre-gate STATUS. | The handoff mode is rendered-review-verify. | ordered-only | network_id, gate_handoff_path | repairs.json envelope, STATUS.html |
@@ -89,6 +89,7 @@ Required inputs:
 - `ledger_path`: Path to the network ledger
 - `site_root`: Required for per-site mode
 - `payload_paths`: Required for network-comparison mode
+- `network_root`: Required for network-comparison mode
 
 Required outputs:
 - `log_path`

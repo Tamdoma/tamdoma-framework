@@ -45,4 +45,5 @@ Run every per-site Quality Gate and write deterministic site audit artifacts.
 
 - `INVALID_HANDOFF`
 - `MISSING_INPUTS`
+- `FAVICON_RECORD_MISMATCH` — the favicon record, redrawn PNG or linked bytes disagree
 - Any per-site Quality Gate halt code

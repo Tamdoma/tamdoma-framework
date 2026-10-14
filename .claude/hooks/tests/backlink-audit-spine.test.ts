@@ -72,10 +72,9 @@ const makeWorkspace = (): string => {
   return root;
 };
 
-// A nonexistent pack root spelled identically in capture and test, so the
-// coverage entry's unavailable_reason is a deterministic literal. Kept
-// relative: the entry embeds the flag verbatim in unavailable_reason.
-const ABSENT_PACK_REL = ".temp/backlink-spine-capture/absent-pack";
+// The recorded run's manifest binds no technical_pack: the analysis
+// orchestrator omits --shared-pack-root for it, so the replay does too. The
+// entry then reports shared-pack-none, never a folder guess.
 
 interface SpineRun {
   root: string;
@@ -90,7 +89,7 @@ const runRebuild = (manifestPath: string): SpawnResult =>
   runScript([REBUILD, "--manifest", manifestPath]);
 
 const runCoverage = (manifestPath: string): SpawnResult =>
-  runScript([COVERAGE, "--manifest", manifestPath, "--shared-pack-root", ABSENT_PACK_REL]);
+  runScript([COVERAGE, "--manifest", manifestPath]);
 
 const runCompletion = (runRoot: string): SpawnResult =>
   runScript([COMPLETION, "--run-root", runRoot]);

@@ -15,7 +15,7 @@ inputs:
   optional:
     - key: "shared_pack_root"
       type: "path"
-      description: "Override of the default shared pack root for testing. Default: .spec/shared/deliverables/seo/technical-seo-audit/<site_slug>/."
+      description: "The selected technical pack from manifest.technical_pack.root, resolved against the workspace root when recorded."
 outputs_written:
   - path: "seo/[site_slug]/backlink-pulls/[run_id]/analysis/coverage-findings.json"
     description: "Bare CoverageFinding[] array written by the coverage entry."
@@ -43,13 +43,13 @@ The entry writes `<run_root>/analysis/coverage-findings.json` and prints the sam
 
 | Input | Type | Description |
 |-------|------|-------------|
-| `manifest_path` | path | Path to the per-run backlink audit manifest; `manifest.site_slug` resolves the default shared pack root when no override is passed. |
+| `manifest_path` | path | Path to the per-run backlink audit manifest; `manifest.technical_pack` is the only technical-pack binding the entry honors. |
 
 Optional input:
 
 | Input | Type | Description |
 |-------|------|-------------|
-| `shared_pack_root` | path | Override of the default shared pack root for testing. Default: `.spec/shared/deliverables/seo/technical-seo-audit/<site_slug>/`. |
+| `shared_pack_root` | path | The selected technical pack from `manifest.technical_pack.root`, resolved against the workspace root. The entry verifies it equals the recorded binding before reading. |
 
 ## Output Shape
 
@@ -89,14 +89,16 @@ interface CoverageFinding {
 
 `unavailable_reason` strings the entry emits:
 
-- `shared-pack-missing-findings: no findings.json at <shared_pack_root>` - the shared pack has no readable `findings.json`.
+- `shared-pack-refused:<CODE>: <detail>` - the bound pack failed verification before read; the suffix carries the emitted HALT code (`PACK_MISSING`, `PACK_UNPARSEABLE`, `LEGACY_PACK`, `PACK_WRONG_SITE`, `PACK_CHANGED`) from `select-technical-pack.ts verify`.
+- `shared-pack-none: no technical_pack recorded; no pack consulted` - the manifest records no technical pack and no bound override was passed; no pack is consulted.
+- `shared-pack-missing-findings: no findings.json at <shared_pack_root>` - the verified shared pack has no readable `findings.json`.
 - `shared-pack-no-page-inventory: no declared page_inventory in <shared_pack_root>/findings.json` - the pack's `findings.json` parsed and declared no `page_inventory`.
 - `page-inventory-not-implemented: page_inventory declared in <shared_pack_root>/findings.json` - a declared `page_inventory` exists; evaluating it is the page-inventory leaf's scope, and this entry still reports `unavailable`.
 
 ## Procedure
 
 1. Validate `manifest_path`; otherwise HALT `MISSING_INPUT: manifest_path`.
-2. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/service-page-coverage.ts --manifest <manifest_path>`; pass `--shared-pack-root <shared_pack_root>` only when the override is bound.
+2. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/service-page-coverage.ts --manifest <manifest_path>`; pass `--shared-pack-root <shared_pack_root>` only when `manifest.technical_pack` is recorded — the override must resolve to the recorded root, and a mismatching path is refused `PACK_MISMATCH`. When no pack is recorded, omit the flag and no pack is consulted.
 3. The entry reads `<run_root>/cluster.csv` (the manifest's directory; owned and written by `analysis/anchor-cluster-keywords`), probes the shared pack, writes `<run_root>/analysis/coverage-findings.json` with one `CoverageFinding` per cluster row sorted by `cluster_signature`, and prints the same array on stdout.
 4. Read `<run_root>/analysis/coverage-findings.json` and return it as `coverage_findings`.
 5. Propagate any refusal (`CODE: <path>` on stderr, non-zero exit) unchanged.
@@ -109,7 +111,8 @@ Writes `seo/[site_slug]/backlink-pulls/[run_id]/analysis/coverage-findings.json`
 
 After completion, verify:
 
-- [ ] The entry was invoked with `--manifest`; `--shared-pack-root` was passed only when the override was bound.
+- [ ] The entry was invoked with `--manifest`; `--shared-pack-root` was passed only when `manifest.technical_pack` is recorded.
+- [ ] A supplied or recorded pack was verified before `findings.json` was read; a `PACK_*`/`LEGACY_PACK` refusal produces `unavailable` findings with `unavailable_reason` `shared-pack-refused:<CODE>`.
 - [ ] One `CoverageFinding` exists per `cluster.csv` row, sorted by `cluster_signature`.
 - [ ] Every emitted finding reports `coverage_status: "unavailable"`, `source_used: "unavailable"`, a populated `unavailable_reason`, and empty `service_page_urls`.
 - [ ] `severity` and `recommendation_seed` are omitted on `unavailable` findings.
@@ -123,7 +126,9 @@ The entry exits non-zero with `CODE: <path>` on stderr and writes no outputs. Co
 - `MISSING_INPUT: manifest_path` - Required input missing.
 - `USAGE` - Missing flag value, duplicate flag, unexpected argument, or missing required `--manifest`.
 - `MISSING_MANIFEST` - The manifest path does not exist or does not parse.
-- `MANIFEST_MISSING_SITE_SLUG` - `--shared-pack-root` was omitted and `manifest.site_slug` is absent.
+- `PACK_MISMATCH` - `--shared-pack-root` was supplied but does not resolve to the recorded `technical_pack.root`.
+- `MANIFEST_MISSING_TARGET` - `--shared-pack-root` was supplied on a manifest with no `technical_pack` and no `target_url`.
+- `MANIFEST_PACK_MALFORMED` - `manifest.technical_pack` is not an object or lacks `root`, `findings_sha256`, `target_host` strings.
 - `MISSING_CLUSTER_CSV` - `<run_root>/cluster.csv` does not exist.
 - `CLUSTER_CSV_HEADER_MISSING` - `cluster.csv` lacks one or more of `cluster_signature`, `normalized_label`, `link_count`.
 - `MALFORMED_CSV` - `cluster.csv` contains an unterminated quoted field.

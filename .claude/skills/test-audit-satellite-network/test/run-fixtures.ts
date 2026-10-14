@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 
 import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -57,6 +58,8 @@ import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical'
 import { siteSeed } from '../../arch-plan-satellite-network/scripts/init';
 import { identityBindingHash, type EntityIntake } from '../../arch-plan-satellite-network/scripts/schema-mapper';
 import type { SiteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import { drawFaviconPng, drawFaviconSvg, faviconFontSha256, faviconToolVersions, markId, SHAPES, type AccentName } from '../../../shared/favicon-marks/draw';
+import type { FaviconRecord } from '../../dev-render-satellite/scripts/favicon-assign';
 
 declare const process: { env: Record<string, string | undefined>; exit: (code?: number) => never; execPath: string; cwd: () => string; chdir: (path: string) => void };
 declare const Bun: {
@@ -337,7 +340,20 @@ function reset(): void {
   writeLedger('0.4.0');
 }
 
-function writeLedger(schemaVersion: '0.3.0' | '0.4.0'): void {
+function ledgerSiteRow(siteId: string, currentState: string): { site_id: string; current_state: string; [key: string]: unknown } {
+  return {
+    site_id: siteId,
+    site_type: 'partner_business',
+    current_state: currentState,
+    artifact_root: 'seo/satellite-network/fixture-network-2026-q2/' + siteId,
+    domain: null,
+    drip_state: 'pending',
+    drip_last_run_ts: null,
+    last_updated_at: '2026-05-09T00:00:00.000Z'
+  };
+}
+
+function writeLedger(schemaVersion: '0.3.0' | '0.4.0', sites?: Array<{ site_id: string; current_state: string }>): void {
   writeJson(ledgerPath, {
     _schema_version: schemaVersion,
     network_id: 'fixture-network-2026-q2',
@@ -345,22 +361,24 @@ function writeLedger(schemaVersion: '0.3.0' | '0.4.0'): void {
     current_state: 'building',
     created_at: '2026-05-09T00:00:00.000Z',
     updated_at: '2026-05-09T00:00:00.000Z',
-    sites: [{
-      site_id: 'site-1',
-      site_type: 'partner_business',
-      current_state: 'built',
-      artifact_root: 'seo/satellite-network/fixture-network-2026-q2/site-1',
-      domain: null,
-      drip_state: 'pending',
-      drip_last_run_ts: null,
-      last_updated_at: '2026-05-09T00:00:00.000Z'
-    }],
+    sites: sites ?? [ledgerSiteRow('site-1', 'built')],
     phase_log: [],
     drip_history: [],
     teardown: null,
     indexing: [],
     operator_intents: []
   });
+}
+
+function archiveLedgerSite(siteId: string): void {
+  const ledger = readJsonFile<{ sites: Array<{ site_id: string; current_state: string }> }>(ledgerPath);
+  const row = ledger.sites.find((site) => site.site_id === siteId);
+  if (row === undefined) {
+    writeJson(ledgerPath, { ...ledger, sites: [...ledger.sites, ledgerSiteRow(siteId, 'archived')] });
+  } else {
+    row.current_state = 'archived';
+    writeJson(ledgerPath, ledger);
+  }
 }
 
 function writeBaseConfig(overrides: object): void {
@@ -447,7 +465,7 @@ function siteFixtureHtml(siteId: string, options: SiteOptions, bodyText: string 
   const darkMedia = options.themeMode === 'both' || options.forceDarkMedia ? '<style>@media (prefers-color-scheme: dark) { body { background:#111; color:#fff; } }</style>' : '';
   const tintStyle = options.legacyTint ? '<style>.bg-surface-tint { background: #F8EEE1; }</style>' : '';
   const tintSection = options.legacyTint ? '<section class="bg-surface-tint"><h2 class="text-role-heading">Hero</h2><p class="text-role-body">Hero copy</p></section>' : '';
-  return `<html><head>${generator}${darkMedia}${tintStyle}<script type="application/ld+json">${schema}</script></head><body class="bg-surface-base"><main>${tintSection}<p class="text-role-body">${bodyText}</p><img src="/logo.jpg"></main><footer class="site-footer"><a class="text-role-link" href="https://client.example/">Client</a></footer></body></html>`;
+  return `<html><head>${generator}${darkMedia}${tintStyle}<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><script type="application/ld+json">${schema}</script></head><body class="bg-surface-base"><main>${tintSection}<p class="text-role-body">${bodyText}</p><img src="/logo.jpg"></main><footer class="site-footer"><a class="text-role-link" href="https://client.example/">Client</a></footer></body></html>`;
 }
 
 function writeSiteDist(siteRoot: string, siteId: string, options: SiteOptions): SiteFixturePage[] {
@@ -569,6 +587,62 @@ function makeSite(siteId: string, options: SiteOptions = {}): string {
   writeContrastTokens(siteRoot, siteId, options);
   writeRendererArtifacts(siteRoot, siteId, options);
   return siteRoot;
+}
+
+export interface FaviconTriple {
+  mark_id: string;
+  linked_href: string;
+  linked_sha256: string;
+}
+
+// favicon-audit: a site the audit compares needs a real recorded mark. Draws
+// the mark with the shared library so record/png/link all agree, writes
+// 07-build/favicon-assignment.json + dist/favicon.png, and injects the icon
+// link into any dist page that lacks one (404 fallbacks and overwritten
+// pages included). Returns the payload favicon triple for direct buildPayload
+// callers. Inert to today's engine; required once records are audited.
+async function faviconize(siteRoot: string, siteId: string, mark?: string, colors?: { bg: string; ink: string; accent: string }): Promise<FaviconTriple> {
+  const index = Number((/site-(\d+)/.exec(siteId) ?? [])[1] ?? 0);
+  const mark_id = mark ?? markId(SHAPES[index % SHAPES.length] ?? 'roundel', 'ring', 'F');
+  const [shape, accent, letter] = mark_id.split(':') as [FaviconRecord['shape'], AccentName, string];
+  const recipe: FaviconRecord['recipe'] = {
+    catalog_version: '1.0.0',
+    library_version: '1.0.0',
+    size: 96,
+    colors: colors ?? { bg: '#f4f6f8', ink: '#36414c', accent: '#376103' },
+    font_file: '.claude/shared/favicon-marks/fonts/LiberationSans-Bold.ttf',
+    font_sha256: faviconFontSha256(),
+    sharp_version: faviconToolVersions().sharp,
+    libvips_version: faviconToolVersions().libvips
+  };
+  const svg = drawFaviconSvg({ shape, accent, letter, recipe });
+  const png = await drawFaviconPng({ shape, accent, letter, recipe });
+  const pngSha = createHash('sha256').update(png).digest('hex');
+  const record: FaviconRecord = {
+    schema_version: '1.0.0',
+    site_id: siteId,
+    shape,
+    accent,
+    letter,
+    mark_id,
+    recipe,
+    svg_sha256: sha256(svg),
+    png_href: '/favicon.png',
+    png_sha256: pngSha,
+    png_size: 96
+  };
+  writeJson(join(siteRoot, '07-build', 'favicon-assignment.json'), record);
+  const dist = join(siteRoot, '07-build', 'dist');
+  writeFileSync(join(dist, 'favicon.png'), png);
+  for (const filePath of walkFiles(dist).filter((name) => name.endsWith('.html'))) {
+    const html = readFileSync(filePath, 'utf8');
+    if (html.includes('rel="icon"')) continue;
+    const link = '<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">';
+    writeText(filePath, html.includes('</head>')
+      ? html.replace('</head>', link + '</head>')
+      : html.replace('<body>', '<head>' + link + '</head><body>'));
+  }
+  return { mark_id, linked_href: '/favicon.png', linked_sha256: pngSha };
 }
 
 // Renderer-contract inputs (ledger 0.4.0): schema.json carries the binding hash the
@@ -1058,6 +1132,7 @@ function networkHandoff(payloads: string[], suffix: string): AuditHandoff {
     $schema: 'handoff-v1',
     inputs: {
       mode: 'network-comparison',
+      network_root: tempRoot,
       network_config_path: configPath,
       ledger_path: ledgerPath,
       payload_paths: payloads,
@@ -1126,6 +1201,8 @@ async function runPassingNetwork(): Promise<{ site1: string; site2: string; payl
   reset();
   const site1 = makeSite('site-1', { bodyText: `Alpha service text with local examples. ${secondSentence}` });
   const site2 = makeSite('site-2', { bodyText: `Beta directory copy with separate phrasing. ${secondSentence}`, pages: 2 });
+  await faviconize(site1, 'site-1');
+  await faviconize(site2, 'site-2');
   await runPerSite(perSiteHandoff('site-1', site1));
   await runPerSite(perSiteHandoff('site-2', site2));
   const payload1 = join(site1, '08-audit', 'per-site-comparison-payload.json');
@@ -1149,6 +1226,8 @@ async function runLocalQaNetwork(options: LocalQaSiteOptions = {}, suffix = 'loc
   });
   const site1 = makeLocalQaSite('site-1', options);
   const site2 = makeSite('site-2', { bodyText: `Separate comparison fixture text. ${secondSentence}` });
+  await faviconize(site1, 'site-1');
+  await faviconize(site2, 'site-2');
   await runPerSite(perSiteHandoff('site-1', site1));
   await runPerSite(perSiteHandoff('site-2', site2));
   await runNetworkComparison(networkHandoff([
@@ -1188,6 +1267,8 @@ async function canonicalPathFieldCase(): Promise<CaseResult> {
   reset();
   const site1 = makeSite('site-1', { bodyText: `Canonical alpha service text. ${secondSentence}` });
   const site2 = makeSite('site-2', { bodyText: `Canonical beta service text. ${secondSentence}`, pages: 2 });
+  await faviconize(site1, 'site-1');
+  await faviconize(site2, 'site-2');
   await runPerSite(canonicalPerSiteHandoff('site-1', site1));
   await runPerSite(canonicalPerSiteHandoff('site-2', site2));
   const payload1 = join(site1, '08-audit', 'per-site-comparison-payload.json');
@@ -1397,6 +1478,8 @@ async function contentOverlapSensitivityCase(): Promise<CaseResult> {
   writeBaseConfig({ cross_site_content_overlap_threshold: 0.3, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
   const site1 = makeSite('site-1', { bodyText: 'Careful local roofing teams inspect every flashing joint before winter storms arrive across the valley.' });
   const site2 = makeSite('site-2', { bodyText: 'Careful local roofing teams inspect every flashing joint while summer crews document gutters and repair worn tiles.' });
+  await faviconize(site1, 'site-1');
+  await faviconize(site2, 'site-2');
   await runPerSite(perSiteHandoff('site-1', site1));
   await runPerSite(perSiteHandoff('site-2', site2));
   const near = await runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'content-near')) as { overall_status: string; pairwise: Array<{ metric: string; value: number; status: string }> };
@@ -1408,6 +1491,8 @@ async function contentOverlapSensitivityCase(): Promise<CaseResult> {
   writeBaseConfig({ cross_site_content_overlap_threshold: 0.3, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
   const site3 = makeSite('site-1', { bodyText: 'Roof specialists assess slate condition, chimney seals, drainage routes, and attic ventilation during a complete property survey.' });
   const site4 = makeSite('site-2', { bodyText: 'Homeowners receive practical guidance about weatherproof materials, maintenance schedules, qualified contractors, warranties, and seasonal leak prevention.' });
+  await faviconize(site3, 'site-1');
+  await faviconize(site4, 'site-2');
   await runPerSite(perSiteHandoff('site-1', site3));
   await runPerSite(perSiteHandoff('site-2', site4));
   const distinct = await runNetworkComparison(networkHandoff([join(site3, '08-audit', 'per-site-comparison-payload.json'), join(site4, '08-audit', 'per-site-comparison-payload.json')], 'content-distinct')) as { overall_status: string; pairwise: Array<{ metric: string; value: number }> };
@@ -1438,6 +1523,8 @@ async function contentShingleSuppressionCase(): Promise<CaseResult> {
     pages: 2,
     pageBodyTexts: [`${shared} concise tile maintenance notes`, `${shared} seasonal gutter planning supports rural properties`]
   });
+  await faviconize(site, 'site-1');
+  await faviconize(peer, 'site-2');
   await runPerSite(perSiteHandoff('site-1', site));
   await runPerSite(perSiteHandoff('site-2', peer));
   const payload = readJsonFile<{ content_shingles: Array<{ shingle_hashes: string[] }> }>(join(site, '08-audit', 'per-site-comparison-payload.json'));
@@ -1461,6 +1548,8 @@ async function emptyContentOverlapCase(): Promise<CaseResult> {
   writeBaseConfig({ cross_site_content_overlap_threshold: 0, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
   const site1 = makeSite('site-1', { bodyText: 'Tiny text.' });
   const site2 = makeSite('site-2', { bodyText: 'Brief copy.' });
+  await faviconize(site1, 'site-1');
+  await faviconize(site2, 'site-2');
   await runPerSite(perSiteHandoff('site-1', site1));
   await runPerSite(perSiteHandoff('site-2', site2));
   const result = await runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'content-empty')) as { overall_status: string; pairwise: Array<{ metric: string; value: number; status: string }> };
@@ -1477,9 +1566,11 @@ async function manifestShingleSelectionCase(): Promise<CaseResult> {
   writeBaseConfig({ cross_site_content_overlap_threshold: 0.3, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
   const site1 = makeSite('site-1', { bodyText: 'Careful local roofing teams inspect every flashing joint before winter storms arrive across the valley.' });
   const site2 = makeSite('site-2', { bodyText: 'Homeowners receive practical guidance about weatherproof materials, maintenance schedules, warranties, and seasonal leak prevention.' });
-  const identical404 = '<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"404"}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Page not found. Return to the homepage.</p><a class="text-role-link" href="https://client.example/">Client</a><img src="/logo.jpg"></main></body></html>';
+  const identical404 = '<html><head><link rel="icon" type="image/png" sizes="96x96" href="/favicon.png"><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"404"}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Page not found. Return to the homepage.</p><a class="text-role-link" href="https://client.example/">Client</a><img src="/logo.jpg"></main></body></html>';
   writeText(join(site1, '07-build', 'dist', '404.html'), identical404);
   writeText(join(site2, '07-build', 'dist', '404.html'), identical404);
+  await faviconize(site1, 'site-1');
+  await faviconize(site2, 'site-2');
   await runPerSite(perSiteHandoff('site-1', site1));
   await runPerSite(perSiteHandoff('site-2', site2));
   const payloadPath1 = join(site1, '08-audit', 'per-site-comparison-payload.json');
@@ -1624,8 +1715,9 @@ export async function stageReviewGapNetwork(findingsBySite: Record<string, { kin
   for (const siteId of siteIds) {
     const siteRoot = await writeReviewGapSite(siteId, siteId === 'site-1' ? 'Cottonwood monsoon drain checks for midtown blocks.' : 'Silverbell water heater notes for foothill homes.');
     roots[siteId] = siteRoot;
+    await faviconize(siteRoot, siteId);
     const payload = await buildPayloadForReview(siteRoot, siteId);
-    writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), payload);
+    writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), { ...payload as object, favicon: await payloadFavicon(siteRoot, siteId) });
   }
   for (const siteId of siteIds) await captureSite(roots[siteId], null);
   for (const siteId of siteIds) {
@@ -1658,6 +1750,14 @@ export async function stageReviewGapNetwork(findingsBySite: Record<string, { kin
 
 const buildPayloadForReview = async (siteRoot: string, siteId: string): Promise<object> =>
   (await import('../scripts/audit-core')).buildPayload(siteRoot, siteId, sha256('gap|' + siteId));
+
+// The payload favicon triple of a faviconized site: record mark_id, the href
+// every page links, sha256 of the linked bytes.
+async function payloadFavicon(siteRoot: string, siteId: string): Promise<FaviconTriple> {
+  const record = readJsonFile<FaviconRecord>(join(siteRoot, '07-build', 'favicon-assignment.json'));
+  const png = readFileSync(join(siteRoot, '07-build', 'dist', record.png_href.slice(1)));
+  return { mark_id: record.mark_id, linked_href: record.png_href, linked_sha256: createHash('sha256').update(png).digest('hex') };
+}
 
 export function reviewGapGateHandoff(): string {
   const gatePath = join(networkControlRoot(REVIEW_GAP_NETWORK), '08-review-gate.json');
@@ -1819,6 +1919,7 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
       source: 'fixture',
       slots: { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' }
     });
+    await faviconize(siteRoot, site.siteId);
     await buildRecord.writeBuildRecord(siteRoot, {
       _schema_version: '1.0.0',
       site_id: site.siteId,
@@ -1920,7 +2021,7 @@ async function stageReviewNetwork(networkId: string, controlRoot: string, sites:
   for (const site of sites) {
     const siteRoot = join(networkRoot, site.siteId);
     const payload = await buildPayload(siteRoot, site.siteId, sha256('review|' + networkId + '|' + site.siteId));
-    writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), payload);
+    writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), { ...payload, favicon: await payloadFavicon(siteRoot, site.siteId) });
   }
   if (options.prepare === true) {
     // Real prep: captures affected sites through captureSite and emits the
@@ -2122,6 +2223,8 @@ async function run(): Promise<CaseResult[]> {
       writeBaseConfig({ dom_structural_similarity_threshold: 0 });
       const site1 = makeSite('site-1');
       const site2 = makeSite('site-2');
+      await faviconize(site1, 'site-1');
+      await faviconize(site2, 'site-2');
       await runPerSite(perSiteHandoff('site-1', site1));
       await runPerSite(perSiteHandoff('site-2', site2));
       const result = await runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'dom-fail')) as { overall_status: string; failed_pairs: Array<{ metric: string }> };
@@ -2133,6 +2236,8 @@ async function run(): Promise<CaseResult[]> {
       writeBaseConfig({ url_slug_jaccard_threshold: 0.1 });
       const site1 = makeSite('site-1');
       const site2 = makeSite('site-2');
+      await faviconize(site1, 'site-1');
+      await faviconize(site2, 'site-2');
       await runPerSite(perSiteHandoff('site-1', site1));
       await runPerSite(perSiteHandoff('site-2', site2));
       const result = await runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'slug-fail')) as { overall_status: string; failed_pairs: Array<{ metric: string }> };
@@ -2143,6 +2248,8 @@ async function run(): Promise<CaseResult[]> {
       reset();
       const site1 = makeSite('site-1', { designSystemSlug: 'same-ds' });
       const site2 = makeSite('site-2', { designSystemSlug: 'same-ds', pages: 2 });
+      await faviconize(site1, 'site-1');
+      await faviconize(site2, 'site-2');
       await runPerSite(perSiteHandoff('site-1', site1));
       await runPerSite(perSiteHandoff('site-2', site2));
       const result = await runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'design-fail')) as { overall_status: string; failed_pairs: Array<{ metric: string }> };
@@ -2167,6 +2274,8 @@ async function run(): Promise<CaseResult[]> {
       reset();
       const site1 = makeSite('site-1', { bodyText: 'Alpha photo fixture text.', photos: [{ file: 'one.webp', page: 'index', bytes: 'shared-photo-bytes' }] });
       const site2 = makeSite('site-2', { bodyText: 'Beta photo fixture text.', photos: [{ file: 'two.webp', page: 'index', bytes: 'shared-photo-bytes' }] });
+      await faviconize(site1, 'site-1');
+      await faviconize(site2, 'site-2');
       await runPerSite(perSiteHandoff('site-1', site1));
       await runPerSite(perSiteHandoff('site-2', site2));
       const expectedHash = sha256('shared-photo-bytes');
@@ -2186,6 +2295,8 @@ async function run(): Promise<CaseResult[]> {
       reset();
       const site1 = makeSite('site-1', { bodyText: 'Alpha photo fixture text.', photos: [{ file: 'one.webp', page: 'index', bytes: 'site-1-photo' }] });
       const site2 = makeSite('site-2', { bodyText: 'Beta photo fixture text.', photos: [{ file: 'two.webp', page: 'index', bytes: 'site-2-photo' }] });
+      await faviconize(site1, 'site-1');
+      await faviconize(site2, 'site-2');
       await runPerSite(perSiteHandoff('site-1', site1));
       await runPerSite(perSiteHandoff('site-2', site2));
       const comparison = await runNetworkComparison(networkHandoff([
@@ -2193,6 +2304,292 @@ async function run(): Promise<CaseResult[]> {
         join(site2, '08-audit', 'per-site-comparison-payload.json')
       ], 'photo-distinct')) as { overall_status: string };
       return comparison.overall_status === 'pass' ? 'pass' : fail("comparison.overall_status === 'pass'");
+  }));
+
+  // favicon-audit criteria (leaf favicon-audit): held-set favicon checks run
+  // before the minSites skip; two-site and below-minSites variants each fire.
+  results.push(await captureCase('FAVICON_MARK_SHARED names both sites and the mark even when colours and bytes differ (criterion 2, 8)', async () => {
+      reset();
+      const site1 = makeSite('site-1');
+      const site2 = makeSite('site-2');
+      await faviconize(site1, 'site-1', 'roundel:ring:F');
+      await faviconize(site2, 'site-2', 'roundel:ring:F', { bg: '#102030', ink: '#eeeeee', accent: '#8899aa' });
+      await runPerSite(perSiteHandoff('site-1', site1));
+      await runPerSite(perSiteHandoff('site-2', site2));
+      try {
+        await runNetworkComparison(networkHandoff([
+          join(site1, '08-audit', 'per-site-comparison-payload.json'),
+          join(site2, '08-audit', 'per-site-comparison-payload.json')
+        ], 'mark-shared'));
+        fail('runNetworkComparison did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        if (!(error instanceof AuditHalt && error.code === 'FAVICON_MARK_SHARED' && error.message.includes('site-1') && error.message.includes('site-2') && error.message.includes('roundel:ring:F'))) throw error;
+      }
+      // Below-minSites network: same halt fires before INSUFFICIENT_SITES.
+      writeBaseConfig({ network_comparison_min_sites: 3 });
+      try {
+        await runNetworkComparison(networkHandoff([
+          join(site1, '08-audit', 'per-site-comparison-payload.json'),
+          join(site2, '08-audit', 'per-site-comparison-payload.json')
+        ], 'mark-shared-min3'));
+        fail('runNetworkComparison did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        if (!(error instanceof AuditHalt && error.code === 'FAVICON_MARK_SHARED')) throw error;
+      }
+      return 'pass' as const;
+  }));
+
+  results.push(await captureCase('FAVICON_HASH_SHARED names both sites and the hash (criterion 3, 8)', async () => {
+      reset();
+      const site1 = makeSite('site-1');
+      const site2 = makeSite('site-2');
+      const favicon1 = await faviconize(site1, 'site-1');
+      await faviconize(site2, 'site-2');
+      await runPerSite(perSiteHandoff('site-1', site1));
+      await runPerSite(perSiteHandoff('site-2', site2));
+      const payloadPath2 = join(site2, '08-audit', 'per-site-comparison-payload.json');
+      const payload2 = readJsonFile<Record<string, unknown>>(payloadPath2);
+      writeJson(payloadPath2, { ...payload2, favicon: { ...(payload2.favicon as object), linked_sha256: favicon1.linked_sha256 } });
+      try {
+        await runNetworkComparison(networkHandoff([
+          join(site1, '08-audit', 'per-site-comparison-payload.json'),
+          payloadPath2
+        ], 'hash-shared'));
+        fail('runNetworkComparison did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        if (!(error instanceof AuditHalt && error.code === 'FAVICON_HASH_SHARED' && error.message.includes('site-1') && error.message.includes('site-2') && error.message.includes(favicon1.linked_sha256))) throw error;
+      }
+      writeBaseConfig({ network_comparison_min_sites: 3 });
+      try {
+        await runNetworkComparison(networkHandoff([
+          join(site1, '08-audit', 'per-site-comparison-payload.json'),
+          payloadPath2
+        ], 'hash-shared-min3'));
+        fail('runNetworkComparison did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        if (!(error instanceof AuditHalt && error.code === 'FAVICON_HASH_SHARED')) throw error;
+      }
+      return 'pass' as const;
+  }));
+
+  results.push(await captureCase('FAVICON_RECORD_MISSING for a held site with no record (criterion 4)', async () => {
+      reset();
+      const site1 = makeSite('site-1');
+      const site2 = makeSite('site-2');
+      await faviconize(site1, 'site-1');
+      // site-2 audited but never assigned a mark: no 07-build/favicon-assignment.json.
+      await runPerSite(perSiteHandoff('site-1', site1));
+      await runPerSite(perSiteHandoff('site-2', site2));
+      try {
+        await runNetworkComparison(networkHandoff([
+          join(site1, '08-audit', 'per-site-comparison-payload.json'),
+          join(site2, '08-audit', 'per-site-comparison-payload.json')
+        ], 'record-missing'));
+        fail('runNetworkComparison did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        if (!(error instanceof AuditHalt && error.code === 'FAVICON_RECORD_MISSING' && error.message.includes('site-2'))) throw error;
+      }
+      return 'pass' as const;
+  }));
+
+  results.push(await captureCase('FAVICON_PAYLOAD_MISSING before any payload is read (criterion 4)', async () => {
+      reset();
+      const site1 = makeSite('site-1');
+      const site2 = makeSite('site-2');
+      await faviconize(site1, 'site-1');
+      await faviconize(site2, 'site-2');
+      await runPerSite(perSiteHandoff('site-1', site1));
+      await runPerSite(perSiteHandoff('site-2', site2));
+      // Listed path, missing file.
+      const missingPath = join(site2, '08-audit', 'per-site-comparison-payload.json');
+      const payloadBytes = readFileSync(missingPath, 'utf8');
+      rmSync(missingPath);
+      try {
+        await runNetworkComparison(networkHandoff([
+          join(site1, '08-audit', 'per-site-comparison-payload.json'),
+          missingPath
+        ], 'payload-file-missing'));
+        fail('runNetworkComparison did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        if (!(error instanceof AuditHalt && error.code === 'FAVICON_PAYLOAD_MISSING' && error.message.includes('site-2'))) throw error;
+      }
+      writeText(missingPath, payloadBytes);
+      // A held site whose payload path is not listed at all.
+      try {
+        await runNetworkComparison(networkHandoff([
+          join(site1, '08-audit', 'per-site-comparison-payload.json')
+        ], 'payload-unlisted'));
+        fail('runNetworkComparison did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        if (!(error instanceof AuditHalt && error.code === 'FAVICON_PAYLOAD_MISSING' && error.message.includes('site-2'))) throw error;
+      }
+      // A listed-but-missing file halts before any payload is read: site-1's
+      // malformed payload would fail parse first if the scan came later.
+      const payloadPath1 = join(site1, '08-audit', 'per-site-comparison-payload.json');
+      writeText(payloadPath1, '{malformed json');
+      rmSync(missingPath);
+      try {
+        await runNetworkComparison(networkHandoff([
+          payloadPath1,
+          missingPath
+        ], 'payload-order'));
+        fail('runNetworkComparison did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        if (!(error instanceof AuditHalt && error.code === 'FAVICON_PAYLOAD_MISSING' && error.message.includes('site-2'))) throw error;
+      }
+      // A network where no held site has a payload.
+      reset();
+      try {
+        await runNetworkComparison(networkHandoff([], 'no-held-payloads'));
+        fail('runNetworkComparison did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        if (!(error instanceof AuditHalt && error.code === 'FAVICON_PAYLOAD_MISSING')) throw error;
+      }
+      return 'pass' as const;
+  }));
+
+  results.push(await captureCase('FAVICON_RECORD_MISMATCH halts the per-site audit (criterion 5)', async () => {
+      const mutateAndAudit = async (label: string, mutate: (siteRoot: string) => void | Promise<void>, siteOptions: SiteOptions = {}): Promise<string> => {
+        reset();
+        const siteRoot = makeSite('site-1', siteOptions);
+        await faviconize(siteRoot, 'site-1');
+        await mutate(siteRoot);
+        try {
+          await runPerSite(perSiteHandoff('site-1', siteRoot));
+          fail('runPerSite did not halt for ' + label);
+        } catch (error) {
+          if (error instanceof FixtureFail) throw error;
+          if (!(error instanceof AuditHalt && error.code === 'FAVICON_RECORD_MISMATCH' && error.message.includes('site-1'))) throw error;
+        }
+        return label;
+      };
+      const dist = (siteRoot: string) => join(siteRoot, '07-build', 'dist');
+      const recordPath = (siteRoot: string) => join(siteRoot, '07-build', 'favicon-assignment.json');
+      const link = '<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">';
+      const touched = await mutateAndAudit('no icon link', (siteRoot) => {
+        const page = join(dist(siteRoot), 'index.html');
+        writeText(page, readFileSync(page, 'utf8').replace(/<link[^>]*rel="icon"[^>]*>/, ''));
+      });
+      await mutateAndAudit('wrong href', (siteRoot) => {
+        const page = join(dist(siteRoot), 'index.html');
+        writeText(page, readFileSync(page, 'utf8').replace('href="/favicon.png"', 'href="/other.png"'));
+      });
+      await mutateAndAudit('two icon links', (siteRoot) => {
+        const page = join(dist(siteRoot), 'index.html');
+        writeText(page, readFileSync(page, 'utf8').replace('</head>', link + '</head>'));
+      });
+      await mutateAndAudit('missing linked file', (siteRoot) => {
+        rmSync(join(dist(siteRoot), 'favicon.png'));
+      });
+      await mutateAndAudit('linked bytes differ from recipe', async (siteRoot) => {
+        writeFileSync(join(dist(siteRoot), 'favicon.png'), await drawFaviconPng({ shape: 'shield', accent: 'dot', letter: 'Z', recipe: readJsonFile<FaviconRecord>(recordPath(siteRoot)).recipe }));
+      });
+      await mutateAndAudit('forged mark_id', (siteRoot) => {
+        const record = readJsonFile<FaviconRecord>(recordPath(siteRoot));
+        writeJson(recordPath(siteRoot), { ...record, mark_id: 'shield:tick:F' });
+      });
+      await mutateAndAudit('non-home page only', (siteRoot) => {
+        const page = join(dist(siteRoot), 'page-2', 'index.html');
+        writeText(page, readFileSync(page, 'utf8').replace(/<link[^>]*rel="icon"[^>]*>/, ''));
+      }, { pages: 2 });
+      return touched;
+  }));
+
+  results.push(await captureCase('payload favicon field is null on a record-free site (criteria 1, 4)', async () => {
+      reset();
+      const site1 = makeSite('site-1');
+      await runPerSite(perSiteHandoff('site-1', site1));
+      const payload = readJsonFile<{ favicon?: unknown }>(join(site1, '08-audit', 'per-site-comparison-payload.json'));
+      if (!('favicon' in payload) || payload.favicon !== null) fail("'favicon' in payload && payload.favicon === null");
+      return 'pass' as const;
+  }));
+
+  results.push(await captureCase('assignment-only edit after audit halts STALE_PAYLOAD_DETECTED (criterion 6)', async () => {
+      const fixture = await runPassingNetwork();
+      const record = readJsonFile<FaviconRecord>(join(fixture.site1, '07-build', 'favicon-assignment.json'));
+      writeJson(join(fixture.site1, '07-build', 'favicon-assignment.json'), { ...record, letter: 'Q' });
+      try {
+        await runNetworkComparison(networkHandoff([fixture.payload1, fixture.payload2], 'assignment-stale'));
+        fail('runNetworkComparison did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        if (!(error instanceof AuditHalt && error.code === 'STALE_PAYLOAD_DETECTED' && error.message.includes('favicon_assignment_hash'))) throw error;
+      }
+      return 'pass' as const;
+  }));
+
+  results.push(await captureCase('archived sites are excluded; every other state is held (criterion 7)', async () => {
+      const fixture = await runPassingNetwork();
+      // Archived site-2: payload path gone and record kept with dist removed.
+      archiveLedgerSite('site-2');
+      const site2Payload = join(fixture.site2, '08-audit', 'per-site-comparison-payload.json');
+      rmSync(site2Payload);
+      rmSync(join(fixture.site2, '07-build', 'dist'), { recursive: true });
+      writeBaseConfig({
+        sites: [{ site_id: 'site-1', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' },
+                { site_id: 'site-2', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' }],
+        network_comparison_min_sites: 2
+      });
+      const single = await runNetworkComparison(networkHandoff([fixture.payload1], 'archived-excluded')) as { overall_status: string };
+      if (!(single.overall_status === 'skipped')) fail("single.overall_status === 'skipped'");
+      // An archived site's listed path is dropped before the payload scan,
+      // even when its file is gone.
+      const dropped = await runNetworkComparison(networkHandoff([fixture.payload1, site2Payload], 'archived-dropped')) as { overall_status: string };
+      if (!(dropped.overall_status === 'skipped')) fail("dropped.overall_status === 'skipped'");
+      // A held site in another ledger state (halted) still faces the checks.
+      writeLedger('0.4.0', [ledgerSiteRow('site-1', 'built'), ledgerSiteRow('site-2', 'halted')]);
+      try {
+        await runNetworkComparison(networkHandoff([fixture.payload1, join(fixture.site2, '08-audit', 'per-site-comparison-payload.json')], 'halted-site'));
+        fail('runNetworkComparison did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        if (!(error instanceof AuditHalt && error.code === 'FAVICON_PAYLOAD_MISSING' && error.message.includes('site-2'))) throw error;
+      }
+      return 'pass' as const;
+  }));
+
+  results.push(await captureCase('network_root required and resolved (criterion 8)', async () => {
+      const fixture = await runPassingNetwork();
+      // Missing network_root halts MISSING_INPUTS before the held-set scan.
+      const handoff = networkHandoff([fixture.payload1, fixture.payload2], 'no-root');
+      delete (handoff.inputs as { network_root?: string }).network_root;
+      try {
+        await runNetworkComparison(handoff);
+        fail('runNetworkComparison did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        if (!(error instanceof AuditHalt && error.code === 'MISSING_INPUTS' && error.message.includes('network_root'))) throw error;
+      }
+      // Repo-relative network_root resolves to the same held roots.
+      const rel = await runNetworkComparison(networkHandoff([fixture.payload1, fixture.payload2], 'rel-root')) as { overall_status: string };
+      if (rel.overall_status !== 'pass') fail("rel.overall_status !== 'pass'");
+      // Absolute network_root resolves to the same held roots.
+      const abs = await runNetworkComparison(canonicalNetworkHandoff([fixture.payload1, fixture.payload2], 'abs-root')) as { overall_status: string };
+      if (abs.overall_status !== 'pass') fail("abs.overall_status !== 'pass'");
+      return 'pass' as const;
+  }));
+
+  results.push(await captureCase('AUDIT_CONTRACT_REFUSED on a 0.3.0 ledger in network-comparison mode (criterion 9)', async () => {
+      reset();
+      writeLedger('0.3.0');
+      // No favicon artifacts anywhere: the contract check must fire first.
+      try {
+        await runNetworkComparison(networkHandoff([], 'frozen-ledger'));
+        fail('runNetworkComparison did not halt');
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        if (!(error instanceof AuditHalt && error.code === 'AUDIT_CONTRACT_REFUSED')) throw error;
+      }
+      return 'pass' as const;
   }));
 
   results.push(await expectHalt('THRESHOLDS_NOT_CALIBRATED', 'THRESHOLDS_NOT_CALIBRATED', async () => {
@@ -2483,6 +2880,9 @@ async function run(): Promise<CaseResult[]> {
 
   results.push(await captureCase('network missing payload_paths halt writes failed log', async () => {
       reset();
+      // Every configured site archived: the held set is empty, so the legacy
+      // empty-payload_paths MISSING_INPUTS still stands.
+      writeLedger('0.4.0', [ledgerSiteRow('site-1', 'archived'), ledgerSiteRow('site-2', 'archived')]);
       try {
         await runNetworkComparison(networkHandoff([], 'missing-inputs'));
       } catch (error) {
@@ -2523,7 +2923,11 @@ async function run(): Promise<CaseResult[]> {
 
   results.push(await captureCase('INSUFFICIENT_SITES', async () => {
       reset();
+      writeBaseConfig({
+        sites: [{ site_id: 'site-1', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' }]
+      });
       const site = makeSite('site-1');
+      await faviconize(site, 'site-1');
       await runPerSite(perSiteHandoff('site-1', site));
       const result = await runNetworkComparison(networkHandoff([join(site, '08-audit', 'per-site-comparison-payload.json')], 'one-site')) as { overall_status: string; halt_code: string };
       return result.overall_status === 'skipped' && result.halt_code === 'INSUFFICIENT_SITES' ? 'pass' : fail("result.overall_status === 'skipped' && result.halt_code === 'INSUFFICIENT_SITES'");
@@ -2565,6 +2969,8 @@ async function run(): Promise<CaseResult[]> {
       });
       const site1 = makeSite('site-1');
       const site2 = makeSite('site-2', { pages: 2 });
+      const favicon1 = await faviconize(site1, 'site-1');
+      await faviconize(site2, 'site-2');
       await runPerSite(perSiteHandoff('site-1', site1));
       await runPerSite(perSiteHandoff('site-2', site2));
       const payload = readJsonFile<Payload>(join(site1, '08-audit', 'per-site-comparison-payload.json'));
@@ -2574,11 +2980,17 @@ async function run(): Promise<CaseResult[]> {
         join(site1, '08-audit', 'per-site-comparison-payload.json'),
         join(site2, '08-audit', 'per-site-comparison-payload.json')
       ], 'renderer-pass')) as { overall_status: string };
-      if (!(payload._schema_version === '3.1.0'
+      const favicon = (payload as unknown as { favicon?: { mark_id: string; linked_href: string; linked_sha256: string } | null }).favicon;
+      if (!(payload._schema_version === '3.2.0'
         && payload.source_artifact_hashes.build_record_hash === recordHash
+        && payload.source_artifact_hashes.favicon_assignment_hash === sha256(readFileSync(join(site1, '07-build', 'favicon-assignment.json'), 'utf8'))
         && payload.design_system_slug === 'tokens-' + record.input_hashes.tokens.slice(0, 12)
+        && favicon !== null && favicon !== undefined
+        && favicon.mark_id === favicon1.mark_id
+        && favicon.linked_href === '/favicon.png'
+        && favicon.linked_sha256 === favicon1.linked_sha256
         && comparison.overall_status === 'pass')) {
-        fail("payload._schema_version === '3.1.0' && payload.source_artifact_hashes.build_record_hash === recordHash && payload.design_system_slug === 'tokens-' + record.input_hashes.tokens.slice(0, 12) && comparison.overall_status === 'pass'");
+        fail("payload._schema_version === '3.2.0' && build_record_hash && favicon_assignment_hash && design_system_slug && favicon triple && comparison pass");
       }
   }));
 
@@ -3485,7 +3897,7 @@ async function run(): Promise<CaseResult[]> {
         for (const site of sites) {
           const siteRoot = join(networkRoot, site.siteId);
           const payload = await buildPayload(siteRoot, site.siteId, sha256('advisory|' + site.siteId));
-          writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), payload);
+          writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), { ...payload, favicon: await payloadFavicon(siteRoot, site.siteId) });
           payloadPaths.push(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'));
         }
         const comparison = await runNetworkComparison({
@@ -3522,9 +3934,10 @@ async function run(): Promise<CaseResult[]> {
       }
   }));
 
-  results.push(await captureCase('downgraded 3.0.0 payloads compare with no advisory rows', async () => {
-      // A 3.0.0 payload (tag_shingles stripped) is accepted and produces no
-      // advisory rows.
+  results.push(await captureCase('held 3.0.0 payload halts FAVICON_RECORD_MISSING (criterion 4)', async () => {
+      // favicon-audit: a pre-3.2.0 held payload carries no favicon record
+      // section; the comparison refuses it even though schema-reader tolerance
+      // for 3.0.0/3.1.0 stays for the parse.
       const { networkId, networkRoot, controlRoot } = reviewNet('downgrade-2026-q2');
       try {
         const sites = [
@@ -3538,25 +3951,32 @@ async function run(): Promise<CaseResult[]> {
           const payload = await buildPayload(siteRoot, site.siteId, sha256('downgrade|' + site.siteId)) as unknown as Record<string, unknown>;
           delete payload.tag_shingles;
           payload._schema_version = '3.0.0';
+          payload.favicon = await payloadFavicon(siteRoot, site.siteId);
           writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), payload);
           payloadPaths.push(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'));
         }
-        const comparison = await runNetworkComparison({
-          $schema: 'handoff-v1',
-          inputs: {
-            mode: 'network-comparison',
-            network_id: networkId,
-            network_root: networkRoot,
-            network_config_path: join(controlRoot, 'satellite-network-config.json'),
-            ledger_path: join(controlRoot, 'ledger.json'),
-            payload_paths: payloadPaths
-          },
-          outputs: {
-            network_dir: join(networkRoot, '09-network'),
-            log_path: join(networkRoot, '09-network', 'network-audit.log.json')
-          }
-        }) as { overall_status: string; advisory_near_similarity: unknown[] };
-        return comparison.overall_status === 'pass' && comparison.advisory_near_similarity.length === 0 ? 'pass' : fail("comparison.overall_status === 'pass' && comparison.advisory_near_similarity.length === 0");
+        try {
+          await runNetworkComparison({
+            $schema: 'handoff-v1',
+            inputs: {
+              mode: 'network-comparison',
+              network_id: networkId,
+              network_root: networkRoot,
+              network_config_path: join(controlRoot, 'satellite-network-config.json'),
+              ledger_path: join(controlRoot, 'ledger.json'),
+              payload_paths: payloadPaths
+            },
+            outputs: {
+              network_dir: join(networkRoot, '09-network'),
+              log_path: join(networkRoot, '09-network', 'network-audit.log.json')
+            }
+          });
+          fail('runNetworkComparison did not halt');
+        } catch (error) {
+          if (error instanceof FixtureFail) throw error;
+          if (!(error instanceof AuditHalt && error.code === 'FAVICON_RECORD_MISSING' && error.message.includes('site-1'))) throw error;
+        }
+        return 'pass' as const;
       } finally {
         cleanupReviewNets();
       }

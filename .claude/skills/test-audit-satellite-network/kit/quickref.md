@@ -19,7 +19,7 @@ The handoff must provide `mode: "per-site"`, `site_root`, `network_config_path`,
 bun .claude/skills/test-audit-satellite-network/scripts/run-network-comparison.ts path/to/handoff.json
 ```
 
-The handoff must provide `mode: "network-comparison"`, `payload_paths`, `network_config_path`, `ledger_path`, `outputs.network_dir`, and `outputs.log_path`.
+The handoff must provide `mode: "network-comparison"`, `payload_paths`, `network_config_path`, `network_root`, `ledger_path`, `outputs.network_dir`, and `outputs.log_path`.
 
 ## Failure Trace Lookup
 
@@ -82,6 +82,11 @@ Default tests use fixture sites and recorded Lighthouse JSON when a fixture need
 | `SCHEMA_VALIDITY_FAILED` | invalid JSON-LD fixture |
 | `SITEMAP_OR_ROBOTS_INVALID` | invalid sitemap or robots fixture |
 | `INSUFFICIENT_SITES` | one-site network |
+| `FAVICON_PAYLOAD_MISSING` | held site with no listed or existing payload |
+| `FAVICON_RECORD_MISSING` | held site with no `07-build/favicon-assignment.json` or a pre-3.2.0 payload |
+| `FAVICON_MARK_SHARED` | two held sites recording the same mark id |
+| `FAVICON_HASH_SHARED` | two held sites linking identical favicon bytes |
+| `FAVICON_RECORD_MISMATCH` | record, redrawn PNG and linked bytes disagree in a per-site audit |
 | `POST_AUDIT_VALIDATION_FAILED` | emitted artifact or ledger validation failure |
 
 ## Future Improvements

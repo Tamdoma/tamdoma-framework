@@ -122,15 +122,23 @@ const readGateHandoff = (gateHandoffPath: string): GateHandoff => {
 // the gate before any review is read.
 const rerunComparison = async (input: GateInput): Promise<void> => {
   const config = await readSatelliteConfig(input.networkId);
+  const ledger = await readNetworkLedger(input.networkId);
+  // favicon-audit: same held-set rule as render-sites — archived sites are
+  // excluded; a held site with no payload halts FAVICON_PAYLOAD_MISSING.
+  const archived = new Set(
+    ledger.sites
+      .filter((row) => row.current_state === "archived")
+      .map((row) => row.site_id),
+  );
   const payloadPaths = config.sites
+    .filter((site) => !archived.has(site.site_id))
     .map((site) =>
       path.join(
         siteArtifactRoot(input.networkId, site.site_id),
         "08-audit",
         "per-site-comparison-payload.json",
       ),
-    )
-    .filter((payloadPath) => existsSync(payloadPath));
+    );
   const networkDir = path.join(input.networkRoot, "09-network");
   const handoff: AuditHandoff = {
     $schema: "handoff-v1",

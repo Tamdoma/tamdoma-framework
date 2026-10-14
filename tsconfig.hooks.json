@@ -5,11 +5,15 @@
     "module": "es2022",
     "moduleResolution": "node",
     "forceConsistentCasingInFileNames": true,
-    "resolveJsonModule": true
+    "resolveJsonModule": true,
+    "paths": {
+      "fontkitten": ["./node_modules/fontkitten/dist/index.d.ts"]
+    }
   },
   "include": [
     ".claude/hooks/**/*.ts",
-    ".claude/workflow/**/*.ts"
+    ".claude/workflow/**/*.ts",
+    ".claude/skills/dev-render-satellite/scripts/ambient.d.ts"
   ],
   "exclude": [
     "node_modules",

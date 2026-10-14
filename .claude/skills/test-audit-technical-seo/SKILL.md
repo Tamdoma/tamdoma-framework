@@ -23,7 +23,7 @@ produces:
       - skill: dev-extract-batch
         input: meta_mapping_path
   - key: technical_seo_audit_pack
-    description: "Spider audit findings pack (findings.json with its page_inventory section + remediation-plan.md) written to the blueprint deliverable_dir, co-promoted to shared deliverables and consumed by the technical-seo-fix blueprint."
+    description: "Spider audit findings pack (findings.json with its page_inventory section + remediation-plan.md) written to the blueprint deliverable_dir, co-promoted to shared deliverables and consumed by the technical-seo-fix blueprint; findings.json declares root provenance.target_host for host identity."
 inputs:
   required:
     - key: scope

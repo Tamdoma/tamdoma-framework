@@ -8,7 +8,7 @@
     "service_page_count": 0,
     "service_page_urls": [],
     "source_used": "unavailable",
-    "unavailable_reason": "shared-pack-missing-findings: no findings.json at .temp/backlink-spine-capture/absent-pack"
+    "unavailable_reason": "shared-pack-none: no technical_pack recorded; no pack consulted"
   },
   {
     "detector_id": "service-page-coverage",
@@ -19,7 +19,7 @@
     "service_page_count": 0,
     "service_page_urls": [],
     "source_used": "unavailable",
-    "unavailable_reason": "shared-pack-missing-findings: no findings.json at .temp/backlink-spine-capture/absent-pack"
+    "unavailable_reason": "shared-pack-none: no technical_pack recorded; no pack consulted"
   },
   {
     "detector_id": "service-page-coverage",
@@ -30,7 +30,7 @@
     "service_page_count": 0,
     "service_page_urls": [],
     "source_used": "unavailable",
-    "unavailable_reason": "shared-pack-missing-findings: no findings.json at .temp/backlink-spine-capture/absent-pack"
+    "unavailable_reason": "shared-pack-none: no technical_pack recorded; no pack consulted"
   },
   {
     "detector_id": "service-page-coverage",
@@ -41,7 +41,7 @@
     "service_page_count": 0,
     "service_page_urls": [],
     "source_used": "unavailable",
-    "unavailable_reason": "shared-pack-missing-findings: no findings.json at .temp/backlink-spine-capture/absent-pack"
+    "unavailable_reason": "shared-pack-none: no technical_pack recorded; no pack consulted"
   },
   {
     "detector_id": "service-page-coverage",
@@ -52,7 +52,7 @@
     "service_page_count": 0,
     "service_page_urls": [],
     "source_used": "unavailable",
-    "unavailable_reason": "shared-pack-missing-findings: no findings.json at .temp/backlink-spine-capture/absent-pack"
+    "unavailable_reason": "shared-pack-none: no technical_pack recorded; no pack consulted"
   },
   {
     "detector_id": "service-page-coverage",
@@ -63,7 +63,7 @@
     "service_page_count": 0,
     "service_page_urls": [],
     "source_used": "unavailable",
-    "unavailable_reason": "shared-pack-missing-findings: no findings.json at .temp/backlink-spine-capture/absent-pack"
+    "unavailable_reason": "shared-pack-none: no technical_pack recorded; no pack consulted"
   },
   {
     "detector_id": "service-page-coverage",
@@ -74,6 +74,6 @@
     "service_page_count": 0,
     "service_page_urls": [],
     "source_used": "unavailable",
-    "unavailable_reason": "shared-pack-missing-findings: no findings.json at .temp/backlink-spine-capture/absent-pack"
+    "unavailable_reason": "shared-pack-none: no technical_pack recorded; no pack consulted"
   }
 ]
