@@ -478,3 +478,18 @@ test("F3: prior domain coverage cannot include a protected subdomain", () => {
     rmSync(resolve(run.runRoot, "../../../.."), { recursive: true });
   }
 });
+
+test("F4: URL anchors do not switch corroborated domain candidates to URL entries", () => {
+  const run: ReturnType<typeof writeRun> = writeRun(
+    [{ host: "spam-vendor.test", anchor: "https://casino-backlinks-telegram.test/" }],
+    { grades: { "spam-vendor.test": "high" } },
+  );
+  try {
+    const result: Spawned = runBuilder(run.manifestPath);
+    expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+    expect(uploadLines(read(run.runRoot, "disavow.txt"))).toEqual(["domain:spam-vendor.test"]);
+    expect(uploadLines(read(run.runRoot, "disavow-cumulative.txt"))).toEqual(["domain:spam-vendor.test"]);
+  } finally {
+    rmSync(resolve(run.runRoot, "../../../.."), { recursive: true });
+  }
+});
