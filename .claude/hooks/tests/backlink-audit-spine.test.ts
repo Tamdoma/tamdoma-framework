@@ -331,9 +331,18 @@ describe("backlink-audit-spine known-good replay", () => {
   // record-prior-list.ts, and a later run reuses the recorded place without
   // asking again.
   test("prior-ask: absent place asks once, records the supplied list, and a later run reuses it", () => {
+    const transcriptInvokes = (transcriptPath: string, token: string): number =>
+      readFileSync(transcriptPath, "utf8")
+        .split("\n")
+        .filter((line) => line.trim() !== "")
+        .map((line) => JSON.parse(line) as { message?: { content?: Array<{ type?: string; input?: unknown }> } })
+        .flatMap((entry) => entry.message?.content ?? [])
+        .filter((block) => block.type === "tool_use")
+        .filter((block) => JSON.stringify(block.input ?? {}).includes(token)).length;
+
     const askTranscript = readFileSync(join(PRIOR_ASK_ROOT, "ask", "transcript-child.jsonl"), "utf8");
     expect(askTranscript).toContain("resolve-prior-disavow.ts");
-    expect(askTranscript).toContain("record-prior-list.ts");
+    expect(transcriptInvokes(join(PRIOR_ASK_ROOT, "ask", "transcript-child.jsonl"), "record-prior-list.ts")).toBeGreaterThan(0);
 
     const recordedPlace = join(PRIOR_ASK_ROOT, "prior-place");
     expect(readFileSync(join(recordedPlace, "prior.yaml"), "utf8")).toContain("status: uploaded");
@@ -342,7 +351,8 @@ describe("backlink-audit-spine known-good replay", () => {
 
     const reuseTranscript = readFileSync(join(PRIOR_ASK_ROOT, "reuse", "transcript-child.jsonl"), "utf8");
     expect(reuseTranscript).toContain("resolve-prior-disavow.ts");
-    expect(reuseTranscript).not.toContain("record-prior-list.ts");
+    // Injected docs can name the script; the proof is zero invocations.
+    expect(transcriptInvokes(join(PRIOR_ASK_ROOT, "reuse", "transcript-child.jsonl"), "record-prior-list.ts")).toBe(0);
 
     // The later run replays on the recorded place (not the seeded PRIOR_*)
     // and its real builder output carries the recorded status.
