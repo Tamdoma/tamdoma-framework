@@ -13,7 +13,11 @@ import {
   type AnchorJudgment,
   type LinkPlanPage,
 } from '../scripts/content-weaver-contract';
-import { aboutSentences, normalizeSentence } from '../scripts/verify-network';
+import { aboutSentences, main as verifyMain, normalizeSentence } from '../scripts/verify-network';
+import { main as assembleMain } from '../scripts/assemble-page';
+import { main as finalizeMain } from '../scripts/finalize-network';
+import { main as batchLaneMain } from '../../_shared/scripts/batch-lane';
+import { runMain } from './run-in-process';
 import { parseLogFacts } from '../../../hooks/infrastructure/log-facts';
 import { checkChromeRepeat } from '../../test-audit-satellite-network/scripts/chrome-repeat';
 import type { Payload } from '../../test-audit-satellite-network/scripts/audit-core';
@@ -74,10 +78,11 @@ interface RepoFixture {
   artifact: string;
 }
 
+// A tmp repo: runMain binds the root in-process via setRepoRootOverride plus
+// TAMDOMA_TEST_SPEC_ROOT; the one kept CLI run gets CLAUDE_PROJECT_DIR env.
 function makeRepo(): RepoFixture {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'verify-network-')));
   tmpRoots.push(root);
-  Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: root });
   const control = path.join(root, '.spec/workspaces/seo/satellite-network', NETWORK_ID);
   const artifact = path.join(root, 'seo/satellite-network', NETWORK_ID);
   fs.mkdirSync(control, { recursive: true });
@@ -433,9 +438,32 @@ interface RunResult {
   stderr: string;
 }
 
-function runScript(repo: RepoFixture, script: string, args: string[]): RunResult {
-  const proc = Bun.spawnSync({
-    cmd: [process.execPath, script, ...args],
+// In-process dispatch by script path constant; the keys are the same paths
+// the spawned CLI runs used.
+const SCRIPT_MAINS: Record<string, (args: string[]) => number | Promise<number>> = {
+  [VERIFY]: verifyMain,
+  [ASSEMBLE]: assembleMain,
+  [FINALIZE]: finalizeMain,
+  [BATCH_LANE]: batchLaneMain
+};
+
+function runScript(repo: RepoFixture, script: string, args: string[]): Promise<RunResult> {
+  const main = SCRIPT_MAINS[script];
+  if (main === undefined) throw new Error('no in-process main for ' + script);
+  return runMain(main, args, {
+    repoRoot: repo.root,
+    specRoot: path.join(repo.root, '.spec')
+  });
+}
+
+function runVerify(repo: RepoFixture, handoffArg: string): Promise<RunResult> {
+  return runScript(repo, VERIFY, [NETWORK_ID, handoffArg]);
+}
+
+// The one real CLI run kept for verify-network (runner-tests D8): AC7.1's
+// first verify still boots the script as a child process.
+function runVerifyCli(repo: RepoFixture, handoffArg: string): RunResult {
+  const proc = Bun.spawnSync([process.execPath, VERIFY, NETWORK_ID, handoffArg], {
     cwd: repo.root,
     env: {
       ...process.env,
@@ -448,10 +476,6 @@ function runScript(repo: RepoFixture, script: string, args: string[]): RunResult
   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
 }
 
-function runVerify(repo: RepoFixture, handoffArg: string): RunResult {
-  return runScript(repo, VERIFY, [NETWORK_ID, handoffArg]);
-}
-
 function readRepairs(repo: RepoFixture): { blueprint: string; output_dir: string; units_per_batch: number; gate_handoff_id: string; repairs: Record<string, unknown>[] } {
   return JSON.parse(fs.readFileSync(repairsPath(repo), 'utf8'));
 }
@@ -461,7 +485,7 @@ function repairSpecAbs(repo: RepoFixture, entry: Record<string, unknown>): strin
 }
 
 describe('verify-network', () => {
-  test('AC7.1 full pass writes repairs: []; a content finding writes one repair entry for that page', () => {
+  test('AC7.1 full pass writes repairs: []; a content finding writes one repair entry for that page', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -479,7 +503,7 @@ describe('verify-network', () => {
     ]);
     const handoff = writeGateHandoff(repo);
 
-    const failRun = runVerify(repo, handoff);
+    const failRun = runVerifyCli(repo, handoff);
     expect(failRun.code, 'exit ' + failRun.code + ': ' + failRun.stderr + failRun.stdout).toBe(0);
     const envelope = readRepairs(repo);
     expect(envelope.blueprint).toBe('satellite-network-v2');
@@ -512,12 +536,12 @@ describe('verify-network', () => {
       { slug: 'page-01', kind: 'article' },
       { slug: 'page-02', kind: 'article' }
     ]);
-    const passRun = runVerify(repo, handoff);
+    const passRun = await runVerify(repo, handoff);
     expect(passRun.code, 'exit ' + passRun.code + ': ' + passRun.stderr + passRun.stdout).toBe(0);
     expect(readRepairs(repo).repairs).toEqual([]);
   });
 
-  test('AC7.2 a finding with no mapped kind blocks: no envelope, error names the finding', () => {
+  test('AC7.2 a finding with no mapped kind blocks: no envelope, error names the finding', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -532,30 +556,30 @@ describe('verify-network', () => {
     ]);
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code).toBe(1);
     expect(r.stderr).toContain('UNMAPPABLE_FINDING:content-verify:page_unreadable:site-1/page-03');
     expect(fs.existsSync(repairsPath(repo))).toBe(false);
   });
 
-  test('AC7.3 missing weave-manifest halts with no repairs file; missing handoff exits nonzero', () => {
+  test('AC7.3 missing weave-manifest halts with no repairs file; missing handoff exits nonzero', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
     writeProviders(repo);
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code).toBe(1);
     expect(fs.existsSync(repairsPath(repo))).toBe(false);
     expect(fs.existsSync(findingsPath(repo))).toBe(false);
 
-    const missingHandoff = runVerify(repo, path.join(repo.control, 'verify', 'nope.json'));
+    const missingHandoff = await runVerify(repo, path.join(repo.control, 'verify', 'nope.json'));
     expect(missingHandoff.code).not.toBe(0);
     expect(missingHandoff.stderr).toContain('VERIFY_GATE_HANDOFF');
   });
 
-  test('AC7.4 unknown proper noun plus stale judgments is one paragraphs entry; repair, finalize, verify rerun clean', () => {
+  test('AC7.4 unknown proper noun plus stale judgments is one paragraphs entry; repair, finalize, verify rerun clean', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -586,7 +610,7 @@ describe('verify-network', () => {
     writeEvidence(repo, 'site-1', 'page-01', { bodyHash: cur, judgmentsHash: staleHash });
     writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', bodyHash: cur, judgmentsHash: staleHash }]);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     const envelope = readRepairs(repo);
     expect(envelope.repairs.length).toBe(1);
@@ -621,18 +645,18 @@ describe('verify-network', () => {
       session_id: 'session-2',
       tool_use_id: 'toolu-2'
     });
-    const asm = runScript(repo, ASSEMBLE, [spec, bodyPath]);
+    const asm = await runScript(repo, ASSEMBLE, [spec, bodyPath]);
     expect(asm.code, 'assembly: ' + asm.stderr + asm.stdout).toBe(0);
     expect(asm.stdout).toContain('ASSEMBLY_OK page-01');
 
-    const fin = runScript(repo, FINALIZE, [NETWORK_ID]);
+    const fin = await runScript(repo, FINALIZE, [NETWORK_ID]);
     expect(fin.code, 'finalize: ' + fin.stderr + fin.stdout).toBe(0);
-    const rerun = runVerify(repo, handoff);
+    const rerun = await runVerify(repo, handoff);
     expect(rerun.code, 'rerun: ' + rerun.stderr + rerun.stdout).toBe(0);
     expect(readRepairs(repo).repairs).toEqual([]);
   });
 
-  test('R1.1 a refused client link assembles, finalizes without it, and verifies clean', () => {
+  test('R1.1 a refused client link assembles, finalizes without it, and verifies clean', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -672,7 +696,7 @@ describe('verify-network', () => {
     });
     const spec = path.join(contentDir(repo, 'site-1'), 'briefs', 'page-01.json');
 
-    const asm = runScript(repo, ASSEMBLE, [spec, bodyPath]);
+    const asm = await runScript(repo, ASSEMBLE, [spec, bodyPath]);
     expect(asm.code, 'assembly: ' + asm.stderr + asm.stdout).toBe(0);
     expect(asm.stdout).toContain('ASSEMBLY_OK page-01');
     const writtenBody = parseMarkdownDocument(
@@ -689,7 +713,7 @@ describe('verify-network', () => {
       evidence_path: 'seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/evidence/page-01.json',
       status: 'pending'
     }]);
-    const fin = runScript(repo, FINALIZE, [NETWORK_ID]);
+    const fin = await runScript(repo, FINALIZE, [NETWORK_ID]);
     expect(fin.code, 'finalize: ' + fin.stderr + fin.stdout).toBe(0);
     const manifest = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'), 'utf8')) as {
       pages: { slug: string; links: { kind: string; target_url: string }[] }[];
@@ -702,12 +726,12 @@ describe('verify-network', () => {
     expect(refusals.refusals[0].planned_target_url).toBe(CLIENT.url);
 
     const handoff = writeGateHandoff(repo);
-    const v = runVerify(repo, handoff);
+    const v = await runVerify(repo, handoff);
     expect(v.code, 'verify: ' + v.stderr + v.stdout).toBe(0);
     expect(readRepairs(repo).repairs).toEqual([]);
   });
 
-  test('R1.2 a NO verdict with a matching recorded refusal verifies clean', () => {
+  test('R1.2 a NO verdict with a matching recorded refusal verifies clean', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -740,12 +764,12 @@ describe('verify-network', () => {
     writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [noJudgment], links: [] }]);
     const handoff = writeGateHandoff(repo);
 
-    const v = runVerify(repo, handoff);
+    const v = await runVerify(repo, handoff);
     expect(v.code, 'verify: ' + v.stderr + v.stdout).toBe(0);
     expect(readRepairs(repo).repairs).toEqual([]);
   });
 
-  test('R1.2 a bare NO verdict with no matching refusal still flags anchor_text_mismatch', () => {
+  test('R1.2 a bare NO verdict with no matching refusal still flags anchor_text_mismatch', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -765,7 +789,7 @@ describe('verify-network', () => {
     writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [noJudgment] }]);
     const handoff = writeGateHandoff(repo);
 
-    const v = runVerify(repo, handoff);
+    const v = await runVerify(repo, handoff);
     expect(v.code, 'verify: ' + v.stderr + v.stdout).toBe(0);
     const repairs = readRepairs(repo).repairs;
     expect(repairs.length).toBe(1);
@@ -775,7 +799,7 @@ describe('verify-network', () => {
     expect((repairs[0].items as string[]).some((item) => item === 'anchor_text_mismatch: Client Home -> ' + CLIENT.url)).toBe(true);
   });
 
-  test('AC7.5 update findings: pending idea, stale choice file, unswapped dilutor link', () => {
+  test('AC7.5 update findings: pending idea, stale choice file, unswapped dilutor link', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeProviders(repo);
@@ -819,7 +843,7 @@ describe('verify-network', () => {
     });
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     const repairs = readRepairs(repo).repairs;
     expect(repairs.length).toBe(3);
@@ -865,7 +889,7 @@ describe('verify-network', () => {
     expect(swapBrief.update.sources[0].body).toContain(OLD_URL);
   });
 
-  test('R2.2 swap repairs for spanning ideas chunk at eight units per batch', () => {
+  test('R2.2 swap repairs for spanning ideas chunk at eight units per batch', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeProviders(repo);
@@ -907,7 +931,7 @@ describe('verify-network', () => {
     ]);
     const handoff = writeGateHandoff(repo);
 
-    const v = runVerify(repo, handoff);
+    const v = await runVerify(repo, handoff);
     expect(v.code, 'verify: ' + v.stderr + v.stdout).toBe(0);
     const envelope = readRepairs(repo);
     expect(envelope.units_per_batch).toBe(8);
@@ -939,7 +963,7 @@ describe('verify-network', () => {
     const objective = path.join(repo.control, 'verify', 'objective.txt');
     writeFile(objective, 'Repair each unit per its spec_path brief.\n');
     const handoffDir = path.join(repo.control, 'repair-handoffs');
-    const repairRun = runScript(repo, BATCH_LANE, [
+    const repairRun = await runScript(repo, BATCH_LANE, [
       'repair', repairsPath(repo), handoffDir, 'content-' + NETWORK_ID, '1',
       objective, '.spec/writing/logs/write-satellite-batch', 'content-writing', 'write-satellite-batch', handoff
     ]);
@@ -952,7 +976,7 @@ describe('verify-network', () => {
     expect(itemCounts).toEqual([7, 8]);
   });
 
-  test('AC3.2 an unplanned absolute link on a committed page maps to a links repair', () => {
+  test('AC3.2 an unplanned absolute link on a committed page maps to a links repair', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -965,7 +989,7 @@ describe('verify-network', () => {
     writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     const repairs = readRepairs(repo).repairs;
     expect(repairs.length).toBe(1);
@@ -974,7 +998,7 @@ describe('verify-network', () => {
     expect(repairs[0].items as string[]).toContain('outbound_link_unplanned: https://other.example/x');
   });
 
-  test('D10.1 authored client-link checks follow site_placement: home, rank and footer sites pass clean', () => {
+  test('D10.1 authored client-link checks follow site_placement: home, rank and footer sites pass clean', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1', 'site-2', 'site-3']);
     writeLedger(repo, ['site-1', 'site-2', 'site-3'], null);
@@ -1010,13 +1034,13 @@ describe('verify-network', () => {
     ]);
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     const vlog = path.join(repo.root, '.spec/workspaces/seo/satellite-network', NETWORK_ID, 'verify/verify.log');
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout + (fs.existsSync(vlog) ? fs.readFileSync(vlog, 'utf8') : '')).toBe(0);
     expect(readRepairs(repo).repairs).toEqual([]);
   });
 
-  test('AC3.2 a committed binding with no dossier entry maps to claim_binding_unknown_fact', () => {
+  test('AC3.2 a committed binding with no dossier entry maps to claim_binding_unknown_fact', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -1036,7 +1060,7 @@ describe('verify-network', () => {
     writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     const repairs = readRepairs(repo).repairs;
     expect(repairs.length).toBe(1);
@@ -1044,7 +1068,7 @@ describe('verify-network', () => {
     expect((repairs[0].items as string[]).some((item) => item.startsWith('claim_binding_unknown_fact:'))).toBe(true);
   });
 
-  test('D10.2 a rank page without a client-domain link fails even with a recorded no_natural_host refusal', () => {
+  test('D10.2 a rank page without a client-domain link fails even with a recorded no_natural_host refusal', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -1073,7 +1097,7 @@ describe('verify-network', () => {
     ]);
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     const repairs = readRepairs(repo).repairs;
     expect(repairs.length).toBe(1);
@@ -1082,7 +1106,7 @@ describe('verify-network', () => {
     expect((repairs[0].items as string[]).some((item) => item.startsWith('client_link_missing:'))).toBe(true);
   });
 
-  test('AC3.2 a stale generation hash fails before link and binding checks', () => {
+  test('AC3.2 a stale generation hash fails before link and binding checks', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -1097,7 +1121,7 @@ describe('verify-network', () => {
     writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', bodyHash: stale, judgmentsHash: fresh }]);
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     const repairs = readRepairs(repo).repairs;
     expect(repairs.length).toBe(1);
@@ -1105,7 +1129,7 @@ describe('verify-network', () => {
     expect(items).toEqual(['body_hash_mismatch: evidence,manifest body_sha256 stale: body=' + fresh]);
   });
 
-  test('QK-O1 the item-1 client link verifies only on the planned top-N page', () => {
+  test('QK-O1 the item-1 client link verifies only on the planned top-N page', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -1152,7 +1176,7 @@ describe('verify-network', () => {
     ]);
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     const repairs = readRepairs(repo).repairs;
     expect(repairs.map((entry) => entry.unit_id).sort()).toEqual(['site-1/no-brief-topn', 'site-1/second-topn']);
@@ -1197,7 +1221,7 @@ describe('verify-network', () => {
     expect(aboutSentences('See ![network diagram](https://x.example/d.png) here.')).toEqual(['See network diagram here']);
   });
 
-  test('supplied author_name passes verification and repair fallback carries identity plus facts', () => {
+  test('supplied author_name passes verification and repair fallback carries identity plus facts', async () => {
     const repo = makeRepo();
     const facts = { author_name: 'Marta Voss', background: 'a field editor of twelve years' };
     writeConfig(repo, ['site-1'], { 'site-1': facts });
@@ -1216,7 +1240,7 @@ describe('verify-network', () => {
     ]);
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     const repairs = readRepairs(repo).repairs;
 
@@ -1232,7 +1256,7 @@ describe('verify-network', () => {
     expect((brief.proper_noun_allowlist as string[])).toContain('Marta Voss');
   });
 
-  test('supplied_facts {} normalizes to absent in the repair-brief fallback', () => {
+  test('supplied_facts {} normalizes to absent in the repair-brief fallback', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1'], { 'site-1': {} });
     writeLedger(repo, ['site-1'], null);
@@ -1248,7 +1272,7 @@ describe('verify-network', () => {
     ]);
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     const entry = readRepairs(repo).repairs.find((e) => e.unit_id === 'site-1/page-01')!;
     expect(entry).toBeDefined();
@@ -1258,7 +1282,7 @@ describe('verify-network', () => {
     expect(brief.proper_noun_allowlist).toEqual(['Client Co', 'Tucson']);
   });
 
-  test('dilutor-choice fallback repair brief carries identity and supplied_facts', () => {
+  test('dilutor-choice fallback repair brief carries identity and supplied_facts', async () => {
     const repo = makeRepo();
     const facts = { author_name: 'Marta Voss' };
     writeConfig(repo, ['site-1'], { 'site-1': facts });
@@ -1284,7 +1308,7 @@ describe('verify-network', () => {
     // the repair brief is the dilutor_choice fallback.
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     const repairs = readRepairs(repo).repairs;
     const entry = repairs.find((e) => e.unit_id === 'site-1/dilutor-choice-cycle-1-idea-d1')!;
@@ -1295,7 +1319,7 @@ describe('verify-network', () => {
     expect((brief.proper_noun_allowlist as string[])).toContain('Marta Voss');
   });
 
-  test('cross-site repeat: identical About sentences on two affected sites flag both pages', () => {
+  test('cross-site repeat: identical About sentences on two affected sites flag both pages', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1', 'site-2']);
     writeLedger(repo, ['site-1', 'site-2'], null);
@@ -1323,7 +1347,7 @@ describe('verify-network', () => {
     }
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     const repairs = readRepairs(repo).repairs;
     expect(repairs.length).toBe(2);
@@ -1341,7 +1365,7 @@ describe('verify-network', () => {
     expect(fs.existsSync(repairSpecAbs(repo, two))).toBe(true);
   });
 
-  test('cross-site repeat: repeated marked disclaimer on a non-About page flags both sites', () => {
+  test('cross-site repeat: repeated marked disclaimer on a non-About page flags both sites', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1', 'site-2']);
     writeLedger(repo, ['site-1', 'site-2'], null);
@@ -1360,7 +1384,7 @@ describe('verify-network', () => {
     }
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     const repairs = readRepairs(repo).repairs;
     expect(repairs.length).toBe(2);
@@ -1369,7 +1393,7 @@ describe('verify-network', () => {
     ))).toBe(true);
   });
 
-  test('cross-site repeat: an unmarked matching sentence on a non-About page does not flag', () => {
+  test('cross-site repeat: an unmarked matching sentence on a non-About page does not flag', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1', 'site-2']);
     writeLedger(repo, ['site-1', 'site-2'], null);
@@ -1387,12 +1411,12 @@ describe('verify-network', () => {
     }
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     expect(readRepairs(repo).repairs).toEqual([]);
   });
 
-  test('cross-site repeat: affected-to-peer match flags only the affected page and writes nothing under the peer', () => {
+  test('cross-site repeat: affected-to-peer match flags only the affected page and writes nothing under the peer', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1', 'peer-9'], null);
@@ -1410,7 +1434,7 @@ describe('verify-network', () => {
     const peerBefore = fs.readFileSync(path.join(contentDir(repo, 'peer-9'), 'weave-manifest.json'), 'utf8');
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     const repairs = readRepairs(repo).repairs;
     expect(repairs.length).toBe(1);
@@ -1422,7 +1446,7 @@ describe('verify-network', () => {
     expect(fs.readFileSync(path.join(contentDir(repo, 'peer-9'), 'weave-manifest.json'), 'utf8')).toBe(peerBefore);
   });
 
-  test('cross-site repeat: a peer with a missing content dir is skipped without halt', () => {
+  test('cross-site repeat: a peer with a missing content dir is skipped without halt', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1', 'peer-gone'], null);
@@ -1436,12 +1460,12 @@ describe('verify-network', () => {
     // peer-gone has a ledger row but no artifact dir at all.
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     expect(readRepairs(repo).repairs).toEqual([]);
   });
 
-  test('cross-site repeat: sentences matching supplied_facts values are skipped', () => {
+  test('cross-site repeat: sentences matching supplied_facts values are skipped', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1', 'site-2'], { 'site-1': { background: 'We study how clinics answer the phone before sunrise.' } });
     writeLedger(repo, ['site-1', 'site-2'], null);
@@ -1459,12 +1483,12 @@ describe('verify-network', () => {
     }
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     expect(readRepairs(repo).repairs).toEqual([]);
   });
 
-  test('cross-site repeat: about bodies sharing only link URLs do not flag', () => {
+  test('cross-site repeat: about bodies sharing only link URLs do not flag', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1', 'site-3']);
     writeLedger(repo, ['site-1', 'site-3'], null);
@@ -1493,12 +1517,12 @@ describe('verify-network', () => {
     ]);
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     expect(readRepairs(repo).repairs).toEqual([]);
   });
 
-  test('cross-site repeat: a shared sentence containing different links still flags', () => {
+  test('cross-site repeat: a shared sentence containing different links still flags', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1', 'site-2']);
     writeLedger(repo, ['site-1', 'site-2'], null);
@@ -1525,7 +1549,7 @@ describe('verify-network', () => {
     ]);
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     const repairs = readRepairs(repo).repairs;
     const one = repairs.find((e) => e.unit_id === 'site-1/about')!;
@@ -1538,7 +1562,7 @@ describe('verify-network', () => {
     )).toBe(true);
   });
 
-  test('D10.3 authored-link negatives: extra body link, client citation, link-less home, second rank item', () => {
+  test('D10.3 authored-link negatives: extra body link, client citation, link-less home, second rank item', async () => {
     const repo = makeRepo();
     const sites = ['site-4', 'site-5', 'site-2', 'site-1'];
     writeConfig(repo, sites);
@@ -1580,7 +1604,7 @@ describe('verify-network', () => {
     ]);
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     const repairs = readRepairs(repo).repairs;
     expect(repairs.length, JSON.stringify(repairs.map((x) => [x.unit_id, x.items]))).toBe(5);
@@ -1608,7 +1632,7 @@ describe('verify-network', () => {
     expect(source).toContain("'content-verify': ['paragraphs', 'review', 'links', 'chrome']");
   });
 
-  test('chrome gate: missing chrome.json halts with VERIFY_CHROME_MISSING naming the file', () => {
+  test('chrome gate: missing chrome.json halts with VERIFY_CHROME_MISSING naming the file', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -1621,14 +1645,14 @@ describe('verify-network', () => {
     fs.rmSync(path.join(contentDir(repo, 'site-1'), 'chrome.json'));
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code).toBe(1);
     expect(fs.existsSync(repairsPath(repo))).toBe(false);
     const log = fs.readFileSync(path.join(repo.control, 'verify', 'verify.log'), 'utf8');
     expect(log).toContain('VERIFY_CHROME_MISSING: ' + path.join(contentDir(repo, 'site-1'), 'chrome.json'));
   });
 
-  test('chrome gate: every invalid shape emits one site/chrome repair routed kind chrome with a full brief', () => {
+  test('chrome gate: every invalid shape emits one site/chrome repair routed kind chrome with a full brief', async () => {
     const variants: { name: string; write: () => void; match: RegExp }[] = [];
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
@@ -1659,7 +1683,7 @@ describe('verify-network', () => {
 
     for (const variant of variants) {
       variant.write();
-      const r = runVerify(repo, handoff);
+      const r = await runVerify(repo, handoff);
       expect(r.code, variant.name + ' exit: ' + r.stderr).toBe(0);
       const repairs = readRepairs(repo).repairs;
       expect(repairs.length, variant.name + ': one bucket').toBe(1);
@@ -1686,7 +1710,7 @@ describe('verify-network', () => {
     expect(brief.label_constraints).toEqual({ min_words: 1, max_words: 3, max_length: 22 });
   });
 
-  test('chrome gate: four sites sharing only not_found.body flag it, repair rewrites just that field', () => {
+  test('chrome gate: four sites sharing only not_found.body flag it, repair rewrites just that field', async () => {
     const repo = makeRepo();
     const sites = ['site-1', 'site-2', 'site-3', 'site-4'];
     const sharedBody = 'The page you wanted has moved somewhere else.';
@@ -1710,7 +1734,7 @@ describe('verify-network', () => {
     }
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     const repairs = readRepairs(repo).repairs;
     expect(repairs.length, JSON.stringify(repairs.map((x) => [x.unit_id, x.items]))).toBe(4);
@@ -1771,7 +1795,7 @@ describe('verify-network', () => {
     );
   });
 
-  test('chrome gate: sites sharing only short labels produce no chrome_copy_repeat items', () => {
+  test('chrome gate: sites sharing only short labels produce no chrome_copy_repeat items', async () => {
     const repo = makeRepo();
     const sites = ['site-1', 'site-2', 'site-3'];
     writeConfig(repo, sites);
@@ -1787,12 +1811,12 @@ describe('verify-network', () => {
     }
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     expect(readRepairs(repo).repairs).toEqual([]);
   });
 
-  test('D6b a page naming its own title subject verifies clean', () => {
+  test('D6b a page naming its own title subject verifies clean', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -1805,12 +1829,12 @@ describe('verify-network', () => {
     writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     expect(readRepairs(repo).repairs).toEqual([]);
   });
 
-  test('D6b a foreign name absent from the page allowlist still fails', () => {
+  test('D6b a foreign name absent from the page allowlist still fails', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -1823,7 +1847,7 @@ describe('verify-network', () => {
     writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     const repairs = readRepairs(repo).repairs;
     expect(repairs.length).toBe(1);
@@ -1832,7 +1856,7 @@ describe('verify-network', () => {
     expect(items).toEqual(['unknown_proper_noun: paragraph-2: Copper Canyon Fixtures']);
   });
 
-  test('D6b sibling isolation: a title subject passes on its own page and fails on another', () => {
+  test('D6b sibling isolation: a title subject passes on its own page and fails on another', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -1852,7 +1876,7 @@ describe('verify-network', () => {
     ]);
     const handoff = writeGateHandoff(repo);
 
-    const r = runVerify(repo, handoff);
+    const r = await runVerify(repo, handoff);
     expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
     const repairs = readRepairs(repo).repairs;
     expect(repairs.length).toBe(1);
@@ -1862,7 +1886,7 @@ describe('verify-network', () => {
   });
 });
 
-test('completed verification with content findings reports DONE execution', () => {
+test('completed verification with content findings reports DONE execution', async () => {
   const repo = makeRepo();
   writeConfig(repo, ['site-1']);
   writeLedger(repo, ['site-1'], null);
@@ -1875,7 +1899,7 @@ test('completed verification with content findings reports DONE execution', () =
   writeEvidence(repo, 'site-1', 'page-01');
   writeEvidence(repo, 'site-1', 'page-02');
   writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }, { slug: 'page-02', kind: 'article' }]);
-  const r = runVerify(repo, writeGateHandoff(repo));
+  const r = await runVerify(repo, writeGateHandoff(repo));
   expect(r.code, r.stderr).toBe(0);
   expect(readRepairs(repo).repairs).toHaveLength(1);
   const log = fs.readFileSync(path.join(repo.control, 'verify/verify.log'), 'utf8');
