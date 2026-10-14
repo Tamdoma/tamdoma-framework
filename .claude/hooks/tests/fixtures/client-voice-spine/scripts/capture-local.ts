@@ -89,8 +89,8 @@ const SAB_RECORDING: string = path.join(LOCAL, 'sab-recording');
 // Kept-evidence root: a fresh mkdtemp under os.tmpdir() assigned in main.
 // Failure evidence lands inside it, so the root survives as the failure holder.
 let EVIDENCE_ROOT: string;
-function failureDir(caseName: string): string {
-  return path.join(EVIDENCE_ROOT, 'failure-' + caseName + '-' + new Date().toISOString().replace(/[:.]/g, '-'));
+export function failureDir(evidenceRoot: string, caseName: string): string {
+  return path.join(evidenceRoot, 'failure-' + caseName + '-' + new Date().toISOString().replace(/[:.]/g, '-'));
 }
 
 const RESEARCH_SKILL = 'write-research-voc';
@@ -626,7 +626,7 @@ function resumedState(evidenceDir: string, from: number): RunState {
   };
 }
 
-function writeRecording(dir: string, state: RunState, command: string, caseName: CaseName): void {
+export function writeRecording(dir: string, state: RunState, command: string, caseName: CaseName): void {
   const root = state.consumer.root;
   fs.mkdirSync(dir, { recursive: true });
   for (const name of fs.readdirSync(dir).filter((n) => /^\d\d-/.test(n))) fs.rmSync(path.join(dir, name), { recursive: true });
@@ -670,7 +670,7 @@ async function capture(evidenceDir: string, from: number, command: string, caseN
     }
   } catch (error) {
     // Cleanup deletes the consumer: keep the completed sessions inside the evidence root.
-    const dest: string = failureDir(caseName);
+    const dest: string = failureDir(EVIDENCE_ROOT, caseName);
     writeRecording(dest, state, command, caseName);
     log('failure evidence kept at ' + dest);
     throw error;

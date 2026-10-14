@@ -1,11 +1,13 @@
 /**
  * capture-failure-mode Test
  *
- * review-B F5 round-3 proofs: the seven client-voice capture drivers keep
- * named failure evidence inside the caller's evidence holder and remove the
- * owned consumer/scratch trees when a real run fails.
+ * review-B F5 round-3 proofs, slimmed: the client-voice capture drivers share
+ * ONE failure path (stub 'claude' exits 1 -> launchSkillSession throws ->
+ * driver catch -> finishEvidenceRun cleanup), so two spawned runs on the
+ * smallest driver, capture-verify.ts, prove the mode; the per-driver
+ * evidence layouts moved in-process to capture-failure-layouts.test.ts.
  *
- * Each case spawns the real driver (bun <script>) under a private TMPDIR and
+ * Each run spawns the real driver (bun <script>) under a private TMPDIR and
  * a private HOME, with PATH prefixed by a stub 'claude' that exits 1, so
  * launchSkillSession takes its real failure path ('claude exited 1') at the
  * first session. Two variants:
@@ -54,15 +56,6 @@ interface CaptureSpec {
 
 const SENTINEL = 'sentinel.txt';
 
-const failureCase = (caseName: string, required: readonly string[]): CaptureSpec => ({
-  name: '',
-  script: '',
-  args: [],
-  failurePrefix: new RegExp('^failure-' + caseName + '-'),
-  requiredRel: required.map((rel) => new RegExp('^failure-' + caseName + '-[^/]+/' + rel + '$')),
-  allowedRootEntry: [new RegExp('^failure-' + caseName + '-'), new RegExp('^' + SENTINEL + '$')],
-});
-
 const VERIFY_CAPTURE: CaptureSpec = {
   name: 'capture-verify.ts --case record',
   script: scriptsDir + '/capture-verify.ts',
@@ -71,63 +64,6 @@ const VERIFY_CAPTURE: CaptureSpec = {
   requiredRel: [/^website\/error\.txt$/],
   allowedRootEntry: [/^website$/, new RegExp('^' + SENTINEL + '$')],
 };
-
-const CAPTURES: readonly CaptureSpec[] = [
-  {
-    // landing records the partial run under failure-<case>-<ts>/<case>/; its
-    // writeRecording holds recordSession output and artifacts only, so the
-    // named evidence is the validated prep handoff.
-    ...failureCase('stop', ['stop/artifacts/workspaces/landing-pages/orchestrator/handoffs/landing-stop-copy-prep-001\\.json']),
-    name: 'capture-landing.ts --case stop',
-    script: scriptsDir + '/capture-landing.ts',
-    args: ['--case', 'stop'],
-  },
-  {
-    // local's writeRecording IS the recording dir: scripts.json, meta.json
-    // and snapshots/hashes.json sit at the failure dir root.
-    ...failureCase('sab', ['scripts\\.json', 'meta\\.json', 'snapshots/hashes\\.json']),
-    name: 'capture-local.ts --case sab',
-    script: scriptsDir + '/capture-local.ts',
-    args: ['--case', 'sab'],
-  },
-  {
-    // research records under failure-<case>-<ts>/<case>/: scripts.json plus
-    // the workspace artifacts written before the session failed.
-    ...failureCase('build', ['build/scripts\\.json', 'build/artifacts/workspaces/website/orchestrator/handoffs/research-build-001\\.json']),
-    name: 'capture-research.ts --case build',
-    script: scriptsDir + '/capture-research.ts',
-    args: ['--case', 'build'],
-  },
-  {
-    // website's writeRecording adds scripts.json to the recorded tree.
-    ...failureCase('stop', [
-      'stop/scripts\\.json',
-      'stop/artifacts/workspaces/website/orchestrator/handoffs/website-stop-prep-001\\.json',
-    ]),
-    name: 'capture-website.ts --case stop',
-    script: scriptsDir + '/capture-website.ts',
-    args: ['--case', 'stop'],
-  },
-  {
-    ...failureCase('accept', ['consumer/.spec/', 'failure.json']),
-    name: 'capture-stage-4-pitch.ts --case accept',
-    script: scriptsDir + '/capture-stage-4-pitch.ts',
-    args: ['--case', 'accept'],
-    failurePrefix: /^accept-sonnet55-high$/,
-    requiredRel: [/^accept-sonnet55-high\/failure\.json$/, /^accept-sonnet55-high\/consumer\/(\.spec|\.temp)(\/|$)/],
-    allowedRootEntry: [/^accept-sonnet55-high$/, new RegExp('^' + SENTINEL + '$')],
-  },
-  {
-    name: 'capture-review.ts --case record',
-    script: scriptsDir + '/capture-review.ts',
-    args: ['--case', 'record'],
-    failurePrefix: /^failures$/,
-    requiredRel: [/^failures\/[^/]+-website\/error\.txt$/],
-    // The partial lane tree under record/<pin>/<lane>/ is kept evidence too.
-    allowedRootEntry: [/^(failures|record)$/, new RegExp('^' + SENTINEL + '$')],
-  },
-  VERIFY_CAPTURE,
-];
 
 interface ChildRun {
   exit: Promise<number | null>;
@@ -250,40 +186,39 @@ const expectKeptFailure = (spec: CaptureSpec, evidenceRoot: string, output: stri
   }
 };
 
-for (const spec of CAPTURES) {
-  test(
-    spec.name + ' keeps named failure evidence at the caller holder',
-    async () => {
-      const statusBefore: string = gitStatus();
-      const dirty: boolean = worktreeDirty();
-      const prepared: PreparedRun = prepareRun('caller', spec);
-      try {
-        const code: number | null = await prepared.run.exit;
-        const output: string = prepared.run.output();
-        expect(code, spec.name + ' must exit non-zero on a stub-claude failure:\n' + output).not.toBe(0);
-        if (dirty) {
-          expect(output, 'dirty-tree invocation must hit the documented refusal').toContain('dirty-worktree');
-          expect(
-            readdirSync(prepared.evidenceRoot).filter((entry) => spec.failurePrefix.test(entry)),
-            'refusal allocated failure evidence',
-          ).toEqual([]);
-        } else {
-          expect(output, spec.name + ': the stub claude must be the failure point:\n' + output).toContain('claude exited 1');
-          expectKeptFailure(spec, prepared.evidenceRoot, output, true);
-          // Trust entries scoped under the evidence root are removed.
-          const keys: string[] = trustKeys(prepared.home);
-          expect(keys.filter((key) => key.startsWith(prepared.evidenceRoot)), 'trust entries under the evidence root survived: ' + keys.join(', ')).toEqual([]);
-        }
-      } finally {
-        // In finally so a run that dirties the checkout fails this test too,
-        // not only the next one (bun:test expect failures do not abort).
-        expectNoNewEntries(statusBefore, spec.name + ' caller run');
-        rmSync(prepared.scratch, { recursive: true, force: true });
+test(
+  VERIFY_CAPTURE.name + ' keeps named failure evidence at the caller holder',
+  async () => {
+    const spec: CaptureSpec = VERIFY_CAPTURE;
+    const statusBefore: string = gitStatus();
+    const dirty: boolean = worktreeDirty();
+    const prepared: PreparedRun = prepareRun('caller', spec);
+    try {
+      const code: number | null = await prepared.run.exit;
+      const output: string = prepared.run.output();
+      expect(code, spec.name + ' must exit non-zero on a stub-claude failure:\n' + output).not.toBe(0);
+      if (dirty) {
+        expect(output, 'dirty-tree invocation must hit the documented refusal').toContain('dirty-worktree');
+        expect(
+          readdirSync(prepared.evidenceRoot).filter((entry) => spec.failurePrefix.test(entry)),
+          'refusal allocated failure evidence',
+        ).toEqual([]);
+      } else {
+        expect(output, spec.name + ': the stub claude must be the failure point:\n' + output).toContain('claude exited 1');
+        expectKeptFailure(spec, prepared.evidenceRoot, output, true);
+        // Trust entries scoped under the evidence root are removed.
+        const keys: string[] = trustKeys(prepared.home);
+        expect(keys.filter((key) => key.startsWith(prepared.evidenceRoot)), 'trust entries under the evidence root survived: ' + keys.join(', ')).toEqual([]);
       }
-    },
-    480000,
-  );
-}
+    } finally {
+      // In finally so a run that dirties the checkout fails this test too,
+      // not only the next one (bun:test expect failures do not abort).
+      expectNoNewEntries(statusBefore, spec.name + ' caller run');
+      rmSync(prepared.scratch, { recursive: true, force: true });
+    }
+  },
+  480000,
+);
 
 test(
   VERIFY_CAPTURE.name + ' names the default evidence root as the failure holder',

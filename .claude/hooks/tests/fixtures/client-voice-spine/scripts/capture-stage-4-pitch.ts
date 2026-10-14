@@ -206,8 +206,8 @@ function claudeVersion(): string {
   return spawnSync('claude', ['--version'], { encoding: 'utf8' }).stdout.trim();
 }
 
-function evidenceDirFor(caseName: CaseName): string {
-  return path.join(EVIDENCE_ROOT, `${caseName}-sonnet55-high`);
+export function evidenceDirFor(evidenceRoot: string, caseName: CaseName): string {
+  return path.join(evidenceRoot, `${caseName}-sonnet55-high`);
 }
 
 async function captureCase(caseName: CaseName, consumer: ReplayConsumer): Promise<void> {
@@ -261,8 +261,8 @@ async function captureCase(caseName: CaseName, consumer: ReplayConsumer): Promis
 const CONSUMER_KEPT: readonly string[] = ['.spec', '.temp'];
 const DIR_KEPT: readonly string[] = ['consumer', 'trap.log', 'failure.json'];
 
-function reduceToKeptSet(caseName: CaseName, error: unknown): void {
-  const dir = evidenceDirFor(caseName);
+export function reduceToKeptSet(evidenceRoot: string, caseName: CaseName, error: unknown): void {
+  const dir = evidenceDirFor(evidenceRoot, caseName);
   if (!fs.existsSync(dir)) return;
   writeJson(path.join(dir, 'failure.json'), {
     case: caseName,
@@ -307,7 +307,7 @@ async function main(): Promise<void> {
   try {
     // Recordings land in this tree and dirty it, so every consumer is built from the clean HEAD before the first session.
     const consumers: [CaseName, ReplayConsumer][] = [];
-    for (const caseName of cases) consumers.push([caseName, await createReplayConsumer(evidenceDirFor(caseName))]);
+    for (const caseName of cases) consumers.push([caseName, await createReplayConsumer(evidenceDirFor(EVIDENCE_ROOT, caseName))]);
     for (const [caseName, consumer] of consumers) await captureCase(caseName, consumer);
     failed = false;
   } catch (error) {
@@ -315,9 +315,9 @@ async function main(): Promise<void> {
     throw error;
   } finally {
     if (failed) {
-      for (const caseName of cases) reduceToKeptSet(caseName, failureError);
+      for (const caseName of cases) reduceToKeptSet(EVIDENCE_ROOT, caseName, failureError);
     } else {
-      cleanupSuccessfulCapture(args, cases.map(evidenceDirFor));
+      cleanupSuccessfulCapture(args, cases.map((caseName) => evidenceDirFor(EVIDENCE_ROOT, caseName)));
     }
     removeTrustEntries(EVIDENCE_ROOT);
   }

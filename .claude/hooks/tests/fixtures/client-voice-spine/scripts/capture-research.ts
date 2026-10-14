@@ -55,8 +55,8 @@ const ROOT: string = path.resolve(import.meta.dir, '..', '..', '..', '..', '..',
 // Kept-evidence root: a fresh mkdtemp under os.tmpdir() assigned in main.
 // Failure evidence lands inside it, so the root survives as the failure holder.
 let EVIDENCE_ROOT: string;
-function failureDir(caseName: string): string {
-  return path.join(EVIDENCE_ROOT, 'failure-' + caseName + '-' + new Date().toISOString().replace(/[:.]/g, '-'));
+export function failureDir(evidenceRoot: string, caseName: string): string {
+  return path.join(evidenceRoot, 'failure-' + caseName + '-' + new Date().toISOString().replace(/[:.]/g, '-'));
 }
 const SPINE_ROOT: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine');
 const FIXTURE_ROOT: string = path.join(SPINE_ROOT, 'research');
@@ -566,7 +566,7 @@ function cleanup(evidenceDir: string): boolean {
 // Main
 // ---------------------------------------------------------------------------
 
-function writeRecording(dir: string, run: CaseRun): void {
+export function writeRecording(dir: string, run: CaseRun): void {
   fs.rmSync(dir, { recursive: true, force: true });
   for (const [index, outcome] of run.outcomes.entries()) recordSession(run.consumer.root, dir, index, outcome);
   recordArtifacts(run.consumer.root, dir);
@@ -590,7 +590,7 @@ async function capture(caseNames: CaseName[], evidenceDir: string): Promise<void
     } catch (error) {
       // Cleanup deletes the consumer: keep the partial run inside the
       // evidence root, outside the absence-checked case dir.
-      const dest: string = failureDir(caseName);
+      const dest: string = failureDir(EVIDENCE_ROOT, caseName);
       writeRecording(path.join(dest, caseName), run);
       log('failure evidence kept at ' + path.join(dest, caseName));
       throw error;

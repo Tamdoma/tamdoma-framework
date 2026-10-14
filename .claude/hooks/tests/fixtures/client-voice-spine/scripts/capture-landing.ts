@@ -55,7 +55,7 @@ import { LANDING_FIXTURE_SOURCE as FIXTURE_SOURCE } from './capture-shared';
 const ROOT: string = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
 // Failure evidence lands inside the caller's evidence root, so a caller-named
 // holder collects it and a default root stays alive until it is removed.
-function failureDir(evidenceRoot: string, caseName: string): string {
+export function failureDir(evidenceRoot: string, caseName: string): string {
   return path.join(evidenceRoot, 'failure-' + caseName + '-' + new Date().toISOString().replace(/[:.]/g, '-'));
 }
 const RECORDING_ROOT: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/landing');
@@ -578,7 +578,7 @@ function recordArtifacts(consumer: string, caseDir: string): void {
   }
 }
 
-function writeRecording(dir: string, run: CaseRun): void {
+export function writeRecording(dir: string, run: CaseRun): void {
   fs.rmSync(dir, { recursive: true, force: true });
   for (const [index, outcome] of run.outcomes.entries()) recordSession(run.consumer.root, dir, index, outcome);
   recordArtifacts(run.consumer.root, dir);
