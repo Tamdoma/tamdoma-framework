@@ -74,6 +74,7 @@ import {
   writeActiveWorkspaceState,
   type BackupHandle
 } from './harness/state-fixtures';
+import { createScratchRepo } from './harness/scratch-repo';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import { resetRepoRootCache, setRepoRootOverride } from '../../skills/_shared/libraries/repo-paths';
 
@@ -846,9 +847,13 @@ describe('handoff-schema-verified-inputs', () => {
 
   test('in-phase produced path must still be listed in verified_inputs', () => {
     // Route resolution needs a blueprint phase carrying route: analysis. Stage a
-    // temporary workspace package in the real repo and point the sandbox state at it.
+    // temporary workspace package in a private .claude mirror and point the sandbox state at it.
     const workspace = '__verified-inputs-test__';
-    const packageDir = path.join(repoRoot(), '.claude', 'workspaces', workspace);
+    const mirrorRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'handoff-schema-verified-inputs-'));
+    copyClaudeMirror(path.resolve(__dirname, '../../..'), mirrorRoot);
+    resetRepoRootCache();
+    setRepoRootOverride(mirrorRoot);
+    const packageDir = path.join(mirrorRoot, '.claude', 'workspaces', workspace);
     fs.mkdirSync(path.join(packageDir, 'blueprints'), { recursive: true });
     fs.writeFileSync(
       path.join(packageDir, 'manifest.yaml'),
@@ -919,7 +924,9 @@ describe('handoff-schema-verified-inputs', () => {
       assertContains(result.errors, 'findings_path" is not listed in verified_inputs', 'Matched provenance must not bypass verified-input listing');
       assertNotContains(result.errors, 'findings_path" references non-existent file', 'Fixture must prove the omitted key is a matched in-phase output');
     } finally {
-      fs.rmSync(packageDir, { recursive: true, force: true });
+      resetRepoRootCache();
+      resetWorkspaceCache();
+      fs.rmSync(mirrorRoot, { recursive: true, force: true });
     }
   });
 
@@ -1909,7 +1916,6 @@ describe('input-manifest-vocabulary', () => {
   const FIXTURE_ROOT_RELATIVE = '.spec/_test-input-manifest-vocabulary';
   const FIXTURE_ROOT = resolveRepoPathField(FIXTURE_ROOT_RELATIVE);
   const ARTIFACT_ROOT_RELATIVE = 'website/_test-input-manifest-vocabulary';
-  const ARTIFACT_ROOT = resolveInRepo(ARTIFACT_ROOT_RELATIVE);
   const PROJECT_CONFIG_RELATIVE = `${FIXTURE_ROOT_RELATIVE}/deploy.yaml`;
   const REGISTRY_RELATIVE = `${FIXTURE_ROOT_RELATIVE}/deploy-accounts.yaml`;
   const ROOT_STATE_PATH = rootSpecPath('orchestrator', 'state.md');
@@ -1923,7 +1929,6 @@ describe('input-manifest-vocabulary', () => {
       resetWorkspaceCache();
     }
     fs.rmSync(FIXTURE_ROOT, { recursive: true, force: true });
-    fs.rmSync(ARTIFACT_ROOT, { recursive: true, force: true });
   }
 
   function createFixture(): void {
@@ -1931,7 +1936,6 @@ describe('input-manifest-vocabulary', () => {
     fs.mkdirSync(FIXTURE_ROOT, { recursive: true });
     rootStateBackup = backupFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
     writeActiveWorkspaceState(ROOT_STATE_PATH, 'website');
-    fs.mkdirSync(ARTIFACT_ROOT, { recursive: true });
     fs.writeFileSync(resolveRepoPathField(PROJECT_CONFIG_RELATIVE), 'workspace: website\n', 'utf8');
     fs.writeFileSync(resolveRepoPathField(REGISTRY_RELATIVE), 'accounts: []\n', 'utf8');
   }
@@ -2600,7 +2604,6 @@ interface FixtureDefinition {
 const FIXTURE_ROOT_RELATIVE = '.spec/_test-handoff-schema-conformance';
 const FIXTURE_ROOT = resolveRepoPathField(FIXTURE_ROOT_RELATIVE);
 const ARTIFACT_ROOT_RELATIVE = 'website/_test-handoff-schema-conformance';
-const ARTIFACT_ROOT = resolveInRepo(ARTIFACT_ROOT_RELATIVE);
 const ROOT_STATE_PATH = rootSpecPath('orchestrator', 'state.md');
 const ROOT_STATE_BACKUP = path.join(FIXTURE_ROOT, 'root-state.backup.md');
 const CLOUDFLARE_DEPLOY_SCHEMA_PATH = '.claude/skills/dev-cf-workers-deploy/data/deploy-handoff.schema.json';
@@ -2708,7 +2711,6 @@ function cleanupFixture(): void {
     resetWorkspaceCache();
   }
   fs.rmSync(FIXTURE_ROOT, { recursive: true, force: true });
-  fs.rmSync(ARTIFACT_ROOT, { recursive: true, force: true });
 }
 
 function createFixture(): void {
@@ -2717,7 +2719,6 @@ function createFixture(): void {
   rootStateBackup = backupFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
   writeActiveWorkspaceState(ROOT_STATE_PATH, 'website');
   fs.mkdirSync(path.join(FIXTURE_ROOT, 'dist'), { recursive: true });
-  fs.mkdirSync(path.join(ARTIFACT_ROOT, 'dist'), { recursive: true });
   fs.writeFileSync(path.join(FIXTURE_ROOT, 'network-config.json'), '{}\n', 'utf8');
   fs.writeFileSync(path.join(FIXTURE_ROOT, 'deploy.yaml'), 'workspace: website\n', 'utf8');
   fs.writeFileSync(path.join(FIXTURE_ROOT, 'deploy-accounts.yaml'), 'accounts: []\n', 'utf8');
@@ -5006,6 +5007,9 @@ test('every dispatch-valid encoding is parkable under both legal roles', () => {
 resetState();
 
 test('destructive sites leave live-root decoys byte-identical', () => {
+  const liveRoot = createScratchRepo('handoff-schema-live-root-');
+  resetRepoRootCache();
+  setRepoRootOverride(liveRoot.root);
   const liveHandoffsDir = path.join(repoRoot(), '.spec', 'workspaces', 'website', 'orchestrator', 'handoffs');
   const liveWebsiteDir = path.join(repoRoot(), 'website');
   const decoyParkPath = path.join(liveHandoffsDir, 'park-blueprint-omitted-none-armed_gate.json');
@@ -5014,26 +5018,12 @@ test('destructive sites leave live-root decoys byte-identical', () => {
   const decoyParkContent = 'live-root park decoy\n';
   const decoySiblingContent = 'live-root sibling decoy\n';
   const decoyWebsiteContent = 'live-root website decoy\n';
-  const handoffOrchestratorDir = path.dirname(liveHandoffsDir);
-  const handoffWebsiteDir = path.dirname(handoffOrchestratorDir);
-  const handoffWorkspacesDir = path.dirname(handoffWebsiteDir);
-  const liveSpecDir = path.dirname(handoffWorkspacesDir);
-  const createdDirs: string[] = [];
-  for (const dir of [liveSpecDir, handoffWorkspacesDir, handoffWebsiteDir, handoffOrchestratorDir, liveHandoffsDir, liveWebsiteDir]) {
-    if (!fs.existsSync(dir)) {
-      createdDirs.push(dir);
-    }
-  }
-  const plantedFiles: string[] = [];
   try {
     fs.mkdirSync(liveHandoffsDir, { recursive: true });
     fs.mkdirSync(liveWebsiteDir, { recursive: true });
     fs.writeFileSync(decoyParkPath, decoyParkContent, { encoding: 'utf8', flag: 'wx' });
-    plantedFiles.push(decoyParkPath);
     fs.writeFileSync(decoySiblingPath, decoySiblingContent, { encoding: 'utf8', flag: 'wx' });
-    plantedFiles.push(decoySiblingPath);
     fs.writeFileSync(decoyWebsitePath, decoyWebsiteContent, { encoding: 'utf8', flag: 'wx' });
-    plantedFiles.push(decoyWebsitePath);
     runParkDispatchCell(PARK_DISPATCH_ENCODINGS[0], 'armed_gate');
     withExistingProjectDir(() => {});
     try {
@@ -5046,25 +5036,10 @@ test('destructive sites leave live-root decoys byte-identical', () => {
     expect(fs.readFileSync(decoySiblingPath, 'utf8')).toBe(decoySiblingContent);
     expect(fs.readFileSync(decoyWebsitePath, 'utf8')).toBe(decoyWebsiteContent);
   } finally {
-    for (const f of plantedFiles) {
-      fs.rmSync(f, { force: true });
-    }
-    removeEmptyDirs([...createdDirs].reverse());
+    resetRepoRootCache();
+    liveRoot.cleanup();
   }
 });
-
-function removeEmptyDirs(dirs: string[]): void {
-  for (const dir of dirs) {
-    try {
-      fs.rmdirSync(dir);
-    } catch (error) {
-      const code = (error as NodeJS.ErrnoException).code;
-      if (code !== 'ENOENT' && code !== 'ENOTEMPTY') {
-        throw error;
-      }
-    }
-  }
-}
 
 test('placeholder values are rejected before type-specific validation', () => {
   const firstInput = routeRequiredInputs[0];
