@@ -1,0 +1,10 @@
+source:
+  - https://web.dev/articles/lcp
+  - https://web.dev/articles/inp
+  - https://web.dev/articles/cls
+checked: '2026-10-13'
+percentile: 75
+metrics:
+  LCP: {unit: ms, good: 2500, poor: 4000}
+  INP: {unit: ms, good: 200, poor: 500}
+  CLS: {unit: score, good: 0.1, poor: 0.25}
