@@ -116,7 +116,6 @@ Join on `Address` against `Internal:All` when possible.
 | `pagination` | `pagination_all` | `Address` | `rel=next`, `rel=prev`, `Status`, `Pagination URL` | `pagination` | Conditional. Emit pagination chain membership, broken chain, and loop facts. |
 | `hreflang` | `hreflang_all` | `Address` | `Title 1`, `Occurrences`, `HTML hreflang 1`, `HTML hreflang 1 URL`, `HTTP hreflang 1`, `HTTP hreflang 1 URL`, `Sitemap hreflang 1`, `Sitemap hreflang 1 URL`, `Indexability`, `Indexability Status` | `hreflang` | Conditional. Emit syntax and declaration-channel facts only when these columns contain actual hreflang values. Do not claim return-link validation, target-status validation, or x-default coverage from this CSV alone. |
 | `javascript` | `javascript_all` | `Address` | `Rendered Status Code`, `Rendered Canonical`, `Rendered Indexability`, `Blocked Resources` | `javascript-rendering` | Conditional. Emit rendered-vs-source mismatches, rendered noindex, and canonical conflicts. |
-| `pagespeed` | `pagespeed_all` | `Address` | `Performance Score`, `LCP`, `CLS`, `INP`, `Opportunities` | `pagespeed` | Conditional. Emit measured performance metrics only. |
 
 ### Bulk Exports
 
@@ -166,10 +165,11 @@ Crawl-root JSON files written beside `raw/` by the pull; `provenance.json` and `
 
 | Handler | File | Shape | Output Categories | Extraction Notes |
 |---------|------|-------|-------------------|------------------|
+| `pagespeed` | `pagespeed.json` | per-URL lab and field results plus site-wide origin field data | `pagespeed`, `data_not_available` | File written by `bun run integration pagespeed collect`; emit `data_not_available` when the file is absent. Label lab (`mobile`/`desktop`) and field (`PHONE`/`DESKTOP`) values separately. Show origin entries once as site-wide and only beside pages whose own record is `no_data`. Report the coverage counts and every slot not `measured` with its status. |
 
 ## Conditional Handler Rules
 
-- Emit `data_not_available` when these handlers are absent: `structured-data`, `content`, `pagination`, `hreflang`, `javascript`, `pagespeed`.
+- Emit `data_not_available` when these handlers are absent: `structured-data`, `content`, `pagination`, `hreflang`, `javascript`.
 - `data_not_available` is a factual data-gap finding, not an error and not a substitute for a real export.
 - Do not emit `data_not_available` for optional enrichment columns inside a present file.
 

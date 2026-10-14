@@ -43,6 +43,12 @@ Confirm that:
 
 If the crawl fails, stop and report the concrete failure instead of pretending the crawl succeeded.
 
-### C3. Establish the Analysis Deliverable Directory
+### C3. Collect Page Speed
+
+Run `bun run integration pagespeed collect --site <site-slug> --run <run-id>` with `<site-slug>` and `<run-id>` taken from the C1 pull result (`site.slug`, `crawl.runId`).
+
+Report the measured and expected slot counts from the collect output. `quota_exhausted` slots do not fail the audit; the same command fills them on a later run.
+
+### C4. Establish the Analysis Deliverable Directory
 
 Run `bun .claude/skills/test-audit-technical-seo/scripts/prepare-analysis-directory.ts --site-slug <site-slug>` with the normalized slug returned by the C1 pull result.
