@@ -251,6 +251,7 @@ const surgeFindings = (value: unknown, path: string, code: string): Map<string, 
     }
     const finding = entry as JsonObject;
     if (finding.detector_id !== SURGE_DETECTOR) continue;
+    if (finding.pattern_name === "no surge detected") continue;
     findings.set(surgeSignature(finding, path, code), finding);
   }
   return findings;

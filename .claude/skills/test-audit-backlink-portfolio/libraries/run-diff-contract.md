@@ -76,7 +76,7 @@ interface BucketDelta {
 }
 ```
 
-`SurgeFinding` is the existing `PatentFinding` emitted by `analysis/patent-surge-detection`, filtered to `detector_id === "patent-surge-detection"`.
+`SurgeFinding` is the existing `PatentFinding` emitted by `analysis/patent-surge-detection`, filtered to `detector_id === "patent-surge-detection"` and excluding `pattern_name === "no surge detected"` traces.
 
 ## Input Sources
 
@@ -102,7 +102,7 @@ Prior pack, from `.spec/shared/deliverables/seo/backlink-portfolio-audit/[site_s
 - `cluster_shape.per_cluster[sig]`: counts from each side's `cluster.csv` `link_count`. A side absent for a signature reports `null`, never `0`, and `delta` is `null` whenever either side is absent. `added_clusters` and `removed_clusters` are sorted signature lists; `per_cluster` keys are sorted.
 - `brand_share`: each side is `branded / total` from its own `classification.csv`. The prior pack has no `shares.json`; both sides compute identically from CSV. The current `analysis/shares.json` is read for validation, and a disagreement with the CSV-derived share refuses `INVALID_INPUT` naming `shares.json`.
 - `toxic_tail`: current flagged hosts come from `raw/toxic-links-summary.json.flagged_hosts`; prior flagged hosts come from `findings.json.toxicity_summary.flagged_hosts`. An absent or non-array `flagged_hosts` on either side refuses naming file and field. `no_longer_flagged` means the host was not seen in this window; it is never evidence the host is clean. All three lists are sorted.
-- `surge_clusters`: current surges come from `analysis/surge-findings.json`, prior surges from `findings.json.patent_findings`, both filtered to `detector_id === "patent-surge-detection"`. `new_surges` and `persisting_surges` hold current-side findings, `resolved_surges` holds prior-side findings, each sorted by surge signature.
+- `surge_clusters`: current surges come from `analysis/surge-findings.json`, prior surges from `findings.json.patent_findings`, both filtered to `detector_id === "patent-surge-detection"`. Clean traces with `pattern_name === "no surge detected"` are excluded on both sides before surge identity is computed. `new_surges` and `persisting_surges` hold current-side findings, `resolved_surges` holds prior-side findings, each sorted by surge signature.
 - `service_page_coverage`: current states from `analysis/coverage-findings.json`, prior states from `findings.json.coverage_findings`, keyed on the union of cluster signatures on either side. Every `coverage_status` must be `zero`, `one`, `covered`, or `unavailable`; any other value refuses naming the file and cluster signature. A missing entry on a side reports `unavailable`, never a defaulted state; `changed` is `false` whenever either side is `unavailable`.
 - `competitor_benchmark`: row key is `metric`, or `cluster_id|metric` when the CSV leads with a `cluster_id` column. Each cell is `{current, prior, delta}` with `number | null` values; a side absent for a row key reports `null`, and `delta` is `null` whenever either side is absent. A non-numeric `target` or `competitor_median` cell refuses naming the file. The baseline sentinel leaves this dimension `{}`.
 
@@ -129,7 +129,7 @@ Use `evidence.metrics.surge_id` directly when present. Otherwise derive:
 surge_signature = ISOweek(window_start) + "|" + floor(log2(window_link_count))
 ```
 
-`window_start` and `window_link_count` come from the finding's `evidence.metrics`. `window_link_count` is the count of links inside the surge window and is already emitted by `analysis/patent-surge-detection`. Metrics that are missing, unparseable, or carry a non-positive `window_link_count` refuse naming the file and field.
+`window_start` and `window_link_count` come from the finding's `evidence.metrics`. `window_link_count` is the count of links inside the surge window and is already emitted by `analysis/patent-surge-detection`. For surge findings, metrics that are missing, unparseable, or carry a non-positive `window_link_count` refuse naming the file and field. Clean traces, including valid zero-link windows, do not enter this identity calculation.
 
 ## Baseline Sentinel
 
