@@ -19,7 +19,7 @@ const SELECTOR: string = 'video[data-use-id="bg-loop"]';
 // no override is preset and no Chrome exists on PATH, CDP_BROWSER_BINARY is
 // pointed at a name that cannot exist so the run fails BROWSER_UNAVAILABLE
 // naming the binary instead of silently riding the managed Chromium.
-if (preferRealChrome() === null && !(process.env.CDP_BROWSER_BINARY ?? '').trim()) {
+if (preferRealChrome() === null && !process.env.CHROME_PATH?.trim()) {
   process.env.CDP_BROWSER_BINARY = 'google-chrome-stable';
 }
 
@@ -39,7 +39,7 @@ async function withProbeSite(
   try {
     browser = await launchIsolatedBrowser();
     expect(path.basename(browser.binaryPath), 'codec lane must launch real Chrome').toMatch(/^google-chrome(-stable)?$/);
-    expect(browser.binaryPath).toBe((process.env.CDP_BROWSER_BINARY ?? '').trim());
+    expect(browser.binaryPath).toBe((process.env.CDP_BROWSER_BINARY ?? '').trim() || (process.env.CHROME_PATH ?? '').trim());
     await run(async (entry: ProbeCase) => {
       const map = {
         schema: 'playback-probe-map-v1',
