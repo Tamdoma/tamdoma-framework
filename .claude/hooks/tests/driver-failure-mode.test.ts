@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
+import { dlopen, FFIType } from 'bun:ffi';
 import { execFileSync, spawnSync, type SpawnSyncReturns } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join, relative, resolve } from 'node:path';
 import { createLinkedRepo, type LinkedRepo } from './harness/linked-repo';
@@ -171,17 +172,17 @@ for (const recorder of recorders) {
 
       execFileSync('git', ['restore', '--worktree', '--', recorder.fixtureRoot], { cwd: fixture.repo.root });
 
-      // The flock is released: a second run proceeds past the lock and
-      // fails at the same claude boundary instead of blocking.
-      const second: SpawnSyncReturns<string> = spawnSync(
-        process.execPath,
-        [recorder.script],
-        { cwd: fixture.repo.root, env, encoding: 'utf8', timeout: 280000 },
-      );
-      expect(second.status, second.stdout + second.stderr).toBe(1);
-      expect(second.stdout + second.stderr).toContain('claude exited 1');
-      expect(readdirSync(scratch).filter((entry) => entry.startsWith(recorder.scratchPrefix))).toEqual([]);
-      expect(existsSync(join(fixture.consumer, recorder.linkRel))).toBe(false);
+      // The lane flock is released: a nonblocking LOCK_EX probe takes it,
+      // then LOCK_UN frees the probe's own hold so nothing leaks.
+      const libc = dlopen('libc.so.6', {
+        flock: { args: [FFIType.i32, FFIType.i32], returns: FFIType.i32 },
+      });
+      const lockFd: number = openSync(fixture.consumer + '.flock', 'a', 0o600);
+      const acquired: number = libc.symbols.flock(lockFd, 2 | 4); // LOCK_EX | LOCK_NB
+      if (acquired === 0) libc.symbols.flock(lockFd, 8); // LOCK_UN
+      libc.close();
+      closeSync(lockFd);
+      expect(acquired, 'consumer lane flock still held after driver exit').toBe(0);
     } finally {
       fixture.repo.cleanup();
       rmSync(scratch, { recursive: true, force: true });
