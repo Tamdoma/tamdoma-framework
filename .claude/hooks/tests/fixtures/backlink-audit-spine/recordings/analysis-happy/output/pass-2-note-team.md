@@ -1,13 +1,10 @@
 ---
-report_sha256: aede56f052598cd1e18bec12df76244663d88834b7fb7c0a981db93d598ca85d
+report_sha256: 6cc5abc7858f2b7366b97264f239363a07861e284928fc8948c37f01a5a407b1
 ---
 
 # Pass-2 review: report-team.md
 
-Advisory review of rhythm, voice, and claim framing. No blocking concerns.
+No blocking concerns. Advisory items:
 
-1. Anchor Bucket Distribution, per-anchor table row for src-003.test: the anchor text contains "Enhance" and a curly apostrophe. The text is a verbatim spam anchor from the Ahrefs pull, not report prose, so it stays as is.
-2. Link Surge Findings: the critical severity comes from a zero lookback median, so surge_ratio is unbounded. The report frames this as a review signal and the Analyst Notes ask for a crawl-timing check before acting. The framing is adequate.
-3. Competitor Benchmark: 21 of 30 competitor anchor rows are other spam. The report states this next to the share table, so readers will not over-read the zero branded and naked URL shares.
-
-Prose is short and declarative, with no filler, hedging stacks, or promotional wording.
+1. Location: Link Surge Findings. Reason: `surge_ratio = Infinity` can read as a data error. Rewrite: none needed, the paragraph already explains the zero lookback median. Severity: low.
+2. Location: Disavow Candidates. Reason: the candidate table has headers but no rows. Rewrite: none needed, the "No disavow candidates identified this run." line precedes it. Severity: low.

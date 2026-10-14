@@ -105,8 +105,9 @@ Render the client-facing markdown audit report. This subroutine composes already
 10. Block unsupported prescription language: `should be at`, `industry standard of`, `target range`, `recommended distribution`, `ideal mix`, and unsupported numeric thresholds.
 11. In `Link Quality and Toxicity`, render a `Link quality reference frame` paragraph using counts only from `link_grade_summary`: total graded links, clean, low, medium, high, critical, and ungraded. Do not render percentages, Ahrefs spam-score wording, ideal ranges, or target ranges in this paragraph.
 12. Keep [15] link-quality counts separate from [16] toxic-link 4-tier counts and from [11] disavow upload counts.
-13. If `disavow_summary.per_domain_count == 0`, render `No disavow candidates identified this run.` in Disavow Review and Recommended Actions.
-14. Write only `seo/[site_slug]/backlink-pulls/[run_id]/report-client.md` after all citation checks pass.
+13. State upload advice verbatim as `Upload advice: <disavow_summary.upload_advice>` in Disavow Review (`recommended` or `optional`); nothing is ever uploaded automatically.
+14. If `disavow_summary.per_domain_count == 0`, render `No disavow candidates identified this run.` in Disavow Review and Recommended Actions.
+15. Write only `seo/[site_slug]/backlink-pulls/[run_id]/report-client.md` after all citation checks pass.
 
 ## Outputs
 
@@ -123,6 +124,7 @@ Render the client-facing markdown audit report. This subroutine composes already
 - [ ] Forbidden prescription language scan returns zero hits.
 - [ ] Segmented benchmark findings interleave cyclically across ascending `cluster_id` values before falling back to the existing selection order within each line.
 - [ ] Empty toxicity renders `No disavow candidates identified this run.`.
+- [ ] Disavow Review states `Upload advice:` from `disavow_summary.upload_advice`.
 - [ ] The client section sequence matches the canonical sequence in this subroutine.
 
 ## HALT Conditions

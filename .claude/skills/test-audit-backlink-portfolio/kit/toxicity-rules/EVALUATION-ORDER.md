@@ -22,7 +22,11 @@ The tiering pass is first-match-wins:
    - residual equals or contains one target service token after target-owned evidence is stripped.
 5. Tier 0 clean residual:
    - every in-window row that does not match Tier 1, Tier 2, or Tier 3.
-6. Cluster lookup:
+6. Anchor-content escalation (`anchor-content-mass-spam`):
+   - after per-row first-match tiering, a normalized anchor (lowercase, whitespace collapsed, no word stripping) of at least `min_anchor_chars` characters appearing on at least `min_distinct_source_hosts` distinct exact source hosts escalates every row carrying it to Tier 3 with reason `anchor-mass-spam`, even when the anchor names the target;
+   - URL-only anchors are excluded;
+   - parameters are data in `kit/disavow-rules/rules-adopted.yaml`.
+7. Cluster lookup:
    - apply after tier selection;
    - resolve `target_site_tokens.cluster_taxonomy` through `analysis/anchor-cluster-keywords`;
    - only explicit `cluster_taxonomy: {}` emits `Cluster: null` for every row.

@@ -1,24 +1,33 @@
 {
   "case_id": "04-prior-override",
-  "purpose": "Explicit prior_disavow input is validated and recorded instead of discovered.",
-  "inputs": {
-    "prior_disavow": "tmp/reviewer-prior-disavow.txt",
-    "prior_disavow_contents": [
-      "# Existing reviewer file",
-      "domain:legacy-toxic.test",
-      "https://legacy-toxic.test/path"
-    ],
-    "new_candidates": [
-      "domain:new-toxic.test"
-    ]
-  },
-  "expected": {
-    "line_form_validation": "pass",
-    "manifest_prior_disavow_source": "tmp/reviewer-prior-disavow.txt",
-    "cumulative_contains": [
-      "domain:legacy-toxic.test",
-      "https://legacy-toxic.test/path",
-      "domain:new-toxic.test"
-    ]
-  }
+  "purpose": "Explicit prior file is validated line-by-line: a malformed line halts, a clean file is recorded in the manifest, and a prior entry covering a protected host halts for operator correction.",
+  "subcases": [
+    {
+      "run": {
+        "links": [],
+        "prior": ["not a valid line at all!!"]
+      },
+      "expected": {"halt": "prior-disavow-malformed"}
+    },
+    {
+      "run": {
+        "links": [],
+        "prior": ["domain:legacy-spam.test"]
+      },
+      "expected": {
+        "contains": {"disavow_cumulative": ["domain:legacy-spam.test"]},
+        "manifest_contains": {"disavow_summary": ["prior-disavow.txt"]}
+      }
+    },
+    {
+      "run": {
+        "links": [],
+        "prior": ["domain:legacy-good.test"],
+        "protected_domains": [
+          {"host": "legacy-good.test", "scope": "host", "reason": "operator-marked good"}
+        ]
+      },
+      "expected": {"halt": "protected"}
+    }
+  ]
 }

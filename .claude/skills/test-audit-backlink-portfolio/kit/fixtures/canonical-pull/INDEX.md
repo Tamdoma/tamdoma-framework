@@ -6,10 +6,10 @@ Synthetic backlink pull fixture for `test-audit-backlink-portfolio`. All domains
 
 | file | rows | role |
 |---|---:|---|
-| `raw/backlinks.csv` | 270 | Per-link records across the detector clusters. |
+| `raw/backlinks.csv` | 280 | Per-link records across the detector clusters. |
 | `raw/anchors.csv` | 32 | Aggregate anchor rows derived from `raw/backlinks.csv`. |
-| `raw/referring-domains.csv` | 270 | One row per unique referring domain in `raw/backlinks.csv`. |
-| `raw/toxic-links.csv` | 9 | [16] expected toxic-link tiering output for the canonical fixture. |
+| `raw/referring-domains.csv` | 280 | One row per unique referring domain in `raw/backlinks.csv`. |
+| `raw/toxic-links.csv` | 114 | Builder-produced [16]+[11] toxic-link tiering output for the canonical fixture. |
 | `raw/toxic-links-summary.json` | 1 | [16] expected summary object for the canonical fixture. |
 | `toxicity-tiering-fixtures.json` | 1 | [16] regression cases for tier spread, off-window filtering, empty-window, token HALT ownership, vocabulary swap, and sponsored Tier 1. |
 | `raw/competitors/acme-services-test/backlinks.csv` | 3 | Per-link competitor records for CSV-mode envelope verification. |
@@ -22,6 +22,12 @@ Synthetic backlink pull fixture for `test-audit-backlink-portfolio`. All domains
 | `raw/competitors/northside-services-test/manifest.json` | 1 | Competitor sidecar with `target_url` host record; brand falls back to the host's second-level label. |
 | `serp-mocks/top-clusters.json` | 1 | Offline SERP discovery fixture with self-filter, aggregator filter, filter override, and slug dedupe cases. |
 | `manifest.json` | 1 | Synthetic run manifest for CSV mode. |
+| `analysis/link-grades.json` | 3 | [15] target-scope findings consumed by `build-disavow.ts`. |
+| `analysis/source-topicality-findings.json` | 1 | [08] target-scope finding consumed by `build-disavow.ts`. |
+| `disavow.txt` | 4 upload lines | Builder-produced per-run disavow file. |
+| `disavow-tld-aggressive.txt` | 1 | Builder-produced TLD review file (comments only). |
+| `disavow-cumulative.txt` | 1 | Builder-produced cumulative file (no prior list in fixture). |
+
 | `expected-normalised.json` | 1 | Test oracle only; not a runtime artifact. |
 
 ## Backlink Clusters
@@ -38,6 +44,7 @@ Synthetic backlink pull fixture for `test-audit-backlink-portfolio`. All domains
 | `explicit-toxic` | 10 | [15] spam signal and [16] toxic tiering. |
 | `sponsored` | 5 | [15] sponsored rel handling without over-flagging. |
 | `ugc` | 5 | [15] UGC rel handling without over-flagging. |
+| `toxicity-tier` | 10 | [16] tier spread rows consumed by the disavow builder (tiers 0-3 plus one off-window row). |
 
 ## Notes
 

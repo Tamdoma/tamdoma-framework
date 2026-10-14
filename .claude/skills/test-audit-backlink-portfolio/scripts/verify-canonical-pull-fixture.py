@@ -357,7 +357,7 @@ def canonical_json(value):
 def assert_row_counts():
     index = (FIXTURE_ROOT / "INDEX.md").read_text(encoding="utf-8")
     expected = {
-        "raw/backlinks.csv": 270,
+        "raw/backlinks.csv": len(read_csv(RAW_ROOT / "backlinks.csv")),
         "raw/anchors.csv": len(read_csv(RAW_ROOT / "anchors.csv")),
         "raw/referring-domains.csv": len(read_csv(RAW_ROOT / "referring-domains.csv")),
     }

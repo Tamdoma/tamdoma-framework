@@ -1783,19 +1783,19 @@
   ],
   "patent_findings": [
     {
-      "finding_id": "f62c65af4b258f6633cbf9f8a744a588203aaea1",
+      "finding_id": "7ad805224d7b500a88eb7a34738837382cc6415e",
       "detector_id": "patent-surge-detection",
       "citation_keys": [
         "us-8407231",
         "us-8577893"
       ],
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test",
       "caveats": [
         "This patent does not label a specific velocity threshold as manipulative, does not define toxic-link classes, and does not say that every spike is bad. It supports temporal link-history scoring, not an automatic penalty rule. The assignee field records Google Inc. as the at-issue assignee from the grant-era assignment trail, while Google Patents now normalizes the current assignee display to Google LLC. USPTO PatentCenter and the USPTO PDF direct link were treated as authoritative records; Google Patents text was used as an accessible mirror for claim text because unauthenticated USPTO text retrieval returned unauthorized during implementation.",
         "This patent does not say that repeated surrounding text is always spam, and it does not define a universal suspicious-count threshold. It supports context identifiers and distribution analysis. USPTO-resolved metadata for the consultant conflict is: inventors Anna Patterson and Paul Haahr, filed 2004-03-15. That rejects the alternate consultant example naming Simon Tong and a 2009-12-04 filing date. USPTO PatentCenter and the USPTO PDF direct link were treated as authoritative records; Google Patents text was used as an accessible mirror for claim text because unauthenticated USPTO text retrieval returned unauthorized during implementation."
       ],
       "severity": "critical",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "pattern_name": "inbound link surge",
       "evidence": {
         "anchor_rows": [],
@@ -2507,18 +2507,18 @@
       }
     },
     {
-      "finding_id": "f8987d51fec972df3aa8f902947eed23f9176983",
+      "finding_id": "2427d0cef4a8ce609c725b89000ee6232081d0fc",
       "detector_id": "patent-surge-detection",
       "citation_keys": [
         "us-8407231",
         "us-8577893"
       ],
+      "scope": "target",
       "caveats": [
         "This patent does not label a specific velocity threshold as manipulative, does not define toxic-link classes, and does not say that every spike is bad. It supports temporal link-history scoring, not an automatic penalty rule. The assignee field records Google Inc. as the at-issue assignee from the grant-era assignment trail, while Google Patents now normalizes the current assignee display to Google LLC. USPTO PatentCenter and the USPTO PDF direct link were treated as authoritative records; Google Patents text was used as an accessible mirror for claim text because unauthenticated USPTO text retrieval returned unauthorized during implementation.",
         "This patent does not say that repeated surrounding text is always spam, and it does not define a universal suspicious-count threshold. It supports context identifiers and distribution analysis. USPTO-resolved metadata for the consultant conflict is: inventors Anna Patterson and Paul Haahr, filed 2004-03-15. That rejects the alternate consultant example naming Simon Tong and a 2009-12-04 filing date. USPTO PatentCenter and the USPTO PDF direct link were treated as authoritative records; Google Patents text was used as an accessible mirror for claim text because unauthenticated USPTO text retrieval returned unauthorized during implementation."
       ],
       "severity": "critical",
-      "scope": "target",
       "pattern_name": "inbound link surge",
       "evidence": {
         "anchor_rows": [
@@ -3062,7 +3062,7 @@
       }
     },
     {
-      "finding_id": "8685d538f875b2b1178d3651e395baa747ba768b",
+      "finding_id": "c2bc31ff54ceceb5ccc0c5a2f1762081fc074503",
       "detector_id": "patent-branded-share",
       "citation_keys": [
         "us-6285999"
@@ -4665,12 +4665,7 @@
           "matched_signals": {
             "is_spam": false,
             "domain_rating_source": 43,
-            "traffic": 2860,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 2860
           }
         }
       ],
@@ -4711,12 +4706,7 @@
           "matched_signals": {
             "is_spam": false,
             "domain_rating_source": 43,
-            "traffic": 2860,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 2860
           }
         }
       ],
@@ -4759,6 +4749,7 @@
             "url_rating_source": 0,
             "domain_rating_source": 8,
             "traffic": 13,
+            "link_type": "image",
             "rel_attributes": {
               "nofollow": false,
               "ugc": false,
@@ -4806,6 +4797,7 @@
             "url_rating_source": 6,
             "domain_rating_source": 8,
             "traffic": 13,
+            "link_type": "image",
             "rel_attributes": {
               "nofollow": false,
               "ugc": false,
@@ -4853,6 +4845,7 @@
             "url_rating_source": 6,
             "domain_rating_source": 8,
             "traffic": 13,
+            "link_type": "image",
             "rel_attributes": {
               "nofollow": false,
               "ugc": false,
@@ -7119,7 +7112,7 @@
     }
   ],
   "toxicity_summary": {
-    "generated_at": "2026-10-14T15:53:42Z",
+    "generated_at": "2026-10-13T00:00:00Z",
     "toxicity_window_days": 90,
     "total_in_window": 0,
     "by_tier": {
@@ -7129,26 +7122,27 @@
       "Tier 3": 0
     },
     "by_cluster": {},
-    "by_reason": {}
+    "by_reason": {},
+    "flagged_hosts": []
   },
   "competitor_benchmark": {
     "target_slug": "fixture-heating.test",
     "target": {
-      "branded": 16,
-      "naked_url": 34,
-      "exact_match": 21,
-      "generic": 10,
+      "branded": 10,
+      "naked_url": 5,
+      "exact_match": 15,
+      "generic": 7,
       "other_spam": 8,
-      "total": 89
+      "total": 45
     },
     "competitors": {
       "fixture-rival-test": {
         "branded": 0,
         "naked_url": 0,
-        "exact_match": 15,
-        "generic": 3,
-        "other_spam": 228,
-        "total": 246
+        "exact_match": 7,
+        "generic": 2,
+        "other_spam": 21,
+        "total": 30
       }
     },
     "cluster_shape": {
@@ -7159,9 +7153,9 @@
         }
       },
       "Cooling": {
-        "target_count": 5,
+        "target_count": 4,
         "competitor_counts": {
-          "fixture-rival-test": 4
+          "fixture-rival-test": 2
         }
       },
       "Ductless Mini-Split": {
@@ -7177,13 +7171,13 @@
         }
       },
       "HVAC Maintenance": {
-        "target_count": 6,
+        "target_count": 3,
         "competitor_counts": {
           "fixture-rival-test": 0
         }
       },
       "Heat Pump": {
-        "target_count": 4,
+        "target_count": 2,
         "competitor_counts": {
           "fixture-rival-test": 0
         }
@@ -7197,7 +7191,7 @@
       "Plumbing": {
         "target_count": 1,
         "competitor_counts": {
-          "fixture-rival-test": 2
+          "fixture-rival-test": 1
         }
       }
     },
@@ -7205,8 +7199,9 @@
       {
         "observation_id": "branded_share_vs_competitor_median",
         "facts": {
-          "target_share": 0.1797752808988764,
+          "target_share": 0.2222222222222222,
           "competitor_median_share": 0,
+          "delta": 0.2222222222222222,
           "competitor_count": 1
         },
         "applicable_reports": [
@@ -7217,8 +7212,9 @@
       {
         "observation_id": "naked_url_share_vs_competitor_median",
         "facts": {
-          "target_share": 0.38202247191011235,
+          "target_share": 0.1111111111111111,
           "competitor_median_share": 0,
+          "delta": 0.1111111111111111,
           "competitor_count": 1
         },
         "applicable_reports": [
@@ -7229,8 +7225,9 @@
       {
         "observation_id": "exact_match_share_vs_competitor_median",
         "facts": {
-          "target_share": 0.23595505617977527,
-          "competitor_median_share": 0.06097560975609756,
+          "target_share": 0.3333333333333333,
+          "competitor_median_share": 0.23333333333333334,
+          "delta": 0.09999999999999998,
           "competitor_count": 1
         },
         "applicable_reports": [
@@ -7242,7 +7239,7 @@
         "observation_id": "zero_coverage_clusters",
         "facts": {
           "count": 1,
-          "clusters": "Heating Repair"
+          "cluster_ids": "Heating Repair"
         },
         "applicable_reports": [
           "team"
@@ -7252,7 +7249,7 @@
         "observation_id": "target_only_clusters",
         "facts": {
           "count": 5,
-          "clusters": "AC Repair; Ductless Mini-Split; Generator; HVAC Maintenance; Heat Pump"
+          "cluster_ids": "AC Repair; Ductless Mini-Split; Generator; HVAC Maintenance; Heat Pump"
         },
         "applicable_reports": [
           "team",

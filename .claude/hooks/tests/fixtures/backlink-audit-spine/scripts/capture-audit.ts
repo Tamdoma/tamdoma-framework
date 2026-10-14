@@ -145,7 +145,14 @@ function seedRun(consumerRoot: string): string {
   fs.cpSync(path.join(SLICE, "raw"), path.join(runDir, "raw"), { recursive: true });
   const manifest = JSON.parse(fs.readFileSync(path.join(SLICE, "manifest.json"), "utf8")) as Record<string, unknown>;
   manifest.toxicity_window_days = 90;
-  manifest.disavow_justification = { status: "justified", actor: "capture", rationale: "fixture seed" };
+  // evidence: manual-action exercises the justified -> upload_advice
+  // "recommended" path in the re-recorded run (plan D8/D9).
+  manifest.disavow_justification = {
+    status: "justified",
+    evidence: "manual-action",
+    actor: "capture",
+    rationale: "fixture seed",
+  };
   writeJson(path.join(runDir, "manifest.json"), manifest);
   return runDir;
 }
@@ -289,7 +296,12 @@ async function capture(consumer: ReplayConsumer): Promise<void> {
   if (!tier.pass) fail("checkChildTier failed: " + tier.failure);
 
   const transcriptText = fs.readFileSync(transcriptAbs, "utf8");
-  for (const token of ["rebuild-analysis-inputs.ts", "service-page-coverage.ts", "check-analysis-completion.ts"]) {
+  for (const token of [
+    "rebuild-analysis-inputs.ts",
+    "service-page-coverage.ts",
+    "build-disavow.ts",
+    "check-analysis-completion.ts",
+  ]) {
     if (!transcriptText.includes(token)) fail("transcript never shows " + token);
   }
   for (const rel of ["report-team.md", "report-client.md", "pass-2-note-team.md", "pass-2-note-client.md", "findings.json"]) {

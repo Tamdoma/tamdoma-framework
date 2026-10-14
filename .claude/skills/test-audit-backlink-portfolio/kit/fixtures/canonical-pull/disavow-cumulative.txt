@@ -1,0 +1,11 @@
+# disavow-cumulative.txt
+# Site: https://fixture-serviceco.test/
+# Run: 2026-04-29T12-00-00Z (2026-04-29T12:00:00Z)
+# Scope: exact source hosts only; review every line before upload
+# prior count: 0
+# new count: 4
+# final count: 4
+domain:competitor-token-tier3.ref.test
+domain:exact-tier1.ref.test
+domain:long-form-tier3.ref.test
+domain:telegram-tier3.ref.test

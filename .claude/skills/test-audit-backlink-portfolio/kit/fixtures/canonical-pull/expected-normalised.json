@@ -8029,13 +8029,1100 @@
       "url_from_domain": "ugc-005.ref.test",
       "url_rating_source": 27,
       "url_to": "https://fixture-serviceco.test/"
+    },
+    {
+      "anchor": "core service",
+      "domain_rating_source": 18,
+      "extra": {
+        "is_dofollow": "true",
+        "source_cluster": "toxicity-tier"
+      },
+      "first_seen_link": "2026-02-20T09:00:00Z",
+      "is_redirect": false,
+      "is_spam": false,
+      "last_seen": "2026-04-20T09:00:00Z",
+      "last_visited": "2026-04-19T09:00:00Z",
+      "link_id": "9486a7b363ff6ead287e2c28d8de9d6f3efc4a26",
+      "link_status": "live",
+      "link_type": "sponsored",
+      "rel_attributes": {
+        "nofollow": false,
+        "sponsored": true,
+        "ugc": false
+      },
+      "snippet_left": "left",
+      "snippet_right": "right",
+      "traffic": 40,
+      "url_from": "https://sponsored-tier1.ref.test/article",
+      "url_from_domain": "sponsored-tier1.ref.test",
+      "url_rating_source": 12,
+      "url_to": "https://fixture-serviceco.test/services/core-service"
+    },
+    {
+      "anchor": "repair service provider",
+      "domain_rating_source": 22,
+      "extra": {
+        "is_dofollow": "true",
+        "source_cluster": "toxicity-tier"
+      },
+      "first_seen_link": "2026-03-01T09:00:00Z",
+      "is_redirect": false,
+      "is_spam": false,
+      "last_seen": "2026-04-21T09:00:00Z",
+      "last_visited": "2026-04-20T09:00:00Z",
+      "link_id": "9a22982249a2a0072974ca3111684f51d5ac49b6",
+      "link_status": "live",
+      "link_type": "text",
+      "rel_attributes": {
+        "nofollow": false,
+        "sponsored": false,
+        "ugc": false
+      },
+      "snippet_left": "left",
+      "snippet_right": "right",
+      "traffic": 40,
+      "url_from": "https://exact-tier1.ref.test/repair",
+      "url_from_domain": "exact-tier1.ref.test",
+      "url_rating_source": 9,
+      "url_to": "https://fixture-serviceco.test/services/repair"
+    },
+    {
+      "anchor": "sample repair service provider cheap",
+      "domain_rating_source": 14,
+      "extra": {
+        "is_dofollow": "true",
+        "source_cluster": "toxicity-tier"
+      },
+      "first_seen_link": "2026-03-05T09:00:00Z",
+      "is_redirect": false,
+      "is_spam": false,
+      "last_seen": "2026-04-21T09:00:00Z",
+      "last_visited": "2026-04-20T09:00:00Z",
+      "link_id": "3ec157ec67ed8a94072f688bed633f584f569d25",
+      "link_status": "live",
+      "link_type": "text",
+      "rel_attributes": {
+        "nofollow": false,
+        "sponsored": false,
+        "ugc": false
+      },
+      "snippet_left": "left",
+      "snippet_right": "right",
+      "traffic": 40,
+      "url_from": "https://programmatic-tier2.ref.test/sample-repair",
+      "url_from_domain": "programmatic-tier2.ref.test",
+      "url_rating_source": 6,
+      "url_to": "https://fixture-serviceco.test/services/repair"
+    },
+    {
+      "anchor": "casino backlinks telegram",
+      "domain_rating_source": 4,
+      "extra": {
+        "is_dofollow": "false",
+        "source_cluster": "toxicity-tier"
+      },
+      "first_seen_link": "2026-03-10T09:00:00Z",
+      "is_redirect": false,
+      "is_spam": true,
+      "last_seen": "2026-04-22T09:00:00Z",
+      "last_visited": "2026-04-21T09:00:00Z",
+      "link_id": "58fa85e7b5871379ba5834a1171edc88ee21228e",
+      "link_status": "live",
+      "link_type": "text",
+      "rel_attributes": {
+        "nofollow": true,
+        "sponsored": false,
+        "ugc": false
+      },
+      "snippet_left": "left",
+      "snippet_right": "right",
+      "traffic": 40,
+      "url_from": "https://telegram-tier3.ref.test/links",
+      "url_from_domain": "telegram-tier3.ref.test",
+      "url_rating_source": 2,
+      "url_to": "https://fixture-serviceco.test/"
+    },
+    {
+      "anchor": "competitor-a.test coupons",
+      "domain_rating_source": 6,
+      "extra": {
+        "is_dofollow": "true",
+        "source_cluster": "toxicity-tier"
+      },
+      "first_seen_link": "2026-03-12T09:00:00Z",
+      "is_redirect": false,
+      "is_spam": true,
+      "last_seen": "2026-04-22T09:00:00Z",
+      "last_visited": "2026-04-21T09:00:00Z",
+      "link_id": "f783a6a0e0f6ce9ce414eef7b8de22324af5768c",
+      "link_status": "live",
+      "link_type": "text",
+      "rel_attributes": {
+        "nofollow": false,
+        "sponsored": false,
+        "ugc": false
+      },
+      "snippet_left": "left",
+      "snippet_right": "right",
+      "traffic": 40,
+      "url_from": "https://competitor-token-tier3.ref.test/coupons",
+      "url_from_domain": "competitor-token-tier3.ref.test",
+      "url_rating_source": 3,
+      "url_to": "https://fixture-serviceco.test/"
+    },
+    {
+      "anchor": "Long commercial directory paragraph for property managers rely on monitoring that catches hidden issues before inspection",
+      "domain_rating_source": 7,
+      "extra": {
+        "is_dofollow": "true",
+        "source_cluster": "toxicity-tier"
+      },
+      "first_seen_link": "2026-03-13T09:00:00Z",
+      "is_redirect": false,
+      "is_spam": false,
+      "last_seen": "2026-04-22T09:00:00Z",
+      "last_visited": "2026-04-21T09:00:00Z",
+      "link_id": "a688d28e6725bdb7ae91d92c693ca04fde2e18ac",
+      "link_status": "live",
+      "link_type": "text",
+      "rel_attributes": {
+        "nofollow": false,
+        "sponsored": false,
+        "ugc": false
+      },
+      "snippet_left": "left",
+      "snippet_right": "right",
+      "traffic": 40,
+      "url_from": "https://long-form-tier3.ref.test/profile",
+      "url_from_domain": "long-form-tier3.ref.test",
+      "url_rating_source": 4,
+      "url_to": "https://fixture-serviceco.test/"
+    },
+    {
+      "anchor": "Fixture ServiceCo",
+      "domain_rating_source": 42,
+      "extra": {
+        "is_dofollow": "true",
+        "source_cluster": "toxicity-tier"
+      },
+      "first_seen_link": "2026-03-15T09:00:00Z",
+      "is_redirect": false,
+      "is_spam": false,
+      "last_seen": "2026-04-22T09:00:00Z",
+      "last_visited": "2026-04-21T09:00:00Z",
+      "link_id": "01bac6f8dc9e30e18c5e66cc82e59b52600f35b6",
+      "link_status": "live",
+      "link_type": "text",
+      "rel_attributes": {
+        "nofollow": false,
+        "sponsored": false,
+        "ugc": false
+      },
+      "snippet_left": "left",
+      "snippet_right": "right",
+      "traffic": 40,
+      "url_from": "https://clean-tier0.ref.test/profile",
+      "url_from_domain": "clean-tier0.ref.test",
+      "url_rating_source": 18,
+      "url_to": "https://fixture-serviceco.test/"
+    },
+    {
+      "anchor": "click here",
+      "domain_rating_source": 31,
+      "extra": {
+        "is_dofollow": "false",
+        "source_cluster": "toxicity-tier"
+      },
+      "first_seen_link": "2026-03-16T09:00:00Z",
+      "is_redirect": false,
+      "is_spam": false,
+      "last_seen": "2026-04-22T09:00:00Z",
+      "last_visited": "2026-04-21T09:00:00Z",
+      "link_id": "8de8c3e49fffc44e0d4fc085a30db122d98bce06",
+      "link_status": "live",
+      "link_type": "text",
+      "rel_attributes": {
+        "nofollow": true,
+        "sponsored": false,
+        "ugc": false
+      },
+      "snippet_left": "left",
+      "snippet_right": "right",
+      "traffic": 40,
+      "url_from": "https://generic-tier0.ref.test/resource",
+      "url_from_domain": "generic-tier0.ref.test",
+      "url_rating_source": 11,
+      "url_to": "https://fixture-serviceco.test/"
+    },
+    {
+      "anchor": "Fixture ServiceCo seasonal guide for property managers with monitoring that catches early signs before service calls",
+      "domain_rating_source": 39,
+      "extra": {
+        "is_dofollow": "true",
+        "source_cluster": "toxicity-tier"
+      },
+      "first_seen_link": "2026-03-17T09:00:00Z",
+      "is_redirect": false,
+      "is_spam": false,
+      "last_seen": "2026-04-22T09:00:00Z",
+      "last_visited": "2026-04-21T09:00:00Z",
+      "link_id": "e08186e3a9ae73c9b6328830c74a714fd373b34e",
+      "link_status": "live",
+      "link_type": "text",
+      "rel_attributes": {
+        "nofollow": false,
+        "sponsored": false,
+        "ugc": false
+      },
+      "snippet_left": "left",
+      "snippet_right": "right",
+      "traffic": 40,
+      "url_from": "https://long-branded-tier0.ref.test/guide",
+      "url_from_domain": "long-branded-tier0.ref.test",
+      "url_rating_source": 15,
+      "url_to": "https://fixture-serviceco.test/"
+    },
+    {
+      "anchor": "old casino backlinks telegram",
+      "domain_rating_source": 5,
+      "extra": {
+        "is_dofollow": "true",
+        "source_cluster": "toxicity-tier"
+      },
+      "first_seen_link": "2025-10-01T09:00:00Z",
+      "is_redirect": false,
+      "is_spam": true,
+      "last_seen": "2025-10-03T09:00:00Z",
+      "last_visited": "2025-10-02T09:00:00Z",
+      "link_id": "de87bb867e20551154c2440d0fbb7c17fe9d8f4d",
+      "link_status": "live",
+      "link_type": "text",
+      "rel_attributes": {
+        "nofollow": false,
+        "sponsored": false,
+        "ugc": false
+      },
+      "snippet_left": "left",
+      "snippet_right": "right",
+      "traffic": 40,
+      "url_from": "https://off-window-tier3.ref.test/old-links",
+      "url_from_domain": "off-window-tier3.ref.test",
+      "url_rating_source": 2,
+      "url_to": "https://fixture-serviceco.test/"
     }
   ],
   "manifest": {
+    "disavow_justification": {
+      "evidence": "manual-action",
+      "notes": "",
+      "recorded_at": "2026-04-29T12:00:00Z",
+      "status": "justified"
+    },
+    "disavow_summary": {
+      "cumulative_count": 4,
+      "generated_at": "2026-04-29T12:00:00Z",
+      "marks_ignored": [],
+      "per_domain_count": 4,
+      "prior_file": null,
+      "prior_lines": 0,
+      "protected_exclusions": [],
+      "rendered_candidates": [
+        {
+          "detector_ids": [
+            "15",
+            "16"
+          ],
+          "entry": "domain:competitor-token-tier3.ref.test",
+          "host": "competitor-token-tier3.ref.test",
+          "reason_label": "patent-flagged toxic tail corroborated by a second detector",
+          "review_comment": null,
+          "rule_ids": [
+            "tier-primary-toxic-tail",
+            "link-grade-target-scope-consensus"
+          ],
+          "source_ids": [
+            "competitor-token-tier3.ref.test"
+          ]
+        },
+        {
+          "detector_ids": [
+            "15",
+            "16"
+          ],
+          "entry": "domain:exact-tier1.ref.test",
+          "host": "exact-tier1.ref.test",
+          "reason_label": "patent-flagged toxic tail corroborated by a second detector",
+          "review_comment": null,
+          "rule_ids": [
+            "tier-primary-toxic-tail",
+            "link-grade-target-scope-consensus"
+          ],
+          "source_ids": [
+            "exact-tier1.ref.test"
+          ]
+        },
+        {
+          "detector_ids": [
+            "08",
+            "16"
+          ],
+          "entry": "domain:long-form-tier3.ref.test",
+          "host": "long-form-tier3.ref.test",
+          "reason_label": "patent-flagged toxic tail corroborated by a second detector",
+          "review_comment": null,
+          "rule_ids": [
+            "tier-primary-toxic-tail",
+            "topicality-corroborated"
+          ],
+          "source_ids": [
+            "long-form-tier3.ref.test"
+          ]
+        },
+        {
+          "detector_ids": [
+            "15",
+            "16"
+          ],
+          "entry": "domain:telegram-tier3.ref.test",
+          "host": "telegram-tier3.ref.test",
+          "reason_label": "patent-flagged toxic tail corroborated by a second detector",
+          "review_comment": null,
+          "rule_ids": [
+            "tier-primary-toxic-tail",
+            "link-grade-target-scope-consensus"
+          ],
+          "source_ids": [
+            "telegram-tier3.ref.test"
+          ]
+        }
+      ],
+      "single_detector_candidates": [
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-001.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-002.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-003.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-004.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-005.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-006.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-007.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-008.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-009.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-010.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-011.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-012.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-013.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-014.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-015.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-016.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-017.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-018.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-019.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-020.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-021.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-022.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-023.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-024.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-025.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-026.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-027.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-028.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-029.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "context-fingerprint-030.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "explicit-toxic-001.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "explicit-toxic-002.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "explicit-toxic-004.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "explicit-toxic-005.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "explicit-toxic-007.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "explicit-toxic-008.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "explicit-toxic-010.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "off-topic-001.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "off-topic-002.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "off-topic-003.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "off-topic-004.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "off-topic-005.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "off-topic-006.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "off-topic-007.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "off-topic-008.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "off-topic-009.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "off-topic-010.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "off-topic-011.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "off-topic-012.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "off-topic-013.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "off-topic-014.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "off-topic-015.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "programmatic-tier2.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "sponsored-tier1.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-001.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-004.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-005.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-008.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-009.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-012.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-013.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-016.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-017.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-020.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-021.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-024.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-025.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-028.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-029.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-032.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-033.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-036.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-037.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-040.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-041.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-044.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-045.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-048.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        },
+        {
+          "detector_ids": [
+            "16"
+          ],
+          "host": "surge-049.ref.test",
+          "rule_ids": [
+            "tier-primary-toxic-tail"
+          ]
+        }
+      ],
+      "tld_review": [],
+      "upload_advice": "recommended"
+    },
     "discovery": {
       "query_location": "Riverside"
     },
     "input_source": "user-csv",
+    "protected_domains": [
+      {
+        "host": "fixture-serviceco.test",
+        "reason": "target site",
+        "scope": "host-and-subdomains"
+      }
+    ],
     "pulled_at": "2026-04-29T12:00:00Z",
     "quota_cost": null,
     "run_id": "2026-04-29T12-00-00Z",
@@ -8140,6 +9227,120 @@
       ]
     },
     "target_url": "https://fixture-serviceco.test/",
+    "toxicity_summary": {
+      "by_cluster": {
+        "Core Service (general)": 44,
+        "Inspection": 1,
+        "Repair": 2,
+        "Service Provider (general)": 12
+      },
+      "by_reason": {
+        "body-scrape-sentinel:property managers rely": 1,
+        "clean-residual": 31,
+        "competitor-domain-token:competitor-a.test": 1,
+        "programmatic-concatenation": 1,
+        "service-token:core service": 44,
+        "service-token:service provider": 13,
+        "spam-signal:spam-signal-generic-anchors": 15,
+        "spam-signal:spam-signal-telegram-patterns": 1,
+        "spam-signal:spam-signal-vendor-tokens": 7
+      },
+      "by_tier": {
+        "Tier 0": 31,
+        "Tier 1": 57,
+        "Tier 2": 1,
+        "Tier 3": 25
+      },
+      "flagged_hosts": [
+        "competitor-token-tier3.ref.test",
+        "context-fingerprint-001.ref.test",
+        "context-fingerprint-002.ref.test",
+        "context-fingerprint-003.ref.test",
+        "context-fingerprint-004.ref.test",
+        "context-fingerprint-005.ref.test",
+        "context-fingerprint-006.ref.test",
+        "context-fingerprint-007.ref.test",
+        "context-fingerprint-008.ref.test",
+        "context-fingerprint-009.ref.test",
+        "context-fingerprint-010.ref.test",
+        "context-fingerprint-011.ref.test",
+        "context-fingerprint-012.ref.test",
+        "context-fingerprint-013.ref.test",
+        "context-fingerprint-014.ref.test",
+        "context-fingerprint-015.ref.test",
+        "context-fingerprint-016.ref.test",
+        "context-fingerprint-017.ref.test",
+        "context-fingerprint-018.ref.test",
+        "context-fingerprint-019.ref.test",
+        "context-fingerprint-020.ref.test",
+        "context-fingerprint-021.ref.test",
+        "context-fingerprint-022.ref.test",
+        "context-fingerprint-023.ref.test",
+        "context-fingerprint-024.ref.test",
+        "context-fingerprint-025.ref.test",
+        "context-fingerprint-026.ref.test",
+        "context-fingerprint-027.ref.test",
+        "context-fingerprint-028.ref.test",
+        "context-fingerprint-029.ref.test",
+        "context-fingerprint-030.ref.test",
+        "exact-tier1.ref.test",
+        "explicit-toxic-001.ref.test",
+        "explicit-toxic-002.ref.test",
+        "explicit-toxic-004.ref.test",
+        "explicit-toxic-005.ref.test",
+        "explicit-toxic-007.ref.test",
+        "explicit-toxic-008.ref.test",
+        "explicit-toxic-010.ref.test",
+        "long-form-tier3.ref.test",
+        "off-topic-001.ref.test",
+        "off-topic-002.ref.test",
+        "off-topic-003.ref.test",
+        "off-topic-004.ref.test",
+        "off-topic-005.ref.test",
+        "off-topic-006.ref.test",
+        "off-topic-007.ref.test",
+        "off-topic-008.ref.test",
+        "off-topic-009.ref.test",
+        "off-topic-010.ref.test",
+        "off-topic-011.ref.test",
+        "off-topic-012.ref.test",
+        "off-topic-013.ref.test",
+        "off-topic-014.ref.test",
+        "off-topic-015.ref.test",
+        "programmatic-tier2.ref.test",
+        "sponsored-tier1.ref.test",
+        "surge-001.ref.test",
+        "surge-004.ref.test",
+        "surge-005.ref.test",
+        "surge-008.ref.test",
+        "surge-009.ref.test",
+        "surge-012.ref.test",
+        "surge-013.ref.test",
+        "surge-016.ref.test",
+        "surge-017.ref.test",
+        "surge-020.ref.test",
+        "surge-021.ref.test",
+        "surge-024.ref.test",
+        "surge-025.ref.test",
+        "surge-028.ref.test",
+        "surge-029.ref.test",
+        "surge-032.ref.test",
+        "surge-033.ref.test",
+        "surge-036.ref.test",
+        "surge-037.ref.test",
+        "surge-040.ref.test",
+        "surge-041.ref.test",
+        "surge-044.ref.test",
+        "surge-045.ref.test",
+        "surge-048.ref.test",
+        "surge-049.ref.test",
+        "telegram-tier3.ref.test"
+      ],
+      "generated_at": "2026-04-29T12:00:00Z",
+      "total_in_window": 114,
+      "toxicity_window_days": 90
+    },
+    "toxicity_window_days": 90,
     "unknown_headers": {
       "anchors": [
         "source_cluster"
@@ -11392,6 +12593,126 @@
       "last_seen": "2026-04-22T09:00:00Z",
       "links_to_target": 1,
       "traffic_domain": 3144
+    },
+    {
+      "domain": "sponsored-tier1.ref.test",
+      "domain_rating": 30,
+      "extra": {
+        "source_cluster": "toxicity-tier"
+      },
+      "first_seen": "2026-02-20T09:00:00Z",
+      "is_spam": false,
+      "last_seen": "2026-04-20T09:00:00Z",
+      "links_to_target": 1,
+      "traffic_domain": 0
+    },
+    {
+      "domain": "exact-tier1.ref.test",
+      "domain_rating": 30,
+      "extra": {
+        "source_cluster": "toxicity-tier"
+      },
+      "first_seen": "2026-03-01T09:00:00Z",
+      "is_spam": false,
+      "last_seen": "2026-04-21T09:00:00Z",
+      "links_to_target": 1,
+      "traffic_domain": 0
+    },
+    {
+      "domain": "programmatic-tier2.ref.test",
+      "domain_rating": 30,
+      "extra": {
+        "source_cluster": "toxicity-tier"
+      },
+      "first_seen": "2026-03-05T09:00:00Z",
+      "is_spam": false,
+      "last_seen": "2026-04-21T09:00:00Z",
+      "links_to_target": 1,
+      "traffic_domain": 0
+    },
+    {
+      "domain": "telegram-tier3.ref.test",
+      "domain_rating": 30,
+      "extra": {
+        "source_cluster": "toxicity-tier"
+      },
+      "first_seen": "2026-03-10T09:00:00Z",
+      "is_spam": true,
+      "last_seen": "2026-04-22T09:00:00Z",
+      "links_to_target": 1,
+      "traffic_domain": 0
+    },
+    {
+      "domain": "competitor-token-tier3.ref.test",
+      "domain_rating": 30,
+      "extra": {
+        "source_cluster": "toxicity-tier"
+      },
+      "first_seen": "2026-03-12T09:00:00Z",
+      "is_spam": false,
+      "last_seen": "2026-04-22T09:00:00Z",
+      "links_to_target": 1,
+      "traffic_domain": 0
+    },
+    {
+      "domain": "long-form-tier3.ref.test",
+      "domain_rating": 30,
+      "extra": {
+        "source_cluster": "toxicity-tier"
+      },
+      "first_seen": "2026-03-13T09:00:00Z",
+      "is_spam": false,
+      "last_seen": "2026-04-22T09:00:00Z",
+      "links_to_target": 1,
+      "traffic_domain": 0
+    },
+    {
+      "domain": "clean-tier0.ref.test",
+      "domain_rating": 30,
+      "extra": {
+        "source_cluster": "toxicity-tier"
+      },
+      "first_seen": "2026-03-15T09:00:00Z",
+      "is_spam": false,
+      "last_seen": "2026-04-22T09:00:00Z",
+      "links_to_target": 1,
+      "traffic_domain": 0
+    },
+    {
+      "domain": "generic-tier0.ref.test",
+      "domain_rating": 30,
+      "extra": {
+        "source_cluster": "toxicity-tier"
+      },
+      "first_seen": "2026-03-16T09:00:00Z",
+      "is_spam": false,
+      "last_seen": "2026-04-22T09:00:00Z",
+      "links_to_target": 1,
+      "traffic_domain": 0
+    },
+    {
+      "domain": "long-branded-tier0.ref.test",
+      "domain_rating": 30,
+      "extra": {
+        "source_cluster": "toxicity-tier"
+      },
+      "first_seen": "2026-03-17T09:00:00Z",
+      "is_spam": false,
+      "last_seen": "2026-04-22T09:00:00Z",
+      "links_to_target": 1,
+      "traffic_domain": 0
+    },
+    {
+      "domain": "off-window-tier3.ref.test",
+      "domain_rating": 30,
+      "extra": {
+        "source_cluster": "toxicity-tier"
+      },
+      "first_seen": "2025-10-01T09:00:00Z",
+      "is_spam": true,
+      "last_seen": "2025-10-03T09:00:00Z",
+      "links_to_target": 1,
+      "traffic_domain": 0
     }
   ]
 }

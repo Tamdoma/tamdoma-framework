@@ -1,54 +1,33 @@
 {
   "case_id": "05-failure-modes",
-  "purpose": "One fixture matrix covers every documented blocking failure outside size-limit banner handling.",
-  "cases": [
+  "purpose": "Blocking failures: missing rules file, malformed rules YAML, malformed prior file, prior URL over the per-URL length limit, prior file over the 2 MB byte limit, and marks file malformed.",
+  "subcases": [
     {
-      "name": "rules missing",
-      "setup": {
-        "rules_yaml_exists": false
-      },
-      "expected_halt": "rules-not-found"
+      "run": {"links": [], "rules_missing": true},
+      "expected": {"halt": "rules-not-found"}
     },
     {
-      "name": "rules malformed",
-      "setup": {
-        "rules_yaml": "rules: ["
-      },
-      "expected_halt": "rules-yaml-malformed"
+      "run": {"links": [], "rules_content": "a: [unclosed\nb: }{ nope"},
+      "expected": {"halt": "rules-yaml-malformed"}
     },
     {
-      "name": "malformed prior",
-      "setup": {
-        "prior_disavow_contents": [
-          "not a url and not a domain directive"
-        ]
-      },
-      "expected_halt": "prior-disavow-malformed"
+      "run": {"links": [], "prior": ["not a valid line at all!!"]},
+      "expected": {"halt": "prior-disavow-malformed"}
     },
     {
-      "name": "ambiguous prior run",
-      "setup": {
-        "prior_run_folders": [
-          "2026-04-01T10-00-00Z",
-          "2026-04-01T10:00:00Z"
-        ]
-      },
-      "expected_halt": "prior-run-ambiguous"
+      "run": {"links": [], "prior_url_chars": 2100},
+      "expected": {"halt": "per-url-line-length-exceeded"}
     },
     {
-      "name": "prior override missing and no baseline",
-      "setup": {
-        "prior_disavow": "tmp/does-not-exist.txt",
-        "prior_run_folders": []
-      },
-      "expected_halt": "prior-disavow-not-found-and-not-baseline"
+      "run": {"links": [], "prior_padded_lines": 10000},
+      "expected": {"halt": "file-size-exceeded"}
     },
     {
-      "name": "url too long",
-      "setup": {
-        "candidate_url_length": 2049
+      "run": {
+        "links": [],
+        "marks": "not-an-object"
       },
-      "expected_halt": "per-url-line-length-exceeded"
+      "expected": {"halt": "legit-marks"}
     }
   ]
 }

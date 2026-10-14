@@ -46,28 +46,27 @@ Run the analysis phase in one canonical order so the reports, disavow artifacts,
 1. Take `site_slug` and `run_id` from the bound inputs; resolve `run_root` from `manifest_path`.
 2. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/rebuild-analysis-inputs.ts --manifest <manifest_path>` (no `--record-pulled-at`) and read its stdout `RebuildResult`. Propagate a refusal (`CODE: <path>` on stderr, non-zero exit) unchanged.
 3. Consume the rebuilt target and competitor pulls from the `RebuildResult`; classified and clustered anchor rows are already attached to every pull, so no separate `analysis/anchor-classification` or `analysis/anchor-cluster-keywords` dispatch is needed.
-4. Execute `analysis/toxicity-tiering` on the target pull only.
-5. Execute `analysis/competitor-benchmark` with the target pull, target clustered anchors, competitor pulls, and manifest discovery state; legacy runs emit `CompetitorBenchmark`, segmented runs emit `SegmentedCompetitorBenchmark` plus `competitor-benchmark.csv`.
-6. Execute `analysis/patent-surge-detection` for target and competitors.
-7. Execute `analysis/patent-context-fingerprint` for target and competitors.
-8. Execute `analysis/patent-source-topicality` for target and competitors.
-9. Execute `analysis/patent-branded-share` for target and competitors.
-10. Execute `analysis/ahrefs-spam-signals` with target and competitor pulls.
-11. Execute `analysis/service-page-coverage` with `manifest_path`, passing `shared_pack_root` = `manifest.technical_pack.root` (resolved against the workspace root that contains `run_root`) when the manifest records `technical_pack`, and omitting `shared_pack_root` when absent; consume `analysis/coverage-findings.json`.
-12. Execute `validation/temporal-distribution-sanity` against `analysis/patent-surge-detection` output.
+4. Execute `analysis/competitor-benchmark` with the target pull, target clustered anchors, competitor pulls, and manifest discovery state; legacy runs emit `CompetitorBenchmark`, segmented runs emit `SegmentedCompetitorBenchmark` plus `competitor-benchmark.csv`.
+5. Execute `analysis/patent-surge-detection` for target and competitors.
+6. Execute `analysis/patent-context-fingerprint` for target and competitors.
+7. Execute `analysis/patent-source-topicality` for target and competitors; persist the target-scope findings verbatim to `analysis/source-topicality-findings.json`.
+8. Execute `analysis/patent-branded-share` for target and competitors.
+9. Execute `analysis/ahrefs-spam-signals` with target and competitor pulls; it writes `analysis/link-grades.json`.
+10. Execute `analysis/service-page-coverage` with `manifest_path`, passing `shared_pack_root` = `manifest.technical_pack.root` (resolved against the workspace root that contains `run_root`) when the manifest records `technical_pack`, and omitting `shared_pack_root` when absent; consume `analysis/coverage-findings.json`.
+11. Execute `validation/temporal-distribution-sanity` against `analysis/patent-surge-detection` output.
+12. Execute `analysis/disavow-tail-build` on target-scope inputs only: per that subroutine, the agent may write `analysis/disavow-legit-marks.json` for qualifying hosts judged legitimate, then invokes `bun .claude/skills/test-audit-backlink-portfolio/scripts/build-disavow.ts --manifest <manifest_path>` (the single builder that produces `raw/toxic-links.csv`, `raw/toxic-links-summary.json`, the three disavow files and both manifest summaries). Propagate a non-zero exit unchanged.
 13. Execute `analysis/diff-vs-prior-run` with current run artifacts and `site_slug`.
-14. Execute `analysis/findings-consolidate` and write `[run_root]/findings.json`.
-15. Execute `analysis/disavow-tail-build` on target-scope inputs only.
-16. Execute `report/render-team-report`.
-17. Execute `report/render-client-report`.
-18. Execute `validation/source-citation-check` against both reports; it writes `analysis/source-citation-team.json` and `analysis/source-citation-client.json` under the run root.
-19. Execute `validation/anti-ai-smell` against both reports; it writes `analysis/validation-pass-1-team.json`, `analysis/validation-pass-1-client.json`, and the advisory `pass-2-note-team.md` / `pass-2-note-client.md`.
-20. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/check-analysis-completion.ts --run-root <run_root>` as the analysis exit gate. A non-zero exit prints one `FAIL <kind>: <path>` line per failing artifact; propagate those lines and do not proceed to review.
-21. Write the analysis log entry to `handoff.outputs.log_path`.
+14. Execute `analysis/findings-consolidate` and write `[run_root]/findings.json` (the embedded `toxicity_summary` carries `flagged_hosts`).
+15. Execute `report/render-team-report`.
+16. Execute `report/render-client-report`.
+17. Execute `validation/source-citation-check` against both reports; it writes `analysis/source-citation-team.json` and `analysis/source-citation-client.json` under the run root.
+18. Execute `validation/anti-ai-smell` against both reports; it writes `analysis/validation-pass-1-team.json`, `analysis/validation-pass-1-client.json`, and the advisory `pass-2-note-team.md` / `pass-2-note-client.md`.
+19. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/check-analysis-completion.ts --run-root <run_root>` as the analysis exit gate. A non-zero exit prints one `FAIL <kind>: <path>` line per failing artifact; propagate those lines and do not proceed to review.
+20. Write the analysis log entry to `handoff.outputs.log_path`.
 
 ## Scope Rules
 
-- `analysis/toxicity-tiering` is target-only. It must never dispatch on competitor pulls.
+- `analysis/toxicity-tiering` is target-only and runs inside `analysis/disavow-tail-build`'s builder invocation; it must never dispatch on competitor pulls.
 - `analysis/disavow-tail-build` is target-only. Competitor [15] findings never enter the candidate pool.
 - `analysis/ahrefs-spam-signals` runs on target and competitors, but downstream disavow consumes only target-scope high and critical findings.
 - Patent detectors and benchmark work may consume competitor pulls.
@@ -81,9 +80,8 @@ Propagate every leaf HALT unchanged. Propagate every rebuild refusal (`CODE: <pa
 After completion, verify:
 
 - [ ] The analysis order above is preserved.
-- [ ] `analysis/toxicity-tiering` runs before `analysis/disavow-tail-build`.
-- [ ] `analysis/ahrefs-spam-signals` runs before `analysis/disavow-tail-build`.
-- [ ] `analysis/findings-consolidate` writes `findings.json` before report rendering.
+- [ ] `analysis/ahrefs-spam-signals` and `analysis/patent-source-topicality` run before `analysis/disavow-tail-build`, which invokes `scripts/build-disavow.ts`.
+- [ ] `analysis/findings-consolidate` writes `findings.json` after the builder so the embedded `toxicity_summary` carries `flagged_hosts`, before report rendering.
 - [ ] Segmented competitor benchmarks are passed unchanged to both report renderers and `analysis/diff-vs-prior-run`.
 - [ ] Both validators clear before the phase returns `analysis_summary`.
 - [ ] `check-analysis-completion.ts` exits 0: both reports exist, all four `analysis/` result files record `status: "pass"` bound to the reports' sha256, and both pass-2 notes exist non-empty and sha256-bound.

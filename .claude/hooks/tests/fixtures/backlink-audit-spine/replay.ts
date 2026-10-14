@@ -36,8 +36,28 @@ export interface RecordingMeta {
 
 /** Deterministic-script-owned run-tree paths. The spine test re-runs these
  *  for real instead of overlaying the recorded copy, so an overlaid stale
- *  file could never shadow a broken stage. */
+ *  file could never shadow a broken stage. The disavow builder outputs are
+ *  deterministic-owned but run after the agent overlay, since the builder
+ *  consumes agent-written analysis inputs (link grades, marks). */
 export const DETERMINISTIC_OWNED: readonly string[] = [
+  "classification.csv",
+  "cluster.csv",
+  "analysis/shares.json",
+  "analysis/clustered-anchors.json",
+  "analysis/coverage-findings.json",
+  "raw/toxic-links.csv",
+  "raw/toxic-links-summary.json",
+  "disavow.txt",
+  "disavow-tld-aggressive.txt",
+  "disavow-cumulative.txt",
+];
+
+/** Owned files compared by value, not bytes: `generated_at` varies per run. */
+export const TIME_VARYING_OWNED: readonly string[] = ["raw/toxic-links-summary.json"];
+
+/** Deterministic files produced by the pre-overlay stages (rebuild,
+ *  coverage). The disavow builder stage runs after overlayAll(). */
+export const PRE_OVERLAY_OWNED: readonly string[] = [
   "classification.csv",
   "cluster.csv",
   "analysis/shares.json",
@@ -77,6 +97,12 @@ const listTree = (dir: string, prefix: string, into: string[]): string[] => {
   }
   return into;
 };
+
+export const BUILDER_INPUTS: readonly string[] = [
+  "analysis/link-grades.json",
+  "analysis/source-topicality-findings.json",
+  "analysis/disavow-legit-marks.json",
+];
 
 export const inputFiles = (): string[] => listTree(path.join(RECORDING_ROOT, "input"), "", []);
 export const outputFiles = (): string[] =>

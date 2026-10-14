@@ -1,0 +1,34 @@
+{
+  "case_id": "08-marks-and-protected",
+  "purpose": "Legit-content marks turn qualifying hosts into review comments and protected_domains exclude qualifying hosts, each with a recorded reason.",
+  "links": [
+    {"host": "spam-vendor.test", "anchor": "casino backlinks telegram"},
+    {"host": "news-wire.test", "anchor": "casino backlinks telegram"},
+    {"host": "partner-site.test", "anchor": "casino backlinks telegram"}
+  ],
+  "grades": [
+    {"host": "spam-vendor.test", "grade": "high"},
+    {"host": "news-wire.test", "grade": "high"},
+    {"host": "partner-site.test", "grade": "high"}
+  ],
+  "marks": {
+    "marks": [
+      {"host": "news-wire.test", "content_class": "press release", "reason": "syndicated release, editorially placed"}
+    ]
+  },
+  "protected_domains": [
+    {"host": "partner-site.test", "scope": "host", "reason": "partner placement"}
+  ],
+  "expected": {
+    "contains": {
+      "disavow_txt": ["domain:spam-vendor.test", "# review:", "news-wire.test"]
+    },
+    "excludes": {
+      "disavow_txt": ["domain:news-wire.test", "domain:partner-site.test"],
+      "disavow_cumulative": ["domain:news-wire.test", "domain:partner-site.test"]
+    },
+    "manifest_contains": {
+      "disavow_summary.protected_exclusions": ["partner-site.test", "partner placement"]
+    }
+  }
+}

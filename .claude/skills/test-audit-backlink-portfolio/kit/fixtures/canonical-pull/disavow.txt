@@ -1,0 +1,12 @@
+# disavow.txt
+# Site: https://fixture-serviceco.test/
+# Run: 2026-04-29T12-00-00Z (2026-04-29T12:00:00Z)
+# Scope: exact source hosts only; review every line before upload
+# reason: patent-flagged toxic tail corroborated by a second detector
+domain:competitor-token-tier3.ref.test
+# reason: patent-flagged toxic tail corroborated by a second detector
+domain:exact-tier1.ref.test
+# reason: patent-flagged toxic tail corroborated by a second detector
+domain:long-form-tier3.ref.test
+# reason: patent-flagged toxic tail corroborated by a second detector
+domain:telegram-tier3.ref.test

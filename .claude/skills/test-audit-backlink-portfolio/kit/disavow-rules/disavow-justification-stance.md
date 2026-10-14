@@ -38,10 +38,12 @@ These values are framework-owned `prep/justification-gate` semantics, not caveat
 |---|---|
 | `manual-action` | `justified` |
 | `known-pbn-history` | `justified` |
-| `coordinated-negative-seo-surge` | `justified` |
+| `coordinated-negative-seo-surge` | `unjustified-with-override` |
 | `none` | `unjustified-with-override` |
 
-Reports render the caveat banner when `manifest.disavow_justification.status != "justified"`.
+A surge alone never justifies disavow (operator 2026-10-12, fork Q5 5a): a link burst can be organic coverage, and Google neutralizes most unnatural links without a disavow. Upload advice is `recommended` only when `manual-action` or `known-pbn-history` produced `justified`; every other state renders `optional`.
+
+Reports render the caveat banner when `manifest.disavow_justification.status != "justified"` and state upload advice from `disavow_summary.upload_advice`.
 
 ## Required caveat field
 
