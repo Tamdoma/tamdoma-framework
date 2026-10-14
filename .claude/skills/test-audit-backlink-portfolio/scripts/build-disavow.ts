@@ -596,14 +596,8 @@ const main = (): void => {
   }
   const marksIgnored = marks.filter((m) => !qualifyingMarkHosts.has(m.host)).map((m) => m.host);
 
-  // TLD reviewer-only collapse: when a TLD's corroborated candidates meet
-  // toxic_candidate_minimum and toxic_share_minimum (share = corroborated
-  // hosts under the TLD over observed toxic hosts under it), the TLD gets a
-  // comment-only review line in disavow-tld-aggressive.txt and those hosts'
-  // own lines are withheld from the upload files.
-  const allObservedHosts = [
-    ...new Set(toxicRows.filter((r) => r.tier !== "Tier 0").map((r) => hostOf(r.row))),
-  ].filter((h) => !hostIsProtected(h, protectedDomains));
+  // TLD review uses exact source hosts across the full backlink export.
+  const allObservedHosts: string[] = [...new Set(pull.links.map(hostOf))];
   const tldComments: string[] = [];
   const tldReview: Array<{ tld: string; hosts: string[]; toxic_count: number; share: number }> = [];
   if (rules.tldAdopted) {
