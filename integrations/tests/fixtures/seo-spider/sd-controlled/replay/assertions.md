@@ -26,3 +26,10 @@ six URLs, 34 validation rows) through `validation/spider-findings-ingest` →
 - `Issue Severity` `Error` → `severity: error` for all 8 rows; `Warning` → `severity: info` for all 26 rows. Case-insensitive matching held (`error`/`warning`/`Error`/`Warning` map the same way).
 - `remediation-plan.md` lists all 8 errors under `## Errors` and all 26 warnings under `## Info`; the two `structured-data-summary` findings with `Errors` > 0 are under `## Warnings`; the 5 `data_not_available` findings under `## Data Gaps`; `## Unrecognized Exports` is none.
 - Detail findings stayed URL-scoped (`address`) with the original validation message preserved.
+
+## schema-value-flags extension (replayed after the contains export landed)
+
+- `raw/contains_structured_data_detailed_report.csv` copied from the recorded export and listed in `manifest.files` (`type: bulk-export`); ingest matched it to the `schema-values-input` row, so no `unrecognized-export` finding.
+- `extract-schema-values.ts replay/` wrote `schema-values.json`: 4 pages, flags `self-rating` (LocalBusiness on `/` and `/about?x=1&y=two`, rating 5/40), `hours-conflict` (id `https://test.local/#biz`, Mo-Fr 09:00-17:00 vs Mo-Fr 08:00-18:00), `incomplete-entity` (LocalBusiness missing geo, openingHoursSpecification, priceRange, telephone, url); `unplaced` empty.
+- Ingest regenerated `deliverable/findings.json` (78 findings): three site-scoped `schema-review` findings carry rule, pages and evidence from `schema-values.json`.
+- Triage regenerated `findings-triaged.json`: all three `schema-review` findings are `warning` severity with `review-needed` fixability; `remediation-plan.md` lists them under `## Warnings` with review-needed wording and no violation claims.

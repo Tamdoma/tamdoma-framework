@@ -15,6 +15,10 @@ Triage of `integrations/tests/fixtures/seo-spider/sd-controlled/replay/deliverab
 
 ## Warnings
 
+- `schema-review` site: self-rating — the LocalBusiness aggregateRating 5 with 40 reviews appears on http://localhost:18765/ and http://localhost:18765/about?x=1&y=two; the rating may be self-assigned and needs review (evidence: id https://test.local/#biz)
+- `schema-review` site: hours-conflict — one identity (id https://test.local/#biz) carries two normalised hour sets, Mo-Fr 09:00-17:00 on http://localhost:18765/ and Mo-Fr 08:00-18:00 on http://localhost:18765/about?x=1&y=two; needs review
+- `schema-review` site: incomplete-entity — the main LocalBusiness is missing geo, openingHoursSpecification, priceRange, telephone, url on http://localhost:18765/ and http://localhost:18765/about?x=1&y=two; needs review
+
 - `structured-data-summary` http://localhost:18765/: Errors 2, Warnings 0, Rich Result Errors 6, Rich Result Warnings 16; Total Types 5, Unique Types 5: AggregateRating, LocalBusiness, Offer, PostalAddress, Product; Rich Result Features 5: Google Aggregate Rating, Google Local Business Listing, Google Organization, Google Product Merchant Listings, Google Product Snippet
 - `structured-data-summary` http://localhost:18765/about?x=1&y=two: Errors 1, Warnings 0, Rich Result Errors 0, Rich Result Warnings 7; Total Types 3, Unique Types 3: AggregateRating, LocalBusiness, PostalAddress; Rich Result Features 3: Google Aggregate Rating, Google Local Business Listing, Google Organization
 - `data_not_available` site: content export absent

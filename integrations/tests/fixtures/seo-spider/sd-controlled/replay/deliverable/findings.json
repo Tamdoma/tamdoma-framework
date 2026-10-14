@@ -59,7 +59,7 @@
       }
     },
     {
-      "address": "http://localhost:18765/café",
+      "address": "http://localhost:18765/caf\u00e9",
       "category": "http-status",
       "source_file": "internal_all.csv",
       "evidence": {
@@ -70,7 +70,7 @@
       }
     },
     {
-      "address": "http://localhost:18765/café",
+      "address": "http://localhost:18765/caf\u00e9",
       "category": "indexability",
       "source_file": "internal_all.csv",
       "evidence": {
@@ -81,7 +81,7 @@
       }
     },
     {
-      "address": "http://localhost:18765/café",
+      "address": "http://localhost:18765/caf\u00e9",
       "category": "meta-description",
       "source_file": "internal_all.csv",
       "evidence": {
@@ -92,7 +92,7 @@
       }
     },
     {
-      "address": "http://localhost:18765/café",
+      "address": "http://localhost:18765/caf\u00e9",
       "category": "h1",
       "source_file": "internal_all.csv",
       "evidence": {
@@ -103,7 +103,7 @@
       }
     },
     {
-      "address": "http://localhost:18765/café",
+      "address": "http://localhost:18765/caf\u00e9",
       "category": "canonical",
       "source_file": "internal_all.csv",
       "evidence": {
@@ -279,7 +279,7 @@
       }
     },
     {
-      "address": "http://localhost:18765/café/a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports/",
+      "address": "http://localhost:18765/caf\u00e9/a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports/",
       "category": "http-status",
       "source_file": "internal_all.csv",
       "evidence": {
@@ -290,7 +290,7 @@
       }
     },
     {
-      "address": "http://localhost:18765/café/a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports/",
+      "address": "http://localhost:18765/caf\u00e9/a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports/",
       "category": "indexability",
       "source_file": "internal_all.csv",
       "evidence": {
@@ -301,7 +301,7 @@
       }
     },
     {
-      "address": "http://localhost:18765/café/a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports/",
+      "address": "http://localhost:18765/caf\u00e9/a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports/",
       "category": "meta-description",
       "source_file": "internal_all.csv",
       "evidence": {
@@ -312,7 +312,7 @@
       }
     },
     {
-      "address": "http://localhost:18765/café/a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports/",
+      "address": "http://localhost:18765/caf\u00e9/a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports/",
       "category": "h1",
       "source_file": "internal_all.csv",
       "evidence": {
@@ -323,7 +323,7 @@
       }
     },
     {
-      "address": "http://localhost:18765/café/a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports/",
+      "address": "http://localhost:18765/caf\u00e9/a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports/",
       "category": "canonical",
       "source_file": "internal_all.csv",
       "evidence": {
@@ -347,7 +347,7 @@
       }
     },
     {
-      "address": "http://localhost:18765/café",
+      "address": "http://localhost:18765/caf\u00e9",
       "category": "structured-data-summary",
       "source_file": "structured_data_all.csv",
       "evidence": {
@@ -399,7 +399,7 @@
       }
     },
     {
-      "address": "http://localhost:18765/café/a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports/",
+      "address": "http://localhost:18765/caf\u00e9/a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports/",
       "category": "structured-data-summary",
       "source_file": "structured_data_all.csv",
       "evidence": {
@@ -1014,6 +1014,83 @@
         "handler": "pagespeed",
         "missing": "pagespeed"
       }
+    },
+    {
+      "category": "schema-review",
+      "scope": "site",
+      "shape": "site",
+      "source_file": "schema-values.json",
+      "evidence": {
+        "handler": "schema-values",
+        "rule": "self-rating",
+        "pages": [
+          "http://localhost:18765/",
+          "http://localhost:18765/about?x=1&y=two"
+        ],
+        "trigger": "main-entity",
+        "entity": [
+          "LocalBusiness"
+        ],
+        "identifier": "id:https://test.local/#biz",
+        "rating": {
+          "ratingValue": "5",
+          "reviewCount": "40"
+        },
+        "review": "the rating on the main business entity may be self-assigned and needs review"
+      }
+    },
+    {
+      "category": "schema-review",
+      "scope": "site",
+      "shape": "site",
+      "source_file": "schema-values.json",
+      "evidence": {
+        "handler": "schema-values",
+        "rule": "hours-conflict",
+        "pages": [
+          "http://localhost:18765/",
+          "http://localhost:18765/about?x=1&y=two"
+        ],
+        "identity": "id:https://test.local/#biz",
+        "sets": [
+          {
+            "hours": "fr|09:00|17:00;mo|09:00|17:00;th|09:00|17:00;tu|09:00|17:00;we|09:00|17:00",
+            "pages": [
+              "http://localhost:18765/"
+            ]
+          },
+          {
+            "hours": "fr|08:00|18:00;mo|08:00|18:00;th|08:00|18:00;tu|08:00|18:00;we|08:00|18:00",
+            "pages": [
+              "http://localhost:18765/about?x=1&y=two"
+            ]
+          }
+        ],
+        "review": "conflicting opening hours across pages need review"
+      }
+    },
+    {
+      "category": "schema-review",
+      "scope": "site",
+      "shape": "site",
+      "source_file": "schema-values.json",
+      "evidence": {
+        "handler": "schema-values",
+        "rule": "incomplete-entity",
+        "pages": [
+          "http://localhost:18765/",
+          "http://localhost:18765/about?x=1&y=two"
+        ],
+        "type": "LocalBusiness",
+        "missing": [
+          "geo",
+          "openingHoursSpecification",
+          "priceRange",
+          "telephone",
+          "url"
+        ],
+        "review": "missing properties need review"
+      }
     }
   ],
   "page_inventory": {
@@ -1040,7 +1117,7 @@
         ]
       },
       {
-        "address": "http://localhost:18765/café",
+        "address": "http://localhost:18765/caf\u00e9",
         "status_code": 200,
         "content_type": "text/html; charset=utf-8",
         "indexability": "Indexable",
@@ -1100,7 +1177,7 @@
         ]
       },
       {
-        "address": "http://localhost:18765/café/a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports/",
+        "address": "http://localhost:18765/caf\u00e9/a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports/",
         "status_code": 200,
         "content_type": "text/html; charset=utf-8",
         "indexability": "Indexable",

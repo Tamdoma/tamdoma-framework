@@ -1164,6 +1164,89 @@
       },
       "severity": "warning",
       "fixability": "not-fixable"
+    },
+    {
+      "category": "schema-review",
+      "scope": "site",
+      "shape": "site",
+      "source_file": "schema-values.json",
+      "evidence": {
+        "handler": "schema-values",
+        "rule": "self-rating",
+        "pages": [
+          "http://localhost:18765/",
+          "http://localhost:18765/about?x=1&y=two"
+        ],
+        "trigger": "main-entity",
+        "entity": [
+          "LocalBusiness"
+        ],
+        "identifier": "id:https://test.local/#biz",
+        "rating": {
+          "ratingValue": "5",
+          "reviewCount": "40"
+        },
+        "review": "the rating on the main business entity may be self-assigned and needs review"
+      },
+      "severity": "warning",
+      "fixability": "review-needed"
+    },
+    {
+      "category": "schema-review",
+      "scope": "site",
+      "shape": "site",
+      "source_file": "schema-values.json",
+      "evidence": {
+        "handler": "schema-values",
+        "rule": "hours-conflict",
+        "pages": [
+          "http://localhost:18765/",
+          "http://localhost:18765/about?x=1&y=two"
+        ],
+        "identity": "id:https://test.local/#biz",
+        "sets": [
+          {
+            "hours": "fr|09:00|17:00;mo|09:00|17:00;th|09:00|17:00;tu|09:00|17:00;we|09:00|17:00",
+            "pages": [
+              "http://localhost:18765/"
+            ]
+          },
+          {
+            "hours": "fr|08:00|18:00;mo|08:00|18:00;th|08:00|18:00;tu|08:00|18:00;we|08:00|18:00",
+            "pages": [
+              "http://localhost:18765/about?x=1&y=two"
+            ]
+          }
+        ],
+        "review": "conflicting opening hours across pages need review"
+      },
+      "severity": "warning",
+      "fixability": "review-needed"
+    },
+    {
+      "category": "schema-review",
+      "scope": "site",
+      "shape": "site",
+      "source_file": "schema-values.json",
+      "evidence": {
+        "handler": "schema-values",
+        "rule": "incomplete-entity",
+        "pages": [
+          "http://localhost:18765/",
+          "http://localhost:18765/about?x=1&y=two"
+        ],
+        "type": "LocalBusiness",
+        "missing": [
+          "geo",
+          "openingHoursSpecification",
+          "priceRange",
+          "telephone",
+          "url"
+        ],
+        "review": "missing properties need review"
+      },
+      "severity": "warning",
+      "fixability": "review-needed"
     }
   ],
   "page_inventory": {
