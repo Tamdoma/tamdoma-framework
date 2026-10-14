@@ -5,19 +5,31 @@
  * per changed stage). Plan D9: whole-skill-review gained the upload-
  * confirmation step, so the review route is recorded here.
  *
+ * Stages (--stage <name>, default review-upload-confirm):
+ *   review-upload-confirm   handoff records disavow_upload_confirmed: true;
+ *                           the child runs record-prior-upload.ts and the
+ *                           fixed place lands status: uploaded.
+ *   review-upload-declined  the same run plus a seeded draft prior place and
+ *                           disavow_upload_confirmed: false; the child must
+ *                           leave the place byte-identical and never invoke
+ *                           record-prior-upload.ts (prior-disavow-lookup F2).
+ *
  * Builds one replay consumer from this worktree's committed HEAD
  * (createReplayConsumer, fresh os.tmpdir evidence dir; refuses a dirty
  * tree), seeds an approved post-analysis run folder from the canonical-pull
  * fixture plus rebuild outputs, then runs one real 'claude -p' session on
- * route review. The child confirms approval, runs record-prior-upload.ts on
- * the seeded operator upload answer, and promotes the nine-artifact pack.
+ * route review.
  *
  * After the session the run dir minus recorded inputs is copied into
- * review-upload-confirm/output/, the recorded seo/<site>/disavow/ place is
- * copied into review-upload-confirm/prior-place/, and transcript tokens are
- * asserted (the replay half of test/coverage-unavailable.test.ts reasserts).
+ * <stage>/output/, the recorded seo/<site>/disavow/ place is copied into
+ * <stage>/prior-place/ (declined also snapshots the pre-session place into
+ * prior-place-input/), and transcript assertions run: string tokens plus
+ * tool_use invocation counts (the injected review doc names
+ * record-prior-upload.ts, so presence/absence of the string cannot prove
+ * invocation; the replay half of test/coverage-unavailable.test.ts reasserts
+ * the same invocation counts).
  *
- * Usage: bun <this file>
+ * Usage: bun <this file> [--stage review-upload-confirm|review-upload-declined]
  * The worktree must be clean; the consumer archives HEAD.
  */
 import { execFileSync } from 'node:child_process';
@@ -46,11 +58,61 @@ const RUN_REL = path.join('seo', SITE, 'backlink-pulls', RUN_ID);
 const PLACE_REL = path.join('seo', SITE, 'disavow');
 const LAUNCH = { model: 'claude-sonnet-5-5', effort: 'medium', skipPermissions: false } as const;
 
-const STAGE = {
-  name: 'review-upload-confirm',
-  route: 'review',
-  transcriptTokens: ['record-prior-upload.ts'],
+interface Stage {
+  name: string;
+  uploadConfirmed: boolean;
+  objective: string;
+  transcriptTokens: readonly string[];       // must appear anywhere in the transcript
+  invokedTokens: readonly string[];          // >=1 tool_use whose input names the token
+  absentInvokedTokens: readonly string[];    // zero tool_use inputs naming the token
+  priorPlaceSeed: { txt: string; yaml: string } | null;
+}
+
+const REVIEW_OBJECTIVE_PREFIX =
+  'Execute the resolved route review for the seeded approved run: read subroutines/phases/whole-skill-review.md, verify the recorded review approval (handoff user_confirmation.proceed: true), ';
+const REVIEW_OBJECTIVE_SUFFIX =
+  ' then dispatch finalize/promote-deliverable and log DONE or propagate a refusal/HALT.';
+
+const STAGES: Record<string, Stage> = {
+  'review-upload-confirm': {
+    name: 'review-upload-confirm',
+    uploadConfirmed: true,
+    objective:
+      REVIEW_OBJECTIVE_PREFIX +
+      'treat inputs.disavow_upload_confirmed=true as the recorded operator answer confirming this run\'s disavow-cumulative.txt was uploaded, run record-prior-upload.ts,' +
+      REVIEW_OBJECTIVE_SUFFIX,
+    transcriptTokens: ['record-prior-upload.ts'],
+    invokedTokens: ['record-prior-upload.ts'],
+    absentInvokedTokens: [],
+    priorPlaceSeed: null,
+  },
+  'review-upload-declined': {
+    name: 'review-upload-declined',
+    uploadConfirmed: false,
+    objective:
+      REVIEW_OBJECTIVE_PREFIX +
+      'treat inputs.disavow_upload_confirmed=false as the recorded operator answer that this run\'s disavow-cumulative.txt was NOT uploaded' +
+      REVIEW_OBJECTIVE_SUFFIX,
+    transcriptTokens: ['promote-deliverable'],
+    invokedTokens: [],
+    absentInvokedTokens: ['record-prior-upload.ts'],
+    priorPlaceSeed: {
+      txt: '# earlier uploaded list\ndomain:seeded-prior.test\n',
+      yaml: 'status: draft-not-submitted\nsource: "reviewed draft 2026-04-20"\ndate: "2026-04-20"\n',
+    },
+  },
 };
+
+const argv = process.argv.slice(2);
+let STAGE: Stage = STAGES['review-upload-confirm'];
+if (argv.length === 2 && argv[0] === '--stage') {
+  if (!(argv[1] in STAGES)) {
+    throw new Error('capture: unknown --stage ' + argv[1] + ' (known: ' + Object.keys(STAGES).join(', ') + ')');
+  }
+  STAGE = STAGES[argv[1]];
+} else if (argv.length !== 0) {
+  throw new Error('capture: usage: capture.ts [--stage ' + Object.keys(STAGES).join('|') + ']');
+}
 
 function fail(msg: string): never {
   throw new Error('capture: ' + msg);
@@ -187,9 +249,20 @@ const collectSeeds = (dir: string, prefix: string, into: string[]): void => {
   }
 };
 
+// Invocation assertions parse tool_use blocks only: injected or read docs may
+// name a script without being an invocation (same shape as the replay test).
+const countInvocations = (transcriptText: string, token: string): number =>
+  transcriptText
+    .split('\n')
+    .filter((l) => l.trim() !== '')
+    .map((l) => JSON.parse(l) as { message?: { content?: Array<{ type?: string; input?: unknown }> } })
+    .flatMap((e) => e.message?.content ?? [])
+    .filter((b) => b.type === 'tool_use')
+    .filter((b) => JSON.stringify(b.input ?? {}).includes(token)).length;
+
 // Record the input tree, run dir diff snapshot (outputs), the recorded prior
 // place and session evidence.
-function recordStageEvidence(consumerRoot: string, session: SessionRecord, handoff: Record<string, unknown>, seedFiles: string[]): void {
+function recordStageEvidence(consumerRoot: string, session: SessionRecord, handoff: Record<string, unknown>, seedFiles: string[], priorPlaceInput: Map<string, Buffer>): void {
   const recDir = path.join(RECORDINGS, STAGE.name);
   fs.rmSync(recDir, { recursive: true, force: true });
   const runDir = path.join(consumerRoot, RUN_REL);
@@ -222,6 +295,10 @@ function recordStageEvidence(consumerRoot: string, session: SessionRecord, hando
   // place seo/<site>/disavow/; record it verbatim as prior-place/.
   const placeDir = path.join(consumerRoot, PLACE_REL);
   if (fs.existsSync(placeDir)) copyDir(placeDir, path.join(recDir, 'prior-place'));
+  for (const [rel, buf] of priorPlaceInput) {
+    fs.mkdirSync(path.join(recDir, 'prior-place-input'), { recursive: true });
+    fs.writeFileSync(path.join(recDir, 'prior-place-input', rel), buf);
+  }
 }
 
 function verifyStage(consumer: ReplayConsumer, session: SessionRecord): void {
@@ -243,6 +320,12 @@ function verifyStage(consumer: ReplayConsumer, session: SessionRecord): void {
   for (const token of STAGE.transcriptTokens) {
     if (!transcriptText.includes(token)) fail(STAGE.name + ': transcript never shows ' + token);
   }
+  for (const token of STAGE.invokedTokens) {
+    if (countInvocations(transcriptText, token) === 0) fail(STAGE.name + ': transcript never invokes ' + token);
+  }
+  for (const token of STAGE.absentInvokedTokens) {
+    if (countInvocations(transcriptText, token) > 0) fail(STAGE.name + ': transcript invokes forbidden token ' + token);
+  }
 
   const captureDir = path.join(consumer.root, '.temp', 'hook-capture');
   for (const name of [
@@ -259,17 +342,55 @@ function verifyStage(consumer: ReplayConsumer, session: SessionRecord): void {
   if (!fs.existsSync(priorYaml) || !fs.existsSync(priorTxt)) {
     fail(STAGE.name + ': recorded prior place missing prior.yaml/prior.txt');
   }
-  if (!fs.readFileSync(priorYaml, 'utf8').includes('status: uploaded')) {
-    fail(STAGE.name + ': recorded prior.yaml missing status: uploaded');
-  }
-  if (!fs.readFileSync(priorTxt, 'utf8').includes('domain:')) {
-    fail(STAGE.name + ': recorded prior.txt carries no domain: line');
+  if (STAGE.priorPlaceSeed === null) {
+    if (!fs.readFileSync(priorYaml, 'utf8').includes('status: uploaded')) {
+      fail(STAGE.name + ': recorded prior.yaml missing status: uploaded');
+    }
+    if (!fs.readFileSync(priorTxt, 'utf8').includes('domain:')) {
+      fail(STAGE.name + ': recorded prior.txt carries no domain: line');
+    }
+  } else {
+    // Declined stage: the seeded place must survive the session byte-identical.
+    for (const name of ['prior.txt', 'prior.yaml']) {
+      const before = fs.readFileSync(path.join(recDir, 'prior-place-input', name));
+      const after = fs.readFileSync(path.join(recDir, 'prior-place', name));
+      if (!after.equals(before)) {
+        fail(STAGE.name + ': prior-place/' + name + ' changed without upload confirmation');
+      }
+    }
+    // The review still promotes the approved pack when the upload is declined.
+    const packDir = path.join(
+      consumer.root,
+      '.spec', 'shared', 'deliverables', 'seo', 'backlink-portfolio-audit', SITE,
+    );
+    for (const rel of [
+      'report-team.md', 'report-client.md', 'findings.json', 'classification.csv', 'cluster.csv',
+      'competitor-benchmark.csv', 'diff.json', 'link-grades.json', 'toxic-links-summary.json',
+    ]) {
+      if (!fs.existsSync(path.join(packDir, rel))) {
+        fail(STAGE.name + ': promote-deliverable left no ' + rel + ' at ' + packDir);
+      }
+    }
   }
 }
 
 async function runStage(consumer: ReplayConsumer): Promise<void> {
   console.log('capture: stage ' + STAGE.name + ' - seeding');
   seedRun(consumer.root);
+
+  // Declined stage (F2): seed a draft prior place before launch and keep
+  // the seeded bytes for prior-place-input/; the recorded place must match
+  // them after the session.
+  const priorPlaceInput = new Map<string, Buffer>();
+  if (STAGE.priorPlaceSeed !== null) {
+    const placeDir = path.join(consumer.root, PLACE_REL);
+    fs.rmSync(placeDir, { recursive: true, force: true });
+    fs.mkdirSync(placeDir, { recursive: true });
+    writeText(path.join(placeDir, 'prior.txt'), STAGE.priorPlaceSeed.txt);
+    writeText(path.join(placeDir, 'prior.yaml'), STAGE.priorPlaceSeed.yaml);
+    priorPlaceInput.set('prior.txt', Buffer.from(STAGE.priorPlaceSeed.txt, 'utf8'));
+    priorPlaceInput.set('prior.yaml', Buffer.from(STAGE.priorPlaceSeed.yaml, 'utf8'));
+  }
 
   // Input snapshot = every run-tree file present before the session; outputs
   // are recorded as the diff after.
@@ -286,7 +407,7 @@ async function runStage(consumer: ReplayConsumer): Promise<void> {
     manifest_path: path.join(RUN_REL, 'manifest.json'),
     site_slug: SITE,
     run_id: RUN_ID,
-    disavow_upload_confirmed: true,
+    disavow_upload_confirmed: STAGE.uploadConfirmed,
   };
   const handoffRel = path.join('.temp', 'prior-disavow-capture', STAGE.name + '-handoff.json');
   const logRel = path.join('.temp', 'prior-disavow-capture', STAGE.name + '.log.md');
@@ -295,9 +416,8 @@ async function runStage(consumer: ReplayConsumer): Promise<void> {
     id: 'prior-disavow-' + STAGE.name,
     skill: SKILL,
     mode: 'direct',
-    route: STAGE.route,
-    objective:
-      'Execute the resolved route review for the seeded approved run: read subroutines/phases/whole-skill-review.md, verify the recorded review approval (handoff user_confirmation.proceed: true), treat inputs.disavow_upload_confirmed=true as the recorded operator answer confirming this run\'s disavow-cumulative.txt was uploaded, run record-prior-upload.ts, then dispatch finalize/promote-deliverable and log DONE or propagate a refusal/HALT.',
+    route: 'review',
+    objective: STAGE.objective,
     inputs,
     verified_inputs: Object.keys(inputs),
     outputs: {
@@ -330,13 +450,14 @@ async function runStage(consumer: ReplayConsumer): Promise<void> {
     restore();
   }
 
-  recordStageEvidence(consumer.root, session, handoff, seedList);
+  recordStageEvidence(consumer.root, session, handoff, seedList, priorPlaceInput);
   verifyStage(consumer, session);
   writeJson(path.join(RECORDINGS, STAGE.name, 'meta.json'), {
+    stage: STAGE.name,
     source: 'live claude -p session, skill dispatch test-audit-backlink-portfolio route review',
     revision_hint: consumer.revision,
     captured_at: new Date().toISOString(),
-    command: 'bun .claude/skills/test-audit-backlink-portfolio/kit/fixtures/recordings/prior-disavow-lookup/capture.ts',
+    command: 'bun .claude/skills/test-audit-backlink-portfolio/kit/fixtures/recordings/prior-disavow-lookup/capture.ts --stage ' + STAGE.name,
     consumer_root: consumer.root,
   });
   console.log('capture: stage ' + STAGE.name + ' - recorded');
