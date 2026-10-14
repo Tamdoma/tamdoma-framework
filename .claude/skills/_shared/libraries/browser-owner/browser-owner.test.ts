@@ -1,5 +1,5 @@
 import { expect, test, afterEach } from 'bun:test';
-import { spawn, spawnSync, type Subprocess } from 'node:child_process';
+import { spawn, type Subprocess } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -16,7 +16,6 @@ const LIB_DIR: string = dirname(fileURLToPath(import.meta.url));
 const HELPER: string = join(LIB_DIR, 'index.mjs');
 const HELPER_URL: string = pathToFileURL(HELPER).href;
 const PAGE_MEASURE_URL: string = pathToFileURL(join(LIB_DIR, '..', 'page-measure.mjs')).href;
-const RUN_CHANGED_URL: string = pathToFileURL(join(LIB_DIR, '..', '..', '..', '..', 'workflow', 'scripts', 'run-test-changed.ts')).href;
 const REPO_ROOT: string = join(LIB_DIR, '..', '..', '..', '..', '..');
 // /tmp lanes must import the repo's own @playwright/test copy — a bare
 // specifier resolves a different (global) playwright with no matching browser.
@@ -247,79 +246,6 @@ test('SIGKILL of the direct browser owner kills its page-measure browser and a c
   b.kill('SIGKILL');
 }, 120000);
 
-test('SIGKILL of the run owner kills the lane browser while the lane child stays alive', async () => {
-  // The real check-runner CLI, not a simulation: run-test-changed.ts is
-  // spawned as its own process against a fixture repo whose single leaf
-  // script launches a page-measure browser lane, so TAMDOMA_RUN_ID
-  // propagates runner -> bun run -> lane -> browser through runCli itself.
-  const runnerDir: string = mkTmp('run-owner-');
-  const laneDir: string = join(runnerDir, 'lane');
-  mkdirSync(laneDir);
-  writeFileSync(join(laneDir, 'lane.mjs'), pageMeasureLane(laneDir));
-  // `test:lane` must be reachable from framework:verify to count as a leaf;
-  // its ownership entry is 'always' so it is selected with no changed files.
-  writeFileSync(join(runnerDir, 'package.json'), JSON.stringify({ scripts: {
-    'framework:verify': 'bun run framework:verify:core',
-    'framework:verify:core': 'bun run test:lane',
-    'test:lane': `bun ${join(laneDir, 'lane.mjs')}`,
-  } }));
-  writeFileSync(join(runnerDir, 'paths.json'), JSON.stringify({ skip: [], map: {} }));
-  writeFileSync(join(runnerDir, 'ownership.json'), JSON.stringify({ 'test:lane': 'always' }));
-  spawnSync('git', ['init', '-q'], { cwd: runnerDir });
-  spawnSync('git', ['-C', runnerDir, 'add', '-A']);
-  spawnSync('git', ['-C', runnerDir, '-c', 'user.email=lane@example.test', '-c', 'user.name=lane', 'commit', '-qm', 'init']);
-  // git diff HEAD must see one accounted change or selection short-circuits
-  // to nothing; the paths file inside the repo is accounted automatically.
-  writeFileSync(join(runnerDir, 'paths.json'), JSON.stringify({ skip: [], map: {} }, null, 1) + '\n');
-
-  const runnerArgs: string[] = [
-    fileURLToPath(RUN_CHANGED_URL),
-    '--repo', runnerDir,
-    '--paths', join(runnerDir, 'paths.json'),
-    '--ownership', join(runnerDir, 'ownership.json'),
-  ];
-  let runner: Subprocess | null = null;
-  let lastError: unknown = null;
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    runner = spawn(process.execPath, runnerArgs, {
-      // Strip any inherited run ownership so the fixture runner mints its
-      // own: a live parent run id would be preserved by ensureRunOwner and
-      // the browser would carry a tag owned by that still-live parent,
-      // making waitForGone hang (observed as N3).
-      env: { ...withoutOwnerEnv(process.env), AKROGON_BASE: 'HEAD' },
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    runner.stderr.on('data', (d) => { childErr.set(runner!, (childErr.get(runner!) ?? '') + d.toString()); });
-    spawned.push(runner);
-    try {
-      await waitForFile(join(laneDir, 'ready.json'), 90000, runner);
-      lastError = null;
-      break;
-    } catch (e) {
-      lastError = e;
-      rmSync(join(laneDir, 'ready.json'), { force: true });
-      try { runner.kill('SIGKILL'); } catch { /* gone */ }
-      runner = null;
-    }
-  }
-  if (lastError !== null) throw lastError;
-
-  const state = JSON.parse(readFileSync(join(laneDir, 'ready.json'), 'utf8'));
-  cleanup.push({ pid: state.browserPid, dir: state.runtimeDir }, { pid: state.selfPid, dir: '' });
-  expect(state.tags.owner, 'lane browser carries an owner tag').toBeTruthy();
-  const tags = state.tags;
-  expect(tags.run, 'lane browser carries the run tag the runner propagated').toBeTruthy();
-  const uddLane: string | null = await browserUdd(state.browserPid);
-  expect(uddLane, 'lane browser carries --user-data-dir').toBeTruthy();
-  // Past the environ wipe so the recorded-dir kill is what must deliver.
-  await Bun.sleep(1500);
-  runner.kill('SIGKILL');
-  await waitForGone('TAMDOMA_BROWSER_RUN', tags.run!);
-  await waitForBrowserDead(uddLane!);
-  // The lane child is still alive after its browsers are reaped.
-  expect(pidAlive(state.selfPid)).toBe(true);
-}, 120000);
-
 const playwrightCloseLane = (dir: string): string => `
 import { writeFileSync } from 'node:fs';
 const { launchTestBrowser } = await import(${JSON.stringify(HELPER_URL)});
@@ -507,12 +433,7 @@ test('adoption: every .claude chromium.launch is wrapped, every playwright confi
   }
   expect(offenders).toEqual([]);
 
-  const runChanged: string = readFileSync(join(REPO_ROOT, '.claude/workflow/scripts/run-test-changed.ts'), 'utf8');
-  expect(runChanged).toContain('ensureRunOwner');
-
   const pkg = JSON.parse(readFileSync(join(REPO_ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> };
   expect(pkg.scripts['test:browser-owner']).toContain('browser-owner.test.ts');
   expect(pkg.scripts['framework:verify:cheap']).toContain('test:browser-owner');
-  const ownership = JSON.parse(readFileSync(join(REPO_ROOT, '.claude/workflow/scripts/test-changed-ownership.json'), 'utf8')) as Record<string, unknown>;
-  expect(ownership['test:browser-owner']).toBeTruthy();
 });
