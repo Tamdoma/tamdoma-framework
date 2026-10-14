@@ -9,7 +9,7 @@
  * inspection; the path is printed in failure context.
  */
 
-import { describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import {
 	existsSync,
@@ -36,6 +36,20 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..", "..", "..", "..");
 const RUNNER = join(HERE, "render-fixture-run.ts");
 const NETWORK_ID = "fixture-network-2026-q1";
+const SEED = mkdtempSync(join(tmpdir(), "operator-photos-seed-"));
+
+beforeAll(() => {
+	// The upstream fixture network is built once per file with the default
+	// env: the seed spawn needs real bun resolution and repo file access, not
+	// the stripped PATH that runPhoto gives render children.
+	const proc = spawnSync("bun", [RUNNER, "--prepare-seed", SEED], {
+		encoding: "utf8",
+		timeout: 300_000,
+		env: process.env,
+		cwd: REPO,
+	});
+	expect(proc.status, proc.stderr.slice(-2000)).toBe(0);
+});
 const SECTION_SLUG = "seasonal-maintenance-checklist";
 
 interface GateReport {
@@ -121,7 +135,7 @@ function runPhoto(
 	const env = { ...process.env, PATH: binDir };
 	delete env.CLAUDE_PROJECT_DIR;
 	delete env.TAMDOMA_TEST_SPEC_ROOT;
-	const args = [RUNNER, root, "--photo", mode];
+	const args = [RUNNER, root, "--seed", SEED, "--photo", mode];
 	if (specPath !== null) args.push("--photo-spec", specPath);
 	const proc = spawnSync("bun", args, {
 		encoding: "utf8",
