@@ -184,6 +184,26 @@ const readJson = (runRoot: string, rel: string): Record<string, unknown> =>
 const uploadLines = (text: string): string[] =>
   text.split("\n").filter((l) => l.trim() !== "" && !l.startsWith("#"));
 
+test("F1: source URLs retain www and subdomains despite broader declared domains", () => {
+  const hosts: string[] = ["www.spam-vendor.test", "bad.pages.dev"];
+  const run: ReturnType<typeof writeRun> = writeRun(
+    hosts.map((host) => ({ host, anchor: "casino backlinks telegram" })),
+    { grades: Object.fromEntries(hosts.map((host) => [host, "high"])) },
+  );
+  try {
+    const rows: string[] = read(run.runRoot, "raw/backlinks.csv").trimEnd().split("\n");
+    writeFileSync(join(run.runRoot, "raw/backlinks.csv"),
+      `${rows.map((row, index) => `${row},${index === 0 ? "url_from_domain" : index === 1 ? "spam-vendor.test" : "pages.dev"}`).join("\n")}\n`);
+    const result: Spawned = runBuilder(run.manifestPath);
+    expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+    expect(uploadLines(read(run.runRoot, "disavow.txt")).sort()).toEqual(hosts.map((host) => `domain:${host}`).sort());
+    const manifest: Record<string, unknown> = readJson(run.runRoot, "manifest.json");
+    expect((manifest.toxicity_summary as { flagged_hosts: string[] }).flagged_hosts).toEqual([...hosts].sort());
+  } finally {
+    rmSync(run.runRoot, { recursive: true });
+  }
+});
+
 // The Robert-shaped anchor: one long promotional blurb, 393-char class.
 const ROBERT_ANCHOR =
   "Best price guaranteed on industrial coating supplies and bulk orders today " +
