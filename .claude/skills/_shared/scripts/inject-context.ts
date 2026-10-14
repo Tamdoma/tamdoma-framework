@@ -12,18 +12,30 @@
 import { PAGE_COUNT, checkFit, formatRefusal, paginate } from './context-pages';
 import { buildContext, buildSlotRender, type BuildResult } from './context-build';
 
+// An exit-path error: code 1 for failures, 2 for usage. run() writes the
+// message to stderr and returns the code so in-process callers see the same
+// text and code as the CLI.
+class CliError extends Error {
+  constructor(
+    message: string,
+    readonly code: number,
+  ) {
+    super(message);
+    this.name = 'CliError';
+  }
+}
+
 const fail = (message: string): never => {
-  console.error(`inject-context: ${message}`);
-  process.exit(1);
+  throw new CliError(`inject-context: ${message}`, 1);
 };
 
 const usage = (form: 'direct' | 'render'): never => {
-  console.error(
+  throw new CliError(
     form === 'render'
       ? 'inject-context: usage: inject-context.ts --render <slot-name> <handoff-path> [--page N]'
-      : 'inject-context: usage: inject-context.ts <skill-name> <handoff-path> [route-name] [--page N]'
+      : 'inject-context: usage: inject-context.ts <skill-name> <handoff-path> [route-name] [--page N]',
+    2
   );
-  process.exit(2);
 };
 
 // --page N: integer 1..PAGE_COUNT, else usage exit 2. Any other token is positional.
@@ -75,15 +87,27 @@ const emit = (result: BuildResult, skill: string, page: number | null): void => 
   process.stdout.write(paged.pages[page - 1]);
 };
 
-const args = process.argv.slice(2);
-if (args[0] === '--render') {
-  const { positional, page, badUsage } = parseArgs(args.slice(1));
-  const [slotName, handoffArg] = positional;
-  if (badUsage || !slotName || !handoffArg) usage('render');
-  emit(buildSlotRender(slotName, handoffArg), slotName, page);
-} else {
-  const { positional, page, badUsage } = parseArgs(args);
-  const [skillName, handoffArg, routeArg] = positional;
-  if (badUsage || !skillName || !handoffArg || positional.length > 3) usage('direct');
-  emit(buildContext({ skillName, handoffPath: handoffArg, routeArg }), skillName, page);
+export function run(args: string[]): number {
+  try {
+    if (args[0] === '--render') {
+      const { positional, page, badUsage } = parseArgs(args.slice(1));
+      const [slotName, handoffArg] = positional;
+      if (badUsage || !slotName || !handoffArg) usage('render');
+      emit(buildSlotRender(slotName, handoffArg), slotName, page);
+    } else {
+      const { positional, page, badUsage } = parseArgs(args);
+      const [skillName, handoffArg, routeArg] = positional;
+      if (badUsage || !skillName || !handoffArg || positional.length > 3) usage('direct');
+      emit(buildContext({ skillName, handoffPath: handoffArg, routeArg }), skillName, page);
+    }
+    return 0;
+  } catch (err) {
+    if (err instanceof CliError) {
+      console.error(err.message);
+      return err.code;
+    }
+    throw err;
+  }
 }
+
+if (import.meta.main) process.exitCode = run(process.argv.slice(2));

@@ -13,10 +13,9 @@
 // Exit 0 prints WRITTEN <path> <unit-count>, HALT_NOOP with no write, or the
 // resolved run directory; exit 1 prints UNMAPPABLE_FINDING:<route>:<code>:<unit>
 // or a gate-repairs: error on stderr; exit 2 is usage.
-import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolveRepoPathField } from '../libraries/repo-paths/index';
+import { repoRoot, resolveRepoPathField } from '../libraries/repo-paths/index';
 
 const ROUTE_KINDS: Record<string, readonly string[]> = {
   'content-writing-verify': ['missing_sections', 'violations'],
@@ -250,36 +249,41 @@ export function gateRunDir(handoff: GateHandoffLike): string {
     : join(dirname(resolveRepoPathField(logPath)), id);
 }
 
-const emit = (args: string[]): void => {
+const emit = (args: string[]): number => {
   if (args.length !== 2) {
     process.stderr.write('usage: gate-repairs.ts emit <findings.json> <repairs.json>\n');
-    process.exit(2);
+    return 2;
   }
-  const repo: string = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+  return emitRepairs(args[0], args[1]);
+};
+
+export function emitRepairs(findingsArg: string, repairsArg: string): number {
+  const repo: string = repoRoot();
   const absPath = (p: string): string =>
     p === repo || p.startsWith(repo + '/') ? p : p.startsWith('/') ? repo + '/' + p.slice(1) : repo + '/' + p;
-  const findingsPath = absPath(args[0]);
-  const outPath = absPath(args[1]);
+  const findingsPath = absPath(findingsArg);
+  const outPath = absPath(repairsArg);
 
   let parsed: unknown;
   try {
     parsed = JSON.parse(readFileSync(findingsPath, 'utf8'));
   } catch (err) {
-    fail('cannot parse findings file: ' + args[0] + ': ' + (err instanceof Error ? err.message : String(err)));
+    fail('cannot parse findings file: ' + findingsArg + ': ' + (err instanceof Error ? err.message : String(err)));
   }
-  const doc: Unit = isRecord(parsed) ? parsed : fail('findings file is not an object: ' + args[0]);
+  const doc: Unit = isRecord(parsed) ? parsed : fail('findings file is not an object: ' + findingsArg);
 
   const verdict = checkDoc(doc);
   if (verdict === 'halt') {
     process.stdout.write('HALT_NOOP\n');
-    return;
+    return 0;
   }
 
   const envelope = mapFindings(doc.route as string, doc);
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, JSON.stringify(envelope, null, 2) + '\n');
   process.stdout.write('WRITTEN ' + outPath + ' ' + envelope.repairs.length + '\n');
-};
+  return 0;
+}
 
 const readGateHandoff = (file: string): GateHandoffLike => {
   let parsed: unknown;
@@ -293,46 +297,48 @@ const readGateHandoff = (file: string): GateHandoffLike => {
     : fail('gate handoff file is not an object: ' + file);
 };
 
-const runDir = (args: string[]): void => {
+const runDir = (args: string[]): number => {
   if (args.length !== 1) {
     process.stderr.write('usage: gate-repairs.ts run-dir <gate-handoff.json>\n');
-    process.exit(2);
+    return 2;
   }
   process.stdout.write(gateRunDir(readGateHandoff(args[0])) + '\n');
+  return 0;
 };
 
-const writeFindings = (args: string[]): void => {
+const writeFindings = (args: string[]): number => {
   if (args.length !== 1) {
     process.stderr.write('usage: gate-repairs.ts write-findings <gate-handoff.json> < findings.json\n');
-    process.exit(2);
+    return 2;
   }
   const directory: string = gateRunDir(readGateHandoff(args[0]));
   const parsed: unknown = JSON.parse(readFileSync(0, 'utf8'));
   const document: Unit = isRecord(parsed) ? parsed : fail('findings input is not an object');
   if (checkDoc(document) === 'halt') {
     process.stdout.write('HALT_NOOP\n');
-    return;
+    return 0;
   }
   const findingsPath: string = join(directory, 'findings.json');
   mkdirSync(directory, { recursive: true });
   writeFileSync(findingsPath, JSON.stringify(document, null, 2) + '\n');
   process.stdout.write('WRITTEN ' + findingsPath + '\n');
+  return 0;
 };
 
-const main = (): void => {
-  const [sub, ...rest] = process.argv.slice(2);
+export function main(args: string[]): number {
+  const [sub, ...rest] = args;
   try {
-    if (sub === 'emit') emit(rest);
-    else if (sub === 'run-dir') runDir(rest);
-    else if (sub === 'write-findings') writeFindings(rest);
+    if (sub === 'emit') return emit(rest);
+    else if (sub === 'run-dir') return runDir(rest);
+    else if (sub === 'write-findings') return writeFindings(rest);
     else {
       process.stderr.write('usage: gate-repairs.ts <emit|run-dir|write-findings> ...\n');
-      process.exit(2);
+      return 2;
     }
   } catch (err) {
     process.stderr.write((err instanceof Error ? err.message : String(err)) + '\n');
-    process.exit(1);
+    return 1;
   }
-};
+}
 
-if (import.meta.main) main();
+if (import.meta.main) process.exitCode = main(process.argv.slice(2));

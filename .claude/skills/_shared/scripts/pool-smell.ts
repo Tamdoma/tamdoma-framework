@@ -133,6 +133,10 @@ export function smellPoolValues(values: string[], bans: BanFile): string[] {
   return [...new Set(failures)];
 }
 
+export function formatFailure(failure: PoolSmellFailure): string {
+  return 'POOL_SMELL_FAILED ' + failure.pool + ': ' + failure.reason;
+}
+
 export function scanPools(poolPaths: PoolPaths, providersPath: string): PoolSmellFailure[] {
   const bans = loadPoolSmellBans();
   const failures: PoolSmellFailure[] = [];
@@ -160,6 +164,6 @@ if (import.meta.main) {
   }
   const poolPaths = JSON.parse(fs.readFileSync(argv[0], 'utf8')) as PoolPaths;
   const failures = scanPools(poolPaths, argv[1]);
-  for (const failure of failures) console.log('POOL_SMELL_FAILED ' + failure.pool + ': ' + failure.reason);
+  for (const failure of failures) console.log(formatFailure(failure));
   process.exit(failures.length === 0 ? 0 : 1);
 }
