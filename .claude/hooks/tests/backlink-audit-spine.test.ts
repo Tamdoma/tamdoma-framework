@@ -392,18 +392,21 @@ const overlayLedger = (runRoot: string, workspaceRoot: string): void => {
   for (const rel of LEDGER) overlayOutput(runRoot, rel, workspaceRoot);
 };
 
-// Seed → rebuild → coverage → overlay → ledger → completion (asserted green) → promote.
-const spineThroughCompletion = (): { root: string; runRoot: string; manifestPath: string; promote: SpawnResult } => {
+// Seed → rebuild → coverage → overlay → ledger → completion (asserted green).
+// Promotion itself runs inside each case: refusal cases must see no pack.
+const seededRunThroughCompletion = (): { root: string; runRoot: string; manifestPath: string } => {
   const { root, runRoot, manifestPath } = spineThroughOverlay();
   overlayLedger(runRoot, root);
   const completion = runCompletion(runRoot);
   expect(completion.status).toBe(0);
-  return { root, runRoot, manifestPath, promote: runPromote(manifestPath) };
+  return { root, runRoot, manifestPath };
 };
 
 describe("backlink-audit-spine promotion stage", () => {
   test("promotion writes exactly the mapped nine artifacts byte-equal, leaving run bytes and ledger unchanged", () => {
-    const { root, runRoot, manifestPath, promote } = spineThroughCompletion();
+    const { root, runRoot, manifestPath } = seededRunThroughCompletion();
+    const runBefore = snapshotTree(runRoot);
+    const promote = runPromote(manifestPath);
     expect(`${promote.status}: ${promote.stderr.trim()}`).toBe("0: ");
     const summary = JSON.parse(promote.stdout) as {
       site_slug: string; run_id: string; target_path: string; artifact_count: number; verified_at: string;
@@ -429,10 +432,12 @@ describe("backlink-audit-spine promotion stage", () => {
     const findings = readJson(join(target, "findings.json"));
     expect(findings.schema_version).toBe(1);
     expect(findings.run_id).toBe(manifest.run_id);
+    // Run folder bytes, including unit-outcomes.json and its lock, unchanged.
+    expect(Object.fromEntries(snapshotTree(runRoot))).toEqual(Object.fromEntries(runBefore));
   });
 
   test("a missing mapped source refuses naming its path before any destination change", () => {
-    const { root, runRoot, manifestPath } = spineThroughCompletion();
+    const { root, runRoot, manifestPath } = seededRunThroughCompletion();
     rmSync(join(runRoot, "analysis", "diff.json"));
     const promote = runPromote(manifestPath);
     expect(promote.status).toBe(1);
@@ -442,25 +447,32 @@ describe("backlink-audit-spine promotion stage", () => {
   });
 
   test("a failure after a destination change restores the prior pack", () => {
-    const { root, runRoot, manifestPath, promote } = spineThroughCompletion();
+    const { root, runRoot, manifestPath } = seededRunThroughCompletion();
+    const promote = runPromote(manifestPath);
     expect(promote.status).toBe(0);
     const target = packDir(root);
     const priorBytes = snapshotTree(target);
-    // A directory at a promoted name makes the same-volume rename fail on
-    // Linux after earlier artifacts already flipped into place.
+    // Mutate a mapped source so a rolled-back artifact is observably the prior
+    // bytes, then plant a directory at a promoted name so the same-volume
+    // rename fails on Linux after earlier artifacts already flipped.
+    const tampered = `${priorBytes.get("report-team.md")}tampered\n`;
+    writeFileSync(join(runRoot, "report-team.md"), tampered, "utf8");
     rmSync(join(target, "findings.json"));
     mkdirSync(join(target, "findings.json"));
+    const expected = new Map(priorBytes);
+    expected.delete("findings.json");
+    expected.set("findings.json/", "");
     const repromote = runPromote(manifestPath);
     expect(repromote.status).toBe(1);
     expect(repromote.stderr).toContain("findings.json");
-    expect(Object.fromEntries(snapshotTree(target))).toEqual(Object.fromEntries(priorBytes));
+    expect(readFileSync(join(target, "report-team.md"), "utf8")).toBe(priorBytes.get("report-team.md"));
+    expect(Object.fromEntries(snapshotTree(target))).toEqual(Object.fromEntries(expected));
     expect(existsSync(join(target, ".staging"))).toBe(false);
     expect(existsSync(join(target, ".staging-prior"))).toBe(false);
-    void runRoot;
   });
 
   test("a manifest whose path disagrees with its recorded identity refuses with the destination unchanged", () => {
-    const { root, manifestPath } = spineThroughCompletion();
+    const { root, manifestPath } = seededRunThroughCompletion();
     const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, unknown>;
     manifest.site_slug = "wrong-slug.test";
     writeFileSync(manifestPath, JSON.stringify(manifest), "utf8");
