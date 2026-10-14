@@ -210,7 +210,7 @@
     "test:sb-offer-reporting": "bun test ./.claude/skills/dev-build-astro/test/offer-forms/ ./.claude/skills/dev-build-astro/test/offer-privacy/ ./.claude/skills/dev-build-astro/test/offer-reservation/ ./.claude/skills/dev-build-astro/test/offer-scoping/",
     "test:sb-cf-domain-meta": "bun .claude/skills/dev-cf-domain-purchase/test/run-fixtures-meta.test.mjs",
     "test:sb-lens-meta": "bun .claude/skills/dev-lens-connector/scripts/verify-connector-fixtures-meta.test.mjs",
-    "test:port-parallel": "bun test --isolate --timeout=600000 ./.claude/skills/test-audit-design-impeccable/test/port-parallel.test.ts"
+    "test:port-parallel": "bun test --isolate --timeout=600000 ./.claude/skills/test-audit-design-impeccable/kit/scripts/lib/port-parallel.test.ts"
   },
   "dependencies": {
     "@babel/parser": "^7.26.0",

@@ -5,7 +5,7 @@ import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../../../..');
 const MOTION_RUN = '.claude/skills/test-audit-design-impeccable/test/motion-probe/run.js';
 const FORMSPARK = '.claude/skills/_shared/subroutines/validation/fixtures/formspark';
 
