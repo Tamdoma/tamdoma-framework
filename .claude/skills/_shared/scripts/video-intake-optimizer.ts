@@ -770,7 +770,7 @@ export async function runVideoIntake(specRoot: string, opts: VideoIntakeOpts = {
       const posterAbs = path.join(root, posterRelPath);
       const posterTmp = path.join(path.dirname(posterAbs), PARTIAL_PREFIX + path.basename(posterAbs));
       try {
-        await makePoster(ffmpeg, sourceAbs, posterAbs, posterTmp);
+        if (!fs.existsSync(posterAbs)) await makePoster(ffmpeg, sourceAbs, posterAbs, posterTmp);
       } catch (err) {
         removeCandidate(outAbs);
         fs.rmSync(posterTmp, { force: true });
