@@ -168,6 +168,22 @@ describe("backlink-audit-spine recording provenance", () => {
     }
     expect(agentOutputs()).not.toContain("unit-outcomes.json");
   });
+
+  // The session mutates the seeded manifest (toxicity-tiering and
+  // disavow-tail-build write summaries into it). The recording must keep the
+  // pre-session bytes in input/ and the session-written manifest in output/.
+  test("input manifest is the pre-session seed and output holds the session-written manifest", () => {
+    const seeded = readJson(join(RECORDING_ROOT, "input", "manifest.json"));
+    expect("toxicity_summary" in seeded).toBe(false);
+    expect("disavow_summary" in seeded).toBe(false);
+    const outputs = outputFiles();
+    expect(outputs).toContain("manifest.json");
+    const written = readJson(join(RECORDING_ROOT, "output", "manifest.json"));
+    const { toxicity_summary, disavow_summary, ...rest } = written as Record<string, unknown>;
+    expect(rest).toEqual(seeded);
+    expect(typeof toxicity_summary).toBe("object");
+    expect(typeof disavow_summary).toBe("object");
+  });
 });
 
 describe("backlink-audit-spine known-good replay", () => {

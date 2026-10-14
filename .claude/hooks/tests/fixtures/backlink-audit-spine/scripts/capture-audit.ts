@@ -90,6 +90,15 @@ function copyTokenized(src: string, dest: string, consumer: string): void {
   fs.writeFileSync(dest, fs.readFileSync(src, "utf8").split(consumer).join(CONSUMER_TOKEN));
 }
 
+function writeTokenized(buf: Buffer, dest: string, consumer: string): void {
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  if (buf.includes(0)) {
+    fs.writeFileSync(dest, buf);
+    return;
+  }
+  fs.writeFileSync(dest, buf.toString("utf8").split(consumer).join(CONSUMER_TOKEN));
+}
+
 function applyEnv(consumer: ReplayConsumer): () => void {
   const saved: Record<string, string | undefined> = {};
   for (const [k, v] of Object.entries(consumer.env)) {
@@ -179,27 +188,17 @@ function lastAssistantText(transcriptPath: string): string {
   return (last?.message?.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("\n");
 }
 
-function recordRun(consumerRoot: string, seedFiles: string[]): void {
+function recordRun(consumerRoot: string, snapshot: Map<string, Buffer>): void {
   const runDir = path.join(consumerRoot, RUN_REL);
-  for (const rel of seedFiles) {
-    copyTokenized(path.join(runDir, rel), path.join(RECORDING_DIR, "input", rel), consumerRoot);
+  for (const [rel, buf] of snapshot) {
+    writeTokenized(buf, path.join(RECORDING_DIR, "input", rel), consumerRoot);
   }
   for (const rel of collectFiles(runDir, "", [])) {
-    const abs = path.join(runDir, rel);
-    const inputPath = path.join(RECORDING_DIR, "input", rel);
-    if (fs.existsSync(inputPath)) {
-      const recorded = restoreTokenized(inputPath, consumerRoot);
-      if (recorded.equals(fs.readFileSync(abs))) continue;
-    }
-    copyTokenized(abs, path.join(RECORDING_DIR, "output", rel), consumerRoot);
+    const live = fs.readFileSync(path.join(runDir, rel));
+    const seeded = snapshot.get(rel);
+    if (seeded !== undefined && live.equals(seeded)) continue;
+    copyTokenized(path.join(runDir, rel), path.join(RECORDING_DIR, "output", rel), consumerRoot);
   }
-}
-
-// A recorded input file holds <consumer>; compare against the live bytes by
-// expanding the token back before the byte-equal check.
-function restoreTokenized(recordedFile: string, consumerRoot: string): Buffer {
-  const text = fs.readFileSync(recordedFile, "utf8");
-  return Buffer.from(text.split(CONSUMER_TOKEN).join(consumerRoot), "utf8");
 }
 
 function recordSession(consumer: ReplayConsumer, session: SessionRecord, wallMs: number): void {
@@ -232,6 +231,11 @@ async function capture(consumer: ReplayConsumer): Promise<void> {
   seedOrchestratorState(consumer.root);
 
   const seedFiles = collectFiles(runDir, "", []);
+  // Snapshot seed bytes before launch: the session itself writes back into
+  // seeded files (manifest toxicity/disavow summaries), so the pre-session
+  // boundary must come from this map, not the post-session tree.
+  const snapshot = new Map<string, Buffer>();
+  for (const rel of seedFiles) snapshot.set(rel, fs.readFileSync(path.join(runDir, rel)));
 
   const handoff = {
     $schema: "handoff-v1",
@@ -301,7 +305,7 @@ async function capture(consumer: ReplayConsumer): Promise<void> {
   );
   if (completion.status !== 0) fail("recorded run fails the completion gate: " + completion.stderr);
 
-  recordRun(consumer.root, seedFiles);
+  recordRun(consumer.root, snapshot);
   recordSession(consumer, session, wallMs);
   writeJson(path.join(RECORDING_DIR, "meta.json"), {
     case: CASE,
