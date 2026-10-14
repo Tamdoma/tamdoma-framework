@@ -10,7 +10,6 @@ import { repoRoot } from '../../skills/_shared/libraries/repo-paths';
 
 const ROOT = repoRoot();
 const TEST_DIR = path.join(ROOT, '.claude', 'hooks', 'tests');
-const RUN_CHANGED = path.join(ROOT, '.claude', 'workflow', 'scripts', 'run-test-changed.ts');
 
 const EXCLUDED = (abs: string): boolean =>
   abs.includes(`${path.sep}node_modules${path.sep}`) ||
@@ -255,8 +254,7 @@ describe('scratch-root inventory', () => {
     for (const f of walkDir(TEST_DIR)) entryFiles.add(f);
 
     // framework:verify:core -> leaf scripts -> entry files.
-    const seed = scriptNames(read(RUN_CHANGED).split('\n').find((l) => l.includes('framework:verify:core')) ?? "'framework:verify:core'");
-    const scripts = expandScripts(pkg.scripts, seed.length > 0 ? seed : ['framework:verify:core']);
+    const scripts = expandScripts(pkg.scripts, ['framework:verify:core']);
     for (const cmd of Object.values(scripts)) {
       for (const f of entryFilesOf(cmd)) entryFiles.add(f);
     }
