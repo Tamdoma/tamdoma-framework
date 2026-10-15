@@ -1,0 +1,31 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:
+(pass) uploads record and kit > prep records worker.uploads and copies the kit files byte-identical, then preserves the recorded bucket [113.71ms]
+(pass) uploads record and kit > prep halts UPLOAD_DECLARATION_MISSING before any write on a stale record (field-removed) [11.17ms]
+(pass) uploads record and kit > prep halts UPLOAD_DECLARATION_MISSING before any write on a stale record (forms-absent) [3.57ms]
+(pass) uploads record and kit > prep passes without worker.uploads after the stale record is cleared [3.59ms]
+(pass) uploads record and kit > prep repairs a drifted kit file to the framework original [5.20ms]
+(pass) uploads record and kit > bring_up halts UPLOAD_KIT_MISMATCH on a changed working kit file before the local deploy [6.25ms]
+8720 |     await writeFile(path.join(fixture.projectRoot, "upload-settings.json"), await kitFileBytes("upload-settings.json"));
+8721 |     const spawnedCmds: string[][] = [];
+8722 |     await installUploadSpawnStub(spawnedCmds);
+8723 | 
+8724 |     const error = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath)).then(
+8725 |       () => { throw new Error("expected uncommitted kit halt"); },
+                               ^
+error: expected uncommitted kit halt
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/upload-deploy-record/.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:8725:25)
+(fail) uploads record and kit > bring_up halts UPLOAD_KIT_MISMATCH naming an uncommitted kit file before its first deploy [13.54ms]
+(pass) uploads record and kit > review_deploy halts UPLOAD_KIT_MISMATCH on a changed working kit file before any write [5.18ms]
+(pass) uploads record and kit > review_deploy commit list carries both kit files and halts on committed drift before the push [13.85ms]
+(pass) uploads record and kit > go_live halts UPLOAD_KIT_MISMATCH on a changed working kit file before DNS mutation [5.52ms]
+(pass) uploads record and kit > review-off commit list carries both kit files and halts on committed drift before the push [12.79ms]
+(pass) uploads record and kit > join prep halts UPLOAD_KIT_MISMATCH on a changed working kit file for an upload hub [6.56ms]
+(pass) uploads record and kit > join bring_up halts UPLOAD_KIT_MISMATCH on committed kit drift at its entry [24.55ms]
+
+ 12 pass
+ 280 filtered out
+ 1 fail
+ 68 expect() calls
+Ran 13 tests across 1 file. [480.00ms]

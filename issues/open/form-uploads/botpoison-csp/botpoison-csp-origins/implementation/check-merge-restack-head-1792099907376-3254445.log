@@ -1,0 +1,6 @@
+f7ecb51192c6bcdbf10337e003899fe3797f18ed
+d2ab03bac2f1a35891a0306eefd342623b6897d0
+3bbc65b06aa272572764b9ec1e0600712948c788
+3bbc65b06 test(effort-guard): give the remaining pinned skill fixtures fork context
+bfa637743 fix(effort-guard): require effort pins only from fork skills
+5fe2bda63 test(effort-guard): require effort pins only from fork skills

@@ -1,0 +1,25 @@
+diff --git a/.claude/hooks/tests/slot-dispatch.test.ts b/.claude/hooks/tests/slot-dispatch.test.ts
+index 186f1a7f8..c772e82c0 100644
+--- a/.claude/hooks/tests/slot-dispatch.test.ts
++++ b/.claude/hooks/tests/slot-dispatch.test.ts
+@@ -52,7 +52,7 @@ writeFile(
+ function writeSkill(name: string, model: string, effort: string, description: string): void {
+   writeFile(
+     path.join(TEMP_ROOT, '.claude', 'skills', name, 'SKILL.md'),
+-    '---\nname: ' + name + '\nversion: "1.0.0"\ndescription: "' + description + '"\nmodel: ' + model + '\neffort: ' + effort + '\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + name + '\n'
++    '---\nname: ' + name + '\nversion: "1.0.0"\ndescription: "' + description + '"\nmodel: ' + model + '\neffort: ' + effort + '\ncontext: fork\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + name + '\n'
+   );
+ }
+ 
+diff --git a/.claude/skills/write-satellite-content/test/phase-close.test.ts b/.claude/skills/write-satellite-content/test/phase-close.test.ts
+index 96311faa6..cbccd889f 100644
+--- a/.claude/skills/write-satellite-content/test/phase-close.test.ts
++++ b/.claude/skills/write-satellite-content/test/phase-close.test.ts
+@@ -78,6 +78,7 @@ function skillMd(name: string): void {
+     'output-type: log',
+     'model: ' + FIXTURE_PIN.model,
+     'effort: ' + FIXTURE_PIN.effort,
++    'context: fork',
+     '---',
+     '# ' + name,
+     ''

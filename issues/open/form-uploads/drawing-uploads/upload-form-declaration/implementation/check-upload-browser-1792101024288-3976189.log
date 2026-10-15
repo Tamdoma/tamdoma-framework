@@ -1,0 +1,76 @@
+SyntaxError: /home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/playwright.config.ts: Identifier 'fileURLToPath' has already been declared. (7:9)
+
+   5 | import { fileURLToPath } from 'node:url';
+   6 | import path from 'node:path';
+>  7 | import { fileURLToPath } from 'node:url';
+     |          ^
+   8 |
+   9 | const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  10 |
+    at constructor (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:14621:23)
+    at TypeScriptParserMixin.raise (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:20868:23)
+    at TypeScriptScopeHandler.declareName (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:19123:25)
+    at TypeScriptParserMixin.declareNameFromIdentifier (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:21833:20)
+    at TypeScriptParserMixin.checkIdentifier (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:21829:16)
+    at TypeScriptParserMixin.checkLVal (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:21766:16)
+    at TypeScriptParserMixin.finishImportSpecifier (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:28507:14)
+    at TypeScriptParserMixin.parseImportSpecifier (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:28660:21)
+    at TypeScriptParserMixin.parseImportSpecifier (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:24406:22)
+    at TypeScriptParserMixin.parseNamedImportSpecifiers (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:28639:40)
+    at TypeScriptParserMixin.parseImportSpecifiersAndAfter (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:28483:41)
+    at TypeScriptParserMixin.parseImport (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:28476:21)
+    at TypeScriptParserMixin.parseImport (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:23618:30)
+    at TypeScriptParserMixin.parseStatementContent (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:27117:29)
+    at TypeScriptParserMixin.parseStatementContent (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:23766:22)
+    at TypeScriptParserMixin.parseStatementLike (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:27013:21)
+    at TypeScriptParserMixin.parseModuleItem (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:26990:21)
+    at TypeScriptParserMixin.parseBlockOrModuleBlockBody (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:27556:40)
+    at TypeScriptParserMixin.parseBlockBody (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:27549:14)
+    at TypeScriptParserMixin.parseProgram (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:26868:14)
+    at TypeScriptParserMixin.parseTopLevel (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:26858:29)
+    at TypeScriptParserMixin.parse (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:28729:29)
+    at TypeScriptParserMixin.parse (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:24384:22)
+    at parse2 (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:28765:42)
+    at parser (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:61246:38)
+    at parser.next (<anonymous>)
+    at normalizeFile (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:61401:41)
+    at normalizeFile.next (<anonymous>)
+    at run (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:61815:54)
+    at run.next (<anonymous>)
+    at transform3 (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:69444:37)
+    at transform3.next (<anonymous>)
+    at evaluateSync (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:48492:40)
+    at sync (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:48335:18)
+    at stopHiding - secret - don't use this - v1 (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:49113:16)
+    at Object.transform3 (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:69457:82)
+    at babelTransform (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/transform/babelBundle.js:72257:18)
+    at transformHook (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/common/index.js:1061:23)
+    at load (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/common/index.js:846:23)
+    at nextStep (node:internal/modules/customization_hooks:189:26)
+    at loadWithHooks (node:internal/modules/customization_hooks:374:18)
+    at ModuleLoader.#loadSync (node:internal/modules/esm/loader:832:16)
+    at ModuleLoader.load (node:internal/modules/esm/loader:790:26)
+    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:501:31)
+    at ModuleLoader.#getOrCreateModuleJobAfterResolve (node:internal/modules/esm/loader:567:36)
+    at afterResolve (node:internal/modules/esm/loader:614:52)
+    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:620:12)
+    at node:internal/modules/esm/loader:639:32
+    at TracingChannel.tracePromise (node:diagnostics_channel:582:22)
+    at ModuleLoader.import (node:internal/modules/esm/loader:635:21)
+    at defaultImportModuleDynamicallyForScript (node:internal/modules/esm/utils:229:31)
+    at importModuleDynamicallyCallback (node:internal/modules/esm/utils:275:12)
+    at eval (eval at esmImport (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/common/index.js:1077:29), <anonymous>:1:1)
+    at esmImport (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/common/index.js:1077:29)
+    at requireOrImport (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/common/index.js:1081:18)
+    at loadUserConfig (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/common/index.js:1268:52)
+    at loadConfig (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/common/index.js:1275:28)
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at Object.loadConfigFromFile (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/common/index.js:1490:10)
+    at runTests (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/cli/testActions.js:46:18)
+    at _Command.<anonymous> (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/node_modules/playwright/lib/program.js:55:7) {
+  code: 'BABEL_PARSE_ERROR',
+  reasonCode: 'VarRedeclaration',
+  loc: Position { line: 7, column: 9, index: 268 },
+  pos: 268,
+  syntaxPlugin: undefined
+}

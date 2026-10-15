@@ -1,0 +1,39 @@
+bun install v1.4.3 (c6da4a4d3)
+
+Checked 630 installs across 732 packages (no changes) [8.00ms]
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › upload.spec.ts:284:1 › failed filenames remain visible when a later file succeeds (5.1s)
+
+
+  1) [chromium] › upload.spec.ts:284:1 › failed filenames remain visible when a later file succeeds 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('[data-upload-status]')
+    Expected substring: "a-plan.dxf"
+    Received string:    "b-plan.dxf: uploaded"
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" locator('[data-upload-status]') with timeout 5000ms
+      - waiting for locator('[data-upload-status]')
+        14 × locator resolved to <p role="status" aria-live="polite" data-upload-status="">b-plan.dxf: uploaded</p>
+           - unexpected value "b-plan.dxf: uploaded"
+
+
+      304 |   expect(link.startsWith(uploadServer.origin + '/_uploads/')).toBe(true);
+      305 |   expect(link.split(' ')).toHaveLength(1);
+    > 306 |   await expect(page.locator('[data-upload-status]')).toContainText(FILE_A.name);
+          |                                                      ^
+      307 |   await expect(page.locator('[data-upload-status]')).toContainText(failedJson.name);
+      308 |   await expectZeroCspViolations(page);
+      309 |   await fillAndSubmit(page);
+        at /home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts:306:54
+
+    Error Context: test-results/upload-failed-filenames-re-853e5--when-a-later-file-succeeds-chromium/error-context.md
+
+  1 failed
+    [chromium] › upload.spec.ts:284:1 › failed filenames remain visible when a later file succeeds ─
+[0.00ms] ".env"

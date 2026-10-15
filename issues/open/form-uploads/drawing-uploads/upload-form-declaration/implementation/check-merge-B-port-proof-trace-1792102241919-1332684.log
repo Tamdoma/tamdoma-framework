@@ -1,0 +1,123 @@
+.claude/hooks/tests/port-contract.test.ts:10:  '.claude/skills/_shared/subroutines/validation/fixtures/formspark/serve.mjs',
+.claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts:434:      // playwright.config.ts files count even under /fixtures/: the formspark
+package.json:169:    "framework:verify:core": "bun run --parallel --no-exit-on-error test:render-satellite test:variant-review test:cf-workers-deploy test:audit-satellite-network test:motion-probe framework:verify:rest-a framework:verify:rest-b test:playback-probe test:port-parallel",
+package.json:211:    "test:port-parallel": "bun test --isolate --timeout=600000 ./.claude/skills/test-audit-design-impeccable/kit/scripts/lib/port-parallel.test.ts"
+test:cf-workers-deploy       | (pass) review widget probe skips content-less CSP meta elements [0.20ms]
+test:cf-workers-deploy       | (pass) review_deploy handoff schema requires declared affected files [0.14ms]
+framework:verify:rest-a      | test:script-execution-gate                     | SCRIPT_EXECUTION_ADAPTER_RETRY: open_tab: browser_launch_failed: retrying launch (attempt 1/3)
+framework:verify:rest-a      | test:script-execution-gate                     | SCRIPT_EXECUTION_ADAPTER_RETRY: open_tab: browser_launch_failed: retrying launch (attempt 2/3)
+test:cf-workers-deploy       | (pass) review_deploy config-only first enable commits the wrapper config and persists evidence [111.80ms]
+test:cf-workers-deploy       | (pass) review_deploy assertion failure preserves deployment inputs and performs no outward action [38.98ms]
+test:cf-workers-deploy       | (pass) review_deploy dry run records no fabricated CSP observations and performs no probe fetch [19.52ms]
+test:cf-workers-deploy       | (pass) review evidence types and schema reject impossible proof combinations [12.53ms]
+test:cf-workers-deploy       | (pass) review CSP verdict schema binds request kinds to canonical directive chains [17.39ms]
+test:cf-workers-deploy       | (pass) review_deploy build failure leaves conservative review-on state without evidence pointers [18.19ms]
+test:cf-workers-deploy       | (pass) review_deploy widget failure leaves conservative review-on state without evidence pointers [21.24ms]
+test:cf-workers-deploy       | (pass) review_deploy persists REVIEW_CSP_REFUSED as a schema-valid deploy error [12.43ms]
+test:cf-workers-deploy       | (pass) review_deploy uses a configured origin without GitHub credentials [25.38ms]
+test:cf-workers-deploy       | (pass) review_deploy rejects remote production commit divergence [17.75ms]
+test:cf-workers-deploy       | (pass) prep persists optional build poll budget [11.36ms]
+test:cf-workers-deploy       | (pass) prep persists optional liveness routes [12.80ms]
+test:cf-workers-deploy       | (pass) prep anchors the local build root to project_root and derives assets.directory from repo_subdirectory [8.80ms]
+framework:verify:rest-a      | test:script-execution-gate                     | SCRIPT_EXECUTION_ADAPTER_RETRY: open_tab: browser_launch_failed: retrying launch (attempt 1/3)
+test:cf-workers-deploy       | (pass) bring_up wires both build triggers with worker.repo_subdirectory [28.86ms]
+test:cf-workers-deploy       | (pass) prep halts INVALID_CONFIG when output_dir escapes repo_subdirectory [6.02ms]
+test:cf-workers-deploy       | (pass) prep halts INVALID_CONFIG on invalid repo_subdirectory values [15.40ms]
+framework:verify:rest-a      | test:script-execution-gate                     | SCRIPT_EXECUTION_ADAPTER_RETRY: open_tab: browser_launch_failed: retrying launch (attempt 2/3)
+test:cf-workers-deploy       | (pass) prep defaults an omitted repo_subdirectory to the repo root [6.95ms]
+test:port-parallel           | 55 |       const [r1, r2] = await Promise.all([
+test:port-parallel           | 56 |         spawnCapture(['bunx', 'playwright', 'test', '--output=test-results/run1'], copies[0], helperEnv),
+test:port-parallel           | 57 |         spawnCapture(['bunx', 'playwright', 'test', '--output=test-results/run2'], copies[1], helperEnv),
+test:port-parallel           | 58 |       ]);
+test:port-parallel           | 59 |       for (const r of [r1, r2]) {
+test:port-parallel           | 60 |         expect(r.code, r.output.slice(-4000)).toBe(0);
+test:port-parallel           |                                                    ^
+test:port-parallel           | error: h = /Content-Security-Policy:\s*(.+)/.exec(headers);
+test:port-parallel           |       59 |     if (match === null) throw new Error('no CSP line in _headers');
+test:port-parallel           |         at generatedCsp (/var/tmp/akr-1000/6855/ac2419fe/run-JqDDMr/formspark-par-0-mVpOjn/upload.spec.ts:56:33)
+test:port-parallel           |         at Object.base.extend.uploadServer.scope (/var/tmp/akr-1000/6855/ac2419fe/run-JqDDMr/formspark-par-0-mVpOjn/upload.spec.ts:69:19)
+test:port-parallel           | 
+test:port-parallel           |     Error Context: test-results/run1/upload-failed-filenames-re-853e5--when-a-later-file-succeeds-chromium/error-context.md
+test:port-parallel           | 
+test:port-parallel           |   11) [chromium] › upload.spec.ts:314:1 › overlapping selections reserve queued files before accepting another batch 
+test:port-parallel           | 
+test:port-parallel           |     Error: write-policy failed: error: Module not found "/var/tmp/akr-1000/libraries/csp/scripts/write-policy.ts"
+test:port-parallel           | 
+test:port-parallel           | 
+test:port-parallel           |       54 |       { encoding: 'utf8' },
+test:port-parallel           |       55 |     );
+test:port-parallel           |     > 56 |     if (run.status !== 0) throw new Error('write-policy failed: ' + run.stderr);
+test:port-parallel           |          |                                 ^
+test:port-parallel           |       57 |     const headers = fs.readFileSync(path.join(tmp, 'public', '_headers'), 'utf8');
+test:port-parallel           |       58 |     const match = /Content-Security-Policy:\s*(.+)/.exec(headers);
+test:port-parallel           |       59 |     if (match === null) throw new Error('no CSP line in _headers');
+test:port-parallel           |         at generatedCsp (/var/tmp/akr-1000/6855/ac2419fe/run-JqDDMr/formspark-par-0-mVpOjn/upload.spec.ts:56:33)
+test:port-parallel           |         at Object.base.extend.uploadServer.scope (/var/tmp/akr-1000/6855/ac2419fe/run-JqDDMr/formspark-par-0-mVpOjn/upload.spec.ts:69:19)
+test:port-parallel           | 
+test:port-parallel           |     Error Context: test-results/run1/upload-overlapping-selecti-00727-ore-accepting-another-batch-chromium/error-context.md
+test:port-parallel           | 
+test:port-parallel           |   12) [chromium] › upload.spec.ts:348:1 › over-cap and over-count files are refused before any upload 
+test:port-parallel           | 
+test:port-parallel           |     Error: write-policy failed: error: Module not found "/var/tmp/akr-1000/libraries/csp/scripts/write-policy.ts"
+test:port-parallel           | 
+test:port-parallel           | 
+test:port-parallel           |       54 |       { encoding: 'utf8' },
+test:port-parallel           |       55 |     );
+test:port-parallel           |     > 56 |     if (run.status !== 0) throw new Error('write-policy failed: ' + run.stderr);
+test:port-parallel           |          |                                 ^
+test:port-parallel           |       57 |     const headers = fs.readFileSync(path.join(tmp, 'public', '_headers'), 'utf8');
+test:port-parallel           |       58 |     const match = /Content-Security-Policy:\s*(.+)/.exec(headers);
+test:port-parallel           |       59 |     if (match === null) throw new Error('no CSP line in _headers');
+test:port-parallel           |         at generatedCsp (/var/tmp/akr-1000/6855/ac2419fe/run-JqDDMr/formspark-par-0-mVpOjn/upload.spec.ts:56:33)
+test:port-parallel           |         at Object.base.extend.uploadServer.scope (/var/tmp/akr-1000/6855/ac2419fe/run-JqDDMr/formspark-par-0-mVpOjn/upload.spec.ts:69:19)
+test:port-parallel           | 
+test:port-parallel           |     Error Context: test-results/run1/upload-over-cap-and-over-c-95ece-e-refused-before-any-upload-chromium/error-context.md
+test:port-parallel           | 
+test:port-parallel           |   12 failed
+test:port-parallel           |     [chromium] › upload.spec.ts:142:1 › canonical snippet and kit settings exist at their pinned paths 
+test:port-parallel           |     [chromium] › upload.spec.ts:165:1 › upload field emits picker, carrier, script and title; two files join and submit under zero CSP violations 
+test:port-parallel           |     [chromium] › upload.spec.ts:202:1 › submit stays disabled while an upload is running ───────────
+test:port-parallel           |     [chromium] › upload.spec.ts:234:3 › failed upload (rate-limited 429) shows the failure and the form still submits 
+test:port-parallel           |     [chromium] › upload.spec.ts:234:3 › failed upload (asset 404) shows the failure and the form still submits 
+test:port-parallel           |     [chromium] › upload.spec.ts:234:3 › failed upload (asset 405) shows the failure and the form still submits 
+test:port-parallel           |     [chromium] › upload.spec.ts:234:3 › failed upload (non-JSON body) shows the failure and the form still submits 
+test:port-parallel           |     [chromium] › upload.spec.ts:234:3 › failed upload (network failure) shows the failure and the form still submits 
+test:port-parallel           |     [chromium] › upload.spec.ts:257:1 › mixed selection keeps the successful link, names the failed file, submits 
+test:port-parallel           |     [chromium] › upload.spec.ts:284:1 › failed filenames remain visible when a later file succeeds ─
+test:port-parallel           |     [chromium] › upload.spec.ts:314:1 › overlapping selections reserve queued files before accepting another batch 
+test:port-parallel           |     [chromium] › upload.spec.ts:348:1 › over-cap and over-count files are refused before any upload 
+test:port-parallel           |   5 passed (8.8s)
+test:port-parallel           | 
+test:port-parallel           | 
+test:port-parallel           | Expected: 0
+test:port-parallel           | Received: 1
+test:port-parallel           | 
+test:port-parallel           |       at <anonymous> (/home/ivan/.akrogon/worktrees/framework/verify-4b7623bc-0cac-4127-98db-2f9f5bc5e096/.claude/skills/test-audit-design-impeccable/kit/scripts/lib/port-parallel.test.ts:60:47)
+test:port-parallel           | (fail) two concurrent runs serve on distinct ports > two formspark playwright runs pass concurrently on different ports [9340.85ms]
+test:port-parallel           | 
+test:port-parallel           |  0 pass
+test:port-parallel           |  1 fail
+test:port-parallel           |  1 expect() calls
+test:port-parallel           | Ran 1 test across 1 file. [9.35s]
+test:cf-workers-deploy       | (pass) prep ships the built dist_root _headers block into public/_headers byte-equal [7.28ms]
+test:port-parallel           | Exited with code 1
+test:cf-workers-deploy       | (pass) prep replaces source headers with the published _headers file [8.40ms]
+framework:verify:rest-a      | test:script-execution-gate                     | SCRIPT_EXECUTION_ADAPTER_FAILED: open_tab: browser_launch_failed (attempt 3/3): {"name":"BrowserCoreError","code":"browser_launch_failed","retryable":true,"message":"Browser launch failed: process exited before announcing DevTools (code=1, signal=null)"}
+test:cf-workers-deploy       | (pass) prep without dist_root writes no _headers file and logs no csp_headers_absent [12.93ms]
+test:cf-workers-deploy       | (pass) prep with dist_root but no built _headers logs csp_headers_absent and writes nothing [9.21ms]
+test:cf-workers-deploy       | (pass) liveness defaults to root route for workers.dev and canonical host origins [0.40ms]
+test:cf-workers-deploy       | (pass) liveness passes declared routes when root returns 404 [0.28ms]
+test:cf-workers-deploy       | (pass) liveness halts on the first failing route with path context [0.19ms]
+diff --git a/.claude/skills/_shared/subroutines/validation/fixtures/formspark/playwright.config.ts b/.claude/skills/_shared/subroutines/validation/fixtures/formspark/playwright.config.ts
+index fe2284606..3c00d9f9e 100644
+--- a/.claude/skills/_shared/subroutines/validation/fixtures/formspark/playwright.config.ts
++++ b/.claude/skills/_shared/subroutines/validation/fixtures/formspark/playwright.config.ts
+@@ -32,7 +32,7 @@ if (existsSync(reaperPath)) {
+ 
+ export default defineConfig({
+   testDir: '.',
+-  testMatch: 'formspark.spec.ts',
++  testMatch: '*.spec.ts',
+   fullyParallel: false,
+   forbidOnly: !!process.env.CI,
+   retries: 0,

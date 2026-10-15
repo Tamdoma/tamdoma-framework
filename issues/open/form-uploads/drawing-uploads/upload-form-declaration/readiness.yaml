@@ -1,0 +1,58 @@
+inputs:
+  - kind: env
+    name: FORMSPARK_TOKEN
+    holder: /home/ivan/Work/personal/MDConsultingNY/formspark-proof
+    purpose: Bearer token for the Formspark reads of the forms-provision proof run
+    consumers: [upload-form-declaration]
+    steps: Formspark dashboard -> API tokens -> create token with scopes workspaces:read, forms:read, forms:write, expiry Never; paste as FORMSPARK_TOKEN in the holder .env
+    source: holder repo .env (gitignored)
+    done: GET /me returns those scopes (formspark-api proof P1)
+  - kind: env
+    name: FORMSPARK_WORKSPACE_ID
+    holder: /home/ivan/Work/personal/MDConsultingNY/formspark-proof
+    purpose: Paid workspace holding the retained fixture, written into the proof consumer receipt
+    consumers: [upload-form-declaration]
+    steps: Formspark dashboard -> workspace settings -> copy the paid workspace ID; paste as FORMSPARK_WORKSPACE_ID in the holder .env
+    source: holder repo .env (gitignored)
+    done: GET /workspaces shows it with plan BUNDLE_50000 (formspark-api proof P2)
+  - kind: env
+    name: BOTPOISON_PUBLIC_KEY
+    holder: /home/ivan/Work/personal/MDConsultingNY/formspark-proof
+    purpose: Botpoison public key the proof runner writes into the consumer receipt
+    consumers: [upload-form-declaration]
+    steps: botpoison.com dashboard -> configuration -> copy the pk_ key; paste as BOTPOISON_PUBLIC_KEY in the holder .env. The secret key is pasted only in the Formspark dashboard, never in a file
+    source: holder repo .env (gitignored)
+    done: value present with pk_ prefix; browser submission accepted (form-uploads proof P4)
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-15'
+      answer: 'Confirmed at the form-uploads handoff review 2026-10-15: operator "1a | 2a |". Q1 1a keeps the real run, and the reply key stated that picking 1a approves this read-only access to DflCxYxDi.'
+    principal: leaf implementer agent through claude -p sessions launched by run-formspark-build-wiring-proof.ts
+    account: Formspark workspace FORMSPARK_WORKSPACE_ID (plan BUNDLE_50000)
+    credential:
+      name: FORMSPARK_TOKEN
+      holder: /home/ivan/Work/personal/MDConsultingNY/formspark-proof
+    targets: [retained fixture akrogon-proof-20261010-4 DflCxYxDi]
+    fixtures: []
+    operations: [GET /me, GET /workspaces, GET /forms, GET /forms/DflCxYxDi]
+    effects: reads only; no forms created, changed or deleted, no submissions, no emails, no public pages, billing, DNS or retention changes
+    bounds: 2 cases, run once concurrently in 1 round; the ready case within the get-only call budget, the unclear case halting with no Formspark write; retry only 429/5xx reads
+    stop_line: no POST, PATCH or DELETE on any form; never touch forms not named akrogon-proof-; never submit to any form
+retained:
+  - resources: [Formspark form akrogon-proof-20261010-4 DflCxYxDi]
+    purpose: existing ready fixture the forms-provision proof run reads (agreed 2026-10-10 for formspark-integration and formspark-build-wiring, reused here)
+    owner: operator
+    remove_by: '2026-12-15'
+    cost: none, reads only
+    exposure: public submit endpoint reachable by anyone holding the form ID; Botpoison and spam filter on
+    cleanup:
+      identity: chart door with FORMSPARK_TOKEN from the holder .env, or the operator in the Formspark dashboard
+      route: DELETE /forms/DflCxYxDi, then GET /forms/DflCxYxDi returns 404
+    reason: the ready path needs an existing Botpoison form so the run proves the field choice without creating a form or an operator paste
+proofs:
+  - {operation: 'browser upload and submit on the upload host', command: 'scratch probe scripts/browser.ts, step P5', identity: 'BOTPOISON_PUBLIC_KEY (holder formspark-proof); TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN for the deployed Worker', target: 'form-uploads-probe workers.dev host after the Builds rebuild, fixture DflCxYxDi', version: 'Playwright 1.63.0, wrangler 4.143.1', date: '2026-10-15', result: '.dxf upload 200, link filled drawing_links, Formspark 302 to <origin>/thanks/, zero CSP violations, operator read the email with the drawing_links link', cleanup: 'Worker, objects, bucket, repo deleted, read-back 404', limits: 'workers.dev only, custom domain dropped by the operator; link not opened after cleanup', record: issues/chart/form-uploads/forks/botpoison-csp.md}
+  - {operation: 'Formspark _email.template.title control field', command: 'scratch probe scripts/title.ts (copy of the review page with one _email.template.title input, local Bun.serve, scripts/browser.ts)', identity: 'BOTPOISON_PUBLIC_KEY (holder formspark-proof); Formspark public submit endpoint', target: 'retained Formspark fixture DflCxYxDi', version: 'Playwright 1.63.0, Formspark live 2026-10-15', date: '2026-10-15', result: 'Botpoison 200 and 200, Formspark 302 to the rewritten /thanks/, zero CSP violations; operator email read-back shows the heading New submission. Attached files are deleted after 30 days. with the form name below it', cleanup: 'local server stopped, page copy removed', limits: 'one submission from a local page; proves the heading text, not a deployed host', record: issues/chart/form-uploads/forks/retention-notice.md}
+  - {operation: 'upload request against the Lens review config', command: 'scratch probe step S5: wrangler deploy of the kit Lens wrapper, POST /_uploads, GET /_uploads/<key>', identity: 'TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN, TAMDOMA_CF_ACCOUNT_ID', target: 'Worker form-uploads-probe-review on workers.dev', version: 'wrangler 4.143.1', date: '2026-10-15', result: 'POST 404 text/plain, GET 404 text/html', cleanup: 'script deleted, read-back 404', limits: 'one sample per method, one asset output', record: issues/chart/form-uploads/forks/review-composition.md}
+  - {operation: 'Formspark reads of the forms-provision proof runner', command: 'bun --env-file=<holder>/.env .claude/workflow/scripts/run-formspark-build-wiring-proof.ts (closed leaf formspark-build-wiring)', identity: 'FORMSPARK_TOKEN (holder formspark-proof)', target: 'retained fixture DflCxYxDi', version: 'Formspark live, runner at main', date: '2026-10-12 (report commit)', result: '13 cases passed, ready cases within the get-only budget', cleanup: 'leaf-created forms deleted; retained fixtures kept by agreement', limits: 'proved before the file_upload_field cases existed', record: issues/closed/formspark-api/formspark-build-wiring/implementation/report.md}

@@ -1,0 +1,6 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - {operation: 'Workers Builds rebuild from a repo push keeping bindings', command: 'GitHub POST /orgs/Tamdoma/repos, Cloudflare PUT /builds/repos/connections, POST /builds/triggers, POST /builds/triggers/{uuid}/builds', identity: 'TAMDOMA_GITHUB_REPO_TOKEN, TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN', target: 'private repo Tamdoma/form-uploads-probe, Worker form-uploads-probe', version: 'Cloudflare API v4, GitHub REST', date: '2026-10-15', result: 'build succeeded in 31 s, ASSETS, UPLOADS and both ratelimits kept, upload 200, download 200 with attachment and nosniff and equal bytes, 40-POST burst 13x200 27x429', cleanup: 'trigger, connection, script, objects, bucket, repo deleted, each read back absent', limits: 'one rebuild, not the framework trigger setup code', record: issues/chart/form-uploads/forks/deploy-shape.md}

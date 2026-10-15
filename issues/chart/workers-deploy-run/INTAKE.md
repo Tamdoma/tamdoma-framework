@@ -5,12 +5,17 @@ A website blueprint run goes from deployment-prep through bring-up to the client
 
 Grouping approved by operator 2026-10-10 ("1a").
 
+Fold-in approved by operator 2026-10-15 ("1a | 2a |"): #251, prep accepts a workers.dev-only project with no zone yet, and #254, preview noindex and security headers survive from prep through go-live.
+
 ## Provenance
 - GitHub: Tamdoma/tamdoma-framework#176
 - GitHub: Tamdoma/tamdoma-framework#177
 - GitHub: Tamdoma/tamdoma-framework#178
 - GitHub: Tamdoma/tamdoma-framework#183
+- GitHub: Tamdoma/tamdoma-framework#251
+- GitHub: Tamdoma/tamdoma-framework#254
 - Operator: 2026-10-10 chart-issues door, "Let's chart out the remaining issues that haven't been charted out yet."
+- Operator: 2026-10-15 chart-issues door, "I want to chart all the pulled issues." Grouping answer "1a | 2a |".
 
 ## Source: Tamdoma/tamdoma-framework#176
 # dev-cf-workers-deploy prep rejects subdirectory-relative output_dir that deployment-intake seeds
@@ -112,9 +117,91 @@ The blueprint's review deploy dispatch resolves to `phases/review-deploy` throug
 ## Urgency
 Blocks the first pass and every fix-loop round of `site-client-review`. Workaround: add the route locally as above.
 
+## Source: Tamdoma/tamdoma-framework#251
+# dev-cf-workers-deploy requires a string zone_id, so a workers.dev-only prep cannot represent "no zone yet"
+
+Source: Tamdoma/tamdoma-framework#251
+URL: https://github.com/Tamdoma/tamdoma-framework/issues/251
+
+Unverified intake.
+
+## Observation
+A workers.dev-only preview deploy has no Cloudflare zone and no custom domain yet. Both are go-live inputs. The deploy contracts still require `zone_id` as a non-null string:
+
+- `scripts/libraries/contracts.ts`: `ProjectDeployConfig.worker.zone_id: string` and `PrepHandoff.inputs.zone_id: string`
+- `data/project-deploy.schema.json`: `"zone_id": { "type": "string" }`, listed in `required`
+- `data/deploy-handoff.schema.json`: `"zone_id": { "type": "string" }`
+- `scripts/deploy-core.ts` `projectConfigFromPrep` copies `handoff.inputs.zone_id` straight into the persisted project config
+
+Callers therefore pass a placeholder (an `UNSET_...` sentinel or empty string) that gets persisted as if it were a real zone id. A consumer patched it locally: `zone_id: string | null` in the types and `["string", "null"]` in both schemas, with prep normalizing undefined, null, empty and `UNSET_*` values to `null`.
+
+Still present in release 54fb57865e2dd475e487320456f73af47f2a7e2b.
+
+## Location
+`.claude/skills/dev-cf-workers-deploy/` prep step: `scripts/libraries/contracts.ts`, `scripts/deploy-core.ts`, `data/project-deploy.schema.json`, `data/deploy-handoff.schema.json`.
+
+## Reproduction
+Run dev-cf-workers-deploy prep for a site that deploys to workers.dev first, with no zone or custom domain yet. Prep needs a `zone_id` string, so a fake value is supplied and written to the project deploy config.
+
+## Expected behavior
+Prep accepts and persists "no zone yet" (for example `null`). Go-live is the step that requires a real zone id.
+
+## Urgency
+Every workers.dev-first deploy has this problem. A placeholder zone id in the persisted config can reach go-live DNS calls. Workaround: patch the contracts locally, which then shows up as a local edit on each framework update.
+
+## Source: Tamdoma/tamdoma-framework#254
+# dev-cf-workers-deploy prep drops preview noindex and security headers, and write-policy.ts leaves _headers no slot for them
+
+Source: Tamdoma/tamdoma-framework#254
+URL: https://github.com/Tamdoma/tamdoma-framework/issues/254
+
+Unverified intake.
+
+## Observation
+The project's `src/worker.ts`, deployed with `run_worker_first`, set:
+- `X-Robots-Tag: noindex` on every host except the canonical one.
+- `X-Content-Type-Options: nosniff`, `Referrer-Policy` and `X-Frame-Options`.
+
+`prep/emit-deploy-config` rewrote `website/wrangler.jsonc` to an assets-only config with no `main`. Review and go-live re-render the same file. Pushing it as emitted would serve 14 indexable pages on the workers.dev and staging hosts.
+
+`public/_headers` could carry these headers, because Cloudflare supports host-scoped rules such as `https://<worker>.<sub>.workers.dev/*` with `X-Robots-Tag: noindex`. But `.claude/skills/_shared/libraries/csp/scripts/write-policy.ts` overwrites the whole file with only the `/*` CSP block.
+
+Two more problems from the same prep run:
+- With `repo_subdirectory` set, `output_dir` must be repo-relative (`website/dist`). The blueprint intake seed and the input description suggest `dist`, so the first run halted with `INVALID_CONFIG`.
+- The kit's YAML writer strips the operator comments from `deploy.yaml`.
+
+## Location
+- Skill: dev-cf-workers-deploy, `prep/emit-deploy-config`.
+- Script: `.claude/skills/_shared/libraries/csp/scripts/write-policy.ts`.
+- Project: archival-aesthetics, observed 2026-10-14.
+- Log: `.spec/workspaces/website/logs/development/dev-cf-workers-deploy/2026-10-14-archival-aesthetics-deployment-prep.md`
+
+## Reproduction
+1. Use a project whose Worker sets preview noindex and security headers.
+2. Run deployment-prep.
+3. Inspect the emitted `wrangler.jsonc`, then run `write-policy.ts` and inspect `public/_headers`.
+
+## Expected behavior
+The deploy kit carries preview noindex for non-canonical hosts, and `write-policy.ts` keeps or emits non-CSP header rules.
+
+## Urgency
+Without a workaround, preview hosts are indexable after bring-up, and the security headers are gone.
+
+Workaround: `website/headers-host-rules.txt` is appended to `public/_headers` after every `write-policy.ts` run.
+
 ## Source: operator 2026-10-10
 1a | 2a | 3b | 4a - seed it in blepsis and move the issue there. | My comments, you need to take the systems thinking approach to all of these problems. We want to fix these issues from a systemic level, even if it reuires a deeper die or dive or a bigger rewrite to make sure that everything works. Look at the stock and flow analysis of every problem and see whether the reinforcing loops are reinforcing bad behavior if we continue like this with the current system, or if the balancing loops are balancing from for wrong targets and are not optimizing the system. Consult with slot B and C both are active in this herdr tab.
+
+## Source: operator 2026-10-15
+I want to chart all the pulled issues. Consolidate them and use slot B and C, they're already active agents, codex and anti-gravity. Find the simplest, easiest solution to implement that don't harm the system, that make it more efficient and faster.
+
+Grouping answer: "1a | 2a |" (eight new charts with #257 in its own chart, four fold-ins into open charts, #244 closed as already delivered).
 
 ## Agent findings
 Opening map by A, B and C at abf845de2, 2026-10-10: [map-merged](slots/map-merged.md), [map-A](slots/map-A.md), [map-B](slots/map-B.md), [map-C](slots/map-C.md), rebuttals [B](slots/map-rebuttal-B.md) and [C](slots/map-rebuttal-C.md) (C arrived late, read 2026-10-10 after the systems round).
 Systems pass A, B, C 2026-10-10: [merged](../shared-contracts/slots/systems-merged.md), rebuttals [B](../shared-contracts/slots/systems-rebuttal-B.md) and [C](../shared-contracts/slots/systems-rebuttal-C.md). Cross-chart decision: [systemic structure](../shared-contracts/forks/systemic-structure.md).
+
+Opening map by A, B and C at 176e96f2d, 2026-10-15, covering seeds #232 to #259: [map-merged](../walk-resume/slots/map-merged.md), [map-A](../walk-resume/slots/map-A.md), [map-B](../walk-resume/slots/map-B.md), [map-C](../walk-resume/slots/map-C.md), rebuttals [B](../walk-resume/slots/map-rebuttal-B.md) and [C](../walk-resume/slots/map-rebuttal-C.md).
+- #251 (A,B,C): `contracts.ts:101,269`, `project-deploy.schema.json` and `deploy-handoff.schema.json` require a string zone_id, and `deploy-core.ts:401` copies it at prep, though only runGoLive reads it (`:3080`) (B,C). Direction agreed: zone_id nullable at prep, required before the first DNS change, no sentinel strings (B,C). Existing bad persisted values may need a narrow migration (B).
+- #254 (A,B,C): `csp/scripts/write-policy.ts:380` overwrites `_headers` with a CSP-only block, and the static wrangler config is assets-only (`deploy-core.ts:626-639`), so the custom Worker's noindex and security headers are lost (B,C). loadAnalyticsHeaders (`deploy-core.ts:1222-1235`) is dead code (C). Part C (output_dir) is already off route here (B,C).
+- Cloudflare applies `_headers` to asset responses, not Worker-generated ones (B, https://developers.cloudflare.com/workers/static-assets/headers/, checked 2026-10-15).

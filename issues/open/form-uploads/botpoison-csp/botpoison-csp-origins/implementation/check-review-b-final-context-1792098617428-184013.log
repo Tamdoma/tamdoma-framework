@@ -1,0 +1,261 @@
+diff --git a/.claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts b/.claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts
+index 06470d267..a7fc3488f 100644
+--- a/.claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts
++++ b/.claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts
+@@ -104,3 +104,98 @@ test('static botpoison: SDK submits the seven source fields', async ({ page, bas
+   expect(fields.get('utm_content')).toBe('ad-a');
+ });
+ 
++// botpoison-csp-origins criterion 3: a forms/formspark-emitted page served
++// from a non-production origin submits under the generated CSP. The fixture
++// policy literal mirrors the writer's output for a botpoison forms.yaml
++// (script-src unpkg SDK, connect-src api.botpoison.com, form-action 'self'
++// beside submit-form.com) plus `report-uri /csp-report` so violations are
++// countable network evidence, not only console text.
++const ORIGINS_POLICY =
++  "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline';"
++  + ' connect-src https://api.botpoison.com;'
++  + " form-action 'self' https://submit-form.com;"
++  + " frame-ancestors 'none'; object-src 'none'; base-uri 'self';"
++  + ' report-uri /csp-report';
++
++type OriginsRoutes = {
++  cspReports: number;
++  violations: string[];
++};
++
++async function setupOriginsRoutes(page: Page): Promise<OriginsRoutes> {
++  // The unpkg SDK stub from setupRoutes stays; its submit/confirmation
++  // routes do not apply here (this page posts to submit-form.com, whose
++  // route below answers a real 302 instead of the JSON stub).
++  await setupRoutes(page);
++  const observed: OriginsRoutes = { cspReports: 0, violations: [] };
++  page.on('console', (msg) => {
++    const text: string = msg.text();
++    if (text.includes('Content Security Policy') || text.includes('Refused to')) {
++      observed.violations.push(text);
++    }
++  });
++  // Serve the document with the generated-policy CSP header.
++  await page.route('**/static-botpoison-origins.html', async (route) => {
++    const response = await route.fetch();
++    await route.fulfill({
++      response,
++      headers: { ...response.headers(), 'content-security-policy': ORIGINS_POLICY },
++    });
++  });
++  await page.route('**/csp-report', async (route) => {
++    observed.cspReports += 1;
++    await route.fulfill({ status: 204, body: '' });
++  });
++  await page.route('**/submit-form.com/**', async (route) => {
++    const fields = new URLSearchParams(route.request().postData() ?? '');
++    await route.fulfill({
++      status: 302,
++      headers: { location: fields.get('_redirect') ?? '/' },
++    });
++  });
++  // The 302 lands on the served origin; stub the archetype pages so the
++  // navigation completes instead of hitting the fixture server's 404.
++  for (const path of ['**/thank-you**', '**/form-error**']) {
++    await page.route(path, async (route) => {
++      await route.fulfill({
++        status: 200,
++        contentType: 'text/html',
++        body: '<!doctype html><html><body><h1>archetype stub</h1></body></html>',
++      });
++    });
++  }
++  return observed;
++}
++
++test.describe('static botpoison origins: emitted redirect URLs are rewritten to the served origin', () => {
++  test('rewrites _redirect/_error origin to the served origin before submit', async ({ page, baseURL }) => {
++    const origin: string = new URL(baseURL as string).origin;
++    const observed: OriginsRoutes = await setupOriginsRoutes(page);
++    await page.goto('/static-botpoison-origins.html');
++    const redirect = await page.inputValue('input[name="_redirect"]');
++    const error = await page.inputValue('input[name="_error"]');
++    expect(redirect).toBe(origin + '/thank-you/?form=fixture-contact');
++    expect(error).toBe(origin + '/form-error/');
++    expect(observed.violations).toEqual([]);
++    expect(observed.cspReports).toBe(0);
++  });
++
++  test('submits through a real 302 under the generated CSP with zero violations', async ({ page, baseURL }) => {
++    const origin: string = new URL(baseURL as string).origin;
++    const observed: OriginsRoutes = await setupOriginsRoutes(page);
++    await page.goto('/static-botpoison-origins.html');
++    await fillForm(page);
++    await Promise.all([
++      page.waitForURL((url) =>
++        url.origin === origin
++        && url.pathname === '/thank-you/'
++        && url.searchParams.get('form') === 'fixture-contact'),
++      page.click('button[type="submit"]'),
++    ]);
++    await page.waitForLoadState('load');
++    expect(page.url()).toBe(origin + '/thank-you/?form=fixture-contact');
++    expect(observed.violations).toEqual([]);
++    expect(observed.cspReports).toBe(0);
++  });
++});
++
+diff --git a/.claude/skills/_shared/subroutines/validation/fixtures/formspark/playwright.config.ts b/.claude/skills/_shared/subroutines/validation/fixtures/formspark/playwright.config.ts
+index 644ff1d5a..fe2284606 100644
+--- a/.claude/skills/_shared/subroutines/validation/fixtures/formspark/playwright.config.ts
++++ b/.claude/skills/_shared/subroutines/validation/fixtures/formspark/playwright.config.ts
+@@ -2,18 +2,19 @@ import { defineConfig } from '@playwright/test';
+ import { spawn } from 'node:child_process';
+ import { randomUUID } from 'node:crypto';
+ import { existsSync, readFileSync } from 'node:fs';
++import { fileURLToPath } from 'node:url';
+ import path from 'node:path';
+ 
+-// This config compiles to CommonJS (this dir has no type:module): top-level
+-// await and import.meta cannot load, and Playwright's require hook CJS-compiles
+-// .mjs imports. The browser-owner reaper is spawned directly instead: it
++// This dir is type:module, so the config loads as ESM (import.meta.url
++// supplies the dirname) and Playwright's require hook loads the .mjs
++// helpers natively. The browser-owner reaper is spawned directly instead: it
+ // watches this runner's pid (which loads this config) and SIGKILLs every
+ // process carrying the tag when the runner dies for any reason.
+ // Consumer repos copy this fixture without _shared: when the reaper is absent
+ // the config still loads and launchOptions.env carries process.env only.
+ const reaperPath = process.env.TAMDOMA_BROWSER_HELPER
+   ? path.join(path.dirname(process.env.TAMDOMA_BROWSER_HELPER), 'reaper.mjs')
+-  : path.join(__dirname, '../../../../libraries/browser-owner/reaper.mjs');
++  : path.join(path.dirname(fileURLToPath(import.meta.url)), '../../../../libraries/browser-owner/reaper.mjs');
+ let launchOptionsEnv: () => Record<string, string> = () => ({});
+ if (existsSync(reaperPath)) {
+   // Mirror ensureBrowserOwner(): the lane re-keys the owner tag to this
+#!/usr/bin/env bun
+/**
+ * write-policy.ts (csp-contribution-compiler brief-1, plan D4)
+ *
+ * Reads a project's collected CSP inputs, prepends the build-owner baseline,
+ * compiles the policy and writes both materializations:
+ *
+ *   bun write-policy.ts --project <root>
+ *     [--analytics <path>] [--forms <path>] [--font-delivery <path>]
+ *     [--embed <path>]...
+ *     --out-headers <path> --out-policy <path>
+ *
+ * --out-headers receives a _headers file ("/*" block, CSP line); --out-policy
+ * receives csp-policy.json = { contributions, contributions_sha256, header }.
+ * Missing optional inputs are skipped; malformed input exits 1 naming the
+ * file and the parse error.
+ */
+
+import * as fs from 'fs';
+import * as path from 'path';
+import { createHash } from 'crypto';
+import { load as loadYaml } from 'js-yaml';
+import {
+  CSP_DIRECTIVES,
+  REQUEST_KINDS,
+  requestKindToDirective,
+  type CspDirective,
+  type RequestKind,
+} from '../directive-model';
+import {
+  CSP_ORIGINS,
+  compileCsp,
+  type CspContribution,
+  type CspOrigin,
+  type CspPolicyFile,
+  type CspPosture,
+} from '../compile';
+
+const POSTURE: CspPosture = { script_src_inline: true, style_src_inline: true };
+
+const BASELINE: readonly CspContribution[] = [
+  { producer: 'build-owner-baseline', origin: 'baseline', directive: 'default-src', source: 'self', request_kind: 'none', applicability: 'production' },
+  { producer: 'build-owner-baseline', origin: 'baseline', directive: 'frame-ancestors', source: 'none', request_kind: 'none', applicability: 'production' },
+  { producer: 'build-owner-baseline', origin: 'baseline', directive: 'object-src', source: 'none', request_kind: 'none', applicability: 'production' },
+  { producer: 'build-owner-baseline', origin: 'baseline', directive: 'base-uri', source: 'self', request_kind: 'none', applicability: 'production' },
+];
+
+const BOTPOISON_SDK_ORIGIN = 'https://unpkg.com';
+export const BOTPOISON_API_ORIGIN = 'https://api.botpoison.com';
+const GOOGLE_FONT_ORIGIN = 'https://fonts.gstatic.com';
+
+const CSP_DIRECTIVE_SET: ReadonlySet<string> = new Set<string>(CSP_DIRECTIVES);
+const REQUEST_KIND_SET: ReadonlySet<string> = new Set<string>([...REQUEST_KINDS, 'none']);
+const CSP_ORIGIN_SET: ReadonlySet<string> = new Set<string>(CSP_ORIGINS);
+
+function fail(filePath: string, detail: string): never {
+  throw new Error(filePath + ': ' + detail);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function urlOrigin(filePath: string, field: string, url: string): string {
+  try {
+    return new URL(url).origin;
+  } catch (error) {
+    return fail(filePath, field + ' is not a URL (' + (error as Error).message + '): ' + url);
+  }
+}
+
+// analytics-config.yaml -> security.csp_contributions validated verbatim.
+function analyticsContributions(filePath: string): CspContribution[] {
+  const doc = loadYaml(fs.readFileSync(filePath, 'utf8'), { filename: filePath });
+  if (doc === undefined || doc === null) return [];
+  if (!isRecord(doc)) fail(filePath, 'document is not a mapping');
+  const security = doc.security;
+  if (security === undefined || security === null) return [];
+  if (!isRecord(security)) fail(filePath, 'security is not a mapping');
+  const list = security.csp_contributions;
+  if (list === undefined || list === null) return [];
+  if (!Array.isArray(list)) fail(filePath, 'security.csp_contributions is not a list');
+  return list.map((item: unknown, index: number): CspContribution => {
+    const where = 'security.csp_contributions[' + index + ']';
+    if (!isRecord(item)) fail(filePath, where + ' is not a mapping');
+    const { producer, origin, directive, source, request_kind, applicability } = item;
+    if (typeof producer !== 'string' || producer === '') fail(filePath, where + '.producer must be a non-empty string');
+    if (typeof origin !== 'string' || !CSP_ORIGIN_SET.has(origin)) fail(filePath, where + '.origin is not a known origin: ' + String(origin));
+    if (typeof directive !== 'string' || !CSP_DIRECTIVE_SET.has(directive)) fail(filePath, where + '.directive is not a known directive: ' + String(directive));
+    if (typeof source !== 'string' || source === '') fail(filePath, where + '.source must be a non-empty string');
+    if (typeof request_kind !== 'string' || !REQUEST_KIND_SET.has(request_kind)) fail(filePath, where + '.request_kind is not a known request kind: ' + String(request_kind));
+    if (applicability !== 'production' && applicability !== 'review') fail(filePath, where + '.applicability must be production or review');
+    return {
+      producer,
+      origin: origin as CspOrigin,
+      directive: directive as CspDirective,
+      source,
+      request_kind: request_kind as RequestKind | 'none',
+      applicability,
+    };
+  try {
+    policy = toPolicyFile(collectContributions({
+      project,
+      analytics: args.analytics,
+      forms: args.forms,
+      fontDelivery: args.fontDelivery,
+      embeds: args.embeds,
+    }));
+  } catch (error) {
+    console.error('write-policy: ' + (error as Error).message);
+    return 1;
+  }
+
+  const headersPath = resolveOutput(args.outHeaders as string);
+  const policyPath = resolveOutput(args.outPolicy as string);
+  fs.mkdirSync(path.dirname(headersPath), { recursive: true });
+  fs.mkdirSync(path.dirname(policyPath), { recursive: true });
+  fs.writeFileSync(headersPath, '/*\n  Content-Security-Policy: ' + policy.header + '\n');
+  fs.writeFileSync(policyPath, JSON.stringify(policy, null, 2) + '\n');
+  return 0;
+}
+
+if (import.meta.main) {
+  process.exit(run(process.argv.slice(2)));
+}
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/test-results/formspark-static-botpoison-a6434-ed-CSP-with-zero-violations-chromium/trace.zip
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/test-results/formspark-static-botpoison-298d3-served-origin-before-submit-chromium/trace.zip
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/test-results/formspark-static-unprotected-navigates-exactly-once-chromium/trace.zip
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/test-results/formspark-static-botpoison-307df-vigates-once-with-botpoison-chromium/trace.zip
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/test-results/formspark-static-botpoison-10c37-its-the-seven-source-fields-chromium/trace.zip

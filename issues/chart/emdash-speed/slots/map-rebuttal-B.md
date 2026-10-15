@@ -1,0 +1,17 @@
+# Slot B rebuttal
+
+R1 — Section 1, #264: “change crawl-compare to compare image slot, alt and a valid image response instead of bytes.”
+Wrong: this drops required proof, rather than correcting which bytes are compared. `issues/chart/emdash-cms/forks/media.md:19` locks original digests, alt, rendered dimensions, crop and a per-image size budget. `scripts/lib/compare.ts:281` under `.claude/skills/dev-build-emdash` wrongly compares served-image digests across the transformation, but `:287`, `:292` and `:297` already check dimensions, crop and size. A valid response with the correct alt could still show the wrong image.
+Replace with: prove imported-original identity separately from transformed delivery. Retain dimensions, crop and size-budget checks, and verify the rendered slot points to the corresponding imported image. Stop demanding byte equality between an original and its transformed response. Do not remove original-integrity proof.
+
+R2 — Section 3, K4: “#264 component vs URL rewrite (B vs A,C).”
+Wrong: this is already an operator decision, not an open preference between slots. `issues/chart/emdash-cms/forks/media.md:19` explicitly selects EmDash Image with dimensions, sizes and loading behavior. `:25` records that selection as Taken. The component is not merely B's preferred way to access the binding.
+Replace with: restore the locked EmDash Image contract. A URL rewrite is acceptable only as an implementation detail that preserves that contract. Replacing the component contract with fixed-width plain-image delivery would require explicitly reopening the lock.
+
+R3 — Section 1, #265: “Fix: resolve var() from the custom properties in the scanned CSS ... (A,B,C)” and “a bounded resolver is the smaller change.”
+Wrong: B's support was conditional on a narrow, explicit producer syntax. The plain-script spot-check is correct, but establishes invocation cost, not correct CSS resolution. `check-font-delivery.ts:98-102` scans style blocks and inline declarations independently. A global custom-property table would lose scope and inheritance, and nested fallback commas already break `:90`. Nothing in the cited finalize invocation establishes a restricted CSS contract.
+Replace with: a bounded resolver is the small option only after defining supported scope, inheritance and fallback behavior against actual generated mockups. Report unsupported cases explicitly. Browser-computed resolution remains the alternative if supporting the producer's CSS would otherwise require implementing the cascade. Do not mark the unrestricted resolver as unanimous or its size as settled.
+
+R4 — Section 3, K2: “Decided by the assets-only probe (A,B,C).”
+Wrong: the probe determines whether removing the wrapper fixes this response. If assets-only also returns 200, it does not choose a media backend versus a persistent production Worker, or prove cold-path range handling. `.claude/skills/dev-cf-workers-deploy/kit/lens-review-worker.mjs:31-33` already passes the request through. `scripts/deploy-core.ts:2759-2766` explicitly forbids Worker routing in static review-off configuration.
+Replace with: use the assets-only probe to narrow the cause. If native serving satisfies the required range cases, preserve it. Otherwise retain the delivery fork between a range-capable media backend and a narrow production Worker, with an explicit revision of the static review-off contract for the latter. A review-wrapper patch alone remains insufficient.

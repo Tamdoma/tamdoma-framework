@@ -1,0 +1,42 @@
+/home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-review-b-contract-trace-1792103886385-1189443.log
+/home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-review-b-nested-head-1792103886274-1189252.log
+/home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-review-b-paths-1792103871994-1182484.log
+/home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-review-b-context-1792103864015-1178710.log
+/home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-review-b-inspect-1792103858465-1176225.log
+/home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/report.md
+/home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-cheap-1792103823420-1141609.log
+/home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-setup-1792103797725-1141609.log
+/home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-deploy-core-suite-1792103785468-1014893.log
+/home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-owned-region-manifest-1792103703179-972159.log
+/home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-deploy-core-suite-1792103686466-745650.log
+/home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-upload-tests-1792103611838-744236.log
+/home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-upload-tests-1792103595677-736258.log
+/home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-deploy-core-baseline-1792103437558-436687.log
+/home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-upload-tests-red-1792103332509-321015.log
+/home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-upload-tests-red-1792103316126-278403.log
+/home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-upload-tests-red-1792103308577-274957.log
+23:**Canonical path:** `/.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml`
+48:| `file_upload_field` | string | No | Name of the hidden input carrying space-joined uploaded-file links. Must not start with `_` and must be unique among the form's inputs, source fields included. Its presence contributes `connect-src 'self'` to the generated CSP for the same-origin upload endpoint. |
+55:forms:
+87:7. When `file_upload_field` is present, it must not start with `_` and
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") uploadKitMismatch(name, "working_differs", phase);
+      throw error;
+    }
+    if (!kitBytes.equals(projectBytes)) uploadKitMismatch(name, "working_differs", phase);
+  }
+};
+
+export const assertUploadKitHeadBytes = async (projectRoot: string, phase: string): Promise<void> => {
+  for (const name of UPLOAD_KIT_FILES) {
+    const proc = Bun.spawn(["git", "show", `HEAD:${name}`], { cwd: projectRoot, stdout: "pipe", stderr: "pipe" });
+    const [exitCode, stdout] = await Promise.all([
+      proc.exited,
+      new Response(proc.stdout).arrayBuffer(),
+      new Response(proc.stderr).text(),
+    ]);
+    if (exitCode !== 0) uploadKitMismatch(name, "uncommitted", phase);
+    const kitBytes = await readFile(new URL(`../kit/${name}`, import.meta.url));
+    if (!kitBytes.equals(Buffer.from(stdout))) uploadKitMismatch(name, "head_differs", phase);
+  }
+};
+

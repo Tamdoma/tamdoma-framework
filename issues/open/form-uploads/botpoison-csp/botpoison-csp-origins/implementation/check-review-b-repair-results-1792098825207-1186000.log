@@ -1,0 +1,12 @@
+18:23:12:07   ├─ /form-error.html (+2ms) 
+32:Running 10 tests using 1 worker
+34:  ✓   1 [chromium] › e2e/form-archetype.spec.ts:67:3 › form archetype pages › thank-you and form-error serve noindex (535ms)
+36:  ✓   3 [chromium] › e2e/form-archetype.spec.ts:84:3 › form archetype pages › contact page carries static Formspark wiring (417ms)
+45:  10 passed (6.9s)
+163:[PASSED] Architecture verification passed
+217:23:12:17   ├─ /form-error.html (+1ms) 
+245:23:12:18   ├─ /form-error.html (+1ms) 
+273:23:12:19   ├─ /form-error.html (+1ms) 
+287:mpa-navigation: ok
+300:ANALYTICS_ID_PLACEHOLDER: /var/tmp/akr-1000/6855/950084d4/run-WKgX6f/mpa-negative-id-4auugL/dist-mpa/form-error.html: G-XXXXXXXXXX
+108:test:schema-version-bumps            |     "head_ref": "449ffcc4549d86b53816ba8b1ee803ff708130ea",

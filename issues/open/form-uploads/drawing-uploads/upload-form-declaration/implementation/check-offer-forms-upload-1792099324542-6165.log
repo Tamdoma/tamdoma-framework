@@ -1,0 +1,3 @@
+error: Unexpected while resolving package 'js-yaml' from '/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/dev-build-astro/test/offer-forms/run-fixtures.ts'
+
+Bun v1.4.3 (Linux x64)

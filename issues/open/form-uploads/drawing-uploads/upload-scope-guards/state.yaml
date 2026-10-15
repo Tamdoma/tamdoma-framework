@@ -1,0 +1,7 @@
+slug: upload-scope-guards
+phase: plan.synthesis
+created: '2026-10-15'
+repo: framework
+debate: 'no'
+blocked-by: [upload-deploy-record]
+sources: [Tamdoma/tamdoma-framework#111]

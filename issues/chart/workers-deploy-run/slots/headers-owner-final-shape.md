@@ -1,0 +1,13 @@
+# Headers owner, proposed final shape (operator 2026-10-16: "1a | 2a")
+
+Q1, 1a: `write-policy.ts` is the only author of the whole `public/_headers`. Binding:
+- Rendered file: a `/*` block with the compiled CSP line (unchanged for the same inputs), then `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY` as constants beside `BASELINE` (`write-policy.ts:42-47`); then a separate rule `https://:version.:subdomain.workers.dev/*` with `X-Robots-Tag: noindex` and nothing else.
+- Analytics-config `security.headers` (name to string map) overrides baseline values by name, compared case-insensitively, one line per name. `Content-Security-Policy`, `Content-Security-Policy-Report-Only` and `X-Robots-Tag` are refused with a typed error naming the key. One parser for that map: the shape check in `deploy-core.ts:1205-1220` is not copied a second time.
+- Freshness: `dev-build-astro/scripts/verify-csp-freshness.ts` (post-build gate) also renders the expected full `_headers` text from current inputs with the writer's own render function and compares it with `<dist_root>/_headers`; a mismatch fails `HEADERS_STALE ... owner=build-owner action=return_to_build_owner`. Prep's byte copy (`deploy-core.ts:1886-1895`, closed fix 669bf2743) stays unchanged.
+- Done-criteria tests: writer test (`X-Robots-Tag` only under the workers.dev rule, never `/*`; CSP line unchanged; override replaces by name with mixed casing; reserved names refused); freshness test (changed override or stale built file fails, matching passes).
+- Required probe before handoff (pending needs sheet and grant): throwaway Worker serving one static HTML page with the rendered file. Read headers on the workers.dev URL and on a version URL (expect noindex, the three baseline headers, CSP). Then switch to the review config (`main` = `kit/lens-review-worker.mjs`, `run_worker_first`, `ASSETS` binding) and read the same on both hosts. Delete the Worker and read back its absence.
+- Docs the diff makes stale: `write-policy.ts:13` contract comment, `dev-build-astro/libraries/csp-security-guide.md:76`.
+- Adoption: existing sites get the new file on their next full build, which reruns setup.
+- Foreclosed: deploy-step append, a Worker only for headers, global noindex removed at go-live, per-project extra-rules file, host-name inputs.
+
+Q2, 2a: EmDash is handed to the emdash-convert-fit chart as a recorded note: the EmDash middleware adds `X-Robots-Tag: noindex` on hosts other than `canonical_host` and falls back to the csp library's baseline constants when `security.headers` is absent (`write-profile.ts:570-571` writes `{}` today). This chart's destination narrows to static sites and review serving.

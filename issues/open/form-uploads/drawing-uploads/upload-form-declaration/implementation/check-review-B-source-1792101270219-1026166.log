@@ -1,0 +1,508 @@
+diff --git a/.claude/skills/_shared/libraries/csp/scripts/write-policy.ts b/.claude/skills/_shared/libraries/csp/scripts/write-policy.ts
+index 44cd89bb6..936b56194 100644
+--- a/.claude/skills/_shared/libraries/csp/scripts/write-policy.ts
++++ b/.claude/skills/_shared/libraries/csp/scripts/write-policy.ts
+@@ -114,6 +114,7 @@ const FORM_FIELDS: ReadonlySet<string> = new Set([
+   'spam_protection',
+   'thank_you_path',
+   'key_env',
++  'file_upload_field',
+ ]);
+ 
+ function formsContributions(filePath: string): CspContribution[] {
+@@ -169,6 +170,18 @@ function formsContributions(filePath: string): CspContribution[] {
+         });
+       }
+     }
++    // Upload widgets fetch same-origin; presence only, the schema doc owns
++    // the field's value rules.
++    if (entry.file_upload_field !== undefined) {
++      contributions.push({
++        producer: 'upload',
++        origin: 'forms.yaml',
++        directive: 'connect-src',
++        source: "'self'",
++        request_kind: 'fetch',
++        applicability: 'production',
++      });
++    }
+   });
+   return contributions;
+ }
+diff --git a/.claude/skills/_shared/libraries/formspark/INDEX.md b/.claude/skills/_shared/libraries/formspark/INDEX.md
+index 2538144e8..c26a9f6a4 100644
+--- a/.claude/skills/_shared/libraries/formspark/INDEX.md
++++ b/.claude/skills/_shared/libraries/formspark/INDEX.md
+@@ -21,6 +21,7 @@ covered by official documentation; re-verify them empirically, not by doc diff.
+ | no-raw-formdata | wiring | hard-fail | /troubleshooting/common-issues; observed-behavior |
+ | control-fields | wiring | optional | /customization/redirection; /customization/notification-email |
+ | source-fields | wiring | required | internal-contract |
++| upload-field | wiring | optional | internal-contract |
+ | botpoison | spam-protection | optional | /setup/spam-protection; /examples/ajax |
+ | status-header | delivery-evidence | evidence | observed-behavior |
+ 
+@@ -37,6 +38,8 @@ markup.
+ Every `input`, `select`, and `textarea` inside the form must carry a `name`
+ attribute; unnamed fields deliver no data. Names starting with an underscore
+ are reserved control fields, hidden from the dashboard and notification emails.
++The one permitted exception is the unnamed `input[type=file]` emitted by
++the `upload-field` snippet; see `upload-field`.
+ Per official troubleshooting guidance, empty submissions are ignored by
+ Formspark — a form whose fields all lack names submits successfully and
+ delivers nothing.
+@@ -128,6 +131,34 @@ Fill happens once at page load, never on submit:
+   emitted `<site_url>` absolute values post to the host actually serving
+   the page. Absent or unparseable fields are skipped without throwing.
+ 
++## upload-field
++
++An entry declaring `file_upload_field` (forms-config-v1) emits the canonical
++snippet `upload-field.html` inside the form, substituting `%%UPLOAD_FIELD%%`
++with the declared name and `%%UPLOAD_PATH%%`, `%%UPLOAD_ACCEPT%%`,
++`%%UPLOAD_MAX_BYTES%%`, `%%UPLOAD_MAX_FILES%%`, and
++`%%UPLOAD_RETENTION_DAYS%%` from `dev-cf-workers-deploy/kit/upload-settings.json`.
++The snippet carries:
++
++- One unnamed `input[type=file]` — the single `named-inputs` exception,
++  allowed only when paired with the hidden carrier below. A file picker
++  must never carry a `name`: file bytes are not form fields, and a named
++  file input posts a useless filename string.
++- One hidden input named by `file_upload_field`; the script writes the
++  uploaded file links space-joined into it, so Formspark receives links,
++  not files.
++- One hidden `_email.template.title` input set to "New submission.
++  Attached files are deleted after <retention> days." The snippet emits no
++  `_email.template.footer` input: the retention notice is a show/hide
++  detail and that control field takes no text here, so it is not emitted.
++- An inline script that uploads each picked file to the same-origin
++  `uploadPath` endpoint (`POST` raw file body, `x-file-name` header
++  carrying the URI-encoded name), collects each `{"url"}` reply, and
++  refuses over-count or over-size picks before any request. The form's
++  submit control stays `disabled` only while an upload is pending; the
++  script never intercepts the form post — the Botpoison SDK remains the
++  sole submitter (`botpoison`).
++
+ ## botpoison
+ 
+ Formspark's Botpoison integration uses a public key in client-side wiring and
+diff --git a/.claude/skills/_shared/libraries/formspark/upload-field.html b/.claude/skills/_shared/libraries/formspark/upload-field.html
+new file mode 100644
+index 000000000..508457579
+--- /dev/null
++++ b/.claude/skills/_shared/libraries/formspark/upload-field.html
+@@ -0,0 +1,75 @@
++<!-- Canonical markup for library rule `upload-field` (INDEX.md). Emit inside
++     the form only when its declaration carries file_upload_field; substitute
++     %%UPLOAD_FIELD%% with that name and the rest from
++     dev-cf-workers-deploy/kit/upload-settings.json. The picker is the one
++     unnamed input this library permits (see `named-inputs`); the script
++     binds to its own block, uploads to the same-origin worker, and writes
++     space-joined links into the named hidden carrier. It never touches the
++     form post — the Botpoison SDK remains the sole submitter. -->
++<div data-file-upload>
++  <label>Attached files
++    <input type="file" multiple accept="%%UPLOAD_ACCEPT%%">
++  </label>
++  <input type="hidden" name="%%UPLOAD_FIELD%%" value="">
++  <input type="hidden" name="_email.template.title" value="New submission. Attached files are deleted after %%UPLOAD_RETENTION_DAYS%% days.">
++  <p data-upload-status role="status" aria-live="polite"></p>
++</div>
++<script is:inline>
++  {
++    const block = document.currentScript.previousElementSibling;
++    const form = block.closest('form');
++    const picker = block.querySelector('input[type="file"]');
++    const carrier = block.querySelector('input[name="%%UPLOAD_FIELD%%"]');
++    const status = block.querySelector('[data-upload-status]');
++    const maxBytes = %%UPLOAD_MAX_BYTES%%;
++    const maxFiles = %%UPLOAD_MAX_FILES%%;
++    const links = [];
++    let pending = 0;
++
++    const render = () => {
++      picker.disabled = links.length >= maxFiles;
++      const submit = form.querySelector('[type="submit"]');
++      if (submit !== null) {
++        submit.disabled = pending > 0;
++      }
++    };
++
++    picker.addEventListener('change', async () => {
++      const files = [...picker.files];
++      picker.value = '';
++      const oversized = files.find((file) => file.size > maxBytes);
++      if (files.length + links.length + pending > maxFiles) {
++        status.textContent = `${files[files.length - 1].name}: at most ${maxFiles} files`;
++        return;
++      }
++      if (oversized !== undefined) {
++        status.textContent = `${oversized.name}: file is larger than ${maxBytes} bytes`;
++        return;
++      }
++      for (const file of files) {
++        pending += 1;
++        render();
++        try {
++          const response = await fetch('%%UPLOAD_PATH%%', {
++            method: 'POST',
++            headers: { 'x-file-name': encodeURIComponent(file.name) },
++            body: file,
++          });
++          const data = await response.json();
++          if (response.ok) {
++            links.push(data.url);
++            status.textContent = `${file.name}: uploaded`;
++          } else {
++            status.textContent = `${file.name}: ${data.error}`;
++          }
++        } catch {
++          status.textContent = `${file.name}: upload failed`;
++        } finally {
++          pending -= 1;
++          render();
++        }
++      }
++      carrier.value = links.join(' ');
++    });
++  }
++</script>
+diff --git a/.claude/skills/_shared/schemas/forms-config.md b/.claude/skills/_shared/schemas/forms-config.md
+index 85155f7d7..7594b1d7b 100644
+--- a/.claude/skills/_shared/schemas/forms-config.md
++++ b/.claude/skills/_shared/schemas/forms-config.md
+@@ -1,7 +1,7 @@
+ ---
+ name: forms-config-v1
+ type: schema
+-version: "2.1.0"
++version: "2.2.0"
+ description: |
+   YAML schema for the per-project form declaration file. Declares every
+   provider-backed form a built project renders, with provenance back to the
+@@ -45,6 +45,7 @@ as the middle link of its provenance chain: rendered action URL + route →
+ | `spam_protection` | string | No | Must be `botpoison` when present. Absence means no declared spam protection. |
+ | `thank_you_path` | string | No | Route path for a per-form thank-you page; `_redirect` uses it instead of `/thank-you/`. |
+ | `key_env` | string | No | Declared environment-variable name for the provider key, matching `^[A-Z][A-Z0-9_]*$` (e.g., `FORM_ACCESS_KEY_OFFER_B`). Declared name only — nothing reads the env value at build or request time. |
++| `file_upload_field` | string | No | Name of the hidden input carrying space-joined uploaded-file links. Must not start with `_` and must be unique among the form's inputs, source fields included. Its presence contributes `connect-src 'self'` to the generated CSP for the same-origin upload endpoint. |
+ 
+ ## Example
+ 
+@@ -83,6 +84,9 @@ Consumed by `validation/form-integration` on provider-form-bearing projects:
+    reported as `UNKNOWN_FIELD: <name>`.
+ 6. When `key_env` is present, it must match `^[A-Z][A-Z0-9_]*$`; any other
+    value is a schema violation.
++7. When `file_upload_field` is present, it must not start with `_` and
++   must not equal another input name on its form, source fields included;
++   any violation is a schema violation.
+ 
+ ## Single-Writer Rule
+ 
+diff --git a/.claude/skills/_shared/subroutines/forms/formspark.md b/.claude/skills/_shared/subroutines/forms/formspark.md
+index 19f0ef720..e4c1af400 100644
+--- a/.claude/skills/_shared/subroutines/forms/formspark.md
++++ b/.claude/skills/_shared/subroutines/forms/formspark.md
+@@ -30,6 +30,7 @@ emit Formspark form wiring.
+ | `field_mapping` | path | No | `field-mapping.md` deliverable for field names and labels |
+ | `thank_you_path` | string | No | Route path for a per-form thank-you page (e.g., `/thank-you/contact/`). `_redirect` uses it instead of `/thank-you/` when supplied. |
+ | `variant` | string | No | Offer page variant id (e.g., `a`, `main`). When supplied, `_redirect` gains `&variant=<variant>`; when absent, the `_redirect` output is unchanged. |
++| `file_upload_field` | string | No | Name for the uploaded-links carrier input on this form. When supplied, the Step 3 upload markup is emitted and the returned entry carries `file_upload_field`. |
+ 
+ ## Process
+ 
+@@ -72,7 +73,17 @@ substituting the build-time `%%PAGE_URL%%` value per the snippet, and emit
+ the snippet's load-time fill script once on every page (the shared layout
+ in Astro, end of `<body>`; offer pages and other fixtures emit it with the
+ form markup on that page) so first-URL capture also runs on pages without a
+-Formspark form. Emit the static hidden inputs below.
++Formspark form. Emit the static hidden inputs below. When `file_upload_field` is
++supplied, apply library rule `upload-field`: emit the canonical
++`upload-field.html` snippet inside the form, substituting
++`%%UPLOAD_FIELD%%` with the declared name and `%%UPLOAD_PATH%%`,
++`%%UPLOAD_ACCEPT%%`, `%%UPLOAD_MAX_BYTES%%`, `%%UPLOAD_MAX_FILES%%`, and
++`%%UPLOAD_RETENTION_DAYS%%` from
++`dev-cf-workers-deploy/kit/upload-settings.json` (`uploadPath`,
++`types` keys joined as `.ext` accept values, `maxFileBytes`,
++`maxFiles`, `retentionDays`). The snippet carries the unnamed file
++picker, the named hidden carrier, one `_email.template.title` input, and
++the upload script; emit no other upload markup.
+ 
+ Static hidden inputs (both declared and undeclared): `site_url` is required —
+ `HALT: MISSING_INPUT` when absent. Emit hidden inputs `_redirect` =
+@@ -103,6 +114,7 @@ source: "<caller page/route identifier>"
+ source_ref: "<source_ref>"
+ thank_you_path: "<thank_you_path>" # Include only when `thank_you_path` was supplied.
+ spam_protection: botpoison
++file_upload_field: "<file_upload_field>" # Include only when `file_upload_field` was supplied.
+ ```
+ 
+ **Single-writer contract:** this subroutine returns the entry to its caller;
+diff --git a/.claude/skills/_shared/subroutines/validation/form-integration.md b/.claude/skills/_shared/subroutines/validation/form-integration.md
+index d2ce1f732..d8024e472 100644
+--- a/.claude/skills/_shared/subroutines/validation/form-integration.md
++++ b/.claude/skills/_shared/subroutines/validation/form-integration.md
+@@ -66,6 +66,24 @@ Formspark form (action satisfying library rule `endpoint-shape`) lacks the
+ report the file and form. The fill script also rewrites the origin of any
+ present `_redirect`/`_error` inputs to `location.origin` at load.
+ 
++Per library rule `upload-field`: the checks below are always-on static
++inspections of the rendered form markup — no browser, no consent. Match the
++rendered form to its forms.yaml entry (Step 4) and **FAIL** reporting the
++reason label:
++
++- `unnamed-input` — any `input`, `select`, or `textarea` without a
++  `name`, other than the one unnamed `input[type=file]` paired with a
++  declared `file_upload_field`; also a file-picker count other than
++  one on a declared form, or any file picker when the matched entry
++  declares no `file_upload_field`.
++- `named-file-input` — any `input[type=file]` carrying a `name`.
++- `field-name` — the declared `file_upload_field` starts with `_`,
++  equals another input name on the same form (source fields included),
++  or has no hidden input carrying its name.
++- `template-title` — not exactly one `_email.template.title` input on a
++  form declaring `file_upload_field`, or any `_email.template.title`
++  input on a form without it.
++
+ This gate needs no browser and no consent; it runs identically in browser and
+ fallback modes.
+ 
+diff --git a/.claude/skills/dev-build-astro/subroutines/phases/page-assembly.md b/.claude/skills/dev-build-astro/subroutines/phases/page-assembly.md
+index d37c3c05d..f56929573 100644
+--- a/.claude/skills/dev-build-astro/subroutines/phases/page-assembly.md
++++ b/.claude/skills/dev-build-astro/subroutines/phases/page-assembly.md
+@@ -32,7 +32,7 @@ inputs:
+       description: "Per-form thank-you route passed through to forms/formspark"
+     - key: offer_slug
+       type: string
+-      description: "Bound offer slug (join mode). Pages write only at src/pages/<slug>/... and every page exports `export const prerender = true`; components, data, tokens and fonts come from src/offers/<slug>/ and public/offers/<slug>/ only. The offer's formspark wiring takes form_key from the unit's form_keys entry and owner from the bound page scope and resolves current ready receipt fields in forms/formspark and passes thank_you_path /<slug>/thank-you plus the page's variant. When absent, paths are unchanged."
++      description: "Bound offer slug (join mode). Pages write only at src/pages/<slug>/... and every page exports `export const prerender = true`; components, data, tokens and fonts come from src/offers/<slug>/ and public/offers/<slug>/ only. The offer's formspark wiring takes form_key (and file_upload_field when declared) from the unit's form_keys entry and owner from the bound page scope and resolves current ready receipt fields in forms/formspark and passes thank_you_path /<slug>/thank-you plus the page's variant. When absent, paths are unchanged."
+ outputs:
+   - key: page_files
+     type: array
+@@ -91,7 +91,7 @@ offer's folders.
+ 
+ **Offer form wiring:** each form-bearing offer page takes the
+ form key and scope from its own unit's `form_keys` entry (the `form-keys.yaml`
+-row `{key, owner, form_id, botpoison_public_key}` that
++row `{key, owner, form_id, botpoison_public_key, file_upload_field?}` that
+ `prep/compute-batch-assignments` stamped onto the manifest unit). When a
+ rendered form has no `form_keys` entry, `HALT: FORMSPARK_KEY_MISSING:<route>` —
+ never fall back to a shared entry or invent an ID. `forms/formspark` resolves
+@@ -101,6 +101,7 @@ per form-bearing offer page with:
+ 
+ - `form_key`: the entry's `key` (`offer/<slug>/<purpose>`)
+ - `owner`: `offer/<offer_slug>` from the bound page scope, independently of the map row
++- `file_upload_field`: the entry's `file_upload_field`, only when the entry declares it
+ - `form_name`: the form's human-readable name
+ - `thank_you_path`: `/<slug>/thank-you`
+ - `variant`: `main` on `src/pages/<slug>/index.astro`, the variant id on each
+@@ -201,7 +202,7 @@ For each CUSTOM page:
+    - `"subsection"`: Split content, render overflow partition as a separate visual block below the parent section using `contentArea.overflow` classes
+    - `"accordion"`: Render overflow items as `<details>`/`<summary>` elements within the parent section (CSS-only, no island)
+    - `"readmore"`: Render overflow content in a truncated container with a show/hide toggle within the parent section
+-6. **Wire Svelte islands** for interactive components (mobile menu, form validation, etc.). When a page section renders a provider-backed form (Formspark), wire it by invoking `forms/formspark` (`.claude/skills/_shared/subroutines/forms/formspark.md`) with `form_key` from the unit's `form_keys` entry and `owner` from the page scope (`site`, or `offer/<offer_slug>` when bound), plus pass-through `site_url` and `thank_you_path`. The routine resolves `form_id`, `source_ref`, and `botpoison_public_key` from the current ready receipt — never from a separate artifact, and never hand-writing submission code. Collect the returned `forms-config-v1` entry into the batch result for `finalize/page-assembly-finalize` — the collected entries trigger finalize's thank-you / form-error archetype-page emission. Never write `forms.yaml` from this batch context.
++6. **Wire Svelte islands** for interactive components (mobile menu, form validation, etc.). When a page section renders a provider-backed form (Formspark), wire it by invoking `forms/formspark` (`.claude/skills/_shared/subroutines/forms/formspark.md`) with `form_key` from the unit's `form_keys` entry and `owner` from the page scope (`site`, or `offer/<offer_slug>` when bound), plus the entry's `file_upload_field` when it declares one, plus pass-through `site_url` and `thank_you_path`. The routine resolves `form_id`, `source_ref`, and `botpoison_public_key` from the current ready receipt — never from a separate artifact, and never hand-writing submission code. Collect the returned `forms-config-v1` entry into the batch result for `finalize/page-assembly-finalize` — the collected entries trigger finalize's thank-you / form-error archetype-page emission. Never write `forms.yaml` from this batch context.
+ 7. **Record the page binding** — append the page's `{route, data_file, template, sources}` binding to the batch result per the Output contract: `route` is the page's IA url, `data_file` is the imported `src/data/_approved/pages/[slug].json` (null when absent), `template` is the imported layout `.astro` (or null), and `sources` lists the route file plus the data and template files (non-null only, sorted).
+ 
+ **Structured data consumption:** `data.sections[key]` is the primary content source for composition-mode CUSTOM pages. `key` is the section's resolved consumer ID: for a `content_source` with exactly one consumer it is the bare metadata section identifier (e.g., `data.sections.hero`, `data.sections.faq`); for an N:1 writer source shared by multiple CUSTOM consumers it is the derived `<content_source>--<slug>` from `kit/contracts.md` Section C (matched via the section's `props.eyebrow` first and `props.heading` second); an explicit `consumer` field overrides both, and multi-source and props-only sections are always keyed by it. Every resolved-composition section has an entry (never absent). Each entry contains a `blocks[]` array of content units. Section container components render these blocks as child subcomponents — each block has optional `heading`, `content`, and `shape`. `src/utils/section-content.ts` is the single reader for all block access: use `sectionParts`/`sectionBody`/`sectionProse`/`itemText`/`firstLink` and never hand-roll `block.items`, `block.intro`, or `entry.body` reads.
+@@ -421,6 +422,6 @@ The batch result also carries one binding per assembled page for `finalize/page-
+ - [ ] All `blocks[]` arrays are iterated fully (not just `blocks[0]`)
+ - [ ] Markdown content is parsed before rendering via `set:html` or equivalent
+ - [ ] When `offer_slug` is bound, pages exist only at `src/pages/<slug>/index.astro`, `src/pages/<slug>/v/<variant>.astro`, `src/pages/<slug>/disclaimer.astro`, `src/pages/<slug>/thank-you.astro` (and `src/pages/<slug>/privacy.astro` when the privacy split resolves per-offer), each with `export const prerender = true`
+-- [ ] Every provider-backed form invocation carried `form_key` and page-scope `owner`; forms/formspark resolved the current receipt and rejected missing, unready, or other-scope entries
++- [ ] Every provider-backed form invocation carried `form_key`, page-scope `owner`, and `file_upload_field` when the unit's `form_keys` entry declares it; forms/formspark resolved the current receipt and rejected missing, unready, or other-scope entries
+ - [ ] When `offer_slug` is bound, every `forms/formspark` invocation carried the offer's own `form_key` and page-scope `owner`, `thank_you_path: /<slug>/thank-you`, and `variant` (`main` on the index page)
+ - [ ] When `offer_slug` is bound, the privacy split was evaluated: shared `/privacy` and shared consent only when vendors and per-vendor purposes equal the shared page, otherwise a per-offer `src/pages/<slug>/privacy.astro` plus a consent config under `src/offers/<slug>/`
+diff --git a/.claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md b/.claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md
+index f23e47a22..79687ad30 100644
+--- a/.claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md
++++ b/.claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md
+@@ -161,7 +161,7 @@ Set `batch_assignments_path` to the canonical `/.spec/workspaces/[workspace]/con
+ 
+ When `prep/forms-provision` published `form-keys.yaml` (`form-keys-v1`) in the unit-specs lane (`/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/form-keys.yaml`), read it before writing the manifest. If the file is absent, skip this step entirely — the build renders no provisioned forms.
+ 
+-Stamp each manifest unit whose `route` matches a form's `routes[]` entry with `form_keys: [<map row verbatim minus routes>]`, where each row is the `form-keys-v1` entry's `{key, owner, form_id, botpoison_public_key}` — `routes` stays in the map and is not carried to the unit. A unit's route is its manifest route (the `src/pages/` path projected to a URL route, per the Step 2.2 projection rule); one route may carry several form entries.
++Stamp each manifest unit whose `route` matches a form's `routes[]` entry with `form_keys: [<map row verbatim minus routes>]`, where each row is the `form-keys-v1` entry's `{key, owner, form_id, botpoison_public_key, file_upload_field?}` — `routes` stays in the map and is not carried to the unit, and `file_upload_field` is optional, carried verbatim only when the map row declares it. A unit's route is its manifest route (the `src/pages/` path projected to a URL route, per the Step 2.2 projection rule); one route may carry several form entries.
+ 
+ Re-enumerate the composition maps' form-bearing sections (the same inventory rule `prep/forms-provision` used — a section whose `binding.props` carries a bound `action` plus its submit prop, alternate-provider forms excluded). Any such form-bearing route with no matching `form-keys.yaml` entry halts:
+ 
+@@ -196,6 +196,7 @@ units:
+         owner: site
+         form_id: "<provisioned form id>"
+         botpoison_public_key: "<receipt public key>"
++        file_upload_field: "<name>"  # optional, only when the map row declares it
+   # ... one unit per page
+ ```
+ 
+diff --git a/.claude/skills/dev-build-astro/subroutines/prep/forms-provision.md b/.claude/skills/dev-build-astro/subroutines/prep/forms-provision.md
+index e21583a1b..b4d6c8927 100644
+--- a/.claude/skills/dev-build-astro/subroutines/prep/forms-provision.md
++++ b/.claude/skills/dev-build-astro/subroutines/prep/forms-provision.md
+@@ -105,9 +105,18 @@ Derive each form's fields:
+   `offer/<offer_slug>/<purpose>` when `offer_slug` is bound; every segment
+   lowercase hyphenated. `owner` is `site` or `offer/<offer_slug>`,
+   matching the key's scope exactly (the receipt's owner rule).
++- **Attachment field** — the form's `goals/conversion.md` intent line may
++  carry an `attachment field: <name>` token, which declares that form's
++  file-upload field name. Exactly one unambiguous declaration records
++  `file_upload_field: <name>` for the form's Step 3 row; the name is
++  carried verbatim. A token with no name, several names, or several
++  declarations for one form, and a declaration joining to no rendered form
++  or to two forms, are unclear input collected with the other problems
++  below.
+ 
+-Collect every malformed key, missing or unclear purpose, and missing-recipients
+-case and report ALL of them in one halt — before any provision call:
++Collect every malformed key, missing or unclear purpose, missing-recipients
++case, and unclear attachment-field declaration and report ALL of them in
++one halt — before any provision call:
+ 
+ ```
+ HALT: FORMSPARK_INPUT_PROBLEMS
+@@ -159,6 +168,7 @@ forms:
+     owner: site
+     form_id: "<result entry's form_id>"
+     botpoison_public_key: "<receipt entry's botpoison_public_key>"
++    file_upload_field: "<name>"  # only when Step 1 identified an attachment field
+     routes: [/contact/]        # this key's inventory routes
+ ```
+ 
+@@ -196,10 +206,11 @@ no forms are rendered. The provision input and the run artifact stay under
+ 
+ - [ ] Every Formspark-bound rendered form got exactly one key; alternate-provider forms were skipped
+ - [ ] `<purpose>` resolved against `goals/conversion.md`; unclear or unlisted purposes collected before any call
++- [ ] `attachment field` resolved against `goals/conversion.md`; exactly one declaration per form writes `file_upload_field`, unclear cases collected before any call
+ - [ ] `key`/`owner` scope matched (`site/<purpose>` with `site`, `offer/<slug>/<purpose>` with `offer/<slug>`)
+ - [ ] All input problems reported in one `FORMSPARK_INPUT_PROBLEMS` halt — zero provision calls
+ - [ ] Provision ran once with `--agent-acknowledged-write true` at the repo root
+-- [ ] `form-keys.yaml` carries `$schema: form-keys-v1` and `{key, owner, form_id, botpoison_public_key, routes[]}` per form
++- [ ] `form-keys.yaml` carries `$schema: form-keys-v1` and `{key, owner, form_id, botpoison_public_key, file_upload_field?, routes[]}` per form
+ - [ ] `action-needed` halted once with `problems[]`+`actions[]` verbatim; non-JSON/throw halted with the artifact path
+ - [ ] No rendered forms → zero network, nothing written, DONE
+ - [ ] `recipients_confirmation_unknown` logged as WARN, never halted
+@@ -208,6 +219,6 @@ no forms are rendered. The provision input and the run artifact stay under
+ ## Return Values
+ 
+ - **DONE** — map written, or no forms rendered (nothing written)
+-- **HALT: FORMSPARK_INPUT_PROBLEMS** — all malformed/unclear/missing input cases, before any provision call
++- **HALT: FORMSPARK_INPUT_PROBLEMS** — all malformed/unclear/missing input cases, including unclear attachment-field declarations, before any provision call
+ - **HALT: FORMSPARK_PROVISION_ACTION_NEEDED** — result `ok: false`/`action-needed`; prints `problems[]` and `actions[]` verbatim
+ - **HALT: FORMSPARK_PROVISION_FAILED** — non-JSON or thrown provision run; names the artifact path
+# Framework Reference Index
+
+One line per area. Open the linked entry point before searching wider.
+
+- Skills: `.claude/skills/<prefix>-<name>/SKILL.md` plus `_shared`, `_principles`, `_template`. See [.claude/skills/AREA.md](../.claude/skills/AREA.md).
+- Hooks: PreToolUse/PostToolUse enforcement engine and validators under `.claude/hooks/`. See [.claude/hooks/AREA.md](../.claude/hooks/AREA.md).
+- Workflow: orchestrator contract, handoff schema, lifecycle scripts under `.claude/workflow/`. See [.claude/workflow/AREA.md](../.claude/workflow/AREA.md).
+- Docs: concepts, commands, architecture and operator guides indexed at [.claude/README.md](../.claude/README.md).
+- Guides: [creating-skills.md](../.claude/guides/creating-skills.md), [creating-agents.md](../.claude/guides/creating-agents.md), [testing.md](../.claude/guides/testing.md).
+- Schemas: YAML/JSON contracts for skills, blueprints, state and browser packs, start at [skill.schema.yaml](../.claude/schemas/skill.schema.yaml).
+- Agents: domain specialists and their template, see [.claude/agents/README.md](../.claude/agents/README.md).
+- Issues lifecycle: phase model, worktrees and merge flow, driven by the installed `akrogon` command reading [issues/config.yaml](../issues/config.yaml).
+- Integrations: app bridge contracts, start at [integrations/docs/README.md](../integrations/docs/README.md).
+- Shared root code: [shared/annotation-fingerprint.ts](../shared/annotation-fingerprint.ts) and [shared/html-entities.ts](../shared/html-entities.ts), typechecked by `tsconfig.fingerprint.json`.
+- Root artifacts: scripts and verify entry points in [package.json](../package.json), compiler targets in `tsconfig.*.json`.
+---
+name: finalize/forms-declaration
+parent_skill: dev-build-astro
+version: "1.0.0"
+description: |
+  Single-writer merge of collected form declarations into forms.yaml. Runs
+  after page-assembly-finalize collects form entries and writes the shared
+  forms declaration file exactly once.
+inputs:
+  required:
+    - key: workspace
+      type: string
+      description: "Workspace name resolving [workspace] in the forms.yaml path"
+    - key: form_entries_log
+      type: path
+      description: "Path to the page-assembly-finalize execution log containing the form_entries block"
+  optional:
+    - key: offer_slug
+      type: string
+      description: "Bound offer slug (join mode). Collected entries are the offer's; key_env is stamped via formsKeyEnvFor(slug) and the offer's form_entries in offers.yaml are replaced with the entries' form_key values."
+outputs_written:
+  - path: "/.spec/workspaces/[workspace]/deliverables/development/forms/forms.yaml"
+    description: "Per-project form declaration file merged from collected form entries"
+  - path: "/.spec/workspaces/[workspace]/deliverables/development/offers.yaml"
+    description: "Reservation registry; only the bound offer's form_entries is replaced with the entry keys written (join mode)"
+outputs:
+  - key: log_path
+    type: path
+    description: "Path to the finalize summary log"
+---
+
+# Forms Declaration
+
+## Purpose
+
+Merges collected form declarations into the shared `forms.yaml` in a single-writer context. This subroutine owns the forms declaration file and runs once after form entries have been collected.
+
+## When to Use
+
+Invoke after `finalize/page-assembly-finalize` has collected `forms-config-v1` entries from the page batches and emitted them in its execution log. The log at `form_entries_log` carries the collected entries for this run.
+
+## Input
+
+| Input | Type | Required | Description |
+|-------|------|----------|-------------|
+| `workspace` | string | Yes | Workspace name resolving [workspace] in the forms.yaml path |
+| `form_entries_log` | path | Yes | Path to the page-assembly-finalize execution log containing the form_entries block |
+| `offer_slug` | string | No | Bound offer slug (join mode); scopes entry stamping and the offers.yaml update to this offer |
+
+## Process
+
+### Step 1: Read Collected Form Entries
+
+1. Read `form_entries` from the log at `form_entries_log`.
+2. When the `form_entries` block is absent or empty, write nothing and skip to Return. Do not create `forms.yaml`.
+3. Log: `Form entries collected: [N] entries` or `No form entries collected: forms.yaml left untouched`.
+
+### Step 2: Merge Into forms.yaml
+
+Per `.claude/skills/_shared/schemas/forms-config.md`:
+
+1. Read the existing `forms.yaml` when present; otherwise start a new `$schema: forms-config-v1` document.
+2. Merge each collected entry, keyed by (`action`, `source`): replace an existing entry with the same key, append otherwise. Never drop entries for pages outside this run's batches — entries from other offers' runs stay.
+3. When `offer_slug` is bound, stamp each merged offer entry with `key_env` from `formsKeyEnvFor(slug)` in `scripts/reserve-offer.ts` (`FORM_ACCESS_KEY_<SLUG>`); the single env-name rule lives in that function. Offer entries arrive with `source` under `/<slug>`, `thank_you_path: /<slug>/thank-you`, and `source_ref` naming the provision receipt path (`/.spec/shared/business/integrations/formspark.yaml`).
+4. Update `generated` and write the file once.
+
+This finalize pass is the single writer of `forms.yaml`; page batches only hand entries here via the collector.
+
+`key_env` is a declared name only: no code reads an env value at build or request time.
+
+### Step 3: Update offers.yaml form_entries (offer-bound runs only)
+
+When `offer_slug` is bound and entries were merged:
+
+1. Read `/.spec/workspaces/[workspace]/deliverables/development/offers.yaml`.
+2. In the bound offer's entry, replace `form_entries` with each written entry's `form_key` verbatim (slashes preserved; the `_redirect` carries `?form=<encodeURIComponent(form_key)>`, e.g., `offer/offer-b/lead`) — this supersedes the empty `[]` reservation wrote.
+3. Leave every other offer's entry, `forms_key_env`, `forms_source_ref`, and all other fields untouched; write the file once.
+
+When `offer_slug` is absent, `offers.yaml` is untouched.
+
+### Step 4: Return
+
+```
+DONE
+Log: [handoff.outputs.log_path]
+```
+
+## Output
+
+After finalize completes, `forms.yaml` declares every provider-backed form merged from the collected entries (when any), with prior entries from other runs preserved.
+
+## Validation Checklist
+
+- [ ] Collected entries were read from `form_entries` in the log at `form_entries_log`.
+- [ ] Absent or empty `form_entries` wrote nothing and did not create `forms.yaml`.
+- [ ] Existing `forms.yaml` was read when present; otherwise a new `$schema: forms-config-v1` document was started.
+- [ ] Entries merged keyed by (`action`, `source`): replaced on match, appended otherwise.
+- [ ] No entries for pages outside this run were dropped.
+- [ ] `generated` was updated and the file was written once.
+- [ ] When `offer_slug` is bound, each merged offer entry carries `key_env` from `formsKeyEnvFor(slug)`, `source` under `/<slug>`, `thank_you_path: /<slug>/thank-you`, and `source_ref` naming the provision receipt path.
+- [ ] When `offer_slug` is bound, the offer's `form_entries` in `offers.yaml` were replaced with the written entries' `form_key` values, and every other offer entry is untouched.
+- [ ] No env value was read at build or request time; `key_env` is a declared name only.
+- [ ] Finalization ran once in a single-writer context.
+- [ ] Log written, return is `DONE\nLog: [path]`

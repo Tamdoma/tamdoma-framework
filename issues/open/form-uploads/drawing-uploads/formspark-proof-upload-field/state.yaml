@@ -1,0 +1,29 @@
+slug: formspark-proof-upload-field
+phase: merged
+created: 2026-10-15
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#111"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tF0
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pZ6
+  B: wA:pZ7
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-15T20:51:17.467Z
+frozen:
+  .claude/workflow/scripts/check-formspark-build-wiring-proof.test.ts: af3234f4029e0516813d9c3c98e6d3f3febcbea3
+frozen_cited: []

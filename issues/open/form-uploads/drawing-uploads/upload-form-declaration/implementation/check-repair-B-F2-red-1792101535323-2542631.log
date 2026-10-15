@@ -1,0 +1,39 @@
+bun install v1.4.3 (c6da4a4d3)
+
+Checked 630 installs across 732 packages (no changes) [15.00ms]
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › upload.spec.ts:314:1 › overlapping selections reserve queued files before accepting another batch (5.3s)
+
+
+  1) [chromium] › upload.spec.ts:314:1 › overlapping selections reserve queued files before accepting another batch 
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: locator('[data-upload-status]')
+    Expected substring: "at most 5 files"
+    Received string:    ""
+    Timeout: 5000ms
+
+    Call log:
+      - Expect "toContainText" locator('[data-upload-status]') with timeout 5000ms
+      - waiting for locator('[data-upload-status]')
+        14 × locator resolved to <p role="status" aria-live="polite" data-upload-status=""></p>
+           - unexpected value ""
+
+
+      331 |     await expect(page.locator('button[type="submit"]')).toBeDisabled();
+      332 |     await page.setInputFiles('input[type="file"]', files.slice(3));
+    > 333 |     await expect(page.locator('[data-upload-status]')).toContainText('at most 5 files');
+          |                                                        ^
+      334 |     expect(requests).toBe(1);
+      335 |   } finally {
+      336 |     release();
+        at /home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts:333:56
+
+    Error Context: test-results/upload-overlapping-selecti-00727-ore-accepting-another-batch-chromium/error-context.md
+
+  1 failed
+    [chromium] › upload.spec.ts:314:1 › overlapping selections reserve queued files before accepting another batch 
+[0.01ms] ".env"

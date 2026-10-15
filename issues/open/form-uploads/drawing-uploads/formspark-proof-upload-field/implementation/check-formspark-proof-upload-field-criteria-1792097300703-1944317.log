@@ -1,0 +1,48 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/workflow/scripts/check-formspark-build-wiring-proof.test.ts:
+(pass) classifyCallLog counts methods and collects entries [0.11ms]
+(pass) classifyCallLog flags unparseable lines [0.03ms]
+(pass) empty log satisfies the zero expectation [0.03ms]
+(pass) zero expectation fails on any line [0.02ms]
+(pass) get-only expectation passes on GETs and fails on mutations [0.02ms]
+(pass) pending-create allows one POST and one PATCH only [0.03ms]
+(pass) get-plus-one-patch allows a single PATCH with GETs [0.02ms]
+(pass) parseProvisionHalt reads a DONE log and captures the result JSON [0.13ms]
+(pass) parseProvisionHalt reads a HALT line and its code [0.01ms]
+(pass) parseProvisionHalt counts WARN lines without halting
+(pass) parseProvisionHalt reports unknown on an empty log
+(pass) verifyFormKeys accepts the written form-keys-v1 map [1.03ms]
+(pass) verifyFormKeys fails on wrong form_id and missing route [0.12ms]
+(pass) verifyFormKeys fails when a key entry is absent [0.11ms]
+(pass) verifyFormKeys enforces owner scope and botpoison_public_key [0.12ms]
+(pass) verifyFormKeys fails on schema mismatch and unparseable text [0.28ms]
+(pass) verifyFormKeys passes a row carrying the expected file_upload_field [0.06ms]
+225 |   expect(check.pass).toBe(true);
+226 | });
+227 | 
+228 | test('verifyFormKeys fails when the expected file_upload_field is absent or different', () => {
+229 |   const missing = verifyFormKeys(FORM_KEYS_YAML, [{ key: 'site/contact', form_id: 'DflCxYxDi', routes: ['/contact/'], file_upload_field: 'crtezi' }]);
+230 |   expect(missing.pass).toBe(false);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/formspark-proof-upload-field/.claude/workflow/scripts/check-formspark-build-wiring-proof.test.ts:230:24)
+(fail) verifyFormKeys fails when the expected file_upload_field is absent or different [0.13ms]
+(pass) verdictCase passes a clean ready-path case [0.15ms]
+(pass) verdictCase fails on missing dispatch, log and form-keys [0.09ms]
+(pass) verdictCase enforces the expected halt code [0.14ms]
+(pass) verdictCase rejects form-keys on a no-form case and enforces WARN minimum [0.11ms]
+(pass) buildReport aggregates verdicts into pass and failed_cases [0.09ms]
+(pass) a hook-refused declaration in the log cannot replace forms.yaml [0.53ms]
+
+1 tests failed:
+(fail) verifyFormKeys fails when the expected file_upload_field is absent or different [0.13ms]
+
+ 23 pass
+ 1 fail
+ 60 expect() calls
+Ran 24 tests across 1 file. [46.00ms]

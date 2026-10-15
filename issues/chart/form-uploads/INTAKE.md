@@ -3,9 +3,13 @@
 ## Scope
 A declared drawing field produces a working R2 upload whose links reach the real Formspark submission with bounded storage exposure, forms without it unchanged. Separately, Botpoison loads under the generated CSP on every static site. One standalone issue, completion owner for #111, with the CSP leaf able to ship first.
 
+Fold-in approved by operator 2026-10-15 ("1a | 2a |"): #246, a Formspark plus Botpoison form submits and redirects under the generated CSP.
+
 ## Provenance
 - GitHub: Tamdoma/tamdoma-framework#111
+- GitHub: Tamdoma/tamdoma-framework#246
 - Operator: 2026-10-01 chart-issues note and split answer "1a, 2a"
+- Operator: 2026-10-15 chart-issues door, "I want to chart all the pulled issues." Grouping answer "1a | 2a |".
 
 ## Source: Tamdoma/tamdoma-framework#111
 # Formspark file uploads via Cloudflare R2: conditional dev-build-astro subroutine (prototype + findings)
@@ -485,10 +489,50 @@ export default defineConfig({
 
 </details>
 
+## Source: Tamdoma/tamdoma-framework#246
+# CSP write-policy: forms.yaml contributions miss the Botpoison API host and the post-submit redirect origin
+
+Source: Tamdoma/tamdoma-framework#246
+URL: https://github.com/Tamdoma/tamdoma-framework/issues/246
+
+Unverified intake.
+
+## Observation
+The CSP generated from a forms.yaml with a Formspark + Botpoison entry breaks form submission. There are two gaps:
+
+1. connect-src gets only `https://unpkg.com`. The Botpoison browser SDK (`https://unpkg.com/@botpoison/browser`) calls `https://api.botpoison.com`, so the challenge request is blocked and Formspark rejects every submission as spam.
+2. form-action gets only `https://submit-form.com`. The form's `_redirect` and `_error` point back to the site's own `/thank-you/` and `/form-error/`, and Chrome enforces form-action on the post-submit redirect, so the success page is blocked.
+
+The code comment in formsContributions reads "no dedicated Botpoison API host is declared (INTAKE F7)".
+
+## Location
+- Script: `.claude/skills/_shared/libraries/csp/scripts/write-policy.ts`, function `formsContributions`.
+- Project: archival-aesthetics, observed 2026-10-13.
+- Input: `--forms .spec/workspaces/website/deliverables/development/forms/forms.yaml`, with one entry: action `https://submit-form.com/E9WZ5aS2s`, spam_protection `botpoison`.
+
+## Reproduction
+1. Run write-policy.ts with `--forms` pointing at a forms-config-v1 file that has one Formspark entry with `spam_protection: botpoison`.
+2. Inspect connect-src and form-action in the generated `public/_headers`.
+
+## Expected behavior
+The forms contributions include `https://api.botpoison.com` in connect-src and the site origin (or `'self'`) in form-action.
+
+## Urgency
+Every form submission on a site built with the generated CSP fails.
+
+Workaround used: two project embed notes.
+- `website/csp-embeds/botpoison-api.json`: `{source https://api.botpoison.com, kind fetch}`
+- `website/csp-embeds/form-redirect-site.json`: `{source <site origin>, kind form}`. This one hardcodes the staging origin, because embed notes cannot express `'self'`.
+
 ## Source: operator 2026-10-01
 Let's chart everything that we need to chart. Use slot B conusltant (exists).
 
 Split answer: "1a, 2a" (six charts, one per seed, the satellite size defect as a leaf under #115, browser-core-path first).
+
+## Source: operator 2026-10-15
+I want to chart all the pulled issues. Consolidate them and use slot B and C, they're already active agents, codex and anti-gravity. Find the simplest, easiest solution to implement that don't harm the system, that make it more efficient and faster.
+
+Grouping answer: "1a | 2a |" (eight new charts with #257 in its own chart, four fold-ins into open charts, #244 closed as already delivered).
 
 ## Agent findings
 - (A,B) `runtime: static` cannot carry a Worker. Prep and go-live regenerate static config (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:1852-1857,3034-3038`). The seed's "only allowed main is Lens" is stale: merged `runtime: emdash` renders main plus R2 (`scripts/libraries/emdash-profile.ts:35,93-118`, lock `issues/open/emdash-cms/emdash-runtime/emdash-deploy-profile/design.md:7`).
@@ -499,3 +543,8 @@ Split answer: "1a, 2a" (six charts, one per seed, the satellite size defect as a
 - Operation proofs before handoff (A,B): real R2 bucket, Workers deploy with main plus bindings, real Formspark submission, Botpoison API origin.
 
 Territory map: chart/browser-core-path/slots/map-A.md, map-B.md, map-merged.md, map-rebuttal-B.md (all six seeds).
+
+Opening map by A, B and C at 176e96f2d, 2026-10-15, covering seeds #232 to #259: [map-merged](../walk-resume/slots/map-merged.md), [map-A](../walk-resume/slots/map-A.md), [map-B](../walk-resume/slots/map-B.md), [map-C](../walk-resume/slots/map-C.md), rebuttals [B](../walk-resume/slots/map-rebuttal-B.md) and [C](../walk-resume/slots/map-rebuttal-C.md).
+- #246 (A,B,C): `csp/scripts/write-policy.ts:136-143` grants form-action only the action origin, `:148-159` grants unpkg for script and connect, and the baseline (`:41-46`) has no same-origin form-action (B,C). Add the Botpoison API host to connect-src and same-origin to form-action for declared forms (B,C).
+- unpkg is already allowed on main (`write-policy.ts:48`, BOTPOISON_ORIGIN), so the botpoison-csp CDN-versus-self-host question is partly overtaken (A).
+- The browser proof must cover the challenge and the real redirect, not only the header text (B). The csp-authority live-origins lock holds, since same-origin and api.botpoison.com are live origins for a Botpoison form (A).

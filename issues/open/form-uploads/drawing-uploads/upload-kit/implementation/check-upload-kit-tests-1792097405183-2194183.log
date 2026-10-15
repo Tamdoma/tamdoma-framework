@@ -1,0 +1,14 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/dev-cf-workers-deploy/test/upload-worker.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+error: Cannot find module '../kit/upload-worker.mjs' from '/home/ivan/.akrogon/worktrees/framework/upload-kit/.claude/skills/dev-cf-workers-deploy/test/upload-worker.test.ts'
+-------------------------------
+
+
+ 0 pass
+ 1 fail
+ 1 error
+Ran 1 test across 1 file. [14.00ms]

@@ -1,0 +1,437 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:
+(pass) writeJsonAtomic preserves formatted JSON output [28.93ms]
+(pass) writeYamlAtomic validates before replacing YAML [3.95ms]
+(pass) prep writes preview-safe wrangler config and project deploy config [75.05ms]
+(pass) prep rerun preserves current enriched downstream-owned regions [14.54ms]
+(pass) prep rerun preserves earlier-version enriched downstream-owned regions [3.73ms]
+(pass) prep rejects malformed existing deploy YAML [11.71ms]
+(pass) prep rejects malformed existing downstream-owned region [4.45ms]
+1136 |   expect(await readFile(wranglerPath)).toEqual(wranglerBefore);
+1137 |   expect(await readFile(fixture.projectConfigPath)).toEqual(configBefore);
+1138 | });
+1139 | 
+1140 | test("owned-region manifest matches lifecycle ownership and resolves every schema path", () => {
+1141 |   expect(PROJECT_DEPLOY_OWNED_REGIONS).toEqual({
+                                              ^
+error: expect(received).toEqual(expected)
+
+  {
+    "builds": {
+      "owner": "bring_up",
+      "path": [
+        "builds",
+      ],
+      "presence": "required",
+      "writers": [
+        "bring_up",
+      ],
+    },
+    "emdash_resources": {
+      "owner": "bring_up",
+      "path": [
+        "worker",
+        "emdash",
+        "resources",
+      ],
+      "presence": "optional",
+      "writers": [
+        "bring_up",
+      ],
+    },
+    "go_live.completed_at": {
+      "owner": "bring_up",
+      "path": [
+        "go_live",
+        "completed_at",
+      ],
+      "presence": "optional",
+      "writers": [
+        "bring_up",
+        "go_live",
+      ],
+    },
+    "go_live.config_sync_smoke": {
+      "owner": "bring_up",
+      "path": [
+        "go_live",
+        "config_sync_smoke",
+      ],
+      "presence": "optional",
+      "writers": [
+        "bring_up",
+      ],
+    },
+    "live_commit_at": {
+      "owner": "bring_up",
+      "path": [
+        "live_commit_at",
+      ],
+      "presence": "optional",
+      "writers": [
+        "bring_up",
+        "go_live",
+      ],
+    },
+    "live_commit_sha": {
+      "owner": "bring_up",
+      "path": [
+        "live_commit_sha",
+      ],
+      "presence": "optional",
+      "writers": [
+        "bring_up",
+        "go_live",
+      ],
+    },
+    "review": {
+      "owner": "review_deploy",
+      "path": [
+        "review",
+      ],
+      "presence": "optional",
+      "writers": [
+        "review_deploy",
+        "go_live",
+      ],
+    },
++   "uploads": {
++     "owner": "prep",
++     "path": [
++       "worker",
++       "uploads",
++     ],
++     "presence": "optional",
++     "writers": [
++       "prep",
++     ],
++   },
+  }
+
+- Expected  - 0
++ Received  + 11
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/upload-deploy-record/.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:1141:40)
+(fail) owned-region manifest matches lifecycle ownership and resolves every schema path [0.46ms]
+(pass) contracts reject incomplete provisioned builds and provisioned persistence keys [436.54ms]
+(pass) prep rejects an existing artifact missing required builds [5.54ms]
+(pass) prep accepts absent optional smoke and review regions [5.15ms]
+(pass) prep rejects each malformed optional owned region [9.43ms]
+(pass) prep propagates non-ENOENT project config read failures [2.59ms]
+(pass) prep keeps artifact-authority precedence over malformed preservation input [11.26ms]
+(pass) prep full-schema precheck protects target config writes [2.51ms]
+(pass) prep installs the byte-equal kit review wrapper [2.82ms]
+(pass) prep review files leave the consumer build output unchanged [1438.53ms]
+(pass) pinned Wrangler bundles the copied review wrapper and CSP contract [1716.31ms]
+(pass) review wrapper bypasses non-HTML and injects both widget scripts exactly once [11.01ms]
+(pass) review wrapper CSP literals and reconciliation stay in parity with the canonical contract [6.76ms]
+(pass) review wrapper reconciles every enforced header and meta policy without touching report-only policy [4.70ms]
+(pass) review config adds only main and the named assets binding to the static shape [2.97ms]
+(pass) review config assertion accepts the behavior triple and rejects malformed worker-first values [0.14ms]
+(pass) review config assertion rejects wrong binding and resolved main with diagnostic context [0.06ms]
+(pass) static review-off assertion rejects every review routing member [0.07ms]
+(pass) exact-file review commits never stage undeclared paths and reject project escapes [0.33ms]
+(pass) review remote verification rejects a production branch that does not carry the expected commit [0.13ms]
+(pass) configured transport preserves non-fast-forward refusal and both helper dry runs [0.15ms]
+(pass) review widget probe accepts exactly-once scripts in their canonical elements [0.49ms]
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":1,"status_code":200,"content_type":"text/html","runtime_count":1,"widget_count":1,"runtime_in_head":false,"widget_in_body":false,"csp_proof":{"status":"verified","policies":[],"verdicts":[]}}
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":2,"status_code":200,"content_type":"text/html","runtime_count":1,"widget_count":1,"runtime_in_head":false,"widget_in_body":false,"csp_proof":{"status":"verified","policies":[],"verdicts":[]}}
+(pass) review widget probe rejects deceptive URL text and wrong script placement [0.62ms]
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":1,"status_code":200,"content_type":"text/html","runtime_count":0,"widget_count":0,"runtime_in_head":false,"widget_in_body":false,"csp_proof":{"status":"verified","policies":[{"source":"header","index":0,"policy":"default-src 'none'"}],"verdicts":[{"source":"header","index":0,"request_kind":"script-element","governing_directives":["default-src"],"required_source":"https://lens.tamdoma.ai","allowed":false},{"source":"header","index":0,"request_kind":"stylesheet-element","governing_directives":["default-src"],"required_source":"https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev","allowed":false},{"source":"header","index":0,"request_kind":"api-connection","governing_directives":["default-src"],"required_source":"https://tamdoma-lens-api-production.withered-silence-050f.workers.dev","allowed":false},{"source":"header","index":0,"request_kind":"inline-style","governing_directives":["default-src","default-src"],"required_source":"'unsafe-inline'","allowed":false}]}}
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":2,"status_code":200,"content_type":"text/html","runtime_count":0,"widget_count":0,"runtime_in_head":false,"widget_in_body":false,"csp_proof":{"status":"verified","policies":[{"source":"header","index":0,"policy":"default-src 'none'"}],"verdicts":[{"source":"header","index":0,"request_kind":"script-element","governing_directives":["default-src"],"required_source":"https://lens.tamdoma.ai","allowed":false},{"source":"header","index":0,"request_kind":"stylesheet-element","governing_directives":["default-src"],"required_source":"https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev","allowed":false},{"source":"header","index":0,"request_kind":"api-connection","governing_directives":["default-src"],"required_source":"https://tamdoma-lens-api-production.withered-silence-050f.workers.dev","allowed":false},{"source":"header","index":0,"request_kind":"inline-style","governing_directives":["default-src","default-src"],"required_source":"'unsafe-inline'","allowed":false}]}}
+(pass) review widget probe prioritizes observed CSP refusal over placement failure [0.54ms]
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":1,"status_code":503,"content_type":"text/html","runtime_count":0,"widget_count":0,"runtime_in_head":false,"widget_in_body":false,"csp_proof":null}
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":2,"status_code":503,"content_type":"text/html","runtime_count":0,"widget_count":0,"runtime_in_head":false,"widget_in_body":false,"csp_proof":null}
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":1,"status_code":200,"content_type":"application/json","runtime_count":0,"widget_count":0,"runtime_in_head":false,"widget_in_body":false,"csp_proof":null}
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":2,"status_code":200,"content_type":"application/json","runtime_count":0,"widget_count":0,"runtime_in_head":false,"widget_in_body":false,"csp_proof":null}
+(pass) review widget probe classifies restrictive CSP only after response eligibility [0.40ms]
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":1,"status_code":200,"content_type":"text/html","runtime_count":0,"widget_count":0,"runtime_in_head":false,"widget_in_body":false,"csp_proof":{"status":"verified","policies":[],"verdicts":[]}}
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":2,"status_code":200,"content_type":"text/html","runtime_count":0,"widget_count":0,"runtime_in_head":false,"widget_in_body":false,"csp_proof":{"status":"verified","policies":[],"verdicts":[]}}
+(pass) review widget probe retries transient observations before succeeding [0.36ms]
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":1,"status_code":200,"content_type":"text/html","runtime_count":1,"widget_count":1,"runtime_in_head":true,"widget_in_body":true,"csp_proof":{"status":"verified","policies":[{"source":"header","index":0,"policy":"style-src 'self'; style-src-elem 'none'; style-src-attr 'none'"}],"verdicts":[{"source":"header","index":0,"request_kind":"script-element","governing_directives":[null],"required_source":"https://lens.tamdoma.ai","allowed":true},{"source":"header","index":0,"request_kind":"stylesheet-element","governing_directives":["style-src-elem"],"required_source":"https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev","allowed":false},{"source":"header","index":0,"request_kind":"api-connection","governing_directives":[null],"required_source":"https://tamdoma-lens-api-production.withered-silence-050f.workers.dev","allowed":true},{"source":"header","index":0,"request_kind":"inline-style","governing_directives":["style-src-elem","style-src-attr"],"required_source":"'unsafe-inline'","allowed":false}]}}
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":2,"status_code":200,"content_type":"text/html","runtime_count":1,"widget_count":1,"runtime_in_head":true,"widget_in_body":true,"csp_proof":{"status":"verified","policies":[{"source":"header","index":0,"policy":"style-src 'self'; style-src-elem 'none'; style-src-attr 'none'"}],"verdicts":[{"source":"header","index":0,"request_kind":"script-element","governing_directives":[null],"required_source":"https://lens.tamdoma.ai","allowed":true},{"source":"header","index":0,"request_kind":"stylesheet-element","governing_directives":["style-src-elem"],"required_source":"https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev","allowed":false},{"source":"header","index":0,"request_kind":"api-connection","governing_directives":[null],"required_source":"https://tamdoma-lens-api-production.withered-silence-050f.workers.dev","allowed":true},{"source":"header","index":0,"request_kind":"inline-style","governing_directives":["style-src-elem","style-src-attr"],"required_source":"'unsafe-inline'","allowed":false}]}}
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":1,"status_code":200,"content_type":"text/html","runtime_count":1,"widget_count":1,"runtime_in_head":true,"widget_in_body":true,"csp_proof":{"status":"verified","policies":[{"source":"header","index":0,"policy":"script-src 'none'; script-src https://lens.tamdoma.ai; style-src https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev 'unsafe-inline'; connect-src https://tamdoma-lens-api-production.withered-silence-050f.workers.dev"}],"verdicts":[{"source":"header","index":0,"request_kind":"script-element","governing_directives":["script-src"],"required_source":"https://lens.tamdoma.ai","allowed":false},{"source":"header","index":0,"request_kind":"stylesheet-element","governing_directives":["style-src"],"required_source":"https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev","allowed":true},{"source":"header","index":0,"request_kind":"api-connection","governing_directives":["connect-src"],"required_source":"https://tamdoma-lens-api-production.withered-silence-050f.workers.dev","allowed":true},{"source":"header","index":0,"request_kind":"inline-style","governing_directives":["style-src","style-src"],"required_source":"'unsafe-inline'","allowed":true}]}}
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":2,"status_code":200,"content_type":"text/html","runtime_count":1,"widget_count":1,"runtime_in_head":true,"widget_in_body":true,"csp_proof":{"status":"verified","policies":[{"source":"header","index":0,"policy":"script-src 'none'; script-src https://lens.tamdoma.ai; style-src https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev 'unsafe-inline'; connect-src https://tamdoma-lens-api-production.withered-silence-050f.workers.dev"}],"verdicts":[{"source":"header","index":0,"request_kind":"script-element","governing_directives":["script-src"],"required_source":"https://lens.tamdoma.ai","allowed":false},{"source":"header","index":0,"request_kind":"stylesheet-element","governing_directives":["style-src"],"required_source":"https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev","allowed":true},{"source":"header","index":0,"request_kind":"api-connection","governing_directives":["connect-src"],"required_source":"https://tamdoma-lens-api-production.withered-silence-050f.workers.dev","allowed":true},{"source":"header","index":0,"request_kind":"inline-style","governing_directives":["style-src","style-src"],"required_source":"'unsafe-inline'","allowed":true}]}}
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":1,"status_code":200,"content_type":"text/html","runtime_count":1,"widget_count":1,"runtime_in_head":true,"widget_in_body":true,"csp_proof":{"status":"verified","policies":[{"source":"header","index":0,"policy":"default-src 'self'"},{"source":"meta","index":0,"policy":"script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'none'"}],"verdicts":[{"source":"header","index":0,"request_kind":"script-element","governing_directives":["default-src"],"required_source":"https://lens.tamdoma.ai","allowed":false},{"source":"header","index":0,"request_kind":"stylesheet-element","governing_directives":["default-src"],"required_source":"https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev","allowed":false},{"source":"header","index":0,"request_kind":"api-connection","governing_directives":["default-src"],"required_source":"https://tamdoma-lens-api-production.withered-silence-050f.workers.dev","allowed":false},{"source":"header","index":0,"request_kind":"inline-style","governing_directives":["default-src","default-src"],"required_source":"'unsafe-inline'","allowed":false},{"source":"meta","index":0,"request_kind":"script-element","governing_directives":["script-src"],"required_source":"https://lens.tamdoma.ai","allowed":false},{"source":"meta","index":0,"request_kind":"stylesheet-element","governing_directives":["style-src"],"required_source":"https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev","allowed":false},{"source":"meta","index":0,"request_kind":"api-connection","governing_directives":["connect-src"],"required_source":"https://tamdoma-lens-api-production.withered-silence-050f.workers.dev","allowed":false},{"source":"meta","index":0,"request_kind":"inline-style","governing_directives":["style-src","style-src"],"required_source":"'unsafe-inline'","allowed":false}]}}
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":2,"status_code":200,"content_type":"text/html","runtime_count":1,"widget_count":1,"runtime_in_head":true,"widget_in_body":true,"csp_proof":{"status":"verified","policies":[{"source":"header","index":0,"policy":"default-src 'self'"},{"source":"meta","index":0,"policy":"script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'none'"}],"verdicts":[{"source":"header","index":0,"request_kind":"script-element","governing_directives":["default-src"],"required_source":"https://lens.tamdoma.ai","allowed":false},{"source":"header","index":0,"request_kind":"stylesheet-element","governing_directives":["default-src"],"required_source":"https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev","allowed":false},{"source":"header","index":0,"request_kind":"api-connection","governing_directives":["default-src"],"required_source":"https://tamdoma-lens-api-production.withered-silence-050f.workers.dev","allowed":false},{"source":"header","index":0,"request_kind":"inline-style","governing_directives":["default-src","default-src"],"required_source":"'unsafe-inline'","allowed":false},{"source":"meta","index":0,"request_kind":"script-element","governing_directives":["script-src"],"required_source":"https://lens.tamdoma.ai","allowed":false},{"source":"meta","index":0,"request_kind":"stylesheet-element","governing_directives":["style-src"],"required_source":"https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev","allowed":false},{"source":"meta","index":0,"request_kind":"api-connection","governing_directives":["connect-src"],"required_source":"https://tamdoma-lens-api-production.withered-silence-050f.workers.dev","allowed":false},{"source":"meta","index":0,"request_kind":"inline-style","governing_directives":["style-src","style-src"],"required_source":"'unsafe-inline'","allowed":false}]}}
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":1,"status_code":200,"content_type":"text/html","runtime_count":1,"widget_count":1,"runtime_in_head":true,"widget_in_body":true,"csp_proof":{"status":"verified","policies":[{"source":"header","index":0,"policy":"script-src https://lens.tamdoma.ai; style-src https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev 'unsafe-inline'; connect-src https://tamdoma-lens-api-production.withered-silence-050f.workers.dev; sandbox"}],"verdicts":[{"source":"header","index":0,"request_kind":"script-element","governing_directives":["script-src"],"required_source":"https://lens.tamdoma.ai","allowed":false},{"source":"header","index":0,"request_kind":"stylesheet-element","governing_directives":["style-src"],"required_source":"https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev","allowed":true},{"source":"header","index":0,"request_kind":"api-connection","governing_directives":["connect-src"],"required_source":"https://tamdoma-lens-api-production.withered-silence-050f.workers.dev","allowed":true},{"source":"header","index":0,"request_kind":"inline-style","governing_directives":["style-src","style-src"],"required_source":"'unsafe-inline'","allowed":true}]}}
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":2,"status_code":200,"content_type":"text/html","runtime_count":1,"widget_count":1,"runtime_in_head":true,"widget_in_body":true,"csp_proof":{"status":"verified","policies":[{"source":"header","index":0,"policy":"script-src https://lens.tamdoma.ai; style-src https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev 'unsafe-inline'; connect-src https://tamdoma-lens-api-production.withered-silence-050f.workers.dev; sandbox"}],"verdicts":[{"source":"header","index":0,"request_kind":"script-element","governing_directives":["script-src"],"required_source":"https://lens.tamdoma.ai","allowed":false},{"source":"header","index":0,"request_kind":"stylesheet-element","governing_directives":["style-src"],"required_source":"https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev","allowed":true},{"source":"header","index":0,"request_kind":"api-connection","governing_directives":["connect-src"],"required_source":"https://tamdoma-lens-api-production.withered-silence-050f.workers.dev","allowed":true},{"source":"header","index":0,"request_kind":"inline-style","governing_directives":["style-src","style-src"],"required_source":"'unsafe-inline'","allowed":true}]}}
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":1,"status_code":200,"content_type":"text/html","runtime_count":1,"widget_count":1,"runtime_in_head":true,"widget_in_body":true,"csp_proof":{"status":"verified","policies":[{"source":"header","index":0,"policy":"script-src 'nonce-review' 'strict-dynamic' https://lens.tamdoma.ai; style-src https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev 'unsafe-inline'; connect-src https://tamdoma-lens-api-production.withered-silence-050f.workers.dev"}],"verdicts":[{"source":"header","index":0,"request_kind":"script-element","governing_directives":["script-src"],"required_source":"https://lens.tamdoma.ai","allowed":false},{"source":"header","index":0,"request_kind":"stylesheet-element","governing_directives":["style-src"],"required_source":"https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev","allowed":true},{"source":"header","index":0,"request_kind":"api-connection","governing_directives":["connect-src"],"required_source":"https://tamdoma-lens-api-production.withered-silence-050f.workers.dev","allowed":true},{"source":"header","index":0,"request_kind":"inline-style","governing_directives":["style-src","style-src"],"required_source":"'unsafe-inline'","allowed":true}]}}
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":2,"status_code":200,"content_type":"text/html","runtime_count":1,"widget_count":1,"runtime_in_head":true,"widget_in_body":true,"csp_proof":{"status":"verified","policies":[{"source":"header","index":0,"policy":"script-src 'nonce-review' 'strict-dynamic' https://lens.tamdoma.ai; style-src https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev 'unsafe-inline'; connect-src https://tamdoma-lens-api-production.withered-silence-050f.workers.dev"}],"verdicts":[{"source":"header","index":0,"request_kind":"script-element","governing_directives":["script-src"],"required_source":"https://lens.tamdoma.ai","allowed":false},{"source":"header","index":0,"request_kind":"stylesheet-element","governing_directives":["style-src"],"required_source":"https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev","allowed":true},{"source":"header","index":0,"request_kind":"api-connection","governing_directives":["connect-src"],"required_source":"https://tamdoma-lens-api-production.withered-silence-050f.workers.dev","allowed":true},{"source":"header","index":0,"request_kind":"inline-style","governing_directives":["style-src","style-src"],"required_source":"'unsafe-inline'","allowed":true}]}}
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":1,"status_code":200,"content_type":"text/html","runtime_count":1,"widget_count":1,"runtime_in_head":true,"widget_in_body":true,"csp_proof":null}
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":2,"status_code":200,"content_type":"text/html","runtime_count":1,"widget_count":1,"runtime_in_head":true,"widget_in_body":true,"csp_proof":null}
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":1,"status_code":200,"content_type":"text/html","runtime_count":1,"widget_count":1,"runtime_in_head":true,"widget_in_body":true,"csp_proof":null}
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":2,"status_code":200,"content_type":"text/html","runtime_count":1,"widget_count":1,"runtime_in_head":true,"widget_in_body":true,"csp_proof":null}
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":1,"status_code":200,"content_type":"text/html","runtime_count":1,"widget_count":1,"runtime_in_head":true,"widget_in_body":true,"csp_proof":{"status":"verified","policies":[{"source":"meta","index":0,"policy":"script-src https://lens.tamdoma.ai; style-src 'none'; connect-src https://tamdoma-lens-api-production.withered-silence-050f.workers.dev"}],"verdicts":[{"source":"meta","index":0,"request_kind":"script-element","governing_directives":["script-src"],"required_source":"https://lens.tamdoma.ai","allowed":true},{"source":"meta","index":0,"request_kind":"stylesheet-element","governing_directives":["style-src"],"required_source":"https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev","allowed":false},{"source":"meta","index":0,"request_kind":"api-connection","governing_directives":["connect-src"],"required_source":"https://tamdoma-lens-api-production.withered-silence-050f.workers.dev","allowed":true},{"source":"meta","index":0,"request_kind":"inline-style","governing_directives":["style-src","style-src"],"required_source":"'unsafe-inline'","allowed":false}]}}
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":2,"status_code":200,"content_type":"text/html","runtime_count":1,"widget_count":1,"runtime_in_head":true,"widget_in_body":true,"csp_proof":{"status":"verified","policies":[{"source":"meta","index":0,"policy":"script-src https://lens.tamdoma.ai; style-src 'none'; connect-src https://tamdoma-lens-api-production.withered-silence-050f.workers.dev"}],"verdicts":[{"source":"meta","index":0,"request_kind":"script-element","governing_directives":["script-src"],"required_source":"https://lens.tamdoma.ai","allowed":true},{"source":"meta","index":0,"request_kind":"stylesheet-element","governing_directives":["style-src"],"required_source":"https://tamdoma-lens-widget-production.withered-silence-050f.workers.dev","allowed":false},{"source":"meta","index":0,"request_kind":"api-connection","governing_directives":["connect-src"],"required_source":"https://tamdoma-lens-api-production.withered-silence-050f.workers.dev","allowed":true},{"source":"meta","index":0,"request_kind":"inline-style","governing_directives":["style-src","style-src"],"required_source":"'unsafe-inline'","allowed":false}]}}
+(pass) review widget probe evaluates every header and meta policy from the shared cases [2.83ms]
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":1,"status_code":200,"content_type":"text/html","runtime_count":1,"widget_count":1,"runtime_in_head":true,"widget_in_body":true,"csp_proof":null}
+{"event":"review_widget_probe_retry","url":"https://fixture-site.tamdoma.workers.dev/","expected":"present","attempt":2,"status_code":200,"content_type":"text/html","runtime_count":1,"widget_count":1,"runtime_in_head":true,"widget_in_body":true,"csp_proof":null}
+(pass) review widget probe classifies malformed enforced policy as CSP refusal [0.30ms]
+(pass) review widget probe discards restrictive review-off policies [0.11ms]
+(pass) review widget probe skips content-less CSP meta elements [0.10ms]
+(pass) review_deploy handoff schema requires declared affected files [0.07ms]
+(pass) review_deploy config-only first enable commits the wrapper config and persists evidence [38.83ms]
+(pass) review_deploy assertion failure preserves deployment inputs and performs no outward action [8.96ms]
+(pass) review_deploy dry run records no fabricated CSP observations and performs no probe fetch [4.58ms]
+(pass) review evidence types and schema reject impossible proof combinations [3.90ms]
+(pass) review CSP verdict schema binds request kinds to canonical directive chains [3.53ms]
+(pass) review_deploy build failure leaves conservative review-on state without evidence pointers [4.33ms]
+(pass) review_deploy widget failure leaves conservative review-on state without evidence pointers [3.89ms]
+(pass) review_deploy persists REVIEW_CSP_REFUSED as a schema-valid deploy error [3.14ms]
+(pass) review_deploy uses a configured origin without GitHub credentials [3.14ms]
+(pass) review_deploy rejects remote production commit divergence [3.61ms]
+(pass) prep persists optional build poll budget [2.56ms]
+(pass) prep persists optional liveness routes [2.87ms]
+(pass) prep anchors the local build root to project_root and derives assets.directory from repo_subdirectory [2.39ms]
+(pass) bring_up wires both build triggers with worker.repo_subdirectory [6.77ms]
+(pass) prep halts INVALID_CONFIG when output_dir escapes repo_subdirectory [1.83ms]
+(pass) prep halts INVALID_CONFIG on invalid repo_subdirectory values [4.30ms]
+(pass) prep defaults an omitted repo_subdirectory to the repo root [1.89ms]
+(pass) prep ships the built dist_root _headers block into public/_headers byte-equal [2.03ms]
+(pass) prep replaces source headers with the published _headers file [3.23ms]
+(pass) prep without dist_root writes no _headers file and logs no csp_headers_absent [2.22ms]
+(pass) prep with dist_root but no built _headers logs csp_headers_absent and writes nothing [2.51ms]
+(pass) liveness defaults to root route for workers.dev and canonical host origins [0.24ms]
+(pass) liveness passes declared routes when root returns 404 [0.11ms]
+(pass) liveness halts on the first failing route with path context [0.09ms]
+(pass) sitemap verifier accepts the flat root and records expanded evidence [0.14ms]
+(pass) prep proves custom build scripts without rewriting them [2.16ms]
+(pass) prep refuses to stamp artifact authority for a stale finalizer or non-Astro package script [12.47ms]
+(pass) prep maps missing and malformed package manifests to typed preflight failures [2.94ms]
+(pass) detectAllNoindexDist reports all-noindex only when every built page opts out [2.04ms]
+(pass) detectAllNoindexDist reports not all-noindex when any built page stays indexable [5.84ms]
+(pass) detectAllNoindexDist halts INVALID_CONFIG in the passed phase when a built page cannot be read [1.46ms]
+(pass) prep skips the finalizer pair only for an all-noindex dist and records sitemap_skip [5.38ms]
+(pass) prep still enforces the finalizer pair for an indexable or empty dist [4.41ms]
+(pass) bring_up skips the live sitemap check for an all-noindex dist [4.23ms]
+(pass) bring_up keeps the live sitemap check when a built page stays indexable [3.64ms]
+(pass) bring_up dry run records the dry_run skip without reading the dist [3.20ms]
+(pass) sitemap verifier resolves an index and fetches chunks from the deployed origin [0.41ms]
+(pass) sitemap verifier classifies root topology and does not retry 404 [0.26ms]
+(pass) sitemap verifier separates malformed, empty, and host mismatch conditions [0.31ms]
+(pass) sitemap verifier validates index and leaf hosts and chunk retrieval [0.29ms]
+(pass) sitemap verifier retries transient HTTP and transport failures with distinct halt codes [0.19ms]
+(pass) bring_up liveness and go_live readiness consume configured liveness routes [0.12ms]
+(pass) bring_up dry run writes build evidence with redacted wrangler invocation surface [3.18ms]
+(pass) bring_up records recovery resources when liveness fails after Builds wiring [3.82ms]
+(pass) project config schema rejects provisioned builds missing every identifier [2.52ms]
+(pass) bring_up resumes partial builds and stamps provisioned completion [3.41ms]
+(pass) bring_up stamps a complete legacy build set without recreating resources [2.86ms]
+(pass) bring_up leaves an already-provisioned config byte-identical [2.27ms]
+(pass) bring_up persists provisioned completion before the first build trigger [2.84ms]
+(pass) bring_up reuses recorded Builds resources without duplicate trigger POSTs [4.09ms]
+(pass) bring_up live liveness produces config-sync smoke evidence [4.74ms]
+(pass) prep bring_up and greenfield go_live complete without hand-authored config-sync fixture [8.57ms]
+(pass) go_live dry run previews domain actions without requiring config-sync completion [3.54ms]
+(pass) go_live dry run emits occupied plan without mutation or durable snapshot [2.86ms]
+(pass) go_live unconfirmed live preview emits occupied plan without config-sync smoke or mutation [2.46ms]
+(pass) go_live performs no DNS mutation when the review-off widget probe fails [4.08ms]
+(pass) go_live preserves the review-off build identifier when the build fails [3.28ms]
+(pass) go_live persists dedicated review-off proof before the first DNS mutation [4.43ms]
+(pass) go_live config-declared failure after DNS deletion restores exact occupied records [3.51ms]
+(pass) go_live config-declared success persists durable go-live wrangler config after temp deploy [3.58ms]
+(pass) go_live config-declared readiness failure retains the deploy invocation [3.88ms]
+(pass) go_live api-preserved failure after DNS deletion restores exact occupied records [2.75ms]
+(pass) go_live authoritative DNS detects placeholder web records while ignoring TXT records [0.29ms]
+(pass) go_live authoritative DNS keeps mixed placeholder and Worker targets on the convergence lane [0.07ms]
+(pass) go_live cutover preserves placeholders while deleting mixed conflicts [2.78ms]
+(pass) go_live trims decorated provider records before evidence and snapshot validation [5.78ms]
+(pass) placeholder records stay informational when quorum is met [0.06ms]
+(pass) placeholder records stay informational while certificate failure still collects cert-pack evidence [3.19ms]
+(pass) placeholder records stay informational and quorum is still required [2.82ms]
+(pass) custom domain readiness classifies dns before certificate remediation [0.07ms]
+(pass) custom domain readiness reports cert-pack permission only on terminal certificate branch [0.03ms]
+(pass) custom domain readiness treats empty answers as no observation without error [0.03ms]
+(pass) custom domain readiness classifies authoritative DNS mismatch [0.02ms]
+(pass) custom domain public address resolver collects A and AAAA answers with error evidence [0.64ms]
+(pass) go_live readiness halt writes structured failure evidence exactly once [2.71ms]
+(pass) go_live success records SNI evidence and derives legacy liveness from the canonical route [3.26ms]
+(pass) go_live readiness consumes configured liveness routes without probing omitted root [3.03ms]
+(pass) go_live verifies the served CSP of the published build identity on every liveness route [3.72ms]
+(pass) go_live halts when the served CSP differs from the published build identity [2.65ms]
+(pass) go_live halts when the published build identity is missing [2.79ms]
+(pass) go_live dry run records the served-CSP check as skipped without fetching [2.53ms]
+(pass) go_live verified-address certificate miss halts after cert-pack introspection [2.31ms]
+(pass) go_live all-empty resolver observations do not unlock cert-pack introspection [3.56ms]
+(pass) go_live cert-pack scope-limited token halts with permission evidence, not certificate verdict [4.41ms]
+(pass) go_live http failure uses the canonical route result for liveness and readiness [4.14ms]
+(pass) public resolution passes with stale local resolver when public quorum is healthy [3.13ms]
+(pass) public resolution fails dns with one working one unreachable and one error resolver [3.92ms]
+(pass) public resolution passes with two working resolvers and one failure [3.32ms]
+(pass) public resolution fails certificate for expired and untrusted certs via real TLS [153.71ms]
+(pass) public resolution fails http when TLS verifies but a route fails [63.61ms]
+(pass) public resolution fails authoritative mismatch with valid TLS and HTTP [51.29ms]
+(pass) public resolution re-resolves cross-host redirects through public addresses [73.34ms]
+(pass) deploy handoff schema accepts the existing action fixtures [2.36ms]
+(pass) prep rejects handoff with deploy_action outside inputs [1.74ms]
+(pass) valid handoff shape with wrong action still halts at action requirement [1.65ms]
+(pass) go_live live mode halts until config-sync smoke evidence is recorded [2.41ms]
+(pass) go_live dry run supports api-preserved domain attach [2.78ms]
+(pass) missing account token halts before external mutation [2.54ms]
+(pass) REST dry run performs no fetch for mutating methods [0.29ms]
+(pass) REST attach custom domain uses the PUT workers/domains endpoint [0.13ms]
+(pass) REST production trigger build environment sends SITE as a non-secret variable [0.08ms]
+(pass) REST DNS record primitives preserve ttl and use typed mutation endpoints [0.19ms]
+(pass) REST DNS record mutation failures redact token-bearing response bodies [0.19ms]
+(pass) REST canonical redirect skips mutation when only the canonical host exists [0.07ms]
+(pass) REST canonical redirect sends only rules for populated redirect hosts [0.27ms]
+(pass) REST cert-pack 403 returns terminal diagnostic without changing other REST failures [0.26ms]
+(pass) REST live mode maps missing GitHub App setup to a prerequisite halt [0.10ms]
+(pass) REST trigger failures use the Builds trigger halt [0.05ms]
+(pass) REST build polling normalizes Cloudflare build_outcome [0.10ms]
+(pass) GitHub REST resolves the REST numeric repo id, not the GraphQL node id [0.35ms]
+(pass) GitHub REST resolve failures redact token-bearing response bodies [0.07ms]
+(pass) GitHub REST create returns the verified read-back repo id [0.18ms]
+(pass) transport resolution prefers a matching live origin without reading a token [0.19ms]
+(pass) matching configured transport does not register an available override token [0.05ms]
+(pass) transport resolution uses and redacts the token only after origin liveness fails [0.08ms]
+(pass) transport resolution rejects a wrong origin and targets the configured repository with the token [0.10ms]
+(pass) transport resolution reports both unavailable authority routes [0.14ms]
+(pass) repo provisioning prefers matching ambient transport while REST keeps the API token [0.24ms]
+(pass) review_deploy transport preflight failure leaves configuration and commit inputs unchanged [3.87ms]
+(pass) repo provisioning refuses user-owner create when the token user differs [0.23ms]
+(pass) repo provisioning creates an absent repo and performs the initial production push [0.16ms]
+(pass) repo provisioning treats an already-current existing repo as an idempotent no-op [0.11ms]
+(pass) repo provisioning fast-forwards an existing repo when local HEAD is strictly ahead [0.10ms]
+(pass) repo provisioning refuses diverged remote production branches [0.07ms]
+(pass) repo provisioning redacts token-bearing spawned git output [0.11ms]
+(pass) deploy error schema halt enum matches runtime halt codes [0.89ms]
+(pass) deploy error schema remains closed to unknown top-level properties [0.03ms]
+(pass) prep resolves marker-rooted handoff paths to repo-rooted absolute paths [2.62ms]
+(pass) prep rejects native absolute project_root as INVALID_HANDOFF [2.87ms]
+(pass) emdash prep > halts EMDASH_ENTRY_PROOF_FAILED when src/worker.ts is missing [1.60ms]
+(pass) emdash prep > passes on a no-finalizer tree writing no _headers and no wrangler.jsonc [4.13ms]
+(pass) emdash prep > project schema rejects runtime emdash without worker.emdash [3.61ms]
+(pass) emdash prep > halts INVALID_CONFIG naming a missing emdash_placement and a missing emdash_alert_inbox [3.75ms]
+(pass) emdash prep > halts INVALID_CONFIG when packageManager bun does not match the running bun [1.66ms]
+(pass) static parity > runtime-absent prep renders wrangler.jsonc and deploy.yaml byte-identical to baseline [2.24ms]
+(pass) static parity > runtime-static prep renders wrangler.jsonc and deploy.yaml byte-identical to baseline [2.35ms]
+(pass) pins > pattern-package wrangler equals the emdash pin file and both pin files are equal [0.13ms]
+(pass) pins > emdash env template carries all eight env names [0.08ms]
+(pass) emdash bring_up > creates resources then persists read-back IDs before first render and records emdash evidence [8.85ms]
+(pass) emdash bring_up > rerun reuses persisted IDs with no create calls [5.33ms]
+(pass) emdash go-live > injected deps render canonical config and record emdash_site_url with workers_dev disable_after_config_sync [5.95ms]
+(pass) emdash go-live > injected deps render canonical config and record emdash_site_url with workers_dev keep_enabled [4.61ms]
+(pass) emdash go-live > restores the deleted occupied record when the production build trigger fails [3.73ms]
+(pass) emdash go-live > restores the deleted occupied record when the production build poll exhausts its budget [3.73ms]
+(pass) hub check passes on recorded repo, worker, domains and liveness [0.58ms]
+(pass) hub check fails the recorded_hub part when the config lacks go-live completion [0.07ms]
+(pass) hub check fails the github_repo part when the repo id differs [0.10ms]
+(pass) hub check fails the github_repo part when the repo is absent [0.05ms]
+(pass) hub check fails the worker_script part when the worker is not listed [0.06ms]
+(pass) hub check fails worker_domains when a domain hangs on another worker [0.07ms]
+(pass) hub check fails liveness_routes when a route does not answer 200 [0.07ms]
+(pass) deploy mode selects create without a recorded hub and join on a passing hub [0.04ms]
+(pass) deploy mode halts HUB_CHECK_FAILED on a failing hub and on a missing receipt [0.06ms]
+(pass) prep handoff without offer_slug runs create unchanged on a recorded hub config [3.29ms]
+(pass) extension-phase prep handoff with offer_slug runs join [6.22ms]
+(pass) extension-phase bring_up handoff with offer_slug runs join bring_up [19.53ms]
+(pass) join prep keeps wrangler.jsonc and hub fields byte-identical and records the candidate [5301.76ms]
+(pass) emittedOptionalRoutes intersects optional routes with the candidate capture [0.09ms]
+(pass) join prep reads the branch head as live commit when none is recorded [5254.32ms]
+(pass) join prep records an unbuilt liveness route as notBuilt [5245.25ms]
+(pass) join prep still halts UNCHANGED_OUTPUT_FAILED when a live-built route is dropped [4232.55ms]
+(pass) join prep refuses an emdash hub with uncompared protected routes [5290.91ms]
+(pass) join prep refuses an emdash hub listing only the uncompared protected route [7326.29ms]
+(pass) join prep on an emdash hub passes when every protected route is compared [6294.89ms]
+(pass) join prep refuses an emdash hub on a protected route the dist server answers 404 [9509.69ms]
+(pass) join prep refuses an emdash hub when a protected live-built route is dropped [4271.48ms]
+(pass) join prep halts FORM_RECEIPT_MISSING naming the absent receipt [16.01ms]
+(pass) join prep halts FORM_RECEIPT_NOT_READY naming the pending key [16.03ms]
+(pass) join bring_up waits on deployments and forbids deploy, trigger and connection calls [15.60ms]
+(pass) join bring_up halts JOIN_HEAD_MOVED when the production head moved after prep [13.56ms]
+(pass) join bring_up halts JOIN_HEAD_MOVED when the production head moves during the deployment poll [14.09ms]
+(pass) join bring_up times out with the last deployment list when nothing lands [14.85ms]
+(pass) listDeployments parses the recorded real deployments response [0.22ms]
+(pass) join go-live checks every offer route on each custom domain with no mutation calls [14.91ms]
+(pass) join go-live fails a 500 route and leaves completed_at unset [15.22ms]
+(pass) join phases pass with shared privacy (optional route 404) on real reserved offers [4.35ms]
+(pass) join phases pass with split privacy (optional route 200) on real reserved offers [4.26ms]
+(pass) join phases fail when an optional route answers 500 [3.26ms]
+(pass) join bring_up fails an emitted privacy page answering 404 [2.81ms]
+(pass) join go-live fails an emitted privacy page answering 404 without advancing completed_at [2.78ms]
+(pass) join phases halt on prep evidence without an emission record before any emitted privacy 404 can pass [2.46ms]
+(pass) join draft stage > join draft bring_up passes with joining routes at 404 and records join_stage [3.66ms]
+(pass) join draft stage > join draft bring_up fails a joining route answering 200 [2.99ms]
+(pass) join draft stage > join draft bring_up still fails a running route answering 404 [2.50ms]
+(pass) join draft stage > join draft bring_up handoff without offer_slug halts INVALID_HANDOFF before any fetch [2.34ms]
+(pass) join draft stage > join draft public bring_up rejects a static hub before any fetch [2.01ms]
+(pass) join draft stage > join draft public bring_up rejects an unrecorded emdash hub [1.86ms]
+(pass) join draft stage > join draft public bring_up rejects an unrecorded static hub [1.97ms]
+(pass) join draft stage > join draft public bring_up rejects a missing project config before any fetch [1.91ms]
+(pass) join draft stage > join draft bring_up halts INVALID_HANDOFF on a non-emdash project before any fetch [2.45ms]
+(pass) join draft stage > join_stage live fails schema and join bring_up halts INVALID_HANDOFF before any fetch [2.31ms]
+(pass) join draft stage > join bring_up without join_stage keeps 200-only checks and records no join_stage [2.28ms]
+(pass) join draft stage > join draft bring_up records socket hangup detail on an unreachable running route [2.52ms]
+(pass) create go-live with review-on records the review-off sha and the gate builds it [30.79ms]
+(pass) gate form keys: captured ?form= decodeURIComponent-compares to declared form_key [0.19ms]
+(pass) gate wiring: 01-clean-added-offer verdict loads declared additions through the join reader [3.81ms]
+(pass) gate wiring: 02-changed-shared-css verdict loads declared additions through the join reader [2.55ms]
+(pass) gate wiring: 03-changed-shared-layout verdict loads declared additions through the join reader [2.02ms]
+(pass) gate wiring: 04-renamed-asset-same-bytes verdict loads declared additions through the join reader [2.78ms]
+(pass) gate wiring: 05-undeclared-new-route verdict loads declared additions through the join reader [3.89ms]
+(pass) gate wiring: 06-changed-srcset-image verdict loads declared additions through the join reader [3.22ms]
+(pass) gate wiring: 07-changed-js-file verdict loads declared additions through the join reader [2.35ms]
+(pass) gate wiring: 08-undeclared-sitemap-url verdict loads declared additions through the join reader [2.49ms]
+(pass) gate wiring: 09-undeclared-form-entry verdict loads declared additions through the join reader [2.26ms]
+(pass) gate wiring: 10-request-time-routes verdict loads declared additions through the join reader [2.70ms]
+(pass) gate wiring: 13-wrong-sitemap-host verdict loads declared additions through the join reader [2.63ms]
+(pass) gate wiring: 14-relative-asset-rename verdict loads declared additions through the join reader [2.08ms]
+(pass) gate wiring: 15-offer-privacy-route verdict loads declared additions through the join reader [2.04ms]
+(pass) gate wiring: 16-text-equals-resource verdict loads declared additions through the join reader [1.53ms]
+(pass) gate wiring: 17-hidden-content-change verdict loads declared additions through the join reader [1.41ms]
+(pass) gate wiring: 18-support-link-with-form-query verdict loads declared additions through the join reader [1.98ms]
+(pass) gate wiring: 19-parent-relative-rename verdict loads declared additions through the join reader [1.57ms]
+(pass) gate wiring: 20-commented-redirect verdict loads declared additions through the join reader [1.95ms]
+(pass) gate wiring: 21-inline-style-rename verdict loads declared additions through the join reader [2.56ms]
+(pass) gate wiring: 22-script-content-value verdict loads declared additions through the join reader [2.26ms]
+(pass) gate wiring: 23-module-export-value verdict loads declared additions through the join reader [2.81ms]
+(pass) gate wiring: 24-xhr-open-rename verdict loads declared additions through the join reader [2.64ms]
+(pass) gate wiring: 25-import-in-string verdict loads declared additions through the join reader [2.16ms]
+(pass) gate wiring: 26-propfind-rename verdict loads declared additions through the join reader [2.11ms]
+(pass) gate wiring: 27-nested-template verdict loads declared additions through the join reader [3.76ms]
+(pass) gate wiring: 28-regex-in-hole verdict loads declared additions through the join reader [3.01ms]
+(pass) gate wiring: 29-conditional-fetch-rename verdict loads declared additions through the join reader [2.35ms]
+(pass) gate wiring: 30-fetch-blob-unchanged verdict loads declared additions through the join reader [1.29ms]
+(pass) gate wiring: 31-fetch-blob-changed verdict loads declared additions through the join reader [1.24ms]
+(pass) gate wiring: fixture sites with identical inputs are captured once [0.07ms]
+(pass) gate wiring: URL capture equals dist capture [3155.95ms]
+(pass) capture reset asset rejects naming its URL and settles every handler [40.46ms]
+(pass) capture cancels a fetched response disposed during its own context close [1167.25ms]
+(pass) capture records the sha256 of a zero-byte response [1048.95ms]
+(pass) capture fulfills the page with decoded gzip bytes and digests them [1150.28ms]
+(pass) capture rejects naming a registered service worker and settles every handler [45.09ms]
+(pass) capture replays redirect statuses for the browser and digests non-redirect bodies [1168.34ms]
+(pass) capture resolves past a request the server never answers [1062.45ms]
+(pass) gate wiring: buildAtCommit builds each recorded commit in its own worktree [36.38ms]
+(pass) prep copies all published header bytes over divergent source headers (static) [4.51ms]
+(pass) prep copies all published header bytes over divergent source headers (emdash) [4.06ms]
+(pass) disk capture refuses an encoded traversal request that escapes the dist root [1144.51ms]
+(pass) disk capture resolveDistFile returns 404 for traversal pathnames [1.28ms]
+(pass) disk capture resolves local requests without route.fetch and matches server capture [2309.83ms]
+(pass) captureSite runs on the injected browser and opens a fresh context per route [2070.65ms]
+(pass) captureSite rejects once with the launch error when its browser cannot start [1.23ms]
+(pass) two contexts on the shared browser cannot see each other's cookies, storage or service workers [453.18ms]
+(pass) uploads record and kit > prep records worker.uploads and copies the kit files byte-identical, then preserves the recorded bucket [8.46ms]
+(pass) uploads record and kit > prep halts UPLOAD_DECLARATION_MISSING before any write on a stale record (field-removed) [3.53ms]
+(pass) uploads record and kit > prep halts UPLOAD_DECLARATION_MISSING before any write on a stale record (forms-absent) [2.94ms]
+(pass) uploads record and kit > prep passes without worker.uploads after the stale record is cleared [3.65ms]
+(pass) uploads record and kit > prep repairs a drifted kit file to the framework original [14.48ms]
+(pass) uploads record and kit > bring_up halts UPLOAD_KIT_MISMATCH on a changed working kit file before the local deploy [4.04ms]
+(pass) uploads record and kit > bring_up halts UPLOAD_KIT_MISMATCH naming an uncommitted kit file before its first deploy [12.19ms]
+(pass) uploads record and kit > review_deploy halts UPLOAD_KIT_MISMATCH on a changed working kit file before any write [4.47ms]
+(pass) uploads record and kit > review_deploy commit list carries both kit files and halts on committed drift before the push [13.97ms]
+(pass) uploads record and kit > go_live halts UPLOAD_KIT_MISMATCH on a changed working kit file before DNS mutation [3.79ms]
+(pass) uploads record and kit > review-off commit list carries both kit files and halts on committed drift before the push [12.75ms]
+(pass) uploads record and kit > join prep halts UPLOAD_KIT_MISMATCH on a changed working kit file for an upload hub [3.50ms]
+(pass) uploads record and kit > join bring_up halts UPLOAD_KIT_MISMATCH on committed kit drift at its entry [21.12ms]
+
+1 tests failed:
+(fail) owned-region manifest matches lifecycle ownership and resolves every schema path [0.46ms]
+
+ 292 pass
+ 1 fail
+ 1587 expect() calls
+Ran 293 tests across 1 file. [72.78s]

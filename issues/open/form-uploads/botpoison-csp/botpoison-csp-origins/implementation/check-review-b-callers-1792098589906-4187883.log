@@ -1,0 +1,109 @@
+.claude/hooks/tests/csp-spine.test.ts:27: * - stage 7 runs the real check-effective-policy.ts CLI --built over the
+.claude/hooks/tests/csp-spine.test.ts:109:  'check-effective-policy.ts',
+.claude/hooks/tests/csp-spine.test.ts:726:// Stage 7 (real): check-effective-policy.ts --built over the stage-4 dist.
+.claude/hooks/tests/csp-spine.test.ts:753:      '--base-url', FIXTURE_BASE_URL,
+.claude/hooks/tests/csp-spine.test.ts:774:        '--base-url', FIXTURE_BASE_URL,
+.claude/hooks/tests/csp-spine.test.ts:789:// check-effective-policy.ts --served. Hand-written until the live run.
+.claude/hooks/tests/csp-spine.test.ts:797:      '--base-url', FIXTURE_BASE_URL,
+.claude/hooks/tests/csp-spine.test.ts:820:        '--base-url', FIXTURE_BASE_URL,
+.claude/skills/dev-build-astro/scripts/verify-script-execution.js:66:    } else if (arg === '--base-url') {
+.claude/skills/_shared/libraries/csp/effective-policy.ts:146:export function sourceMatchesUrl(source: string, pageOrigin: string, url: URL, policyText: string): boolean {
+.claude/skills/_shared/libraries/csp/effective-policy.ts:148:  if (normalized === "'self'") return url.origin === pageOrigin;
+.claude/skills/_shared/libraries/csp/effective-policy.ts:159:  pageOrigin: string,
+.claude/skills/_shared/libraries/csp/effective-policy.ts:167:  return sources.some((source) => sourceMatchesUrl(source, pageOrigin, url, policyText));
+.claude/skills/_shared/libraries/csp/effective-policy.ts:433:  const pageOrigin = new URL(baseUrl).origin;
+.claude/skills/_shared/libraries/csp/effective-policy.ts:442:    const cssBase = new URL(pageOrigin + route);
+.claude/skills/_shared/libraries/csp/effective-policy.ts:503:  const pageOrigin = new URL(baseUrl).origin;
+.claude/skills/_shared/libraries/csp/effective-policy.ts:512:        if (requestAllowedBySources(evaluated.allowedSources, request.kind, pageOrigin, url, occurrence.policy.text)) return;
+.claude/skills/_shared/libraries/csp/scripts/check-effective-policy.ts:3: * check-effective-policy.ts (csp-effective-policy-check U1, plan D7/D8)
+.claude/skills/_shared/libraries/csp/scripts/check-effective-policy.ts:8: *   bun check-effective-policy.ts --built --dist-root <dir> --project-root <dir> --base-url <url>
+.claude/skills/_shared/libraries/csp/scripts/check-effective-policy.ts:9: *   bun check-effective-policy.ts --served --capture <file.json>
+.claude/skills/_shared/libraries/csp/scripts/check-effective-policy.ts:10: *                                   [--dist-root <dir> --project-root <dir>] [--base-url <url>]
+.claude/skills/_shared/libraries/csp/scripts/check-effective-policy.ts:31:const USAGE = 'usage: check-effective-policy.ts --built --dist-root <dir> --project-root <dir> --base-url <url>\n'
+.claude/skills/_shared/libraries/csp/scripts/check-effective-policy.ts:32:  + '       check-effective-policy.ts --served --capture <file> [--dist-root <dir> --project-root <dir>] [--base-url <url>]';
+.claude/skills/_shared/libraries/csp/scripts/check-effective-policy.ts:47:  '--base-url': 'baseUrl',
+.claude/skills/_shared/libraries/csp/scripts/check-effective-policy.ts:176:  // matching consistent when --base-url is not supplied.
+.claude/skills/_shared/libraries/csp/scripts/check-effective-policy.ts:224:    console.error('check-effective-policy: ' + (error as Error).message);
+.claude/skills/_shared/libraries/csp/scripts/check-effective-policy.ts:235:      console.error('check-effective-policy: ' + error.message);
+.claude/skills/_shared/libraries/csp/scripts/check-effective-policy.ts:238:    console.error('check-effective-policy: ' + (error as Error).message);
+import { defineConfig } from '@playwright/test';
+import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+// This dir is type:module, so the config loads as ESM (import.meta.url
+// supplies the dirname) and Playwright's require hook loads the .mjs
+// helpers natively. The browser-owner reaper is spawned directly instead: it
+// watches this runner's pid (which loads this config) and SIGKILLs every
+// process carrying the tag when the runner dies for any reason.
+// Consumer repos copy this fixture without _shared: when the reaper is absent
+// the config still loads and launchOptions.env carries process.env only.
+const reaperPath = process.env.TAMDOMA_BROWSER_HELPER
+  ? path.join(path.dirname(process.env.TAMDOMA_BROWSER_HELPER), 'reaper.mjs')
+  : path.join(path.dirname(fileURLToPath(import.meta.url)), '../../../../libraries/browser-owner/reaper.mjs');
+let launchOptionsEnv: () => Record<string, string> = () => ({});
+if (existsSync(reaperPath)) {
+  // Mirror ensureBrowserOwner(): the lane re-keys the owner tag to this
+  // runner's pid and watches only that tag; the RUN tag is watched by the
+  // run owner's own reaper (spawned by ensureRunOwner), never by lanes.
+  const ownerKey = `${process.pid}.${randomUUID()}`;
+  const runKey = process.env.TAMDOMA_RUN_ID;
+  const stat = readFileSync(`/proc/${process.pid}/stat`, 'utf8');
+  const starttime = stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19];
+  spawn(process.execPath, [reaperPath, String(process.pid), starttime, 'TAMDOMA_BROWSER_OWNER', ownerKey], { detached: true, stdio: 'ignore' }).unref();
+  process.env.TAMDOMA_BROWSER_OWNER = ownerKey;
+  if (runKey) process.env.TAMDOMA_BROWSER_RUN = runKey;
+  launchOptionsEnv = () => ({ TAMDOMA_BROWSER_OWNER: ownerKey, ...(runKey ? { TAMDOMA_BROWSER_RUN: runKey } : {}) });
+}
+
+export default defineConfig({
+  testDir: '.',
+  testMatch: 'formspark.spec.ts',
+  fullyParallel: false,
+  forbidOnly: !!process.env.CI,
+  retries: 0,
+  workers: 1,
+  preserveOutput: 'always',
+  outputDir: 'test-results',
+  reporter: [['list']],
+  use: {
+    launchOptions: {
+      env: { ...process.env, ...launchOptionsEnv?.() }
+    },
+    trace: process.env.TAMDOMA_DIAGNOSTIC_RERUN === '1' ? 'on' : 'off',
+    video: 'off'
+  },
+  projects: [
+    {
+      name: 'chromium'
+    }
+  ],
+  timeout: 30 * 1000,
+  expect: {
+    timeout: 5 * 1000
+  }
+});
+diff --git a/.claude/skills/_shared/subroutines/forms/formspark.md b/.claude/skills/_shared/subroutines/forms/formspark.md
+index baa03a8a0..19f0ef720 100644
+--- a/.claude/skills/_shared/subroutines/forms/formspark.md
++++ b/.claude/skills/_shared/subroutines/forms/formspark.md
+@@ -83,6 +83,9 @@ Static hidden inputs (both declared and undeclared): `site_url` is required —
+ `&variant=<variant>` to the `_redirect` value (e.g.,
+ `<site_url>/<slug>/thank-you?form=<encodeURIComponent(form_key)>&variant=<variant>`
+ for an offer page); when `variant` is absent, emit the value above unchanged.
++The emitted `_redirect`/`_error` values stay absolute `<site_url>` URLs;
++the `source-fields` fill script rewrites their origin to `location.origin`
++at load so one build works on every host.
+ 
+ ### Step 4: Hand Off the Declaration Entry
+ 
+108:test:schema-version-bumps            |     "head_ref": "b6c7bfa2923185b2f02c57fca5cde09620d25c4a",
+145:$ bun run --sequential --no-exit-on-error bun:verify-pin contracts:verify hooks:typecheck hooks:typecheck:state-fixtures skills:typecheck fingerprint:typecheck lint skills:scan sections:scan test:schema-version-bumps test:browser-owner validators:verify-secret-env validators:verify-secret-env-index test:sb-offer-forms test:backlink-canonical-pull-fixture test:backlink-toxicity-spam-kits test:backlink-disavow-build test:backlink-disavow-tail-build test:backlink-promotion-map test:backlink-audit-spine
+482:lint                                 | .claude/hooks/infrastructure/enforcement/normalize.ts:29:7 lint/complexity/useOptionalChain  FIXABLE  ━━━━━━━━━━
+526:lint                                 | .claude/hooks/infrastructure/enforcement/rules/manifest-enforcement.ts:91:9 lint/complexity/useOptionalChain  FIXABLE  ━━━━━━━━━━
+546:lint                                 | .claude/hooks/infrastructure/enforcement/rules/manifest-enforcement.ts:141:9 lint/complexity/useOptionalChain  FIXABLE  ━━━━━━━━━━
+589:lint                                 | .claude/hooks/infrastructure/enforcement/rules/user-phase-gate.ts:44:9 lint/complexity/useOptionalChain  FIXABLE  ━━━━━━━━━━
+636:test:browser-owner                   | (pass) SIGTERM and a normal exit that skipped closeBrowser leave no browser and no runtime dir [4789.73ms]
+670:test:backlink-disavow-build          | (pass) build-disavow fixed prior place (prior-disavow-lookup) > prior.txt under seo/<site>/disavow/ carries verbatim and the header names status and source [14.11ms]

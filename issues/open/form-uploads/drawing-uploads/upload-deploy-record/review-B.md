@@ -1,0 +1,95 @@
+# Review B: upload-deploy-record
+
+Date: 2026-10-16. Phase: check.review. Verdict: **fix**.
+Base: `ea6b297e367d05c0716bb3eed52eacdfd85238ee`.
+Reviewed head: `d3bc440b766377d2f2bcb6f757dae077492a4deb`.
+
+## F1 — Fix: HEAD kit lookup ignores the project subdirectory
+
+Location: `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts:529` (`assertUploadKitHeadBytes`).
+
+Realistic source: the supported workspace-subdirectory deployment. `SKILL.md` defines `project_root` as the workspace artifact root, distinguishes it from `worker.repo_subdirectory`, and explicitly anchors local files to `project_root`. The existing `prep anchors the local build root to project_root and derives assets.directory from repo_subdirectory` and `bring_up wires both build triggers with worker.repo_subdirectory` tests demonstrate the `website` subdirectory contract. `commitExactFiles` also stages project-relative files from `project_root`, so committing the installed kit there produces `website/upload-worker.mjs` and `website/upload-settings.json` in the repository tree.
+
+Trace: prep copies to `<project_root>/<name>`, but the new checker runs `git show HEAD:<name>` from that directory. A Git tree path after `HEAD:` is repository-root-relative regardless of cwd. In a repository with the site at `website/`, both files can be committed and correct while the checker reports `UPLOAD_KIT_MISMATCH` / `uncommitted`. All four HEAD-check call sites share the defect: bring-up, review deploy, review-off and join bring-up. It can also inspect an unrelated root copy if one exists.
+
+Consequence today: a valid upload site in a supported repository subdirectory cannot complete those phases. This breaks the kit-check contract in done-criterion 3 and the existing deployment layout contract.
+
+Concrete proof on the reviewed head: create a temporary Git repository, copy the framework's two kit files to `website/`, commit them, and call the exported working-byte and HEAD-byte checks with that project directory. `git ls-tree -r --name-only HEAD` showed both `website/` paths. Working bytes passed, then HEAD bytes halted claiming `upload-worker.mjs` was uncommitted. The temporary repository was removed in `finally`.
+
+Evidence:
+
+```text
+check review-b-nested-head: 1 /home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-review-b-nested-head-1792103886274-1189252.log
+check review-b-contract-trace: 0 /home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-review-b-contract-trace-1792103886385-1189443.log
+```
+
+Read back the proof with `akrogon log`. Relevant output:
+
+```text
+{"committed_files":"website/upload-settings.json\nwebsite/upload-worker.mjs"}
+working bytes: pass
+DeployHalt: UPLOAD_KIT_MISMATCH: upload kit file upload-worker.mjs differs from its owned source (uncommitted)
+```
+
+Required repair: resolve HEAD paths relative to the project directory, preserving root-project behavior. Add a real-Git regression proving correct committed kit files in a nested project pass and drift in that nested committed copy halts, even when a correct root copy exists. The red proof directly exercises newly added code, so the unrelated-check retry rule does not apply.
+
+## Verification and scope
+
+Read brief, locked design, plan, implementation report, ponytail reference, reference index, skills area entry, deploy SKILL.md, prep procedure, quickref, and the forms-config declaration contract. Debate is off, so no positions/rebuttal artifacts were expected. Reviewed all seven changed files and the entire initial diff. No AREA.md or lesson removal is in this diff. The documented surface gains the two quickref halt codes. The implementation also moves preserved-config reads before header writes, as the brief requires.
+
+The planned focused upload command and full deploy-core command were run by implementation. Read back `check-deploy-core-suite-1792103785468-1014893.log`: **293 pass, 0 fail**, including all 13 upload cases, static parity, and existing review commit-list coverage. This run follows the latest test/helper changes at the reviewed head. Read back `check-upload-tests-red-1792103332509-321015.log`: **12 fail, 1 pass**, demonstrating the new behavior tests fail before implementation. Read back the `akrogon verify` cheap-check log `check-cheap-1792103823420-1141609.log`; the implementation report records the green receipt for this exact head. No planned runner/configuration was changed, skipped or disabled. Reused current green evidence instead of rerunning the full suite. The review's new focused proof exposes F1 despite that green suite.
+
+Inspection evidence:
+
+```text
+check review-b-inspect: 0 /home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-review-b-inspect-1792103858465-1176225.log
+```
+
+No live account mutation, credentials, or operator action was needed. No code edits or commits were made during review.
+
+## Test-Change trailers
+
+Both trailers target `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts`.
+
+- `659dbe430d3c756f642427228c59258a6c70fd2b`: `Test-Change: .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts plan.synthesis — adds the uploads record and kit criterion block; no existing expectation changed`. Accepted: adds criterion tests, with no old expectation removed or weakened.
+- `d3bc440b766377d2f2bcb6f757dae077492a4deb`: `Test-Change: .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts brief requires worker.uploads as a prep-owned preserved region and an uncommitted-file halt; fixes the fixture so the file is truly uncommitted and adds the region to the expected manifest`. Accepted: the brief requires that owned region and uncommitted-file scenario. Resetting the staged file makes the fixture represent the named scenario rather than weakening its assertion.
+
+## Nits and operator actions
+
+None.
+
+## 2026-10-16 — check.repair
+
+Repaired **F1**. Review A contains no Fixes. No operator actions or items handed to A remain. Repair head: `989cf64ae2b0e54ecafdb93f4afe4f79769dcb4e`.
+
+- Reproduction commit: `160bc76c3dc544c02582519c3426bfc692b2a36f`. Adds one real-Git test for a site under `website/`. Correct committed nested kit files must pass. Committed nested settings drift must halt even when both repository-root copies are correct and the nested working copy has been restored. The test removes its temporary repository in `finally`. Its `Test-Change` trailer cites F1 and the supported workspace-subdirectory contract. No existing expectation changed.
+- Fix commit: `989cf64ae2b0e54ecafdb93f4afe4f79769dcb4e`. Changes `HEAD:<name>` to `HEAD:./<name>` in the shared checker. Git resolves the explicit relative path from `projectRoot`, fixing all four callers without additional lookup state or commands. Repository-root project behavior remains covered by the original phase tests.
+
+The reproduction was red before the fix and green afterward with the same command, `bun test --timeout=30000 -t "upload HEAD checks" ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts`. Each run first completed the configured setup under the install lock. Logs were read back with `akrogon log`.
+
+```text
+check repair-b-f1-red: 1 /home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-repair-b-f1-red-1792103959738-1223672.log
+check repair-b-f1-green: 0 /home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-repair-b-f1-green-1792103966132-1226720.log
+```
+
+Reran both planned proof commands on the committed repair head after the latest code/test changes. The planned proofs written by A pass unchanged, satisfying the independent-proof requirement for B's repair. C1–C4 pass in the upload block, and C5 and the remaining phase regressions pass in the full file.
+
+```text
+check repair-b-upload-proofs: 0 /home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-repair-b-upload-proofs-1792103972561-1229774.log
+check repair-b-deploy-core: 0 /home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-repair-b-deploy-core-1792104045317-1230264.log
+```
+
+Results: focused upload command **14 pass / 0 fail**. Full planned deploy-core command **294 pass / 0 fail**, 1,598 assertions. Both logs were read back. `akrogon verify` then completed green on the same committed head (checks only, no merge checks):
+
+```text
+verify cheap: 0 /home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-cheap-1792104019329-1239147.log
+verify leaf 989cf64ae2b0e54ecafdb93f4afe4f79769dcb4e: green
+```
+
+Read back the cheap-check log. Final repair diff inspection and `git diff --check` passed, with a clean worktree:
+
+```text
+check repair-b-final-diff: 0 /home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-repair-b-final-diff-1792103991640-1239769.log
+```
+
+Disposition: F1 closed. No reusable Nits held by B, no plan/design edits, no live account actions, and no handoff to A. Ready for merge.

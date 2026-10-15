@@ -1,0 +1,34 @@
+380:framework:verify:rest-a      | test:redirect-continuity                       | test:redirect-continuity:fixtures | PASS unclassified crawled 200 fails
+861:test:audit-satellite-network | PASS seeded P2 fail flows gate1 envelope through batch-lane repair to gate2 accepted-empty
+1643:framework:verify:rest-a      | test:variant-plan                              | [PASS] variant-plan fixtures verified (8 pass, 15 fail)
+5907:hooks:selftest         | [skill-registry] YAML parse error in /var/tmp/akr-1000/6855/ac2419fe/run-JqDDMr/write-lane-reachability-ynnSOG/.claude/skills/test-malformed-log-contract/SKILL.md, using fallback. Error: unexpected end of the stream within a flow collection (4:1)
+6789:hooks:selftest         | [tamdoma][BLOCK][checkpoint-gate] Invalid extension selection for blueprint "satellite-network-v2": missing-extension (not-offered) blueprint=satellite-network-v2 failures=[object Object]
+7040:hooks:selftest         | (pass) stage 8: bound title rendered outside H1 fails; display rendered as H2 fails [0.18ms]
+8139:hooks:selftest         | [tamdoma][BLOCK][verification-gate] Verification gate "g1" finding f2 failed for test-residue-close. Re-run skill "test-residue-close" to fix and clear the gate. Script: s.sh findings=[object Object]
+8157:hooks:selftest         | [tamdoma][BLOCK][verification-gate] Verification gate "gb" finding f1 failed for test-residue-close. Re-run skill "test-residue-close" to fix and clear the gate. Script: s.sh; Verification gate "gc" finding f1 failed for test-residue-close. Re-run skill "test…
+12324:test:port-parallel           |     Error: write-policy failed: error: Module not found "/var/tmp/akr-1000/libraries/csp/scripts/write-policy.ts"
+12341:test:port-parallel           |     Error: write-policy failed: error: Module not found "/var/tmp/akr-1000/libraries/csp/scripts/write-policy.ts"
+12356:test:port-parallel           |   12 failed
+12376:test:port-parallel           | (fail) two concurrent runs serve on distinct ports > two formspark playwright runs pass concurrently on different ports [9340.85ms]
+12379:test:port-parallel           |  1 fail
+15806:error: script "framework:verify:core" exited with code 1
+15807:error: script "framework:verify" exited with code 1
+.claude/hooks/tests/csp-compiler.test.ts
+.claude/skills/_shared/libraries/csp/scripts/write-policy.ts
+.claude/skills/_shared/libraries/formspark/INDEX.md
+.claude/skills/_shared/libraries/formspark/upload-field.html
+.claude/skills/_shared/schemas/forms-config.md
+.claude/skills/_shared/subroutines/forms/formspark.md
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/bun.lock
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/playwright.config.ts
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload-page.html
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload-serve.mjs
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts
+.claude/skills/_shared/subroutines/validation/form-integration.md
+.claude/skills/dev-build-astro/subroutines/finalize/forms-declaration.md
+.claude/skills/dev-build-astro/subroutines/phases/page-assembly.md
+.claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md
+.claude/skills/dev-build-astro/subroutines/prep/forms-provision.md
+.claude/skills/dev-build-astro/test/offer-forms/run-fixtures.ts
+.claude/skills/dev-build-astro/test/offer-forms/upload-field/fixture.json
+.claude/workflow/scripts/run-formspark-build-wiring-proof.ts

@@ -1,0 +1,275 @@
+{
+  "seeds": {
+    "spec/shared/business/integrations/formspark.yaml": "schema: formspark-receipt-v1\nentries:\n  - key: offer/offer-a/lead\n    owner: offer/offer-a\n    name: Offer A Lead\n    form_id: AAAA1111\n    workspace_id: ws1\n    protection: ready\n    intent_at: \"2026-09-01T08:00:00Z\"\n    botpoison_public_key: bp-pub-a\n    recipients_confirmation: unknown\n    applied:\n      notification_emails: [ops@example.test]\n      custom_spam_words_sha256: \"\"\n      automatic_spam_filter: true\n      custom_honeypot: null\n      email_threading: true\n  - key: offer/offer-b/lead\n    owner: offer/offer-b\n    name: Offer B Lead\n    form_id: BBBB2222\n    workspace_id: ws1\n    protection: ready\n    intent_at: \"2026-10-01T08:00:00Z\"\n    botpoison_public_key: bp-pub-b\n    recipients_confirmation: unknown\n    applied:\n      notification_emails: [ops@example.test]\n      custom_spam_words_sha256: \"\"\n      automatic_spam_filter: true\n      custom_honeypot: null\n      email_threading: true\n",
+    "project/src/pages/index.astro": "---\nexport const prerender = true;\n---\n<html>hub</html>\n"
+  },
+  "offers": [
+    {
+      "slug": "offer-a",
+      "variants": ["a"],
+      "formName": "Offer A Lead",
+      "reservedAt": "2026-09-01T09:00:00Z",
+      "fileUploadField": "crtezi"
+    },
+    {
+      "slug": "offer-b",
+      "variants": ["a"],
+      "formName": "Offer B Lead",
+      "reservedAt": "2026-10-01T09:00:00Z"
+    }
+  ],
+  "uploadChecks": [
+    {
+      "name": "second-unnamed-input",
+      "field": "crtezi",
+      "markup": "<input type=\"file\"><input type=\"text\"><input type=\"hidden\" name=\"crtezi\"><input type=\"hidden\" name=\"_email.template.title\" value=\"t\">",
+      "expect": ["unnamed-input"]
+    },
+    {
+      "name": "named-file-input",
+      "field": "crtezi",
+      "markup": "<input type=\"file\" name=\"prilozi\"><input type=\"hidden\" name=\"crtezi\"><input type=\"hidden\" name=\"_email.template.title\" value=\"t\">",
+      "expect": ["named-file-input", "unnamed-input"]
+    },
+    {
+      "name": "underscore-field-name",
+      "field": "_uploads",
+      "markup": "<input type=\"file\"><input type=\"hidden\" name=\"_uploads\"><input type=\"hidden\" name=\"_email.template.title\" value=\"t\">",
+      "expect": ["field-name"]
+    },
+    {
+      "name": "field-collides-with-source-field",
+      "field": "page_url",
+      "markup": "<input type=\"file\"><input type=\"hidden\" name=\"page_url\"><input type=\"hidden\" name=\"utm_source\" value=\"x\"><input name=\"page_url\" type=\"text\"><input type=\"hidden\" name=\"_email.template.title\" value=\"t\">",
+      "expect": ["field-name"]
+    },
+    {
+      "name": "second-template-title",
+      "field": "crtezi",
+      "markup": "<input type=\"file\"><input type=\"hidden\" name=\"crtezi\"><input type=\"hidden\" name=\"_email.template.title\" value=\"t\"><input type=\"hidden\" name=\"_email.template.title\" value=\"u\">",
+      "expect": ["template-title"]
+    },
+    {
+      "name": "title-without-field",
+      "field": null,
+      "markup": "<input name=\"email\" type=\"email\"><input type=\"hidden\" name=\"_email.template.title\" value=\"t\">",
+      "expect": ["template-title"]
+    },
+    {
+      "name": "picker-without-field",
+      "field": null,
+      "markup": "<input type=\"file\"><input name=\"email\" type=\"email\">",
+      "expect": ["unnamed-input"]
+    }
+  ]
+}
+<!-- Canonical markup for library rule `source-fields` (INDEX.md). Emitters
+     substitute %%PAGE_URL%% with <site_url><route> at build time; the form
+     carries the `data-source-fields` marker attribute. The script below is
+     page-scoped: emit it once on every page (Astro: the layout, end of
+     <body>), never once per form, so landing capture runs even on pages
+     without a Formspark form. It runs immediately; place it after the form
+     markup on the page. -->
+<input type="hidden" name="page_url" value="%%PAGE_URL%%">
+<input type="hidden" name="landing_url" value="">
+<input type="hidden" name="utm_source" value="">
+<input type="hidden" name="utm_medium" value="">
+<input type="hidden" name="utm_campaign" value="">
+<input type="hidden" name="utm_term" value="">
+<input type="hidden" name="utm_content" value="">
+<script is:inline>
+  function fillSourceFields() {
+    const here = location.href;
+    let landing;
+    try {
+      landing = sessionStorage.getItem('landing_url');
+      if (landing === null) {
+        sessionStorage.setItem('landing_url', here);
+        landing = here;
+      }
+    } catch {
+      landing = here;
+    }
+    const params = new URL(landing).searchParams;
+    document.querySelectorAll('form[data-source-fields]').forEach((form) => {
+      form.querySelector('input[name="page_url"]').value = here;
+      form.querySelector('input[name="landing_url"]').value = landing;
+      for (const name of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']) {
+        form.querySelector(`input[name="${name}"]`).value = params.get(name) ?? '';
+      }
+      for (const name of ['_redirect', '_error']) {
+        const input = form.querySelector(`input[name="${name}"]`);
+        if (input) {
+          try {
+            const target = new URL(input.value);
+            target.host = location.host;
+            target.protocol = location.protocol;
+            input.value = target.href;
+          } catch {
+            // Unparseable emitted value: leave it; the checker flags it.
+          }
+        }
+      }
+    });
+  }
+  fillSourceFields();
+</script>
+     1	<!-- Canonical markup for library rule `upload-field` (INDEX.md). Emit inside
+     2	     the form only when its declaration carries file_upload_field; substitute
+     3	     %%UPLOAD_FIELD%% with that name and the rest from
+     4	     dev-cf-workers-deploy/kit/upload-settings.json. The picker is the one
+     5	     unnamed input this library permits (see `named-inputs`); the script
+     6	     binds to its own block, uploads to the same-origin worker, and writes
+     7	     space-joined links into the named hidden carrier. It never touches the
+     8	     form post — the Botpoison SDK remains the sole submitter. -->
+     9	<div data-file-upload>
+    10	  <label>Attached files
+    11	    <input type="file" multiple accept="%%UPLOAD_ACCEPT%%">
+    12	  </label>
+    13	  <input type="hidden" name="%%UPLOAD_FIELD%%" value="">
+    14	  <input type="hidden" name="_email.template.title" value="New submission. Attached files are deleted after %%UPLOAD_RETENTION_DAYS%% days.">
+    15	  <p data-upload-status role="status" aria-live="polite"></p>
+    16	</div>
+    17	<script is:inline>
+    18	  {
+    19	    const block = document.currentScript.previousElementSibling;
+    20	    const form = block.closest('form');
+    21	    const picker = block.querySelector('input[type="file"]');
+    22	    const carrier = block.querySelector('input[name="%%UPLOAD_FIELD%%"]');
+    23	    const status = block.querySelector('[data-upload-status]');
+    24	    const maxBytes = %%UPLOAD_MAX_BYTES%%;
+    25	    const maxFiles = %%UPLOAD_MAX_FILES%%;
+    26	    const links = [];
+    27	    let pending = 0;
+    28	
+    29	    const render = () => {
+    30	      picker.disabled = links.length >= maxFiles;
+    31	      const submit = form.querySelector('[type="submit"]');
+    32	      if (submit !== null) {
+    33	        submit.disabled = pending > 0;
+    34	      }
+    35	    };
+    36	
+    37	    picker.addEventListener('change', async () => {
+    38	      const files = [...picker.files];
+    39	      picker.value = '';
+    40	      const oversized = files.find((file) => file.size > maxBytes);
+    41	      if (files.length + links.length + pending > maxFiles) {
+    42	        status.textContent = `${files[files.length - 1].name}: at most ${maxFiles} files`;
+    43	        return;
+    44	      }
+    45	      if (oversized !== undefined) {
+    46	        status.textContent = `${oversized.name}: file is larger than ${maxBytes} bytes`;
+    47	        return;
+    48	      }
+    49	      for (const file of files) {
+    50	        pending += 1;
+    51	        render();
+    52	        try {
+    53	          const response = await fetch('%%UPLOAD_PATH%%', {
+    54	            method: 'POST',
+    55	            headers: { 'x-file-name': encodeURIComponent(file.name) },
+    56	            body: file,
+    57	          });
+    58	          const data = await response.json();
+    59	          if (response.ok) {
+    60	            links.push(data.url);
+    61	            status.textContent = `${file.name}: uploaded`;
+    62	          } else {
+    63	            status.textContent = `${file.name}: ${data.error}`;
+    64	          }
+    65	        } catch {
+    66	          status.textContent = `${file.name}: upload failed`;
+    67	        } finally {
+    68	          pending -= 1;
+    69	          render();
+    70	        }
+    71	      }
+    72	      carrier.value = links.join(' ');
+    73	    });
+    74	  }
+    75	</script>
+// markup on a page whose forms.yaml entry declares `field` must carry exactly
+// one unnamed input[type=file] paired with a hidden input named `field` and
+// one _email.template.title input; a page with no declaration carries neither.
+// Returns the violated rule labels, [] on pass.
+function validateUploadPage(markup: string, field: string | null): string[] {
+  const fails = new Set<string>();
+  const inputs = [...markup.matchAll(/<input\b[^>]*>/g)].map((m) => m[0]);
+  const attr = (tag: string, name: string): string | null => {
+    const m = new RegExp('\\b' + name + '="([^"]*)"').exec(tag);
+    return m === null ? null : m[1];
+  };
+  const fileInputs = inputs.filter((tag) => attr(tag, 'type') === 'file');
+  const namedInputs = inputs.map((tag) => attr(tag, 'name')).filter((n) => n !== null);
+  if (fileInputs.some((tag) => attr(tag, 'name') !== null)) fails.add('named-file-input');
+  if (inputs.some((tag) => attr(tag, 'name') === null && attr(tag, 'type') !== 'file')) fails.add('unnamed-input');
+  if (field !== null) {
+    if (fileInputs.length !== 1 || fileInputs.some((tag) => attr(tag, 'name') !== null)) fails.add('unnamed-input');
+    if (!inputs.some((tag) => attr(tag, 'name') === field && attr(tag, 'type') === 'hidden')) fails.add('field-name');
+    if (field.startsWith('_')) fails.add('field-name');
+    if (inputs.some((tag) => attr(tag, 'name') === field && attr(tag, 'type') !== 'hidden')) fails.add('field-name');
+    const titles = inputs.filter((tag) => attr(tag, 'name') === '_email.template.title');
+    if (titles.length !== 1) fails.add('template-title');
+  } else {
+    if (fileInputs.length > 0) fails.add('unnamed-input');
+    if (inputs.some((tag) => attr(tag, 'name') === '_email.template.title')) fails.add('template-title');
+  }
+  test('forms entry with a csp field exits 1 as schema violation', () => {
+    const dir = tmpdir();
+    const forms = FORMS_YAML.replace(
+      'spam_protection: botpoison',
+      'spam_protection: botpoison\n    csp:\n      - directive: script-src',
+    );
+    const result = runWritePolicy(dir, { '--forms': ['forms.yaml'] }, { 'forms.yaml': forms });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('forms.yaml');
+  });
+
+  test('forms entry carrying file_upload_field contributes connect-src self', () => {
+    const dir = tmpdir();
+    const forms = FORMS_YAML.replace(
+      'spam_protection: botpoison',
+      'spam_protection: botpoison\n    file_upload_field: crtezi',
+    );
+    const result = runWritePolicy(dir, { '--forms': ['forms.yaml'] }, { 'forms.yaml': forms });
+    expect(result.status).toBe(0);
+    const csp = cspLine(result.headersText);
+    expect(csp).toMatch(/connect-src\s+'self'(\s|$)/);
+    const uploads = result.policy.contributions.filter(
+      (c) => c.directive === 'connect-src' && c.source === "'self'",
+    );
+    expect(uploads.length).toBe(1);
+  });
+
+  test('forms entry with an unknown field still exits 1 as schema violation', () => {
+    const dir = tmpdir();
+    const forms = FORMS_YAML.replace(
+      'spam_protection: botpoison',
+      'spam_protection: botpoison\n    upload_field: crtezi',
+    );
+    const result = runWritePolicy(dir, { '--forms': ['forms.yaml'] }, { 'forms.yaml': forms });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('forms.yaml');
+    expect(result.stderr).toContain('upload_field');
+  });
+
+  test('zero inputs compiles the baseline only', () => {
+    const dir = tmpdir();
+    const result = runWritePolicy(dir, {}, {});
+    expect(result.status).toBe(0);
+    expect(cspLine(result.headersText)).toBe(
+      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+    );
+  });
+});
+
+test('font delivery preserves local Fontsource and mixed local/provider font requests', () => {
+  for (const fonts of [
+bun install v1.4.3 (c6da4a4d3)
+
+Checked 630 installs across 732 packages (no changes) [18.00ms]
+Mixed failure-first: "Attached files \n\nsuccessful-second.dxf: uploaded"
+Successful links: http://127.0.0.1:36447/_uploads/2026-10-15/280b9e77-f922-4d21-9708-7e8f3725e8f2.dxf
+Overlapping selections: {"requests":6,"links":6,"configuredMax":5}
+[0.00ms] ".env"

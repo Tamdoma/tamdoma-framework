@@ -1,0 +1,22 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:
+(pass) uploads record and kit > prep records worker.uploads and copies the kit files byte-identical, then preserves the recorded bucket [104.39ms]
+(pass) uploads record and kit > prep halts UPLOAD_DECLARATION_MISSING before any write on a stale record (field-removed) [11.35ms]
+(pass) uploads record and kit > prep halts UPLOAD_DECLARATION_MISSING before any write on a stale record (forms-absent) [3.42ms]
+(pass) uploads record and kit > prep passes without worker.uploads after the stale record is cleared [3.30ms]
+(pass) uploads record and kit > prep repairs a drifted kit file to the framework original [4.90ms]
+(pass) uploads record and kit > bring_up halts UPLOAD_KIT_MISMATCH on a changed working kit file before the local deploy [6.22ms]
+(pass) uploads record and kit > bring_up halts UPLOAD_KIT_MISMATCH naming an uncommitted kit file before its first deploy [13.29ms]
+(pass) uploads record and kit > review_deploy halts UPLOAD_KIT_MISMATCH on a changed working kit file before any write [6.02ms]
+(pass) uploads record and kit > review_deploy commit list carries both kit files and halts on committed drift before the push [15.19ms]
+(pass) uploads record and kit > go_live halts UPLOAD_KIT_MISMATCH on a changed working kit file before DNS mutation [6.08ms]
+(pass) uploads record and kit > review-off commit list carries both kit files and halts on committed drift before the push [12.78ms]
+(pass) uploads record and kit > join prep halts UPLOAD_KIT_MISMATCH on a changed working kit file for an upload hub [7.09ms]
+(pass) uploads record and kit > join bring_up halts UPLOAD_KIT_MISMATCH on committed kit drift at its entry [24.31ms]
+
+ 13 pass
+ 280 filtered out
+ 0 fail
+ 71 expect() calls
+Ran 13 tests across 1 file. [483.00ms]

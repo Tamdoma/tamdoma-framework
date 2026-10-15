@@ -1,0 +1,49 @@
+449ffcc4549d86b53816ba8b1ee803ff708130ea
+1:  024177036 = 1:  6aa9f3085 test(botpoison-csp-origins): red criterion tests for CSP origins leaf
+2:  58fef5a8d = 2:  3f7a8b1e1 botpoison-csp-origins U1: split SDK/API origins, add form-action 'self'
+3:  a7d4dc219 = 3:  8722120ea fillSourceFields rewrites _redirect/_error origins to location.origin
+4:  eaa27e636 = 4:  7a421f6e2 test(botpoison-csp-origins): update stale CSP shape expectations for the new policy
+5:  4b99acaa0 = 5:  1b5de2efd botpoison-csp-origins U2: collect botpoison API fetch and _redirect/_error form requests
+6:  4deb9e938 = 6:  15782e5ed test(botpoison-csp-origins): fix wrong governing-directive expectation in criterion-2a case
+7:  b6c7bfa29 = 7:  52525a8e1 fix(botpoison-csp-origins): mirror the canonical rewrite in the new fixture page
+-:  --------- > 8:  449ffcc45 test(botpoison-csp-origins): assert served-origin _redirect/_error in mpa wiring spec
+diff --git a/.claude/skills/dev-build-astro/test/mpa-navigation/e2e/form-archetype.spec.ts b/.claude/skills/dev-build-astro/test/mpa-navigation/e2e/form-archetype.spec.ts
+index 305788454..70f46f904 100644
+--- a/.claude/skills/dev-build-astro/test/mpa-navigation/e2e/form-archetype.spec.ts
++++ b/.claude/skills/dev-build-astro/test/mpa-navigation/e2e/form-archetype.spec.ts
+@@ -1,7 +1,9 @@
+ import { test, expect } from '@playwright/test';
+ 
+-const REDIRECT_VALUE = 'http://localhost/thank-you/?form=fixture-contact';
+-const ERROR_VALUE = 'http://localhost/form-error/';
++// The emitted _redirect/_error values carry the configured site origin
++// (http://localhost in this fixture); the canonical fillSourceFields
++// script rewrites them to the served origin at load, so expectations
++// derive from the page's own origin.
+ 
+ const SOURCE_FIELDS = [
+   'page_url',
+@@ -84,8 +86,9 @@ test.describe('form archetype pages', () => {
+     const form = page.locator('#formspark-form');
+     await expect(form).toHaveAttribute('action', 'https://submit-form.com/fixture-form');
+     await expect(form).toHaveAttribute('method', 'post');
+-    await expect(form.locator('input[name="_redirect"]')).toHaveAttribute('value', REDIRECT_VALUE);
+-    await expect(form.locator('input[name="_error"]')).toHaveAttribute('value', ERROR_VALUE);
++    const origin = new URL(page.url()).origin;
++    await expect(form.locator('input[name="_redirect"]')).toHaveAttribute('value', origin + '/thank-you/?form=fixture-contact');
++    await expect(form.locator('input[name="_error"]')).toHaveAttribute('value', origin + '/form-error/');
+     await expect(form.locator('input[name="_append"]')).toHaveAttribute('value', 'false');
+     await expect(page.locator('#contact-form')).toBeVisible();
+   });
+commit 449ffcc4549d86b53816ba8b1ee803ff708130ea
+Author: Ivan Juras <ijuras@gmail.com>
+Commit: Ivan Juras <ijuras@gmail.com>
+
+    test(botpoison-csp-origins): assert served-origin _redirect/_error in mpa wiring spec
+    
+    The fixture emits http://localhost values but the canonical
+    fillSourceFields now rewrites their origin to the served origin at load
+    (the leaf's shipped behavior). Assertions derive expected values from
+    new URL(page.url()).origin; emitted fixture values unchanged.
+    
+    Test-Change: .claude/skills/dev-build-astro/test/mpa-navigation/e2e/form-archetype.spec.ts corrected the _redirect/_error expectations to the served origin per real output (127.0.0.1:<port> vs localhost) — leaf behavior is intended

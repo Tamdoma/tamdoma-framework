@@ -1,0 +1,3 @@
+case upload-unclear [consumer-spine]: pass
+case upload-ready [consumer]: pass
+PROOF: pass

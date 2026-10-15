@@ -1,0 +1,10 @@
+[PASS] doc-contract ../_shared/subroutines/forms/formspark.md
+[PASS] doc-contract ../_shared/libraries/formspark/INDEX.md
+[PASS] doc-contract ../_shared/subroutines/validation/form-integration.md
+[PASS] doc-contract ../_shared/schemas/forms-config.md
+[PASS] doc-contract ../dev-cf-workers-deploy/kit/upload-settings.json
+[PASS] doc-contract ../_shared/libraries/formspark/upload-field.html
+[PASS] doc-contract subroutines/phases/page-assembly.md
+[PASS] doc-contract subroutines/finalize/forms-declaration.md
+[FAIL] doc-contract subroutines/prep/forms-provision.md missing: "file_upload_field", "attachment field"
+[FAIL] doc-contract subroutines/prep/compute-batch-assignments.md missing: "file_upload_field"

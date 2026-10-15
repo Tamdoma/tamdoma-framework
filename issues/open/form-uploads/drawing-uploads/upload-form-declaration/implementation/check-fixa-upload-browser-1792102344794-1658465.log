@@ -1,0 +1,17 @@
+
+Running 12 tests using 1 worker
+
+  ✓   1 [chromium] › upload.spec.ts:142:1 › canonical snippet and kit settings exist at their pinned paths (9ms)
+  ✓   2 [chromium] › upload.spec.ts:165:1 › upload field emits picker, carrier, script and title; two files join and submit under zero CSP violations (187ms)
+  ✓   3 [chromium] › upload.spec.ts:202:1 › submit stays disabled while an upload is running (85ms)
+  ✓   4 [chromium] › upload.spec.ts:234:3 › failed upload (rate-limited 429) shows the failure and the form still submits (171ms)
+  ✓   5 [chromium] › upload.spec.ts:234:3 › failed upload (asset 404) shows the failure and the form still submits (188ms)
+  ✓   6 [chromium] › upload.spec.ts:234:3 › failed upload (asset 405) shows the failure and the form still submits (197ms)
+  ✓   7 [chromium] › upload.spec.ts:234:3 › failed upload (non-JSON body) shows the failure and the form still submits (129ms)
+  ✓   8 [chromium] › upload.spec.ts:234:3 › failed upload (network failure) shows the failure and the form still submits (126ms)
+  ✓   9 [chromium] › upload.spec.ts:257:1 › mixed selection keeps the successful link, names the failed file, submits (179ms)
+  ✓  10 [chromium] › upload.spec.ts:284:1 › failed filenames remain visible when a later file succeeds (179ms)
+  ✓  11 [chromium] › upload.spec.ts:314:1 › overlapping selections reserve queued files before accepting another batch (280ms)
+  ✓  12 [chromium] › upload.spec.ts:348:1 › over-cap and over-count files are refused before any upload (1.1s)
+
+  12 passed (3.2s)

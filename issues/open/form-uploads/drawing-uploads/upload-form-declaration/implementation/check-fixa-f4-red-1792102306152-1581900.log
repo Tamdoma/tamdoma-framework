@@ -1,0 +1,23 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/test-audit-design-impeccable/kit/scripts/lib/port-parallel.test.ts:
+40 |     const copies: string[] = [];
+41 |     try {
+42 |       for (let i = 0; i < 2; i++) {
+43 |         const dir = fs.mkdtempSync(path.join(os.tmpdir(), `formspark-par-${i}-`));
+44 |         fs.cpSync(path.join(ROOT, FORMSPARK), dir, { recursive: true });
+45 |         fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'));
+                ^
+EEXIST: file already exists, symlink '/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/node_modules' -> '/var/tmp/akr-1000/6855/ac2419fe/run-roRDEa/formspark-par-0-sYiUbY/node_modules'
+    path: "/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/node_modules",
+    dest: "/var/tmp/akr-1000/6855/ac2419fe/run-roRDEa/formspark-par-0-sYiUbY/node_modules",
+ syscall: "symlink",
+   errno: -17,
+    code: "EEXIST"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/test-audit-design-impeccable/kit/scripts/lib/port-parallel.test.ts:45:12)
+(fail) two concurrent runs serve on distinct ports > two formspark playwright runs pass concurrently on different ports [8.54ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [16.00ms]

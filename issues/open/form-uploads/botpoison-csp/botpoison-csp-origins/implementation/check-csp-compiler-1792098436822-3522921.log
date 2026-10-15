@@ -1,0 +1,26 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/csp-compiler.test.ts:
+(pass) directive-model > requestKindToDirective maps every request kind [0.03ms]
+(pass) directive-model > fetch directives fall back to default-src [0.04ms]
+(pass) directive-model > CSP_DIRECTIVES orders emitted directives
+(pass) compileCsp > orders directives per CSP_DIRECTIVES and dedupes sources [0.13ms]
+(pass) compileCsp > renders bare self and none as quoted keywords [0.03ms]
+(pass) compileCsp > appends unsafe-inline per posture flags [0.02ms]
+(pass) compileCsp > drops review-applicability contributions [0.02ms]
+(pass) compileCsp > meta omits frame-ancestors [0.02ms]
+(pass) write-policy CLI > formspark + botpoison forms.yaml compiles form-action and botpoison grants [11.99ms]
+(pass) write-policy CLI > formspark + botpoison forms.yaml compiles form-action 'self' and the botpoison API grant [10.24ms]
+(pass) write-policy CLI > analytics-on contributions yield GA4/GTM/Clarity sources [11.56ms]
+(pass) write-policy CLI > analytics-off still compiles forms, fonts and embeds [11.33ms]
+(pass) write-policy CLI > review contribution never appears in output [12.26ms]
+(pass) write-policy CLI > byte-equal output across differently ordered inputs [22.64ms]
+(pass) write-policy CLI > malformed YAML exits 1 naming the file [10.70ms]
+(pass) write-policy CLI > forms entry with a csp field exits 1 as schema violation [9.50ms]
+(pass) write-policy CLI > zero inputs compiles the baseline only [9.53ms]
+(pass) font delivery preserves local Fontsource and mixed local/provider font requests [20.22ms]
+
+ 18 pass
+ 0 fail
+ 76 expect() calls
+Ran 18 tests across 1 file. [138.00ms]

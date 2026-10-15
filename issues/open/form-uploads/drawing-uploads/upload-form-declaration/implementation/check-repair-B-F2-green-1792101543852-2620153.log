@@ -1,0 +1,10 @@
+bun install v1.4.3 (c6da4a4d3)
+
+Checked 630 installs across 732 packages (no changes) [8.00ms]
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › upload.spec.ts:314:1 › overlapping selections reserve queued files before accepting another batch (294ms)
+
+  1 passed (620ms)
+[0.00ms] ".env"

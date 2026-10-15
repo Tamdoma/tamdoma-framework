@@ -1,0 +1,74 @@
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts:66:const test = base.extend<{}, { uploadServer: { origin: string; csp: string } }>({
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts:67:  uploadServer: [
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts:114:async function openUploadPage(page: Page, uploadServer: { origin: string }): Promise<void> {
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts:123:  await page.goto(uploadServer.origin + '/upload-page.html');
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts:165:test('upload field emits picker, carrier, script and title; two files join and submit under zero CSP violations', async ({ page, uploadServer }) => {
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts:168:  await openUploadPage(page, uploadServer);
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts:188:    expect(link.startsWith(uploadServer.origin + '/_uploads/')).toBe(true);
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts:202:test('submit stays disabled while an upload is running', async ({ page, uploadServer }) => {
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts:214:  await openUploadPage(page, uploadServer);
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts:234:  test(`failed upload (${variant.name}) shows the failure and the form still submits`, async ({ page, uploadServer }) => {
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts:244:    await openUploadPage(page, uploadServer);
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts:257:test('mixed selection keeps the successful link, names the failed file, submits', async ({ page, uploadServer }) => {
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts:270:  await openUploadPage(page, uploadServer);
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts:277:  expect(links[0].startsWith(uploadServer.origin + '/_uploads/')).toBe(true);
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts:284:test('failed filenames remain visible when a later file succeeds', async ({ page, uploadServer }) => {
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts:299:  await openUploadPage(page, uploadServer);
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts:304:  expect(link.startsWith(uploadServer.origin + '/_uploads/')).toBe(true);
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts:314:test('over-cap and over-count files are refused before any upload', async ({ page, uploadServer }) => {
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts:323:  await openUploadPage(page, uploadServer);
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts:57:test('static unprotected navigates exactly once', async ({ page }) => {
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts:70:test('static botpoison: SDK sole submitter, navigates once with _botpoison', async ({ page }) => {
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts:85:test('static botpoison: SDK submits the seven source fields', async ({ page, baseURL }) => {
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts:171:  test('rewrites _redirect/_error origin to the served origin before submit', async ({ page, baseURL }) => {
+.claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts:183:  test('submits through a real 302 under the generated CSP with zero violations', async ({ page, baseURL }) => {
+{
+  "name": "formspark-fixture",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
+diff --git i/.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts w/.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts
+index c2af9f5ad..79c1b6374 100644
+--- i/.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts
++++ w/.claude/skills/_shared/subroutines/validation/fixtures/formspark/upload.spec.ts
+@@ -281,6 +281,36 @@ test('mixed selection keeps the successful link, names the failed file, submits'
+   expect(fields.get(FIELD)).toBe(links[0]);
+ });
+ 
++test('failed filenames remain visible when a later file succeeds', async ({ page, uploadServer }) => {
++  const captured: Captured = { submits: [] };
++  await installRoutes(page, captured);
++  const failedJson = { name: 'invalid-reply.dxf', mimeType: 'application/dxf', buffer: Buffer.from('dxf-c-bytes') };
++  let seen: number = 0;
++  await page.route('**/_uploads', async (route) => {
++    seen += 1;
++    if (seen === 1) {
++      await route.fulfill({ status: 429, body: '{"error":"Too many uploads"}' });
++    } else if (seen === 2) {
++      await route.fulfill({ status: 200, body: 'not JSON' });
++    } else {
++      await route.fulfill({ response: await route.fetch() });
++    }
++  });
++  await openUploadPage(page, uploadServer);
++  await page.setInputFiles('input[type="file"]', [FILE_A, failedJson, FILE_B]);
++  const carrier = page.locator(`input[name="${FIELD}"]`);
++  await expect(carrier).not.toHaveValue('');
++  const link: string = await carrier.inputValue();
++  expect(link.startsWith(uploadServer.origin + '/_uploads/')).toBe(true);
++  expect(link.split(' ')).toHaveLength(1);
++  await expect(page.locator('[data-upload-status]')).toContainText(FILE_A.name);
++  await expect(page.locator('[data-upload-status]')).toContainText(failedJson.name);
++  await expectZeroCspViolations(page);
++  await fillAndSubmit(page);
++  const fields: URLSearchParams = new URLSearchParams(captured.submits[0].postData() as string);
++  expect(fields.get(FIELD)).toBe(link);
++});
++
+ test('over-cap and over-count files are refused before any upload', async ({ page, uploadServer }) => {
+   const captured: Captured = { submits: [] };
+   await installRoutes(page, captured);

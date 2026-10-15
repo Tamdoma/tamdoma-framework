@@ -1,0 +1,11 @@
+
+Running 5 tests using 1 worker
+
+fixture server listening on http://127.0.0.1:40435
+  ✓  1 [chromium] › .claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts:57:1 › static unprotected navigates exactly once (190ms)
+  ✓  2 [chromium] › .claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts:70:1 › static botpoison: SDK sole submitter, navigates once with _botpoison (176ms)
+  ✓  3 [chromium] › .claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts:85:1 › static botpoison: SDK submits the seven source fields (162ms)
+  ✓  4 [chromium] › .claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts:171:3 › static botpoison origins: emitted redirect URLs are rewritten to the served origin › rewrites _redirect/_error origin to the served origin before submit (78ms)
+  ✓  5 [chromium] › .claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts:183:3 › static botpoison origins: emitted redirect URLs are rewritten to the served origin › submits through a real 302 under the generated CSP with zero violations (174ms)
+
+  5 passed (1.3s)

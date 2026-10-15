@@ -1,0 +1,151 @@
+const segments: readonly string[] = [
+  'test',
+  'tests',
+  '__tests__',
+  'fixture',
+  'fixtures',
+  '__fixtures__',
+  '__snapshots__',
+  'e2e',
+  'spec',
+  'specs',
+  'testdata',
+  'golden',
+  'goldens',
+];
+
+const basenames: readonly RegExp[] = [/^.+\.test\..+$/, /^.+\.spec\..+$/, /^.+\.e2e\..+$/, /^.+_test\..+$/];
+
+export function testFile(path: string): boolean {
+  const parts: string[] = path.split('/');
+  const name: string = parts[parts.length - 1];
+  return (
+    parts.some((segment) => segments.includes(segment)) ||
+    name.endsWith('.snap') ||
+    basenames.some((re) => re.test(name))
+  );
+}
+exists .claude/skills/_template/SKILL.md
+exists .claude/skills/_principles/principles-dev.md
+exists .claude/skills/_shared/subroutines/README.md
+exists .claude/skills/_shared/libraries/repo-paths/index.ts
+exists .claude/skills/_shared/libraries/secret-env
+exists .claude/skills/_shared/libraries/fixture-install/index.mjs
+exists .claude/skills/_shared/scripts/inject-context.ts
+exists .claude/skills/_shared/scripts/replay-injection.sh
+exists .claude/skills/_shared/scripts/batch-lane.ts
+exists .claude/skills/_shared/scripts/unit-outcomes.ts
+exists .claude/skills/_shared/scripts/check-batch-reads.ts
+exists .claude/workflow/skill-shape-contract.md
+exists .claude/skills/arch-discover-providers
+exists .claude/skills/write-research-voc
+exists .claude/skills/write-research-voc/scripts/check-voc-research.ts
+exists .claude/skills/write-research-voc/scripts/check-local-facts.ts
+exists .claude/skills/_shared/subroutines/validation/fixtures/formspark
+exists .claude/skills/_shared/subroutines/validation/fixtures/formspark/playwright.config.ts
+exists .claude/workflow/skill-dependencies.yaml
+exists .claude/guides/creating-skills.md
+exists .claude/hooks/AREA.md
+exists .claude/workflow/AREA.md
+exists package.json
+/home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/botpoison-csp/botpoison-csp-origins/implementation/check-csp-compiler-1792098436822-3522921.log
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/csp-compiler.test.ts:
+(pass) directive-model > requestKindToDirective maps every request kind [0.03ms]
+(pass) directive-model > fetch directives fall back to default-src [0.04ms]
+(pass) directive-model > CSP_DIRECTIVES orders emitted directives
+(pass) compileCsp > orders directives per CSP_DIRECTIVES and dedupes sources [0.13ms]
+(pass) compileCsp > renders bare self and none as quoted keywords [0.03ms]
+(pass) compileCsp > appends unsafe-inline per posture flags [0.02ms]
+(pass) compileCsp > drops review-applicability contributions [0.02ms]
+(pass) compileCsp > meta omits frame-ancestors [0.02ms]
+(pass) write-policy CLI > formspark + botpoison forms.yaml compiles form-action and botpoison grants [11.99ms]
+(pass) write-policy CLI > formspark + botpoison forms.yaml compiles form-action 'self' and the botpoison API grant [10.24ms]
+(pass) write-policy CLI > analytics-on contributions yield GA4/GTM/Clarity sources [11.56ms]
+(pass) write-policy CLI > analytics-off still compiles forms, fonts and embeds [11.33ms]
+(pass) write-policy CLI > review contribution never appears in output [12.26ms]
+(pass) write-policy CLI > byte-equal output across differently ordered inputs [22.64ms]
+(pass) write-policy CLI > malformed YAML exits 1 naming the file [10.70ms]
+(pass) write-policy CLI > forms entry with a csp field exits 1 as schema violation [9.50ms]
+(pass) write-policy CLI > zero inputs compiles the baseline only [9.53ms]
+(pass) font delivery preserves local Fontsource and mixed local/provider font requests [20.22ms]
+
+ 18 pass
+ 0 fail
+ 76 expect() calls
+Ran 18 tests across 1 file. [138.00ms]
+/home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/botpoison-csp/botpoison-csp-origins/implementation/check-csp-effective-1792098437414-3522925.log
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/csp-effective-policy.test.ts:
+(pass) directiveChain > maps every evaluation kind to its CSP3 chain [0.04ms]
+(pass) effectivePolicy > restrictive specific directive overrides an allowing fallback [0.25ms]
+(pass) effectivePolicy > falls back to default-src when no specific directive is present [0.02ms]
+(pass) effectivePolicy > no governing directive yields null and an empty source list [0.01ms]
+(pass) effectivePolicy > returns one entry per occurrence [0.01ms]
+(pass) check-effective-policy CLI --built > missing or non-directory --dist-root is a named exit-2 error [45.27ms]
+(pass) check-effective-policy CLI --built > empty --dist-root is a named DIST_ROOT_EMPTY exit-2 error [22.78ms]
+(pass) check-effective-policy CLI --built > dist root without a build record is a named DIST_ROOT_FOREIGN_BUILD exit-2 error [21.32ms]
+(pass) check-effective-policy CLI --built > dist root whose build differs from the published build is DIST_ROOT_FOREIGN_BUILD [21.72ms]
+(pass) check-effective-policy CLI --built > missing --project-root with --dist-root is a named exit-2 error [22.28ms]
+(pass) check-effective-policy CLI --built > usage errors exit 2 [66.31ms]
+(pass) check-effective-policy CLI --served > --project-root without --dist-root is a usage error [20.42ms]
+(pass) check-effective-policy CLI --served > a served meta CSP blocking a request the header allowed exits 1 [26.92ms]
+(pass) check-effective-policy CLI --served > expected_csp mismatch produces a blocked finding naming both policies [20.06ms]
+(pass) check-effective-policy CLI --served > a review origin in the served header fails as review_grant [19.66ms]
+(pass) check-effective-policy CLI --served > served mode can pull requests from --dist-root when no body exists [28.59ms]
+(pass) check-effective-policy CLI --served > a clean served route exits 0 [25.33ms]
+(pass) check-effective-policy CLI --served > missing or malformed capture exits 2 [44.61ms]
+
+ 40 pass
+ 0 fail
+ 117 expect() calls
+Ran 40 tests across 1 file. [729.00ms]
+/home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/botpoison-csp/botpoison-csp-origins/implementation/check-formspark-playwright-1792098457578-3587101.log
+
+Running 5 tests using 1 worker
+
+fixture server listening on http://127.0.0.1:40435
+  ✓  1 [chromium] › .claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts:57:1 › static unprotected navigates exactly once (190ms)
+  ✓  2 [chromium] › .claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts:70:1 › static botpoison: SDK sole submitter, navigates once with _botpoison (176ms)
+  ✓  3 [chromium] › .claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts:85:1 › static botpoison: SDK submits the seven source fields (162ms)
+  ✓  4 [chromium] › .claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts:171:3 › static botpoison origins: emitted redirect URLs are rewritten to the served origin › rewrites _redirect/_error origin to the served origin before submit (78ms)
+
+Running 5 tests using 1 worker
+
+fixture server listening on http://127.0.0.1:40435
+  ✓  1 [chromium] › .claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts:57:1 › static unprotected navigates exactly once (190ms)
+  ✓  2 [chromium] › .claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts:70:1 › static botpoison: SDK sole submitter, navigates once with _botpoison (176ms)
+  ✓  3 [chromium] › .claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts:85:1 › static botpoison: SDK submits the seven source fields (162ms)
+  ✓  4 [chromium] › .claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts:171:3 › static botpoison origins: emitted redirect URLs are rewritten to the served origin › rewrites _redirect/_error origin to the served origin before submit (78ms)
+  ✓  5 [chromium] › .claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts:183:3 › static botpoison origins: emitted redirect URLs are rewritten to the served origin › submits through a real 302 under the generated CSP with zero violations (174ms)
+
+  5 passed (1.3s)
+/home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/botpoison-csp/botpoison-csp-origins/implementation/check-cheap-1792098496418-3620679.log
+bun:verify-pin                       | verify-bun-pin: running pinned Bun (revision 620b50f6abea3413a30235c5885bfe8cbffd592d)
+contracts:verify                     | contracts: ok
+lint                                 | The number of diagnostics exceeds the limit allowed. Use --max-diagnostics to increase it.
+lint                                 | Diagnostics not shown: 15895.
+lint                                 | Checked 1491 files in 742ms. No fixes applied.
+lint                                 | Found 2111 warnings.
+lint                                 | Found 13804 infos.
+skills:scan                          | admin-activate-partner: COMPLIANT
+test:backlink-audit-spine            | (pass) backlink-audit-spine competitor brand extraction > the recording carries the site vocabulary before and after the session [0.07ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine competitor brand extraction > replayed extraction reaches the manifest and competitor branded matching runs on it [78.18ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine competitor brand extraction > an operator-authored competitor_brands entry survives the session verbatim [0.25ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine competitor brand extraction > the second audit's seeded manifest reuses saved brands with no re-extraction [0.04ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine version-2 brand counting > a version-1 prior pack discloses the counting change rather than refusing [112.53ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine version-2 brand counting > the branded-share finding, benchmark diff, and shares.json hold one value [107.05ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine version-1 prior disclosure > the recorded prior pack reports schema_version 1 and the session metadata is complete [0.44ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine version-1 prior disclosure > the recorded diff carries counting_changed and the real rerun reproduces it [58.27ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine version-1 prior disclosure > the recorded reports render the disclosure with both numbers and no gained/lost reading [0.32ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine diff boundary deletions > the agent-run comparison procedure is gone and the stage doc names the script [0.02ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine diff boundary deletions > the fixture-only verifier and its fixture tree are deleted [0.02ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine analyst-taxonomy seed gate (recorded) > analyst taxonomy seeds the zero cluster; a non-analyst flag never does [72.45ms]
+test:backlink-audit-spine            | 
+test:backlink-audit-spine            |  50 pass
+test:backlink-audit-spine            |  0 fail
+test:backlink-audit-spine            |  458 expect() calls
+test:backlink-audit-spine            | Ran 50 tests across 1 file. [3.50s]
+test:backlink-audit-spine            | Done in 3.50s

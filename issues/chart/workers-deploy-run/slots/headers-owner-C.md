@@ -1,0 +1,78 @@
+# Headers owner, blind notes slot C
+
+At main 3bbc65b06, read 2026-10-15. Cloudflare docs read today: https://developers.cloudflare.com/workers/static-assets/headers/ (updated 2026-09-22) and https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/ (updated 2026-09-22).
+
+Who writes and reads `_headers` today, in run order:
+
+1. Build setup: `write-policy.ts` overwrites `public/_headers` wholesale with one `/*` CSP block (`.claude/skills/_shared/libraries/csp/scripts/write-policy.ts:387-392`), run before `astro build` (`.claude/skills/dev-build-astro/subroutines/phases/setup.md:88`). Astro copies `public/` into `dist/` verbatim.
+2. Deploy prep: when the handoff carries `dist_root`, prep copies `dist/_headers` back over `public/_headers` byte-for-byte (`deploy-core.ts:1886-1896`, reader at `:1237-1245`). Content-no-op, but it makes the committed `public/` copy what Workers Builds later compiles.
+3. Nobody writes `_headers` in bring-up, review deploy or go-live. Remote builds re-copy the committed `public/_headers`. Readers after that: the CSP checker parses `dist/_headers` blocks (`.claude/skills/_shared/libraries/csp/effective-policy.ts:454-493`), go-live compares the served CSP against the published build identity (not the file, `deploy-core.ts:2995-3007`), and Cloudflare applies the file to static asset responses.
+4. Drift already present: `loadAnalyticsHeaders` parses an analytics `security.headers` map (`deploy-core.ts:1205-1235`) but nothing in deploy calls it; its only caller is EmDash conversion, which writes that map (or `{}`) to `src/emdash/security-headers.json` for the middleware to merge into SSR responses (`.claude/skills/dev-build-emdash/scripts/write-profile.ts:570-571`, `.claude/skills/dev-build-astro/kit/emdash/pattern-emdash-middleware.ts:5-6,30-36`). So security headers have a declared input, an EmDash consumer, and no static consumer. Winner today for static sites: write-policy, by whole-file overwrite, on every build that reruns it.
+
+## Pick
+
+`write-policy.ts` is the single owner of the whole `_headers` file for static sites. It emits three blocks, all build-owner baseline like its existing `BASELINE` contributions (`write-policy.ts:42-47`):
+
+```
+/*
+  Content-Security-Policy: <compiled, unchanged>
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+
+https://:host.:account.workers.dev/*
+  X-Robots-Tag: noindex
+```
+
+- The security values are constants next to `BASELINE`. `Referrer-Policy` and `X-Frame-Options: DENY` match the values the kit already sets in its own middleware template (`.claude/skills/dev-build-astro/kit/pattern-middleware.template.ts:62-64`) and `frame-ancestors 'none'` already in the CSP baseline. No HSTS: it is not in #254, and pinning a transport policy from a static headers file applies to every host including workers.dev.
+- If the analytics config declares `security.headers`, write-policy merges that map over the baseline by header name (it already opens that file for `security.csp_contributions`, `:72-84`), using the shape `loadAnalyticsHeaders` already validates (`deploy-core.ts:1205-1220`). The deploy copy of that parser then has one caller fewer; the declared input finally has its static reader, and writer (analytics config) and readers (static `_headers`, EmDash `security-headers.json`) share one declaration per systemic-structure Taken 2a.
+- The noindex rule needs no host name from deploy. Both preview host shapes are two labels before `workers.dev`: `<worker>.<subdomain>.workers.dev` and `<version-prefix>-<worker>.<subdomain>.workers.dev` (version-urls docs, URL format section). A host placeholder matches everything except the `.` or `/` delimiter (headers docs, Placeholders), so `:host.:account` covers both, the same construction Cloudflare's own "Prevent your workers.dev URLs showing in search results" example uses. Over-breadth is harmless: the file is only ever evaluated for this Worker's asset responses.
+- Deploy changes: none. Prep keeps its byte-copy sync, bring-up/rebuild copy the committed file, and the rule is inert on custom domains, so it never needs removing at go-live or review-off. It is already in place before bring-up, which is the first moment a preview host is reachable — no window where a workers.dev host serves indexable pages.
+
+Hosts, and where the answer is known: workers.dev and version URLs must get noindex (public by default when enabled, version-urls docs, Manage access); the review/staging host is the same workers.dev host (`workers_dev_url` in review evidence), covered by the same rule; the canonical host and redirecting custom domains must not (the redirect target is canonical, and a path-only `/*` rule applies to every host, headers docs' inheritance table — which is why noindex must never share the `/*` block). Exact host names are only fully known at prep (`workers_dev_url`, `canonical_host` in the emitted deploy config), which is the strongest argument for the prep-owner option below; the placeholder form removes that dependency, and that is what makes the build-time owner possible.
+
+Do the rules reach Worker responses? Per the headers docs' caution: "Custom headers defined in the `_headers` file are not applied to responses generated by your Worker code." Three cases in this framework:
+- Static production (no `main`): assets serve directly, all blocks apply.
+- Review deploy (Worker-first, Lens wrapper): the wrapper returns the `env.ASSETS.fetch` response and rewrites only the CSP it reconciles from that response's headers, so asset-applied headers, including `X-Robots-Tag`, ride through on HTML and pass untouched on non-HTML. The review host keeps its noindex with no wrapper change. Same for a future static Worker that falls through to `env.ASSETS.fetch`; its own generated responses (an upload route) get nothing from `_headers` and already set their own `nosniff`/`noindex` per the form-uploads design.
+- EmDash (SSR): `_headers` does not apply, and this pick changes nothing there. Its security headers come from the middleware merge above; a host-scoped noindex for EmDash's workers.dev is a Worker-code change in that middleware, not something this fork can deliver through the file. Recorded as Q1.
+
+Cost: one writer grows three small constant blocks and reads one more field of a file it already parses. The CSP sha/freshness machinery is untouched because it compares the compiled `header` string, not file bytes (`.claude/skills/dev-build-astro/scripts/verify-csp-freshness.ts:8,173-175`), and the effective-policy parser already reads multi-block files and ignores non-CSP lines (`effective-policy.ts:454-486`). No new file, no deploy-phase code, no per-site input for the baseline.
+
+## Rejected options
+
+- Deploy prep owns or appends the extra blocks, using the exact hosts from the deploy config. It knows the real `workers_dev_url`, but it becomes a second writer racing the first: every later write-policy rerun (contribution change, rebuild per `post-build-gate.md:334`) silently deletes prep's blocks, and prep does not rerun in the review fix loop while rebuilds do. That is exactly how the consumer's append-after-every-run workaround in #254 arose. The placeholder form also removes prep's one real advantage, knowing host names. And headers are a build artifact the build owner already renders ("The rendered header is an output, never a source", `.claude/skills/dev-build-astro/libraries/csp-security-guide.md:180`); putting a second renderer in the deploy skill splits the file across skills.
+- A per-project extra-rules file that write-policy appends (formalizing `website/headers-host-rules.txt`). Right shape for genuinely site-specific rules, wrong owner for framework-wide defaults: every consumer repeats the same noindex and baseline text, drift is guaranteed, and the file has no schema. The per-project channel that already exists and is validated is `security.headers` in analytics-config; the pick consumes that instead.
+- Keep setting these in Worker code (the #254 project's original `src/worker.ts`). Static sites have no `main` outside review, by settled deploy shape; reintroducing an always-on Worker to stamp headers buys running code, a new dispatch surface and per-response work for what the asset layer does declaratively. It also fails the moment prep re-renders an assets-only config, which is the seed itself.
+- Write the noindex rule at bring-up and strip it at go-live. A host-scoped rule never needs stripping: it does not match the canonical host, and if workers.dev is later re-enabled (`workers_dev_post_go_live: keep_enabled`) the protection is still wanted. Two extra writer events and a stateful remove step buy nothing.
+- Runtime host check via the upload/review Workers only (set `X-Robots-Tag` when host is not canonical). It covers only requests those Workers see, which excludes plain static bring-up and production serving — the exact stages #254 is about. As a general mechanism it is the EmDash answer (Q1), not the static one.
+
+## Evidence
+
+- operator (seed report) · INTAKE.md #254 (`:152-190`) · prep re-rendered an assets-only `wrangler.jsonc`, dropping the project's Worker-set `X-Robots-Tag: noindex` (non-canonical hosts), `nosniff`, `Referrer-Policy`, `X-Frame-Options`; `write-policy.ts` "overwrites the whole file with only the `/*` CSP block". Workaround on record: append a host-rules file after every write-policy run.
+- better-than-training · https://developers.cloudflare.com/workers/static-assets/headers/ (updated 2026-09-22, read 2026-10-15) · `_headers` rules apply to static asset responses and "are not applied to responses generated by your Worker code"; absolute-URL rules and host placeholders are supported; matching rules all take effect and duplicate headers comma-join; the docs' own indexing example is `https://:version.:subdomain.workers.dev/*` with `X-Robots-Tag: noindex`; 100 rules max.
+- better-than-training · https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/ (updated 2026-09-22, read 2026-10-15) · version and aliased version URLs are `<prefix>-<worker-name>.<subdomain>.workers.dev`, public when enabled, and default to the `workers_dev` route's setting. The preview trigger static bring-up creates uploads versions (`deploy-core.ts` preview trigger, `wrangler versions upload`), so these hosts exist from bring-up on.
+- practitioner (repo code) · `.claude/skills/_shared/libraries/csp/scripts/write-policy.ts:13,42-47,387-392` · the writer's own contract is one `/*` CSP block via whole-file `writeFileSync`; the `BASELINE` constant list is the precedent for build-owner constants living here.
+- practitioner (repo code) · `.claude/skills/dev-build-astro/subroutines/phases/setup.md:88` · write-policy runs pre-build and the build copies `public/_headers` to `dist/` verbatim; contribution changes rerun it (`post-build-gate.md:126,334`), which is why any second writer's blocks have a lifetime problem.
+- practitioner (repo code) · `deploy-core.ts:1205-1245,1886-1896` · deploy already parses `security.headers` (name→string map, typed halt on malformed) and syncs `dist/_headers` back into `public/` at prep; the parser's only live caller is EmDash conversion (`dev-build-emdash/scripts/write-profile.ts:570-571`).
+- practitioner (repo code) · `.claude/skills/dev-build-astro/kit/emdash/pattern-emdash-middleware.ts:5-6,20-36` · EmDash already treats that same analytics map as "the same map the static pipeline writes to _headers" — a static pipeline that does not actually write it today. The pick makes that comment true.
+- lock · systemic-structure Taken 2a and 4a · writers and readers pair on declarations that already exist (`security.headers`), checked before the consuming step; one declared owner (this fork's carry) rather than two writers alternating on one file.
+
+## Pitfalls and what removes each
+
+P1. The noindex header lands in the `/*` block during implementation or a later edit, deindexing production. Removed by a write-policy test asserting the emitted file's block structure: `X-Robots-Tag` appears only under the workers.dev pattern, never under `/*`, and the CSP block is byte-identical to today's for the same inputs. Path-only rules apply to all hosts (docs' inheritance table), so this is the one dangerous typo in the fork.
+
+P2. The placeholder form turns out not to match a real preview host (label counting wrong for some subdomain shape), and the failure is silent. Removed by one live check at the first real bring-up after this ships, folded into existing evidence rather than a new probe phase: `curl -sI` the workers.dev URL and the build's version URL expect `x-robots-tag: noindex`, and the canonical expectation is only checkable at go-live. Until that read exists, the claim rests on the docs' own example, stated as such.
+
+P3. An analytics `security.headers` entry duplicates a baseline header with a different value, and Cloudflare comma-joins the two (docs: "If a header is applied twice ... joined with a comma separator"), producing e.g. `referrer-policy: strict-origin-when-cross-origin, no-referrer`. Removed by merging per name at write time, declared value wins, exactly one line per name in the `/*` block, asserted in the same writer test.
+
+P4. Baseline drift between static and EmDash: conversion writes `headers ?? {}` to `security-headers.json` (`write-profile.ts:570-571`), so an EmDash site with no declared `security.headers` gets none of the new baseline its static twin now serves. Removed by exporting the baseline constants from the csp library and having conversion fall back to them when the analytics map is absent — one fallback line, same single home as the `_headers` writer. Without it, the pick quietly makes converted sites less hardened than static ones.
+
+P5. A rebuild that does not rerun write-policy (Workers Builds compiling a committed `public/_headers` from before this change) serves the old file indefinitely; no check compares header blocks the way CSP freshness compares the policy. Removed only by the first full local build after the framework update, which reruns setup. Stated as an adoption note for existing sites, not solved with a new freshness hash: the failure mode is the status quo, not a regression.
+
+## Questions the fork does not ask
+
+Q1. EmDash's workers.dev and version URLs are Worker-generated responses, so no `_headers` rule can noindex them. Is the EmDash preview surface in scope anywhere: a host check in `pattern-emdash-middleware.ts` (set `X-Robots-Tag: noindex` when the request host is not the canonical host), relying on the Access gate during launch, or accepting indexable EmDash preview hosts after go-live when `workers_dev_post_go_live` keeps them on? This fork's owner for static sites cannot answer it, and the middleware file is byte-copied kit, so it needs its own small decision.
+
+Q2. Should the baseline grow the rest of the usual static set later (for example `Permissions-Policy`), and who approves additions to a header set that will ship to every built site on the next build? The pick freezes the set at what #254's project had plus the middleware precedent; an approval owner for future additions is unnamed.
+
+Q3. The same committed `public/_headers` is also what a Pages deployment through `dev-cf-pages-deploy` would serve (`deploy-core.ts` there reads `_headers` too). Is that shared-file reach intended to be covered by this owner, or does Pages need its own statement before a workers.dev-scoped rule ships into Pages builds where the host shapes differ (`<project>.pages.dev`, branch previews)?

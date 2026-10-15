@@ -1,0 +1,39 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/csp-compiler.test.ts:
+(pass) directive-model > requestKindToDirective maps every request kind [0.06ms]
+(pass) directive-model > fetch directives fall back to default-src [0.09ms]
+(pass) directive-model > CSP_DIRECTIVES orders emitted directives [0.01ms]
+(pass) compileCsp > orders directives per CSP_DIRECTIVES and dedupes sources [0.33ms]
+(pass) compileCsp > renders bare self and none as quoted keywords [0.16ms]
+(pass) compileCsp > appends unsafe-inline per posture flags [0.07ms]
+(pass) compileCsp > drops review-applicability contributions [0.04ms]
+(pass) compileCsp > meta omits frame-ancestors [0.05ms]
+(pass) write-policy CLI > formspark + botpoison forms.yaml compiles form-action and unpkg grants [44.72ms]
+328 |       { 'forms.yaml': FORMS_YAML },
+329 |     );
+330 |     expect(result.status).toBe(0);
+331 |     const csp = cspLine(result.headersText);
+332 |     expect(csp).toContain("script-src 'self' 'unsafe-inline' https://unpkg.com");
+333 |     expect(csp).toContain('connect-src https://api.botpoison.com');
+                      ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "connect-src https://api.botpoison.com"
+Received: "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline'; connect-src https://unpkg.com; form-action https://submit-form.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/botpoison-csp-origins/.claude/hooks/tests/csp-compiler.test.ts:333:17)
+(fail) write-policy CLI > formspark + botpoison forms.yaml compiles form-action 'self' and the botpoison API grant [25.97ms]
+(pass) write-policy CLI > analytics-on contributions yield GA4/GTM/Clarity sources [49.26ms]
+(pass) write-policy CLI > analytics-off still compiles forms, fonts and embeds [38.76ms]
+(pass) write-policy CLI > review contribution never appears in output [37.04ms]
+(pass) write-policy CLI > byte-equal output across differently ordered inputs [79.82ms]
+(pass) write-policy CLI > malformed YAML exits 1 naming the file [21.67ms]
+(pass) write-policy CLI > forms entry with a csp field exits 1 as schema violation [31.94ms]
+(pass) write-policy CLI > zero inputs compiles the baseline only [44.36ms]
+(pass) font delivery preserves local Fontsource and mixed local/provider font requests [79.20ms]
+
+ 17 pass
+ 1 fail
+ 71 expect() calls
+Ran 18 tests across 1 file. [476.00ms]

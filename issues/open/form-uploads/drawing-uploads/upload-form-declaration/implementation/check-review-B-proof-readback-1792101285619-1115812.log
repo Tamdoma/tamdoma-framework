@@ -1,0 +1,356 @@
+case upload-unclear [consumer-spine]: pass
+case upload-ready [consumer]: pass
+PROOF: pass
+
+Running 10 tests using 1 worker
+
+  ✓   1 [chromium] › upload.spec.ts:142:1 › canonical snippet and kit settings exist at their pinned paths (6ms)
+  ✓   2 [chromium] › upload.spec.ts:165:1 › upload field emits picker, carrier, script and title; two files join and submit under zero CSP violations (211ms)
+  ✓   3 [chromium] › upload.spec.ts:202:1 › submit stays disabled while an upload is running (104ms)
+  ✓   4 [chromium] › upload.spec.ts:234:3 › failed upload (rate-limited 429) shows the failure and the form still submits (189ms)
+  ✓   5 [chromium] › upload.spec.ts:234:3 › failed upload (asset 404) shows the failure and the form still submits (192ms)
+  ✓   6 [chromium] › upload.spec.ts:234:3 › failed upload (asset 405) shows the failure and the form still submits (174ms)
+  ✓   7 [chromium] › upload.spec.ts:234:3 › failed upload (non-JSON body) shows the failure and the form still submits (159ms)
+  ✓   8 [chromium] › upload.spec.ts:234:3 › failed upload (network failure) shows the failure and the form still submits (141ms)
+  ✓   9 [chromium] › upload.spec.ts:257:1 › mixed selection keeps the successful link, names the failed file, submits (161ms)
+  ✓  10 [chromium] › upload.spec.ts:284:1 › over-cap and over-count files are refused before any upload (1.0s)
+
+  10 passed (2.8s)
+test:backlink-audit-spine            | (pass) backlink-audit-spine version-1 prior disclosure > the recorded prior pack reports schema_version 1 and the session metadata is complete [0.43ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine version-1 prior disclosure > the recorded diff carries counting_changed and the real rerun reproduces it [60.01ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine version-1 prior disclosure > the recorded reports render the disclosure with both numbers and no gained/lost reading [0.34ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine diff boundary deletions > the agent-run comparison procedure is gone and the stage doc names the script [0.02ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine diff boundary deletions > the fixture-only verifier and its fixture tree are deleted [0.02ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine analyst-taxonomy seed gate (recorded) > analyst taxonomy seeds the zero cluster; a non-analyst flag never does [73.55ms]
+test:backlink-audit-spine            | 
+test:backlink-audit-spine            |  50 pass
+test:backlink-audit-spine            |  0 fail
+test:backlink-audit-spine            |  458 expect() calls
+test:backlink-audit-spine            | Ran 50 tests across 1 file. [3.71s]
+test:backlink-audit-spine            | Done in 3.72s
+diff --git a/.claude/skills/dev-build-astro/test/offer-forms/run-fixtures.ts b/.claude/skills/dev-build-astro/test/offer-forms/run-fixtures.ts
+index 023e2d6fe..888a8cd9a 100644
+--- a/.claude/skills/dev-build-astro/test/offer-forms/run-fixtures.ts
++++ b/.claude/skills/dev-build-astro/test/offer-forms/run-fixtures.ts
+@@ -52,9 +52,14 @@ const SOURCE_FIELD_NAMES = [
+ ] as const;
+ 
+ const DOC_CONTRACTS: Record<string, string[]> = {
+-  '../_shared/subroutines/forms/formspark.md': ['source-fields', ...SOURCE_FIELD_NAMES],
+-  '../_shared/libraries/formspark/INDEX.md': ['source-fields', ...SOURCE_FIELD_NAMES],
+-  '../_shared/subroutines/validation/form-integration.md': ['SOURCE_FIELDS_MISSING', ...SOURCE_FIELD_NAMES],
++  '../_shared/subroutines/forms/formspark.md': ['source-fields', ...SOURCE_FIELD_NAMES, 'file_upload_field', 'upload-field', '_email.template.title', 'kit/upload-settings.json'],
++  '../_shared/libraries/formspark/INDEX.md': ['source-fields', ...SOURCE_FIELD_NAMES, 'upload-field', 'file_upload_field', '_email.template.title', '_email.template.footer', 'upload-field.html'],
++  '../_shared/subroutines/validation/form-integration.md': ['SOURCE_FIELDS_MISSING', ...SOURCE_FIELD_NAMES, 'file_upload_field', 'unnamed-input', 'named-file-input', 'field-name', 'template-title', '_email.template.title'],
++  '../_shared/schemas/forms-config.md': ['file_upload_field', 'connect-src'],
++  '../dev-cf-workers-deploy/kit/upload-settings.json': ['uploadPath', 'maxFileBytes', 'maxFiles', 'retentionDays'],
++  '../_shared/libraries/formspark/upload-field.html': ['type="file"', '%%UPLOAD_FIELD%%', '%%UPLOAD_PATH%%', '%%UPLOAD_ACCEPT%%', '%%UPLOAD_MAX_BYTES%%', '%%UPLOAD_MAX_FILES%%', '%%UPLOAD_RETENTION_DAYS%%', '_email.template.title', 'x-file-name', 'fetch', 'disabled'],
++  'subroutines/prep/forms-provision.md': ['file_upload_field', 'attachment field', 'FORMSPARK_INPUT_PROBLEMS'],
++  'subroutines/prep/compute-batch-assignments.md': ['file_upload_field'],
+   'subroutines/phases/page-assembly.md': [
+     'offer_slug',
+     'src/pages/<slug>/index.astro',
+@@ -82,12 +87,21 @@ interface OfferLeg {
+   variants: string[];
+   formName: string;
+   reservedAt: string;
++  fileUploadField?: string;
++}
++
++interface UploadCheck {
++  name: string;
++  markup: string;
++  field: string | null;
++  expect: string[];
+ }
+ 
+ interface Fixture {
+   seeds?: Record<string, string>;
+   offers?: OfferLeg[];
+   missingReceipt?: string;
++  uploadChecks?: UploadCheck[];
+ }
+ 
+ interface FormEntry {
+@@ -102,6 +116,7 @@ interface FormEntry {
+   thank_you_path?: string;
+   spam_protection?: string;
+   key_env?: string;
++  file_upload_field?: string;
+ }
+ 
+ interface ReceiptEntry {
+@@ -157,25 +172,69 @@ function dropReceiptEntry(root: string, key: string): void {
+   writeReceipt(root, receipt);
+ }
+ 
++// Library rule `upload-field`: the canonical snippet file
++// `_shared/libraries/formspark/upload-field.html` is the only definition of
++// the upload markup. The model reads it and substitutes the declared field
++// name plus the framework settings constants read from
++// dev-cf-workers-deploy/kit/upload-settings.json — the single home the real
++// emitter and the worker share.
++const UPLOAD_SETTINGS = JSON.parse(
++  readFileSync(join(SKILL_ROOT, '../dev-cf-workers-deploy/kit/upload-settings.json'), 'utf8')
++) as { uploadPath: string; types: Record<string, string>; maxFileBytes: number; maxFiles: number; retentionDays: number };
++
++function uploadMarkup(field: string): string {
++  const snippet = readFileSync(
++    join(SKILL_ROOT, '../_shared/libraries/formspark/upload-field.html'),
++    'utf8'
++  );
++  return snippet
++    .replaceAll('%%UPLOAD_FIELD%%', field)
++    .replaceAll('%%UPLOAD_PATH%%', UPLOAD_SETTINGS.uploadPath)
++    .replaceAll('%%UPLOAD_ACCEPT%%', Object.keys(UPLOAD_SETTINGS.types).map((t) => '.' + t).join(','))
++    .replaceAll('%%UPLOAD_MAX_BYTES%%', String(UPLOAD_SETTINGS.maxFileBytes))
++    .replaceAll('%%UPLOAD_MAX_FILES%%', String(UPLOAD_SETTINGS.maxFiles))
++    .replaceAll('%%UPLOAD_RETENTION_DAYS%%', String(UPLOAD_SETTINGS.retentionDays));
++}
++
++// Executable form of the validation/form-integration upload rules: rendered
++// markup on a page whose forms.yaml entry declares `field` must carry exactly
++// one unnamed input[type=file] paired with a hidden input named `field` and
++// one _email.template.title input; a page with no declaration carries neither.
++// Returns the violated rule labels, [] on pass.
++function validateUploadPage(markup: string, field: string | null): string[] {
++  const fails = new Set<string>();
++  const inputs = [...markup.matchAll(/<input\b[^>]*>/g)].map((m) => m[0]);
++  const attr = (tag: string, name: string): string | null => {
++    const m = new RegExp('\\b' + name + '="([^"]*)"').exec(tag);
++    return m === null ? null : m[1];
++  };
++  const fileInputs = inputs.filter((tag) => attr(tag, 'type') === 'file');
++  const namedInputs = inputs.map((tag) => attr(tag, 'name')).filter((n) => n !== null);
++  if (fileInputs.some((tag) => attr(tag, 'name') !== null)) fails.add('named-file-input');
++  if (inputs.some((tag) => attr(tag, 'name') === null && attr(tag, 'type') !== 'file')) fails.add('unnamed-input');
++  if (field !== null) {
++    if (fileInputs.length !== 1 || fileInputs.some((tag) => attr(tag, 'name') !== null)) fails.add('unnamed-input');
++    if (!inputs.some((tag) => attr(tag, 'name') === field && attr(tag, 'type') === 'hidden')) fails.add('field-name');
++    if (field.startsWith('_')) fails.add('field-name');
++    if (inputs.some((tag) => attr(tag, 'name') === field && attr(tag, 'type') !== 'hidden')) fails.add('field-name');
++    const titles = inputs.filter((tag) => attr(tag, 'name') === '_email.template.title');
++    if (titles.length !== 1) fails.add('template-title');
++  } else {
++    if (fileInputs.length > 0) fails.add('unnamed-input');
++    if (inputs.some((tag) => attr(tag, 'name') === '_email.template.title')) fails.add('template-title');
++  }
++  return [...fails];
++}
++
+ /**
+  * Minimal executable model of one offer's page-assembly form wiring plus the
+  * forms-declaration merge for that offer. Returns the emitted page files and
+  * the collected entry, or halts when the receipt lacks a ready entry for the
+  * offer's form_key.
+  */
+-function wireOfferForms(
+-  root: string,
+-  workspaceRoot: string,
+-  projectRoot: string,
+-  leg: OfferLeg
+-): { ok: true; pages: Record<string, string>; entry: FormEntry } | { ok: false; halt: string } {
++function emitOfferPages(leg: OfferLeg, provisioned: ReceiptEntry): { pages: Record<string, string>; entries: FormEntry[] } {
+   const formKey = formKeyFor(leg.slug);
+-  const receipt = readReceipt(root);
+-  const provisioned = receipt.entries.find((entry) => entry.key === formKey);
+-  if (provisioned === undefined || provisioned.protection !== 'ready' || provisioned.form_id === null) {
+-    return { ok: false, halt: `HALT: MISSING_INPUT ${RECEIPT_ABS} entry ${formKey}` };
+-  }
+-  const formId = provisioned.form_id;
++  const formId = provisioned.form_id as string;
+   const siteUrl = 'https://hub.example.com';
+   const thankYouPath = `/${leg.slug}/thank-you`;
+   const encodedKey = encodeURIComponent(formKey);
+@@ -195,6 +254,9 @@ function wireOfferForms(
+       join(SKILL_ROOT, '../_shared/libraries/formspark/source-fields.html'),
+       'utf8'
+     ).replaceAll('%%PAGE_URL%%', `${siteUrl}${route}`);
++    // A declared file_upload_field appends the canonical upload-field
++    // snippet inside the form and lands on the returned entry; a form
++    // without it emits zero upload markup, byte-identical to today.
+     pages[rel] = [
+       '---',
+       'export const prerender = true;',
+@@ -205,6 +267,7 @@ function wireOfferForms(
+       `  <input type="hidden" name="_append" value="false">`,
+       ...snippet.split('\n').filter((line) => line.trim() !== ''),
+       `  <input name="email">`,
++      ...(leg.fileUploadField !== undefined ? uploadMarkup(leg.fileUploadField).split('\n').filter((line) => line.trim() !== '') : []),
+       '</form>',
+       '',
+     ].join('\n');
+@@ -219,6 +282,7 @@ function wireOfferForms(
+       source_ref: RECEIPT_ABS,
+       thank_you_path: thankYouPath,
+       spam_protection: 'botpoison',
++      ...(leg.fileUploadField !== undefined ? { file_upload_field: leg.fileUploadField } : {}),
+     });
+   }
+   // Archetype pages the offer namespace owns.
+@@ -228,6 +292,22 @@ function wireOfferForms(
+   ] as Array<[string]>) {
+     pages[rel] = ['---', 'export const prerender = true;', '---', '<html></html>', ''].join('\n');
+   }
++  return { pages, entries };
++}
++
++function wireOfferForms(
++  root: string,
++  workspaceRoot: string,
++  projectRoot: string,
++  leg: OfferLeg
++): { ok: true; pages: Record<string, string>; entry: FormEntry } | { ok: false; halt: string } {
++  const formKey = formKeyFor(leg.slug);
++  const receipt = readReceipt(root);
++  const provisioned = receipt.entries.find((entry) => entry.key === formKey);
++  if (provisioned === undefined || provisioned.protection !== 'ready' || provisioned.form_id === null) {
++    return { ok: false, halt: `HALT: MISSING_INPUT ${RECEIPT_ABS} entry ${formKey}` };
++  }
++  const { pages, entries } = emitOfferPages(leg, provisioned);
+ 
+   // finalize/forms-declaration merge: keyed by (action, source), other offers kept.
+   const formsPath = join(workspaceRoot, FORMS_REL);
+@@ -269,7 +349,14 @@ function wireOfferForms(
+ 
+ let docFailures = 0;
+ for (const [doc, literals] of Object.entries(DOC_CONTRACTS)) {
+-  const body = readFileSync(join(SKILL_ROOT, doc), 'utf8');
++  let body: string;
++  try {
++    body = readFileSync(join(SKILL_ROOT, doc), 'utf8');
++  } catch {
++    docFailures += 1;
++    console.error(`[FAIL] doc-contract ${doc} unreadable`);
++    continue;
++  }
+   const missing = literals.filter((lit) => !body.includes(lit));
+   if (missing.length > 0) {
+     docFailures += 1;
+@@ -353,9 +440,36 @@ function runCase(name: string, fixture: Fixture, root: string): void {
+           `${name}: ${rel} missing source-fields fill script`
+         );
+       }
++      if (!rel.endsWith('disclaimer.astro') && !rel.endsWith('thank-you.astro')) {
++        // Upload markup passes the validation rules and is emitted only when
++        // the leg declares the field: the same emit call without the field
++        // must reproduce the page minus the substituted snippet verbatim.
++        const field = leg.fileUploadField ?? null;
++        const pageFails = validateUploadPage(content, field);
++        assert(pageFails.length === 0, `${name}: ${rel} upload rules violated: ${pageFails.join(', ')}`);
++        if (field !== null) {
++          const baseline = emitOfferPages({ ...leg, fileUploadField: undefined }, receiptEntryFor(root, leg.slug));
++          const without = baseline.pages[rel];
++          const upload = uploadMarkup(field).split('\n').filter((line) => line.trim() !== '');
++          const marker = upload[0];
++          assert(content.includes(marker), `${name}: ${rel} missing upload snippet`);
++          assert(
++            content.replace(upload.join('\n') + '\n', '') === without,
++            `${name}: ${rel} without upload markup is not byte-identical to today's emit`
++          );
++        }
++      }
+     }
+   }
+ 
++  for (const check of fixture.uploadChecks ?? []) {
++    const fails = validateUploadPage(check.markup, check.field);
++    assert(
++      fails.length === check.expect.length && check.expect.every((e) => fails.includes(e)),
++      `${name}: upload-check ${check.name} expected [${check.expect.join(', ')}] got [${fails.join(', ')}]`
++    );
++  }
++
+   if ((fixture.offers ?? []).length > 0 && !fixture.missingReceipt) {
+     const formsPath = join(workspaceRoot, FORMS_REL);
+     const formsDoc = yaml.load(readFileSync(formsPath, 'utf8')) as { forms: FormEntry[] };
+@@ -368,6 +482,10 @@ function runCase(name: string, fixture: Fixture, root: string): void {
+         assert(e.action === `https://submit-form.com/${formId}`, `${name}: ${leg.slug} entry action ${e.action} wrong`);
+         assert(e.form_key === formKey, `${name}: ${leg.slug} entry form_key ${e.form_key} !== ${formKey}`);
+         assert(e.key_env === formsKeyEnvFor(leg.slug), `${name}: ${leg.slug} entry key_env ${e.key_env} wrong`);
++        assert(
++          (e.file_upload_field ?? undefined) === leg.fileUploadField,
++          `${name}: ${leg.slug} entry file_upload_field ${e.file_upload_field} !== ${leg.fileUploadField}`
++        );
+         assert(e.thank_you_path === `/${leg.slug}/thank-you`, `${name}: ${leg.slug} entry thank_you_path wrong`);
+         assert(
+           existsSync(specPath(root, e.source_ref)),
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Upload field fixture</title>
+<script src="https://unpkg.com/@botpoison/browser" async></script>
+</head>
+<body>
+<!-- Fixture simplification: action posts directly to the confirmation URL. -->
+<!-- The UPLOAD-BLOCK comment below is replaced by the canonical           -->
+<!-- upload-field.html snippet with the kit settings tokens substituted.  -->
+<form data-botpoison-public-key="test-public-key" action="https://submitted.formspark.io/?_formId=test-form-id&_status=OK" method="POST" data-source-fields>
+<label>Name <input name="name" required></label>
+<label>Email <input name="email" type="email" required></label>
+<label>Message <textarea name="message"></textarea></label>
+<!--UPLOAD-BLOCK-->
+<button type="submit">Send</button>
+</form>
+</body>
+</html>
+inputs:
+  - kind: env
+    name: FORMSPARK_TOKEN
+    holder: /home/ivan/Work/personal/MDConsultingNY/formspark-proof
+    purpose: Bearer token for the Formspark reads of the forms-provision proof run
+    consumers: [upload-form-declaration]
+    steps: Formspark dashboard -> API tokens -> create token with scopes workspaces:read, forms:read, forms:write, expiry Never; paste as FORMSPARK_TOKEN in the holder .env
+    source: holder repo .env (gitignored)
+    done: GET /me returns those scopes (formspark-api proof P1)
+  - kind: env
+    name: FORMSPARK_WORKSPACE_ID
+    holder: /home/ivan/Work/personal/MDConsultingNY/formspark-proof
+    purpose: Paid workspace holding the retained fixture, written into the proof consumer receipt
+    consumers: [upload-form-declaration]
+    steps: Formspark dashboard -> workspace settings -> copy the paid workspace ID; paste as FORMSPARK_WORKSPACE_ID in the holder .env
+    source: holder repo .env (gitignored)
+    done: GET /workspaces shows it with plan BUNDLE_50000 (formspark-api proof P2)
+  - kind: env
+    name: BOTPOISON_PUBLIC_KEY
+    holder: /home/ivan/Work/personal/MDConsultingNY/formspark-proof
+    purpose: Botpoison public key the proof runner writes into the consumer receipt
+    consumers: [upload-form-declaration]
+    steps: botpoison.com dashboard -> configuration -> copy the pk_ key; paste as BOTPOISON_PUBLIC_KEY in the holder .env. The secret key is pasted only in the Formspark dashboard, never in a file
+    source: holder repo .env (gitignored)
+    done: value present with pk_ prefix; browser submission accepted (form-uploads proof P4)
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-15'
+      answer: 'Confirmed at the form-uploads handoff review 2026-10-15: operator "1a | 2a |". Q1 1a keeps the real run, and the reply key stated that picking 1a approves this read-only access to DflCxYxDi.'
+    principal: leaf implementer agent through claude -p sessions launched by run-formspark-build-wiring-proof.ts
+    account: Formspark workspace FORMSPARK_WORKSPACE_ID (plan BUNDLE_50000)
+    credential:
+      name: FORMSPARK_TOKEN
+      holder: /home/ivan/Work/personal/MDConsultingNY/formspark-proof
+    targets: [retained fixture akrogon-proof-20261010-4 DflCxYxDi]
+    fixtures: []
+    operations: [GET /me, GET /workspaces, GET /forms, GET /forms/DflCxYxDi]
+    effects: reads only; no forms created, changed or deleted, no submissions, no emails, no public pages, billing, DNS or retention changes
+    bounds: 2 cases, run once concurrently in 1 round; the ready case within the get-only call budget, the unclear case halting with no Formspark write; retry only 429/5xx reads
+    stop_line: no POST, PATCH or DELETE on any form; never touch forms not named akrogon-proof-; never submit to any form
+retained:
+  - resources: [Formspark form akrogon-proof-20261010-4 DflCxYxDi]
+    purpose: existing ready fixture the forms-provision proof run reads (agreed 2026-10-10 for formspark-integration and formspark-build-wiring, reused here)
+    owner: operator
+    remove_by: '2026-12-15'
+    cost: none, reads only
+    exposure: public submit endpoint reachable by anyone holding the form ID; Botpoison and spam filter on
+    cleanup:
+      identity: chart door with FORMSPARK_TOKEN from the holder .env, or the operator in the Formspark dashboard
+      route: DELETE /forms/DflCxYxDi, then GET /forms/DflCxYxDi returns 404
+    reason: the ready path needs an existing Botpoison form so the run proves the field choice without creating a form or an operator paste
+proofs:
+  - {operation: 'browser upload and submit on the upload host', command: 'scratch probe scripts/browser.ts, step P5', identity: 'BOTPOISON_PUBLIC_KEY (holder formspark-proof); TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN for the deployed Worker', target: 'form-uploads-probe workers.dev host after the Builds rebuild, fixture DflCxYxDi', version: 'Playwright 1.63.0, wrangler 4.143.1', date: '2026-10-15', result: '.dxf upload 200, link filled drawing_links, Formspark 302 to <origin>/thanks/, zero CSP violations, operator read the email with the drawing_links link', cleanup: 'Worker, objects, bucket, repo deleted, read-back 404', limits: 'workers.dev only, custom domain dropped by the operator; link not opened after cleanup', record: issues/chart/form-uploads/forks/botpoison-csp.md}
+  - {operation: 'Formspark _email.template.title control field', command: 'scratch probe scripts/title.ts (copy of the review page with one _email.template.title input, local Bun.serve, scripts/browser.ts)', identity: 'BOTPOISON_PUBLIC_KEY (holder formspark-proof); Formspark public submit endpoint', target: 'retained Formspark fixture DflCxYxDi', version: 'Playwright 1.63.0, Formspark live 2026-10-15', date: '2026-10-15', result: 'Botpoison 200 and 200, Formspark 302 to the rewritten /thanks/, zero CSP violations; operator email read-back shows the heading New submission. Attached files are deleted after 30 days. with the form name below it', cleanup: 'local server stopped, page copy removed', limits: 'one submission from a local page; proves the heading text, not a deployed host', record: issues/chart/form-uploads/forks/retention-notice.md}
+  - {operation: 'upload request against the Lens review config', command: 'scratch probe step S5: wrangler deploy of the kit Lens wrapper, POST /_uploads, GET /_uploads/<key>', identity: 'TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN, TAMDOMA_CF_ACCOUNT_ID', target: 'Worker form-uploads-probe-review on workers.dev', version: 'wrangler 4.143.1', date: '2026-10-15', result: 'POST 404 text/plain, GET 404 text/html', cleanup: 'script deleted, read-back 404', limits: 'one sample per method, one asset output', record: issues/chart/form-uploads/forks/review-composition.md}
+  - {operation: 'Formspark reads of the forms-provision proof runner', command: 'bun --env-file=<holder>/.env .claude/workflow/scripts/run-formspark-build-wiring-proof.ts (closed leaf formspark-build-wiring)', identity: 'FORMSPARK_TOKEN (holder formspark-proof)', target: 'retained fixture DflCxYxDi', version: 'Formspark live, runner at main', date: '2026-10-12 (report commit)', result: '13 cases passed, ready cases within the get-only budget', cleanup: 'leaf-created forms deleted; retained fixtures kept by agreement', limits: 'proved before the file_upload_field cases existed', record: issues/closed/formspark-api/formspark-build-wiring/implementation/report.md}
+cat: .claude/skills/_shared/libraries/formspark/botpoison.html: No such file or directory

@@ -1,0 +1,31 @@
+check-verify-1792102212993-3563666.log
+540:framework:verify:rest-a      | test:analytics-id-gate                         | ANALYTICS_ID_FAILED: 1 findings
+541:framework:verify:rest-a      | test:analytics-id-gate                         | ANALYTICS_ID_FAILED: 1 findings
+542:framework:verify:rest-a      | test:analytics-id-gate                         | ANALYTICS_ID_FAILED: 1 findings
+763:test:audit-satellite-network | PASS LIGHTHOUSE_FLOOR_FAILED
+766:test:audit-satellite-network | PASS LIGHTHOUSE_RUN_FAILED
+809:test:audit-satellite-network | PASS DILUTOR_LIVENESS_FAILED
+814:test:audit-satellite-network | PASS JSON_LD_PARSE_FAILED
+825:test:audit-satellite-network | PASS POST_AUDIT_VALIDATION_FAILED
+1712:framework:verify:rest-b      | test:mpa-navigation                   | ANALYTICS_ID_FAILED: 6 findings
+2125:framework:verify:rest-a      | test:cast-satellite-status-report              | PASS REVIEW_BLOCK_FAIL_EVIDENCE
+2132:framework:verify:rest-a      | test:cast-satellite-status-report              | PASS LATEST_AUDIT_FAILED_SHOWS_CODE
+2264:framework:verify:rest-b      | test:variant-parity                   | [FAIL] native:scenario:nav/init-count — z-index start: expected 1, got 4; z-index end: expected 1, got 4
+2270:framework:verify:rest-b      | test:variant-parity                   | [FAIL] forced-fallback:scenario:nav/init-count — z-index start: expected 1, got 4; z-index end: expected 1, got 4
+2273:framework:verify:rest-b      | test:variant-parity                   | parity: FAIL — report: /var/tmp/akr-1000/6855/ac2419fe/run-JqDDMr/variant-parity-selftest-c3Nk5i/fail-double-init/parity-report.json
+2278:framework:verify:rest-b      | test:variant-parity                   | [FAIL] native:scenario:faq/open — opacity end: expected 1, got 0.5
+2284:framework:verify:rest-b      | test:variant-parity                   | [FAIL] forced-fallback:scenario:faq/open — opacity end: expected 1, got 0.5
+2287:framework:verify:rest-b      | test:variant-parity                   | parity: FAIL — report: /var/tmp/akr-1000/6855/ac2419fe/run-JqDDMr/variant-parity-selftest-c3Nk5i/fail-end-state/parity-report.json
+2305:framework:verify:rest-b      | test:variant-parity                   | [FAIL] forced-fallback:scenario:tail/reveal — opacity end: expected 1, got 0
+2308:framework:verify:rest-b      | test:variant-parity                   | parity: FAIL — report: /var/tmp/akr-1000/6855/ac2419fe/run-JqDDMr/variant-parity-selftest-c3Nk5i/fail-fallback-never-runs/parity-report.json
+2314:framework:verify:rest-b      | test:variant-parity                   | [FAIL] native:js-off-visibility — "DIV" not visible
+2319:framework:verify:rest-b      | test:variant-parity                   | [FAIL] forced-fallback:js-off-visibility — "DIV" not visible
+2320:framework:verify:rest-b      | test:variant-parity                   | parity: FAIL — report: /var/tmp/akr-1000/6855/ac2419fe/run-JqDDMr/variant-parity-selftest-c3Nk5i/fail-js-off-hidden/parity-report.json
+2323:framework:verify:rest-b      | test:variant-parity                   | [FAIL] native:layout-1440 — hero.height: variant=396 dist=436; cards.y: variant=396 dist=436
+2328:framework:verify:rest-b      | test:variant-parity                   | [FAIL] forced-fallback:layout-1440 — hero.height: variant=396 dist=436; cards.y: variant=396 dist=436
+2332:framework:verify:rest-b      | test:variant-parity                   | parity: FAIL — report: /var/tmp/akr-1000/6855/ac2419fe/run-JqDDMr/variant-parity-selftest-c3Nk5i/fail-layout-box/parity-report.json
+2337:framework:verify:rest-b      | test:variant-parity                   | [FAIL] native:reduced-motion-visibility — "DIV" not visible
+2346:framework:verify:rest-b      | test:variant-parity                   | [FAIL] forced-fallback:reduced-motion-visibility — "DIV" not visible
+2349:framework:verify:rest-b      | test:variant-parity                   | parity: FAIL — report: /var/tmp/akr-1000/6855/ac2419fe/run-JqDDMr/variant-parity-selftest-c3Nk5i/fail-reduced-motion-hidden/parity-report.json
+2384:framework:verify:rest-b      | test:variant-parity                   | [FAIL] native:scenario:hero/ghost-reveal — target ".ghost" not found
+2390:framework:verify:rest-b      | test:variant-parity                   | [FAIL] forced-fallback:scenario:hero/ghost-reveal — target ".ghost" not found

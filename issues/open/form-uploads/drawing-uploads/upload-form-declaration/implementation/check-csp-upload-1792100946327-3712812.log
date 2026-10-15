@@ -1,0 +1,27 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/csp-compiler.test.ts:
+(pass) directive-model > requestKindToDirective maps every request kind [0.04ms]
+(pass) directive-model > fetch directives fall back to default-src [0.05ms]
+(pass) directive-model > CSP_DIRECTIVES orders emitted directives [0.01ms]
+(pass) compileCsp > orders directives per CSP_DIRECTIVES and dedupes sources [0.17ms]
+(pass) compileCsp > renders bare self and none as quoted keywords [0.04ms]
+(pass) compileCsp > appends unsafe-inline per posture flags [0.04ms]
+(pass) compileCsp > drops review-applicability contributions [0.03ms]
+(pass) compileCsp > meta omits frame-ancestors [0.03ms]
+(pass) write-policy CLI > formspark + botpoison forms.yaml compiles form-action and unpkg grants [16.39ms]
+(pass) write-policy CLI > analytics-on contributions yield GA4/GTM/Clarity sources [17.11ms]
+(pass) write-policy CLI > analytics-off still compiles forms, fonts and embeds [14.08ms]
+(pass) write-policy CLI > review contribution never appears in output [16.10ms]
+(pass) write-policy CLI > byte-equal output across differently ordered inputs [26.55ms]
+(pass) write-policy CLI > malformed YAML exits 1 naming the file [11.68ms]
+(pass) write-policy CLI > forms entry with a csp field exits 1 as schema violation [14.72ms]
+(pass) write-policy CLI > forms entry carrying file_upload_field contributes connect-src self [14.38ms]
+(pass) write-policy CLI > forms entry with an unknown field still exits 1 as schema violation [10.97ms]
+(pass) write-policy CLI > zero inputs compiles the baseline only [10.58ms]
+(pass) font delivery preserves local Fontsource and mixed local/provider font requests [25.65ms]
+
+ 19 pass
+ 0 fail
+ 74 expect() calls
+Ran 19 tests across 1 file. [189.00ms]

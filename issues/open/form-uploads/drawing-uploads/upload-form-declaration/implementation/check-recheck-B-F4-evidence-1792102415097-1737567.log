@@ -1,0 +1,146 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/test-audit-design-impeccable/kit/scripts/lib/port-parallel.test.ts:
+55 |       const [r1, r2] = await Promise.all([
+56 |         spawnCapture(['bunx', 'playwright', 'test', '--output=test-results/run1'], copies[0], helperEnv),
+57 |         spawnCapture(['bunx', 'playwright', 'test', '--output=test-results/run2'], copies[1], helperEnv),
+58 |       ]);
+59 |       for (const r of [r1, r2]) {
+60 |         expect(r.code, r.output.slice(-4000)).toBe(0);
+                                                   ^
+error: h = /Content-Security-Policy:\s*(.+)/.exec(headers);
+      59 |     if (match === null) throw new Error('no CSP line in _headers');
+        at generatedCsp (/var/tmp/akr-1000/6855/ac2419fe/run-SB9yCE/formspark-par-0-5MQ6se/upload.spec.ts:56:33)
+        at Object.base.extend.uploadServer.scope (/var/tmp/akr-1000/6855/ac2419fe/run-SB9yCE/formspark-par-0-5MQ6se/upload.spec.ts:69:19)
+
+    Error Context: test-results/run1/upload-failed-filenames-re-853e5--when-a-later-file-succeeds-chromium/error-context.md
+
+  11) [chromium] › upload.spec.ts:314:1 › overlapping selections reserve queued files before accepting another batch 
+
+    Error: write-policy failed: error: Module not found "/var/tmp/akr-1000/libraries/csp/scripts/write-policy.ts"
+
+
+      54 |       { encoding: 'utf8' },
+      55 |     );
+    > 56 |     if (run.status !== 0) throw new Error('write-policy failed: ' + run.stderr);
+         |                                 ^
+      57 |     const headers = fs.readFileSync(path.join(tmp, 'public', '_headers'), 'utf8');
+      58 |     const match = /Content-Security-Policy:\s*(.+)/.exec(headers);
+      59 |     if (match === null) throw new Error('no CSP line in _headers');
+        at generatedCsp (/var/tmp/akr-1000/6855/ac2419fe/run-SB9yCE/formspark-par-0-5MQ6se/upload.spec.ts:56:33)
+        at Object.base.extend.uploadServer.scope (/var/tmp/akr-1000/6855/ac2419fe/run-SB9yCE/formspark-par-0-5MQ6se/upload.spec.ts:69:19)
+
+    Error Context: test-results/run1/upload-overlapping-selecti-00727-ore-accepting-another-batch-chromium/error-context.md
+
+  12) [chromium] › upload.spec.ts:348:1 › over-cap and over-count files are refused before any upload 
+
+    Error: write-policy failed: error: Module not found "/var/tmp/akr-1000/libraries/csp/scripts/write-policy.ts"
+
+
+      54 |       { encoding: 'utf8' },
+      55 |     );
+    > 56 |     if (run.status !== 0) throw new Error('write-policy failed: ' + run.stderr);
+         |                                 ^
+      57 |     const headers = fs.readFileSync(path.join(tmp, 'public', '_headers'), 'utf8');
+      58 |     const match = /Content-Security-Policy:\s*(.+)/.exec(headers);
+      59 |     if (match === null) throw new Error('no CSP line in _headers');
+        at generatedCsp (/var/tmp/akr-1000/6855/ac2419fe/run-SB9yCE/formspark-par-0-5MQ6se/upload.spec.ts:56:33)
+        at Object.base.extend.uploadServer.scope (/var/tmp/akr-1000/6855/ac2419fe/run-SB9yCE/formspark-par-0-5MQ6se/upload.spec.ts:69:19)
+
+    Error Context: test-results/run1/upload-over-cap-and-over-c-95ece-e-refused-before-any-upload-chromium/error-context.md
+
+  12 failed
+    [chromium] › upload.spec.ts:142:1 › canonical snippet and kit settings exist at their pinned paths 
+    [chromium] › upload.spec.ts:165:1 › upload field emits picker, carrier, script and title; two files join and submit under zero CSP violations 
+    [chromium] › upload.spec.ts:202:1 › submit stays disabled while an upload is running ───────────
+    [chromium] › upload.spec.ts:234:3 › failed upload (rate-limited 429) shows the failure and the form still submits 
+    [chromium] › upload.spec.ts:234:3 › failed upload (asset 404) shows the failure and the form still submits 
+    [chromium] › upload.spec.ts:234:3 › failed upload (asset 405) shows the failure and the form still submits 
+    [chromium] › upload.spec.ts:234:3 › failed upload (non-JSON body) shows the failure and the form still submits 
+    [chromium] › upload.spec.ts:234:3 › failed upload (network failure) shows the failure and the form still submits 
+    [chromium] › upload.spec.ts:257:1 › mixed selection keeps the successful link, names the failed file, submits 
+    [chromium] › upload.spec.ts:284:1 › failed filenames remain visible when a later file succeeds ─
+    [chromium] › upload.spec.ts:314:1 › overlapping selections reserve queued files before accepting another batch 
+    [chromium] › upload.spec.ts:348:1 › over-cap and over-count files are refused before any upload 
+  5 passed (5.5s)
+
+
+Expected: 0
+Received: 1
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/upload-form-declaration/.claude/skills/test-audit-design-impeccable/kit/scripts/lib/port-parallel.test.ts:60:47)
+(fail) two concurrent runs serve on distinct ports > two formspark playwright runs pass concurrently on different ports [5851.07ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [5.86s]
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/test-audit-design-impeccable/kit/scripts/lib/port-parallel.test.ts:
+(pass) two concurrent runs serve on distinct ports > two formspark playwright runs pass concurrently on different ports [1322.20ms]
+
+ 1 pass
+ 0 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [1330.00ms]
+
+Running 12 tests using 1 worker
+
+  ✓   1 [chromium] › upload.spec.ts:142:1 › canonical snippet and kit settings exist at their pinned paths (9ms)
+  ✓   2 [chromium] › upload.spec.ts:165:1 › upload field emits picker, carrier, script and title; two files join and submit under zero CSP violations (187ms)
+  ✓   3 [chromium] › upload.spec.ts:202:1 › submit stays disabled while an upload is running (85ms)
+  ✓   4 [chromium] › upload.spec.ts:234:3 › failed upload (rate-limited 429) shows the failure and the form still submits (171ms)
+  ✓   5 [chromium] › upload.spec.ts:234:3 › failed upload (asset 404) shows the failure and the form still submits (188ms)
+  ✓   6 [chromium] › upload.spec.ts:234:3 › failed upload (asset 405) shows the failure and the form still submits (197ms)
+  ✓   7 [chromium] › upload.spec.ts:234:3 › failed upload (non-JSON body) shows the failure and the form still submits (129ms)
+  ✓   8 [chromium] › upload.spec.ts:234:3 › failed upload (network failure) shows the failure and the form still submits (126ms)
+  ✓   9 [chromium] › upload.spec.ts:257:1 › mixed selection keeps the successful link, names the failed file, submits (179ms)
+  ✓  10 [chromium] › upload.spec.ts:284:1 › failed filenames remain visible when a later file succeeds (179ms)
+  ✓  11 [chromium] › upload.spec.ts:314:1 › overlapping selections reserve queued files before accepting another batch (280ms)
+  ✓  12 [chromium] › upload.spec.ts:348:1 › over-cap and over-count files are refused before any upload (1.1s)
+
+  12 passed (3.2s)
+test:backlink-audit-spine            | (pass) backlink-audit-spine analyst-taxonomy seed gate (recorded) > analyst taxonomy seeds the zero cluster; a non-analyst flag never does [65.12ms]
+test:backlink-audit-spine            | 
+test:backlink-audit-spine            |  50 pass
+test:backlink-audit-spine            |  0 fail
+test:backlink-audit-spine            |  458 expect() calls
+test:backlink-audit-spine            | Ran 50 tests across 1 file. [3.26s]
+test:backlink-audit-spine            | Done in 3.26s
+# .claude/skills area
+
+## Commands
+
+- `bun run skills:scan` validates every `SKILL.md` shape.
+- `bun run sections:scan` checks section shape alignment.
+- `bun run skills:typecheck` typechecks skill scripts.
+- `bun run generate:deps` regenerates `.claude/workflow/skill-dependencies.yaml`.
+
+## Key files
+
+- `.claude/skills/_template/SKILL.md` is the starting point for a new skill.
+- `.claude/skills/_principles/principles-dev.md` and its siblings hold per-prefix standards.
+- `.claude/skills/_shared/subroutines/README.md` catalogs reusable subroutines.
+- `.claude/skills/_shared/libraries/repo-paths/index.ts` is the canonical path resolver used by hooks and scripts.
+- `.claude/skills/_shared/libraries/secret-env/` owns secret environment handling.
+- `.claude/skills/_shared/libraries/fixture-install/index.mjs` is the plain-JS fresh-root install helper for tests: copies a fixture into a per-run `os.tmpdir()` root, installs with `--backend=copyfile`, and disposes it after.
+- `.claude/skills/_shared/scripts/inject-context.ts` runs from the `argument-kind: handoff` skill's ten ordered SKILL.md `!` page lines (`--page 1..10`) on bare `$ARGUMENTS` and prints the handoff first, then the dispatch context (principles, kit, route-mapped libraries, route subroutines, unit briefs) from the SKILL.md `routes:` and `batch.inject` maps; positional skills carry no `!` lines; `replay-injection.sh` reproduces a past handoff's injected prompt.
+- `.claude/skills/_shared/scripts/batch-lane.ts` is the batch-dispatch helper: `fit` checks candidate batches against the 10-page slot and refuses oversize ones (`context-over-limit`, `line-over-page`, `unit-over-limit`, `handoff-over-limit`), `create` and `repair` emit slim `work.items` handoffs and refuse oversize batches before publishing, `sync` derives unit status from `unit-outcomes.json` beside the manifest, never from disk presence. `unit-outcomes.ts` is the shared per-unit evaluator (disposition pending/failed/complete/unresolved bound to request id + artifact/input revision) read by create's emit filter, prep status and sync. `check-batch-reads.ts` is its shared preflight validator: it fails generation when a `batch.reads`-declared item field is missing or names a path absent on disk.
+- `.claude/workflow/skill-shape-contract.md` is the durable contract for `SKILL.md`.
+- `.claude/skills/arch-discover-providers/` builds the frozen provider dossier plus frozen pools and citations (`providers.json`, `provider-observations.json`, `pools/`, `citations.json`, `pool-observations.json`) under a network's `00-network/` root.
+- `.claude/skills/write-research-voc/` saves verbatim customer quotes to `<business_data_path>/voc/research.md`; `scripts/check-voc-research.ts` checks that file and prints `usable` or `empty`. Route `local` also saves place facts to `<business_data_path>/facts/local.md`, checked by `scripts/check-local-facts.ts`.
+
+## Non-obvious patterns
+
+- Skill names are `<prefix>-<name>` with prefixes admin, arch, cast, design, dev, meta, test, write.
+- Skill scripts are TypeScript run by bun with no build step.
+- Fixture tests live beside the skill in `test/run-fixtures.ts` or `scripts/verify-*-fixtures.ts` and are wired into `framework:verify:core` in `package.json`.
+- `_shared/subroutines/validation/fixtures/formspark/` ships a self-contained Playwright suite (stubbed Botpoison SDK, intercepted network) run ad-hoc via `bunx playwright test --config .claude/skills/_shared/subroutines/validation/fixtures/formspark/playwright.config.ts --project=chromium` from the repo root; `@playwright/test` stays a consumer dev dependency, so it is not wired into `framework:verify:core`.
+- Hooks block skill invocations that violate `skill-dependencies.yaml` or the shape contract, so run the scans before a leaf goes to merge.
+
+## See also
+
+- `.claude/guides/creating-skills.md`
+- `.claude/hooks/AREA.md`
+- `.claude/workflow/AREA.md`

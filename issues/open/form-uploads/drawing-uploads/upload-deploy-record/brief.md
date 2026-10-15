@@ -1,0 +1,23 @@
+# Brief: upload-deploy-record
+
+## What
+Give `dev-cf-workers-deploy` the record and the files of an upload site, without changing what it deploys:
+- Prep reads forms.yaml from the handoff `workspace`. When a form declares `file_upload_field`, prep records `worker.uploads: { bucket_name }` in the project deploy config, defaulting to `<worker.name>-uploads`. A recorded `bucket_name` never changes once written. `worker.uploads` is a preserved owned region of the prep projection (`projectConfigFromPrep`) and a schema entry under `worker` in `data/project-deploy.schema.json`. `_schema_version` stays 4.0.0, and the deploy-handoff schema does not change.
+- Prep reads forms.yaml and the preserved projection before its first project write. Today `runPrep` writes `public/_headers` (`deploy-core.ts:1896-1899`) before it reads the projection (`:1902`), so the reads move ahead of that write. (B) "Any write" means project files and wrangler calls. Diagnostic evidence and failure logs are not writes for these checks. (A)
+- On the static branch, prep halts before any write, naming the bucket and both causes (the field was removed, or forms.yaml is missing or stale), when a recorded `worker.uploads` matches no declaration. Clearing the recorded `worker.uploads` lets the next prep pass without it. On the EmDash branch and in join, upload-scope-guards' scope check runs instead. (C)
+- Prep copies the two upload-kit files from `kit/` to the project root beside the Lens wrapper, for upload sites only, then checks the copied bytes, as `installReviewWrapper` does (`deploy-core.ts:451-460`). So prep repairs a drifted kit file instead of halting on it. (C) One owned-file inventory drives the copy, the byte check and the exact-file commit lists of review deploy and review-off.
+- New halt `UPLOAD_KIT_MISMATCH`, registered in `scripts/libraries/halt-codes.ts` and `data/deploy-error.schema.json` beside `REVIEW_WRAPPER_MISMATCH`. Working-file bytes are checked against the framework originals before every local deploy or staging step (bring-up, review deploy, review-off, go-live, join prep). Committed HEAD bytes are checked before every push or remote build the skill starts (bring-up, review deploy, review-off). Join bring-up starts no push or build, so it checks HEAD bytes at its entry. (C) Bring-up halts naming any uncommitted kit file before its first local deploy and push.
+- Kit checks run only for a recorded `worker.uploads` on the static runtime. When a hub records `worker.uploads`, join prep and join bring-up run the same checks.
+- The optional `uploads` record joins the worker type in `scripts/libraries/contracts.ts` (`:88`) and the preserved regions in `PROJECT_DEPLOY_OWNED_REGIONS` (`:147`). (B,C)
+
+Consumes from upload-kit (blocked-by): `kit/upload-settings.json` and `kit/upload-worker.mjs`. Consumes from upload-form-declaration (blocked-by): `file_upload_field` in forms.yaml entries.
+
+## Why
+Tamdoma/tamdoma-framework#111: later phases and remote Workers Builds must know a site has uploads and which bucket it uses without re-deriving it, and the Worker code that runs in production must be the framework's reviewed copy. upload-deploy-config renders and proves the config from this record.
+
+## Done-criteria
+1. Prep on a static create-mode project whose forms.yaml declares `file_upload_field` records `worker.uploads.bucket_name: <worker.name>-uploads` and copies both kit files byte-identical to the project root. A prep rerun keeps an already recorded `bucket_name`, including one that differs from the default.
+2. Static prep with a recorded `worker.uploads` and no declaration (field removed, and forms.yaml absent) halts before any write with the bucket name and both causes. The test handoff sets `dist_root` and the project already has `public/_headers`, and that file is unchanged after the halt. (B) After the record is cleared, prep passes and writes no `worker.uploads`.
+3. Prep over a changed kit file in the project root leaves it byte-identical to the framework original. (C) A changed working kit file halts `UPLOAD_KIT_MISMATCH` before the local step of bring-up, review deploy, review-off, go-live and join prep. A committed HEAD kit file that differs halts before the push or remote build of bring-up, review deploy and review-off, and at the entry of join bring-up. (C) Bring-up with an uncommitted kit file halts naming it before its first local deploy.
+4. The review deploy and review-off commit lists of an upload site include both kit files.
+5. A plain project without a declaration produces a deploy config and commit lists byte-identical to the base revision, shown with the existing deploy-core phase fixtures and their injected commit and deploy functions. (B)

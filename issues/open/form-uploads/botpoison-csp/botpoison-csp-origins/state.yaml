@@ -1,0 +1,33 @@
+slug: botpoison-csp-origins
+phase: merged
+created: 2026-10-15
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#246"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tG1
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pZ8
+  B: wA:pZ9
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-15T21:14:03.573Z
+frozen:
+  .claude/hooks/tests/csp-compiler.test.ts: 071500075d44e5c9f52ce8a853dd7d51866a88ad
+  .claude/hooks/tests/csp-effective-policy.test.ts: 1cb870ab32b64728d1767a40156ce20c1459fea6
+  .claude/skills/_shared/subroutines/validation/fixtures/formspark/formspark.spec.ts: a7fc3488fb6dfbfc57313a87c1db5784eff4c549
+  .claude/skills/_shared/subroutines/validation/fixtures/formspark/playwright.config.ts: fe2284606657816c3c70a8a4aa69c8126374a7ae
+  .claude/skills/_shared/subroutines/validation/fixtures/formspark/static-botpoison-origins.html: 2360d5ad7d14797bfd94654537a998cee4fce4c2
+frozen_cited: []

@@ -1,0 +1,16 @@
+bun install v1.4.3 (c6da4a4d3)
+
+Checked 630 installs across 732 packages (no changes) [8.00ms]
+First argument must use the object destructuring pattern: _fixtures
+
+   at upload.spec.ts:66
+
+  64 | }
+  65 |
+> 66 | const test = base.extend<{}, { uploadServer: { origin: string; csp: string } }>({
+     |                   ^
+  67 |   uploadServer: [
+  68 |     async (_fixtures: {}, use) => {
+  69 |       const csp = generatedCsp();
+
+[0.00ms] ".env"

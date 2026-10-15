@@ -1,0 +1,14 @@
+bun install v1.4.3 (c6da4a4d3)
+
+Checked 630 installs across 732 packages (no changes) [8.00ms]
+bun test v1.4.3 (c6da4a4d3)
+[0.00ms] ".env"
+
+.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:
+(pass) uploads record and kit > upload HEAD checks use the nested project copy instead of repository-root files [14.15ms]
+
+ 1 pass
+ 293 filtered out
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [315.00ms]
