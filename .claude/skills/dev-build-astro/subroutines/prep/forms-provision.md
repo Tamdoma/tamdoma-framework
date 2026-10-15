@@ -105,9 +105,18 @@ Derive each form's fields:
   `offer/<offer_slug>/<purpose>` when `offer_slug` is bound; every segment
   lowercase hyphenated. `owner` is `site` or `offer/<offer_slug>`,
   matching the key's scope exactly (the receipt's owner rule).
+- **Attachment field** — the form's `goals/conversion.md` intent line may
+  carry an `attachment field: <name>` token, which declares that form's
+  file-upload field name. Exactly one unambiguous declaration records
+  `file_upload_field: <name>` for the form's Step 3 row; the name is
+  carried verbatim. A token with no name, several names, or several
+  declarations for one form, and a declaration joining to no rendered form
+  or to two forms, are unclear input collected with the other problems
+  below.
 
-Collect every malformed key, missing or unclear purpose, and missing-recipients
-case and report ALL of them in one halt — before any provision call:
+Collect every malformed key, missing or unclear purpose, missing-recipients
+case, and unclear attachment-field declaration and report ALL of them in
+one halt — before any provision call:
 
 ```
 HALT: FORMSPARK_INPUT_PROBLEMS
@@ -159,6 +168,7 @@ forms:
     owner: site
     form_id: "<result entry's form_id>"
     botpoison_public_key: "<receipt entry's botpoison_public_key>"
+    file_upload_field: "<name>"  # only when Step 1 identified an attachment field
     routes: [/contact/]        # this key's inventory routes
 ```
 
@@ -196,10 +206,11 @@ no forms are rendered. The provision input and the run artifact stay under
 
 - [ ] Every Formspark-bound rendered form got exactly one key; alternate-provider forms were skipped
 - [ ] `<purpose>` resolved against `goals/conversion.md`; unclear or unlisted purposes collected before any call
+- [ ] `attachment field` resolved against `goals/conversion.md`; exactly one declaration per form writes `file_upload_field`, unclear cases collected before any call
 - [ ] `key`/`owner` scope matched (`site/<purpose>` with `site`, `offer/<slug>/<purpose>` with `offer/<slug>`)
 - [ ] All input problems reported in one `FORMSPARK_INPUT_PROBLEMS` halt — zero provision calls
 - [ ] Provision ran once with `--agent-acknowledged-write true` at the repo root
-- [ ] `form-keys.yaml` carries `$schema: form-keys-v1` and `{key, owner, form_id, botpoison_public_key, routes[]}` per form
+- [ ] `form-keys.yaml` carries `$schema: form-keys-v1` and `{key, owner, form_id, botpoison_public_key, file_upload_field?, routes[]}` per form
 - [ ] `action-needed` halted once with `problems[]`+`actions[]` verbatim; non-JSON/throw halted with the artifact path
 - [ ] No rendered forms → zero network, nothing written, DONE
 - [ ] `recipients_confirmation_unknown` logged as WARN, never halted
@@ -208,6 +219,6 @@ no forms are rendered. The provision input and the run artifact stay under
 ## Return Values
 
 - **DONE** — map written, or no forms rendered (nothing written)
-- **HALT: FORMSPARK_INPUT_PROBLEMS** — all malformed/unclear/missing input cases, before any provision call
+- **HALT: FORMSPARK_INPUT_PROBLEMS** — all malformed/unclear/missing input cases, including unclear attachment-field declarations, before any provision call
 - **HALT: FORMSPARK_PROVISION_ACTION_NEEDED** — result `ok: false`/`action-needed`; prints `problems[]` and `actions[]` verbatim
 - **HALT: FORMSPARK_PROVISION_FAILED** — non-JSON or thrown provision run; names the artifact path

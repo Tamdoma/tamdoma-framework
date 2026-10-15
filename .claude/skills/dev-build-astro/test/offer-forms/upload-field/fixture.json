@@ -1,0 +1,71 @@
+{
+  "seeds": {
+    "spec/shared/business/integrations/formspark.yaml": "schema: formspark-receipt-v1\nentries:\n  - key: offer/offer-a/lead\n    owner: offer/offer-a\n    name: Offer A Lead\n    form_id: AAAA1111\n    workspace_id: ws1\n    protection: ready\n    intent_at: \"2026-09-01T08:00:00Z\"\n    botpoison_public_key: bp-pub-a\n    recipients_confirmation: unknown\n    applied:\n      notification_emails: [ops@example.test]\n      custom_spam_words_sha256: \"\"\n      automatic_spam_filter: true\n      custom_honeypot: null\n      email_threading: true\n  - key: offer/offer-b/lead\n    owner: offer/offer-b\n    name: Offer B Lead\n    form_id: BBBB2222\n    workspace_id: ws1\n    protection: ready\n    intent_at: \"2026-10-01T08:00:00Z\"\n    botpoison_public_key: bp-pub-b\n    recipients_confirmation: unknown\n    applied:\n      notification_emails: [ops@example.test]\n      custom_spam_words_sha256: \"\"\n      automatic_spam_filter: true\n      custom_honeypot: null\n      email_threading: true\n",
+    "project/src/pages/index.astro": "---\nexport const prerender = true;\n---\n<html>hub</html>\n"
+  },
+  "offers": [
+    {
+      "slug": "offer-a",
+      "variants": ["a"],
+      "formName": "Offer A Lead",
+      "reservedAt": "2026-09-01T09:00:00Z",
+      "fileUploadField": "crtezi"
+    },
+    {
+      "slug": "offer-b",
+      "variants": ["a"],
+      "formName": "Offer B Lead",
+      "reservedAt": "2026-10-01T09:00:00Z"
+    }
+  ],
+  "uploadChecks": [
+    {
+      "name": "second-unnamed-input",
+      "field": "crtezi",
+      "markup": "<input type=\"file\"><input type=\"text\"><input type=\"hidden\" name=\"crtezi\"><input type=\"hidden\" name=\"_email.template.title\" value=\"t\">",
+      "expect": ["unnamed-input"]
+    },
+    {
+      "name": "named-file-input",
+      "field": "crtezi",
+      "markup": "<input type=\"file\" name=\"prilozi\"><input type=\"hidden\" name=\"crtezi\"><input type=\"hidden\" name=\"_email.template.title\" value=\"t\">",
+      "expect": ["named-file-input", "unnamed-input"]
+    },
+    {
+      "name": "underscore-field-name",
+      "field": "_uploads",
+      "markup": "<input type=\"file\"><input type=\"hidden\" name=\"_uploads\"><input type=\"hidden\" name=\"_email.template.title\" value=\"t\">",
+      "expect": ["field-name"]
+    },
+    {
+      "name": "field-collides-with-source-field",
+      "field": "page_url",
+      "markup": "<input type=\"file\"><input type=\"hidden\" name=\"page_url\"><input type=\"hidden\" name=\"utm_source\" value=\"x\"><input name=\"page_url\" type=\"text\"><input type=\"hidden\" name=\"_email.template.title\" value=\"t\">",
+      "expect": ["field-name"]
+    },
+    {
+      "name": "field-collides-with-hidden-source-field",
+      "field": "page_url",
+      "markup": "<input type=\"file\"><input type=\"hidden\" name=\"page_url\" value=\"https://x.example/\"><input type=\"hidden\" name=\"page_url\" value=\"\"><input type=\"hidden\" name=\"utm_source\" value=\"\"><input type=\"hidden\" name=\"_email.template.title\" value=\"t\">",
+      "expect": ["field-name"]
+    },
+    {
+      "name": "second-template-title",
+      "field": "crtezi",
+      "markup": "<input type=\"file\"><input type=\"hidden\" name=\"crtezi\"><input type=\"hidden\" name=\"_email.template.title\" value=\"t\"><input type=\"hidden\" name=\"_email.template.title\" value=\"u\">",
+      "expect": ["template-title"]
+    },
+    {
+      "name": "title-without-field",
+      "field": null,
+      "markup": "<input name=\"email\" type=\"email\"><input type=\"hidden\" name=\"_email.template.title\" value=\"t\">",
+      "expect": ["template-title"]
+    },
+    {
+      "name": "picker-without-field",
+      "field": null,
+      "markup": "<input type=\"file\"><input name=\"email\" type=\"email\">",
+      "expect": ["unnamed-input"]
+    }
+  ]
+}

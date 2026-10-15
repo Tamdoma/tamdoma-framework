@@ -161,7 +161,7 @@ Set `batch_assignments_path` to the canonical `/.spec/workspaces/[workspace]/con
 
 When `prep/forms-provision` published `form-keys.yaml` (`form-keys-v1`) in the unit-specs lane (`/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/form-keys.yaml`), read it before writing the manifest. If the file is absent, skip this step entirely — the build renders no provisioned forms.
 
-Stamp each manifest unit whose `route` matches a form's `routes[]` entry with `form_keys: [<map row verbatim minus routes>]`, where each row is the `form-keys-v1` entry's `{key, owner, form_id, botpoison_public_key}` — `routes` stays in the map and is not carried to the unit. A unit's route is its manifest route (the `src/pages/` path projected to a URL route, per the Step 2.2 projection rule); one route may carry several form entries.
+Stamp each manifest unit whose `route` matches a form's `routes[]` entry with `form_keys: [<map row verbatim minus routes>]`, where each row is the `form-keys-v1` entry's `{key, owner, form_id, botpoison_public_key, file_upload_field?}` — `routes` stays in the map and is not carried to the unit, and `file_upload_field` is optional, carried verbatim only when the map row declares it. A unit's route is its manifest route (the `src/pages/` path projected to a URL route, per the Step 2.2 projection rule); one route may carry several form entries.
 
 Re-enumerate the composition maps' form-bearing sections (the same inventory rule `prep/forms-provision` used — a section whose `binding.props` carries a bound `action` plus its submit prop, alternate-provider forms excluded). Any such form-bearing route with no matching `form-keys.yaml` entry halts:
 
@@ -196,6 +196,7 @@ units:
         owner: site
         form_id: "<provisioned form id>"
         botpoison_public_key: "<receipt public key>"
+        file_upload_field: "<name>"  # optional, only when the map row declares it
   # ... one unit per page
 ```
 
