@@ -41,7 +41,7 @@ test('long TMPDIR launches headless Chromium whose sockets bind under the pm- li
     import assert from 'node:assert/strict';
     import { existsSync, lstatSync, readdirSync, realpathSync, statSync } from 'node:fs';
     import { join, basename } from 'node:path';
-    import { launchIsolatedBrowser, closeBrowser } from ${JSON.stringify(modulePath)};
+    import { launchIsolatedBrowser, closeBrowser, openPage } from ${JSON.stringify(modulePath)};
 
     const browser = await launchIsolatedBrowser();
     const link = browser.runtimeDir;
@@ -65,7 +65,13 @@ test('long TMPDIR launches headless Chromium whose sockets bind under the pm- li
       };
       walk(link, 0);
       assert.ok(sockets.some((s) => s.includes('SingletonSocket')), 'no chromium SingletonSocket under the link: ' + JSON.stringify(sockets));
-      assert.ok(sockets.some((s) => s.includes('browser-core-')), 'no blepsis socket under the link: ' + JSON.stringify(sockets));
+      // blepsis binds its browser-core-<target>.sock when a daemon first
+      // attaches to a resolved target, not at pin, so it is observed after
+      // a real navigate through the link.
+      await openPage(browser, 'about:blank');
+      sockets.length = 0;
+      walk(link, 0);
+      assert.ok(sockets.some((s) => s.includes('browser-core-')), 'no blepsis socket under the link after a tab op: ' + JSON.stringify(sockets));
       for (const s of sockets) assert.ok(Buffer.byteLength(s) <= 107, 'socket path exceeds 107 bytes: ' + s);
       assert.equal(existsSync(real), true, 'real dir missing while browser runs');
       console.log('LAUNCHED ' + JSON.stringify(out));
