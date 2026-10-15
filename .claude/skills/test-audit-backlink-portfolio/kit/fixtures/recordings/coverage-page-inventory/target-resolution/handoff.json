@@ -1,0 +1,25 @@
+{
+  "$schema": "handoff-v1",
+  "id": "coverage-page-inventory-target-resolution",
+  "skill": "test-audit-backlink-portfolio",
+  "mode": "direct",
+  "route": "target-resolution",
+  "objective": "Execute the resolved route target-resolution for the seeded coverage-page-inventory run: read the routed subroutine doc(s), invoke the scripted entry they name or follow their procedure, write their declared outputs, and log DONE or propagate a refusal/HALT.",
+  "inputs": {
+    "manifest_path": "seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json",
+    "site_slug": "fixture-heating.test",
+    "run_id": "2026-10-13T00-00-00Z"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "site_slug",
+    "run_id"
+  ],
+  "outputs": {
+    "log_path": ".temp/page-inventory-capture/target-resolution.log.md",
+    "deliverable_dir": "seo/fixture-heating.test"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

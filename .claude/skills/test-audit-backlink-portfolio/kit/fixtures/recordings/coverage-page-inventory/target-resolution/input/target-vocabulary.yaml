@@ -1,0 +1,26 @@
+brand_tokens:
+  - "fixture heat"
+  - "fixtureheat"
+  - "fixture-heating"
+service_tokens:
+  - "hvac"
+  - "heating"
+  - "furnace repair"
+  - "heat pump"
+  - "water heater"
+location_tokens:
+  - "Springfield"
+competitor_domain_tokens:
+  - "fixture-rival.test"
+body_scrape_sentinels:
+  - "fixture heat"
+  - "fake comfort line"
+cluster_taxonomy:
+  heating:
+    - "heating"
+    - "furnace repair"
+    - "heat pump"
+  water-heaters:
+    - "water heater"
+  hvac:
+    - "hvac"

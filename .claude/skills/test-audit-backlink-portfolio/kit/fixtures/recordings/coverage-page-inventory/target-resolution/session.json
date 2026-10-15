@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"test-audit-backlink-portfolio\" and args \".temp/page-inventory-capture/target-resolution-handoff.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "/var/tmp/akr-1000/6855/6320426a/page-inventory-capture-T7GXbf/consumer",
+  "session_id": "bd64af46-c9f6-412a-b784-28e653d20ac3",
+  "dispatches": [
+    {
+      "session_id": "bd64af46-c9f6-412a-b784-28e653d20ac3",
+      "skill": "test-audit-backlink-portfolio",
+      "handoff_path": ".temp/page-inventory-capture/target-resolution-handoff.json",
+      "tool_use_id": "toolu_01AhAQpZ56TMY2oxkgqguss6",
+      "agent_id": "a7cbd0be746061930",
+      "child_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-6320426a-page-inventory-capture-T7GXbf-consumer/bd64af46-c9f6-412a-b784-28e653d20ac3/subagents/agent-a7cbd0be746061930.jsonl",
+      "dispatched_at": "2026-10-15T01:30:00.305Z",
+      "stopped_at": "2026-10-15T01:30:37.038Z"
+    }
+  ]
+}
