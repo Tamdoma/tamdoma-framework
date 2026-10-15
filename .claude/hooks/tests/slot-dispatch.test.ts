@@ -52,7 +52,7 @@ writeFile(
 function writeSkill(name: string, model: string, effort: string, description: string): void {
   writeFile(
     path.join(TEMP_ROOT, '.claude', 'skills', name, 'SKILL.md'),
-    '---\nname: ' + name + '\nversion: "1.0.0"\ndescription: "' + description + '"\nmodel: ' + model + '\neffort: ' + effort + '\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + name + '\n'
+    '---\nname: ' + name + '\nversion: "1.0.0"\ndescription: "' + description + '"\nmodel: ' + model + '\neffort: ' + effort + '\ncontext: fork\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + name + '\n'
   );
 }
 
