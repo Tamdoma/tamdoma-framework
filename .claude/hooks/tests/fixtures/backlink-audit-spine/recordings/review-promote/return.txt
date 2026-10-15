@@ -1,10 +1,12 @@
 DONE
-Log: `.temp/backlink-spine-capture/review-promote.log.md`
+Log: <consumer>/.temp/backlink-spine-capture/review-promote.log.md
 
-The review route finished and the curated pack is now in the shared deliverables folder.
+The review scope ran `phases/whole-skill-review`, which called `finalize/promote-deliverable`. Approval came from the handoff (`user_confirmation.proceed: true`). The promotion script exited 0 with no HALT and returned this summary:
 
-1. **Approval:** taken from `user_confirmation.proceed: true` in the handoff.
-2. **Promotion:** `scripts/promote-deliverable.ts` exited 0 and returned this summary: `{"site_slug":"fixture-heating.test","run_id":"2026-10-13T00-00-00Z","artifact_count":9,"verified_at":"2026-10-14T23:57:04.657Z"}`.
-3. **Target contents:** `.spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test/` holds exactly the 9 mapped artifacts. No disavow files, `raw/`, `analysis/`, pass-2 notes or manifest were copied.
-4. **Prior-upload record skipped:** the handoff did not confirm that `disavow-cumulative.txt` was uploaded, and this run could not ask the operator. So I did not run `record-prior-upload.ts`, and `seo/fixture-heating.test/disavow/` does not exist. If the operator confirms the upload, run that script with the same `--manifest` path.
-5. **Exit code:** the command block reported exit code 2. That came from my follow-up `ls` of the missing `disavow/` folder, not from the promotion script.
+```json
+{"site_slug":"fixture-heating.test","run_id":"2026-10-13T00-00-00Z","target_path":".../.spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test","artifact_count":9,"verified_at":"2026-10-15T00:47:23.990Z"}
+```
+
+I listed the target folder `<consumer>/.spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test/`. It holds exactly the nine mapped artifacts. None of the excluded files are there: no disavow files, `raw/` or `analysis/` folders, pass-2 notes, or `manifest.json`.
+
+The log's frontmatter records `result: DONE` and `coverage: complete`, with both subroutines marked done.

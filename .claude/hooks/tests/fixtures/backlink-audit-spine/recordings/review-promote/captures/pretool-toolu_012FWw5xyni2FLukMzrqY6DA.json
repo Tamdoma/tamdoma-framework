@@ -1,0 +1,28 @@
+{
+<<<<<<<< HEAD:.claude/hooks/tests/fixtures/backlink-audit-spine/recordings/review-promote/captures/pretool-toolu_01QMccb92pHmawGJ89gNBnPH.json
+  "session_id": "a578b2f6-c869-495e-b2cf-2e10218e6831",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-bf25c65e-backlink-spine-review-BwV4S5-consumer/a578b2f6-c869-495e-b2cf-2e10218e6831.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "b7663046-498a-41fe-b058-10d8e3470269",
+========
+  "session_id": "fc235a4e-fada-4edf-887f-a5cc213de4fc",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-e4d8a857-backlink-spine-review-BAlxDt-consumer/fc235a4e-fada-4edf-887f-a5cc213de4fc.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "047dac2e-ecaf-41db-a3d4-ceece5e69fd1",
+>>>>>>>> 09cabe0 (test(backlink-audit-spine): re-capture review-promote over the extracted run-1 recording):.claude/hooks/tests/fixtures/backlink-audit-spine/recordings/review-promote/captures/pretool-toolu_012FWw5xyni2FLukMzrqY6DA.json
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-backlink-portfolio",
+    "args": ".temp/backlink-spine-capture/review-promote-handoff.json"
+  },
+<<<<<<<< HEAD:.claude/hooks/tests/fixtures/backlink-audit-spine/recordings/review-promote/captures/pretool-toolu_01QMccb92pHmawGJ89gNBnPH.json
+  "tool_use_id": "toolu_01QMccb92pHmawGJ89gNBnPH"
+========
+  "tool_use_id": "toolu_012FWw5xyni2FLukMzrqY6DA"
+>>>>>>>> 09cabe0 (test(backlink-audit-spine): re-capture review-promote over the extracted run-1 recording):.claude/hooks/tests/fixtures/backlink-audit-spine/recordings/review-promote/captures/pretool-toolu_012FWw5xyni2FLukMzrqY6DA.json
+}

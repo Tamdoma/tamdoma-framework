@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "run_id": "2026-10-13T00-00-00Z",
   "site_slug": "fixture-heating.test",
   "anchor_classification": [
@@ -74,8 +74,8 @@
       "extra": {},
       "bucket": "branded",
       "confidence": "high",
-      "evidence": "bucket=branded;rule=brand-token;matched=Fixture Heat;residual=lakeside hvac, ac repair & house generators |",
-      "free_text_residual": "lakeside hvac, ac repair & house generators |",
+      "evidence": "bucket=branded;rule=brand-token;matched=Fixture Heat;residual=lakeside hvac, ac repair and house generators |",
+      "free_text_residual": "lakeside hvac, ac repair and house generators |",
       "strip_evidence": [
         {
           "kind": "brand",
@@ -519,8 +519,8 @@
       "extra": {},
       "bucket": "other-spam",
       "confidence": "high",
-      "evidence": "bucket=other-spam;rule=spam-signal;matched=is_spam;residual=enhance your site’s for ahrefs domain rating, moz domain authority, & majestic trust flow with high quality seo dofollow backlinks | see results first pay later at src-003.test",
-      "free_text_residual": "enhance your site’s for ahrefs domain rating, moz domain authority, & majestic trust flow with high quality seo dofollow backlinks | see results first pay later at src-003.test",
+      "evidence": "bucket=other-spam;rule=spam-signal;matched=is_spam;residual=enhance your site’s for ahrefs domain rating, moz domain authority, and majestic trust flow with high quality seo dofollow backlinks | see results first pay later at src-003.test",
+      "free_text_residual": "enhance your site’s for ahrefs domain rating, moz domain authority, and majestic trust flow with high quality seo dofollow backlinks | see results first pay later at src-003.test",
       "strip_evidence": [
         {
           "kind": "url",
@@ -703,8 +703,8 @@
       "extra": {},
       "bucket": "branded",
       "confidence": "high",
-      "evidence": "bucket=branded;rule=brand-token;matched=Fixture Heat;residual=elmview fs heating, cooling & home comfort |",
-      "free_text_residual": "elmview fs heating, cooling & home comfort |",
+      "evidence": "bucket=branded;rule=brand-token;matched=Fixture Heat;residual=elmview fs heating, cooling and home comfort |",
+      "free_text_residual": "elmview fs heating, cooling and home comfort |",
       "strip_evidence": [
         {
           "kind": "brand",
@@ -846,8 +846,8 @@
       "extra": {},
       "bucket": "exact-match",
       "confidence": "high",
-      "evidence": "bucket=exact-match;rule=service-token;matched=heat pump;residual=24/7 heat pump service in maplewood & springfield, fs | call now",
-      "free_text_residual": "24/7 heat pump service in maplewood & springfield, fs | call now",
+      "evidence": "bucket=exact-match;rule=service-token;matched=heat pump;residual=24/7 heat pump service in maplewood and springfield, fs | call now",
+      "free_text_residual": "24/7 heat pump service in maplewood and springfield, fs | call now",
       "strip_evidence": []
     },
     {
@@ -957,8 +957,8 @@
       "extra": {},
       "bucket": "branded",
       "confidence": "high",
-      "evidence": "bucket=branded;rule=brand-token;matched=Fixture Heat;residual=lakeside hvac, ac repair & house generators |",
-      "free_text_residual": "lakeside hvac, ac repair & house generators |",
+      "evidence": "bucket=branded;rule=brand-token;matched=Fixture Heat;residual=lakeside hvac, ac repair and house generators |",
+      "free_text_residual": "lakeside hvac, ac repair and house generators |",
       "strip_evidence": [
         {
           "kind": "brand",
@@ -1406,8 +1406,8 @@
       "extra": {},
       "bucket": "other-spam",
       "confidence": "high",
-      "evidence": "bucket=other-spam;rule=spam-signal;matched=is_spam;residual=enhance your site’s for ahrefs domain rating, moz domain authority, & majestic trust flow with high quality seo dofollow backlinks | see results first pay later at src-003.test",
-      "free_text_residual": "enhance your site’s for ahrefs domain rating, moz domain authority, & majestic trust flow with high quality seo dofollow backlinks | see results first pay later at src-003.test",
+      "evidence": "bucket=other-spam;rule=spam-signal;matched=is_spam;residual=enhance your site’s for ahrefs domain rating, moz domain authority, and majestic trust flow with high quality seo dofollow backlinks | see results first pay later at src-003.test",
+      "free_text_residual": "enhance your site’s for ahrefs domain rating, moz domain authority, and majestic trust flow with high quality seo dofollow backlinks | see results first pay later at src-003.test",
       "strip_evidence": [
         {
           "kind": "url",
@@ -1593,8 +1593,8 @@
       "extra": {},
       "bucket": "branded",
       "confidence": "high",
-      "evidence": "bucket=branded;rule=brand-token;matched=Fixture Heat;residual=elmview fs heating, cooling & home comfort |",
-      "free_text_residual": "elmview fs heating, cooling & home comfort |",
+      "evidence": "bucket=branded;rule=brand-token;matched=Fixture Heat;residual=elmview fs heating, cooling and home comfort |",
+      "free_text_residual": "elmview fs heating, cooling and home comfort |",
       "strip_evidence": [
         {
           "kind": "brand",
@@ -1739,8 +1739,8 @@
       "extra": {},
       "bucket": "exact-match",
       "confidence": "high",
-      "evidence": "bucket=exact-match;rule=service-token;matched=heat pump;residual=24/7 heat pump service in maplewood & springfield, fs | call now",
-      "free_text_residual": "24/7 heat pump service in maplewood & springfield, fs | call now",
+      "evidence": "bucket=exact-match;rule=service-token;matched=heat pump;residual=24/7 heat pump service in maplewood and springfield, fs | call now",
+      "free_text_residual": "24/7 heat pump service in maplewood and springfield, fs | call now",
       "strip_evidence": [],
       "cluster_id": "Heat Pump"
     },
@@ -2478,9 +2478,11 @@
           }
         ],
         "metrics": {
-          "window_start": "2022-12-16",
-          "window_end": "2022-12-29",
+          "window_start": "2022-12-14",
+          "window_end": "2022-12-27",
           "daily_counts": [
+            0,
+            0,
             17,
             4,
             1,
@@ -2492,9 +2494,7 @@
             0,
             0,
             0,
-            1,
-            0,
-            0
+            1
           ],
           "input_row_count": 30,
           "first_seen_row_count": 25,
@@ -2502,6 +2502,51 @@
           "median_lookback_days": 90,
           "surge_ratio": "Infinity",
           "window_link_count": 25,
+          "lookback_median_daily_count": 0
+        }
+      }
+    },
+    {
+      "finding_id": "99e2de9eddb20d6cf7bef3c0b5d82807e4e010f7",
+      "detector_id": "patent-surge-detection",
+      "citation_keys": [
+        "us-8407231",
+        "us-8577893"
+      ],
+      "caveats": [],
+      "severity": "info",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-two-test",
+      "pattern_name": "no surge detected",
+      "evidence": {
+        "anchor_rows": [],
+        "referring_domain_rows": [],
+        "backlink_rows": [],
+        "metrics": {
+          "window_start": "2024-10-23",
+          "window_end": "2024-11-05",
+          "daily_counts": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "input_row_count": 3,
+          "first_seen_row_count": 1,
+          "window_days": 14,
+          "median_lookback_days": 90,
+          "surge_ratio": "Infinity",
+          "window_link_count": 1,
           "lookback_median_daily_count": 0
         }
       }
@@ -3033,7 +3078,7 @@
       }
     },
     {
-      "finding_id": "84fcef958c660fc0b1c9d9d2d6c3d63d88b11049",
+      "finding_id": "416a2e5ed144af02d50bf3741ba4c878abeb74de",
       "detector_id": "patent-branded-share",
       "citation_keys": [
         "us-6285999"
@@ -3046,18 +3091,118 @@
       "competitor_slug": "fixture-rival-test",
       "pattern_name": "branded share distribution",
       "evidence": {
-        "anchor_rows": [],
+        "anchor_rows": [
+          {
+            "anchor": "Fixture Rival heating service",
+            "links_to_target": 1,
+            "refdomains": 1,
+            "refpages": 1,
+            "dofollow_links": 1,
+            "top_domain_rating": 48,
+            "first_seen": "2026-09-15T10:00:00Z",
+            "last_seen": "2026-10-08T12:00:00Z",
+            "is_spam": false,
+            "extra": {},
+            "bucket": "branded",
+            "confidence": "high",
+            "evidence": "bucket=branded;rule=brand-token;matched=Fixture Rival;residual=heating service",
+            "free_text_residual": "heating service",
+            "strip_evidence": [
+              {
+                "kind": "brand",
+                "token": "Fixture Rival",
+                "matched_text": "Fixture Rival"
+              }
+            ]
+          }
+        ],
         "referring_domain_rows": [],
         "backlink_rows": [],
         "metrics": {
-          "branded_count": 0,
+          "branded_count": 1,
           "naked_url_count": 0,
           "exact_match_count": 7,
           "generic_count": 2,
           "spam_count": 21,
-          "total_legitimate": 9,
-          "branded_share": 0,
-          "editorial_citation_gap": -7
+          "total_legitimate": 10,
+          "branded_share": 0.004048582995951417,
+          "editorial_citation_gap": -6
+        }
+      }
+    },
+    {
+      "finding_id": "4a80346b77ca838e3a72cd26248b86549e43bd5d",
+      "detector_id": "patent-branded-share",
+      "citation_keys": [
+        "us-6285999"
+      ],
+      "caveats": [
+        "This patent does not prescribe anchor text mix, branded-anchor thresholds, toxic-link tiers, or a safe percentage range. It describes scoring linked documents from linking-document signals. The assignee field uses the original assignee shown on the USPTO grant front page; later assignments are outside this kit entry. USPTO PatentCenter and the USPTO PDF direct link were treated as authoritative records; Google Patents text was used as an accessible mirror for claim text because unauthenticated USPTO text retrieval returned unauthorized during implementation."
+      ],
+      "severity": "info",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-two-test",
+      "pattern_name": "branded share distribution",
+      "evidence": {
+        "anchor_rows": [
+          {
+            "anchor": "Fixture Rival Two",
+            "links_to_target": 12,
+            "refdomains": 4,
+            "refpages": 14,
+            "dofollow_links": 11,
+            "top_domain_rating": 61,
+            "first_seen": "2025-03-02T10:00:00Z",
+            "last_seen": "2026-09-18T07:30:00Z",
+            "is_spam": false,
+            "extra": {},
+            "bucket": "branded",
+            "confidence": "high",
+            "evidence": "bucket=branded;rule=brand-token;matched=Fixture Rival Two;residual=",
+            "free_text_residual": "",
+            "strip_evidence": [
+              {
+                "kind": "brand",
+                "token": "Fixture Rival Two",
+                "matched_text": "Fixture Rival Two"
+              }
+            ]
+          },
+          {
+            "anchor": "Fixture Rival Two furnace installation",
+            "links_to_target": 3,
+            "refdomains": 2,
+            "refpages": 3,
+            "dofollow_links": 3,
+            "top_domain_rating": 44,
+            "first_seen": "2025-05-11T14:20:00Z",
+            "last_seen": "2026-08-02T11:05:00Z",
+            "is_spam": false,
+            "extra": {},
+            "bucket": "branded",
+            "confidence": "high",
+            "evidence": "bucket=branded;rule=brand-token;matched=Fixture Rival Two;residual=furnace installation",
+            "free_text_residual": "furnace installation",
+            "strip_evidence": [
+              {
+                "kind": "brand",
+                "token": "Fixture Rival Two",
+                "matched_text": "Fixture Rival Two"
+              }
+            ]
+          }
+        ],
+        "referring_domain_rows": [],
+        "backlink_rows": [],
+        "metrics": {
+          "branded_count": 2,
+          "naked_url_count": 1,
+          "exact_match_count": 0,
+          "generic_count": 1,
+          "spam_count": 0,
+          "total_legitimate": 4,
+          "branded_share": 0.5454545454545454,
+          "editorial_citation_gap": 1
         }
       }
     },
@@ -3088,8 +3233,8 @@
             "extra": {},
             "bucket": "branded",
             "confidence": "high",
-            "evidence": "bucket=branded;rule=brand-token;matched=Fixture Heat;residual=lakeside hvac, ac repair & house generators |",
-            "free_text_residual": "lakeside hvac, ac repair & house generators |",
+            "evidence": "bucket=branded;rule=brand-token;matched=Fixture Heat;residual=lakeside hvac, ac repair and house generators |",
+            "free_text_residual": "lakeside hvac, ac repair and house generators |",
             "strip_evidence": [
               {
                 "kind": "brand",
@@ -3226,8 +3371,8 @@
             "extra": {},
             "bucket": "branded",
             "confidence": "high",
-            "evidence": "bucket=branded;rule=brand-token;matched=Fixture Heat;residual=elmview fs heating, cooling & home comfort |",
-            "free_text_residual": "elmview fs heating, cooling & home comfort |",
+            "evidence": "bucket=branded;rule=brand-token;matched=Fixture Heat;residual=elmview fs heating, cooling and home comfort |",
+            "free_text_residual": "elmview fs heating, cooling and home comfort |",
             "strip_evidence": [
               {
                 "kind": "brand",
@@ -3315,7 +3460,7 @@
           "generic_count": 7,
           "spam_count": 8,
           "total_legitimate": 37,
-          "branded_share": 0.2702702702702703,
+          "branded_share": 0.1797752808988764,
           "editorial_citation_gap": -10
         }
       }
@@ -3413,12 +3558,7 @@
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 81,
-            "url_rating_source": 0.5,
-            "traffic": 3
-          }
+          "matched_signals": {}
         }
       ],
       "link_summary": {
@@ -3454,12 +3594,7 @@
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 93,
-            "url_rating_source": 11,
-            "traffic": 1
-          }
+          "matched_signals": {}
         }
       ],
       "link_summary": {
@@ -3499,8 +3634,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -3547,8 +3682,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -3595,8 +3730,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -3643,8 +3778,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -3691,8 +3826,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 0,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -3739,8 +3874,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 51,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -3787,8 +3922,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 35,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -3835,8 +3970,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -3883,8 +4018,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -3931,8 +4066,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -3979,8 +4114,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -4027,8 +4162,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 0,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -4075,8 +4210,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -4123,8 +4258,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -4171,8 +4306,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 0,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -4219,8 +4354,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 0,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -4267,8 +4402,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -4315,8 +4450,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -4363,8 +4498,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 0,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -4411,8 +4546,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -4459,8 +4594,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 51,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -4507,8 +4642,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 51,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -4555,8 +4690,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -4603,8 +4738,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -4651,8 +4786,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -4699,8 +4834,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 0,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -4747,8 +4882,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -4795,8 +4930,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 52,
+            "domain_rating_source": 95,
             "traffic": 0,
             "rel_attributes": {
               "nofollow": false,
@@ -4815,6 +4950,146 @@
           "domain_rating_source": 95,
           "url_rating_source": 52,
           "traffic": 0,
+          "traffic_domain": null,
+          "link_type": "text",
+          "rel_attributes": {
+            "nofollow": false,
+            "ugc": false,
+            "sponsored": false
+          },
+          "is_redirect": false
+        }
+      },
+      "recommendation_seed": "monitor"
+    },
+    {
+      "detector_id": "ahrefs-spam-signals",
+      "link_id": "7873b6082c9864747639b98e5eeb4379c2210758",
+      "grade": "clean",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-two-test",
+      "rule_hits": [
+        {
+          "rule_id": "clean-editorial-supported",
+          "citation_chain": [
+            "ahrefs-is-spam-field",
+            "ahrefs-domain-rating",
+            "ahrefs-traffic"
+          ],
+          "matched_signals": {
+            "is_spam": false,
+            "domain_rating_source": 34,
+            "url_rating_source": 18,
+            "traffic": 120,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
+          }
+        }
+      ],
+      "link_summary": {
+        "source_url": "https://src-201.test/reviews/local-hvac",
+        "target_url": "https://fixture-rival-two.test/",
+        "anchor_text": "Fixture Rival Two",
+        "ahrefs_signals": {
+          "is_spam": false,
+          "domain_rating_source": 34,
+          "url_rating_source": 18,
+          "traffic": 120,
+          "traffic_domain": null,
+          "link_type": "text",
+          "rel_attributes": {
+            "nofollow": false,
+            "ugc": false,
+            "sponsored": false
+          },
+          "is_redirect": false
+        }
+      },
+      "recommendation_seed": "preserve"
+    },
+    {
+      "detector_id": "ahrefs-spam-signals",
+      "link_id": "ae86a6938fb8b7ca5e14455d6436f95d54f3a36b",
+      "grade": "critical",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-two-test",
+      "rule_hits": [
+        {
+          "rule_id": "critical-is-spam-corroborated",
+          "citation_chain": [
+            "ahrefs-is-spam-field",
+            "ahrefs-url-rating",
+            "ahrefs-domain-rating",
+            "ahrefs-traffic"
+          ],
+          "matched_signals": {
+            "is_spam": true,
+            "url_rating_source": 4,
+            "domain_rating_source": 12,
+            "traffic": 8
+          }
+        }
+      ],
+      "link_summary": {
+        "source_url": "https://src-203.test/links",
+        "target_url": "https://fixture-rival-two.test/",
+        "anchor_text": "click here",
+        "ahrefs_signals": {
+          "is_spam": true,
+          "domain_rating_source": 12,
+          "url_rating_source": 4,
+          "traffic": 8,
+          "traffic_domain": null,
+          "link_type": "text",
+          "rel_attributes": {
+            "nofollow": true,
+            "ugc": false,
+            "sponsored": false
+          },
+          "is_redirect": false
+        }
+      },
+      "recommendation_seed": "disavow-candidate"
+    },
+    {
+      "detector_id": "ahrefs-spam-signals",
+      "link_id": "b328685a5f90e86b61be43fa575e24a5072dac83",
+      "grade": "medium",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-two-test",
+      "rule_hits": [
+        {
+          "rule_id": "medium-weak-source-followed",
+          "citation_chain": [
+            "ahrefs-url-rating",
+            "ahrefs-domain-rating",
+            "ahrefs-traffic"
+          ],
+          "matched_signals": {
+            "is_spam": false,
+            "url_rating_source": 9,
+            "domain_rating_source": 21,
+            "traffic": 45,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
+          }
+        }
+      ],
+      "link_summary": {
+        "source_url": "https://src-202.test/guides/furnace-install",
+        "target_url": "https://fixture-rival-two.test/install",
+        "anchor_text": "Fixture Rival Two furnace installation",
+        "ahrefs_signals": {
+          "is_spam": false,
+          "domain_rating_source": 21,
+          "url_rating_source": 9,
+          "traffic": 45,
           "traffic_domain": null,
           "link_type": "text",
           "rel_attributes": {
@@ -4937,8 +5212,8 @@
           ],
           "matched_signals": {
             "is_spam": true,
-            "domain_rating_source": 1.1,
             "url_rating_source": 0.3,
+            "domain_rating_source": 1.1,
             "traffic": 0
           }
         }
@@ -4980,8 +5255,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 8,
             "url_rating_source": 0,
+            "domain_rating_source": 8,
             "traffic": 13,
             "rel_attributes": {
               "nofollow": false,
@@ -5028,8 +5303,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 8,
             "url_rating_source": 6,
+            "domain_rating_source": 8,
             "traffic": 13,
             "rel_attributes": {
               "nofollow": false,
@@ -5076,8 +5351,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 8,
             "url_rating_source": 6,
+            "domain_rating_source": 8,
             "traffic": 13,
             "rel_attributes": {
               "nofollow": false,
@@ -5119,12 +5394,7 @@
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 93,
-            "url_rating_source": 4.6,
-            "traffic": 23
-          }
+          "matched_signals": {}
         }
       ],
       "link_summary": {
@@ -5159,12 +5429,7 @@
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 90,
-            "url_rating_source": 0,
-            "traffic": 25
-          }
+          "matched_signals": {}
         }
       ],
       "link_summary": {
@@ -5201,6 +5466,7 @@
             "ahrefs-url-rating"
           ],
           "matched_signals": {
+            "is_spam": false,
             "domain_rating_source": 28,
             "url_rating_source": 16
           }
@@ -5238,12 +5504,7 @@
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 81,
-            "url_rating_source": 1.6,
-            "traffic": 19
-          }
+          "matched_signals": {}
         }
       ],
       "link_summary": {
@@ -5282,8 +5543,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 12,
             "rel_attributes": {
               "nofollow": false,
@@ -5329,8 +5590,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 10,
+            "domain_rating_source": 28,
             "traffic": 10,
             "rel_attributes": {
               "nofollow": false,
@@ -5376,8 +5637,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 43,
             "url_rating_source": 0.4,
+            "domain_rating_source": 43,
             "traffic": 58,
             "rel_attributes": {
               "nofollow": false,
@@ -5423,8 +5684,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 36,
             "rel_attributes": {
               "nofollow": false,
@@ -5470,8 +5731,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 10,
             "rel_attributes": {
               "nofollow": false,
@@ -5517,8 +5778,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 10,
             "rel_attributes": {
               "nofollow": false,
@@ -5564,8 +5825,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 7,
+            "domain_rating_source": 28,
             "traffic": 12,
             "rel_attributes": {
               "nofollow": false,
@@ -5611,8 +5872,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 36,
             "rel_attributes": {
               "nofollow": false,
@@ -5658,8 +5919,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 29,
             "url_rating_source": 8,
+            "domain_rating_source": 29,
             "traffic": 74,
             "rel_attributes": {
               "nofollow": false,
@@ -5705,8 +5966,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 43,
             "url_rating_source": 0.4,
+            "domain_rating_source": 43,
             "traffic": 58,
             "rel_attributes": {
               "nofollow": false,
@@ -5752,8 +6013,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 10,
             "rel_attributes": {
               "nofollow": false,
@@ -5799,8 +6060,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 870,
             "rel_attributes": {
               "nofollow": false,
@@ -5846,8 +6107,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 10,
             "rel_attributes": {
               "nofollow": false,
@@ -5893,8 +6154,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 32,
             "rel_attributes": {
               "nofollow": false,
@@ -5940,8 +6201,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 66,
             "url_rating_source": 4.7,
+            "domain_rating_source": 66,
             "traffic": 23,
             "rel_attributes": {
               "nofollow": false,
@@ -5987,8 +6248,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 5,
+            "domain_rating_source": 28,
             "traffic": 10,
             "rel_attributes": {
               "nofollow": false,
@@ -6034,8 +6295,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 5,
+            "domain_rating_source": 28,
             "traffic": 12,
             "rel_attributes": {
               "nofollow": false,
@@ -6081,8 +6342,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 1.1,
+            "domain_rating_source": 28,
             "traffic": 10,
             "rel_attributes": {
               "nofollow": false,
@@ -6128,8 +6389,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 870,
             "rel_attributes": {
               "nofollow": false,
@@ -6175,8 +6436,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 36,
             "rel_attributes": {
               "nofollow": false,
@@ -6222,8 +6483,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 12,
             "rel_attributes": {
               "nofollow": false,
@@ -6269,8 +6530,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 1.1,
+            "domain_rating_source": 28,
             "traffic": 11,
             "rel_attributes": {
               "nofollow": false,
@@ -6316,8 +6577,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 10,
             "rel_attributes": {
               "nofollow": false,
@@ -6363,8 +6624,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 2.7,
+            "domain_rating_source": 28,
             "traffic": 12,
             "rel_attributes": {
               "nofollow": false,
@@ -6410,8 +6671,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 870,
             "rel_attributes": {
               "nofollow": false,
@@ -6457,8 +6718,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 32,
             "rel_attributes": {
               "nofollow": false,
@@ -6504,8 +6765,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 2.3,
+            "domain_rating_source": 28,
             "traffic": 32,
             "rel_attributes": {
               "nofollow": false,
@@ -6551,8 +6812,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 21,
             "url_rating_source": 0,
+            "domain_rating_source": 21,
             "traffic": 18,
             "rel_attributes": {
               "nofollow": false,
@@ -6598,8 +6859,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 32,
             "rel_attributes": {
               "nofollow": false,
@@ -6645,8 +6906,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 31,
             "url_rating_source": 4.4,
+            "domain_rating_source": 31,
             "traffic": 43,
             "rel_attributes": {
               "nofollow": false,
@@ -6692,8 +6953,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 10,
+            "domain_rating_source": 28,
             "traffic": 870,
             "rel_attributes": {
               "nofollow": false,
@@ -6739,8 +7000,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 11,
             "rel_attributes": {
               "nofollow": false,
@@ -6786,8 +7047,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 4.5,
+            "domain_rating_source": 28,
             "traffic": 32,
             "rel_attributes": {
               "nofollow": false,
@@ -6833,8 +7094,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 15,
             "rel_attributes": {
               "nofollow": false,
@@ -6880,8 +7141,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 31,
             "url_rating_source": 4.4,
+            "domain_rating_source": 31,
             "traffic": 43,
             "rel_attributes": {
               "nofollow": false,
@@ -6927,8 +7188,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 15,
             "rel_attributes": {
               "nofollow": false,
@@ -6974,8 +7235,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 11,
             "rel_attributes": {
               "nofollow": false,
@@ -7021,8 +7282,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 10,
             "rel_attributes": {
               "nofollow": false,
@@ -7068,8 +7329,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 2.2,
+            "domain_rating_source": 28,
             "traffic": 10,
             "rel_attributes": {
               "nofollow": false,
@@ -7115,8 +7376,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 11,
+            "domain_rating_source": 28,
             "traffic": 870,
             "rel_attributes": {
               "nofollow": false,
@@ -7162,8 +7423,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 11,
             "rel_attributes": {
               "nofollow": false,
@@ -7209,8 +7470,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 1.9,
+            "domain_rating_source": 28,
             "traffic": 11,
             "rel_attributes": {
               "nofollow": false,
@@ -7256,8 +7517,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 32,
             "rel_attributes": {
               "nofollow": false,
@@ -7303,8 +7564,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 36,
             "rel_attributes": {
               "nofollow": false,
@@ -7350,8 +7611,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 10,
             "rel_attributes": {
               "nofollow": false,
@@ -7397,8 +7658,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 15,
             "rel_attributes": {
               "nofollow": false,
@@ -7444,8 +7705,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 15,
             "rel_attributes": {
               "nofollow": false,
@@ -7491,8 +7752,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 10,
             "rel_attributes": {
               "nofollow": false,
@@ -7538,8 +7799,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 12,
             "rel_attributes": {
               "nofollow": false,
@@ -7585,8 +7846,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
+            "domain_rating_source": 28,
             "traffic": 10,
             "rel_attributes": {
               "nofollow": false,
@@ -7632,8 +7893,8 @@
           ],
           "matched_signals": {
             "is_spam": false,
-            "domain_rating_source": 21,
             "url_rating_source": 0,
+            "domain_rating_source": 21,
             "traffic": 18,
             "rel_attributes": {
               "nofollow": false,
@@ -7695,61 +7956,77 @@
     },
     "competitors": {
       "fixture-rival-test": {
-        "branded": 0,
+        "branded": 1,
         "naked_url": 0,
         "exact_match": 15,
         "generic": 3,
         "other_spam": 228,
-        "total": 246
+        "total": 247
+      },
+      "fixture-rival-two-test": {
+        "branded": 6,
+        "naked_url": 3,
+        "exact_match": 0,
+        "generic": 2,
+        "other_spam": 0,
+        "total": 11
       }
     },
     "cluster_shape": {
       "AC Repair": {
         "target_count": 1,
         "competitor_counts": {
-          "fixture-rival-test": 0
+          "fixture-rival-test": 0,
+          "fixture-rival-two-test": 0
         }
       },
       "Cooling": {
         "target_count": 5,
         "competitor_counts": {
-          "fixture-rival-test": 4
+          "fixture-rival-test": 4,
+          "fixture-rival-two-test": 0
         }
       },
       "Ductless Mini-Split": {
         "target_count": 1,
         "competitor_counts": {
-          "fixture-rival-test": 0
+          "fixture-rival-test": 0,
+          "fixture-rival-two-test": 0
         }
       },
       "Generator": {
         "target_count": 1,
         "competitor_counts": {
-          "fixture-rival-test": 0
+          "fixture-rival-test": 0,
+          "fixture-rival-two-test": 0
         }
       },
       "HVAC Maintenance": {
         "target_count": 6,
         "competitor_counts": {
-          "fixture-rival-test": 0
+          "fixture-rival-test": 0,
+          "fixture-rival-two-test": 0
         }
       },
       "Heat Pump": {
         "target_count": 4,
         "competitor_counts": {
-          "fixture-rival-test": 0
+          "fixture-rival-test": 0,
+          "fixture-rival-two-test": 0
         }
       },
       "Heating Repair": {
         "target_count": 0,
         "competitor_counts": {
-          "fixture-rival-test": 1
+          "fixture-rival-test": 1,
+          "fixture-rival-two-test": 0
         }
       },
       "Plumbing": {
         "target_count": 1,
         "competitor_counts": {
-          "fixture-rival-test": 2
+          "fixture-rival-test": 2,
+          "fixture-rival-two-test": 0
         }
       }
     },
@@ -7757,11 +8034,9 @@
       {
         "observation_id": "branded_share_vs_competitor_median",
         "facts": {
-          "target_count": 16,
-          "target_total": 89,
-          "target_share": 0.1798,
-          "competitor_median_share": 0,
-          "delta": 0.1798
+          "target": 0.1797752808988764,
+          "competitor_median": 0.27475156422524843,
+          "delta": -0.09497628332637204
         },
         "applicable_reports": [
           "team",
@@ -7771,11 +8046,9 @@
       {
         "observation_id": "naked_url_share_vs_competitor_median",
         "facts": {
-          "target_count": 34,
-          "target_total": 89,
-          "target_share": 0.382,
-          "competitor_median_share": 0,
-          "delta": 0.382
+          "target": 0.38202247191011235,
+          "competitor_median": 0.13636363636363635,
+          "delta": 0.245658835546476
         },
         "applicable_reports": [
           "team",
@@ -7785,11 +8058,9 @@
       {
         "observation_id": "exact_match_share_vs_competitor_median",
         "facts": {
-          "target_count": 21,
-          "target_total": 89,
-          "target_share": 0.236,
-          "competitor_median_share": 0.061,
-          "delta": 0.175
+          "target": 0.23595505617977527,
+          "competitor_median": 0.030364372469635626,
+          "delta": 0.20559068371013964
         },
         "applicable_reports": [
           "team",
@@ -7818,7 +8089,7 @@
         ]
       }
     ],
-    "competitor_count": 1
+    "competitor_count": 2
   },
   "run_diff": {
     "baseline": true,
