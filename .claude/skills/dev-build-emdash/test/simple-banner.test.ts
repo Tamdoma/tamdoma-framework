@@ -1,9 +1,10 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterAll, afterEach, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { copyFixture } from "./helpers/index";
+import { mintBrowserRuntime, removeBrowserRuntime } from "../../_shared/libraries/browser-owner/index.mjs";
 
 const HERE = import.meta.dir;
 const SCRIPT_DIR = path.join(HERE, "..", "scripts");
@@ -23,14 +24,26 @@ afterEach(async () => {
 
 process.env["TEST_EMDASH_FOOTER_LABEL"] ??= FOOTER_VALUE;
 process.env["TEST_EMDASH_SENDER_DOMAIN"] ??= "mail.banner-test.invalid";
-// Peer worktrees share the default blepsis runtime profile; an
-// isolated runtime dir keeps the script-execution gate's browser launch
-// free of profile-lock collisions when suites run concurrently. Kept under
-// /tmp because the daemon's Unix socket path must stay under Node's ~107 char
-// limit, which a long TMPDIR (akrogon seats) exceeds.
-const browserRuntimeDir: string = mkdtempSync("/tmp/bc-sb-");
-scratchRoots.push(browserRuntimeDir);
-process.env["BLEPSIS_RUNTIME_DIR"] ??= browserRuntimeDir;
+// Peer worktrees share the default blepsis runtime profile; an isolated
+// runtime pair keeps the script-execution gate's browser launch free of
+// profile-lock collisions when suites run concurrently. The daemon socket
+// binds under the short $XDG_RUNTIME_DIR/pm- link while every byte stays in
+// the run TMPDIR (browser-socket-runtime). BLEPSIS_RUNTIME_DIR and
+// CDP_PROFILE_DIR are always set as a pair: pairing a foreign runtime with
+// this profile makes blepsis pin a profile it did not launch.
+const browserRuntime: { link: string; dir: string } = mintBrowserRuntime("bc-sb-");
+const priorBlepsisRuntime: string | undefined = process.env["BLEPSIS_RUNTIME_DIR"];
+const priorProfileDir: string | undefined = process.env["CDP_PROFILE_DIR"];
+process.env["BLEPSIS_RUNTIME_DIR"] = browserRuntime.link;
+process.env["CDP_PROFILE_DIR"] = path.join(browserRuntime.dir, "browser-profile");
+
+afterAll(() => {
+  if (priorBlepsisRuntime === undefined) delete process.env["BLEPSIS_RUNTIME_DIR"];
+  else process.env["BLEPSIS_RUNTIME_DIR"] = priorBlepsisRuntime;
+  if (priorProfileDir === undefined) delete process.env["CDP_PROFILE_DIR"];
+  else process.env["CDP_PROFILE_DIR"] = priorProfileDir;
+  removeBrowserRuntime(browserRuntime);
+});
 
 interface RunResult {
   exitCode: number | null;

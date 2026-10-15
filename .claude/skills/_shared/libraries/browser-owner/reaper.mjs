@@ -16,6 +16,7 @@
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { sep } from 'node:path';
+import { procCmdlineArgs, stopBrowsersByProfiles } from './index.mjs';
 
 const [watchPidArg, watchStarttime, envName, envValue] = process.argv.slice(2);
 const watchPid = Number(watchPidArg);
@@ -23,9 +24,9 @@ if (!Number.isInteger(watchPid) || watchPid <= 0 || watchStarttime === undefined
   process.exit(2);
 }
 const needle = envName + '=' + envValue;
-// Browser dirs may land in /tmp even when the run has a scoped TMPDIR:
-// page-measure falls back to /tmp when the runtime path would exceed
-// NAME_MAX. Only remove dirs that sit inside a temp root.
+// The run's real browser dir always sits under the run TMPDIR; the pm-*
+// link under XDG_RUNTIME_DIR is only a symlink and never a removal target.
+// Only remove dirs that sit inside a temp root.
 const tmpRoots = [tmpdir() + sep, '/tmp' + sep];
 const underTmp = (dir) => tmpRoots.some((root) => dir.startsWith(root));
 
@@ -73,22 +74,8 @@ function envEntry(buf, name) {
 // contain a space under os.tmpdir(), making token equality safe both before
 // and after the rewrite.
 function userDataDir(pid) {
-  const arg = cmdlineArgs(pid).find((a) => a.startsWith('--user-data-dir='));
+  const arg = procCmdlineArgs(pid).find((a) => a.startsWith('--user-data-dir='));
   return arg === undefined ? null : arg.slice('--user-data-dir='.length);
-}
-
-function cmdlineArgs(pid) {
-  try {
-    return readFileSync('/proc/' + pid + '/cmdline', 'utf8').split(/[\0 ]+/).filter(Boolean);
-  } catch {
-    return [];
-  }
-}
-
-function killPid(pid) {
-  try {
-    process.kill(pid, 'SIGKILL');
-  } catch { /* gone */ }
 }
 
 // One /proc pass: returns tagged pids, their cleanup dirs (env
@@ -116,24 +103,13 @@ function scanTags(kill) {
     const udd = userDataDir(pid);
     if (udd !== null) udds.push(udd);
     pids.push(pid);
-    if (kill) killPid(pid);
+    if (kill) {
+      try {
+        process.kill(pid, 'SIGKILL');
+      } catch { /* gone */ }
+    }
   }
   return { pids, dirs, udds };
-}
-
-// Kills every process whose cmdline holds --user-data-dir=<dir> verbatim;
-// chromium propagates that argument to zygote, gpu, utility, and renderer
-// children, so the whole tree falls without touching process groups that
-// share the run's non-browser members.
-function killByDirs(dirs) {
-  if (dirs.size === 0) return;
-  const wanted = new Set([...dirs].map((d) => '--user-data-dir=' + d));
-  for (const entry of readdirSync('/proc')) {
-    const pid = Number(entry);
-    if (!Number.isInteger(pid) || pid === process.pid) continue;
-    const args = cmdlineArgs(pid);
-    if (args.some((a) => wanted.has(a))) killPid(pid);
-  }
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -154,12 +130,12 @@ while (ownerAlive()) {
 let hit = scanTags(true);
 for (const dir of hit.dirs) dirs.add(dir);
 for (const udd of hit.udds) udds.add(udd);
-killByDirs(udds);
+stopBrowsersByProfiles(udds);
 await sleep(500);
 hit = scanTags(true);
 for (const dir of hit.dirs) dirs.add(dir);
 for (const udd of hit.udds) udds.add(udd);
-killByDirs(udds);
+stopBrowsersByProfiles(udds);
 try {
   for (const line of readFileSync(registryFile, 'utf8').split('\n')) {
     if (line.trim() !== '') dirs.add(line.trim());

@@ -37,10 +37,11 @@
  * stop-excluded-worker.ts and spine.ts introduce no os.tmpdir root.
  */
 
-import { expect, test } from 'bun:test';
+import { afterAll, expect, test } from 'bun:test';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, watch, writeFileSync, type FSWatcher } from 'node:fs';
 import { delimiter, join, resolve } from 'node:path';
+import { mintBrowserRuntime, removeBrowserRuntime } from '../../skills/_shared/libraries/browser-owner/index.mjs';
 
 interface WriterCase {
   name: string;
@@ -66,12 +67,15 @@ interface ChildRun {
 
 const repoRoot: string = resolve(import.meta.dir, '../../..');
 
-// Proof containers: a short fixed parent under the real system temp, so
-// nested roots stay valid for unix-socket writers (playwright singleton).
-// The inherited TMPDIR can be a deep per-run root whose length overflows
-// chromium's SingletonSocket sun_path, so the parent anchors at /tmp.
-const scratchParent: string = join('/tmp', 'swi');
+// Proof containers: nested roots must stay valid for unix-socket writers
+// (playwright singleton) even when the inherited TMPDIR is a deep per-run
+// root, so the parent anchors at the run's $XDG_RUNTIME_DIR/pm- link whose
+// real dir sits inside that TMPDIR (browser-socket-runtime). The helper
+// removes the pair after the file; the old /tmp/swi parent was never removed.
+const scratchRuntime: { link: string; dir: string } = mintBrowserRuntime('swi-');
+const scratchParent: string = scratchRuntime.link;
 mkdirSync(scratchParent, { recursive: true });
+afterAll(() => removeBrowserRuntime(scratchRuntime));
 
 const makeScratch = (): string => mkdtempSync(join(scratchParent, 'w-'));
 

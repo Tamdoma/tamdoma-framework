@@ -4,6 +4,7 @@ import type { ChildProcess } from "node:child_process";
 
 export interface IsolatedBrowser {
   runtimeDir: string;
+  realDir: string;
   binaryPath: string;
   port: number;
   child: ChildProcess;

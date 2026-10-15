@@ -15,10 +15,9 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, readFileSync, readlinkSync, realpathSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { browserEnvTags, ensureBrowserOwner } from './browser-owner/index.mjs';
+import { browserEnvTags, ensureBrowserOwner, mintBrowserRuntime, removeBrowserRuntime } from './browser-owner/index.mjs';
 
 const BLEPSIS_INSTALL = 'Install blepsis: `git clone https://github.com/Tamdoma/blepsis && cd blepsis && ./blepsis install` (Node 22+, Chrome-family browser).';
 const OP_TIMEOUT_MS = 30000;
@@ -312,8 +311,23 @@ export function resolveBrowserBinary(env) {
 // blepsis ops (navigate waits for load) run as subprocesses.
 function bc(runtimeDir, args) {
   return new Promise((resolvePromise) => {
+    // Ops run through the pm- link but blepsis must pin the real profile the
+    // browser was launched with. A dead link means the runtime is gone:
+    // resolve non-zero naming the missing target instead of spawning blepsis,
+    // which would recreate <runtime>/browser-profile outside the run root.
+    let profileDir;
+    try {
+      profileDir = join(realpathSync(runtimeDir), 'browser-profile');
+    } catch (e) {
+      // Name the missing target, not the link: realpathSync's error only
+      // carries the path it was given.
+      let missing = runtimeDir;
+      try { missing = readlinkSync(runtimeDir); } catch { /* not a dangling link */ }
+      resolvePromise({ status: 1, stdout: '', stderr: 'runtime dir missing: ' + missing + ' (' + String(e && e.message ? e.message : e) + ')' });
+      return;
+    }
     const child = spawn('blepsis', args, {
-      env: { ...process.env, BLEPSIS_RUNTIME_DIR: runtimeDir, BLEPSIS_QUIET: '1' },
+      env: { ...process.env, BLEPSIS_RUNTIME_DIR: runtimeDir, BLEPSIS_QUIET: '1', CDP_PROFILE_DIR: profileDir },
     });
     let stdout = '';
     let stderr = '';
@@ -397,14 +411,14 @@ async function stopBrowser(child) {
  * caller can carry the install message. The child's stderr is captured in a
  * bounded tail so launch failures name what the browser printed.
  */
-async function launchBrowser(binary, runtimeDir) {
-  const profileDir = join(runtimeDir, 'browser-profile');
+async function launchBrowser(binary, runtime) {
+  const profileDir = join(runtime.dir, 'browser-profile');
   mkdirSync(profileDir, { recursive: true });
   // The google-chrome wrapper sets CHROME_WRAPPER, which makes chrome
   // re-exec itself when a session dbus address is present; the re-exec
   // rebuilds environ from the command line and drops the injected
   // TAMDOMA_BROWSER_* tags. Strip it so /proc environ keeps the tags.
-  const env = { ...process.env, TMPDIR: runtimeDir, ...browserEnvTags(runtimeDir) };
+  const env = { ...process.env, TMPDIR: runtime.link, ...browserEnvTags(runtime.dir) };
   delete env.DBUS_SESSION_BUS_ADDRESS;
   const child = spawn(binary, [
     '--headless=new', '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',
@@ -431,7 +445,7 @@ async function launchBrowser(binary, runtimeDir) {
       const lines = readFileSync(portFile, 'utf8').trim().split(/\r?\n/);
       if (lines[0] && lines[1]) {
         const port = Number(lines[0]);
-        const pin = await bcTransient(runtimeDir, ['--port', String(port), 'list_tabs']);
+        const pin = await bcTransient(runtime.link, ['--port', String(port), 'list_tabs']);
         if (pin.status === 0) return { child, port, blepsisMissing: false };
         if (pin.spawnError === true) {
           await stopBrowser(child);
@@ -452,40 +466,25 @@ async function launchBrowser(binary, runtimeDir) {
 
 /**
  * One headless Chrome launch per run with an isolated BLEPSIS_RUNTIME_DIR.
- * On no usable browser this removes the runtime dir and throws
+ * On no usable browser this removes the runtime pair and throws
  * BrowserUnavailableError ("BROWSER_UNAVAILABLE: <diagnostic>"); when blepsis
  * itself cannot be spawned the diagnostic carries the install message.
  * Callers write nothing before this call.
  */
-// The blepsis daemon binds a unix socket at <runtimeDir>/browser-core-<id>.sock;
-// the kernel limit is ~107 bytes, so a long TMPDIR (macOS /var/folders, deep
-// CI temp roots) makes every op fail with daemon_start_failed. Fall back to
-// /tmp when the default base would overflow.
-function makeRuntimeDir() {
-  const base = tmpdir();
-  if (Buffer.byteLength(join(base, 'page-measure-')) + 6 + 51 <= 107) {
-    return mkdtempSync(join(base, 'page-measure-'));
-  }
-  return mkdtempSync(join('/tmp', 'page-measure-'));
-}
-
-export async function launchIsolatedBrowser() {
-  launchStats.attempts += 1;
-  ensureBrowserOwner();
-  const runtimeDir = makeRuntimeDir();
-  process.stderr.write('page-measure: runtime ' + runtimeDir + '\n');
+// The blepsis daemon binds a unix socket at <runtime>/browser-core-<id>.sock
+// and the kernel limit is ~107 bytes, so ops and the browser's TMPDIR go
+// through the mint's short pm- link while the profile and registration stay
+// on the real dir under TMPDIR (browser-socket-runtime D3).
+async function attemptLaunch(runtime) {
   const requestedVar = process.env.CDP_BROWSER_BINARY?.trim() ? 'CDP_BROWSER_BINARY' : 'CHROME_PATH';
   const requested = process.env.CDP_BROWSER_BINARY?.trim() || process.env.CHROME_PATH?.trim() || null;
-  const fail = (binaryPath, diagnostic) => {
-    rmSync(runtimeDir, { recursive: true, force: true });
-    process.stderr.write('page-measure: runtime removed ' + runtimeDir + '\n');
-    throw new BrowserUnavailableError(binaryPath, diagnostic);
-  };
   const binary = resolveBrowserBinary(process.env);
   if (!binary) {
-    if (requested) fail(requested, requestedVar + '=' + requested + ' does not exist');
+    if (requested) {
+      throw new BrowserUnavailableError(requested, requestedVar + '=' + requested + ' does not exist');
+    }
     const managed = managedChromiumPath();
-    fail(null, 'Playwright-managed Chromium not installed (' + (managed ?? 'no @playwright/test resolved') + '); run `bun playwright install chromium` or set CHROME_PATH to a Chrome binary path');
+    throw new BrowserUnavailableError(null, 'Playwright-managed Chromium not installed (' + (managed ?? 'no @playwright/test resolved') + '); run `bun playwright install chromium` or set CHROME_PATH to a Chrome binary path');
   }
   // Transient launch failures (the browser exits mid-start, never writes
   // DevToolsActivePort before the timeout, or blepsis reports its own
@@ -495,28 +494,52 @@ export async function launchIsolatedBrowser() {
   const transient = (d) => /exited -?\d+ during launch/.test(d)
     || /timeout after \d+ ms waiting for DevToolsActivePort/.test(d)
     || /browser_launch_failed/.test(d);
-  let launched = await launchBrowser(binary, runtimeDir);
+  let launched = await launchBrowser(binary, runtime);
   for (let attempt = 1; attempt <= 2 && launched.diagnostic !== undefined && transient(launched.diagnostic); attempt += 1) {
     process.stderr.write('page-measure: transient launch failure (' + launched.diagnostic + '); retry ' + attempt + '/2\n');
-    rmSync(join(runtimeDir, 'browser-profile'), { recursive: true, force: true });
+    rmSync(join(runtime.dir, 'browser-profile'), { recursive: true, force: true });
     await new Promise((res) => setTimeout(res, 2000));
-    launched = await launchBrowser(binary, runtimeDir);
+    launched = await launchBrowser(binary, runtime);
   }
-  if (launched.blepsisMissing === true) fail(binary, 'blepsis could not be spawned. ' + BLEPSIS_INSTALL);
-  if (launched.diagnostic !== undefined) fail(binary, binary + ' ' + launched.diagnostic);
-  // Chrome opens a startup about:blank page for the spawn-time URL arg;
-  // close it so a launch leaves zero page targets behind.
-  const startup = (await pageList(launched.port)).find((p) => p.type === 'page');
-  if (startup) await closePageTarget(launched.port, startup.id);
+  if (launched.blepsisMissing === true) {
+    throw new BrowserUnavailableError(binary, 'blepsis could not be spawned. ' + BLEPSIS_INSTALL);
+  }
+  if (launched.diagnostic !== undefined) {
+    throw new BrowserUnavailableError(binary, binary + ' ' + launched.diagnostic);
+  }
+  return { binary, launched };
+}
+
+export async function launchIsolatedBrowser() {
+  launchStats.attempts += 1;
+  ensureBrowserOwner();
+  const runtime = mintBrowserRuntime('page-measure-');
+  process.stderr.write('page-measure: runtime ' + runtime.link + '\n');
+  let attempted = null;
+  try {
+    attempted = await attemptLaunch(runtime);
+    // Chrome opens a startup about:blank page for the spawn-time URL arg;
+    // close it so a launch leaves zero page targets behind.
+    const startup = (await pageList(attempted.launched.port)).find((p) => p.type === 'page');
+    if (startup) await closePageTarget(attempted.launched.port, startup.id);
+  } catch (error) {
+    if (attempted !== null) await stopBrowser(attempted.launched.child);
+    removeBrowserRuntime(runtime);
+    process.stderr.write('page-measure: runtime removed ' + runtime.link + '\n');
+    throw error;
+  }
   launchStats.launches += 1;
-  return { runtimeDir, binaryPath: binary, port: launched.port, child: launched.child };
+  return { runtimeDir: runtime.link, realDir: runtime.dir, binaryPath: attempted.binary, port: attempted.launched.port, child: attempted.launched.child };
 }
 
 export async function closeBrowser(browser) {
-  await bc(browser.runtimeDir, ['stop']);
-  await stopBrowser(browser.child);
-  rmSync(browser.runtimeDir, { recursive: true, force: true });
-  process.stderr.write('page-measure: runtime removed ' + browser.runtimeDir + '\n');
+  try {
+    await bc(browser.runtimeDir, ['stop']);
+    await stopBrowser(browser.child);
+  } finally {
+    removeBrowserRuntime({ link: browser.runtimeDir, dir: browser.realDir });
+    process.stderr.write('page-measure: runtime removed ' + browser.runtimeDir + '\n');
+  }
 }
 
 // ---------------------------------------------------------------------------

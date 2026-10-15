@@ -14,3 +14,8 @@ export function launchTestBrowser<TOptions extends { env?: Record<string, string
   chromium: { launch(options: TOptions & { env: Record<string, string> }): Promise<TBrowser> },
   options?: TOptions,
 ): Promise<TBrowser>;
+export function mintBrowserRuntime(prefix: string): { link: string; dir: string };
+export function removeBrowserRuntime(runtime: { link: string; dir: string }): void;
+export function stopBrowsersByProfile(profileDir: string): void;
+export function stopBrowsersByProfiles(dirs: Iterable<string>): void;
+export function procCmdlineArgs(pid: number): string[];
