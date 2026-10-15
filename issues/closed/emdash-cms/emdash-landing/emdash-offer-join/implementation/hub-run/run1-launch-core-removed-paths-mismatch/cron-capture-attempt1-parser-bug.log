@@ -1,7 +1,0 @@
-command: bun --env-file=<framework env file> cron-tail.ts <project> emdash-offer-join-u7 <evidence>/tail.log  (wrangler tail --format json, scheduled events only)
-started: 2026-10-02T13:25:28Z
-----
-Cron proof incomplete: 0 scheduled events
-----
-exit: 1
-wall_seconds: 1501.8

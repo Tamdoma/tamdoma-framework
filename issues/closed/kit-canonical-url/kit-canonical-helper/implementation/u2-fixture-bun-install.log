@@ -1,9 +1,0 @@
-bun install v1.4.2 (744846f84)
-
-+ @astrojs/check@0.9.10
-+ @astrojs/sitemap@3.7.4
-+ @playwright/test@1.63.0
-+ astro@7.3.3
-+ typescript@6.0.3
-
-285 packages installed [112.00ms]

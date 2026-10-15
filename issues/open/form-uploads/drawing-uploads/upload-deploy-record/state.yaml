@@ -1,5 +1,5 @@
 slug: upload-deploy-record
-phase: merge
+phase: check.fix
 created: 2026-10-15
 repo: framework
 debate: "no"
@@ -9,13 +9,13 @@ blocked-by:
 sources:
   - "Tamdoma/tamdoma-framework#111"
 busy_since:
-  B: 2026-10-15T22:41:17.281Z
+  A: 2026-10-15T23:00:05.220Z
 busy_notified: {}
 attempts:
   A: 0
   B: 0
 done: []
-fix_rounds: 0
+fix_rounds: 1
 verdict: {}
 tab: wA:tG3
 worktree: /home/ivan/.akrogon/worktrees/framework/upload-deploy-record
@@ -25,26 +25,11 @@ pane:
   A: wA:pZC
   B: wA:pZD
 prompted:
-  B: 01a141b6-82c8-7842-ab21-1bd356d804f0
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-.akrogon-worktrees-framework-upload-deploy-record--/2026-10-15T22-21-11-473Z_01a141a7-b1b1-7034-962c-6f4c94d4510c.jsonl
 prompted_at:
-  B: 2026-10-15T22:41:17.281Z
+  A: 2026-10-15T23:00:05.221Z
 delivery_error: {}
 merge_stamp: 2026-10-15T22:41:05.317Z
-batch:
-  attempt: 33a7f554-6c1c-4ebf-b873-d6cc36401d4a
-  started: 2026-10-15T22:41:06.223Z
-  pressure_start:
-    cpu: 29467849328
-    memory: 16846545783
-    io: 8334796016
-    boot_id: e8b8fea9-f8ed-4f78-bdd6-f7f6eb21a4f9
-  built_on: ea6b297e367d05c0716bb3eed52eacdfd85238ee
-  holder:
-    base: ea6b297e367d05c0716bb3eed52eacdfd85238ee
-    head: 989cf64ae2b0e54ecafdb93f4afe4f79769dcb4e
-  members: []
-  top: 989cf64ae2b0e54ecafdb93f4afe4f79769dcb4e
-  applied: true
 frozen:
   .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 80d8e021d071204fae6be7023a00a9e564276644
 frozen_cited: []

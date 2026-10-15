@@ -1,9 +1,0 @@
-command: bun --env-file=<framework env file> .claude/skills/dev-build-emdash/scripts/launch-core.ts --preflight --project .temp/proj --registry .temp/registry.yaml --deploy-config .temp/proj/inputs/deploy.yaml --evidence-dir .temp/evidence
-started: 2026-10-02T14:10:50Z
-----
-OAuth callback: https://emdash-offer-join-u7.withered-silence-050f.workers.dev/_emdash/api/auth/oauth/github/callback
-The agency admin's GitHub account must carry the admin email (TAMDOMA_EMDASH_ADMIN_EMAIL) as a verified email.
-preflight: ok path=/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-offer-join-u7/.temp/evidence/preflight.json
-----
-exit: 0
-wall_seconds: 0.1

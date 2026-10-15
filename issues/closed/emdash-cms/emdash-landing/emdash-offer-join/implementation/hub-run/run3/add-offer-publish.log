@@ -1,7 +1,0 @@
-command: add-offer.ts publish --approved-dist .temp/approved/dist (env: project client env)
-started: 2026-10-03T07:15:02Z
-----
-add-offer: ok path=/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-offer-join-u7/.temp/spec/workspaces/emdash-offer-join-u7/deliverables/emdash/autumn-promo/add-offer-receipt.json
-----
-exit: 0
-wall_seconds: 16.5

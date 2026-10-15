@@ -1,9 +1,0 @@
-command: cron-tail.ts rerun (wrangler tail, scheduled events only)
-started: 2026-10-03T07:05:44Z
-----
-{"scheduledEvents":1,"outcome":"ok","elapsedSeconds":30}
-{"scheduledEvents":2,"outcome":"ok","elapsedSeconds":90}
-Cron proof complete
-----
-exit: 0
-wall_seconds: 91.2

@@ -1,6 +1,0 @@
-command: run-bring-up.ts join handoff autumn-promo join_stage=draft on be4c5cd (11ba751 + sources, workers.dev canonicals)
-started: 2026-10-03T11:33:41.152Z
-----
-----
-exit: 0
-wall_seconds: 59.8

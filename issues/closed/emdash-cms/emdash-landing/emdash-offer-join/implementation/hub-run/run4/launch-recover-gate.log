@@ -1,7 +1,0 @@
-command: launch-core.ts --recover-gate-close (env: framework env file)
-started: 2026-10-03T09:53:29.111Z
-----
-LAUNCH_RECOVERY_UNSAFE: bringup exists without claim; closing would expose unclaimed setup
-----
-exit: 1
-wall_seconds: 0.1

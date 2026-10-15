@@ -1,9 +1,0 @@
-command: setbun.ts: BUN_VERSION=1.4.2 + SITE on the production trigger (env: framework env file)
-started: 2026-10-03T06:48:37Z
-----
-before ["SITE"]
-patch 200
-after {"BUN_VERSION":"1.4.2","SITE":"https://offer-test.tamdoma.ai"}
-----
-exit: 0
-wall_seconds: 1.1

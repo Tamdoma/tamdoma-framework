@@ -1,9 +1,0 @@
- 1:  c48852e3a =  1:  3a1ca8fd6 test: probe-waits red tests — reason fields, wait_ms, rejected and missing-video cases
- 2:  f4c9c80c7 =  2:  a1b899eaa probe-waits: bounded waits in motion-probe, wait_ms and status_reason fields
- 3:  ef796094c =  3:  85348338c probe-waits: bounded waits, reason fields, and wait_ms in playback-probe
- 4:  082d57539 =  4:  107b81447 probe-waits: fixture reveal gates on NotAllowedError, settle polls playing-only, bounded before-pause check
- 5:  17615932f =  5:  9ba5e614a test: reproduce missing reasons for unmapped motion loads
- 6:  297bd04b9 =  6:  7c54895d6 fix: explain unknown load states for unmapped motion requirements
- 7:  ca93f3b52 =  7:  3a825fdfb probe-waits: hold a re-entry observation window in PAUSE_PERSIST
- 8:  d32e5ccc3 =  8:  eef2d5cf0 probe-waits: regression for re-entry observation in PAUSE_PERSIST
- 9:  7177ae439 =  9:  a5d46cc98 probe-waits: make the persist regression survive a loaded selftest lane

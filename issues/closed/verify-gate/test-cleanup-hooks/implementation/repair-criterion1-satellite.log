@@ -1,2 +1,0 @@
-$ bun .claude/hooks/tests/test-satellite-network-paths.ts
-satellite network paths: ok

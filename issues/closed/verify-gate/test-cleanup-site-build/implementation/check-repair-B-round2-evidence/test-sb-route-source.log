@@ -1,9 +1,0 @@
-$ node .claude/skills/dev-build-astro/scripts/verify-route-source-fixtures.js
-[PASS] pass-canonical-route-prop
-[PASS] pass-per-route-data-href
-[PASS] pass-css-class-replace
-[PASS] pass-alt-text-replace
-[PASS] fail-replace-sibling-slug
-[PASS] fail-template-href-from-slug
-[PASS] fail-replace-in-href-attr
-[PASS] route source fixtures verified

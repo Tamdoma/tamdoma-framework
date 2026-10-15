@@ -1,7 +1,0 @@
-command: verify-first-boot.ts --site-url <workers.dev hub> --client-env .temp/proj/.env (stale EMDASH_TOKEN unset; env: project client env)
-started: 2026-10-03T07:08:30Z
-----
-first-boot: ok findings=0
-----
-exit: 0
-wall_seconds: 28.2

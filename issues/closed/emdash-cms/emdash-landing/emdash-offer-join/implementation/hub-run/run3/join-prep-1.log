@@ -1,6 +1,0 @@
-command: run-prep.ts join handoff offer_slug=autumn-promo (SITE=https://<TAMDOMA_EMDASH_HUB_HOSTNAME redacted>; env: framework env file)
-started: 2026-10-03T07:11:36Z
-----
-----
-exit: 0
-wall_seconds: 24.2

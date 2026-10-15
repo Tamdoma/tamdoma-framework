@@ -1,4 +1,0 @@
-$ bun .claude/skills/dev-build-astro/test/offer-privacy/run-fixtures.ts
-[PASS] doc-contract subroutines/phases/page-assembly.md
-[PASS] vendor-purpose-split
-offer-privacy fixtures: all cases passed

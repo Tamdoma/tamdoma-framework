@@ -1,7 +1,0 @@
-command: SITE=<workers.dev url> launch-core.ts --launch resume-at-claim
-started: 2026-10-03T10:06:47.981Z
-----
-LAUNCH_GUARD_FAILED: claim:setup-status expected step start
-----
-exit: 1
-wall_seconds: 170.8

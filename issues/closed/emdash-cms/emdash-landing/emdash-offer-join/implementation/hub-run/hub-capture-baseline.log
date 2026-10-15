@@ -1,7 +1,0 @@
-command: cap.ts https://offer-test.tamdoma.ai evidence/hub-capture-baseline.json (captureRoutes, 7 routes)
-started: 2026-10-02T14:47:46Z
-----
-{"routes":["/","/locations/south-ville","/locations/north-town","/spring-sale","/spring-sale/v/alt","/categories/widgets","/products/widget-a"],"sitemaps":["/sitemap.xml"]}
-----
-exit: 0
-wall_seconds: 16.0

@@ -1,7 +1,0 @@
-command: cap.ts https://<TAMDOMA_EMDASH_HUB_HOSTNAME redacted> evidence/hub-capture-baseline.json (captureRoutes, 9 routes + setup probe)
-started: 2026-10-03T07:10:34Z
-----
-{"routes":["/","/spring-sale","/spring-sale/v/alt","/about","/locations/south-ville","/locations/north-town","/categories/widgets","/products/widget-a","/disclaimer","/privacy"],"sitemaps":["/sitemap.xml"]}
-----
-exit: 0
-wall_seconds: 30.8

@@ -1,5 +1,0 @@
-{"message":"Dev server running at http://127.0.0.1:36563 (pid 1033586)\n  Stop:   astro dev stop\n  Status: astro dev status\n  Logs:   astro dev logs","label":"SKIP_FORMAT","level":"info"}
-served status: 200
-served old heading: true
-served edited heading: false
-source edited heading: Pre-import edited hero heading

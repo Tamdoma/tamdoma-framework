@@ -1,2 +1,0 @@
-$ biome lint . "--diagnostic-level=error" "--max-diagnostics=10"
-Checked 1266 files in 918ms. No fixes applied.

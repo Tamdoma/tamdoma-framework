@@ -1,9 +1,0 @@
-bun test v1.4.2 (744846f84)
-
-.claude/skills/design-bootstrap-image-slots/test/schema-and-data.test.js:
-(pass) axis vocabulary preserves planned cardinality floor [1.05ms]
-(pass) background weights resolve against the pattern registry and keep the solid band underrepresented [0.20ms]
-
- 2 pass
- 0 fail
-Ran 2 tests across 1 file. [16.00ms]

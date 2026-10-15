@@ -1,7 +1,0 @@
-command: add-offer.ts schema --composition-maps .temp/composition-maps (env: project client env)
-started: 2026-10-03T10:37:46.797Z
-----
-add-offer: ok path=/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-offer-join-u7/.temp/spec/workspaces/emdash-offer-join-u7/deliverables/emdash/autumn-promo/add-offer-receipt.json
-----
-exit: 0
-wall_seconds: 15.5

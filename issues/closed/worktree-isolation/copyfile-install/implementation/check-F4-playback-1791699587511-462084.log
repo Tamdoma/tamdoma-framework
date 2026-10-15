@@ -1,6 +1,0 @@
-bun test v1.4.2 (744846f84)
-
-.claude/hooks/tests/playback-probe.test.ts:
-page-measure: runtime /tmp/page-measure-Ic4bL3
-page-measure: runtime removed /tmp/page-measure-Ic4bL3
-BROWSER_UNAVAILABLE

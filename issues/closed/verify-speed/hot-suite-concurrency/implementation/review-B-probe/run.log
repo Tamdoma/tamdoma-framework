@@ -1,4 +1,0 @@
-FAIL console-error (33.4s): deliberate review failure
-FAIL no-motion (15.0s): timed out after 15s
-PASS missing-browser (0.0s)
-self-test failures: 2

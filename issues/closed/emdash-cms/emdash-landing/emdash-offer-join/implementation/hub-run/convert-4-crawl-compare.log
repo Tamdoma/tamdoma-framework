@@ -1,8 +1,0 @@
-command: bun .claude/skills/dev-build-emdash/scripts/crawl-compare.ts --project .temp/proj
-started: 2026-10-02T14:10:02Z
-----
-{"message":"Dev server running at http://127.0.0.1:40655 (pid 1496519)\n  Stop:   astro dev stop\n  Status: astro dev status\n  Logs:   astro dev logs","label":"SKIP_FORMAT","level":"info"}
-crawl-compare: ok routes=6 issues=0
-----
-exit: 0
-wall_seconds: 8.7

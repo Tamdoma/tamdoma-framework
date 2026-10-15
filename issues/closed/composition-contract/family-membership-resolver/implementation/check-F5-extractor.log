@@ -1,7 +1,0 @@
-[PASS] decoy
-[PASS] fail-field-empty
-[PASS] fail-hero-no-subheadline
-[PASS] fail-shape-mismatch
-[PASS] pass-three-families
-[PASS] coverage scopes data files to composition.pages[] (stale member rejected)
-[PASS] extract-template-family fixtures verified

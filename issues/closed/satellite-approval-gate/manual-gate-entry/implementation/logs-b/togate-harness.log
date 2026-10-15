@@ -1,7 +1,0 @@
-GATE: {"blueprint":"satellite-network-v2","phase":"network-human-gate","phaseIndex":11,"skill":"manual","status":"awaiting_user"}
-STATE_MD: /tmp/manual-gate-togate-harness/.spec/workspaces/seo/orchestrator/state.md
-PHASE_LINE: phase: network-human-gate
-INDEX_LINE: current_phase_index: 11
-PENDING_BLOCK: present
-REPORT: [{"id":"network-human-gate","kind":"script","run":"real","status":"pass","detail":"gate armed awaiting_user; pre-gate STATUS at /tmp/manual-gate-togate-harness/seo/satellite-network/fixture-network-2026-q1/STATUS-preapproval.html","duration_ms":13}]
-HARNESS PASS

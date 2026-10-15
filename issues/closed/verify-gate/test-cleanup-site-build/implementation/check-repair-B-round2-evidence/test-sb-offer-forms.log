@@ -1,6 +1,0 @@
-$ bun .claude/skills/dev-build-astro/test/offer-forms/run-fixtures.ts
-[PASS] doc-contract subroutines/phases/page-assembly.md
-[PASS] doc-contract subroutines/finalize/forms-declaration.md
-[PASS] missing-intake
-[PASS] two-offer-actions
-offer-forms fixtures: all cases passed

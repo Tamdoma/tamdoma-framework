@@ -1,6 +1,0 @@
-command: run-prep.ts join handoff autumn-promo SITE=<workers.dev> candidate be4c5cd (sources commit restored)
-started: 2026-10-03T11:33:06.380Z
-----
-----
-exit: 0
-wall_seconds: 21.7

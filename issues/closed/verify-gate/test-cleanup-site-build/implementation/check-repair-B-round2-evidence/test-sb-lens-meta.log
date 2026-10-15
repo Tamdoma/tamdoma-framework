@@ -1,2 +1,0 @@
-$ bun .claude/skills/dev-lens-connector/scripts/verify-connector-fixtures-meta.test.mjs
-[PASS] connector-fixtures-meta: corrupted run reports both case failures

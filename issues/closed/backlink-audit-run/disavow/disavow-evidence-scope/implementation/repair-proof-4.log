@@ -1,5 +1,0 @@
-Head: 589f8960ee0785823a7d9081b6b491bddbe4cb1c
-Command: bun run test:backlink-canonical-pull-fixture
-Exit: 0
-canonical pull fixture verification passed
-$ python3 .claude/skills/test-audit-backlink-portfolio/scripts/verify-canonical-pull-fixture.py

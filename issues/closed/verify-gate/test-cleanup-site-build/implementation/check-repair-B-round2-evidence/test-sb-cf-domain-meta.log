@@ -1,2 +1,0 @@
-$ bun .claude/skills/dev-cf-domain-purchase/test/run-fixtures-meta.test.mjs
-[PASS] run-fixtures-meta: corrupted run-fixtures reports both case failures

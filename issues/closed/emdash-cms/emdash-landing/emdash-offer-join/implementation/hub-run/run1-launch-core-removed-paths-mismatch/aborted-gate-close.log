@@ -1,8 +1,0 @@
-command: bun --env-file=<framework env file> .claude/skills/dev-cf-workers-deploy/scripts/run-access-gate.ts close --project-config .temp/proj/inputs/deploy.yaml --registry .temp/registry.yaml
-started: 2026-10-02T13:21:08Z
-----
-record: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-offer-join-u7/.temp/proj/inputs/access-gate.json
-closed at 2026-10-02T13:21:12.760Z
-----
-exit: 0
-wall_seconds: 4.0

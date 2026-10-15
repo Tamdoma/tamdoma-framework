@@ -1,7 +1,0 @@
-command: ttshow.ts: poll /autumn-promo on the domain until 200 (publish route time-to-show)
-started: 2026-10-03T11:35:07.380Z
-----
-{"url":"https://offer-test.tamdoma.ai/autumn-promo","first200_after_seconds":16}
-----
-exit: 0
-wall_seconds: 15.9

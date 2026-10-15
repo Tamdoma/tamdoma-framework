@@ -1,7 +1,0 @@
-command: add-offer.ts publish --approved-dist .temp/approved/dist (env: project client env)
-started: 2026-10-03T10:43:25.112Z
-----
-PREVIEW_MISMATCH: /autumn-promo canonical: canonical "https://emdash-offer-join-u7.withered-silence-050f.workers.dev/autumn-promo" != "https://normalized.test/autumn-promo"; /autumn-promo/v/early canonical: canonical "https://emdash-offer-join-u7.withered-silence-050f.workers.dev/autumn-promo/v/early" != "https://normalized.test/autumn-promo/v/early"; /autumn-promo/v/late canonical: canonical "https://emdash-offer-join-u7.withered-silence-050f.workers.dev/autumn-promo/v/late" != "https://normalized.test/autumn-promo/v/late". Captures and trace are in /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-offer-join-u7/.temp/spec/workspaces/emdash-offer-join-u7/deliverables/emdash/autumn-promo/preview-compare
-----
-exit: 1
-wall_seconds: 11.9

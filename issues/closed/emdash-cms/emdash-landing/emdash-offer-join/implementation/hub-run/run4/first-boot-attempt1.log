@@ -1,7 +1,0 @@
-command: verify-first-boot.ts --site-url <workers.dev hub> --client-env .temp/proj/.env
-started: 2026-10-03T10:16:33.035Z
-----
-FIRST_BOOT_CRON_MISSING: tail has no scheduled event
-----
-exit: 1
-wall_seconds: 52.2

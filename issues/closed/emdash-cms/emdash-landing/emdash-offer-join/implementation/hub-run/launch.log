@@ -1,7 +1,0 @@
-command: SITE=<workers.dev url> bun --env-file=<framework env file> .claude/skills/dev-build-emdash/scripts/launch-core.ts --launch --project .temp/proj --registry .temp/registry.yaml --deploy-config .temp/proj/inputs/deploy.yaml --evidence-dir .temp/evidence --conversion-receipt .temp/evidence/conversion-receipt.json --handoffs .temp/launch-handoffs  (deploy.yaml worker.liveness_routes set to the setup page)
-started: 2026-10-02T14:10:55Z
-----
-launch: ok path=/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-offer-join-u7/.temp/evidence/launch.json
-----
-exit: 0
-wall_seconds: 287.0

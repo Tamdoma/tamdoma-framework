@@ -1,6 +1,0 @@
-command: run-bring-up.ts .temp/handoffs/static-bring-up.json (after BUN_VERSION+SITE trigger vars)
-started: 2026-10-03T09:39:13.927Z
-----
-----
-exit: 0
-wall_seconds: 43.6

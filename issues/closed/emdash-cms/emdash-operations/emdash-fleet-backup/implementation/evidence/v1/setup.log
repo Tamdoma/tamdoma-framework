@@ -1,1 +1,0 @@
-setup ok: lock 30d, expiry 31d, lock proof read back; record /var/tmp/akrogon-1000/emdash-fleet-backup-5da071ff4517/claude-1000/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-emdash-fleet-backup/adc47027-2a34-45c1-a4b9-b536d5dbfa4b/scratchpad/live-v0/proj/.spec/workspaces/website/infrastructure/fleet-setup-20261002T102912Z.json

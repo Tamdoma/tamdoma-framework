@@ -1,2 +1,0 @@
-$ node .claude/skills/dev-create-pitch/scripts/verify-pitch-motion-mount.js --self-test
-[PASS] pitch motion mount fixtures verified

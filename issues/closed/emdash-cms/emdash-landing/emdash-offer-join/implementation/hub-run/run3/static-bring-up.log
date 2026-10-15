@@ -1,6 +1,0 @@
-command: bun --env-file=<framework env file> run-bring-up.ts .temp/handoffs/static-bring-up.json (after BUN_VERSION+SITE trigger vars)
-started: 2026-10-03T06:48:46Z
-----
-----
-exit: 0
-wall_seconds: 42.6

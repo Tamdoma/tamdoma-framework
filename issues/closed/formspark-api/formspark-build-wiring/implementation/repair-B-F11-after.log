@@ -1,9 +1,0 @@
-bun test v1.4.2 (744846f84)
-
-.claude/workflow/scripts/check-formspark-fill.test.ts:
-(pass) generated fill executes the granted label and valid email [10.09ms]
-
- 1 pass
- 0 fail
- 3 expect() calls
-Ran 1 test across 1 file. [46.00ms]

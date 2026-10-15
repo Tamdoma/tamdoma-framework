@@ -93,3 +93,39 @@ check repair-b-final-diff: 0 /home/ivan/Work/infra/tamdoma/framework/issues/open
 ```
 
 Disposition: F1 closed. No reusable Nits held by B, no plan/design edits, no live account actions, and no handoff to A. Ready for merge.
+
+## 2026-10-16 — merge
+
+Attempt: `33a7f554-6c1c-4ebf-b873-d6cc36401d4a`. Memberless applied top and tested HEAD: `989cf64ae2b0e54ecafdb93f4afe4f79769dcb4e`. Built on `ea6b297e367d05c0716bb3eed52eacdfd85238ee`. Worktree clean. No fetch, rebase, repair or new commit was needed.
+
+`akrogon verify --attempt 33a7f554-6c1c-4ebf-b873-d6cc36401d4a` completed green on the assigned top, running the configured full framework merge check in a fresh checkout. Receipt run: `fb2c9cff-9752-4179-9801-aa47013a651e`. No advisory checks are configured.
+
+```text
+verify verify: 0 /home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-verify-1792104418910-1344381.log
+verify merge 989cf64ae2b0e54ecafdb93f4afe4f79769dcb4e: green
+```
+
+Read the listed log back with `akrogon log`. `akrogon phase upload-deploy-record merged --slot B --check --attempt 33a7f554-6c1c-4ebf-b873-d6cc36401d4a` returned `ok`, accepting the tested head and trailers. Gathered all six drawing-uploads leaf briefs and its ISSUE.md before the final merge call. The owner still has unfinished deploy-config and scope-guard leaves.
+
+The final merge call returned `rerun tested=989cf64ae2b0e54ecafdb93f4afe4f79769dcb4e pushed=d8c7ae0987c33a01c96682887e9d9f4a244384d1`: remote main advanced before push. Akrogon mechanically restacked the memberless branch onto `c10da25febb3912ba91f2c77cc9cbe025b5b8b74`. Worktree is clean at the new top `d8c7ae0987c33a01c96682887e9d9f4a244384d1`. Restarted the full `akrogon verify --attempt 33a7f554-6c1c-4ebf-b873-d6cc36401d4a` on that tree under the same attempt. No manual rebase or new changes were made.
+
+Restacked verification was red. Run: `62eac6df-cd0a-46cc-b4bb-fac3e42a47ff`. Base: `c10da25febb3912ba91f2c77cc9cbe025b5b8b74`. Tested head: `d8c7ae0987c33a01c96682887e9d9f4a244384d1`. Invoked `akrogon verify --attempt 33a7f554-6c1c-4ebf-b873-d6cc36401d4a`; receipt command: `bun run framework:verify`, exit 1. The failing unit is `bun .claude/skills/admin-factory-update/test/run-fixtures.ts` (`test:factory-update`), specifically `root-meta.fixtures.ts:43`.
+
+```text
+verify verify: 1 /home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-verify-1792104829110-2368496.log
+error: root .gitignore last line is not the end marker: ["issues/parked/**/*.log","issues/chart/*/direct/**/*.log",""]
+FAIL root-meta.fixtures.ts
+```
+
+Read the log back with `akrogon log`. The seven-file leaf diff touches neither `.gitignore`, the factory-update runner nor its fixture. The incoming base includes `8fd92bd89 chore: ignore open, parked and chart direct check logs`, matching the observed trailing entries. No plausible cause in the leaf's diff was found. Per Shared endings, reran the exact `akrogon verify --attempt 33a7f554-6c1c-4ebf-b873-d6cc36401d4a` on unchanged HEAD before deciding disposition. No test expectation was changed.
+
+The unchanged retry also failed in `root-meta.fixtures.ts:43` with the same `.gitignore` closing-marker error. Retry run: `1074f7f6-8ce8-46b6-92bd-722a05ad39c6`. Command and arguments unchanged: `akrogon verify --attempt 33a7f554-6c1c-4ebf-b873-d6cc36401d4a`, running receipt command `bun run framework:verify`. Base remains `c10da25febb3912ba91f2c77cc9cbe025b5b8b74`, tested head remains `d8c7ae0987c33a01c96682887e9d9f4a244384d1`.
+
+```text
+verify verify: 1 /home/ivan/Work/infra/tamdoma/framework/issues/open/form-uploads/drawing-uploads/upload-deploy-record/implementation/check-verify-1792105185321-3314710.log
+error: root .gitignore last line is not the end marker: ["issues/parked/**/*.log","issues/chart/*/direct/**/*.log",""]
+FAIL root-meta.fixtures.ts
+verify merge d8c7ae0987c33a01c96682887e9d9f4a244384d1: red
+```
+
+Read the retry log back with `akrogon log`. This is a repeated red check, not an inconsistent result. The Shared endings rule requires routing this memberless leaf to A's `check.fix`. No successful push or merged transition occurred. A must resolve the `.gitignore`/factory-update contract and carry current green evidence for the reproducing command on the repaired head. B changed no test expectation and made no merge repair commits.

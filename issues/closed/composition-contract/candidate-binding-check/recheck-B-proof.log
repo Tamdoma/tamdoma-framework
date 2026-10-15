@@ -1,5 +1,0 @@
-{"name":"B-F1 shown link CTA label missing optional target","findings":[]}
-{"name":"B-F2 original reversed first/second refs","findings":[]}
-{"name":"B-F2 original crossed full row refs","findings":[]}
-{"name":"B-F5 incompatible primitive literals","findings":[]}
-{"name":"B-F5 live fixture heading:string accepts literal number","status":0,"stdout":"","stderr":""}

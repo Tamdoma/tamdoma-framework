@@ -1,7 +1,0 @@
-=== README page-url hits ===
-69:### page-url.ts
-73:**Usage:** Copy `pattern-page-url.ts` byte-unchanged to `./src/scripts/page-url.ts`. Do not adapt it; the architecture site-URL check enforces exact kit parity.
-=== whole-skill-default pattern-page-url hits ===
-256:**Use templates:** Load `../../kit/pattern-astro-config-template.mjs` and copy `../../kit/pattern-sitemap-finalizer.cjs` byte-unchanged to `[output_path]/sitemap-finalizer.cjs`. Copy `../../kit/pattern-site-url.cjs` byte-unchanged to `[output_path]/site-url.cjs` beside `astro.config.mjs`. Copy `../../kit/pattern-page-map-writer.cjs` byte-unchanged to `[output_path]/page-map-writer.cjs` beside `astro.config.mjs`; the config's `page-map` integration imports it, so `astro dev` breaks when the file is absent. Copy `../../kit/pattern-page-url.ts` byte-unchanged to `[output_path]/src/scripts/page-url.ts`.
-=== quickref page-url hits ===
-52:- Copy `kit/pattern-page-url.ts` to `src/scripts/page-url.ts` byte-unchanged; layouts derive canonical, og:url, and twitter:url from `pageUrl` only

@@ -1,6 +1,0 @@
-=== grep: suppresses.*canonical|suppress.*og:url over .claude/**/*.md ===
-.claude/skills/dev-build-astro/libraries/seo-structured-data.md:256:directive and suppresses the canonical link, `og:url` meta, and `twitter:url` meta. Page-level robots
-.claude/skills/dev-build-astro/subroutines/finalize/page-assembly-finalize.md:122:- Declare indexability with `noIndex={true}` on `BaseLayout`. The layout emits the bare `noindex` robots meta and suppresses the canonical link, `og:url` meta, and `twitter:url` meta. Never emit robots meta through `slot="head"`.
-.claude/skills/dev-build-astro/subroutines/finalize/page-assembly-finalize.md:185:suppresses the canonical link, `og:url` meta, and `twitter:url` meta, which is the indexability contract
-.claude/skills/dev-build-astro/subroutines/finalize/page-assembly-finalize.md:300:- [ ] Archetype pages declare `noIndex={true}` on `BaseLayout`, which emits bare `noindex` and suppresses canonical, `og:url`, and `twitter:url`.
-exit=0

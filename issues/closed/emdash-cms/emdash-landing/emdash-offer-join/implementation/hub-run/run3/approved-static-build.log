@@ -1,6 +1,0 @@
-command: mkapproved.sh: fixture + autumn-promo static pages, helper recipe astro build SITE=https://<TAMDOMA_EMDASH_HUB_HOSTNAME redacted>
-started: 2026-10-03T07:14:51Z
-----
-----
-exit: 0
-wall_seconds: 0.7

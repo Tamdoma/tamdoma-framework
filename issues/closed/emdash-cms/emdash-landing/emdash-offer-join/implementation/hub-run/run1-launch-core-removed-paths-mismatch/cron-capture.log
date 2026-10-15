@@ -1,9 +1,0 @@
-command: cron-tail.ts (wrangler tail --format json, scheduled events only; fixed pretty-print parser)
-started: 2026-10-02T13:55:01Z
-----
-{"scheduledEvents":1,"outcome":"ok","elapsedSeconds":33}
-{"scheduledEvents":2,"outcome":"ok","elapsedSeconds":95}
-Cron proof complete
-----
-exit: 0
-wall_seconds: 96.4

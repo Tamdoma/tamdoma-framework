@@ -1,8 +1,0 @@
-command: bun .claude/skills/dev-build-emdash/scripts/export.ts --project .temp/proj --evidence-dir .temp/evidence
-started: 2026-10-02T14:10:35Z
-----
-{"message":"Dev server running at http://127.0.0.1:36503 (pid 1500302)\n  Stop:   astro dev stop\n  Status: astro dev status\n  Logs:   astro dev logs","label":"SKIP_FORMAT","level":"info"}
-export: ok digest=sha256:65e0d0c67c0ca1ebe50811631efc4f5a3aa0ddd3877a9734f57a36b6f4109f06 paths=36
-----
-exit: 0
-wall_seconds: 10.9

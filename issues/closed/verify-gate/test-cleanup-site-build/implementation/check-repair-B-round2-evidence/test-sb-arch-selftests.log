@@ -1,7 +1,0 @@
-$ bun run --sequential --no-exit-on-error test:sb-arch-markdown-fields test:sb-arch-head-slot test:sb-arch-motion-mount
-test:sb-arch-markdown-fields | [PASS] markdown field fixtures verified
-test:sb-arch-markdown-fields | Done in 68ms
-test:sb-arch-head-slot       | [PASS] layout head slot fixtures verified
-test:sb-arch-head-slot       | Done in 66ms
-test:sb-arch-motion-mount    | [PASS] motion mount fixtures verified
-test:sb-arch-motion-mount    | Done in 104ms

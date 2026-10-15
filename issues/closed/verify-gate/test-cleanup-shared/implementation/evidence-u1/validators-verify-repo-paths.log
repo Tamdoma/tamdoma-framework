@@ -1,2 +1,0 @@
-$ bun .claude/skills/_shared/libraries/repo-paths/scripts/verify-fixtures.ts
-repo-path fixtures passed

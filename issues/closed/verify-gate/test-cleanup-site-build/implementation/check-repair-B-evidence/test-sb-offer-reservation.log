@@ -1,6 +1,0 @@
-$ bun .claude/skills/dev-build-astro/test/offer-reservation/run-fixtures.ts
-[PASS] clean-reservation
-[PASS] endpoint-collision
-[PASS] route-collision
-[PASS] slug-collision
-offer-reservation fixtures: all cases passed

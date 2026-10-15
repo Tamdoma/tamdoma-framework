@@ -1,7 +1,0 @@
-$ bun test ./.claude/workspaces/seo/satellite-network/test/
-bun test v1.4.3-canary.1 (bd599f5af)
-
- 74 pass
- 0 fail
- 881 expect() calls
-Ran 74 tests across 14 files. [24.68s]

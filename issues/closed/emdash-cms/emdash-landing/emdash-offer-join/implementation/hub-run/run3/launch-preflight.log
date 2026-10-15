@@ -1,9 +1,0 @@
-command: launch-core.ts --preflight (env: framework env file)
-started: 2026-10-03T06:56:44Z
-----
-OAuth callback: https://<TAMDOMA_EMDASH_WORKERS_DEV_HOST redacted>/_emdash/api/auth/oauth/github/callback
-The agency admin's GitHub account must carry the admin email (TAMDOMA_EMDASH_ADMIN_EMAIL) as a verified email.
-preflight: ok path=/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-offer-join-u7/.temp/evidence/preflight.json
-----
-exit: 0
-wall_seconds: 0.1

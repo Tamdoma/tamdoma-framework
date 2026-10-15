@@ -1,6 +1,0 @@
-Context Loading Scan
-====================
-FAIL [library-path-missing] .claude/skills/local/SKILL.md -> missing.md
-FAIL [library-mode-missing] .claude/skills/local/SKILL.md -> libraries.required present without context_loading.mode: conditional
-
-Found 2 context-loading failures

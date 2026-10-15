@@ -1,5 +1,0 @@
-hooks:typecheck exit=0 wall=1s
-contracts:verify exit=0 wall=0s
-hooks:parity exit=0 wall=1s
-hooks:verify exit=0 wall=96s
-hooks:selftest exit=0 wall=92s

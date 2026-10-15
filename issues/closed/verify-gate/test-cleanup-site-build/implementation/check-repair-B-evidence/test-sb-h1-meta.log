@@ -1,7 +1,0 @@
-$ node .claude/skills/dev-build-astro/scripts/verify-h1-meta-content.js --self-test
-h1-meta-content: ok
-META_H1_EMPTY:/
-h1-meta-content: 1 findings
-MISSING_DIST: expected built HTML under /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/test-cleanup-site-build/.claude/skills/dev-build-astro/scripts/fixtures/h1-meta-content/missing/dist
-EMPTY_DIST: expected built HTML under /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/test-cleanup-site-build/.claude/skills/dev-build-astro/scripts/fixtures/h1-meta-content/empty/dist
-[PASS] h1 meta-content fixtures verified

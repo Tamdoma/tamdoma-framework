@@ -1,7 +1,0 @@
-command: add-offer.ts check --deploy-evidence-dir <join prep log dir> (stale EMDASH_TOKEN unset; env: project client env)
-started: 2026-10-03T10:35:19.209Z
-----
-add-offer: ok path=/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-offer-join-u7/.temp/spec/workspaces/emdash-offer-join-u7/deliverables/emdash/autumn-promo/add-offer-check.json
-----
-exit: 0
-wall_seconds: 0.4

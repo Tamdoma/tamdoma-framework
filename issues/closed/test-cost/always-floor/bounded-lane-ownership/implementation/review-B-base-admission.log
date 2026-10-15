@@ -1,9 +1,0 @@
-Captured admission evidence for review B base-run, tool session 80417.
-Command: akrogon base-run --base e4a0ce85414b1ff966860d174b7196e634d655ab -- bun test ./.claude/workflow/scripts/run-test-changed.test.ts
-Initial: anon+shmem 53.72876739501953 GiB >= 48 GiB
-Repeated admission queue, later held near 49.6-50.1 GiB.
-Final observed: anon+shmem 49.74835968017578 GiB >= 48 GiB
-No checkout setup, child test run or base log was started.
-Recorded owned queue PID 1149003 had no children before SIGTERM.
-Terminal exit: 143. /proc/1149003 absent after exit.
-Incomplete comparison. No known-red or base-defect claim.

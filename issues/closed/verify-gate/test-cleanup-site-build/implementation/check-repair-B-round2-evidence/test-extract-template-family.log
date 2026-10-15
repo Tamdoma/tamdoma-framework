@@ -1,6 +1,0 @@
-$ bun .claude/skills/dev-build-astro/scripts/verify-extract-template-family-fixtures.ts
-[PASS] fail-field-empty
-[PASS] fail-hero-no-subheadline
-[PASS] fail-shape-mismatch
-[PASS] pass-three-families
-[PASS] extract-template-family fixtures verified

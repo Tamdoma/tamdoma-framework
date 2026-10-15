@@ -1,2 +1,0 @@
-$ node .claude/skills/dev-build-astro/test/mpa-navigation/run-meta.test.mjs
-[PASS] run-meta: corrupted run.js reports both gate failures

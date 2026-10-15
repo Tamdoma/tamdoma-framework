@@ -1,2 +1,0 @@
-[FAIL] render.js failed for site-1: {"code":"ENOENT","message":"ENOENT: no such file or directory, open '/var/tmp/akr-1000/6855/ff1a4667/run-zRD3PJ/renderer-expectations-tBwgSt/seo/satellite-network/fixture-network-2026-q1/site-1/07-build/dist/nonce.txt'"}
-

@@ -1,2 +1,0 @@
-{"message":"Dev server running at http://127.0.0.1:40867 (pid 715516)\n  Stop:   astro dev stop\n  Status: astro dev status\n  Logs:   astro dev logs","label":"SKIP_FORMAT","level":"info"}
-COMPARE_MISMATCH: route "/" aspect "canonical": canonical "https://emdash-launch-r16.tamdoma.ai/" != "https://emdash-launch-r16.tamdoma.ai/index.html"

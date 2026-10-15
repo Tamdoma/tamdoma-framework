@@ -1,6 +1,0 @@
-command: run-go-live.ts handoff go_live confirm_cutover=true (env: framework env file)
-started: 2026-10-02T14:45:20Z
-----
-----
-exit: 0
-wall_seconds: 100.9

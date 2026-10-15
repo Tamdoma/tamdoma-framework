@@ -1,4 +1,0 @@
-capture-audit: launching session
-capture-audit: session ended wall_ms=823956 dispatches=1
-capture-audit: recorded .claude/hooks/tests/fixtures/backlink-audit-spine/recordings/analysis-happy
-capture-audit: absence check evidence_dir_gone=true trust_entries_under_root=0

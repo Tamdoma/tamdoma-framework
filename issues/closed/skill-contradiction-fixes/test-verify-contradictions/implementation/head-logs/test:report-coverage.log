@@ -1,2 +1,0 @@
-$ bun .claude/skills/test-verify/scripts/verify-report-coverage-fixtures.ts
-Results: all checks passed

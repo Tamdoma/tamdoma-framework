@@ -1,8 +1,0 @@
-{"message":"Dev server running at http://127.0.0.1:42867 (pid 2758527)\n  Stop:   astro dev stop\n  Status: astro dev status\n  Logs:   astro dev logs","label":"SKIP_FORMAT","level":"info"}
-before_routes=["/spring-sale"]
-first_variant_status=200
-media_delete_status=200
-media_read_status=404
-verifyReceipt_after_media_delete=accepted
-resume_entry_id_done=false
-routes_after_resume=CodedError: STEP_NOT_DONE: routes needs these receipt steps done first: entry_id

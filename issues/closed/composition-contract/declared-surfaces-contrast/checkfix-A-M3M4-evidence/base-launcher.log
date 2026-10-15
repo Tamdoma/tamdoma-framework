@@ -1,8 +1,0 @@
-[2026-10-08T22:46:35+02:00] BASE_WORKTREE:/tmp/akrogon-1000/declared-surfaces-co-507c39850750/tmp.RLTwFys6lG
-[2026-10-08T22:46:36+02:00] Starting base framework:verify on 41e7a1ce7cc01d944fa2140e161702a3141c4be1
-bun install v1.4.2 (744846f84)
-
-Checked 613 installs across 715 packages (no changes) [7.00ms]
-[2026-10-08T22:56:03+02:00] Base framework:verify exit 1 in 567s
-[2026-10-08T22:56:04+02:00] Removed /tmp/akrogon-1000/declared-surfaces-co-507c39850750/tmp.RLTwFys6lG
-EXIT:1

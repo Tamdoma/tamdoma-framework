@@ -1,2 +1,0 @@
-$ biome lint .claude integrations shared "--diagnostic-level=error" "--max-diagnostics=10"
-Checked 1392 files in 1284ms. No fixes applied.

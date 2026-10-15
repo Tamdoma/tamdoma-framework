@@ -1,8 +1,0 @@
-command: bun .claude/skills/dev-build-emdash/scripts/fill-local.ts --project .temp/proj --evidence-dir .temp/evidence
-started: 2026-10-02T13:13:52Z
-----
-{"message":"Dev server running at http://127.0.0.1:36741 (pid 1412377)\n  Stop:   astro dev stop\n  Status: astro dev status\n  Logs:   astro dev logs","label":"SKIP_FORMAT","level":"info"}
-fill-local: ok entries=6 media=1
-----
-exit: 0
-wall_seconds: 15.5

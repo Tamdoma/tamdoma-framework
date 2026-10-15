@@ -1,6 +1,0 @@
-command: bun --env-file=<framework env file> .claude/skills/dev-cf-workers-deploy/scripts/run-bring-up.ts .temp/handoffs/static-bring-up.json (after setting BUN_VERSION=1.4.2 build variable on the production trigger)
-started: 2026-10-02T13:12:38Z
-----
-----
-exit: 0
-wall_seconds: 43.8

@@ -1,3 +1,0 @@
-criterion 2: prefixed quoted consent mention
-exit=1
-CONSENT_MISSING_CONFIG: analytics output exists but analytics_config_path was empty

@@ -1,6 +1,0 @@
-command: run-prep.ts join handoff offer_slug=autumn-promo after canonical fix (env: framework env file)
-started: 2026-10-03T11:12:20.142Z
-----
-----
-exit: 0
-wall_seconds: 20.7

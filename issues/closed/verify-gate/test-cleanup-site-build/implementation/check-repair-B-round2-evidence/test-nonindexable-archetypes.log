@@ -1,2 +1,0 @@
-$ node .claude/skills/dev-build-astro/scripts/verify-nonindexable-archetypes.js --self-test
-[PASS] nonindexable-archetype fixtures verified

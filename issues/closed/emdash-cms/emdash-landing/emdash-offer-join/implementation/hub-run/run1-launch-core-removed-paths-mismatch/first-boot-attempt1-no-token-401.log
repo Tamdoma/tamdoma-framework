@@ -1,7 +1,0 @@
-command: verify-first-boot.ts --site-url <workers.dev hub> --project .temp/proj --evidence-dir .temp/evidence --client-env .temp/proj/<client env> --tail-file .temp/evidence/tail.log
-started: 2026-10-02T13:56:40Z
-----
-FIRST_BOOT_COLLECTION_DRIFT: manifest status 401
-----
-exit: 1
-wall_seconds: 22.0

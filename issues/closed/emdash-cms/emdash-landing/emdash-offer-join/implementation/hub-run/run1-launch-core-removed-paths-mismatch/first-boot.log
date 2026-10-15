@@ -1,9 +1,0 @@
-command: bun --env-file=<client env> verify-first-boot.ts --site-url <workers.dev hub> --project .temp/proj --evidence-dir .temp/evidence --client-env .temp/proj/<client env> --tail-file .temp/evidence/tail.log
-started: 2026-10-02T13:57:16Z
-----
-FIRST_BOOT_COLLECTION_DRIFT: crawl exit 1: 
-COMPARE_MISMATCH: route "/about" aspect "canonical": canonical null != "https://offer-test.tamdoma.ai/about"
-
-----
-exit: 1
-wall_seconds: 33.0

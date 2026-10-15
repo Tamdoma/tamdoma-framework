@@ -1,7 +1,0 @@
-command: SITE=<workers.dev url> bun --env-file=<framework env file> .claude/skills/dev-build-emdash/scripts/launch-core.ts --launch --project .temp/proj --registry .temp/registry.yaml --deploy-config .temp/proj/inputs/deploy.yaml --evidence-dir .temp/evidence --conversion-receipt .temp/evidence/conversion-receipt.json --handoffs .temp/launch-handoffs
-started: 2026-10-02T13:16:40Z
-----
-LIVENESS_HTTP_ERROR: expected HTTP 200 from https://emdash-offer-join-u7.withered-silence-050f.workers.dev/, got 500
-----
-exit: 1
-wall_seconds: 223.4

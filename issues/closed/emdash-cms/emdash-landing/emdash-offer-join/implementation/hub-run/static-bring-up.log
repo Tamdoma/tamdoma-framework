@@ -1,6 +1,0 @@
-command: bun --env-file=<framework env file> .claude/skills/dev-cf-workers-deploy/scripts/run-bring-up.ts .temp/handoffs/static-bring-up.json (rerun after attempt 2 halted on SITEMAP_HOST_MISMATCH while several push-triggered builds were deploying)
-started: 2026-10-02T14:08:23Z
-----
-----
-exit: 0
-wall_seconds: 63.2

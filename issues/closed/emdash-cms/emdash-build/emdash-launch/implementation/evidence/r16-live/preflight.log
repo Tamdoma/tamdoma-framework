@@ -1,3 +1,0 @@
-OAuth callback: https://emdash-launch-r16.withered-silence-050f.workers.dev/_emdash/api/auth/oauth/github/callback
-The agency admin's GitHub account must carry the admin email (TAMDOMA_EMDASH_ADMIN_EMAIL) as a verified email.
-preflight: ok path=/home/ivan/Work/infra/tamdoma/framework/issues/open/emdash-cms/emdash-build/emdash-launch/implementation/evidence/r16-live/preflight.json

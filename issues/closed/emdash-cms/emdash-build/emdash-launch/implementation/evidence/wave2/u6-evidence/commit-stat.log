@@ -1,9 +1,0 @@
-commit bd909fc9fa9b038b0d2b3f2b84f5c38caf7f9370
-Author: Ivan Juras <ijuras@gmail.com>
-Date:   Thu Oct 1 13:11:39 2026 +0200
-
-    emdash-launch U6: go-live verifier
-
- .../dev-build-emdash/scripts/verify-go-live.ts     | 398 +++++++++++++++++++++
- .../dev-build-emdash/test/go-live-checks.test.ts   | 389 ++++++++++++++++++++
- 2 files changed, 787 insertions(+)

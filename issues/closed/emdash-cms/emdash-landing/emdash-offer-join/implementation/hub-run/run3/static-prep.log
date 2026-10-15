@@ -1,6 +1,0 @@
-command: bun --env-file=<framework env file> run-prep.ts .temp/handoffs/static-prep.json
-started: 2026-10-03T06:47:35Z
-----
-----
-exit: 0
-wall_seconds: 0.2

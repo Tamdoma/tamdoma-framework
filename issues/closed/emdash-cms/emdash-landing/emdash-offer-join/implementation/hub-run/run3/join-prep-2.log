@@ -1,6 +1,0 @@
-command: run-prep.ts join handoff offer_slug=autumn-promo after routes commit (env: framework env file)
-started: 2026-10-03T07:13:23Z
-----
-----
-exit: 0
-wall_seconds: 24.9

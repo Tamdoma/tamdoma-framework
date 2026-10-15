@@ -1,0 +1,28 @@
+{"at":"2026-10-15T22:45:35.670Z","step":"precheck","repo_exists":false,"worker_exists":false}
+{"at":"2026-10-15T22:45:39.102Z","step":"repo.create","repo_id":"1421399537"}
+{"at":"2026-10-15T22:45:39.877Z","step":"transport.resolve","mode":"configured"}
+{"at":"2026-10-15T22:45:41.964Z","step":"push.first","pushed":true}
+{"at":"2026-10-15T22:45:42.624Z","step":"verify.first","equal":true}
+{"at":"2026-10-15T22:45:43.264Z","step":"push.repeat","pushed":false}
+{"at":"2026-10-15T22:45:45.232Z","step":"push.second","pushed":true}
+{"at":"2026-10-15T22:45:45.912Z","step":"verify.second","equal":true}
+{"at":"2026-10-15T22:45:46.541Z","step":"verify.stale_expected","halt":"REMOTE_COMMIT_MISMATCH"}
+{"at":"2026-10-15T22:45:47.212Z","step":"push.diverged","halt":"GITHUB_PUSH_FAILED"}
+{"at":"2026-10-15T22:45:47.844Z","step":"push.diverged.remote_unchanged","equal_two":true}
+{"at":"2026-10-15T22:45:57.463Z","step":"wrangler.deploy","code":0,"tail":"Total Upload: 0.31 KiB / gzip: 0.22 KiB\nUploaded wdr-probe-20261016 (5.53 sec)\nDeployed wdr-probe-20261016 triggers (1.68 sec)\n  https://wdr-probe-20261016.withered-silence-050f.workers.dev\nCurrent Version ID: afe5a921-d40c-4f30-97c8-de0ad49d7376\n"}
+{"at":"2026-10-15T22:45:59.338Z","step":"builds.connect","repo_connection_uuid":"dcd87ee4-221f-4947-86fe-f1fdc2cdb6ae"}
+{"at":"2026-10-15T22:45:59.658Z","step":"builds.token","count":2}
+{"at":"2026-10-15T22:46:00.111Z","step":"builds.trigger","trigger_uuid":"00397182-77b3-43a6-bd26-a6f8d9f6d449"}
+{"at":"2026-10-15T22:46:00.618Z","step":"builds.start","build_uuid":"278fc2ed-162d-40d4-982c-75c26bb80c5f"}
+{"at":"2026-10-15T22:46:01.025Z","step":"builds.poll","attempt":0,"status":"queued","build_outcome":null,"build_trigger_metadata":{"build_trigger_source":"manual","branch":"main","commit_hash":"","commit_message":"","author":"","build_command":"npm run build","deploy_command":"npx wrangler deploy","root_directory":"/","build_token_uuid":"ddaa4fb5-8695-4d41-b0f2-7f3510ad2267","build_token_name":"Workers Builds - 2026-10-04 12:28","environment_variables":{},"repo_name":"wdr-probe-20261016","provider_account_name":"Tamdoma","provider_type":"github"}}
+{"at":"2026-10-15T22:46:31.733Z","step":"builds.poll","attempt":2,"status":"stopped","build_outcome":"success","build_trigger_metadata":{"build_trigger_source":"manual","branch":"main","commit_hash":"","commit_message":"","author":"","build_command":"npm run build","deploy_command":"npx wrangler deploy","root_directory":"/","build_token_uuid":"ddaa4fb5-8695-4d41-b0f2-7f3510ad2267","build_token_name":"Workers Builds - 2026-10-04 12:28","environment_variables":{},"repo_name":"wdr-probe-20261016","provider_account_name":"Tamdoma","provider_type":"github"}}
+{"at":"2026-10-15T22:46:31.733Z","step":"builds.final","outcome":"success","commit_hash":"","pushed_head":"c9f8d301005454d9fbc8054da1873d3727e843a8","commit_matches":false,"result_keys":["build_uuid","status","build_outcome","initializing_on","running_on","stopped_on","created_on","modified_on","trigger","build_trigger_metadata","pull_request","deploy_hook"]}
+{"at":"2026-10-15T22:46:32.173Z","step":"site.read","status":200,"has_commit_two":true}
+{"at":"2026-10-15T22:46:32.645Z","step":"cleanup.trigger.delete","ok":true}
+{"at":"2026-10-15T22:46:32.951Z","step":"cleanup.trigger.readback","status":200,"present":false}
+{"at":"2026-10-15T22:46:33.842Z","step":"cleanup.connection.delete","status":200,"success":true,"errors":[]}
+{"at":"2026-10-15T22:46:34.174Z","step":"cleanup.connection.readback_second_delete","status":404,"errors":[{"code":12022,"message":"No repo connection associated with that uuid was found for this account"}]}
+{"at":"2026-10-15T22:46:35.166Z","step":"cleanup.worker.delete","status":200,"success":true,"errors":[]}
+{"at":"2026-10-15T22:46:35.921Z","step":"cleanup.worker.readback","present":false}
+{"at":"2026-10-15T22:46:36.543Z","step":"cleanup.repo.delete","status":204}
+{"at":"2026-10-15T22:46:36.726Z","step":"cleanup.repo.readback","status":404}

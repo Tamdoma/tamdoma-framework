@@ -1,6 +1,0 @@
-AC1: all four durable decision records contain the same 52 candidate IDs.
-AC1: 102 in-repository side quotes match base text at their cited line numbers; two external-truth sides are explicitly labelled.
-AC1: all 36 markdown paths appear in the retained scanner records and report coverage table.
-AC2: all original losing literals are absent, including the contradictory redirect and description bands. R09 replacement matches live route injection; R47 consumer is recorded in repair-route-proof.log.
-AC3: protected skill description and excluded rel=next/prev row unchanged. Diff remains 18 skill files plus the required generated dependency file. Only the true-row R09 quickref was edited during repair.
-git diff --check: pass.

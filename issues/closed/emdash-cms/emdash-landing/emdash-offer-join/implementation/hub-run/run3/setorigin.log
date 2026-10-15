@@ -1,8 +1,0 @@
-command: setorigin.sh: origin remote + env credential helper (env: framework env file)
-started: 2026-10-03T06:46:07.204Z
-----
-origin	https://github.com/Tamdoma/emdash-offer-join-u7.git (fetch)
-origin	https://github.com/Tamdoma/emdash-offer-join-u7.git (push)
-----
-exit: 0
-wall_seconds: 0.0

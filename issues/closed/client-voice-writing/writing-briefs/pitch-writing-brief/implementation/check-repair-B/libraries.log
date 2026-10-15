@@ -1,5 +1,0 @@
-$ bun .claude/hooks/tests/scan-context-loading.ts
-Context Loading Scan
-====================
-PASS: 95 skills classified
-Coverage: .claude/hooks/tests/context-loading-coverage.md

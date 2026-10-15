@@ -1,7 +1,0 @@
-command: SITE=<workers.dev url> launch-core.ts --launch (env: framework env file; deploy.yaml liveness=setup page)
-started: 2026-10-03T10:01:34.020Z
-----
-LAUNCH_FAILED: LAUNCH_CLAIM_REFUSED: passkey-credential: get failed: evaluate: Execution context was destroyed, most likely because of a navigation
-----
-exit: 1
-wall_seconds: 107.6

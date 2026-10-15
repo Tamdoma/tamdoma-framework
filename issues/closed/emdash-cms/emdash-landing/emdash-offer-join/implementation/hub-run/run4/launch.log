@@ -1,7 +1,0 @@
-command: SITE=<workers.dev url> launch-core.ts --launch resume (D1 reset, fresh gate)
-started: 2026-10-03T10:11:50.496Z
-----
-launch: ok path=/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-offer-join-u7/.temp/evidence/launch.json
-----
-exit: 0
-wall_seconds: 185.8

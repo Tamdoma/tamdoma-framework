@@ -1,6 +1,0 @@
-command: run-prep.ts join handoff offer_slug=autumn-promo after routes commit (SITE=https://offer-test.tamdoma.ai; env: framework env file)
-started: 2026-10-02T14:51:20Z
-----
-----
-exit: 0
-wall_seconds: 19.2

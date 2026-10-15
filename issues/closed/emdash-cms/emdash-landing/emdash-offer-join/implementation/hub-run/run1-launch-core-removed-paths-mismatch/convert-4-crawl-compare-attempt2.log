@@ -1,8 +1,0 @@
-command: bun .claude/skills/dev-build-emdash/scripts/crawl-compare.ts --project .temp/proj  (approved dist-static rebuilt from the baseline source with clean canonicals)
-started: 2026-10-02T13:14:39Z
-----
-{"message":"Dev server running at http://127.0.0.1:37383 (pid 1415501)\n  Stop:   astro dev stop\n  Status: astro dev status\n  Logs:   astro dev logs","label":"SKIP_FORMAT","level":"info"}
-COMPARE_MISMATCH: route "/" aspect "scripts": scripts differ: [] != ["inline:window.dataLayer = window.dataLayer || [];function gtag(){window.dataLayer.push(arguments);}gtag('consent', 'default', { 'analytics_storage': 'denied', 'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied' });","inline:document.addEventListener('consent_update', function (ev) { gtag('consent', 'update', ev.detail); });","inline:(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-FIXT01');","src:/gtm.js?id=GTM-FIXT01"]
-----
-exit: 1
-wall_seconds: 9.1

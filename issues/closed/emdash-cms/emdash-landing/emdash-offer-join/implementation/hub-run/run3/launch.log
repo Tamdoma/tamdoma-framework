@@ -1,7 +1,0 @@
-command: SITE=<workers.dev url> launch-core.ts --launch (deploy.yaml liveness=setup page; env: framework env file)
-started: 2026-10-03T06:56:48Z
-----
-launch: ok path=/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-offer-join-u7/.temp/evidence/launch.json
-----
-exit: 0
-wall_seconds: 259.2

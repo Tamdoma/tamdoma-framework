@@ -1,7 +1,0 @@
-FIRST_BOOT ok=false
-finding 1 FIRST_BOOT_COLLECTION_DRIFT missing .emdash/import-receipt.json
-finding 2 FIRST_BOOT_COLLECTION_DRIFT crawl exit 1: nted');\n    gtag('consent', 'update', { 'analytics_storage': 'granted', 'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied' });\n    if (banner) banner.remo
-finding 3 FIRST_BOOT_CACHE_HEADERS cache check failed status=200/200 cc=no-cache/no-cache tag=null/null cf=UPDATING/UPDATING
-finding 3 FIRST_BOOT_IMAGE_HEADERS image cache-control=public, max-age=0, must-revalidate
-finding 4 FIRST_BOOT_PUBLISH_SLOW temp not visible after publish
-finding 5 FIRST_BOOT_FIELD_ROUNDTRIP home missing fixture "č"

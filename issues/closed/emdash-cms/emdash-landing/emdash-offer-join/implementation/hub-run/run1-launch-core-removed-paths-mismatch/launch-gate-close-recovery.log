@@ -1,7 +1,0 @@
-command: bun --env-file=<framework env file> .claude/skills/dev-build-emdash/scripts/launch-core.ts --recover-gate-close --deploy-config .temp/proj/inputs/deploy.yaml --evidence-dir .temp/evidence
-started: 2026-10-02T13:20:51Z
-----
-LAUNCH_RECOVERY_UNSAFE: bringup exists without claim; closing would expose unclaimed setup
-----
-exit: 1
-wall_seconds: 0.1

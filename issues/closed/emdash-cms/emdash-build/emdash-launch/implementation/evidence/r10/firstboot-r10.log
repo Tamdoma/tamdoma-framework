@@ -1,2 +1,0 @@
-FIRST_BOOT_COLLECTION_DRIFT: crawl exit 1: nted');\n    gtag('consent', 'update', { 'analytics_storage': 'granted', 'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied' });\n    if (banner) banner.remove();\n  }\n  if (target.closest('[data-consent-reject]')) {\n    localStorage.setItem('analytics_consent', 'denied');\n    gtag('consent', 'update', { 'analytics_storage': 'denied', 'ad_storage': 'denied', 'ad_user_data': 'denied', 'ad_personalization': 'denied' });\n    if (banner) banner.remove();\n  }\n});"]
-

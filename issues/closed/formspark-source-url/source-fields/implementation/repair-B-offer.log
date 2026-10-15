@@ -1,9 +1,0 @@
-$ bun .claude/skills/dev-build-astro/test/offer-forms/run-fixtures.ts
-[PASS] doc-contract ../_shared/subroutines/forms/formspark.md
-[PASS] doc-contract ../_shared/libraries/formspark/INDEX.md
-[PASS] doc-contract ../_shared/subroutines/validation/form-integration.md
-[PASS] doc-contract subroutines/phases/page-assembly.md
-[PASS] doc-contract subroutines/finalize/forms-declaration.md
-[PASS] missing-receipt
-[PASS] two-offer-actions
-offer-forms fixtures: all cases passed

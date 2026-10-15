@@ -1,2 +1,0 @@
-$ bun .claude/skills/design-create-mockup/scripts/verify-refine-fixtures.ts
-PASS .claude/skills/design-create-mockup/test/refine-fixtures/two-round-baseline

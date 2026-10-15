@@ -1,7 +1,0 @@
-command: add-offer.ts check (env file: project client env)
-started: 2026-10-02T14:50:18Z
-----
-add-offer: ok path=/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/emdash-offer-join-u7/.temp/spec/workspaces/emdash-offer-join-u7/deliverables/emdash/autumn-promo/add-offer-check.json
-----
-exit: 0
-wall_seconds: 0.4

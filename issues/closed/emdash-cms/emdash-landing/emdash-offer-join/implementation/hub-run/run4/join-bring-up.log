@@ -1,6 +1,0 @@
-command: run-bring-up.ts join handoff offer_slug=autumn-promo join_stage=draft (env: framework env file)
-started: 2026-10-03T10:41:38.337Z
-----
-----
-exit: 0
-wall_seconds: 43.8

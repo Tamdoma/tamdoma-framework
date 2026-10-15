@@ -1,5 +1,0 @@
-1:  7407daa8d = 1:  31ddc0a5b join-draft-stage: draft-stage bring-up tests (fail-first)
-2:  ff639cee4 = 2:  0502ac141 join-draft-stage: document join_stage handoff input
-3:  6b960d812 = 3:  4c5e0e53d join-draft-stage: draft join_stage bring-up check
-4:  7121ac469 = 4:  845d80cb2 join-draft-stage: reproduce public draft eligibility failures
-5:  174077b7f = 5:  a35990698 join-draft-stage: reject ineligible draft handoffs before hub checks

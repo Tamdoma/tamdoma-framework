@@ -1,7 +1,0 @@
-command: SITE=<workers.dev url> launch-core.ts --launch (env: framework env file)
-started: 2026-10-03T09:58:11.812Z
-----
-LIVENESS_HTTP_ERROR: expected HTTP 200 from https://emdash-offer-join-u7.withered-silence-050f.workers.dev/, got 500
-----
-exit: 1
-wall_seconds: 101.1

@@ -1,6 +1,0 @@
-command: bun --env-file=<framework env file> .claude/skills/dev-cf-workers-deploy/scripts/run-prep.ts .temp/handoffs/static-prep.json
-started: 2026-10-02T14:05:26Z
-----
-----
-exit: 0
-wall_seconds: 0.2

@@ -1,6 +1,0 @@
-origin={"site":"https://example.com","base":"/docs","format":"directory","trailing_slash":"never","built_root":"/tmp/akrogon-1000/verifier-function-re-05fb5c36ba99/repair-B-astro-cfn99jx7/directory/dist/","build_id":"1b1e1fecefbb4ec110708882250399042361b2231c2462636d17a822bc2dd1d0","built_at":"2026-10-08T02:50:21.429Z","routes":["","x"]}
-
-files=['index.html', 'x/index.html']
-locs=['https://example.com/docs', 'https://example.com/docs/x']
-exit=0
-sitemap-shape: ok

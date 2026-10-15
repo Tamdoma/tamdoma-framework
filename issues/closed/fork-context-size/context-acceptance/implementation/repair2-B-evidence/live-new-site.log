@@ -1,4 +1,0 @@
-consumer: /home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer @ 43b9ad2
-claude: claude (2.1.289 (Claude Code))
-evidence: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/context-acceptance/.temp/context-acceptance/43b9ad2
-case new-site: PASS observed=transcript verdict=ok

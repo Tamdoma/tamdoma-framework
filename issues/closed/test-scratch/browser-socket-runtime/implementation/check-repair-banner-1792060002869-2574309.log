@@ -1,9 +1,0 @@
-bun test v1.4.3 (c6da4a4d3)
-
-.claude/skills/dev-build-emdash/test/simple-banner.test.ts:
-(pass) simple_banner fixture converts with banner preserved and all gates green [37670.63ms]
-
- 1 pass
- 0 fail
- 34 expect() calls
-Ran 1 test across 1 file. [37.70s]

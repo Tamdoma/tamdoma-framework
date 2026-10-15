@@ -1,7 +1,0 @@
-command: cron-tail.ts (wrangler tail --format json, scheduled events only)
-started: 2026-10-02T14:15:47Z
-----
-Cron proof incomplete: 0 scheduled events
-----
-exit: 1
-wall_seconds: 1302.5

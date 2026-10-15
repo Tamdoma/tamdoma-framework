@@ -1,3 +1,0 @@
-$ bun .claude/skills/dev-render-satellite/scripts/check-colour-allowlist.ts && bun .claude/skills/dev-render-satellite/scripts/check-colour-allowlist.ts --self-test
-[PASS] colour allowlist: 10 personas, emitted stylesheet + rendered HTML clean
-[PASS] colour allowlist self-test (positive + 6 negatives)

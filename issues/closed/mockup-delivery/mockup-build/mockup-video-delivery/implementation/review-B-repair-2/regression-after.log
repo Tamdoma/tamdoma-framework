@@ -1,9 +1,0 @@
-bun test v1.4.2 (744846f84)
-
-.claude/hooks/tests/playback-probe.test.ts:
-(pass) real recorded background controls must be reachable to prove visitor pause [74003.68ms]
-
- 1 pass
- 0 fail
- 2 expect() calls
-Ran 1 test across 1 file. [74.02s]

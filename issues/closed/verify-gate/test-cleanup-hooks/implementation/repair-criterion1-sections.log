@@ -1,4 +1,0 @@
-$ bun .claude/hooks/scripts/scan-section-shape-alignment.ts
-sections:scan COMPLIANT
-INFO .claude/hooks/scripts/fixtures/section-shape-alignment/06-flat-consumer-legacy/fixture.json: LEGACY_FLAT_CONSUMER: comp-section-services reads flat entry fields while declaring structured consumes_shape
-Summary: fixtures=6 violations=0 legacy_findings=1 scanner_errors=0

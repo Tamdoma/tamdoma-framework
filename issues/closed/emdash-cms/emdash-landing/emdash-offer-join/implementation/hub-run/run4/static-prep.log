@@ -1,6 +1,0 @@
-command: run-prep.ts .temp/handoffs/static-prep.json (env: framework env file)
-started: 2026-10-03T09:37:27.662Z
-----
-----
-exit: 0
-wall_seconds: 0.2

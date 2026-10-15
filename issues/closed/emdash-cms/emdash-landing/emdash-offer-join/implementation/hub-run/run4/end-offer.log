@@ -1,7 +1,0 @@
-command: end-offer.ts --target gone --confirm-ads-stopped (env: project client env)
-started: 2026-10-03T11:35:38.851Z
-----
-ENDED_CHECKS_FAILED: legal_route_answers_200 /autumn-promo/disclaimer expected 200 got 404; legal_route_answers_200 /privacy expected 200 got 404
-----
-exit: 1
-wall_seconds: 187.7

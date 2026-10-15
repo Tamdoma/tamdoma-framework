@@ -1,9 +1,0 @@
-Captured terminal evidence from review B tool session 80564.
-Command: bun test ./.claude/workflow/scripts/run-test-changed.test.ts
-Setup: flock git-path akrogon-install.lock bun install --frozen-lockfile --backend=copyfile, exit 0.
-All four added tests passed.
-Failure: frozen ranges select all leaf scripts in at most 13 ranges
-run-test-changed.test.ts:618 expect(diff.status).toBe(0): Expected 0, Received null
-This test timed out after 5000ms at its git diff spawnSync.
-28 pass, 1 fail, 157 expect calls. Ran 29 tests across 1 file [30.17s].
-Terminal exit code: 1
