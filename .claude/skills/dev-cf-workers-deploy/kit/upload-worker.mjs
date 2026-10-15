@@ -67,10 +67,10 @@ const handleUpload = async (request, env) => {
     return fail('NAME', 'Missing or invalid X-File-Name header', 400);
   }
   const extension = name.slice(name.lastIndexOf('.') + 1);
-  const contentType = settings.types[extension];
-  if (!contentType) {
+  if (!Object.hasOwn(settings.types, extension)) {
     return fail('TYPE', `File type .${extension} is not allowed`, 415);
   }
+  const contentType = settings.types[extension];
   const host = url.host;
   const ip = request.headers.get('cf-connecting-ip') ?? '';
   if (!(await underLimit(env[settings.rateLimits.uploadIp.binding], `${host}:${ip}`))
