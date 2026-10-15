@@ -230,10 +230,11 @@ test('SIGKILL of the direct browser owner kills its page-measure browser and a c
   const dirB: string = mkTmp('owner-b-');
   const { child: a, state: stateA } = await spawnUntilReady(pageMeasureLane(dirA), dirA);
   const { child: b, state: stateB } = await spawnUntilReady(pageMeasureLane(dirB), dirB);
-  cleanup.push(
-    { pid: stateA.browserPid, dir: stateA.realDir }, { pid: 0, dir: stateA.runtimeDir },
-    { pid: stateB.browserPid, dir: stateB.realDir }, { pid: 0, dir: stateB.runtimeDir },
-  );
+  cleanup.push({ pid: stateA.browserPid, dir: stateA.realDir }, { pid: stateB.browserPid, dir: stateB.realDir });
+  // The pm- links are dir-only cleanup: tmpDirs removes them with rmSync.
+  // A fake pid would group-kill the test (kill(0, SIGKILL) targets the whole
+  // process group).
+  tmpDirs.push(stateA.runtimeDir, stateB.runtimeDir);
 
   // The lane snapshots the browser's env tags at launch, inside the ~300 ms
   // window before chromium wipes its own environ. Waiting past that window
@@ -403,7 +404,8 @@ test('SIGTERM and a normal exit that skipped closeBrowser leave no browser and n
       ? pageMeasureLane(dir).replace('setInterval(() => {}, 60000);', 'process.exit(0); // never calls closeBrowser')
       : pageMeasureLane(dir);
     const { child, state } = await spawnUntilReady(source, dir);
-    cleanup.push({ pid: state.browserPid, dir: state.realDir }, { pid: 0, dir: state.runtimeDir });
+    cleanup.push({ pid: state.browserPid, dir: state.realDir });
+    tmpDirs.push(state.runtimeDir);
     expect(state.tags.owner, 'browser carries its owner tag').toBeTruthy();
     const tags = state.tags;
     const udd: string | null = state.udd;
