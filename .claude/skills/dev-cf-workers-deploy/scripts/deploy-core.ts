@@ -526,7 +526,7 @@ export const assertUploadKitWorkingBytes = async (projectRoot: string, phase: st
 
 export const assertUploadKitHeadBytes = async (projectRoot: string, phase: string): Promise<void> => {
   for (const name of UPLOAD_KIT_FILES) {
-    const proc = Bun.spawn(["git", "show", `HEAD:${name}`], { cwd: projectRoot, stdout: "pipe", stderr: "pipe" });
+    const proc = Bun.spawn(["git", "show", `HEAD:./${name}`], { cwd: projectRoot, stdout: "pipe", stderr: "pipe" });
     const [exitCode, stdout] = await Promise.all([
       proc.exited,
       new Response(proc.stdout).arrayBuffer(),
