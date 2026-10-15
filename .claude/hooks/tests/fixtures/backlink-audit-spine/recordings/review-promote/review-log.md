@@ -20,34 +20,22 @@ inventory:
 
 # Review promotion log
 
-- scope: review
+- Scope: review
+- Manifest: seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json
 - site_slug: fixture-heating.test
 - run_id: 2026-10-13T00-00-00Z
-- manifest_path: seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json
-- review approval source: handoff `user_confirmation.proceed: true` (handoff id `backlink-spine-review-promote`)
-- promotion target: .spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test
-- promoted artifact count: 9
-- promotion timestamp (verified_at): 2026-10-15T02:50:22.776Z
+- Review approval source: handoff `user_confirmation.proceed: true`
+- Prior-upload record: no operator confirmation of a `disavow-cumulative.txt` upload was present in the handoff, so `record-prior-upload.ts` was not run and `seo/fixture-heating.test/disavow/` stays untouched.
+- Promotion target: .spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test
+- Promoted artifact count: 9
+- Promotion timestamp: 2026-10-15T04:32:00.284Z
 
-## Procedure
-
-1. manifest_path resolved from the handoff.
-2. Review approval recorded in the handoff.
-3. Prior-upload record: no operator confirmation that `disavow-cumulative.txt` was uploaded, so `scripts/record-prior-upload.ts` was not run and `seo/fixture-heating.test/disavow/` is untouched (does not exist).
-4. `bun .claude/skills/test-audit-backlink-portfolio/scripts/promote-deliverable.ts --manifest <manifest_path>` exited 0.
-
-promotion_summary:
+## promotion_summary
 
 ```json
-{"site_slug":"fixture-heating.test","run_id":"2026-10-13T00-00-00Z","target_path":".spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test","artifact_count":9,"verified_at":"2026-10-15T02:50:22.776Z"}
+{"site_slug":"fixture-heating.test","run_id":"2026-10-13T00-00-00Z","target_path":".spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test","artifact_count":9,"verified_at":"2026-10-15T04:32:00.284Z"}
 ```
-
-## Verification
-
-- Target holds exactly the nine mapped artifacts. No disavow file, `raw/`, `analysis/`, pass-2 note, or `manifest.json` is present.
-- `finalize/promote-deliverable` was the only leaf dispatched.
-- No HALT was raised.
 
 ## Handoff Notes
 
-The promoted pack is now the prior pack for the next fixture-heating.test audit run. If the operator later confirms the disavow upload, run `record-prior-upload.ts --manifest <manifest_path>` separately.
+The target holds exactly the nine mapped artifacts. It has no disavow files, no `manifest.json`, no pass-2 notes, and no `raw/` or `analysis/` subtree. This pack is now the prior pack for the next run's diff.

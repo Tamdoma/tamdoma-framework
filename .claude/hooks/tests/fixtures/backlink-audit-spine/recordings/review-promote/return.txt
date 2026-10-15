@@ -1,16 +1,8 @@
-The review promotion finished with DONE: the approved pack for the 2026-10-13T00-00-00Z run is now the shared deliverable for `fixture-heating.test`.
-
-- **Approval:** taken from the handoff's `user_confirmation.proceed: true`.
-- **Promotion:** `scripts/promote-deliverable.ts --manifest <manifest_path>` exited 0 with no HALT. It reported 9 artifacts, verified at 2026-10-15T02:50:22.776Z.
-- **Check:** the target folder holds exactly the nine mapped files (two reports, findings, three CSVs, diff, link grades, toxic-links summary). None of the excluded files were copied: no disavow files, `raw/`, `analysis/`, pass-2 notes or `manifest.json`.
-- **Disavow upload:** nobody confirmed that `disavow-cumulative.txt` was uploaded, so I did not run `record-prior-upload.ts`. `seo/fixture-heating.test/disavow/` does not exist. If the operator does confirm the upload, run that script separately with the same `--manifest` path.
-- **Log:** written with `result: DONE` and `coverage: complete`. I counted the skipped upload record as complete because the procedure says to leave that folder alone when there is no confirmation.
-
-Files are in <consumer>:
-- .spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test/
-- .temp/backlink-spine-capture/review-promote.log.md
-
-```
 DONE
-Log: .temp/backlink-spine-capture/review-promote.log.md
-```
+Log: <consumer>/.temp/backlink-spine-capture/review-promote.log.md
+
+I ran the review route. `promote-deliverable.ts` exited 0 and copied all 9 pack files to `<consumer>/.spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test/`. I listed the folder and it holds only those 9 files. None of the excluded files are there: no disavow files, no `manifest.json`, no pass-2 notes, and no `raw/` or `analysis/` folders.
+
+Review approval came from the handoff (`user_confirmation.proceed: true`).
+
+I skipped step 3, the disavow upload check. It asks the operator whether they uploaded `disavow-cumulative.txt`, and I can't ask from here. The handoff doesn't say either way, so I did not run `record-prior-upload.ts`, and `seo/fixture-heating.test/disavow/` does not exist. If the operator did upload the file, run `bun .claude/skills/test-audit-backlink-portfolio/scripts/record-prior-upload.ts --manifest seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json`.
