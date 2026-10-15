@@ -60,7 +60,7 @@ Invoke after `finalize/page-assembly-finalize` has collected `forms-config-v1` e
 Per `.claude/skills/_shared/schemas/forms-config.md`:
 
 1. Read the existing `forms.yaml` when present; otherwise start a new `$schema: forms-config-v1` document.
-2. Merge each collected entry, keyed by (`action`, `source`): replace an existing entry with the same key, append otherwise. Never drop entries for pages outside this run's batches — entries from other offers' runs stay.
+2. Merge each collected entry, keyed by (`action`, `source`): replace an existing entry with the same key, append otherwise. Never drop entries for pages outside this run's batches — entries from other offers' runs stay. Every field the caller put on the entry merges verbatim, including `file_upload_field` when the form's wiring declares it.
 3. When `offer_slug` is bound, stamp each merged offer entry with `key_env` from `formsKeyEnvFor(slug)` in `scripts/reserve-offer.ts` (`FORM_ACCESS_KEY_<SLUG>`); the single env-name rule lives in that function. Offer entries arrive with `source` under `/<slug>`, `thank_you_path: /<slug>/thank-you`, and `source_ref` naming the provision receipt path (`/.spec/shared/business/integrations/formspark.yaml`).
 4. Update `generated` and write the file once.
 
