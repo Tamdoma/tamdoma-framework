@@ -319,7 +319,10 @@ process.exit(1);
 // incompatible_override). The registry .dirs file is the durable record of
 // the tag, which chromium wipes from environ ~300 ms after spawn.
 test("launch registers the real dir, pins the real profile and answers ops through the link", async () => {
-  const xdgRoot = mkdtempSync(join(tmpdir(), "pm-xdg-"));
+  // The fake XDG anchors at /tmp like the real /run/user/<uid>: nesting it
+  // under a deep run TMPDIR would push the pm- link past the socket budget
+  // the link exists to satisfy.
+  const xdgRoot = mkdtempSync("/tmp/pm-xdg-");
   const priorXdg = process.env.XDG_RUNTIME_DIR;
   process.env.XDG_RUNTIME_DIR = xdgRoot;
   let browser: Awaited<ReturnType<typeof pageMeasure.launchIsolatedBrowser>> | null = null;
