@@ -65,7 +65,7 @@ function generatedCsp(): string {
 
 const test = base.extend<{}, { uploadServer: { origin: string; csp: string } }>({
   uploadServer: [
-    async (_fixtures: {}, use) => {
+    async ({ browserName: _browserName }, use) => {
       const csp = generatedCsp();
       const child = spawn('bun', [path.join(dir, 'upload-serve.mjs')], {
         env: {
@@ -279,6 +279,36 @@ test('mixed selection keeps the successful link, names the failed file, submits'
   await fillAndSubmit(page);
   const fields = new URLSearchParams(captured.submits[0].postData() as string);
   expect(fields.get(FIELD)).toBe(links[0]);
+});
+
+test('failed filenames remain visible when a later file succeeds', async ({ page, uploadServer }) => {
+  const captured: Captured = { submits: [] };
+  await installRoutes(page, captured);
+  const failedJson = { name: 'invalid-reply.dxf', mimeType: 'application/dxf', buffer: Buffer.from('dxf-c-bytes') };
+  let seen: number = 0;
+  await page.route('**/_uploads', async (route) => {
+    seen += 1;
+    if (seen === 1) {
+      await route.fulfill({ status: 429, body: '{"error":"Too many uploads"}' });
+    } else if (seen === 2) {
+      await route.fulfill({ status: 200, body: 'not JSON' });
+    } else {
+      await route.fulfill({ response: await route.fetch() });
+    }
+  });
+  await openUploadPage(page, uploadServer);
+  await page.setInputFiles('input[type="file"]', [FILE_A, failedJson, FILE_B]);
+  const carrier = page.locator(`input[name="${FIELD}"]`);
+  await expect(carrier).not.toHaveValue('');
+  const link: string = await carrier.inputValue();
+  expect(link.startsWith(uploadServer.origin + '/_uploads/')).toBe(true);
+  expect(link.split(' ')).toHaveLength(1);
+  await expect(page.locator('[data-upload-status]')).toContainText(FILE_A.name);
+  await expect(page.locator('[data-upload-status]')).toContainText(failedJson.name);
+  await expectZeroCspViolations(page);
+  await fillAndSubmit(page);
+  const fields: URLSearchParams = new URLSearchParams(captured.submits[0].postData() as string);
+  expect(fields.get(FIELD)).toBe(link);
 });
 
 test('over-cap and over-count files are refused before any upload', async ({ page, uploadServer }) => {
