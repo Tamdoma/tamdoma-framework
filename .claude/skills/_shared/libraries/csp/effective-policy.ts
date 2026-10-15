@@ -22,6 +22,7 @@ import {
   parsePolicyList,
   type ReviewCspPolicyOccurrence,
 } from '../../../../../integrations/lens/review-csp-contract';
+import { BOTPOISON_API_ORIGIN } from './scripts/write-policy';
 
 export type EvaluationKind =
   | 'script' | 'inline-script' | 'stylesheet' | 'inline-style' | 'inline-style-element'
@@ -346,6 +347,13 @@ function collectHtmlRequests(html: string, pageBase: URL, push: PushRequest): st
   }
   for (const element of root.querySelectorAll('form')) {
     pushEach('form', [element.getAttribute('action')]);
+    if (element.getAttribute('data-botpoison-public-key') !== undefined) {
+      push('fetch', BOTPOISON_API_ORIGIN, documentBase);
+    }
+    pushEach('form', [
+      element.querySelector('input[name="_redirect"]')?.getAttribute('value'),
+      element.querySelector('input[name="_error"]')?.getAttribute('value'),
+    ]);
   }
   root.querySelectorAll('[style]').forEach(() => { push('inline-style', documentBase.href, documentBase); });
   root.querySelectorAll('style').forEach(() => { push('inline-style-element', documentBase.href, documentBase); });
