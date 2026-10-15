@@ -2,18 +2,19 @@ import { defineConfig } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-// This config compiles to CommonJS (this dir has no type:module): top-level
-// await and import.meta cannot load, and Playwright's require hook CJS-compiles
-// .mjs imports. The browser-owner reaper is spawned directly instead: it
+// This dir is type:module, so the config loads as ESM (import.meta.url
+// supplies the dirname) and Playwright's require hook loads the .mjs
+// helpers natively. The browser-owner reaper is spawned directly instead: it
 // watches this runner's pid (which loads this config) and SIGKILLs every
 // process carrying the tag when the runner dies for any reason.
 // Consumer repos copy this fixture without _shared: when the reaper is absent
 // the config still loads and launchOptions.env carries process.env only.
 const reaperPath = process.env.TAMDOMA_BROWSER_HELPER
   ? path.join(path.dirname(process.env.TAMDOMA_BROWSER_HELPER), 'reaper.mjs')
-  : path.join(__dirname, '../../../../libraries/browser-owner/reaper.mjs');
+  : path.join(path.dirname(fileURLToPath(import.meta.url)), '../../../../libraries/browser-owner/reaper.mjs');
 let launchOptionsEnv: () => Record<string, string> = () => ({});
 if (existsSync(reaperPath)) {
   // Mirror ensureBrowserOwner(): the lane re-keys the owner tag to this

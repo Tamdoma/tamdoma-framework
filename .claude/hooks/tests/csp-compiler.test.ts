@@ -315,6 +315,40 @@ describe('write-policy CLI', () => {
     ]);
   });
 
+  // botpoison-csp-origins criterion 1: the SDK origin stays in script-src,
+  // the Botpoison API origin replaces it in connect-src, and every declared
+  // form gets form-action 'self' beside its Formspark origin so the
+  // post-submit redirect back to the site is covered without a domain in
+  // the policy.
+  test("formspark + botpoison forms.yaml compiles form-action 'self' and the botpoison API grant", () => {
+    const dir = tmpdir();
+    const result = runWritePolicy(
+      dir,
+      { '--forms': ['forms.yaml'] },
+      { 'forms.yaml': FORMS_YAML },
+    );
+    expect(result.status).toBe(0);
+    const csp = cspLine(result.headersText);
+    expect(csp).toContain("script-src 'self' 'unsafe-inline' https://unpkg.com");
+    expect(csp).toContain('connect-src https://api.botpoison.com');
+    expect(csp).not.toContain('connect-src https://unpkg.com');
+    expect(csp).toContain("form-action 'self' https://submit-form.com");
+    const botpoison = result.policy.contributions.filter(
+      (c) => c.producer === 'botpoison',
+    );
+    expect(
+      botpoison.map((c) => [c.directive, c.source] as const).sort(),
+    ).toEqual([
+      ['connect-src', 'https://api.botpoison.com'],
+      ['script-src', 'https://unpkg.com'],
+    ]);
+    expect(
+      result.policy.contributions.some(
+        (c) => c.directive === 'form-action' && c.source === 'self',
+      ),
+    ).toBe(true);
+  });
+
   test('analytics-on contributions yield GA4/GTM/Clarity sources', () => {
     const dir = tmpdir();
     const result = runWritePolicy(

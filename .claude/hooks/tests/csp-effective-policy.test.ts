@@ -432,6 +432,66 @@ describe('check-effective-policy CLI --built', () => {
       && finding.detail.includes(REVIEW_SCRIPT_ORIGIN))).toBe(true);
   });
 
+  // botpoison-csp-origins criterion 2a: a form carrying
+  // data-botpoison-public-key makes a fetch to https://api.botpoison.com;
+  // the checker must fail when connect-src lacks that grant and pass with
+  // it.
+  test('a botpoison-keyed form fails --built when connect-src lacks the API origin and passes with it', () => {
+    const html = '<!doctype html><html><body>'
+      + '<form action="https://submit-form.com/AbCdEfGh" method="post" data-botpoison-public-key="pk_fixture">'
+      + '<input name="email"></form></body></html>';
+    const basePolicy = "default-src 'self'; form-action https://submit-form.com";
+    const { project, dist } = writeProject({
+      'index.html': html,
+      '_headers': '/*\n  Content-Security-Policy: ' + basePolicy + '\n',
+    });
+    const blocked = runCli(['--built', '--dist-root', dist, '--project-root', project, '--base-url', BASE_URL]);
+    expect(blocked.status).toBe(1);
+    const blockedFindings = findingsOf(blocked.stdout, blocked.stderr);
+    expect(blockedFindings.some((finding) =>
+      finding.verdict === 'blocked'
+      && finding.directive === 'connect-src'
+      && finding.request_url === 'https://api.botpoison.com/')).toBe(true);
+
+    fs.writeFileSync(
+      path.join(dist, '_headers'),
+      '/*\n  Content-Security-Policy: ' + basePolicy + "; connect-src https://api.botpoison.com" + '\n',
+    );
+    const allowed = runCli(['--built', '--dist-root', dist, '--project-root', project, '--base-url', BASE_URL]);
+    expect(allowed.status).toBe(0);
+  });
+
+  // botpoison-csp-origins criterion 2b: _redirect and _error targets are
+  // form-action requests; a foreign origin target fails, a same-origin
+  // target passes under form-action 'self'.
+  test('a _redirect/_error target outside form-action fails --built and self covers same-origin targets', () => {
+    const html = '<!doctype html><html><body>'
+      + '<form action="https://submit-form.com/AbCdEfGh" method="post">'
+      + '<input type="hidden" name="_redirect" value="https://other.example/thank-you/?form=x">'
+      + '<input type="hidden" name="_error" value="https://other.example/form-error/">'
+      + '<input name="email"></form></body></html>';
+    const { project, dist } = writeProject({
+      'index.html': html,
+      '_headers': '/*\n  Content-Security-Policy: default-src \'self\'; form-action https://submit-form.com\n',
+    });
+    const blocked = runCli(['--built', '--dist-root', dist, '--project-root', project, '--base-url', BASE_URL]);
+    expect(blocked.status).toBe(1);
+    const blockedFindings = findingsOf(blocked.stdout, blocked.stderr);
+    expect(blockedFindings.filter((finding) =>
+      finding.directive === 'form-action'
+      && finding.request_url.startsWith('https://other.example/'))).toHaveLength(2);
+
+    const sameOrigin = html
+      .replaceAll('https://other.example', BASE_URL);
+    fs.writeFileSync(path.join(dist, 'index.html'), sameOrigin);
+    fs.writeFileSync(
+      path.join(dist, '_headers'),
+      "/*\n  Content-Security-Policy: default-src 'self'; form-action 'self' https://submit-form.com\n",
+    );
+    const allowed = runCli(['--built', '--dist-root', dist, '--project-root', project, '--base-url', BASE_URL]);
+    expect(allowed.status).toBe(0);
+  });
+
   test('missing or non-directory --dist-root is a named exit-2 error', () => {
     const project = fs.mkdtempSync(path.join(os.tmpdir(), 'csp-proj-'));
     const missing = runCli(['--built', '--dist-root', path.join(os.tmpdir(), 'nope-nope'), '--project-root', project, '--base-url', BASE_URL]);
