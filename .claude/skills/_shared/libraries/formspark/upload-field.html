@@ -24,9 +24,13 @@
     const maxBytes = %%UPLOAD_MAX_BYTES%%;
     const maxFiles = %%UPLOAD_MAX_FILES%%;
     const links = [];
+    const failures = [];
     let pending = 0;
 
     const render = () => {
+      if (failures.length > 0) {
+        status.textContent = failures.join('\n');
+      }
       picker.disabled = links.length >= maxFiles;
       const submit = form.querySelector('[type="submit"]');
       if (submit !== null) {
@@ -60,10 +64,10 @@
             links.push(data.url);
             status.textContent = `${file.name}: uploaded`;
           } else {
-            status.textContent = `${file.name}: ${data.error}`;
+            failures.push(`${file.name}: ${data.error}`);
           }
         } catch {
-          status.textContent = `${file.name}: upload failed`;
+          failures.push(`${file.name}: upload failed`);
         } finally {
           pending -= 1;
           render();
