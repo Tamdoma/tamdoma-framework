@@ -169,12 +169,6 @@
     "rationale": "fixture seed"
   },
   "competitor_brands": {
-    "fixture-rival.test": {
-      "brands": [
-        "Fixture Rival"
-      ],
-      "source": "extracted from competitor anchor: \"Fixture Rival heating service\""
-    },
     "fixture-rival-two.test": {
       "brands": [
         "Fixture Rival Two"

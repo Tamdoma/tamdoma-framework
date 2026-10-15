@@ -179,10 +179,10 @@
       "brands": [
         "Fixture Rival"
       ],
-      "source": "extracted from competitor anchor: \"Fixture Rival heating service\""
+      "source": "derived from host fixture-rival.test and anchors.csv anchor 'Fixture Rival heating service'"
     }
   },
-  "target_resolved_at": "2026-10-15T01:01:01Z",
+  "target_resolved_at": "2026-10-15T02:12:58Z",
   "protected_domains": [
     {
       "host": "fixture-heating.test",
