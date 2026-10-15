@@ -215,19 +215,22 @@ const prepareAndRegister = (
 // in a nested finally so a failed check still removes roots. Spawned children
 // are awaited in an outer finally before drain, so no child outlives its root.
 // preSpawnSecond forces the second setup to throw after the first prepared.
+// options.statusBefore overrides the baseline the finally's check diffs
+// against, letting the failed-check proof name a real new status entry
+// without writing inside the checkout.
 const runCapturePair = async (
   spec: CaptureSpec,
   assertions: (runs: { caller: PreparedRun; fallback: PreparedRun }, dirty: boolean) => Promise<void> | void,
-  preSpawnSecond?: () => void,
+  options?: { preSpawnSecond?: () => void; statusBefore?: string },
 ): Promise<void> => {
   const pending: string[] = [];
   const awaited: PreparedRun[] = [];
-  const statusBefore: string = gitStatus();
+  const statusBefore: string = options?.statusBefore ?? gitStatus();
   const dirty: boolean = worktreeDirty();
   try {
     const caller: PreparedRun = prepareAndRegister('caller', spec, pending);
     awaited.push(caller);
-    const fallback: PreparedRun = prepareAndRegister('default', spec, pending, preSpawnSecond);
+    const fallback: PreparedRun = prepareAndRegister('default', spec, pending, options?.preSpawnSecond);
     awaited.push(fallback);
     await assertions({ caller, fallback }, dirty);
   } finally {
@@ -247,8 +250,10 @@ test('a failing second prepareRun still removes the first scratch root', async (
   const spec: CaptureSpec = VERIFY_CAPTURE;
   const before: ReadonlySet<string> = new Set(readdirSync(process.env.TMPDIR ?? '/tmp'));
   await expect(
-    runCapturePair(spec, () => {}, () => {
-      throw new Error('forced second-setup failure');
+    runCapturePair(spec, () => {}, {
+      preSpawnSecond: () => {
+        throw new Error('forced second-setup failure');
+      },
     }),
   ).rejects.toThrow('forced second-setup failure');
   const leaked: string[] = readdirSync(process.env.TMPDIR ?? '/tmp').filter(
@@ -260,22 +265,21 @@ test('a failing second prepareRun still removes the first scratch root', async (
 test('a failed new-entries check still removes prepared roots', async () => {
   const spec: CaptureSpec = VERIFY_CAPTURE;
   const before: ReadonlySet<string> = new Set(readdirSync(process.env.TMPDIR ?? '/tmp'));
-  const marker: string = join(repoRoot, 'cfm-proof-marker.txt');
+  // Every test checkout carries '!! node_modules/' in `git status --ignored`,
+  // so a baseline missing that line makes the real check observe one new
+  // entry after the assertions run — check-before-removal ordering — with no
+  // write inside the checkout (scratch-root-inventory forbids it).
+  const statusBefore: string = gitStatus().replace(/^!! node_modules\/\n/gm, '');
+  expect(statusBefore, 'checkout must report ignored node_modules for this baseline trick').not.toContain('!! node_modules/');
   let checkError: unknown = null;
   try {
-    // The marker lands only after both children exit (the assertions await
-    // them), so no child sees a dirty tree; the finally's check then observes
-    // the marker before removal — the ordering the criterion names.
     await runCapturePair(spec, async ({ caller, fallback }) => {
       await Promise.all([caller.run.exit, fallback.run.exit]);
-      writeFileSync(marker, 'scratch-lifetime proof: a new checkout entry after the snapshot\n');
-    });
+    }, { statusBefore });
   } catch (error) {
     checkError = error;
-  } finally {
-    rmSync(marker, { force: true });
   }
-  expect(checkError instanceof Error, 'the marker must make the new-entries check fail').toBe(true);
+  expect(checkError instanceof Error, 'the new-entries check must fail on the gained node_modules entry').toBe(true);
   const leaked: string[] = readdirSync(process.env.TMPDIR ?? '/tmp').filter(
     (entry) => entry.startsWith('cfm-') && !before.has(entry),
   );
