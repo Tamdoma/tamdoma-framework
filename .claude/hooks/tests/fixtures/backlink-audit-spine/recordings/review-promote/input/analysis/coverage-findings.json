@@ -104,11 +104,9 @@
     "cluster_id": "ac repair",
     "cluster_signature": "7eaa41ce34ae821d7e11b091873df5ea031ce2c6",
     "cluster_anchor_count": 1,
-    "coverage_status": "one",
-    "service_page_count": 1,
-    "service_page_urls": [
-      "https://fixture-heating.test/air-conditioning/repair/"
-    ],
+    "coverage_status": "unavailable",
+    "service_page_count": 0,
+    "service_page_urls": [],
     "source_used": "technical-seo-audit",
     "crawl_date": "2026-04-20T11-40-45Z",
     "not_live_pages": [
@@ -204,7 +202,13 @@
       }
     ],
     "unresolved_pages": [],
-    "unclear_pages": []
+    "unclear_pages": [
+      {
+        "url": "https://fixture-heating.test/air-conditioning/repair/",
+        "cluster_id": "ac repair"
+      }
+    ],
+    "unavailable_reason": "unclear-mark:https://fixture-heating.test/air-conditioning/repair/"
   },
   {
     "detector_id": "service-page-coverage",
