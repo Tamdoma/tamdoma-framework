@@ -6,7 +6,7 @@
 // the watched owner dies (D7); browser-spawn envs carry the tags via
 // browserEnvTags()/launchOptionsEnv(), never ambient on process.env.
 import { spawn } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { appendFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -104,7 +104,7 @@ export function launchTestBrowser(chromium, options) {
 }
 
 // Runtime-pair helpers (browser-dies-with-run D1): a browser runtime is a real
-// mkdtemp dir under os.tmpdir(), linked from $XDG_RUNTIME_DIR/pm-<uuid>. mint
+// mkdtemp dir under os.tmpdir(), linked from $XDG_RUNTIME_DIR/pm-<8 hex>. mint
 // first sweeps only stale pm-* links — a symlink we own whose target is gone;
 // a pm-* real dir or a link that still resolves is left untouched. XDG unset
 // or not a directory is an error thrown before anything is created, never a
@@ -137,8 +137,11 @@ export function mintBrowserRuntime(prefix) {
     unlinkSync(entryPath);
   }
   const dir = mkdtempSync(join(tmpdir(), prefix));
+  // Short suffix by design (browser-socket-runtime pm-XXXXXX): the link is
+  // Chromium's TMPDIR, and its SingletonSocket under it must stay inside the
+  // ~107-byte unix socket limit — every byte in the name is budget.
   while (true) {
-    const link = join(xdg, 'pm-' + randomUUID());
+    const link = join(xdg, 'pm-' + randomBytes(4).toString('hex'));
     try {
       symlinkSync(dir, link);
       return { link, dir };
