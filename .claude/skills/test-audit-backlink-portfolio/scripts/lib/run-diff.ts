@@ -52,6 +52,7 @@ export interface RunDiff {
   prior_run_id: string | null;
   current_run_id: string;
   migration_baseline?: { reason: string };
+  coverage_baseline?: { reason: string };
   bucket_distribution: {
     target: { current: BucketDistribution; prior: BucketDistribution; delta: BucketDelta };
   };
@@ -95,6 +96,7 @@ export interface PriorInputs {
   benchmark: BenchmarkTable;
   surges: Map<string, SurgeFinding>;
   coverage: Map<string, CoverageState>;
+  coverageBaseline: boolean;
   flaggedHosts: string[];
 }
 
@@ -112,6 +114,7 @@ const MIGRATION_REASON = "prior competitor-benchmark.csv is blended and current 
 // rules, so the delta across that boundary is not like-for-like.
 const COUNTING_CHANGED_NOTE =
   "brand share counting rules changed between the prior pack's schema_version 1 and this run's schema_version 2";
+const COVERAGE_BASELINE_REASON = "prior coverage_findings predate inventory crawl_date";
 const PRIOR_ARTIFACTS = ["findings.json", "classification.csv", "cluster.csv", "competitor-benchmark.csv"] as const;
 
 const readCsvGrid = (path: string, code: string): string[][] => {
@@ -347,6 +350,13 @@ const readPriorPack = (packDir: string, currentSegmented: boolean): PriorPack =>
   }
   const buckets = bucketDistribution(join(packDir, "classification.csv"), "INVALID_PRIOR_ARTIFACT");
   const toxicity = findings.toxicity_summary;
+  const coverageFindings = findings.coverage_findings;
+  const coverage = coverageStates(coverageFindings, `${findingsPath}: coverage_findings`, "INVALID_PRIOR_ARTIFACT");
+  // Pre-inventory packs carry coverage entries without crawl_date; the run
+  // then diffs current states against no trustworthy prior baseline.
+  const coverageBaseline =
+    Array.isArray(coverageFindings) &&
+    coverageFindings.every((entry) => typeof (entry as JsonObject).crawl_date !== "string");
   return {
     kind: "ready",
     inputs: {
@@ -357,7 +367,8 @@ const readPriorPack = (packDir: string, currentSegmented: boolean): PriorPack =>
       clusters: clusterCounts(join(packDir, "cluster.csv"), "INVALID_PRIOR_ARTIFACT"),
       benchmark: benchmarkTable(benchmarkGrid, benchmarkPath, "INVALID_PRIOR_ARTIFACT"),
       surges: surgeFindings(findings.patent_findings, `${findingsPath}: patent_findings`, "INVALID_PRIOR_ARTIFACT"),
-      coverage: coverageStates(findings.coverage_findings, `${findingsPath}: coverage_findings`, "INVALID_PRIOR_ARTIFACT"),
+      coverage,
+      coverageBaseline,
       flaggedHosts: flaggedHosts(
         typeof toxicity === "object" && toxicity !== null ? (toxicity as JsonObject).flagged_hosts : undefined,
         `${findingsPath}: toxicity_summary.flagged_hosts`,
@@ -425,12 +436,13 @@ const diffSurges = (
 const diffCoverage = (
   current: Map<string, CoverageState>,
   prior: Map<string, CoverageState>,
+  coverageBaseline: boolean,
 ): RunDiff["service_page_coverage"] => {
   const signatures = [...new Set([...current.keys(), ...prior.keys()])].sort();
   const rows: RunDiff["service_page_coverage"] = {};
   for (const signature of signatures) {
     const currentState = current.get(signature) ?? "unavailable";
-    const priorState = prior.get(signature) ?? "unavailable";
+    const priorState = coverageBaseline ? "unavailable" : (prior.get(signature) ?? "unavailable");
     rows[signature] = {
       current_state: currentState,
       prior_state: priorState,
@@ -499,6 +511,7 @@ const runDiff = (
     baseline: false,
     prior_run_id: prior.runId,
     current_run_id: currentRunId,
+    ...(prior.coverageBaseline ? { coverage_baseline: { reason: COVERAGE_BASELINE_REASON } } : {}),
     bucket_distribution: {
       target: {
         current: current.buckets,
@@ -521,7 +534,7 @@ const runDiff = (
       no_longer_flagged: prior.flaggedHosts.filter((host) => !currentFlagged.has(host)).sort(),
       persistent: current.flaggedHosts.filter((host) => priorFlagged.has(host)).sort(),
     },
-    service_page_coverage: diffCoverage(current.coverage, prior.coverage),
+    service_page_coverage: diffCoverage(current.coverage, prior.coverage, prior.coverageBaseline),
     competitor_benchmark: diffBenchmark(current.benchmark, prior.benchmark),
   };
 };
