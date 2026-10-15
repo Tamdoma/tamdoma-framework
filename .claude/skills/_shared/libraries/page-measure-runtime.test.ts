@@ -151,8 +151,8 @@ test('launch failure cleans both link and runtime dir', () => {
 test('a throw between runtime mint and browser return cleans both link and runtime dir', () => {
   const { tmp, xdg, root } = fixture();
   // Real launch; the preload makes the first CDP /json/list fetch reject, a
-  // deterministic throw between mint and return (pageList site). The leaked
-  // check names the profile profile so the orphaned chromium is killable.
+  // deterministic throw between mint and return (pageList site). A second
+  // browser stays live so cleanup cannot kill a pre-existing profile.
   const preload: string = join(root, 'reject-list.mjs');
   writeFileSync(preload, `
     const realFetch = globalThis.fetch;
@@ -162,7 +162,7 @@ test('a throw between runtime mint and browser return cleans both link and runti
   `);
   const script = `
     import assert from 'node:assert/strict';
-    import { existsSync, readdirSync, readFileSync } from 'node:fs';
+    import { readdirSync } from 'node:fs';
     import { join } from 'node:path';
     import { launchIsolatedBrowser, closeBrowser } from ${JSON.stringify(modulePath)};
 
@@ -172,19 +172,6 @@ test('a throw between runtime mint and browser return cleans both link and runti
     globalThis.rejectList = true;
     const tmpEntries = (root) => readdirSync(root).filter((n) => n.startsWith('page-measure-')).map((n) => join(root, n));
     const before = new Set([...tmpEntries(tmp), ...tmpEntries('/tmp')]);
-    const killProfiles = (dirs) => {
-      for (const pidDir of readdirSync('/proc')) {
-        const pid = Number(pidDir);
-        if (!Number.isInteger(pid)) continue;
-        let args;
-        try { args = readFileSync('/proc/' + pidDir + '/cmdline', 'utf8').split('\\0'); } catch { continue; }
-        for (const dir of dirs) {
-          if (args.includes('--user-data-dir=' + join(dir, 'browser-profile'))) {
-            try { process.kill(pid, 'SIGKILL'); } catch {}
-          }
-        }
-      }
-    };
     let threw = false;
     try {
       await launchIsolatedBrowser();
@@ -193,11 +180,6 @@ test('a throw between runtime mint and browser return cleans both link and runti
     }
     assert.equal(threw, true, 'injected fetch failure did not propagate');
     const leaked = [...tmpEntries(tmp), ...tmpEntries('/tmp')].filter((d) => !before.has(d));
-    // The injected throw leaves the browser running whether or not the files
-    // leaked; kill it by its exact --user-data-dir argument (the reaper rule)
-    // so this child exits instead of holding the event loop open.
-    killProfiles(leaked);
-    killProfiles([...tmpEntries(tmp), ...tmpEntries('/tmp')]);
     try {
       assert.equal((await fetch('http://127.0.0.1:' + other.port + '/json/version')).ok, true, 'another browser was killed by failure-test cleanup');
     } finally {
