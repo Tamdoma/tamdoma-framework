@@ -1,12 +1,14 @@
 ---
-report_sha256: a9e3a2af04e2d52a10066dff20d2c682074c192d02a7ff4aa33ced9748f213e4
+report_sha256: 3e644800bfc12a8e74101647eaff3ac1f5258381c5f153fa46133e0092a913b9
 ---
 
 # Pass-2 review note: report-client.md
 
-Conclusion: no medium or high concerns. Sentences are plain, each finding names its evidence, and nothing reads as assistant residue or inflated significance.
+Advisory only. No medium or high concerns. The language is plain, every finding names its evidence, and nothing tells the client to hit an anchor mix.
 
-Low-severity items (advisory):
+## Concerns
 
-1. Disavow Review and Recommended Actions both restate the single disavow line. The repetition is functional, but Recommended Actions could point back instead. Suggested rewrite: "Decide whether to upload the line listed under Disavow Review."
-2. Finding 5. "Heating repair is the reverse." is a short pivot sentence that leans on rhythm. Suggested rewrite: "For heating repair it is the other way round: one competitor has links for it and you have none."
+1. Low. "Finding 3" and "Finding 4" both use the sentence shape "X anchors account for N% of referring domains". Repeating the same term is fine. The two findings read as one template only because they sit next to each other. Suggested rewrite for Finding 4: "Exact-match and bare URL anchors make up 23.6% and 38.2% of referring domains. Competitors sit at 3.0% and 13.6% (median)."
+2. Low. "Finding 2" opens with a lowercase host name, "spam-src-100.test links to...". Suggested rewrite: "The host spam-src-100.test links to the site with..."
+
+No chatbot residue, promotional tone, vague attribution or trailing -ing filler was found.
