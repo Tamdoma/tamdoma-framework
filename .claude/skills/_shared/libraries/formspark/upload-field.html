@@ -50,9 +50,9 @@
         status.textContent = `${oversized.name}: file is larger than ${maxBytes} bytes`;
         return;
       }
+      pending += files.length;
+      render();
       for (const file of files) {
-        pending += 1;
-        render();
         try {
           const response = await fetch('%%UPLOAD_PATH%%', {
             method: 'POST',
