@@ -17,8 +17,13 @@ export interface ScratchRepo {
 export function createScratchRepo(prefix: string): ScratchRepo {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
   const sourceRoot = path.resolve(__dirname, '..', '..', '..', '..');
-  fs.symlinkSync(path.join(sourceRoot, '.claude'), path.join(root, '.claude'), 'dir');
-  execFileSync('git', ['init', '-q'], { cwd: root });
+  try {
+    fs.symlinkSync(path.join(sourceRoot, '.claude'), path.join(root, '.claude'), 'dir');
+    execFileSync('git', ['init', '-q'], { cwd: root });
+  } catch (err) {
+    fs.rmSync(root, { recursive: true, force: true });
+    throw err;
+  }
   let completed = false;
   return Object.freeze({
     root,
