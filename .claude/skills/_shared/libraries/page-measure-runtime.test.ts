@@ -27,8 +27,12 @@ function fixture(): { root: string; tmp: string; xdg: string } {
   // shows as a red.
   const tmp: string = join(root, 't'.repeat(140));
   mkdirSync(tmp);
-  const xdg: string = join(root, 'xdg');
-  mkdirSync(xdg);
+  // The fake XDG anchors at /tmp, not under the padded TMPDIR: a real
+  // XDG_RUNTIME_DIR is short (/run/user/<uid>) — it is what keeps the pm-
+  // link and the daemon socket under the 107-byte limit. Nesting it under
+  // the long TMPDIR would fail the design's own premise, not the code.
+  const xdg: string = mkdtempSync('/tmp/bsr-xdg-');
+  roots.push(xdg);
   return { root, tmp, xdg };
 }
 
