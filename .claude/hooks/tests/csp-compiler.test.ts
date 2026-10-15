@@ -5,7 +5,8 @@
  * write-policy CLI end to end:
  *
  * - Formspark + Botpoison forms.yaml compiles a policy allowing
- *   submit-form.com form-action and unpkg.com script/connect
+ *   'self' + submit-form.com form-action, unpkg.com script-src and
+ *   api.botpoison.com connect-src
  * - analytics-on contributions yield the GA4/GTM/Clarity sources
  * - analytics-off (no --analytics input) still compiles forms/fonts/embeds
  * - review-applicability contributions never reach the output
@@ -278,7 +279,7 @@ function cspLine(headersText: string): string {
 }
 
 describe('write-policy CLI', () => {
-  test('formspark + botpoison forms.yaml compiles form-action and unpkg grants', () => {
+  test('formspark + botpoison forms.yaml compiles form-action and botpoison grants', () => {
     const dir = tmpdir();
     const result = runWritePolicy(
       dir,
@@ -287,9 +288,10 @@ describe('write-policy CLI', () => {
     );
     expect(result.status).toBe(0);
     const csp = cspLine(result.headersText);
-    expect(csp).toContain("form-action https://submit-form.com");
+    expect(csp).toContain("form-action 'self' https://submit-form.com");
     expect(csp).toContain("script-src 'self' 'unsafe-inline' https://unpkg.com");
-    expect(csp).toContain("connect-src https://unpkg.com");
+    expect(csp).toContain("connect-src https://api.botpoison.com");
+    expect(csp).not.toContain("connect-src https://unpkg.com");
     expect(csp).toContain("default-src 'self'");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("object-src 'none'");
@@ -382,7 +384,7 @@ describe('write-policy CLI', () => {
     );
     expect(result.status).toBe(0);
     const csp = cspLine(result.headersText);
-    expect(csp).toContain('form-action https://submit-form.com');
+    expect(csp).toContain("form-action 'self' https://submit-form.com");
     expect(csp).toContain('https://use.typekit.net');
     expect(csp).toContain('https://fonts.googleapis.com');
     expect(csp).toContain('frame-src https://www.youtube.com');

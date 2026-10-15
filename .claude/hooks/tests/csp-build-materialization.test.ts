@@ -72,7 +72,7 @@ const requireKit = createRequire(BUILD_ORIGIN);
 const integration = requireKit(BUILD_ORIGIN) as BuildOriginIntegration;
 
 const CSP_VALUE =
-  "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline'; connect-src https://unpkg.com; form-action https://submit-form.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'";
+  "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline'; connect-src https://api.botpoison.com; form-action 'self' https://submit-form.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'";
 const POLICY_SHA =
   'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2';
 
