@@ -4,9 +4,6 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // This dir is type:module, so the config loads as ESM (import.meta.url
 // supplies the dirname) and Playwright's require hook loads the .mjs
