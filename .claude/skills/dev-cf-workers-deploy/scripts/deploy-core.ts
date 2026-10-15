@@ -359,6 +359,31 @@ const readUploadDeclaration = async (handoff: PrepHandoff): Promise<boolean> => 
     && ((entry as { file_upload_field: string }).file_upload_field.length > 0));
 };
 
+const assertUploadScope = (scope: {
+  runtime: "static" | "emdash";
+  uploadsDeclared: boolean;
+  bucketName: string | null;
+  offerSlug?: string;
+}): void => {
+  const context = {
+    offer_slug: scope.offerSlug ?? null,
+    bucket_name: scope.bucketName,
+  };
+  if (scope.offerSlug !== undefined && scope.uploadsDeclared) {
+    halt("UPLOAD_SCOPE_UNSUPPORTED", `offer ${scope.offerSlug} declares file upload fields; uploads are only supported on static create deploys`, "validation/upload-scope", {
+      ...context,
+      mode: "join",
+    });
+  }
+  if (scope.runtime === "emdash" && (scope.uploadsDeclared || scope.bucketName !== null)) {
+    const reason = scope.uploadsDeclared ? "upload declarations" : "a recorded worker.uploads bucket";
+    halt("UPLOAD_SCOPE_UNSUPPORTED", `runtime "emdash" does not support ${reason}; launch-preflight may already have set worker.runtime: "emdash" and review.mode: "off" in the project deploy config; undo that locally before rerunning`, "validation/upload-scope", {
+      ...context,
+      mode: "emdash",
+    });
+  }
+};
+
 const normalizeRepoSubdirectory = (value: string | undefined): string => {
   if (value === undefined || value === "." || value === "/") return "/";
   const stripped = value.replace(/^\.\//, "").replace(/\/+$/, "");
@@ -1653,6 +1678,12 @@ export const runJoinPrep = async (
   offerSlug: string,
   join: JoinContext,
 ): Promise<JoinPrepEvidence> => {
+  assertUploadScope({
+    runtime: join.config.worker.runtime ?? "static",
+    uploadsDeclared: await readUploadDeclaration(handoff),
+    bucketName: join.config.worker.uploads?.bucket_name ?? null,
+    offerSlug,
+  });
   if (projectHasUploads(join.config)) {
     await assertUploadKitWorkingBytes(handoff.inputs.project_root, "validation/upload-kit");
   }
@@ -1976,6 +2007,7 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence | JoinP
     await assertAstroBuildScript(handoff);
     const uploadsDeclared = await readUploadDeclaration(handoff);
     const preserved = await readProjectDeployOwnedProjection(handoff.inputs.project_config_path);
+    assertUploadScope({ runtime: emdash ? "emdash" : "static", uploadsDeclared, bucketName: preserved.uploads?.bucket_name ?? null });
     if (!emdash && preserved.uploads !== undefined && !uploadsDeclared) {
       halt("UPLOAD_DECLARATION_MISSING", `recorded worker.uploads bucket ${preserved.uploads.bucket_name} has no file_upload_field declaration: the field was removed, or forms.yaml is missing or stale; clear worker.uploads in the project deploy config to confirm removal`, "validation/preflight", {
         bucket_name: preserved.uploads.bucket_name,
@@ -2558,6 +2590,7 @@ type EmdashBringUpContext = {
 };
 
 const runEmdashBringUp = async (context: EmdashBringUpContext): Promise<BringUpEvidence> => {
+  assertUploadScope({ runtime: "emdash", uploadsDeclared: false, bucketName: context.config.worker.uploads?.bucket_name ?? null });
   const { runId, handoff, registry, account, dryRun, wranglerVersion, deps, recovery } = context;
   const projectRoot = handoff.inputs.project_root;
   let config = context.config;
