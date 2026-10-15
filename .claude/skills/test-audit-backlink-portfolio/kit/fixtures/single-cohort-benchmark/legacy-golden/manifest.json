@@ -8,6 +8,21 @@
   "discovery": {
     "query_location": "Riverside"
   },
+  "competitor_brands": {
+    "acme-services.test": {
+      "brands": [
+        "Acme Services",
+        "Acme"
+      ],
+      "source": "operator"
+    },
+    "northside-services.test": {
+      "brands": [
+        "Northside Services"
+      ],
+      "source": "operator"
+    }
+  },
   "target_site_tokens": {
     "domain_tokens": [
       "fixture-serviceco.test",

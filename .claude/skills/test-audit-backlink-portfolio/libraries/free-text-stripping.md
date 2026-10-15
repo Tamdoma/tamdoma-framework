@@ -22,12 +22,13 @@ Known consumers:
 Apply the rules in this exact order:
 
 1. Strip URL forms that resolve to target-owned domains, including protocol, protocol-relative, `www.` variants, paths, query strings, fragments, and trailing slash-only forms.
-2. Strip bare target-owned domain tokens.
-3. Strip target-owned brand tokens.
-4. Collapse consecutive whitespace to one ASCII space and trim the result.
-5. Lowercase the residual text.
+2. Read `&` as `and`: normalize every run of optional whitespace around `&` to a single ` and ` in the remaining anchor text, and apply the same normalization to token patterns before matching. This normalization runs after URL forms are stripped so ampersands inside a foreign URL's query string are never rewritten.
+3. Strip bare target-owned domain tokens.
+4. Strip target-owned brand tokens.
+5. Collapse consecutive whitespace to one ASCII space and trim the result.
+6. Lowercase the residual text.
 
-URL stripping must run before bare-domain stripping, and bare-domain stripping must run before brand stripping. Reordering can change evidence for anchors that combine a URL form with target-owned brand text.
+URL stripping must run before bare-domain stripping, and bare-domain stripping must run before brand stripping. Reordering can change evidence for anchors that combine a URL form with target-owned brand text. The `&`-to-`and` normalization means a brand token written `Michael & Son` matches the anchor text `Michael and Son Heating`, and vice versa.
 
 ## Outputs
 

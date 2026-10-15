@@ -13,13 +13,13 @@ Synthetic backlink pull fixture for `test-audit-backlink-portfolio`. All domains
 | `raw/toxic-links-summary.json` | 1 | [16] expected summary object for the canonical fixture. |
 | `toxicity-tiering-fixtures.json` | 1 | [16] regression cases for tier spread, off-window filtering, empty-window, token HALT ownership, vocabulary swap, and sponsored Tier 1. |
 | `raw/competitors/acme-services-test/backlinks.csv` | 3 | Per-link competitor records for CSV-mode envelope verification. |
-| `raw/competitors/acme-services-test/anchors.csv` | 3 | Aggregate competitor anchor rows with sidecar brand token override. |
+| `raw/competitors/acme-services-test/anchors.csv` | 3 | Aggregate competitor anchor rows matched by the manifest `competitor_brands` entry. |
 | `raw/competitors/acme-services-test/referring-domains.csv` | 3 | Competitor referring-domain rows. |
-| `raw/competitors/acme-services-test/manifest.json` | 1 | Competitor sidecar with `brand_tokens` and `target_url` host record. |
-| `raw/competitors/northside-services-test/backlinks.csv` | 3 | Per-link competitor records for fallback brand token verification. |
-| `raw/competitors/northside-services-test/anchors.csv` | 3 | Aggregate competitor anchor rows without sidecar override. |
+| `raw/competitors/acme-services-test/manifest.json` | 1 | Competitor sidecar with the `target_url` host record. |
+| `raw/competitors/northside-services-test/backlinks.csv` | 3 | Per-link competitor records for competitor_brands verification. |
+| `raw/competitors/northside-services-test/anchors.csv` | 3 | Aggregate competitor anchor rows matched by the manifest `competitor_brands` entry. |
 | `raw/competitors/northside-services-test/referring-domains.csv` | 3 | Competitor referring-domain rows. |
-| `raw/competitors/northside-services-test/manifest.json` | 1 | Competitor sidecar with `target_url` host record; brand falls back to the host's second-level label. |
+| `raw/competitors/northside-services-test/manifest.json` | 1 | Competitor sidecar with the `target_url` host record. |
 | `serp-mocks/top-clusters.json` | 1 | Offline SERP discovery fixture with self-filter, aggregator filter, filter override, and slug dedupe cases. |
 | `manifest.json` | 1 | Synthetic run manifest for CSV mode. |
 | `analysis/link-grades.json` | 3 | [15] target-scope findings consumed by `build-disavow.ts`. |
@@ -50,5 +50,5 @@ Synthetic backlink pull fixture for `test-audit-backlink-portfolio`. All domains
 
 - `spam_score_raw` is populated on a sparse subset only; toxicity is encoded by `is_spam`, DR, traffic, rel attributes, topicality, and first-seen narrowness.
 - `source_cluster` is an intentional unknown fixture header used by the verifier to prove row-level `extra` and `manifest.unknown_headers` behavior.
-- Competitor folders exercise `BacklinkPullResult.competitors`, sidecar `brand_tokens`, fallback brand-token derivation, and competitor-owned domain tokens.
+- Competitor folders exercise `BacklinkPullResult.competitors`, `manifest.competitor_brands` brand-token import keyed by apex host, and competitor-owned domain tokens.
 - `serp-mocks/top-clusters.json` exercises deterministic discovery without live Ahrefs calls.

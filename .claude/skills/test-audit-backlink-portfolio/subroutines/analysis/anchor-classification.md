@@ -53,7 +53,7 @@ The subroutine consumes the entry's stdout `RebuildResult`; every pull carries i
 
 | Bucket | Rule |
 |---|---|
-| `branded` | Anchor contains target-owned brand evidence from `brand_tokens`, including exact brand anchors and mixed brand-plus-service anchors. |
+| `branded` | Anchor contains owned brand evidence from `brand_tokens`, including exact brand anchors and mixed brand-plus-service anchors. For a competitor pull the brand tokens are the competitor's real names imported into `manifest.competitor_brands` (see `phases/whole-skill-analysis`); with no imported entry the pull's `brand_tokens` is empty and no competitor anchor classifies branded. |
 | `naked-url` | Anchor is a target-owned URL or bare domain form after URL/domain normalization. |
 | `exact-match` | Anchor residual contains service-intent text from `service_tokens` after target-owned URL, domain, and brand signals are stripped. |
 | `generic` | Anchor is a generic navigation phrase such as `click here`, `read more`, `this article`, or `website`. |
