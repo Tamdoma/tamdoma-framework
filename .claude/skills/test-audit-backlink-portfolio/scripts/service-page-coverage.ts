@@ -303,33 +303,27 @@ const phraseWords = (phrase: string): string[] =>
 interface PathTokens {
   flat: string[];
   segOf: number[];
-  segStart: number[];
-  segEnd: number[];
 }
 
 const tokenizePath = (pathname: string): PathTokens => {
   const flat: string[] = [];
   const segOf: number[] = [];
-  const segStart: number[] = [];
-  const segEnd: number[] = [];
+  let segIndex = 0;
   for (const segment of pathname.toLowerCase().split("/")) {
     if (segment === "") continue;
-    const index = segStart.length;
-    segStart.push(flat.length);
     for (const token of segment.split(/[-_]+/)) {
       if (token === "") continue;
-      segOf.push(index);
+      segOf.push(segIndex);
       flat.push(stripPlural(token));
     }
-    segEnd.push(flat.length - 1);
+    segIndex += 1;
   }
-  return { flat, segOf, segStart, segEnd };
+  return { flat, segOf };
 };
 
-// A phrase matches when its normalized words occur consecutively inside one
-// segment's tokens, or cover a run of whole consecutive segments (so
-// "ac repair" matches /ac/repair/). A match never partially overlaps a second
-// segment: "heating oil" does not match /heating/oil-delivery/.
+// A phrase matches only when its normalized words occur consecutively inside
+// one segment's tokens: "ac repair" matches /ac-repair/ but not /ac/repair/,
+// and a match never partially overlaps a second segment.
 const phraseMatchesPath = (words: string[], path: PathTokens): boolean => {
   if (words.length === 0 || words.length > path.flat.length) return false;
   for (let i = 0; i + words.length <= path.flat.length; i += 1) {
@@ -340,11 +334,7 @@ const phraseMatchesPath = (words: string[], path: PathTokens): boolean => {
         break;
       }
     }
-    if (!hit) continue;
-    const first = path.segOf[i];
-    const last = path.segOf[i + words.length - 1];
-    if (first === last) return true;
-    if (i === path.segStart[first] && i + words.length - 1 === path.segEnd[last]) return true;
+    if (hit && path.segOf[i] === path.segOf[i + words.length - 1]) return true;
   }
   return false;
 };
@@ -481,7 +471,12 @@ const inventoryFindings = (
           candidate.page.status_code === 200 &&
           candidate.page.indexability === "Indexable" &&
           (candidate.page.content_type ?? "").startsWith("text/html");
-        if (!live) {
+        // A row missing an eligibility fact is unresolved, not not-live: the
+        // count is undecidable until the fact is filled.
+        const missingEligibility = candidate.page.incomplete.some(
+          (fact) => fact === "status_code" || fact === "content_type" || fact === "indexability",
+        );
+        if (!live && !missingEligibility) {
           notLive.push(candidate);
           continue;
         }

@@ -300,9 +300,9 @@ describe("service-page-coverage inventory rule", () => {
       htmlPage(site, "/plumbing/"),
       htmlPage(site, "/plumbing/repair/"),
       htmlPage(site, "/hvac/service/"),
-      { ...htmlPage(site, "/ac/repair/"), "Title 1": "", "H1-1": "", incomplete: undefined } as Record<string, string>,
+      { ...htmlPage(site, "/ac-repair/"), "Title 1": "", "H1-1": "", incomplete: undefined } as Record<string, string>,
     ]);
-    // The /ac/repair/ row carries missing title/h1 -> incomplete: rebuild the
+    // The /ac-repair/ row carries missing title/h1 -> incomplete: rebuild the
     // export with the title/h1 cells emptied (mapper flags them).
     void exportDir;
     const { packDir, sha256 } = buildPack(root, site, { exportDir });
@@ -321,7 +321,7 @@ describe("service-page-coverage inventory rule", () => {
       packSha: sha256,
       extraAnchors: ["plumbing repair", "hvac service call", "ac repair"],
     });
-    // Cooling: zero counted, one incomplete matching row (/ac/repair/ missing
+    // Cooling: zero counted, one incomplete matching row (/ac-repair/ missing
     // title+h1) that could lift it to one -> unavailable.
     let result = spawn(["bun", "--preload", noNetworkPreload, coverageEntry, "--manifest", manifestPath]);
     expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
@@ -338,7 +338,7 @@ describe("service-page-coverage inventory rule", () => {
       join(runRoot, "analysis", "coverage-unclear-marks.json"),
       `${JSON.stringify([
         { page: "/plumbing/repair/", cluster_id: "plumbing" },
-        { page: "ac/repair", cluster_id: "cooling" },
+        { page: "ac-repair", cluster_id: "cooling" },
       ])}\n`,
       "utf8",
     );
@@ -351,6 +351,65 @@ describe("service-page-coverage inventory rule", () => {
     const hvac = findings.find((f) => f.cluster_id === "hvac")!;
     expect(hvac.coverage_status).toBe("one");
     expect(hvac.service_page_count).toBe(1);
+  });
+
+  // B F1 (review-B.md): a taxonomy phrase split across two path segments
+  // must not count. 'ac repair' against /ac/repair/ is ac in one segment plus
+  // repair in the next, not consecutive words in one segment.
+  test("a phrase spanning two path segments is not a coverage match", () => {
+    const site = "segments.test";
+    const root = mkdtempSync(join(tmpdir(), "coverage-inventory-"));
+    tempRoots.push(root);
+    const exportDir = makeExport(site, [htmlPage(site, "/ac/repair/")]);
+    const { packDir, sha256 } = buildPack(root, site, { exportDir });
+    const packRel = relative(root, packDir);
+    const { runRoot, manifestPath } = makeRun({
+      site,
+      root,
+      taxonomy: { cooling: ["ac repair", "cooling"] },
+      serviceTokens: ["ac repair", "cooling"],
+      taxonomySource: "analyst",
+      packRel: packRel.replaceAll("\\", "/"),
+      packSha: sha256,
+      extraAnchors: ["ac repair"],
+    });
+    const result = spawn(["bun", "--preload", noNetworkPreload, coverageEntry, "--manifest", manifestPath]);
+    expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+    const cooling = readFindings(runRoot).find((f) => f.cluster_id === "cooling")!;
+    expect(cooling.coverage_status).toBe("zero");
+    expect(cooling.service_page_count).toBe(0);
+    expect(cooling.recommendation_seed).toBeDefined();
+  });
+
+  // B F2 (review-B.md): a row whose eligibility fact is absent is unresolved,
+  // not not-live. A matching page with a missing status code moves coverage
+  // to unavailable at the 0/1 boundary instead of emitting not-live advice.
+  test("a matching row with a missing status code is unresolved, not not-live", () => {
+    const site = "unknown-status.test";
+    const root = mkdtempSync(join(tmpdir(), "coverage-inventory-"));
+    tempRoots.push(root);
+    const exportDir = makeExport(site, [
+      { ...htmlPage(site, "/ac-repair/"), "Status Code": "", Status: "" } as Record<string, string>,
+    ]);
+    const { packDir, sha256 } = buildPack(root, site, { exportDir });
+    const packRel = relative(root, packDir);
+    const { runRoot, manifestPath } = makeRun({
+      site,
+      root,
+      taxonomy: { cooling: ["ac repair"] },
+      serviceTokens: ["ac repair"],
+      taxonomySource: "analyst",
+      packRel: packRel.replaceAll("\\", "/"),
+      packSha: sha256,
+      extraAnchors: ["ac repair"],
+    });
+    const result = spawn(["bun", "--preload", noNetworkPreload, coverageEntry, "--manifest", manifestPath]);
+    expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+    const cooling = readFindings(runRoot).find((f) => f.cluster_id === "cooling")!;
+    expect(cooling.coverage_status).toBe("unavailable");
+    expect(`${cooling.unavailable_reason}`).toContain("unresolved");
+    const unresolved = (cooling.unresolved_pages ?? []) as Array<Record<string, unknown>>;
+    expect(unresolved.map((p) => `${p.url}`)).toEqual([`https://${site}/ac-repair/`]);
   });
 
   // Criterion 3: the add-page seed requires all four gates.
