@@ -6,14 +6,14 @@
   "offers": [
     {
       "slug": "offer-a",
-      "variants": [],
+      "variants": ["a"],
       "formName": "Offer A Lead",
       "reservedAt": "2026-09-01T09:00:00Z",
       "fileUploadField": "crtezi"
     },
     {
       "slug": "offer-b",
-      "variants": [],
+      "variants": ["a"],
       "formName": "Offer B Lead",
       "reservedAt": "2026-10-01T09:00:00Z"
     }

@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const SNIPPET = path.resolve(dir, '../../../libraries/formspark/upload-field.html');
+const SNIPPET = path.resolve(dir, '../../../../libraries/formspark/upload-field.html');
 const KIT_SETTINGS = path.resolve(dir, '../../../../../dev-cf-workers-deploy/kit/upload-settings.json');
 const KIT_WORKER = path.resolve(dir, '../../../../../dev-cf-workers-deploy/kit/upload-worker.mjs');
 const WRITE_POLICY = path.resolve(dir, '../../../../libraries/csp/scripts/write-policy.ts');
@@ -189,12 +189,14 @@ test('upload field emits picker, carrier, script and title; two files join and s
     expect(link.endsWith('.dxf')).toBe(true);
   }
 
-  // The real URL-encoded submit body carries both links.
+  // The real URL-encoded submit body carries both links. CSP violations are
+  // asserted before the submit navigation destroys the execution context;
+  // captured.submits empty would itself mark a blocked form-action.
+  await expectZeroCspViolations(page);
   await fillAndSubmit(page);
   expect(captured.submits.length).toBe(1);
   const fields = new URLSearchParams(captured.submits[0].postData() as string);
   expect(fields.get(FIELD)).toBe(links.join(' '));
-  await expectZeroCspViolations(page);
 });
 
 test('submit stays disabled while an upload is running', async ({ page, uploadServer }) => {
@@ -244,11 +246,11 @@ for (const variant of FAILURE_VARIANTS) {
     // The page names the failed file and the carrier stays empty.
     await expect(page.locator('body')).toContainText(FILE_A.name, { timeout: 10000 });
     await expect(page.locator(`input[name="${FIELD}"]`)).toHaveValue('');
+    await expectZeroCspViolations(page);
     await fillAndSubmit(page);
     expect(captured.submits.length).toBe(1);
     const fields = new URLSearchParams(captured.submits[0].postData() as string);
     expect(fields.get(FIELD) ?? '').toBe('');
-    await expectZeroCspViolations(page);
   });
 }
 
@@ -273,10 +275,10 @@ test('mixed selection keeps the successful link, names the failed file, submits'
   const links = value.split(' ');
   expect(links.length).toBe(1);
   expect(links[0].startsWith(uploadServer.origin + '/_uploads/')).toBe(true);
+  await expectZeroCspViolations(page);
   await fillAndSubmit(page);
   const fields = new URLSearchParams(captured.submits[0].postData() as string);
   expect(fields.get(FIELD)).toBe(links[0]);
-  await expectZeroCspViolations(page);
 });
 
 test('over-cap and over-count files are refused before any upload', async ({ page, uploadServer }) => {

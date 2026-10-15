@@ -232,19 +232,9 @@ function validateUploadPage(markup: string, field: string | null): string[] {
  * the collected entry, or halts when the receipt lacks a ready entry for the
  * offer's form_key.
  */
-function wireOfferForms(
-  root: string,
-  workspaceRoot: string,
-  projectRoot: string,
-  leg: OfferLeg
-): { ok: true; pages: Record<string, string>; entry: FormEntry } | { ok: false; halt: string } {
+function emitOfferPages(leg: OfferLeg, provisioned: ReceiptEntry): { pages: Record<string, string>; entries: FormEntry[] } {
   const formKey = formKeyFor(leg.slug);
-  const receipt = readReceipt(root);
-  const provisioned = receipt.entries.find((entry) => entry.key === formKey);
-  if (provisioned === undefined || provisioned.protection !== 'ready' || provisioned.form_id === null) {
-    return { ok: false, halt: `HALT: MISSING_INPUT ${RECEIPT_ABS} entry ${formKey}` };
-  }
-  const formId = provisioned.form_id;
+  const formId = provisioned.form_id as string;
   const siteUrl = 'https://hub.example.com';
   const thankYouPath = `/${leg.slug}/thank-you`;
   const encodedKey = encodeURIComponent(formKey);
@@ -302,6 +292,22 @@ function wireOfferForms(
   ] as Array<[string]>) {
     pages[rel] = ['---', 'export const prerender = true;', '---', '<html></html>', ''].join('\n');
   }
+  return { pages, entries };
+}
+
+function wireOfferForms(
+  root: string,
+  workspaceRoot: string,
+  projectRoot: string,
+  leg: OfferLeg
+): { ok: true; pages: Record<string, string>; entry: FormEntry } | { ok: false; halt: string } {
+  const formKey = formKeyFor(leg.slug);
+  const receipt = readReceipt(root);
+  const provisioned = receipt.entries.find((entry) => entry.key === formKey);
+  if (provisioned === undefined || provisioned.protection !== 'ready' || provisioned.form_id === null) {
+    return { ok: false, halt: `HALT: MISSING_INPUT ${RECEIPT_ABS} entry ${formKey}` };
+  }
+  const { pages, entries } = emitOfferPages(leg, provisioned);
 
   // finalize/forms-declaration merge: keyed by (action, source), other offers kept.
   const formsPath = join(workspaceRoot, FORMS_REL);
@@ -442,8 +448,7 @@ function runCase(name: string, fixture: Fixture, root: string): void {
         const pageFails = validateUploadPage(content, field);
         assert(pageFails.length === 0, `${name}: ${rel} upload rules violated: ${pageFails.join(', ')}`);
         if (field !== null) {
-          const baseline = wireOfferForms(root, workspaceRoot, projectRoot, { ...leg, fileUploadField: undefined });
-          assert(baseline.ok === true, `${name}: baseline re-emit failed`);
+          const baseline = emitOfferPages({ ...leg, fileUploadField: undefined }, receiptEntryFor(root, leg.slug));
           const without = baseline.pages[rel];
           const upload = uploadMarkup(field).split('\n').filter((line) => line.trim() !== '');
           const marker = upload[0];
