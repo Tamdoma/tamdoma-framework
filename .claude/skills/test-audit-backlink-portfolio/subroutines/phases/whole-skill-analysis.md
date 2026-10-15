@@ -45,6 +45,7 @@ Run the analysis phase in one canonical order so the reports, disavow artifacts,
 
 ## Dispatch Order
 
+1. Take `site_slug` and `run_id` from the bound inputs; resolve `run_root` from `manifest_path`.
 2. Extract competitor brand names before any rebuild. For each direct child folder of `[run_root]/raw/competitors/` in stable slug order:
    a. Resolve the competitor's apex host the way `scripts/lib/pull-rebuild.ts` `resolveCompetitorHost` does: `manifest.competitors[].host` for the folder's `competitor_slug`, else the folder's `manifest.json` `target_url` host.
    b. Read `seo/[site_slug]/target-vocabulary.yaml`. If `competitor_brands` already has an entry for the apex host, keep it verbatim — operator and previously recorded entries always win.

@@ -65,7 +65,7 @@ const RECORDINGS_ROOT = path.join(FIXTURE_ROOT, "recordings");
 const SITE = "fixture-heating.test";
 const RUN_ID = "2026-10-13T00-00-00Z";
 const RUN_ID_REUSE = "2026-10-14T00-00-00Z";
-const CASES = ["analysis-happy", "analysis-second", "analysis-prior-ask"] as const;
+const CASES = ["analysis-happy", "analysis-second", "analysis-v1-prior", "analysis-prior-ask"] as const;
 type CaseName = (typeof CASES)[number];
 
 const argv = process.argv.slice(2);
@@ -79,7 +79,10 @@ if (argv.length === 2 && argv[0] === "--case") {
   throw new Error("capture-audit: usage: capture-audit.ts [--case " + CASES.join("|") + "]");
 }
 
-const SLICE = path.join(SKILL_DIR, "kit", "fixtures", CASE === "analysis-second" ? "pull-slice-second" : "pull-slice");
+// Second-audit cases run the next day over the second slice; everything else
+// is the first audit on pull-slice.
+const SECOND_AUDIT = CASE === "analysis-second" || CASE === "analysis-v1-prior";
+const SLICE = path.join(SKILL_DIR, "kit", "fixtures", SECOND_AUDIT ? "pull-slice-second" : "pull-slice");
 const PRIOR_RECORDING = path.join(RECORDINGS_ROOT, "analysis-happy");
 const PRIOR_RUN_REL = path.join("seo", SITE, "backlink-pulls", RUN_ID);
 const RECORDING_DIR = path.join(RECORDINGS_ROOT, CASE);
@@ -198,15 +201,15 @@ function seedRun(consumerRoot: string, runId: string, withPrior: boolean): { run
     rationale: "fixture seed",
   };
   // competitor-brand-names (plan D9/D10): every slice site/ file lands under
-  // seo/<site>/ next to the run tree. The slice manifest predates the
-  // pull-phase target-resolution import, so competitor_brands is seeded with
-  // the post-extraction map pull-slice-second's vocabulary records verbatim;
-  // the analysis re-dispatch then rewrites the manifest with an identical map
-  // whether extraction ran (run 1) or reused saved brands (run 2).
+  // seo/<site>/ next to the run tree. The seeded manifest's competitor_brands
+  // is the import of THIS case's vocabulary, the state target-resolution
+  // produces at setup: run 1 (pull-slice) carries only the operator entry and
+  // the session's extraction + re-import adds fixture-rival.test; second-audit
+  // cases (pull-slice-second) already hold both, so extraction writes nothing.
   const siteDir = path.join(consumerRoot, "seo", SITE);
   fs.cpSync(path.join(SLICE, "site"), siteDir, { recursive: true });
   const vocabulary = yaml.load(
-    fs.readFileSync(path.join(SKILL_DIR, "kit", "fixtures", "pull-slice-second", "site", "target-vocabulary.yaml"), "utf8"),
+    fs.readFileSync(path.join(SLICE, "site", "target-vocabulary.yaml"), "utf8"),
   ) as { competitor_brands?: Record<string, { brands: string[]; source: string }> };
   manifest.competitor_brands = vocabulary.competitor_brands ?? {};
   // A pull's manifest exists only after target-resolution filled identity;
@@ -262,7 +265,7 @@ function seedPriorRun(consumerRoot: string): string {
 // script, then snapshot it into recordings/analysis-second/prior-pack/ for
 // the replay's prior-state restore. Runs before the session launches so the
 // run-2 diff reads it for real.
-function promotePriorRun(consumer: ReplayConsumer): void {
+function promotePriorRun(consumer: ReplayConsumer, priorSchemaVersion: number = 2): void {
   const runDir = seedPriorRun(consumer.root);
   const promote = spawnSync(
     "bun",
@@ -275,6 +278,16 @@ function promotePriorRun(consumer: ReplayConsumer): void {
   const packDir = packAbs(consumer.root);
   const packFiles = collectFiles(packDir, "", []);
   if (packFiles.length === 0) fail("promote produced no prior pack at " + packDir);
+  if (priorSchemaVersion !== 2) {
+    // analysis-v1-prior only: stamp the promoted pack's findings.json back to
+    // schema_version 1 so the recorded second audit exercises the v1-prior
+    // counting_changed disclosure path through the real diff and renderers.
+    // findings.json is the only pack file the version gate reads.
+    const findingsPath = path.join(packDir, "findings.json");
+    const findings = JSON.parse(fs.readFileSync(findingsPath, "utf8")) as Record<string, unknown>;
+    findings.schema_version = priorSchemaVersion;
+    fs.writeFileSync(findingsPath, JSON.stringify(findings, null, 2) + "\n");
+  }
   for (const rel of packFiles) {
     copyTokenized(path.join(packDir, rel), path.join(RECORDING_DIR, "prior-pack", rel), consumer.root);
   }
@@ -549,9 +562,10 @@ function metaBase(consumer: ReplayConsumer, expected: { model: string; effort: s
 async function capture(consumer: ReplayConsumer): Promise<void> {
   if (CASE !== "analysis-prior-ask") {
     if (CASE === "analysis-second") promotePriorRun(consumer);
+    if (CASE === "analysis-v1-prior") promotePriorRun(consumer, 1);
     const outcome = await captureSession(consumer, {
       label: "",
-      runId: CASE === "analysis-second" ? RUN_ID_REUSE : RUN_ID,
+      runId: SECOND_AUDIT ? RUN_ID_REUSE : RUN_ID,
       withPrior: true,
       seedSupplied: false,
       objective: BASE_OBJECTIVE,

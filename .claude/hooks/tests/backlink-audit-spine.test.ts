@@ -242,8 +242,13 @@ describe("backlink-audit-spine recording provenance", () => {
     const written = readJson(join(RECORDING_ROOT, "output", "manifest.json"));
     // target_resolved_at is re-stamped at wall-clock time by the recorded
     // session's target-resolution re-dispatch, so it can never equal the seed.
+    // competitor_brands is extraction-filled: run 1's seed carries only the
+    // operator entry and the session's import appends fixture-rival.test, so
+    // the field is session-written and excluded from the byte check; the
+    // transition itself is asserted in the competitor-brand-extraction block.
     delete seeded.target_resolved_at;
-    const { toxicity_summary, disavow_summary, protected_domains, target_resolved_at, ...rest } =
+    delete seeded.competitor_brands;
+    const { toxicity_summary, disavow_summary, protected_domains, target_resolved_at, competitor_brands, ...rest } =
       written as Record<string, unknown>;
     expect(rest).toEqual(seeded);
     expect(typeof toxicity_summary).toBe("object");
@@ -494,6 +499,13 @@ const REC2 = join(
   dirname(fileURLToPath(import.meta.url)),
   "fixtures", "backlink-audit-spine", "recordings", "analysis-second",
 );
+// competitor-brand-names repair (B F2): a third recorded second-audit whose
+// promoted prior pack reports schema_version 1, so the recorded report stage
+// renders the counting_changed disclosure.
+const REC3 = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "fixtures", "backlink-audit-spine", "recordings", "analysis-v1-prior",
+);
 const RUN_ID_2 = "2026-10-14T00-00-00Z";
 
 // The script owns analysis/diff.json in the second audit: it is never overlaid
@@ -514,37 +526,40 @@ const REC2_SCRIPT_OWNED: readonly string[] = [
 
 const REC2_LEDGER: readonly RegExp[] = [/^unit-outcomes\.json(\.lock)?$/];
 
-const rec2Tree = (sub: string): string[] => listRecorded(join(REC2, sub));
+const recTree = (recordingRoot: string, sub: string): string[] => listRecorded(join(recordingRoot, sub));
+const rec2Tree = (sub: string): string[] => recTree(REC2, sub);
 
-const rec2Text = (rel: string, workspaceRoot: string): string =>
-  restoreConsumerPaths(readFileSync(join(REC2, rel), "utf8"), workspaceRoot);
+const recText = (recordingRoot: string, rel: string, workspaceRoot: string): string =>
+  restoreConsumerPaths(readFileSync(join(recordingRoot, rel), "utf8"), workspaceRoot);
+const rec2Text = (rel: string, workspaceRoot: string): string => recText(REC2, rel, workspaceRoot);
 
-const seedRun2 = (workspaceRoot: string): { runRoot: string; manifestPath: string } => {
+const seedRun2 = (workspaceRoot: string, recordingRoot: string = REC2): { runRoot: string; manifestPath: string } => {
   const runRoot = join(workspaceRoot, "seo", SITE, "backlink-pulls", RUN_ID_2);
   mkdirSync(runRoot, { recursive: true });
-  for (const rel of rec2Tree("input")) {
+  for (const rel of recTree(recordingRoot, "input")) {
     const dest = join(runRoot, rel);
     mkdirSync(dirname(dest), { recursive: true });
-    writeFileSync(dest, rec2Text(join("input", rel), workspaceRoot));
+    writeFileSync(dest, recText(recordingRoot, join("input", rel), workspaceRoot));
   }
   return { runRoot, manifestPath: join(runRoot, "manifest.json") };
 };
 
-const restoreRec2PriorPack = (workspaceRoot: string): void => {
-  for (const rel of rec2Tree("prior-pack")) {
+const restorePriorPack = (workspaceRoot: string, recordingRoot: string): void => {
+  for (const rel of recTree(recordingRoot, "prior-pack")) {
     const dest = join(packDir(workspaceRoot), rel);
     mkdirSync(dirname(dest), { recursive: true });
-    writeFileSync(dest, rec2Text(join("prior-pack", rel), workspaceRoot));
+    writeFileSync(dest, recText(recordingRoot, join("prior-pack", rel), workspaceRoot));
   }
 };
+const restoreRec2PriorPack = (workspaceRoot: string): void => restorePriorPack(workspaceRoot, REC2);
 
-const overlayRec2AgentOutputs = (runRoot: string, workspaceRoot: string): void => {
-  for (const rel of rec2Tree("output")) {
+const overlayRec2AgentOutputs = (runRoot: string, workspaceRoot: string, recordingRoot: string = REC2): void => {
+  for (const rel of recTree(recordingRoot, "output")) {
     if (REC2_SCRIPT_OWNED.includes(rel)) continue;
     if (REC2_LEDGER.some((re) => re.test(rel))) continue;
     const dest = join(runRoot, rel);
     mkdirSync(dirname(dest), { recursive: true });
-    writeFileSync(dest, rec2Text(join("output", rel), workspaceRoot));
+    writeFileSync(dest, recText(recordingRoot, join("output", rel), workspaceRoot));
   }
 };
 
@@ -552,17 +567,22 @@ const overlayRec2AgentOutputs = (runRoot: string, workspaceRoot: string): void =
  *  the deterministic spine for real through the diff script, then overlay the
  *  recorded downstream agent outputs. Leaves the run mid-analysis: refusal
  *  cases mutate the pack or tree, then invoke the script again. */
-const rec2ThroughDiff = (): { root: string; runRoot: string; manifestPath: string; diff: SpawnResult } => {
+const rec2ThroughDiff = (): { root: string; runRoot: string; manifestPath: string; diff: SpawnResult } =>
+  secondAuditThroughDiff(REC2);
+
+const secondAuditThroughDiff = (
+  recordingRoot: string,
+): { root: string; runRoot: string; manifestPath: string; diff: SpawnResult } => {
   const root = makeWorkspace();
-  const { runRoot, manifestPath } = seedRun2(root);
-  seedSiteTree(runRoot, root, REC2);
-  overlayExtraction(runRoot, root, REC2);
-  restoreRec2PriorPack(root);
+  const { runRoot, manifestPath } = seedRun2(root, recordingRoot);
+  seedSiteTree(runRoot, root, recordingRoot);
+  overlayExtraction(runRoot, root, recordingRoot);
+  restorePriorPack(root, recordingRoot);
   const rebuild = runRebuild(manifestPath);
   expect(rebuild.status).toBe(0);
   const coverage = runCoverage(manifestPath);
   expect(coverage.status).toBe(0);
-  overlayRec2AgentOutputs(runRoot, root);
+  overlayRec2AgentOutputs(runRoot, root, recordingRoot);
   const disavow = runBuildDisavow(manifestPath);
   expect(`${disavow.status}: ${disavow.stderr.trim()}`).toBe("0: ");
   const diff = runDiff(manifestPath);
@@ -1044,9 +1064,28 @@ describe("backlink-audit-spine competitor brand extraction", () => {
     const root = makeWorkspace();
     const { runRoot, manifestPath } = seedRun(root);
     seedSiteTree(runRoot, root);
+    // The seeded manifest is the state target-resolution produces from the
+    // seeded vocabulary: only the operator entry, so the extracted
+    // competitor's branded anchor classifies unbranded without the overlay
+    // (the deliberate break that keeps this proof binding).
+    const before = readJson(manifestPath) as { competitor_brands?: Record<string, unknown> };
+    expect(Object.keys(before.competitor_brands ?? {}).sort()).toEqual(["fixture-rival-two.test"]);
+    const unbranded = runRebuild(manifestPath);
+    expect(`${unbranded.status}: ${unbranded.stderr.trim()}`).toBe("0: ");
+    const unbrandedRows = (
+      JSON.parse(unbranded.stdout) as {
+        competitors: Record<string, { classified_anchors: Array<{ anchor: string; bucket: string }> }>;
+      }
+    ).competitors["fixture-rival-test"].classified_anchors;
+    expect(
+      unbrandedRows.find((row) => row.anchor === "Fixture Rival heating service")?.bucket ?? "missing",
+    ).not.toBe("branded");
+
     overlayExtraction(runRoot, root);
     const seeded = readJson(manifestPath) as { competitor_brands?: Record<string, { brands?: unknown; source?: unknown }> };
-    expect(Object.keys(seeded.competitor_brands ?? {}).length).toBeGreaterThan(0);
+    expect(Object.keys(seeded.competitor_brands ?? {}).sort()).toEqual(
+      ["fixture-rival.test", "fixture-rival-two.test"].sort(),
+    );
     for (const entry of Object.values(seeded.competitor_brands ?? {})) {
       expect(Array.isArray(entry.brands) && (entry.brands as unknown[]).length > 0).toBe(true);
       expect(typeof entry.source === "string" && entry.source.length > 0).toBe(true);
@@ -1054,28 +1093,39 @@ describe("backlink-audit-spine competitor brand extraction", () => {
     const rebuild = runRebuild(manifestPath);
     expect(`${rebuild.status}: ${rebuild.stderr.trim()}`).toBe("0: ");
     const rebuilt = JSON.parse(rebuild.stdout) as {
-      competitors: Record<string, { classified_anchors: Array<{ bucket: string }> }>;
+      competitors: Record<string, { classified_anchors: Array<{ anchor: string; bucket: string }> }>;
     };
-    const branded = Object.values(rebuilt.competitors).flatMap((pull) =>
-      pull.classified_anchors.filter((row) => row.bucket === "branded"));
-    expect(branded.length).toBeGreaterThan(0);
+    // The branded row the proof binds to is the extracted competitor's
+    // extraction-evidence anchor: it can only go branded through the recorded
+    // extraction overlay, never through the operator entry or a label.
+    const rivalRows = rebuilt.competitors["fixture-rival-test"].classified_anchors;
+    expect(
+      rivalRows.find((row) => row.anchor === "Fixture Rival heating service")?.bucket,
+    ).toBe("branded");
   });
 
   test("an operator-authored competitor_brands entry survives the session verbatim", () => {
-    const inputVocab = readFileSync(join(RECORDING_ROOT, "site-input", "target-vocabulary.yaml"), "utf8");
-    const outputVocab = readFileSync(join(RECORDING_ROOT, "site-output", "target-vocabulary.yaml"), "utf8");
-    expect(inputVocab).toContain("competitor_brands");
-    const operatorLine = inputVocab
-      .split("\n")
-      .find((line) => line.includes("fixture-rival-two.test"));
-    expect(operatorLine, "seed vocabulary must carry an operator-authored competitor_brands entry").toBeDefined();
-    expect(outputVocab).toContain(operatorLine!.trim());
-    // Extraction filled the other competitor: the recorded manifest carries
-    // both entries with source notes.
+    const parse = (text: string): { competitor_brands?: Record<string, { brands: string[]; source: string }> } =>
+      Bun.YAML.parse(text) as { competitor_brands?: Record<string, { brands: string[]; source: string }> };
+    const inputVocab = parse(
+      readFileSync(join(RECORDING_ROOT, "site-input", "target-vocabulary.yaml"), "utf8"));
+    const outputVocab = parse(
+      readFileSync(join(RECORDING_ROOT, "site-output", "target-vocabulary.yaml"), "utf8"));
+    const operatorEntry = inputVocab.competitor_brands?.["fixture-rival-two.test"];
+    expect(operatorEntry, "seed vocabulary must carry an operator-authored competitor_brands entry").toBeDefined();
+    // Full entry compare — brands list and source note — on both surfaces.
+    expect(outputVocab.competitor_brands?.["fixture-rival-two.test"]).toEqual(operatorEntry);
+    const inputManifest = readJson(join(RECORDING_ROOT, "input", "manifest.json")) as {
+      competitor_brands?: Record<string, unknown>;
+    };
     const written = readJson(join(RECORDING_ROOT, "output", "manifest.json")) as {
       competitor_brands?: Record<string, { source?: string }>;
     };
+    expect(inputManifest.competitor_brands?.["fixture-rival-two.test"]).toEqual(operatorEntry);
     const brands = written.competitor_brands ?? {};
+    expect(brands["fixture-rival-two.test"]).toEqual(operatorEntry);
+    // Extraction filled the other competitor: the recorded manifest carries
+    // both entries with source notes.
     expect(Object.keys(brands).sort()).toEqual(["fixture-rival-two.test", "fixture-rival.test"].sort());
   });
 
@@ -1132,6 +1182,80 @@ describe("backlink-audit-spine version-2 brand counting", () => {
       (f) => f.detector_id === "patent-branded-share" && f.scope === "target",
     );
     expect(targetFinding?.evidence?.metrics?.branded_share).toBe(shares.brand_share);
+  });
+});
+
+// competitor-brand-names repair (B F2): a third second-audit recording whose
+// promoted prior pack reports schema_version 1. The recorded session's own
+// diff carries counting_changed and its rendered reports show the disclosure
+// with both numbers and no links-gained/lost reading — criterion 4 end to end.
+describe("backlink-audit-spine version-1 prior disclosure", () => {
+  const rec3OutputText = (rel: string): string =>
+    restoreConsumerPaths(readFileSync(join(REC3, "output", rel), "utf8"), "");
+  const rec3OutputText2 = (sub: string, rel: string): string =>
+    restoreConsumerPaths(readFileSync(join(REC3, sub, rel), "utf8"), "");
+
+  test("the recorded prior pack reports schema_version 1 and the session metadata is complete", () => {
+    for (const rel of [
+      "meta.json", "session.json", "handoff.json", "transcript-child.jsonl",
+      "output/report-team.md", "output/report-client.md", "output/analysis/diff.json",
+    ]) {
+      expect(existsSync(join(REC3, rel)), `analysis-v1-prior/${rel} missing`).toBe(true);
+    }
+    const metaJson = JSON.parse(readFileSync(join(REC3, "meta.json"), "utf8")) as Record<string, unknown>;
+    for (const key of ["source", "revision", "recorded_at", "capture_command"]) {
+      expect(typeof metaJson[key], `meta.json.${key}`).toBe("string");
+    }
+    const prior = JSON.parse(rec3OutputText2("prior-pack", "findings.json")) as { schema_version?: unknown };
+    expect(prior.schema_version).toBe(1);
+  });
+
+  test("the recorded diff carries counting_changed and the real rerun reproduces it", () => {
+    const recorded = JSON.parse(rec3OutputText("analysis/diff.json")) as {
+      brand_share: { counting_changed?: boolean; counting_note?: string; current: number; prior: number };
+    };
+    expect(recorded.brand_share.counting_changed).toBe(true);
+    expect(recorded.brand_share.counting_note).not.toMatch(/gained|lost/i);
+    const { diff } = secondAuditThroughDiff(REC3);
+    expect(`${diff.status}: ${diff.stderr.trim()}`).toBe("0: ");
+    const rerun = JSON.parse(diff.stdout) as { brand_share: { counting_changed?: boolean } };
+    expect(rerun.brand_share.counting_changed).toBe(true);
+    const written = JSON.parse(
+      restoreConsumerPaths(readFileSync(join(REC3, "output", "analysis", "diff.json"), "utf8"), ""),
+    ) as { brand_share: { counting_changed?: boolean; current: number; prior: number } };
+    expect(rerun.brand_share.counting_changed).toBe(written.brand_share.counting_changed);
+  });
+
+  test("the recorded reports render the disclosure with both numbers and no gained/lost reading", () => {
+    const recorded = JSON.parse(rec3OutputText("analysis/diff.json")) as {
+      brand_share: { current: number; prior: number };
+    };
+    const { current, prior } = recorded.brand_share;
+    // A number counts as rendered when the report carries it in any plausible
+    // rounding or percent form.
+    const mentions = (text: string, value: number): boolean => {
+      const forms = [
+        value.toFixed(4),
+        value.toFixed(3),
+        value.toFixed(2),
+        (value * 100).toFixed(2) + "%",
+        (value * 100).toFixed(1) + "%",
+      ];
+      return forms.some((f) => text.includes(f));
+    };
+    // Disclosure is present when the report connects the brand-share pair to
+    // changed counting; exact wording is never asserted.
+    const discloses = (text: string): boolean =>
+      /count/i.test(text) && mentions(text, current) && mentions(text, prior);
+    // Deliberate-break arms: strings without the disclosure must fail the
+    // predicate the assertions below rely on.
+    expect(discloses("brand share moved from 0.17 to 0.16")).toBe(false);
+    expect(discloses(`counting changed but only ${current.toFixed(4)} is named`)).toBe(false);
+    for (const rel of ["report-team.md", "report-client.md"]) {
+      const report = rec3OutputText(rel);
+      expect(discloses(report), `${rel} must disclose the counting change with both numbers`).toBe(true);
+      expect(report).not.toMatch(/links? (gained|lost)|gained links|lost links/i);
+    }
   });
 });
 
