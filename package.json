@@ -25,7 +25,7 @@
     "test:e2e:hero-small-h1": "node .claude/skills/dev-build-astro/test/hero-small-h1/run.js",
     "test:browser-owner": "bun test --timeout=240000 ./.claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts",
     "test:e2e:action-activation": "node .claude/skills/dev-build-astro/test/action-activation/run.js",
-    "test:audit-design-impeccable": "bun .claude/skills/test-audit-design-impeccable/test/run-fixtures.ts && bun test ./.claude/skills/test-audit-design-impeccable/test/",
+    "test:audit-design-impeccable": "bun .claude/skills/test-audit-backlink-portfolio/kit/fixtures/recordings/coverage-page-inventory/capture.ts .claude/skills/test-audit-design-impeccable/test/run-fixtures.ts && bun test ./.claude/skills/test-audit-design-impeccable/test/",
     "test:variant-review": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test",
     "test:audit-satellite-network": "bun .claude/skills/test-audit-satellite-network/test/run-fixtures.ts && bun test ./.claude/skills/test-audit-satellite-network/test/",
     "test:consent-jurisdiction": "bun .claude/skills/arch-create-analytics-config/test/run-fixtures.ts",
