@@ -283,7 +283,7 @@ export function seedRunAt(
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, restoreConsumerPaths(fs.readFileSync(src, "utf8"), workspaceRoot));
   }
-  seedTechPack(workspaceRoot, recordingRoot, site, runId);
+  seedTechPack(workspaceRoot, runId);
   seedUnclearMarks(runRoot, workspaceRoot, recordingRoot);
   return { runRoot, manifestPath: path.join(runRoot, "manifest.json") };
 }
