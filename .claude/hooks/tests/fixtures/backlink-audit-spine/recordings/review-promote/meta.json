@@ -2,8 +2,8 @@
   "case": "review-promote",
   "capture_command": "bun .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-review.ts",
   "source": "live claude -p session, skill dispatch test-audit-backlink-portfolio route review over the recorded analysis-happy run tree",
-  "revision": "483f074b42a5e6096d13c5577cdbff3e08139931",
-  "recorded_at": "2026-10-15T01:25:35.627Z",
+  "revision": "af7b8405f7d5a2485a2a303a4c10b0e242d09953",
+  "recorded_at": "2026-10-15T02:50:44.770Z",
   "claude_version": "2.1.299 (Claude Code)",
   "launch": {
     "model": "claude-sonnet-5-5",
@@ -14,7 +14,7 @@
     "model": "claude-opus-5-5",
     "effort": "medium"
   },
-  "session_id": "7e63ca7d-b274-462e-9357-e69c65ab7a55",
-  "wall_ms": 31034,
+  "session_id": "32bd02c1-4fdd-4fd4-9a6b-b99b9c91ad8b",
+  "wall_ms": 35037,
   "consumer_root": "<consumer>"
 }
