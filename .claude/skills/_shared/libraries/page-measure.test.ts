@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as pageMeasure from "./page-measure.mjs";
 import { serveStatic } from "./static-http.mjs";
@@ -310,6 +310,85 @@ console.error(JSON.stringify({ name: 'BrowserCoreError', code: 'cdp_timeout', re
 console.error('Error: Timeout: Runtime.evaluate');
 process.exit(1);
 `;
+
+// browser-socket-runtime criterion 5: the browser-owner registry and the
+// TAMDOMA_BROWSER_DIR tag hold the real runtime dir, never the pm- link;
+// --user-data-dir is the real profile; a bcOk op through the link drives the
+// already-launched browser (blepsis re-checks the pin against CDP_PROFILE_DIR,
+// so the wrong profile would launch a second browser or fail
+// incompatible_override). The registry .dirs file is the durable record of
+// the tag, which chromium wipes from environ ~300 ms after spawn.
+test("launch registers the real dir, pins the real profile and answers ops through the link", async () => {
+  const xdgRoot = mkdtempSync(join(tmpdir(), "pm-xdg-"));
+  const priorXdg = process.env.XDG_RUNTIME_DIR;
+  process.env.XDG_RUNTIME_DIR = xdgRoot;
+  let browser: Awaited<ReturnType<typeof pageMeasure.launchIsolatedBrowser>> | null = null;
+  try {
+    browser = await pageMeasure.launchIsolatedBrowser();
+    const link = browser.runtimeDir;
+    const real = browser.realDir;
+    expect(basename(link)).toMatch(/^pm-/);
+    expect(lstatSync(link).isSymbolicLink()).toBe(true);
+    expect(realpathSync(link)).toBe(realpathSync(real));
+    expect(lstatSync(real).isSymbolicLink()).toBe(false);
+
+    // The spawned browser carries --user-data-dir=<real profile>.
+    const udd = (browser.child.spawnargs as string[]).find((a) => a.startsWith("--user-data-dir="));
+    expect(udd).toBe("--user-data-dir=" + join(real, "browser-profile"));
+
+    // The registry file for this owner records the real dir, never the link.
+    const owner = process.env.TAMDOMA_BROWSER_OWNER as string;
+    const registry = readFileSync(join(tmpdir(), "tamdoma-browser-dirs", owner + ".dirs"), "utf8").split("\n").filter(Boolean);
+    expect(registry).toContain(real);
+    expect(registry).not.toContain(link);
+
+    // An op through the link reaches that same pinned browser: bcOk throws
+    // on incompatible_override, and no second browser runs a profile under
+    // the link (a missing CDP_PROFILE_DIR would make blepsis launch one).
+    await pageMeasure.bcOk(link, ["list_tabs"]);
+    const procs = spawnSync("ps", ["-eo", "args"], { encoding: "utf8" }).stdout
+      .split("\n").filter((line) => line.includes("--user-data-dir="));
+    expect(procs.filter((line) => line.includes(basename(xdgRoot)))).toEqual([]);
+    expect(procs.some((line) => line.includes("--user-data-dir=" + join(real, "browser-profile")))).toBe(true);
+    expect(existsSync(real)).toBe(true);
+  } finally {
+    if (browser !== null) await pageMeasure.closeBrowser(browser);
+    if (priorXdg === undefined) delete process.env.XDG_RUNTIME_DIR;
+    else process.env.XDG_RUNTIME_DIR = priorXdg;
+    rmSync(xdgRoot, { recursive: true, force: true });
+  }
+}, 120000);
+
+// bc's dead-link contract: when the link's target is gone, the op resolves a
+// non-zero status naming the missing target without spawning blepsis, so a
+// closed runtime can never silently recreate a dir outside the run root.
+test("bcOk resolves non-zero without spawning on a dead runtime link", async () => {
+  const root = mkdtempSync(join(tmpdir(), "pm-dead-"));
+  const xdgRoot = mkdtempSync(join(tmpdir(), "pm-xdg-dead-"));
+  const dir = join(root, "real-runtime");
+  const link = join(xdgRoot, "pm-dead0");
+  mkdirSync(dir);
+  symlinkSync(dir, link);
+  rmSync(dir, { recursive: true, force: true });
+  // No browser binary resolvable, so if bc spawned blepsis anyway it could
+  // only fail — it must not recreate the missing target or launch anything.
+  const priorBinary = process.env.CDP_BROWSER_BINARY;
+  process.env.CDP_BROWSER_BINARY = join(root, "no-such-browser");
+  try {
+    const err = await pageMeasure.bcOk(link, ["list_tabs"]).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(err, "dead link resolved to success").not.toBeNull();
+    expect(String(err)).toContain("real-runtime");
+    expect(existsSync(dir)).toBe(false);
+  } finally {
+    if (priorBinary === undefined) delete process.env.CDP_BROWSER_BINARY;
+    else process.env.CDP_BROWSER_BINARY = priorBinary;
+    rmSync(root, { recursive: true, force: true });
+    rmSync(xdgRoot, { recursive: true, force: true });
+  }
+}, 30000);
 
 test("bcOk does not replay a mutating op whose reply was lost post-dispatch", async () => {
   const root = mkdtempSync(join(tmpdir(), "page-measure-lost-reply-"));
