@@ -114,6 +114,7 @@ const FORM_FIELDS: ReadonlySet<string> = new Set([
   'spam_protection',
   'thank_you_path',
   'key_env',
+  'file_upload_field',
 ]);
 
 function formsContributions(filePath: string): CspContribution[] {
@@ -168,6 +169,18 @@ function formsContributions(filePath: string): CspContribution[] {
           applicability: 'production',
         });
       }
+    }
+    // Upload widgets fetch same-origin; presence only, the schema doc owns
+    // the field's value rules.
+    if (entry.file_upload_field !== undefined) {
+      contributions.push({
+        producer: 'upload',
+        origin: 'forms.yaml',
+        directive: 'connect-src',
+        source: "'self'",
+        request_kind: 'fetch',
+        applicability: 'production',
+      });
     }
   });
   return contributions;
