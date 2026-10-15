@@ -1,0 +1,29 @@
+slug: test-port-per-check
+phase: merged
+created: 2026-10-13
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tED
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pVZ
+  B: wA:pV0
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T05:48:19.805Z
+frozen:
+  .claude/hooks/tests/port-contract.test.ts: 47f86c9a70d63fc802f16a2677c6e4f66e8590f0
+  .claude/hooks/tests/port-parallel.test.ts: 5eb47561fcbe4c38cc0d0f1dbe83581d905efc73
+frozen_cited: []

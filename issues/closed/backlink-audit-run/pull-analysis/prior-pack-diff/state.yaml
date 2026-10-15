@@ -1,0 +1,37 @@
+slug: prior-pack-diff
+phase: merged
+created: 2026-10-12
+repo: framework
+debate: "no"
+blocked-by:
+  - promotion-script
+  - pull-rebuild-scripts
+  - disavow-evidence-scope
+  - coverage-unavailable-guard
+  - backlink-audit-spine
+sources:
+  - "Tamdoma/tamdoma-framework#226"
+  - "Tamdoma/tamdoma-framework#227"
+  - "Tamdoma/tamdoma-framework#228"
+  - "Tamdoma/tamdoma-framework#230"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tFQ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pYP
+  B: wA:pYQ
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T23:28:58.419Z
+frozen:
+  .claude/hooks/tests/backlink-audit-spine.test.ts: d0c21370191439a353439473bbaddc40e8e9acab
+frozen_cited: []

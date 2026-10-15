@@ -1,0 +1,7 @@
+# F1/F14: pre-spine calls discard the required recording
+
+Leaves: pass-two-review-notes, pull-rebuild-scripts, coverage-unavailable-guard, technical-pack-selection, technical-page-inventory. The shared rule also appears in backlink-audit-spine.
+
+Evidence: under draft root `/tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/313b9215-70ee-45fb-9367-702819bd66fe/scratchpad/handoff/backlink-audit-run`, their `design.md` standing-design paragraphs at lines 20, 24, 31, 20 and 27 respectively require a real call using existing `launchSkillSession` and `createReplayConsumer`, but explicitly say it “records nothing, the spine capturing its stage later.” This removes the dependency cycle but drops the recording obligation. `/home/ivan/.claude/skills/chart-issues/assets/standing-design.md` requires a leaf changing instructions or output shape to run through its consumer and checks **and re-record**. A later leaf's capture does not preserve the earlier leaf's checked outputs and provenance at its handoff.
+
+Fix: retain the existing-helper route, but save each changed stage's actual outputs and session evidence with source, revision/date and capture command before that leaf finishes. Name the saved recording and consuming check in its design. The later spine can capture the integrated audit separately. If retaining these recordings requires new capture machinery rather than ordinary fixture setup, deliver that machinery first as a prerequisite instead of dropping the recording requirement.

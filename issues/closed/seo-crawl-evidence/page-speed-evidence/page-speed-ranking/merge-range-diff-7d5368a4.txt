@@ -1,0 +1,38 @@
+1:  4a3c1c73d = 1:  e048575ed test(pagespeed): rank-pagespeed banding and doc contracts red
+2:  64fc90671 = 2:  decf9de72 feat(pagespeed): rank-pagespeed bands CWV values under cwv-thresholds.yaml
+3:  0fb40d0a1 ! 3:  dee531bd3 feat(pagespeed): ingest reads pagespeed-ranked.json; triage bands severity; crawl runs rank step
+    @@ .claude/skills/test-audit-technical-seo/subroutines/validation/spider-findings-i
+      |---------|------|-------|-------------------|------------------|
+     -| `pagespeed` | `pagespeed.json` | per-URL lab and field results plus site-wide origin field data | `pagespeed`, `data_not_available` | File written by `bun run integration pagespeed collect`; emit `data_not_available` when the file is absent. Label lab (`mobile`/`desktop`) and field (`PHONE`/`DESKTOP`) values separately. Show origin entries once as site-wide and only beside pages whose own record is `no_data`. Report the coverage counts and every slot not `measured` with its status. |
+     +| `pagespeed` | `pagespeed-ranked.json` | per-URL lab and field results plus site-wide origin field data, each measured Core Web Vitals value carrying `band` and `source` | `pagespeed`, `data_not_available` | File written by `bun .claude/skills/test-audit-technical-seo/scripts/rank-pagespeed.ts <run folder>` after `bun run integration pagespeed collect`; emit `data_not_available` when the file is absent. Carry `band`, `source`, `metric`, `value`, `unit` into each finding's metrics. Label lab (`mobile`/`desktop`) and field (`PHONE`/`DESKTOP`) values separately. Show origin entries once as site-wide and only beside pages whose own record is `no_data`. Report the coverage counts and every slot not `measured` with its status. |
+    + | `schema-values` | `schema-values.json` | `run_id`, `rules`, `pages` entities, `unplaced`, `flags` | `schema-review`, `data_not_available` | Written by `extract-schema-values.ts` on `enabled` runs. Emit one site-scoped `schema-review` finding per `flags[]` entry carrying `rule`, `pages` and `evidence` verbatim, and one `schema-review` site finding listing `unplaced` rows when any exist. Emit `data_not_available` with handler `schema-values` only when `manifest.structured_data_extraction` is `enabled` and the file is absent; when the manifest is `not_captured` an absent file emits nothing. |
+      
+      ## Conditional Handler Rules
+    - 
+     
+      ## .claude/skills/test-audit-technical-seo/subroutines/validation/spider-findings-triage.md ##
+     @@ .claude/skills/test-audit-technical-seo/subroutines/validation/spider-findings-triage.md: Invoke immediately after `validation/spider-findings-ingest` in the SEO audit bl
+    @@ .claude/skills/test-audit-technical-seo/subroutines/validation/spider-findings-t
+     
+      ## integrations/tests/seo-spider-subroutines.test.ts ##
+     @@ integrations/tests/seo-spider-subroutines.test.ts: describe('seo-spider blueprint and subroutine contracts', () => {
+    +       .split(/\r?\n/)
+            .filter((line) => line.trim().startsWith('|') && !/^\|[-\s|]+$/.test(line.trim()) && !line.includes('Handler | File'));
+    -     expect(tableRows).toHaveLength(1);
+    -     expect(tableRows[0]).toContain('`pagespeed`');
+    --    expect(tableRows[0]).toContain('pagespeed.json');
+    -+    expect(tableRows[0]).toContain('pagespeed-ranked.json');
+    -     expect(tableRows[0]).toContain('site-wide');
+    - 
+    -     const tabExportsSection = ingest.split('### Tab Exports')[1].split(/\n### /)[0];
+    +     expect(tableRows).toHaveLength(2);
+    +-    const pagespeedRow = tableRows.find((row) => row.includes('pagespeed.json'));
+    ++    const pagespeedRow = tableRows.find((row) => row.includes('pagespeed-ranked.json'));
+    +     expect(pagespeedRow, 'Run Artifacts keeps the pagespeed row').toBeDefined();
+    +     expect(pagespeedRow).toContain('`pagespeed`');
+    +     expect(pagespeedRow).toContain('site-wide');
+     @@ integrations/tests/seo-spider-subroutines.test.ts: describe('seo-spider blueprint and subroutine contracts', () => {
+          for (const field of ['`band`', '`source`', '`metric`', '`value`', '`unit`']) {
+            expect(row).toContain(field);
+4:  648443e70 < -:  --------- test(workflow): mark test:technical-page-inventory always; regen paths map
+5:  4c4d02a4a = 4:  579258472 fix(pagespeed): classify unbanded measured lab facts as info

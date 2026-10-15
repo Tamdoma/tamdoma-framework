@@ -1,0 +1,322 @@
+{
+  "command": [
+    "akrogon",
+    "run-check",
+    "--name",
+    "verify",
+    "--",
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run framework:verify'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/spec-path-open-categories",
+  "scope": "complete configured framework:verify command, including full hooks selftest and remaining verify stages",
+  "material": "Same worktree and pinned Bun wrapper, frozen install, own-modules guard, hooks parallel=8, original TMPDIR and environment. Shared host load varies between runs.",
+  "attempt": "0c2b2f51-b0bd-49bf-8112-89ec57db8272",
+  "leaf_revision": "48367c33341aaeb1fff0c10f069338a6e8928d8a",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791908859884-904143.log",
+  "run": {
+    "complete": true
+  },
+  "state": "compared",
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791910844268-2175216.log",
+    "complete": true,
+    "outcome": "fail"
+  },
+  "counterpart_revision": "5870a83d16328d25fd878834351dea6dce837eb6",
+  "base": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/base-cfc74dae-ebe1-4e34-aaa7-65107b705081.log",
+    "complete": true
+  },
+  "units": [
+    {
+      "runner": "bun test .claude/hooks/tests/git-ops.test.ts",
+      "file": ".claude/hooks/tests/git-ops.test.ts",
+      "name": "gitStageFiles: timeoutMs is honored and failures never throw",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791908859884-904143.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791910844268-2175216.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/base-cfc74dae-ebe1-4e34-aaa7-65107b705081.log"
+      },
+      "verdict": "new"
+    },
+    {
+      "runner": "bun test .claude/hooks/tests/check-shape-inline-trace.test.ts",
+      "file": ".claude/hooks/tests/check-shape-inline-trace.test.ts",
+      "name": "recorded skill source replays in a fresh shallow checkout without the source commit",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791908859884-904143.log"
+      },
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791910844268-2175216.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/base-cfc74dae-ebe1-4e34-aaa7-65107b705081.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun test .claude/hooks/tests/scratch-writer-cleanup.test.ts",
+      "file": ".claude/hooks/tests/scratch-writer-cleanup.test.ts",
+      "name": ".claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts removes its scratch root before process exit",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791908859884-904143.log"
+      },
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791910844268-2175216.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/base-cfc74dae-ebe1-4e34-aaa7-65107b705081.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun test .claude/hooks/tests/run-with-root-state-guard.test.ts",
+      "file": ".claude/hooks/tests/run-with-root-state-guard.test.ts",
+      "name": "root-state-guard > process-group SIGTERM prints the stage line and re-raises the signal",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791908859884-904143.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791910844268-2175216.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/base-cfc74dae-ebe1-4e34-aaa7-65107b705081.log"
+      },
+      "verdict": "new"
+    },
+    {
+      "runner": "bun test .claude/hooks/tests/prereq-fails.test.ts",
+      "file": ".claude/hooks/tests/prereq-fails.test.ts",
+      "name": "brief criterion 2: each proof runs and passes with the prerequisite present > run-fixtures headless-chrome case passes with Chrome on PATH",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791908859884-904143.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791910844268-2175216.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/base-cfc74dae-ebe1-4e34-aaa7-65107b705081.log"
+      },
+      "verdict": "new"
+    },
+    {
+      "runner": "bun test .claude/hooks/tests/stop-excluded-worker.test.ts",
+      "file": ".claude/hooks/tests/stop-excluded-worker.test.ts",
+      "name": "full-window stillness catches off-target writes",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791908859884-904143.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791910844268-2175216.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/base-cfc74dae-ebe1-4e34-aaa7-65107b705081.log"
+      },
+      "verdict": "new"
+    },
+    {
+      "runner": "bun test .claude/hooks/tests/scratch-writer-isolation.test.ts",
+      "file": ".claude/hooks/tests/scratch-writer-isolation.test.ts",
+      "name": "cast-satellite-status-report/test/run-fixtures.ts routes scratch through os.tmpdir()",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791908859884-904143.log"
+      },
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791910844268-2175216.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/base-cfc74dae-ebe1-4e34-aaa7-65107b705081.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun test .claude/hooks/tests/enforcement-parity.test.ts",
+      "file": ".claude/hooks/tests/enforcement-parity.test.ts",
+      "name": "posttool-skill-baseline: skill_completion_sets_pending_log",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791908859884-904143.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791910844268-2175216.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/base-cfc74dae-ebe1-4e34-aaa7-65107b705081.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun test .claude/hooks/tests/enforcement-parity.test.ts",
+      "file": ".claude/hooks/tests/enforcement-parity.test.ts",
+      "name": "posttool-skill-baseline: non_skill_tool_passthrough",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791908859884-904143.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791910844268-2175216.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/base-cfc74dae-ebe1-4e34-aaa7-65107b705081.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun test .claude/hooks/tests/enforcement-parity.test.ts",
+      "file": ".claude/hooks/tests/enforcement-parity.test.ts",
+      "name": "pretool-skill-baseline: blocked_invalid_handoff_path",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791908859884-904143.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791910844268-2175216.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/base-cfc74dae-ebe1-4e34-aaa7-65107b705081.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun test .claude/hooks/tests/enforcement-parity.test.ts",
+      "file": ".claude/hooks/tests/enforcement-parity.test.ts",
+      "name": "pretool-skill-baseline: allowed_valid_handoff",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791908859884-904143.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791910844268-2175216.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/base-cfc74dae-ebe1-4e34-aaa7-65107b705081.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun test .claude/hooks/tests/enforcement-parity.test.ts",
+      "file": ".claude/hooks/tests/enforcement-parity.test.ts",
+      "name": "pretool-skill-baseline: blocked_occupied_slot",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791908859884-904143.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791910844268-2175216.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/base-cfc74dae-ebe1-4e34-aaa7-65107b705081.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun test .claude/hooks/tests/enforcement-parity.test.ts",
+      "file": ".claude/hooks/tests/enforcement-parity.test.ts",
+      "name": "pretool-skill-baseline: blocked_unmapped_slot",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791908859884-904143.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791910844268-2175216.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/base-cfc74dae-ebe1-4e34-aaa7-65107b705081.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun test .claude/hooks/tests/enforcement-parity.test.ts",
+      "file": ".claude/hooks/tests/enforcement-parity.test.ts",
+      "name": "write-edit-baseline: write_to_unmatched_spec_path_allowed",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791908859884-904143.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791910844268-2175216.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/base-cfc74dae-ebe1-4e34-aaa7-65107b705081.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun test .claude/hooks/tests/enforcement-parity.test.ts",
+      "file": ".claude/hooks/tests/enforcement-parity.test.ts",
+      "name": "write-edit-baseline: write_to_protected_spec_path_blocked",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791908859884-904143.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791910844268-2175216.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/base-cfc74dae-ebe1-4e34-aaa7-65107b705081.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun test .claude/hooks/tests/enforcement-parity.test.ts",
+      "file": ".claude/hooks/tests/enforcement-parity.test.ts",
+      "name": "write-edit-baseline: write_partner_identity_valid_slug_allowed",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791908859884-904143.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/check-verify-1791910844268-2175216.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/spec-path-categories/spec-path-open-categories/implementation/base-cfc74dae-ebe1-4e34-aaa7-65107b705081.log"
+      },
+      "verdict": "unverified"
+    }
+  ]
+}

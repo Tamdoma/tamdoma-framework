@@ -1,0 +1,23 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-launch-failure.test.ts:
+159 |           },
+160 |         },
+161 |       );
+162 |       expect(run.error, 'child run errored or timed out').toBeUndefined();
+163 |       const output: string = `${run.stdout ?? ''}\n${run.stderr ?? ''}`;
+164 |       expect(output, 'a configured CHROME_PATH must not be reported unavailable').not.toContain(
+                                                                                            ^
+error: a configured CHROME_PATH must not be reported unavailable
+
+Expected to not contain: "BROWSER_UNAVAILABLE"
+Received: "\npage-measure: runtime /tmp/page-measure-YZCiRR\npage-measure: runtime removed /tmp/page-measure-YZCiRR\n423 |   const requestedVar = process.env.CDP_BROWSER_BINARY?.trim() ? 'CDP_BROWSER_BINARY' : 'CHROME_PATH';\n424 |   const requested = process.env.CDP_BROWSER_BINARY?.trim() || process.env.CHROME_PATH?.trim() || null;\n425 |   const fail = (binaryPath, diagnostic) => {\n426 |     rmSync(runtimeDir, { recursive: true, force: true });\n427 |     process.stderr.write('page-measure: runtime removed ' + runtimeDir + '\\n');\n428 |     throw new BrowserUnavailableError(binaryPath, diagnostic);\n                ^\nBrowserUnavailableError: BROWSER_UNAVAILABLE: CDP_BROWSER_BINARY=google-chrome-stable does not exist\n     binary: \"google-chrome-stable\",\n diagnostic: \"CDP_BROWSER_BINARY=google-chrome-stable does not exist\",\n\n      at fail (/home/ivan/.akrogon/worktrees/framework/clean-test-browser/.claude/skills/_shared/libraries/page-measure.mjs:428:11)\n      at launchIsolatedBrowser (/home/ivan/.akrogon/worktrees/framework/clean-test-browser/.claude/skills/_shared/libraries/page-measure.mjs:432:20)\n      at cli (/home/ivan/.akrogon/worktrees/framework/clean-test-browser/.claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-probe.mjs:756:21)\n\nBun v1.4.3 (Linux x64)\n"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/clean-test-browser/.claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-launch-failure.test.ts:164:87)
+(fail) playback-probe CLI records on a configured CHROME_PATH when PATH has no Chrome [26.67ms]
+
+ 0 pass
+ 2 filtered out
+ 1 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [36.00ms]

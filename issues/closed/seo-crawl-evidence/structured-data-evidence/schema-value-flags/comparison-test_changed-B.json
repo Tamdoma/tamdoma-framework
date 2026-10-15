@@ -1,0 +1,69 @@
+{
+  "command": [
+    "akrogon",
+    "run-check",
+    "--name",
+    "test_changed",
+    "--",
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run test:changed'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/schema-value-flags",
+  "scope": "full changed-file selection (all 143 leaves, framework:verify:core)",
+  "material": "Configured run-check command, pinned Bun, own-module guard, constructed environment. No leaf change to motion-probe, its fixture or browser helper. Selftest overlapped first run and will not overlap retry. First run exit 1 (motion visibility mismatch); exact retry exit 1 (deployment test networkidle timeout). One exact-command base run exit 0, but test:changed selected nothing, so both unit outcomes are missing. Base setup succeeded. No run was killed, timed out by the harness, or interrupted. No baseline defect is claimed.",
+  "leaf_revision": "d3edf92d7fd64bbc251bec555781a249ff9a3395",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-test_changed-1791964468157-2867021.log",
+  "state": "compared",
+  "counterpart_revision": "8e93f3da23dfc4a4ff75e731d17156049668ee03",
+  "run": {
+    "complete": true
+  },
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-test_changed-1791965039829-98333.log",
+    "complete": true,
+    "outcome": "fail"
+  },
+  "base": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/base-f84610c4-2ccf-404d-8e31-e6379e1c71e0.log",
+    "complete": true
+  },
+  "units": [
+    {
+      "runner": "test:motion-probe",
+      "file": ".claude/skills/test-audit-design-impeccable/test/motion-probe/run.js",
+      "name": "reveal/reveal-section after.visible",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-test_changed-1791964468157-2867021.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-test_changed-1791965039829-98333.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/base-f84610c4-2ccf-404d-8e31-e6379e1c71e0.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun test (test:cf-workers-deploy)",
+      "file": ".claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts",
+      "name": "gate wiring: 07-changed-js-file verdict loads declared additions through the join reader",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-test_changed-1791964468157-2867021.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-test_changed-1791965039829-98333.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/base-f84610c4-2ccf-404d-8e31-e6379e1c71e0.log"
+      },
+      "verdict": "unverified"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+state: compared
+command: ["bun", "test", "./.claude/skills/test-audit-design-impeccable/test/variant-review-shared-browser.test.ts"]
+cwd: /home/ivan/.akrogon/worktrees/framework/deploy-test-setup
+scope: "single file; first run was this file inside the test:audit-design-impeccable lane of bun run test:changed"
+material: "same host, all runs through akrogon run-check or base-run, load average 20-38"
+leaf_revision: ec9a3f440f48b74bd0d126119ec56b20bfd83bd6
+counterpart_revision: 287d22b1d3b2fa90e58bf1df55b80e99171fbf7d
+log: /home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/deploy-test-setup/implementation/check-changed-red-1791980509138-266467.log
+run: { complete: true }
+retry: { log: /home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/deploy-test-setup/implementation/check-adi-rerun-1791980581802-2226780.log, complete: true, outcome: fail }
+base: { log: /home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/deploy-test-setup/implementation/base-24554831-42dd-49ed-ba89-1a2df68257c6.log, complete: true }
+units:
+  - runner: bun test
+    file: .claude/skills/test-audit-design-impeccable/test/variant-review-shared-browser.test.ts
+    name: review-variants self-test starts one shared browser plus one spawned-CLI case browser
+    leaf: { outcome: fail, log: /home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/deploy-test-setup/implementation/check-changed-red-1791980509138-266467.log }
+    retry: { outcome: fail, log: /home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/deploy-test-setup/implementation/check-adi-rerun-1791980581802-2226780.log }
+    base: { outcome: fail, log: /home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/deploy-test-setup/implementation/base-24554831-42dd-49ed-ba89-1a2df68257c6.log }
+    verdict: known-red

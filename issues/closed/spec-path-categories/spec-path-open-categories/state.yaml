@@ -1,0 +1,36 @@
+slug: spec-path-open-categories
+phase: merged
+created: 2026-10-13
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#231"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tE5
+env_names: []
+env_generation: 2
+pane:
+  A: wA:pVG
+  B: wA:pVH
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-13T19:40:55.931Z
+frozen:
+  .claude/hooks/tests/activate-before-scaffold.test.ts: 0cdc35c75bf2f15057a98b35f5b6cfde6ec603b1
+  .claude/hooks/tests/batch-assignment-staging.test.ts: 4fbfd2100659ca67a920d2aa88559c1f7e45c163
+  .claude/hooks/tests/batch-scripts.test.ts: 7304e52ef91fb5320da0e5ca955855c93864a050
+  .claude/hooks/tests/formspark-offer-path.test.ts: a318f3ff35f7f4254a3cb8c68b8426e64524af46
+  .claude/hooks/tests/unit-execution-lanes.test.ts: f4a9f89b57d61e7e73428deda55e5d6d0d4dab88
+  .claude/hooks/tests/validate-deploy-accounts.test.ts: 168aa525a6f5e8863ea5abb4b2544982bbb31f47
+  .claude/hooks/tests/validate-spec-path.test.ts: 3d9e153521dd444e2af817876ff010377351bbe5
+  .claude/hooks/tests/write-lane-reachability.test.ts: d7830de9e87f3ebf31f705420e275d1de6a4bb74
+frozen_cited: []

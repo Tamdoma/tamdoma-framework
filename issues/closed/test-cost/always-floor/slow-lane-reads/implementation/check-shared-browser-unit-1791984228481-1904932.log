@@ -1,0 +1,23 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/test-audit-design-impeccable/test/variant-review-shared-browser.test.ts:
+37 |     });
+38 |     const stderr = run.stderr ?? "";
+39 |     expect(run.status, stderr.slice(-2000)).toBe(0);
+40 |     const inProcessLaunches = launchesIn(stderr);
+41 |     const logPath = join(SELF_TEST_OUT, "self-test.log");
+42 |     expect(existsSync(logPath)).toBe(true);
+                                     ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/slow-lane-reads/.claude/skills/test-audit-design-impeccable/test/variant-review-shared-browser.test.ts:42:33)
+(fail) review-variants self-test starts one shared browser plus one spawned-CLI case browser [40719.54ms]
+(pass) a lane browser failure is reported once, not per case [18.54ms]
+
+ 1 pass
+ 1 fail
+ 4 expect() calls
+Ran 2 tests across 1 file. [40.74s]

@@ -1,0 +1,38 @@
+Reviewed head: 14dc8fe150b8145197d82847f6a19289e7cf0e76
+Command: bun test ./.claude/hooks/tests/backlink-audit-spine.test.ts --test-name-pattern analyst taxonomy seeds the zero cluster
+Deleted recorded flag, exit 1
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/backlink-audit-spine.test.ts:
+1429 |     return { findings, recordedSource };
+1430 |   };
+1431 | 
+1432 |   test("analyst taxonomy seeds the zero cluster; a non-analyst flag never does", () => {
+1433 |     const seeded = runRecordedCoverage();
+1434 |     expect(seeded.recordedSource).toBe("analyst");
+                                         ^
+error: expect(received).toBe(expected)
+
+Expected: "analyst"
+Received: undefined
+
+      at <anonymous> (/var/tmp/akr-1000/6855/6320426a/coverage-recheck-ogpv3y8e/.claude/hooks/tests/backlink-audit-spine.test.ts:1434:35)
+(fail) backlink-audit-spine analyst-taxonomy seed gate (recorded) > analyst taxonomy seeds the zero cluster; a non-analyst flag never does [39.75ms]
+
+ 0 pass
+ 49 filtered out
+ 1 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [51.00ms]
+
+Restored recording, exit 0
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/backlink-audit-spine.test.ts:
+(pass) backlink-audit-spine analyst-taxonomy seed gate (recorded) > analyst taxonomy seeds the zero cluster; a non-analyst flag never does [76.77ms]
+
+ 1 pass
+ 49 filtered out
+ 0 fail
+ 12 expect() calls
+Ran 1 test across 1 file. [85.00ms]

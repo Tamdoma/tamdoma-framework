@@ -1,0 +1,28 @@
+slug: ajv-once
+phase: merged
+created: 2026-10-14
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tFB
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pXY
+  B: wA:pXZ
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T19:54:42.336Z
+frozen:
+  .claude/skills/cast-satellite-status-report/test/run-fixtures.ts: 1f6f48850d556b1b68c0a2fe0192fee4757e2de4
+frozen_cited: []

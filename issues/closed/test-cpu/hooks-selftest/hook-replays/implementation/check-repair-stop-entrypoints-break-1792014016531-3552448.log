@@ -1,0 +1,124 @@
+bun test v1.4.3 (c6da4a4d3)
+Subagent Stop Completion Tests
+==================================================
+
+
+.claude/hooks/tests/subagent-stop-completion.test.ts:
+307 |   const toolUseId = 'tu-forked';
+308 |   writeHandoff(handoff, log, 'stop-forked');
+309 |   removeLog(log);
+310 | 
+311 |   const pre = runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId });
+312 |   expect(pre.status, 'pretool dispatch status: ' + pre.stderr).toBe(0);
+                                                                     ^
+error: pretool dispatch status: 
+
+Expected: 0
+Received: 2
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/subagent-stop-completion.test.ts:312:64)
+(fail) 2a: forked receipt keeps window open and binds dispatch [65.76ms]
+331 |   const sessionId = 'sess-reversed';
+332 |   const toolUseId = 'tu-reversed';
+333 |   writeHandoff(handoff, log, 'stop-reversed');
+334 |   removeLog(log);
+335 | 
+336 |   expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
+                                                                                                                ^
+error: pretool
+
+Expected: 0
+Received: 2
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/subagent-stop-completion.test.ts:336:107)
+(fail) 2c: reversed order holds stop then drains on receipt [65.25ms]
+360 |   const sessionId = 'sess-launchfail';
+361 |   const toolUseId = 'tu-launchfail';
+362 |   writeHandoff(handoff, log, 'stop-launchfail');
+363 |   removeLog(log);
+364 | 
+365 |   expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
+                                                                                                                ^
+error: pretool
+
+Expected: 0
+Received: 2
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/subagent-stop-completion.test.ts:365:107)
+(fail) 2h: pre-agent launch failure closes window without progression [69.92ms]
+388 |   const sessionId = 'sess-drain';
+389 |   const toolUseId = 'tu-drain';
+390 |   writeHandoff(handoff, log, 'stop-drain');
+391 |   removeLog(log);
+392 | 
+393 |   expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
+                                                                                                                ^
+error: pretool
+
+Expected: 0
+Received: 2
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/subagent-stop-completion.test.ts:393:107)
+(fail) 3a: userprompt drain emits queued notice once per session [64.33ms]
+421 |   clearStateArtifacts();
+422 |   const firstPaths = pathsFor('dedup-drain');
+423 |   const firstSession = 'sess-dedup-drain';
+424 |   writeHandoff(firstPaths.handoff, firstPaths.log, 'stop-dedup-drain');
+425 |   removeLog(firstPaths.log);
+426 |   expect(runPretool(SKILL, firstPaths.handoff, { session_id: firstSession, tool_use_id: 'tu-dedup-a' }).status, 'pretool a').toBe(0);
+                                                                                                                                   ^
+error: pretool a
+
+Expected: 0
+Received: 2
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/subagent-stop-completion.test.ts:426:126)
+(fail) 3b: task notification dedups against queued notice [67.32ms]
+469 |   const sessionId = 'sess-taskstop';
+470 |   const toolUseId = 'tu-taskstop';
+471 |   writeHandoff(handoff, log, 'stop-taskstop');
+472 |   removeLog(log);
+473 | 
+474 |   expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
+                                                                                                                ^
+error: pretool
+
+Expected: 0
+Received: 2
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/subagent-stop-completion.test.ts:474:107)
+(fail) taskstop-synth: TaskStop response id completes its dispatch without progression [63.14ms]
+500 |   const sessionId = 'sess-taskstop-ghost';
+501 |   const toolUseId = 'tu-taskstop-ghost';
+502 |   writeHandoff(handoff, log, 'stop-taskstop-ghost');
+503 |   removeLog(log);
+504 | 
+505 |   expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
+                                                                                                                ^
+error: pretool
+
+Expected: 0
+Received: 2
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/subagent-stop-completion.test.ts:505:107)
+(fail) taskstop-unknown: TaskStop for unknown task is a no-op [63.36ms]
+574 |   const mainTranscript = appendMainTranscriptEntry(sessionId, toolUseId, '2.1.280');
+575 |   writeSlotHandoff(handoff, log, 'effort-' + label, worker);
+576 |   removeLog(log);
+577 | 
+578 |   const pre = runPretool(EFFORT_SLOT, handoff, { session_id: sessionId, tool_use_id: toolUseId, transcript_path: mainTranscript });
+579 |   expect(pre.status, 'effort pretool exit: ' + pre.stderr).toBe(0);
+                                                                 ^
+error: effort pretool exit: 
+
+Expected: 0
+Received: 2
+
+      at runEffortDispatch (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/subagent-stop-completion.test.ts:579:60)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/subagent-stop-completion.test.ts:621:15)
+(fail) effort-g: mismatch with passing ordinary gates still blocks progression [65.58ms]
+
+ 0 pass
+ 8 fail
+ 8 expect() calls
+Ran 8 tests across 1 file. [536.00ms]

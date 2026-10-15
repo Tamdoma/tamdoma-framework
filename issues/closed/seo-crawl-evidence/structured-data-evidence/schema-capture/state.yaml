@@ -1,0 +1,52 @@
+slug: schema-capture
+phase: merged
+created: 2026-10-13
+repo: framework
+debate: "no"
+blocked-by:
+  - crawl-run-binding
+sources:
+  - "Tamdoma/tamdoma-framework#218"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tE9
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pVQ
+  B: wA:pVR
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T05:32:49.853Z
+frozen:
+  integrations/seo-spider/profiles/technical-audit-v1.seospiderconfig: dfac53cee5dfd89d2ee521123f715288056fdc1b
+  integrations/tests/fixtures/seo-spider/sd-controlled/.gitattributes: fa1385d99a319b43c06f5309d1aae9fdd3adea46
+  integrations/tests/fixtures/seo-spider/sd-controlled/SHA256SUMS: bae95d74f31c684f7ec205c2a8928485b464a6a0
+  integrations/tests/fixtures/seo-spider/sd-controlled/contains_structured_data_detailed_report.csv: 17349cdf39c826bf991c9a7223fd320f8b5e37cd
+  integrations/tests/fixtures/seo-spider/sd-controlled/generator.ps1: 9815ddd0c81ad41e60c806b4d1b3495b56f30e4a
+  integrations/tests/fixtures/seo-spider/sd-controlled/internal_all.csv: 2d24859d9f3ef440954bfc5a96198be0b3c3c26b
+  integrations/tests/fixtures/seo-spider/sd-controlled/page_source/original_http_localhost%3A18765_.html: b08f9a282869e839dead541635d49c5b9c426368
+  integrations/tests/fixtures/seo-spider/sd-controlled/page_source/original_http_localhost%3A18765_about%3Fx%3D1%26y%3Dtwo.html: ba8023219cb2c2aafccafedd75e129d2d5be1be3
+  integrations/tests/fixtures/seo-spider/sd-controlled/page_source/original_http_localhost%3A18765_caf%C3%A9.html: f40c426a6868a42ec27304292c1da996de127eea
+  integrations/tests/fixtures/seo-spider/sd-controlled/page_source/original_http_localhost%3A18765_caf%C3%A9_a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports_.html: ebc5d7f1d3e2385b34f77080df04120a20c152a6
+  integrations/tests/fixtures/seo-spider/sd-controlled/page_source/original_http_localhost%3A18765_micro.html: 3ed5830121a8a9caac9b87852a106afbc2753f45
+  integrations/tests/fixtures/seo-spider/sd-controlled/page_source/original_http_localhost%3A18765_rdfa.html: 5ace36cd848bc3df8c94ed4e559a11bcadbc5900
+  integrations/tests/fixtures/seo-spider/sd-controlled/page_source/rendered_http_localhost%3A18765_.html: b08f9a282869e839dead541635d49c5b9c426368
+  integrations/tests/fixtures/seo-spider/sd-controlled/page_source/rendered_http_localhost%3A18765_about%3Fx%3D1%26y%3Dtwo.html: ba8023219cb2c2aafccafedd75e129d2d5be1be3
+  integrations/tests/fixtures/seo-spider/sd-controlled/page_source/rendered_http_localhost%3A18765_caf%C3%A9.html: f40c426a6868a42ec27304292c1da996de127eea
+  integrations/tests/fixtures/seo-spider/sd-controlled/page_source/rendered_http_localhost%3A18765_caf%C3%A9_a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports_.html: ebc5d7f1d3e2385b34f77080df04120a20c152a6
+  integrations/tests/fixtures/seo-spider/sd-controlled/page_source/rendered_http_localhost%3A18765_micro.html: 3ed5830121a8a9caac9b87852a106afbc2753f45
+  integrations/tests/fixtures/seo-spider/sd-controlled/page_source/rendered_http_localhost%3A18765_rdfa.html: 5ace36cd848bc3df8c94ed4e559a11bcadbc5900
+  integrations/tests/fixtures/seo-spider/sd-controlled/structured_data_all.csv: c0eaf291d13e2ef8c04c296cb5cdf2f3c22267e6
+  integrations/tests/fixtures/seo-spider/sd-controlled/structured_data_error_report.csv: 95190077ab491a1d72b12f6176ba6471cb0fc456
+  integrations/tests/seo-spider-shared.test.ts: a590096c88d67bda48c75c99950176861f6e95bf
+  integrations/tests/seo-spider-subroutines.test.ts: 0fda5e50db3c904ffe2e161a199ef9c5dd0dabbc
+  integrations/tests/seo-spider.test.ts: 381ea1dd26dc10a04f10cf1e7f500305bd514c49
+frozen_cited: []

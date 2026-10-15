@@ -1,0 +1,21 @@
+Command: bun run test:backlink-disavow-build
+Head: 8bde0cc2334960484b888a9fca3e817ec5d5d6dc
+Exit: 0
+bun test v1.4.3-canary.1 (620b50f6a)
+$ bun test ./.claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts
+
+.claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts:
+(pass) build-disavow anchor-content rule (criterion 1) > 200+ char anchor on 10+ hosts with Ahrefs high renders labelled lines [19.30ms]
+(pass) build-disavow negative matrix (criterion 2) > each case failing exactly one trigger predicate renders no uploadable line [74.55ms]
+(pass) build-disavow legit-content marks (criterion 3) > marked qualifying host renders only as review comment; unmarked renders labelled line [21.81ms]
+(pass) build-disavow exact source hosts (criterion 4) > subdomain hosts render exactly; parent domain is never collapsed [19.18ms]
+(pass) build-disavow protected domains and prior lines (criterion 5) > protected host excluded with reason; prior lines carried; protected prior halts [56.76ms]
+(pass) build-disavow surge-only justification (criterion 6) > surge evidence alone can never carry status justified [15.75ms]
+(pass) build-disavow surge-only justification (criterion 6) > surge recorded as non-justified still runs with caveat [19.85ms]
+(pass) build-disavow TLD review comments (criterion 7) > corroborated TLD candidates render only as comments, never in upload files [17.29ms]
+(pass) build-disavow rule data drives output (criterion 10) > raising the host threshold in rules-adopted.yaml withholds the same rows [19.40ms]
+
+ 9 pass
+ 0 fail
+ 84 expect() calls
+Ran 9 tests across 1 file. [273.00ms]

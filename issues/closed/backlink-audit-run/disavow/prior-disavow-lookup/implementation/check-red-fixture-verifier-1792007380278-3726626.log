@@ -1,0 +1,32 @@
+FAIL docs: disavow-tail-build.md missing the fixed-place resolve/record contract
+FAIL 01-per-domain: builder exited 1: error: Unexpected while resolving package 'js-yaml' from '/home/ivan/.akrogon/worktrees/framework/prior-disavow-lookup/.claude/skills/test-audit-backlink-portfolio/scripts/build-disavow.ts'
+
+Bun v1.4.3 (Linux x64)
+FAIL 02-tld-aggressive: builder exited 1: error: Unexpected while resolving package 'js-yaml' from '/home/ivan/.akrogon/worktrees/framework/prior-disavow-lookup/.claude/skills/test-audit-backlink-portfolio/scripts/build-disavow.ts'
+
+Bun v1.4.3 (Linux x64)
+FAIL 03-cumulative-dedup: builder exited 1: error: Unexpected while resolving package 'js-yaml' from '/home/ivan/.akrogon/worktrees/framework/prior-disavow-lookup/.claude/skills/test-audit-backlink-portfolio/scripts/build-disavow.ts'
+
+Bun v1.4.3 (Linux x64)
+FAIL 04-prior-override: expected halt 'prior-disavow-malformed', got: error: Unexpected while resolving package 'js-yaml' from '/home/ivan/.akrogon/worktrees/framework/prior-disavow-lookup/.claude/skills/test-audit-backlink-portfolio/scripts/build-disavow.ts'
+
+Bun v1.4.
+FAIL 05-failure-modes: expected halt 'rules-not-found', got: error: Unexpected while resolving package 'js-yaml' from '/home/ivan/.akrogon/worktrees/framework/prior-disavow-lookup/.claude/skills/test-audit-backlink-portfolio/scripts/build-disavow.ts'
+
+Bun v1.4.
+FAIL 06-banner-limits: builder exited 1: error: Unexpected while resolving package 'js-yaml' from '/home/ivan/.akrogon/worktrees/framework/prior-disavow-lookup/.claude/skills/test-audit-backlink-portfolio/scripts/build-disavow.ts'
+
+Bun v1.4.3 (Linux x64)
+FAIL 07-empty-tail: builder exited 1: error: Unexpected while resolving package 'js-yaml' from '/home/ivan/.akrogon/worktrees/framework/prior-disavow-lookup/.claude/skills/test-audit-backlink-portfolio/scripts/build-disavow.ts'
+
+Bun v1.4.3 (Linux x64)
+FAIL 08-marks-and-protected: builder exited 1: error: Unexpected while resolving package 'js-yaml' from '/home/ivan/.akrogon/worktrees/framework/prior-disavow-lookup/.claude/skills/test-audit-backlink-portfolio/scripts/build-disavow.ts'
+
+Bun v1.4.3 (Linux x64)
+FAIL 09-fixed-place-prior: builder exited 1: error: Unexpected while resolving package 'js-yaml' from '/home/ivan/.akrogon/worktrees/framework/prior-disavow-lookup/.claude/skills/test-audit-backlink-portfolio/scripts/build-disavow.ts'
+
+Bun v1.4.3 (Linux x64)
+FAIL 10-prior-statuses: builder exited 1: error: Unexpected while resolving package 'js-yaml' from '/home/ivan/.akrogon/worktrees/framework/prior-disavow-lookup/.claude/skills/test-audit-backlink-portfolio/scripts/build-disavow.ts'
+
+Bun v1.4.3 (Linux x64)
+disavow-tail-build fixture verification failed: 11 case(s)

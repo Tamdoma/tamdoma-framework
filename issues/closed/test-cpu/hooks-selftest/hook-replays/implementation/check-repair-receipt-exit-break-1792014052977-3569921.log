@@ -1,0 +1,40 @@
+bun test v1.4.3 (c6da4a4d3)
+Subagent Stop Completion Tests
+==================================================
+
+
+.claude/hooks/tests/subagent-stop-completion.test.ts:
+311 |   const pre = runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId });
+312 |   expect(pre.status, 'pretool dispatch status: ' + pre.stderr).toBe(0);
+313 |   expect(windowOpen(handoff), 'window open after pretool').toBe(true);
+314 | 
+315 |   const receipt = runPosttoolReceipt(SKILL, handoff, { status: 'forked', agentId: 'a1', background: true }, { session_id: sessionId, tool_use_id: toolUseId });
+316 |   expect(receipt.status, 'forked receipt exit: ' + receipt.stderr).toBe(0);
+                                                                         ^
+error: forked receipt exit: 
+
+Expected: 0
+Received: 2
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/subagent-stop-completion.test.ts:316:68)
+(fail) 2a: forked receipt keeps window open and binds dispatch [103.25ms]
+342 |   expect(early.status, 'early stop exit: ' + early.stderr).toBe(0);
+343 |   expect(windowOpen(handoff), 'window stays open while stop held').toBe(true);
+344 |   expect(getPendingStops()[sessionId + ':a1'] !== undefined, 'early stop held').toBe(true);
+345 | 
+346 |   const receipt = runPosttoolReceipt(SKILL, handoff, { status: 'forked', agentId: 'a1', background: true }, { session_id: sessionId, tool_use_id: toolUseId });
+347 |   expect(receipt.status, 'receipt exit: ' + receipt.stderr).toBe(0);
+                                                                  ^
+error: receipt exit: 
+
+Expected: 0
+Received: 2
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/subagent-stop-completion.test.ts:347:61)
+(fail) 2c: reversed order holds stop then drains on receipt [145.48ms]
+
+ 0 pass
+ 6 filtered out
+ 2 fail
+ 8 expect() calls
+Ran 2 tests across 1 file. [260.00ms]

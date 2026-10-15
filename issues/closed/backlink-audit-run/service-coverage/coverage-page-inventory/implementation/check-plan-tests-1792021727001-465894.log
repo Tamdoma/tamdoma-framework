@@ -1,0 +1,92 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/test-audit-backlink-portfolio/test/coverage-inventory.test.ts:
+265 |       "indoor air quality": 5,
+266 |     };
+267 |     for (const [label, count] of Object.entries(expected)) {
+268 |       const finding = findings.find((f) => f.cluster_id === label);
+269 |       expect(finding, `cluster ${label}`).toBeDefined();
+270 |       expect(finding!.coverage_status).toBe("covered");
+                                             ^
+error: expect(received).toBe(expected)
+
+Expected: "covered"
+Received: "unavailable"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/coverage-page-inventory/.claude/skills/test-audit-backlink-portfolio/test/coverage-inventory.test.ts:270:40)
+(fail) service-page-coverage inventory rule > Robert inventory and taxonomy report the pinned cluster counts [41.90ms]
+323 |     let result = spawn(["bun", "--preload", noNetworkPreload, coverageEntry, "--manifest", manifestPath]);
+324 |     expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+325 |     let findings = readFindings(runRoot);
+326 |     const cooling = findings.find((f) => f.cluster_id === "cooling")!;
+327 |     expect(cooling.coverage_status).toBe("unavailable");
+328 |     expect(`${cooling.unavailable_reason}`).toContain("unresolved");
+                                                  ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "unresolved"
+Received: "shared-pack-refused:PACK_MISSING: PACK_MISSING: /var/tmp/akr-1000/6855/6320426a/run-SXq5cA/coverage-inventory-s0rgfu/.spec/shared/deliverables/seo/technical-seo-audit/veto.test/findings.json"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/coverage-page-inventory/.claude/skills/test-audit-backlink-portfolio/test/coverage-inventory.test.ts:328:45)
+(fail) service-page-coverage inventory rule > unclear marks and incomplete matches veto boundary clusters [31.54ms]
+381 |     // Gate pass: cooling is a qualifying zero -> seed + severity.
+382 |     {
+383 |       const { runRoot, manifestPath } = base();
+384 |       const findings = runCov(manifestPath, runRoot);
+385 |       const cooling = findings.find((f) => f.cluster_id === "cooling")!;
+386 |       expect(cooling.coverage_status).toBe("zero");
+                                            ^
+error: expect(received).toBe(expected)
+
+Expected: "zero"
+Received: "unavailable"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/coverage-page-inventory/.claude/skills/test-audit-backlink-portfolio/test/coverage-inventory.test.ts:386:39)
+(fail) service-page-coverage inventory rule > zero seeds only under a complete rooted crawl, analyst taxonomy and no veto [30.56ms]
+460 |       extraAnchors: ["hvac service"],
+461 |     });
+462 |     const result = spawn(["bun", "--preload", noNetworkPreload, coverageEntry, "--manifest", manifestPath]);
+463 |     expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+464 |     const hvac = readFindings(runRoot).find((f) => f.cluster_id === "hvac")!;
+465 |     expect(hvac.coverage_status).toBe("one");
+                                       ^
+error: expect(received).toBe(expected)
+
+Expected: "one"
+Received: "unavailable"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/coverage-page-inventory/.claude/skills/test-audit-backlink-portfolio/test/coverage-inventory.test.ts:465:34)
+(fail) service-page-coverage inventory rule > one carries no seed, no severity; covered is a bare count [29.30ms]
+488 |       extraAnchors: ["hvac service"],
+489 |     });
+490 |     const result = spawn(["bun", "--preload", noNetworkPreload, coverageEntry, "--manifest", manifestPath]);
+491 |     expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+492 |     const hvac = readFindings(runRoot).find((f) => f.cluster_id === "hvac")!;
+493 |     expect(hvac.coverage_status).toBe("covered");
+                                       ^
+error: expect(received).toBe(expected)
+
+Expected: "covered"
+Received: "unavailable"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/coverage-page-inventory/.claude/skills/test-audit-backlink-portfolio/test/coverage-inventory.test.ts:493:34)
+(fail) service-page-coverage inventory rule > pages count when the pack emits no technical findings [30.03ms]
+513 |       extraAnchors: ["hvac", "cooling"],
+514 |     });
+515 |     const result = spawn(["bun", "--preload", noNetworkPreload, coverageEntry, "--manifest", manifestPath]);
+516 |     expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+517 |     for (const finding of readFindings(runRoot)) {
+518 |       expect(`${finding.crawl_date}`).toBe("2026-05-01T00-10-00Z");
+                                            ^
+error: expect(received).toBe(expected)
+
+Expected: "2026-05-01T00-10-00Z"
+Received: "undefined"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/coverage-page-inventory/.claude/skills/test-audit-backlink-portfolio/test/coverage-inventory.test.ts:518:39)
+(fail) service-page-coverage inventory rule > every inventory-backed finding carries crawl_date [29.27ms]
+
+ 0 pass
+ 6 fail
+ 27 expect() calls
+Ran 6 tests across 1 file. [203.00ms]

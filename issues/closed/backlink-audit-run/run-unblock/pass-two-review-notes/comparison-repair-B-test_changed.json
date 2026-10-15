@@ -1,0 +1,964 @@
+{
+  "state": "compared",
+  "command": [
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run test:changed'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/pass-two-review-notes",
+  "scope": "whole configured test:changed selection against AKROGON_BASE (107 of 140 scripts in first run)",
+  "material": "Configured frozen install, own-modules guard, same host and leaf revision. Both leaf runs selected the identical 107 of 140 scripts and exited 1. First failed stages: render-satellite, variant-review and cf-workers-deploy; retry failed only cast-satellite-status-report SCALE_50_SITE. All failure sources are outside the leaf diff. Ambient host load varied and was not controlled. The exact command on base exited 0 but printed test:changed: nothing selected, so it executed no test units. Every unit has base outcome missing and verdict unverified. File field identifies the package command/suite.",
+  "leaf_revision": "4c4d9bf233f14cc2434a883f89f3497a8f774d5d",
+  "counterpart_revision": "5870a83d16328d25fd878834351dea6dce837eb6",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log",
+  "run": {
+    "complete": true
+  },
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log",
+    "complete": true,
+    "outcome": "fail"
+  },
+  "base": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log",
+    "complete": "command exited 0 but selected no tests; base unit verification is incomplete"
+  },
+  "units": [
+    {
+      "runner": "test:cast-satellite-status-report",
+      "file": "bun .claude/skills/cast-satellite-status-report/test/run-fixtures.ts",
+      "name": "SCALE_50_SITE",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:cf-workers-deploy",
+      "file": "bun test --timeout=30000 ./.claude/skills/dev-cf-workers-deploy/test/",
+      "name": "gate wiring: 01-clean-added-offer verdict loads declared additions through the join reader",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:cf-workers-deploy",
+      "file": "bun test --timeout=30000 ./.claude/skills/dev-cf-workers-deploy/test/",
+      "name": "gate wiring: 02-changed-shared-css verdict loads declared additions through the join reader",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:cf-workers-deploy",
+      "file": "bun test --timeout=30000 ./.claude/skills/dev-cf-workers-deploy/test/",
+      "name": "gate wiring: 03-changed-shared-layout verdict loads declared additions through the join reader",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:cf-workers-deploy",
+      "file": "bun test --timeout=30000 ./.claude/skills/dev-cf-workers-deploy/test/",
+      "name": "gate wiring: 05-undeclared-new-route verdict loads declared additions through the join reader",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:cf-workers-deploy",
+      "file": "bun test --timeout=30000 ./.claude/skills/dev-cf-workers-deploy/test/",
+      "name": "gate wiring: 06-changed-srcset-image verdict loads declared additions through the join reader",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:cf-workers-deploy",
+      "file": "bun test --timeout=30000 ./.claude/skills/dev-cf-workers-deploy/test/",
+      "name": "gate wiring: 07-changed-js-file verdict loads declared additions through the join reader",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:cf-workers-deploy",
+      "file": "bun test --timeout=30000 ./.claude/skills/dev-cf-workers-deploy/test/",
+      "name": "gate wiring: 08-undeclared-sitemap-url verdict loads declared additions through the join reader",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:cf-workers-deploy",
+      "file": "bun test --timeout=30000 ./.claude/skills/dev-cf-workers-deploy/test/",
+      "name": "gate wiring: 09-undeclared-form-entry verdict loads declared additions through the join reader",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:cf-workers-deploy",
+      "file": "bun test --timeout=30000 ./.claude/skills/dev-cf-workers-deploy/test/",
+      "name": "gate wiring: 10-request-time-routes verdict loads declared additions through the join reader",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:cf-workers-deploy",
+      "file": "bun test --timeout=30000 ./.claude/skills/dev-cf-workers-deploy/test/",
+      "name": "gate wiring: 13-wrong-sitemap-host verdict loads declared additions through the join reader",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:cf-workers-deploy",
+      "file": "bun test --timeout=30000 ./.claude/skills/dev-cf-workers-deploy/test/",
+      "name": "join phases pass with shared privacy (optional route 404) on real reserved offers",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:cf-workers-deploy",
+      "file": "bun test --timeout=30000 ./.claude/skills/dev-cf-workers-deploy/test/",
+      "name": "join phases pass with split privacy (optional route 200) on real reserved offers",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:cf-workers-deploy",
+      "file": "bun test --timeout=30000 ./.claude/skills/dev-cf-workers-deploy/test/",
+      "name": "join prep halts FORM_RECEIPT_MISSING naming the absent receipt",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:cf-workers-deploy",
+      "file": "bun test --timeout=30000 ./.claude/skills/dev-cf-workers-deploy/test/",
+      "name": "join prep halts FORM_RECEIPT_NOT_READY naming the pending key",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:cf-workers-deploy",
+      "file": "bun test --timeout=30000 ./.claude/skills/dev-cf-workers-deploy/test/",
+      "name": "join prep on an emdash hub passes when every protected route is compared",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:cf-workers-deploy",
+      "file": "bun test --timeout=30000 ./.claude/skills/dev-cf-workers-deploy/test/",
+      "name": "join prep reads the branch head as live commit when none is recorded",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:cf-workers-deploy",
+      "file": "bun test --timeout=30000 ./.claude/skills/dev-cf-workers-deploy/test/",
+      "name": "join prep refuses an emdash hub on a protected route the dist server answers 404",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:cf-workers-deploy",
+      "file": "bun test --timeout=30000 ./.claude/skills/dev-cf-workers-deploy/test/",
+      "name": "join prep refuses an emdash hub when a protected live-built route is dropped",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:cf-workers-deploy",
+      "file": "bun test --timeout=30000 ./.claude/skills/dev-cf-workers-deploy/test/",
+      "name": "prep review files leave the consumer build output unchanged",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:render-satellite",
+      "file": "bun test --timeout=30000 --parallel=4 ./.claude/skills/dev-render-satellite/test/",
+      "name": "contact page end-to-end > pool build, plan, write, assemble, render and build over a five-site network",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:render-satellite",
+      "file": "bun test --timeout=30000 --parallel=4 ./.claude/skills/dev-render-satellite/test/",
+      "name": "header_nav geometry at 1440x900 > brand-center vs nav-minimal differ by >=24px on brand x, nav top, or header height",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:render-satellite",
+      "file": "bun test --timeout=30000 --parallel=4 ./.claude/skills/dev-render-satellite/test/",
+      "name": "header_nav geometry at 1440x900 > brand-left vs brand-center differ by >=24px on brand x, nav top, or header height",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:render-satellite",
+      "file": "bun test --timeout=30000 --parallel=4 ./.claude/skills/dev-render-satellite/test/",
+      "name": "header_nav geometry at 1440x900 > brand-left vs nav-minimal differ by >=24px on brand x, nav top, or header height",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:render-satellite",
+      "file": "bun test --timeout=30000 --parallel=4 ./.claude/skills/dev-render-satellite/test/",
+      "name": "hero geometry at 1440x900 > hero-lede vs hero-plain differ by >=24px on h1 x, hero height, or lede presence/width",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:render-satellite",
+      "file": "bun test --timeout=30000 --parallel=4 ./.claude/skills/dev-render-satellite/test/",
+      "name": "hero geometry at 1440x900 > hero-lede vs hero-split differ by >=24px on h1 x, hero height, or lede presence/width",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:render-satellite",
+      "file": "bun test --timeout=30000 --parallel=4 ./.claude/skills/dev-render-satellite/test/",
+      "name": "hero geometry at 1440x900 > hero-split text and side columns have disjoint x-ranges",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:render-satellite",
+      "file": "bun test --timeout=30000 --parallel=4 ./.claude/skills/dev-render-satellite/test/",
+      "name": "hero geometry at 1440x900 > hero-split vs hero-plain differ by >=24px on h1 x, hero height, or lede presence/width",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:render-satellite",
+      "file": "bun test --timeout=30000 --parallel=4 ./.claude/skills/dev-render-satellite/test/",
+      "name": "hierarchy/columns/footer structural matrix > deep-nav + two-col + grid render breadcrumbs, aside, and footer cols",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:render-satellite",
+      "file": "bun test --timeout=30000 --parallel=4 ./.claude/skills/dev-render-satellite/test/",
+      "name": "hierarchy/columns/footer structural matrix > standard + single + single-line render none of the structural extras",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:render-satellite",
+      "file": "bun test --timeout=30000 --parallel=4 ./.claude/skills/dev-render-satellite/test/",
+      "name": "mobile 360x800 smoke > no combo overflows horizontally",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:render-satellite",
+      "file": "bun test --timeout=30000 --parallel=4 ./.claude/skills/dev-render-satellite/test/",
+      "name": "photo gate replies > skip writes empty photos.json per affected site and exits ok",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:render-satellite",
+      "file": "bun test --timeout=30000 --parallel=4 ./.claude/skills/dev-render-satellite/test/",
+      "name": "retains trace and closes browser",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:render-satellite",
+      "file": "bun test --timeout=30000 --parallel=4 ./.claude/skills/dev-render-satellite/test/",
+      "name": "site-nav e2e > plan, render, capture, gate and negatives",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:variant-review",
+      "file": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test",
+      "name": "approved-nav",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:variant-review",
+      "file": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test",
+      "name": "console-error",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:variant-review",
+      "file": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test",
+      "name": "js-off-hidden",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:variant-review",
+      "file": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test",
+      "name": "low-contrast",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:variant-review",
+      "file": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test",
+      "name": "no-motion",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:variant-review",
+      "file": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test",
+      "name": "overflow-360",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:variant-review",
+      "file": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test",
+      "name": "pass",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:variant-review",
+      "file": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test",
+      "name": "playback-background-reduced-motion",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:variant-review",
+      "file": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test",
+      "name": "playback-content",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:variant-review",
+      "file": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test",
+      "name": "playback-corrupt",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:variant-review",
+      "file": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test",
+      "name": "probe-no-effect",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:variant-review",
+      "file": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test",
+      "name": "probe-pass",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:variant-review",
+      "file": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test",
+      "name": "probe-unmapped",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:variant-review",
+      "file": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test",
+      "name": "reduced-motion-hidden",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:variant-review",
+      "file": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test",
+      "name": "root-absolute",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:variant-review",
+      "file": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test",
+      "name": "stray-html-skipped",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:variant-review",
+      "file": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test",
+      "name": "two-actions",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:variant-review",
+      "file": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test",
+      "name": "two-variants",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791919229685-1144938.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-test_changed-1791920621265-2165316.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-2db6e12c-ca15-43a7-a60c-c16871685626.log"
+      },
+      "verdict": "unverified"
+    }
+  ]
+}

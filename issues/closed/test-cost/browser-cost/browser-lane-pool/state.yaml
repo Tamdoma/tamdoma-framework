@@ -1,0 +1,29 @@
+slug: browser-lane-pool
+phase: merged
+created: 2026-10-13
+repo: framework
+debate: "no"
+blocked-by:
+  - shared-test-browser
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tF6
+env_names: []
+env_generation: 1
+pane:
+  A: wA:pXM
+  B: wA:pXN
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T15:09:50.661Z
+frozen:
+  .claude/skills/dev-render-satellite/test/site-nav-e2e-run.ts: 55388523830543553686d596ffad0620a79873bb
+frozen_cited: []

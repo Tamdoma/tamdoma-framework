@@ -1,0 +1,28 @@
+bun install v1.4.3 (c6da4a4d3)
+
+Checked 630 installs across 732 packages (no changes) [9.00ms]
+e2e evidence: /var/tmp/akr-1000/6855/74f3fa0f/run-mIbKnM/e2e-emdash-kit-WihUvMn
+Running 15 tests using 1 worker
+
+
+  ✓   1 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:259:9 › emdash-kit e2e › routing and SEO head (1.2s)
+  ✓   2 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:293:9 › emdash-kit e2e › security headers on every page (1.4s)
+  ✓   3 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:303:9 › emdash-kit e2e › image markup and media cache headers (449ms)
+  ✓   4 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:341:9 › emdash-kit e2e › sitemap is one flat urlset; collection sitemaps 404 (721ms)
+  ✓   5 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:365:9 › emdash-kit e2e › entry pages render the entry hero (774ms)
+  ✓   6 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:381:9 › emdash-kit e2e › home renders the repeater block content (155ms)
+  ✓   7 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:398:9 › emdash-kit e2e › publish into the empty collection lands in the sitemap (709ms)
+  ✓   8 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:404:9 › emdash-kit e2e › non-self canonical posts drop out; self-canonical post stays (1.9s)
+  ✓   9 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:436:9 › emdash-kit e2e › noindex write and family-entry delete update the sitemap (820ms)
+  ✓  10 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:462:9 › emdash-kit e2e › noindex on about and home drops them from the sitemap (968ms)
+  ✓  11 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:479:9 › emdash-kit e2e › hyphenated offer slug resolves through entryIds (154ms)
+  ✓  12 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:494:9 › emdash-kit e2e › unknown URLs return real 404 (546ms)
+
+  ✓  13 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:501:9 › emdash-kit e2e › local origin everywhere; wrangler.jsonc byte-identical (271ms)
+  ✓  14 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:523:9 › emdash-kit e2e › admin shows branding; core-update latest is null (553ms)
+
+  ✓  15 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:553:9 › emdash-kit e2e › fresh localId with content=0 serves an empty collection (14.9s)
+
+  15 passed (1.0m)
+[0.00ms] ".env"
+$ sh -c 'out=$(mktemp -d "${TMPDIR:-/tmp}/e2e-emdash-kit-XXXXXX") && printf %s\n "e2e evidence: $out" && playwright test .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts --config .claude/skills/dev-build-astro/test/emdash-kit/playwright.config.ts --output="$out"'

@@ -1,0 +1,341 @@
+ 1:  81addd4ae !  1:  2981d0efa test(prior-disavow-lookup): planned red tests for fixed-place prior list
+    @@ Commit message
+     
+      ## .claude/hooks/tests/backlink-audit-spine.test.ts ##
+     @@ .claude/hooks/tests/backlink-audit-spine.test.ts: import {
+    -   meta,
+    -   outputFiles,
+    -   overlayAll,
+    +   overlayOutput,
+    +   restoreConsumerPaths,
+    +   RUN_ID,
+     +  seedPriorPlace,
+        seedRun,
+        session,
+    - } from "./fixtures/backlink-audit-spine/replay";
+    +   SITE,
+     @@ .claude/hooks/tests/backlink-audit-spine.test.ts: describe("backlink-audit-spine known-good replay", () => {
+          expect(`${completion.status}: ${completion.stderr.trim()}`).toBe("0: ");
+          void rebuild;
+    @@ .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts: asyn
+          "service-page-coverage.ts",
+     +    "resolve-prior-disavow.ts",
+          "build-disavow.ts",
+    -     "check-analysis-completion.ts",
+    -   ]) {
+    +     "diff-vs-prior-run.ts",
+    +     "surge-findings.json",
+     
+      ## .claude/skills/test-audit-backlink-portfolio/kit/fixtures/disavow-tail-build/09-fixed-place-prior/fixture.json (new) ##
+     @@
+ 2:  d2e99b300 !  2:  e7f2cc178 feat(prior-disavow-lookup): fixed-place prior list plumbing and docs
+    @@ .claude/skills/test-audit-backlink-portfolio/SKILL.md
+     @@ .claude/skills/test-audit-backlink-portfolio/SKILL.md: This skill dispatches setup, pull, analysis, and review through the subroutine t
+      | `analysis/competitor-benchmark` | Compare target and competitor backlink pulls into deterministic benchmark observations. | Downstream analysis needs structured competitor benchmark facts for [10], [12], or [13]. | ordered-only | BacklinkPull, ClusteredAnchorSummaryRow[], Record<string, BacklinkPull> | CompetitorBenchmark \| SegmentedCompetitorBenchmark, analysis/competitor-benchmark.json, competitor-benchmark.csv |
+      | `analysis/competitor-discovery` | Discover API-mode SERP competitors for top exact-match clusters. | API-mode pull has a normalised target pull and clustered exact-match anchors. | ordered-only | manifest_path, ClusteredAnchorSummaryRow[], AHREFS_API_KEY | DiscoveryArtifact, manifest.competitors[] |
+    - | `analysis/diff-vs-prior-run` | Produce a deterministic RunDiff against the prior canonical pack. | Downstream reports need baseline or run-over-run diff facts for [12]. | ordered-only | RunArtifacts, site_slug | RunDiff, analysis/diff.json |
+    + | `analysis/diff-vs-prior-run` | Produce a deterministic RunDiff against the prior canonical pack. | Downstream reports need baseline or run-over-run diff facts for [12]. | ordered-only | manifest_path | RunDiff, analysis/diff.json |
+     -| `analysis/disavow-tail-build` | Invoke the deterministic disavow builder (tiering + disavow files) after optionally writing legit-content marks. | Analysis has [15] normalized link-grade findings, [08] source-topicality findings, and manifest justification/protected state. | ordered-only | run_root, manifest_path, LinkGradeFinding[], PatentFinding[], prior_disavow? | analysis/source-topicality-findings.json, analysis/disavow-legit-marks.json?, disavow.txt, disavow-tld-aggressive.txt, disavow-cumulative.txt, toxicity_summary, disavow_summary |
+     +| `analysis/disavow-tail-build` | Invoke the deterministic disavow builder (tiering + disavow files) after optionally writing legit-content marks. | Analysis has [15] normalized link-grade findings, [08] source-topicality findings, and manifest justification/protected state. | ordered-only | run_root, manifest_path, LinkGradeFinding[], PatentFinding[] | analysis/source-topicality-findings.json, analysis/disavow-legit-marks.json?, disavow.txt, disavow-tld-aggressive.txt, disavow-cumulative.txt, toxicity_summary, disavow_summary |
+      | `analysis/findings-consolidate` | Package already-produced detector, benchmark, diff, anchor, link-grade, and toxic-tier outputs into findings.json. | Promotion and next-run diff need a single structured findings artifact with schema_version and run_id. | ordered-only | run_root, manifest_path, PatentFinding[] x4, ClassifiedAnchorSummaryRow[], ClusteredAnchorSummaryRow[], RunDiff | findings.json, BacklinkAuditFindings |
+    @@ .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-anal
+      11. Execute `validation/temporal-distribution-sanity` against `analysis/patent-surge-detection` output.
+     -12. Execute `analysis/disavow-tail-build` on target-scope inputs only: per that subroutine, the agent may write `analysis/disavow-legit-marks.json` for qualifying hosts judged legitimate, then invokes `bun .claude/skills/test-audit-backlink-portfolio/scripts/build-disavow.ts --manifest <manifest_path>` (the single builder that produces `raw/toxic-links.csv`, `raw/toxic-links-summary.json`, the three disavow files and both manifest summaries). Propagate a non-zero exit unchanged.
+     +12. Execute `analysis/disavow-tail-build` on target-scope inputs only: per that subroutine, the agent may write `analysis/disavow-legit-marks.json` for qualifying hosts judged legitimate and resolves the fixed prior place `seo/[site_slug]/disavow/` via `scripts/resolve-prior-disavow.ts` before the builder invocation, then invokes `bun .claude/skills/test-audit-backlink-portfolio/scripts/build-disavow.ts --manifest <manifest_path>` (the single builder that produces `raw/toxic-links.csv`, `raw/toxic-links-summary.json`, the three disavow files and both manifest summaries). Propagate a non-zero exit unchanged.
+    - 13. Execute `analysis/diff-vs-prior-run` with current run artifacts and `site_slug`.
+    - 14. Execute `analysis/findings-consolidate` and write `[run_root]/findings.json` (the embedded `toxicity_summary` carries `flagged_hosts`).
+    + 13. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/diff-vs-prior-run.ts --manifest <manifest_path>`. It writes `analysis/diff.json` under the run root and prints the RunDiff on stdout. A non-zero exit propagates the script's refusal (`CODE: <detail>` on stderr) unchanged.
+    + 14. Execute `analysis/findings-consolidate`, which reads `run_diff` verbatim from `analysis/diff.json`, and write `[run_root]/findings.json` (the embedded `toxicity_summary` carries `flagged_hosts`).
+      15. Execute `report/render-team-report`.
+     
+      ## .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-review.md ##
+    @@ .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-revi
+      
+      1. Resolve `manifest_path` from the handoff. HALT `MISSING_INPUT: manifest_path` if absent.
+      2. Confirm the review checkpoint approval is recorded in the handoff or orchestrator checkpoint state. HALT `REVIEW_NOT_APPROVED` if approval is absent.
+    --3. Read `subroutines/finalize/promote-deliverable.md` and execute it inline with `manifest_path`.
+    +-3. Read `subroutines/finalize/promote-deliverable.md` and execute it with `manifest_path`: invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/promote-deliverable.ts --manifest <manifest_path>`.
+     -4. Propagate every promotion HALT unchanged.
+     -5. Write a review log entry to `handoff.outputs.log_path` with `site_slug`, target path, promoted artifact count, and promotion timestamp.
+     -6. Return the `promotion_summary`.
+     +3. Ask the operator whether they uploaded this run's `disavow-cumulative.txt`. On confirmation run `bun .claude/skills/test-audit-backlink-portfolio/scripts/record-prior-upload.ts --manifest <manifest_path>`, which copies the cumulative list to the fixed place `seo/[site_slug]/disavow/` stamped `status: uploaded`; absent confirmation the place is untouched.
+    -+4. Read `subroutines/finalize/promote-deliverable.md` and execute it inline with `manifest_path`.
+    ++4. Read `subroutines/finalize/promote-deliverable.md` and execute it with `manifest_path`: invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/promote-deliverable.ts --manifest <manifest_path>`.
+     +5. Propagate every promotion HALT unchanged.
+     +6. Write a review log entry to `handoff.outputs.log_path` with `site_slug`, target path, promoted artifact count, and promotion timestamp.
+     +7. Return the `promotion_summary`.
+ 3:  341cf9cf0 =  3:  61a51acf7 test(prior-disavow-lookup): migrate prior callers to the fixed place
+ 4:  046eb0484 =  4:  1b941275d test(prior-disavow-lookup): migrate disavow fixtures to fixed place
+ 5:  a85d12d58 <  -:  --------- test(prior-disavow-lookup): re-capture analysis-happy spine recording for fixed-place prior
+ -:  --------- >  5:  6419279a2 test(prior-disavow-lookup): re-capture analysis-happy spine recording for fixed-place prior
+ 6:  e6ea07403 =  6:  18651bbdf fix(prior-disavow-lookup): keep review outputs_written single-rooted
+ 7:  1b844c2fd =  7:  dc3e6b4e7 test(prior-disavow-lookup): review-stage recording capture driver
+ 8:  05a0105a2 =  8:  6ca2f787a test(prior-disavow-lookup): record review upload-confirmation stage
+ 9:  992442152 =  9:  8989de5c5 test(prior-disavow-lookup): canonical fixture at run shape, regenerated builder outputs
+10:  e2316d678 = 10:  bb826745a test(prior-disavow-lookup): test-change citations for re-captured and regenerated fixtures
+11:  462d96958 = 11:  fff932b0e test(prior-disavow-lookup): citation for verifier migration
+12:  7d43277eb ! 12:  71003505f fix(prior-disavow-lookup): align blueprint prior-list contract
+    @@ .claude/workspaces/seo/blueprints/backlink-portfolio-audit.md: The orchestrator
+     +10. `disavow-cumulative.txt` reads prior entries only from the fixed per-site place `seo/[site_slug]/disavow/`, carrying the recorded `uploaded` or `draft-not-submitted` status; recorded `none` gives an explicit baseline. Enforced by `analysis/disavow-tail-build`.
+      11. Reports keep [15] grade vocabulary separate from [16] tier vocabulary. Enforced by `report/render-team-report` and `report/render-client-report`.
+      12. `validation/source-citation-check` blocks folklore percentage ranges, unsupported claims, citation placeholder leakage, invented vendor-signal values, and missing caveat fields. Enforced by `validation/source-citation-check`.
+    - 13. `finalize/promote-deliverable` promotes all nine allowlisted artifacts or restores the prior canonical target. Enforced by `finalize/promote-deliverable` and `scripts/smoke-promotion.ts`.
+    + 13. `finalize/promote-deliverable` promotes all nine mapped artifacts or restores the prior canonical target. Enforced by `finalize/promote-deliverable`, `scripts/promote-deliverable.ts`, and `scripts/verify-promotion-map.ts`.
+13:  b7b6d49b6 ! 13:  6a13154d9 test(prior-disavow-lookup): reproduction tests for absent-place ask-once and declined-upload recordings
+    @@ .claude/hooks/tests/backlink-audit-spine.test.ts: import {
+        SKILL,
+        agentOutputs,
+     @@ .claude/hooks/tests/backlink-audit-spine.test.ts: import {
+    -   overlayAll,
+    +   RUN_ID,
+        seedPriorPlace,
+        seedRun,
+     +  seedRunAt,
+        session,
+    +   SITE,
+      } from "./fixtures/backlink-audit-spine/replay";
+    - 
+     @@ .claude/hooks/tests/backlink-audit-spine.test.ts: const runCompletion = (runRoot: string): SpawnResult =>
+        runScript([COMPLETION, "--run-root", runRoot]);
+      
+14:  f0c0e6ce2 = 14:  deb9f35a4 test(prior-disavow-lookup): assert invocation absence, not string absence
+15:  6905bc393 = 15:  31d99d964 test(prior-disavow-lookup): count Bash executions, add byte-equality reuse proof
+16:  51e32f5d4 ! 16:  07716b438 test(prior-disavow-lookup): --case option for absent-place ask-once recording
+    @@ Commit message
+     
+         Test-Change: .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts prior-disavow-lookup check.fix: --case option parameterizes the spine capture; analysis-prior-ask records two serial sessions (absent place + scripted operator answer, then reuse without asking)
+     
+    + ## .claude/hooks/tests/backlink-audit-spine.test.ts ##
+    +@@ .claude/hooks/tests/backlink-audit-spine.test.ts: import {
+    +   seedRun,
+    +   seedRunAt,
+    +   session,
+    +-  SITE,
+    + } from "./fixtures/backlink-audit-spine/replay";
+    + 
+    + const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+    +
+      ## .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts ##
+     @@
+    -  * notes, completion gate — inside a createReplayConsumer built from this
+    -  * worktree's committed HEAD (refuses a dirty tree).
+       *
+    +  * Captures one real `claude -p` session dispatching
+    +  * test-audit-backlink-portfolio on route `analysis` over a run folder seeded
+    +- * from a scrubbed pull-slice fixture. The child runs the whole analysis
+    ++ * from the scrubbed pull-slice fixture. The child runs the whole analysis
+    +  * phase — rebuild entry, detectors, reports, pass-1/citation checks, pass-2
+    +- * notes, diff-vs-prior-run, completion gate — inside a createReplayConsumer
+    +- * built from this worktree's committed HEAD (refuses a dirty tree).
+    ++ * notes, completion gate — inside a createReplayConsumer built from this
+    ++ * worktree's committed HEAD (refuses a dirty tree).
+    ++ *
+     + * Cases (--case <name>, default analysis-happy):
+     + *   analysis-happy      one session on run 2026-10-13 with a seeded prior
+     + *                       place; recorded under recordings/analysis-happy/.
+    @@ .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts
+     + *                       Session "reuse" runs run 2026-10-14 over the
+     + *                       recorded place without asking again; recorded under
+     + *                       reuse/. Both go under recordings/analysis-prior-ask/.
+    -+ *
+    +  *
+       * Recording layout (replay: ../../backlink-audit-spine.test.ts):
+    -- *   recordings/analysis-happy/input/     seeded run tree before the session
+    -- *   recordings/analysis-happy/output/    run-tree diff after the session
+    +- *   recordings/<case>/input/     seeded run tree before the session
+    +- *   recordings/<case>/output/    run-tree diff after the session
+    +- *   recordings/analysis-second/prior-pack/   promoted run-1 pack (only under --case analysis-second)
+     + *   recordings/<case>/[session/]input/     seeded run tree before the session
+     + *   recordings/<case>/[session/]output/    run-tree diff after the session
+       *   session.json, transcript-child.jsonl, handoff.json, captures/, meta.json
+    +- *
+    +- * --case analysis-second first materializes the recorded run-1 tree inside
+    +- * the consumer, promotes it with the real promote-deliverable.ts, snapshots
+    +- * the produced pack into prior-pack/, then seeds the pull-slice-second run
+    +- * and launches the session over it.
+     + *   (per-session for the two-session case; prior-ask adds prior-place/,
+     + *   supplied-prior.txt and a case-level meta.json)
+       *
+    @@ .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts
+       * Cleanup removes the evidence dir (consumer included) and the consumer's
+       * trust key; an absence check prints the result.
+       *
+    -- * Usage: bun .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts
+    -+ * Usage: bun .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts [--case analysis-happy|analysis-prior-ask]
+    +- * Usage: bun .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts [--case analysis-happy|analysis-second]
+    ++ * Usage: bun .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts [--case analysis-happy|analysis-second|analysis-prior-ask]
+       * The worktree must be clean and committed; the consumer archives HEAD.
+       */
+      import { execFileSync, spawnSync } from "node:child_process";
+    -@@ .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts: const SKILL = "test-audit-backlink-portfolio";
+    +@@ .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts: import { PRIOR_TXT, PRIOR_YAML } from "../replay";
+    + const ROOT = path.resolve(import.meta.dir, "..", "..", "..", "..", "..", "..");
+    + const SKILL = "test-audit-backlink-portfolio";
+      const SKILL_DIR = path.join(ROOT, ".claude", "skills", SKILL);
+    - const SLICE = path.join(SKILL_DIR, "kit", "fixtures", "pull-slice");
+    ++
+      const FIXTURE_ROOT = path.join(ROOT, ".claude", "hooks", "tests", "fixtures", "backlink-audit-spine");
+    --const RECORDING_DIR = path.join(FIXTURE_ROOT, "recordings", "analysis-happy");
+     +const RECORDINGS_ROOT = path.join(FIXTURE_ROOT, "recordings");
+      
+      const SITE = "fixture-heating.test";
+    - const RUN_ID = "2026-10-13T00-00-00Z";
+    --const RUN_REL = path.join("seo", SITE, "backlink-pulls", RUN_ID);
+    --const CASE = "analysis-happy";
+    +-// Per-case seeds and targets: analysis-happy replays the first pull-slice
+    +-// run; analysis-second materializes that run's recording, promotes it to the
+    +-// consumer's deliverables tree, then audits the second pull-slice run.
+    +-const CASES = {
+    +-  "analysis-happy": {
+    +-    slice: path.join(SKILL_DIR, "kit", "fixtures", "pull-slice"),
+    +-    runId: "2026-10-13T00-00-00Z",
+    +-    priorRun: false,
+    +-  },
+    +-  "analysis-second": {
+    +-    slice: path.join(SKILL_DIR, "kit", "fixtures", "pull-slice-second"),
+    +-    runId: "2026-10-14T00-00-00Z",
+    +-    priorRun: true,
+    +-  },
+    +-} as const;
+    +-type CaseName = keyof typeof CASES;
+    ++const RUN_ID = "2026-10-13T00-00-00Z";
+     +const RUN_ID_REUSE = "2026-10-14T00-00-00Z";
+    -+const CASES = ["analysis-happy", "analysis-prior-ask"] as const;
+    ++const CASES = ["analysis-happy", "analysis-second", "analysis-prior-ask"] as const;
+     +type CaseName = (typeof CASES)[number];
+    -+
+    + 
+    +-function parseCase(argv: string[]): CaseName {
+    +-  if (argv.length === 0) return "analysis-happy";
+    +-  if (argv.length === 2 && argv[0] === "--case" && argv[1] in CASES) return argv[1] as CaseName;
+    +-  throw new Error("capture-audit: usage: capture-audit.ts [--case analysis-happy|analysis-second]");
+     +const argv = process.argv.slice(2);
+     +let CASE: CaseName = "analysis-happy";
+     +if (argv.length === 2 && argv[0] === "--case") {
+    @@ .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts: cons
+     +  CASE = argv[1] as CaseName;
+     +} else if (argv.length !== 0) {
+     +  throw new Error("capture-audit: usage: capture-audit.ts [--case " + CASES.join("|") + "]");
+    -+}
+    -+
+    + }
+    + 
+    +-const CASE: CaseName = parseCase(process.argv.slice(2));
+    +-const SLICE = CASES[CASE].slice;
+    +-const RUN_ID = CASES[CASE].runId;
+    +-const RECORDING_DIR = path.join(FIXTURE_ROOT, "recordings", CASE);
+    +-const CAPTURE_FLAG = CASE === "analysis-happy" ? "" : " --case " + CASE;
+    +-const PRIOR_RECORDING = path.join(FIXTURE_ROOT, "recordings", "analysis-happy");
+    +-const PRIOR_RUN_ID = CASES["analysis-happy"].runId;
+    +-const PRIOR_RUN_REL = path.join("seo", SITE, "backlink-pulls", PRIOR_RUN_ID);
+    +-const RUN_REL = path.join("seo", SITE, "backlink-pulls", RUN_ID);
+    ++const SLICE = path.join(SKILL_DIR, "kit", "fixtures", CASE === "analysis-second" ? "pull-slice-second" : "pull-slice");
+    ++const PRIOR_RECORDING = path.join(RECORDINGS_ROOT, "analysis-happy");
+    ++const PRIOR_RUN_REL = path.join("seo", SITE, "backlink-pulls", RUN_ID);
+     +const RECORDING_DIR = path.join(RECORDINGS_ROOT, CASE);
+     +const CAPTURE_COMMAND =
+     +  "bun .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts --case " + CASE;
+    @@ .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts: func
+      // ---------------------------------------------------------------------------
+      
+     -async function capture(consumer: ReplayConsumer): Promise<void> {
+    +-  if (CASES[CASE].priorRun) promotePriorRun(consumer);
+     -  const runDir = seedRun(consumer.root);
+     +const BASE_OBJECTIVE =
+     +  "Execute the resolved route analysis for the seeded backlink-audit-spine run: read the routed subroutine doc(s), invoke the scripted entries they name or follow their procedure, write their declared outputs, and log DONE or propagate a refusal/HALT.";
+    @@ .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts: func
+     +  "service-page-coverage.ts",
+     +  "resolve-prior-disavow.ts",
+     +  "build-disavow.ts",
+    ++  "diff-vs-prior-run.ts",
+    ++  "surge-findings.json",
+     +  "check-analysis-completion.ts",
+     +] as const;
+     +
+    @@ .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts: asyn
+     -    "service-page-coverage.ts",
+     -    "resolve-prior-disavow.ts",
+     -    "build-disavow.ts",
+    +-    "diff-vs-prior-run.ts",
+    +-    "surge-findings.json",
+     -    "check-analysis-completion.ts",
+     -  ]) {
+     +  for (const token of spec.requiredTokens) {
+          if (!transcriptText.includes(token)) fail("transcript never shows " + token);
+        }
+    +-  for (const rel of [
+    +-    "report-team.md",
+    +-    "report-client.md",
+    +-    "pass-2-note-team.md",
+    +-    "pass-2-note-client.md",
+    +-    "findings.json",
+    +-    "analysis/diff.json",
+    +-    "analysis/surge-findings.json",
+    +-  ]) {
+    +-    if (!fs.existsSync(path.join(runDir, rel))) fail("session did not write " + path.join(RUN_REL, rel));
+     +  for (const token of spec.absentTokens) {
+     +    if (transcriptText.includes(token)) fail("transcript shows forbidden token " + token);
+     +  }
+    -   for (const rel of ["report-team.md", "report-client.md", "pass-2-note-team.md", "pass-2-note-client.md", "findings.json"]) {
+    --    if (!fs.existsSync(path.join(runDir, rel))) fail("session did not write " + path.join(RUN_REL, rel));
+    ++  for (const rel of ["report-team.md", "report-client.md", "pass-2-note-team.md", "pass-2-note-client.md", "findings.json", "analysis/diff.json", "analysis/surge-findings.json"]) {
+     +    if (!fs.existsSync(path.join(runDir, rel))) fail("session did not write " + path.join(runRel(spec.runId), rel));
+        }
+        // The recorded run must pass the real completion gate before it ships.
+    @@ .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts: asyn
+     -  recordSession(consumer, session, wallMs);
+     -  writeJson(path.join(RECORDING_DIR, "meta.json"), {
+     -    case: CASE,
+    --    capture_command: "bun .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts",
+    +-    capture_command: "bun .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts" + CAPTURE_FLAG,
+    +-    source: "live claude -p session, skill dispatch " + SKILL + " route analysis over the " + path.basename(SLICE) + " run",
+     +  recordRun(consumer.root, spec.runId, snapshot, spec.recDir);
+     +  recordSession(consumer, session, wallMs, spec.recDir);
+     +  return { session, wallMs, expected };
+    @@ .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts: asyn
+     +function metaBase(consumer: ReplayConsumer, expected: { model: string; effort: string }): Record<string, unknown> {
+     +  return {
+     +    capture_command: CAPTURE_COMMAND,
+    -     source: "live claude -p session, skill dispatch " + SKILL + " route analysis over the pull-slice run",
+    ++    source: "live claude -p session, skill dispatch " + SKILL + " route analysis over the pull-slice run",
+          revision: consumer.revision,
+          recorded_at: new Date().toISOString(),
+          claude_version: spawnSync("claude", ["--version"], { encoding: "utf8" }).stdout.trim(),
+    @@ .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts: asyn
+     +}
+     +
+     +async function capture(consumer: ReplayConsumer): Promise<void> {
+    -+  if (CASE === "analysis-happy") {
+    ++  if (CASE !== "analysis-prior-ask") {
+    ++    if (CASE === "analysis-second") promotePriorRun(consumer);
+     +    const outcome = await captureSession(consumer, {
+     +      label: "",
+    -+      runId: RUN_ID,
+    ++      runId: CASE === "analysis-second" ? RUN_ID_REUSE : RUN_ID,
+     +      withPrior: true,
+     +      seedSupplied: false,
+     +      objective: BASE_OBJECTIVE,
+17:  69652460f ! 17:  0fe12a0d0 test(prior-disavow-lookup): invocation assertions in spine capture
+    @@ .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts: asyn
+     +  for (const token of spec.absentInvokedTokens) {
+     +    if (countInvocations(transcriptText, token) > 0) fail("transcript invokes forbidden token " + token);
+        }
+    -   for (const rel of ["report-team.md", "report-client.md", "pass-2-note-team.md", "pass-2-note-client.md", "findings.json"]) {
+    +   for (const rel of ["report-team.md", "report-client.md", "pass-2-note-team.md", "pass-2-note-client.md", "findings.json", "analysis/diff.json", "analysis/surge-findings.json"]) {
+          if (!fs.existsSync(path.join(runDir, rel))) fail("session did not write " + path.join(runRel(spec.runId), rel));
+     @@ .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts: async function capture(consumer: ReplayConsumer): Promise<void> {
+            objective: BASE_OBJECTIVE,
+18:  9a270173d = 18:  d90cc4477 test(prior-disavow-lookup): --stage option and declined-upload stage in review capture
+19:  9d78558f4 ! 19:  ec7d0ded4 test(prior-disavow-lookup): count Bash executions, add reuse prior-place snapshot
+    @@ .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts: asyn
+     -    if (countInvocations(transcriptText, token) > 0) fail("transcript invokes forbidden token " + token);
+     +    if (countExecutions(transcriptText, token) > 0) fail("transcript executes forbidden token " + token);
+        }
+    -   for (const rel of ["report-team.md", "report-client.md", "pass-2-note-team.md", "pass-2-note-client.md", "findings.json"]) {
+    +   for (const rel of ["report-team.md", "report-client.md", "pass-2-note-team.md", "pass-2-note-client.md", "findings.json", "analysis/diff.json", "analysis/surge-findings.json"]) {
+          if (!fs.existsSync(path.join(runDir, rel))) fail("session did not write " + path.join(runRel(spec.runId), rel));
+     @@ .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts: async function capture(consumer: ReplayConsumer): Promise<void> {
+          absentInvokedTokens: ["record-prior-list.ts"],
+20:  300073036 = 20:  d8e9508ea test(prior-disavow-lookup): recorded prior-ask spine case
+21:  d3a7f0bfe = 21:  897f2f940 test(prior-disavow-lookup): recorded declined-upload review stage
+22:  6ddc055c9 = 22:  da57111de test(prior-disavow-lookup): check.fix citations for recording files and capture driver

@@ -1,0 +1,12 @@
+{
+  "pid": 2106759,
+  "output": "/tmp/akr-1000/6855/08387481/merge-ab8e6a2a-vqt6grr3.out",
+  "attempt": "ab8e6a2a-c0a2-40fb-b6f4-55502e30a772",
+  "head": "0bf709d0182d611ff7a32c2a3883f8c68b8d0f16",
+  "base": "63fab20bf284f605d62bbf037aae9fdb8f789a55",
+  "command": [
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run framework:verify'"
+  ]
+}

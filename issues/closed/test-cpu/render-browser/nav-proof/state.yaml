@@ -1,0 +1,27 @@
+slug: nav-proof
+phase: merged
+created: 2026-10-14
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tFK
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pYE
+  B: wA:pYF
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T19:35:36.906Z
+frozen: {}
+frozen_cited: []

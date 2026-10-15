@@ -1,0 +1,20 @@
+capture: stage csv-normalise — seeding
+capture: stage csv-normalise — launching session
+capture: stage csv-normalise — recorded
+capture: stage anchor-classification — seeding
+capture: stage anchor-classification — launching session
+236 |       stopped_at: captureMtime(stopPath),
+237 |     });
+238 |   }
+239 |   dispatches.sort((a, b) => a.tool_use_id.localeCompare(b.tool_use_id));
+240 |   if (pretoolFiles.length > 0 && dispatches.length === 0) {
+241 |     throw new Error('session-trace: session ' + sessionId + ' made ' + pretoolFiles.length + ' Skill call(s) but none produced a dispatch receipt');
+                    ^
+error: session-trace: session 43b3684b-0550-46b1-bb67-8b2e76465baa made 1 Skill call(s) but none produced a dispatch receipt
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/pull-rebuild-scripts/.claude/workflow/scripts/lib/session-trace.ts:241:15)
+      at async launchSkillSession (/home/ivan/.akrogon/worktrees/framework/pull-rebuild-scripts/.claude/workflow/scripts/lib/session-trace.ts:249:53)
+      at async runStage (/home/ivan/.akrogon/worktrees/framework/pull-rebuild-scripts/.claude/skills/test-audit-backlink-portfolio/kit/fixtures/recordings/pull-rebuild-scripts/capture.ts:369:21)
+      at async main (/home/ivan/.akrogon/worktrees/framework/pull-rebuild-scripts/.claude/skills/test-audit-backlink-portfolio/kit/fixtures/recordings/pull-rebuild-scripts/capture.ts:422:13)
+
+Bun v1.4.3 (Linux x64)
+EXIT=1

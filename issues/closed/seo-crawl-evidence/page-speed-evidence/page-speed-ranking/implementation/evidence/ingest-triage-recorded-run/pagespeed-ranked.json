@@ -1,0 +1,3389 @@
+{
+  "run_id": "2026-10-14T01-59-22Z-91825afd",
+  "site": "mdconsultingny-com",
+  "collected": [
+    {
+      "started": "2026-10-14T02:03:45.362Z",
+      "ended": "2026-10-14T02:18:32.875Z"
+    }
+  ],
+  "counts": {
+    "lab": {
+      "mobile": {
+        "expected": 27,
+        "measured": 27
+      },
+      "desktop": {
+        "expected": 27,
+        "measured": 27
+      }
+    },
+    "field": {
+      "PHONE": {
+        "expected": 27,
+        "measured": 0,
+        "no_data": 27
+      },
+      "DESKTOP": {
+        "expected": 27,
+        "measured": 0,
+        "no_data": 27
+      }
+    },
+    "origin_field": {
+      "PHONE": {
+        "expected": 1,
+        "measured": 0,
+        "no_data": 1
+      },
+      "DESKTOP": {
+        "expected": 1,
+        "measured": 0,
+        "no_data": 1
+      }
+    }
+  },
+  "processed": true,
+  "full_lab_coverage": true,
+  "urls": [
+    {
+      "url": "https://mdconsultingny.com/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.59,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 11428.232242697955,
+              "unit": "millisecond",
+              "band": "poor",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.03995273394121602,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 334.5,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 3606.7124957232927,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 3606.7124957232927,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 1500
+            },
+            {
+              "id": "unused-javascript",
+              "savings_ms": 1050
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 750
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 450
+            },
+            {
+              "id": "unminified-javascript",
+              "savings_ms": 150
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:03:47.897Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.97,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 1145.7135269889711,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.004854788433783765,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 85,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 805.7073326140711,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 805.7073326140711,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "unused-javascript",
+              "savings_ms": 100
+            },
+            {
+              "id": "unminified-javascript",
+              "savings_ms": 0
+            },
+            {
+              "id": "redirects",
+              "savings_ms": 0
+            },
+            {
+              "id": "lcp-breakdown-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:04:07.987Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/privacy-policy/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.81,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 2916.3809474096934,
+              "unit": "millisecond",
+              "band": "needs_improvement",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.001093254565867784,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 357.5,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 2916.3809474096934,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 2916.3809474096934,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 1700
+            },
+            {
+              "id": "duplicated-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "server-response-time",
+              "savings_ms": 0
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:04:29.215Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.69,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 1026.700311131753,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 1141.9997879903585,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 767.0189537705963,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 767.0189537705963,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 350
+            },
+            {
+              "id": "unused-javascript",
+              "savings_ms": 100
+            },
+            {
+              "id": "lcp-breakdown-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unminified-css",
+              "savings_ms": 0
+            },
+            {
+              "id": "redirects",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:04:43.895Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/team/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.85,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 3005.2682842761856,
+              "unit": "millisecond",
+              "band": "needs_improvement",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.02869068647670855,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 254.9999999999991,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 2855.2678814258265,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 2855.2678814258265,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 1650
+            },
+            {
+              "id": "unused-css-rules",
+              "savings_ms": 0
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "duplicated-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:05:06.953Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.91,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 765.7872989080747,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.00602643174301958,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 228.0000000000001,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 765.7872989080747,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 765.7872989080747,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 350
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unminified-javascript",
+              "savings_ms": 0
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unused-css-rules",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:05:20.252Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.82,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 3455.716778515623,
+              "unit": "millisecond",
+              "band": "needs_improvement",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.02822052047292788,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 162.50126056758836,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 3305.7167785156225,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 3305.7167785156225,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 2100
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "document-latency-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unminified-javascript",
+              "savings_ms": 0
+            },
+            {
+              "id": "duplicated-javascript-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:05:37.085Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.81,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 885.7317181166989,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.0064021803963471,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 395.49999999999955,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 805.7317181166989,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 805.7317181166989,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 450
+            },
+            {
+              "id": "unused-javascript",
+              "savings_ms": 50
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "lcp-breakdown-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unused-css-rules",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:05:50.096Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.8,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 3337.2196171796954,
+              "unit": "millisecond",
+              "band": "needs_improvement",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.01836366995584756,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 252.25214835101542,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 3337.2196171796954,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 3337.2196171796954,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 2100
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "document-latency-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unminified-css",
+              "savings_ms": 0
+            },
+            {
+              "id": "unused-css-rules",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:06:06.705Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.87,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 834.726848520112,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.06535125638084585,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 276.0000000000001,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 834.726848520112,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 834.726848520112,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 450
+            },
+            {
+              "id": "lcp-breakdown-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "duplicated-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unminified-css",
+              "savings_ms": 0
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:06:20.887Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/services/med-spa-web-design/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.72,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 3305.715999844687,
+              "unit": "millisecond",
+              "band": "needs_improvement",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.0292387866755593,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 542.9999999999991,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 3305.7159998446864,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 3305.7159998446864,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 2100
+            },
+            {
+              "id": "duplicated-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unused-javascript",
+              "savings_ms": 0
+            },
+            {
+              "id": "document-latency-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:06:37.352Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.86,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 834.7261298397368,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.007218514828505141,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 307.5,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 834.7261298397368,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 834.7261298397368,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 450
+            },
+            {
+              "id": "lcp-breakdown-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "document-latency-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unused-javascript",
+              "savings_ms": 0
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:06:54.471Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/team/erica-breining/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.75,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 4453.049628685763,
+              "unit": "millisecond",
+              "band": "poor",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.0003824234182806029,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 232.4999999999991,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 2884.2441323068365,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 2884.2441323068365,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "unused-javascript",
+              "savings_ms": 500
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 150
+            },
+            {
+              "id": "document-latency-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "server-response-time",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:07:10.407Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.9,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 995.5228253304902,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.0004321805178023822,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 232.5,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 765.2225165935538,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 765.2225165935538,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "unused-javascript",
+              "savings_ms": 100
+            },
+            {
+              "id": "unused-css-rules",
+              "savings_ms": 0
+            },
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:07:21.648Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/expertise/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.81,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 3005.8427271522946,
+              "unit": "millisecond",
+              "band": "needs_improvement",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.02737191020830078,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 364,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 2855.842727152294,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 2855.842727152294,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 1650
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "redirects",
+              "savings_ms": 0
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:07:38.756Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.9,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 765.3565548504304,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.006322899034667485,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 239.5,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 765.3565548504303,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 765.3565548504303,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 400
+            },
+            {
+              "id": "unused-css-rules",
+              "savings_ms": 0
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "redirects",
+              "savings_ms": 0
+            },
+            {
+              "id": "unminified-javascript",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:07:52.064Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/expertise/pain-management-marketing/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.8,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 3455.721825939016,
+              "unit": "millisecond",
+              "band": "needs_improvement",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.03076912257272057,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 253,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 3305.7215952147635,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 3305.7215952147635,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 2100
+            },
+            {
+              "id": "unused-javascript",
+              "savings_ms": 0
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:08:08.024Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.93,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 805.7083977363621,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.02928571496281691,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 192.4999999999999,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 805.7083977363621,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 805.7083977363621,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 450
+            },
+            {
+              "id": "document-latency-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "server-response-time",
+              "savings_ms": 0
+            },
+            {
+              "id": "unused-css-rules",
+              "savings_ms": 0
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:08:20.450Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/services/med-spa-lead-generation/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.76,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 3007.2404406036903,
+              "unit": "millisecond",
+              "band": "needs_improvement",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.001616749913176237,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 522.5,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 2857.240083399608,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 2857.240083399608,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 1650
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "lcp-breakdown-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unused-css-rules",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:08:39.727Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.91,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 765.732356201738,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.004298397486408857,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 230,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 765.732356201738,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 765.732356201738,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 400
+            },
+            {
+              "id": "unused-css-rules",
+              "savings_ms": 0
+            },
+            {
+              "id": "duplicated-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "redirects",
+              "savings_ms": 0
+            },
+            {
+              "id": "unused-javascript",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:08:56.658Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/services/med-spa-advertising/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.79,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 3306.217244176865,
+              "unit": "millisecond",
+              "band": "needs_improvement",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.02471749551102978,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 298,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 3306.217244176865,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 3306.217244176865,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 2100
+            },
+            {
+              "id": "server-response-time",
+              "savings_ms": 0
+            },
+            {
+              "id": "unused-javascript",
+              "savings_ms": 0
+            },
+            {
+              "id": "duplicated-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "lcp-breakdown-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:09:12.370Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.91,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 805.7197336791501,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.0200883378340909,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 237,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 805.7197336791501,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 805.7197336791501,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 450
+            },
+            {
+              "id": "duplicated-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "lcp-breakdown-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unused-javascript",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:09:26.248Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/our-results/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.84,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 3006.7221171912356,
+              "unit": "millisecond",
+              "band": "needs_improvement",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.01036045539642313,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 264.5,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 2856.7218866023036,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 2856.7218866023036,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 1650
+            },
+            {
+              "id": "unused-css-rules",
+              "savings_ms": 0
+            },
+            {
+              "id": "unminified-javascript",
+              "savings_ms": 0
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unused-javascript",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:09:41.097Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.95,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 814.7515051117032,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.006658337577479584,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 155.99875621198385,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 794.7513374488869,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 794.7513374488869,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 400
+            },
+            {
+              "id": "lcp-breakdown-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unused-javascript",
+              "savings_ms": 0
+            },
+            {
+              "id": "server-response-time",
+              "savings_ms": 0
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:09:57.762Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/services/med-spa-seo/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.76,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 3455.7233820503343,
+              "unit": "millisecond",
+              "band": "needs_improvement",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.03121231763050086,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 351.5,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 3305.723382050334,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 3305.723382050334,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 2100
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "duplicated-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unminified-css",
+              "savings_ms": 0
+            },
+            {
+              "id": "lcp-breakdown-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:10:11.493Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.91,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 805.7173859491166,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.008133557968829242,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 225.9999087251888,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 805.7173859491166,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 805.7173859491166,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 450
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unused-javascript",
+              "savings_ms": 0
+            },
+            {
+              "id": "lcp-breakdown-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:10:25.128Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.74,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 3334.721680896464,
+              "unit": "millisecond",
+              "band": "needs_improvement",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.03063117284917268,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 450,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 3334.721680896464,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 3334.721680896464,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 2100
+            },
+            {
+              "id": "unminified-css",
+              "savings_ms": 0
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unminified-javascript",
+              "savings_ms": 0
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:10:40.098Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.69,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 837.1942775031607,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.005024167425885617,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 1281.2499999999998,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 837.1942775031607,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 935.156088883877,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 400
+            },
+            {
+              "id": "unused-css-rules",
+              "savings_ms": 0
+            },
+            {
+              "id": "redirects",
+              "savings_ms": 0
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:10:56.720Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.71,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 3456.2226635371812,
+              "unit": "millisecond",
+              "band": "needs_improvement",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.006796038407723645,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 546,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 3306.2225281223105,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 3306.2225281223105,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 2100
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "document-latency-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unused-javascript",
+              "savings_ms": 0
+            },
+            {
+              "id": "duplicated-javascript-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:11:16.824Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.81,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 929.0447659283745,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 389.9999370462964,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 765.7444899829425,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 765.7444899829425,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 350
+            },
+            {
+              "id": "unused-javascript",
+              "savings_ms": 50
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unminified-css",
+              "savings_ms": 0
+            },
+            {
+              "id": "unminified-javascript",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:11:36.723Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.75,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 3363.7144657009203,
+              "unit": "millisecond",
+              "band": "needs_improvement",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.03539966102951618,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 399,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 3363.7144657009203,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 3363.7144657009203,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 2100
+            },
+            {
+              "id": "duplicated-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unminified-css",
+              "savings_ms": 0
+            },
+            {
+              "id": "redirects",
+              "savings_ms": 0
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:11:53.753Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.91,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 805.710202991581,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.005571341574321154,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 232.49999999999977,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 805.710202991581,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 805.710202991581,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 450
+            },
+            {
+              "id": "unminified-css",
+              "savings_ms": 0
+            },
+            {
+              "id": "redirects",
+              "savings_ms": 0
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "duplicated-javascript-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:12:09.104Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/services/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.5,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 10134.653228336092,
+              "unit": "millisecond",
+              "band": "poor",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.005498066670702126,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 774,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 3156.2811227794223,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 3323.235415130205,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "unused-javascript",
+              "savings_ms": 1200
+            },
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 1050
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 600
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 150
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:12:30.365Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.86,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 794.2620401323164,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.005328548991876715,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 305.0000000000001,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 794.2620401323164,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 794.2620401323164,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 400
+            },
+            {
+              "id": "unminified-javascript",
+              "savings_ms": 0
+            },
+            {
+              "id": "server-response-time",
+              "savings_ms": 0
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unminified-css",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:12:51.519Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.67,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 3305.725758110106,
+              "unit": "millisecond",
+              "band": "needs_improvement",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.04202162659920886,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 777.5,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 3305.725758110106,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 3305.725758110106,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 2100
+            },
+            {
+              "id": "redirects",
+              "savings_ms": 0
+            },
+            {
+              "id": "unused-css-rules",
+              "savings_ms": 0
+            },
+            {
+              "id": "unminified-css",
+              "savings_ms": 0
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:13:06.944Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.86,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 806.227278416538,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.003669423825023817,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 314.49877865945984,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 806.227278416538,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 806.227278416538,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 450
+            },
+            {
+              "id": "redirects",
+              "savings_ms": 0
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "document-latency-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unminified-javascript",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:13:33.140Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.69,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 3306.210955878774,
+              "unit": "millisecond",
+              "band": "needs_improvement",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.06780391276918431,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 599,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 3306.210955878774,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 3306.210955878774,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 2100
+            },
+            {
+              "id": "redirects",
+              "savings_ms": 0
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unminified-css",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:13:48.163Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.93,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 834.7257169590392,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.06177261028028622,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 185,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 834.7257169590392,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 834.7257169590392,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 450
+            },
+            {
+              "id": "unused-javascript",
+              "savings_ms": 0
+            },
+            {
+              "id": "redirects",
+              "savings_ms": 0
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unminified-javascript",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:14:07.231Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/contact/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.89,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 2841.3985056608954,
+              "unit": "millisecond",
+              "band": "needs_improvement",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.02529715629009762,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 161,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 2766.3985056608954,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 2766.3985056608954,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 1700
+            },
+            {
+              "id": "unminified-javascript",
+              "savings_ms": 0
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "duplicated-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:14:20.889Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.97,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 729.3866015327025,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.005803312703956006,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 135.5,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 729.3866015327025,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 729.3866015327025,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 400
+            },
+            {
+              "id": "duplicated-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "document-latency-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:14:31.733Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/our-results/pdo-thread-lift-meta-ads/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.88,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 2887.3017788270954,
+              "unit": "millisecond",
+              "band": "needs_improvement",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.02689934837850451,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 175.5,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 2887.3017788270954,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 2887.3017788270954,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 1700
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "server-response-time",
+              "savings_ms": 0
+            },
+            {
+              "id": "redirects",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:14:43.407Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.81,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 766.82718916833,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.005196613737836697,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 416.4999999999998,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 766.82718916833,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 766.82718916833,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 400
+            },
+            {
+              "id": "server-response-time",
+              "savings_ms": 0
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unused-javascript",
+              "savings_ms": 0
+            },
+            {
+              "id": "document-latency-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:14:55.105Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/team/hope-zajkowski/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.76,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 4426.669179827647,
+              "unit": "millisecond",
+              "band": "poor",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.0001731888421176687,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 203,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 2855.870563686588,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 2855.870563686588,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "unused-javascript",
+              "savings_ms": 500
+            },
+            {
+              "id": "server-response-time",
+              "savings_ms": 0
+            },
+            {
+              "id": "unminified-javascript",
+              "savings_ms": 0
+            },
+            {
+              "id": "lcp-discovery-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unminified-css",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:15:17.943Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.93,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 1006.5683911884453,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.0002638849308949062,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 179.0000000000001,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 765.7655038892292,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 765.7655038892292,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "unused-javascript",
+              "savings_ms": 100
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 50
+            },
+            {
+              "id": "duplicated-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unused-css-rules",
+              "savings_ms": 0
+            },
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:15:29.073Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/team/bradi-pell/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.7,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 4451.220941048394,
+              "unit": "millisecond",
+              "band": "poor",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.0001731888421176687,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 389.5,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 2855.4207202722314,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 2855.4207202722314,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "unused-javascript",
+              "savings_ms": 500
+            },
+            {
+              "id": "unminified-javascript",
+              "savings_ms": 0
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "lcp-discovery-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:15:41.175Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.87,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 1005.1396024322022,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.0002638849308949062,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 273.0000000000002,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 765.8386626387628,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 765.8386626387628,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "unused-javascript",
+              "savings_ms": 100
+            },
+            {
+              "id": "unminified-javascript",
+              "savings_ms": 50
+            },
+            {
+              "id": "server-response-time",
+              "savings_ms": 0
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "unminified-css",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:15:54.888Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/team/christina-dobb/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.64,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 4514.282861807788,
+              "unit": "millisecond",
+              "band": "poor",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.0001731888421176687,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 583.5,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 2886.481091321479,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 2886.481091321479,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "unused-javascript",
+              "savings_ms": 550
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 150
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "redirects",
+              "savings_ms": 0
+            },
+            {
+              "id": "unminified-javascript",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:16:09.229Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.81,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 1006.6245680139796,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.0002638849308949062,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 385.5000000000001,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 765.3206134940067,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 765.3206134940067,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "unused-javascript",
+              "savings_ms": 100
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 50
+            },
+            {
+              "id": "lcp-discovery-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "redirects",
+              "savings_ms": 0
+            },
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:16:25.410Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/team/lucian/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.78,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 3847.235883262583,
+              "unit": "millisecond",
+              "band": "needs_improvement",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.0001731888421176687,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 278,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 2855.435717844283,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 2855.435717844283,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "unused-javascript",
+              "savings_ms": 550
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 150
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "document-latency-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:16:41.259Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.97,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 837.6055828897945,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.0002638849308949062,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 132.5,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 765.8028749682564,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 765.8028749682564,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "unused-javascript",
+              "savings_ms": 50
+            },
+            {
+              "id": "unused-css-rules",
+              "savings_ms": 0
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "lcp-discovery-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:16:54.500Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/team/frank/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.44,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 10907.671176796852,
+              "unit": "millisecond",
+              "band": "poor",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 1049,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 3155.304529460066,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 4645.285494315982,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "unused-javascript",
+              "savings_ms": 1200
+            },
+            {
+              "id": "cache-insight",
+              "savings_ms": 600
+            },
+            {
+              "id": "unminified-css",
+              "savings_ms": 0
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "image-delivery-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:17:06.446Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.91,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 1013.6564878723955,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.0002638849308949062,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 220.0000000000001,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 765.849146325314,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 765.849146325314,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "unused-javascript",
+              "savings_ms": 150
+            },
+            {
+              "id": "lcp-breakdown-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "lcp-discovery-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "document-latency-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:17:24.570Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    },
+    {
+      "url": "https://mdconsultingny.com/team/donna-larocque/",
+      "lab": {
+        "mobile": {
+          "status": "measured",
+          "score": 0.79,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 4403.557734276873,
+              "unit": "millisecond",
+              "band": "poor",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.0001731888421176687,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 119.5,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 2913.7539884224902,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 2913.7539884224902,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "unused-javascript",
+              "savings_ms": 450
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "server-response-time",
+              "savings_ms": 0
+            },
+            {
+              "id": "duplicated-javascript-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "render-blocking-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:17:37.634Z"
+        },
+        "desktop": {
+          "status": "measured",
+          "score": 0.86,
+          "metrics": {
+            "largest-contentful-paint": {
+              "value": 1039.1007485454988,
+              "unit": "millisecond",
+              "band": "good",
+              "source": "lab"
+            },
+            "cumulative-layout-shift": {
+              "value": 0.0002638849308949062,
+              "unit": "unitless",
+              "band": "good",
+              "source": "lab"
+            },
+            "total-blocking-time": {
+              "value": 294.9999999999999,
+              "unit": "millisecond"
+            },
+            "first-contentful-paint": {
+              "value": 765.2998078381121,
+              "unit": "millisecond"
+            },
+            "speed-index": {
+              "value": 765.2998078381121,
+              "unit": "millisecond"
+            }
+          },
+          "opportunities": [
+            {
+              "id": "unused-javascript",
+              "savings_ms": 150
+            },
+            {
+              "id": "unminified-css",
+              "savings_ms": 0
+            },
+            {
+              "id": "network-dependency-tree-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "document-latency-insight",
+              "savings_ms": 0
+            },
+            {
+              "id": "legacy-javascript-insight",
+              "savings_ms": 0
+            }
+          ],
+          "run_warnings": [],
+          "lighthouse_version": "13.5.0",
+          "fetch_time": "2026-10-14T02:17:48.294Z"
+        }
+      },
+      "field": {
+        "PHONE": {
+          "status": "no_data"
+        },
+        "DESKTOP": {
+          "status": "no_data"
+        }
+      }
+    }
+  ],
+  "origin_field": {
+    "https://mdconsultingny.com": {
+      "PHONE": {
+        "status": "no_data"
+      },
+      "DESKTOP": {
+        "status": "no_data"
+      }
+    }
+  },
+  "rules": {
+    "source": [
+      "https://web.dev/articles/lcp",
+      "https://web.dev/articles/inp",
+      "https://web.dev/articles/cls"
+    ],
+    "checked": "2026-10-13"
+  }
+}

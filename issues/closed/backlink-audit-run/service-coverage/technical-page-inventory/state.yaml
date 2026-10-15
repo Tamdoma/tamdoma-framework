@@ -1,0 +1,37 @@
+slug: technical-page-inventory
+phase: merged
+created: 2026-10-12
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#226"
+  - "Tamdoma/tamdoma-framework#227"
+  - "Tamdoma/tamdoma-framework#228"
+  - "Tamdoma/tamdoma-framework#230"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tE3
+env_names: []
+env_generation: 2
+pane:
+  A: wA:pVC
+  B: wA:pVD
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-13T21:06:45.215Z
+frozen:
+  .claude/skills/test-audit-technical-seo/kit/fixtures/internal-all-robert/INDEX.md: 4b920d7c4244afc817dccf76019deedc3e70fcf3
+  .claude/skills/test-audit-technical-seo/kit/fixtures/internal-all-robert/manifest.json: a34f96718fe5670cea353382f99b092646360ad3
+  .claude/skills/test-audit-technical-seo/kit/fixtures/internal-all-robert/raw/internal_all.csv: af40d1ef5dccfe62c5ef3fe7d246e3b20aa95dba
+  .claude/skills/test-audit-technical-seo/scripts/generate-internal-all-robert-fixture.ts: b0e0b2dcb9750df9b0b58c4642f63c3f498ad8e2
+  .claude/skills/test-audit-technical-seo/test/ingest-recording.test.ts: 5185fe80897cca91c4af698bd539a7f8c885ee62
+  .claude/skills/test-audit-technical-seo/test/page-inventory.test.ts: 8d8576ef52196c6f4a8e04afe97b8dee265f92a1
+frozen_cited: []

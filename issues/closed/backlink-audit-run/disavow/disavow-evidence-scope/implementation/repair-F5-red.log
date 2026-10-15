@@ -1,0 +1,39 @@
+Command: bun test ./.claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts --test-name-pattern F5:
+Exit: 1
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts:
+502 |     { grades: Object.fromEntries(hosts.map((host) => [host, "high"])) },
+503 |   );
+504 |   try {
+505 |     const result: Spawned = runBuilder(run.manifestPath);
+506 |     expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+507 |     expect(uploadLines(read(run.runRoot, "disavow.txt"))).toEqual([]);
+                                                                ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "domain:spam-shop-0.shop",
++   "domain:spam-shop-1.shop",
++   "domain:spam-shop-2.shop",
++   "domain:spam-shop-3.shop",
++   "domain:spam-shop-4.shop",
++   "domain:spam-shop-5.shop",
++   "domain:spam-shop-6.shop",
++   "domain:spam-shop-7.shop",
++   "domain:spam-shop-8.shop",
++   "domain:spam-shop-9.shop",
++ ]
+
+- Expected  - 1
++ Received  + 12
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/disavow-evidence-scope/.claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts:507:59)
+(fail) F5: bare-domain URL-only anchors cannot trigger mass-spam escalation [16.58ms]
+
+ 0 pass
+ 12 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [25.00ms]

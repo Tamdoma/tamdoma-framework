@@ -1,0 +1,355 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/workflow/scripts/run-test-changed.test.ts:
+killed 1 dangling process
+145 |   const missing = runSelector(repo, undefined);
+146 |   expect(missing.status).not.toBe(0);
+147 |   expect(missing.stderr).toContain('AKROGON_BASE');
+148 |   const empty = runSelector(repo, '');
+149 |   expect(empty.status).not.toBe(0);
+150 |   expect(empty.stderr).toContain('AKROGON_BASE');
+                             ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "AKROGON_BASE"
+Received: ""
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:150:24)
+(fail) run-test-changed > base env missing or empty exits non-zero naming AKROGON_BASE [5023.78ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+killed 1 dangling process
+153 | test('dev-cf-workers-deploy change selects only that folder plus always scripts', () => {
+154 |   const repo = mkRepo('test-changed-skill-', alwaysOwnership);
+155 |   touch(repo.root, '.claude/skills/dev-cf-workers-deploy/scripts/new-check.ts');
+156 |   const result = runSelector(repo, repo.base);
+157 |   const output = result.stdout + result.stderr;
+158 |   expect(result.status, output).toBe(0);
+                                      ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: null
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:158:33)
+(fail) run-test-changed > dev-cf-workers-deploy change selects only that folder plus always scripts [5610.15ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+28 | });
+29 | 
+30 | function git(root: string, args: string[]): void {
+31 |   const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+32 |   if (result.status !== 0) {
+33 |     throw new Error(`git ${args.join(' ')} failed: ${result.stderr}`);
+                                                                         ^
+error: git init failed: 
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:33:69)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:93:3)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:166:16)
+(fail) run-test-changed > uncommitted and untracked changes are selected [5035.77ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+28 | });
+29 | 
+30 | function git(root: string, args: string[]): void {
+31 |   const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+32 |   if (result.status !== 0) {
+33 |     throw new Error(`git ${args.join(' ')} failed: ${result.stderr}`);
+                                                                         ^
+error: git init failed: 
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:33:69)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:93:3)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:182:18)
+(fail) run-test-changed > _shared, package.json, or bun.lock change selects every leaf script [6940.83ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+196 |     const repo = mkRepo('test-changed-mixed-', alwaysOwnership);
+197 |     fs.appendFileSync(path.join(repo.root, '.claude/skills/dev-cf-workers-deploy/scripts/check.ts'), '\n');
+198 |     fs.appendFileSync(path.join(repo.root, sharedPath), '\n');
+199 |     const result = runSelector(repo, repo.base);
+200 |     const output = result.stdout + result.stderr;
+201 |     expect(result.status, `${sharedPath}: ${output}`).toBe(0);
+                                                            ^
+error: .claude/skills/_shared/libraries/lib.ts: test:changed: all 3 leaf scripts selected by:
+  .claude/skills/_shared/libraries/lib.ts
+  .claude/skills/dev-cf-workers-deploy/scripts/check.ts
+$ bun run framework:verify:core
+$ bun run --sequential --no-exit-on-error test:scan-all test:suite-workers test:suite-pages
+test:scan-all      | Done in 1.97s
+test:suite-workers | Done in 822ms
+
+
+Expected: 0
+Received: null
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:201:55)
+(fail) run-test-changed > mixed owned and shared changes select every leaf script [5016.07ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+28 | });
+29 | 
+30 | function git(root: string, args: string[]): void {
+31 |   const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+32 |   if (result.status !== 0) {
+33 |     throw new Error(`git ${args.join(' ')} failed: ${result.stderr}`);
+                                                                         ^
+error: git -c user.email=fixture@example -c user.name=fixture commit -m base failed: 
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:33:69)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:95:3)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:210:16)
+(fail) run-test-changed > unowned leaf script exits non-zero naming it before running [5047.06ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+28 | });
+29 | 
+30 | function git(root: string, args: string[]): void {
+31 |   const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+32 |   if (result.status !== 0) {
+33 |     throw new Error(`git ${args.join(' ')} failed: ${result.stderr}`);
+                                                                         ^
+error: git init failed: 
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:33:69)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:93:3)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:220:16)
+(fail) run-test-changed > failing selected scripts are both named and exit is non-zero [9210.01ms]
+  ^ this test timed out after 5000ms.
+(pass) run-test-changed > leaf set and folder-entry ownership resolve on pure inputs [3138.00ms]
+(pass) run-test-changed > issues/ and learnings/ paths alone select nothing [0.28ms]
+killed 1 dangling process
+28 | });
+29 | 
+30 | function git(root: string, args: string[]): void {
+31 |   const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+32 |   if (result.status !== 0) {
+33 |     throw new Error(`git ${args.join(' ')} failed: ${result.stderr}`);
+                                                                         ^
+error: git init failed: 
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:33:69)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:93:3)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:262:16)
+(fail) run-test-changed > changes only under issues/ and learnings/ exit 0 with nothing selected [5266.32ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+28 | });
+29 | 
+30 | function git(root: string, args: string[]): void {
+31 |   const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+32 |   if (result.status !== 0) {
+33 |     throw new Error(`git ${args.join(' ')} failed: ${result.stderr}`);
+                                                                         ^
+error: git init failed: 
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:33:69)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:93:3)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:273:16)
+(fail) run-test-changed > issues/ change plus owned change selects the owner, not the exclusion [6450.83ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+28 | });
+29 | 
+30 | function git(root: string, args: string[]): void {
+31 |   const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+32 |   if (result.status !== 0) {
+33 |     throw new Error(`git ${args.join(' ')} failed: ${result.stderr}`);
+                                                                         ^
+error: git init failed: 
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:33:69)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:93:3)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:286:16)
+(fail) run-test-changed > select-all runs the framework:verify:core alias, not the leaf list [6782.33ms]
+  ^ this test timed out after 5000ms.
+(pass) run-test-changed > every leaf script in the real package.json resolves an owner [55.88ms]
+killed 1 dangling process
+(fail) test-changed shared-file selection and reference check > reference check rejects directory skips containing leaf file reads [5048.77ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+28 | });
+29 | 
+30 | function git(root: string, args: string[]): void {
+31 |   const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+32 |   if (result.status !== 0) {
+33 |     throw new Error(`git ${args.join(' ')} failed: ${result.stderr}`);
+                   ^
+error: git init failed: 
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:33:15)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:93:3)
+      at mkRepo2 (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:105:16)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:325:16)
+      at spawnSync (node:child_process:250:22)
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:31:18)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:94:3)
+      at mkRepo2 (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:105:16)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:312:16)
+(fail) test-changed shared-file selection and reference check > computed point reads cover descendants and trailing-comma paths stay exact [8024.96ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+killed 1 dangling process
+28 | });
+29 | 
+30 | function git(root: string, args: string[]): void {
+31 |   const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+32 |   if (result.status !== 0) {
+33 |     throw new Error(`git ${args.join(' ')} failed: ${result.stderr}`);
+                   ^
+error: git -c user.email=fixture@example -c user.name=fixture add -A failed: 
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:33:15)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:94:3)
+      at mkRepo2 (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:105:16)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:347:16)
+      at spawnSync (node:child_process:250:22)
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:31:18)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:94:3)
+      at mkRepo2 (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:105:16)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:312:16)
+(fail) test-changed shared-file selection and reference check > repository-root computed reads remain repoAll across direct, deferred and subprocess reads [9945.32ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+28 | });
+29 | 
+30 | function git(root: string, args: string[]): void {
+31 |   const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+32 |   if (result.status !== 0) {
+33 |     throw new Error(`git ${args.join(' ')} failed: ${result.stderr}`);
+                                                                         ^
+error: git -c user.email=fixture@example -c user.name=fixture add -A failed: 
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:33:69)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:94:3)
+      at mkRepo2 (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:105:16)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:363:16)
+      at spawnSync (node:child_process:250:22)
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:31:18)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:94:3)
+      at mkRepo2 (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:105:16)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:312:16)
+(fail) test-changed shared-file selection and reference check > skip-listed change alone selects only always owners [5005.10ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+28 | });
+29 | 
+30 | function git(root: string, args: string[]): void {
+31 |   const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+32 |   if (result.status !== 0) {
+33 |     throw new Error(`git ${args.join(' ')} failed: ${result.stderr}`);
+                   ^
+error: git init failed: 
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:33:15)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:93:3)
+      at mkRepo2 (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:105:16)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:382:16)
+      at spawnSync (node:child_process:250:22)
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:31:18)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:94:3)
+      at mkRepo2 (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:105:16)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:312:16)
+(fail) test-changed shared-file selection and reference check > reference check fails when a leaf script reads a skip-listed path [6145.56ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+28 | });
+29 | 
+30 | function git(root: string, args: string[]): void {
+31 |   const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+32 |   if (result.status !== 0) {
+33 |     throw new Error(`git ${args.join(' ')} failed: ${result.stderr}`);
+                                                                         ^
+error: git init failed: 
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:33:69)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:93:3)
+      at mkRepo2 (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:105:16)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:397:16)
+      at spawnSync (node:child_process:250:22)
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:31:18)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:94:3)
+      at mkRepo2 (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:105:16)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:312:16)
+(fail) test-changed shared-file selection and reference check > mapped shared file selects its scripts plus always owners [5211.81ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+28 | });
+29 | 
+30 | function git(root: string, args: string[]): void {
+31 |   const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+32 |   if (result.status !== 0) {
+33 |     throw new Error(`git ${args.join(' ')} failed: ${result.stderr}`);
+                   ^
+error: git init failed: 
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:33:15)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:93:3)
+      at mkRepo2 (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:105:16)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:418:16)
+      at spawnSync (node:child_process:250:22)
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:31:18)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:94:3)
+      at mkRepo2 (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:105:16)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:312:16)
+(fail) test-changed shared-file selection and reference check > reference check fails on a stale shared-file entry [14656.61ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+28 | });
+29 | 
+30 | function git(root: string, args: string[]): void {
+31 |   const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+32 |   if (result.status !== 0) {
+33 |     throw new Error(`git ${args.join(' ')} failed: ${result.stderr}`);
+                   ^
+error: git -c user.email=fixture@example -c user.name=fixture add -A failed: 
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:33:15)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:94:3)
+      at mkRepo2 (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:105:16)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:435:16)
+      at spawnSync (node:child_process:250:22)
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:31:18)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:94:3)
+      at mkRepo2 (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:105:16)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:312:16)
+(fail) test-changed shared-file selection and reference check > unresolvable path read counts under its resolvable root [9866.80ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+28 | });
+29 | 
+30 | function git(root: string, args: string[]): void {
+31 |   const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+32 |   if (result.status !== 0) {
+33 |     throw new Error(`git ${args.join(' ')} failed: ${result.stderr}`);
+                   ^
+error: git init failed: 
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:33:15)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:93:3)
+      at mkRepo2 (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:105:16)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:453:16)
+      at spawnSync (node:child_process:250:22)
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:31:18)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:94:3)
+      at mkRepo2 (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:105:16)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:312:16)
+(fail) test-changed shared-file selection and reference check > bare Object.prototype-name calls resolve unknown instead of crashing [12764.12ms]
+  ^ this test timed out after 5000ms.
+(fail) test-changed shared-file selection and reference check > the six de-always lanes resolve bounded in the real package.json [529368.88ms]
+  ^ this test timed out after 5000ms.
+(pass) test-changed shared-file selection and reference check > de-always lanes select on their owned paths and skip unrelated changes [8.74ms]
+(pass) test-changed shared-file selection and reference check > reference check names a de-always lane missing from its map entry [2970.80ms]
+(pass) test-changed shared-file selection and reference check > package.json scripts entry edit selects it, removed key selects all [210.10ms]
+(pass) test-changed shared-file selection and reference check > checksums.json with a hook file selects the hook file selection, alone selects all [144.67ms]
+(pass) test-changed shared-file selection and reference check > framework:verify:cheap includes the reference check script [0.52ms]
+(pass) test-changed shared-file selection and reference check > frozen ranges select all leaf scripts in at most 13 ranges [153.17ms]
+
+# Unhandled error between tests
+-------------------------------
+28 | });
+29 | 
+30 | function git(root: string, args: string[]): void {
+31 |   const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+32 |   if (result.status !== 0) {
+33 |     throw new Error(`git ${args.join(' ')} failed: ${result.stderr}`);
+                   ^
+error: git -c user.email=fixture@example -c user.name=fixture add -A failed: 
+      at git (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:33:15)
+      at mkRepo (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:94:3)
+      at mkRepo2 (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:105:16)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership/.claude/workflow/scripts/run-test-changed.test.ts:312:16)
+-------------------------------
+
+
+ 9 pass
+ 20 fail
+ 1 error
+ 78 expect() calls
+Ran 29 tests across 1 file. [674.92s]

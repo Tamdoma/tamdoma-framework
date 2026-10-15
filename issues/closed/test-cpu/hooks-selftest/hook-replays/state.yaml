@@ -1,0 +1,30 @@
+slug: hook-replays
+phase: merged
+created: 2026-10-14
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tFD
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pY2
+  B: wA:pY3
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T21:52:48.236Z
+frozen:
+  .claude/hooks/tests/capture-failure-layouts.test.ts: 28b40d8fd89b6e51ec61a0c2970813da8d17c99c
+  .claude/hooks/tests/phase-advance-decisions.test.ts: c41bef45014a5177a996f0a92bbac4160e782eba
+  .claude/hooks/tests/subagent-stop-handler.test.ts: d077bc5e818254ef52a6d04c62cdf15b5aa39c03
+frozen_cited: []

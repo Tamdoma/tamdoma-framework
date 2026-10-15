@@ -1,0 +1,42 @@
+=== run 1 ===
+bun test v1.4.3 (c6da4a4d3) 4x PARALLEL
+=== run 2 ===
+bun test v1.4.3 (c6da4a4d3) 4x PARALLEL
+=== run 3 ===
+bun test v1.4.3 (c6da4a4d3) 4x PARALLEL
+
+.claude/skills/dev-render-satellite/test/operator-photos-e2e.test.ts:
+(pass) operator-photos e2e > canned supplied set: all four placement kinds render at targets; alt and opaque wrapper hold; second build keeps photo bytes [3775.58ms]
+(pass) operator-photos e2e > canned skip: drop folders for affected sites only; dist identical to a no-gate build [3722.39ms]
+(pass) operator-photos e2e > unresolved target halts the gate naming site, page and file [807.77ms]
+(pass) operator-photos e2e > same photo bytes on two sites fail the comparison PHOTO_HASH_SHARED naming both [2305.29ms]
+
+ --seed=2560011061
+ 4 pass
+ 0 fail
+ 340 expect() calls
+Ran 4 tests across 1 file. [11.39s]
+
+.claude/skills/dev-render-satellite/test/operator-photos-e2e.test.ts:
+(pass) operator-photos e2e > canned skip: drop folders for affected sites only; dist identical to a no-gate build [3635.06ms]
+(pass) operator-photos e2e > unresolved target halts the gate naming site, page and file [724.15ms]
+(pass) operator-photos e2e > canned supplied set: all four placement kinds render at targets; alt and opaque wrapper hold; second build keeps photo bytes [3341.65ms]
+(pass) operator-photos e2e > same photo bytes on two sites fail the comparison PHOTO_HASH_SHARED naming both [2266.54ms]
+
+ --seed=1092417550
+ 4 pass
+ 0 fail
+ 340 expect() calls
+Ran 4 tests across 1 file. [10.70s]
+
+.claude/skills/dev-render-satellite/test/operator-photos-e2e.test.ts:
+(pass) operator-photos e2e > unresolved target halts the gate naming site, page and file [739.42ms]
+(pass) operator-photos e2e > same photo bytes on two sites fail the comparison PHOTO_HASH_SHARED naming both [2105.61ms]
+(pass) operator-photos e2e > canned supplied set: all four placement kinds render at targets; alt and opaque wrapper hold; second build keeps photo bytes [4165.13ms]
+(pass) operator-photos e2e > canned skip: drop folders for affected sites only; dist identical to a no-gate build [5340.52ms]
+
+ --seed=1692855324
+ 4 pass
+ 0 fail
+ 340 expect() calls
+Ran 4 tests across 1 file. [13.00s]

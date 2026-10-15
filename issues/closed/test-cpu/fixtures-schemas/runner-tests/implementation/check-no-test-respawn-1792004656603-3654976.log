@@ -1,0 +1,95 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/write-satellite-content/test/no-test-respawn.test.ts:
+90 |       const allowed = new Set(ALLOWLIST[rel] ?? []);
+91 |       for (const hit of bannedLiterals(source)) {
+92 |         if (!allowed.has(hit)) failures.push(rel + ' -> ' + hit);
+93 |       }
+94 |     }
+95 |     expect(failures).toEqual([]);
+                          ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   ".claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts ->   testMatch: 'hold.spec.ts',",
++   ".claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts -> hold.spec.ts",
++   ".claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts -> test:browser-owner",
++   ".claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts -> browser-owner.test.ts",
++   ".claude/skills/arch-create-analytics-config/test/selftest-aggregation.test.ts -> --self-test",
++   ".claude/skills/dev-build-astro/test/action-activation/run.js -> e2e/actions.spec.ts",
++   ".claude/skills/dev-build-astro/test/hero-small-h1/run.js -> e2e/hero.spec.ts",
++   ".claude/skills/dev-build-astro/test/lead-trigger/run.js -> e2e/shared-gtm.spec.ts",
++   ".claude/skills/dev-build-astro/test/lead-trigger/run.js -> e2e/distinct-ga4.spec.ts",
++   ".claude/skills/dev-build-astro/test/lead-trigger/run.js -> e2e/owned-none.spec.ts",
++   ".claude/skills/dev-build-astro/test/lead-trigger/run.js -> e2e/shared-gtm-deferred.spec.ts",
++   ".claude/skills/dev-build-astro/test/mpa-navigation/run.js -> --self-test",
++   ".claude/skills/dev-build-astro/test/runner-reporting/diagnostic-retention.test.ts -> test:e2e:${lane}",
++   ".claude/skills/dev-build-astro/test/runner-reporting/pitch-motion-mount.test.js -> --self-test",
++   ".claude/skills/dev-build-astro/test/runner-reporting/runner-reporting.test.js -> --self-test",
++   ".claude/skills/dev-build-astro/test/runner-reporting/runner-reporting.test.js -> test:motion-coverage reports both corrupted legs",
++   ".claude/skills/dev-build-astro/test/runner-reporting/runner-reporting.test.js -> test:motion-coverage",
++   ".claude/skills/dev-build-astro/test/runner-reporting/runner-reporting.test.js -> test:sb-motion-astro",
++   ".claude/skills/dev-build-astro/test/runner-reporting/runner-reporting.test.js -> test:sb-motion-pitch",
++   ".claude/skills/dev-build-astro/test/runner-reporting/runner-reporting.test.js -> test:sitemap-finalizer reports both corrupted legs",
++   ".claude/skills/dev-build-astro/test/runner-reporting/runner-reporting.test.js -> test:sitemap-finalizer",
++   ".claude/skills/dev-build-astro/test/runner-reporting/runner-reporting.test.js -> test:sb-sitemap-finalizer",
++   ".claude/skills/dev-build-astro/test/runner-reporting/runner-reporting.test.js -> test:sb-sitemap-prune",
++   ".claude/skills/dev-build-astro/test/runner-reporting/runner-reporting.test.js -> test:redirect-continuity parent runs both legs and reports both failures",
++   ".claude/skills/dev-build-astro/test/runner-reporting/runner-reporting.test.js -> test:redirect-continuity:tsc",
++   ".claude/skills/dev-build-astro/test/runner-reporting/runner-reporting.test.js -> test:redirect-continuity:fixtures",
++   ".claude/skills/dev-build-emdash/test/markdown-roundtrip.test.ts -> test:multi",
++   ".claude/skills/dev-build-emdash/test/markdown-roundtrip.test.ts -> test:table",
++   ".claude/skills/dev-build-emdash/test/markdown-roundtrip.test.ts -> test:unicode",
++   ".claude/skills/dev-build-emdash/test/markdown-roundtrip.test.ts -> test:list",
++   ".claude/skills/dev-build-emdash/test/markdown-roundtrip.test.ts -> test:empty",
++   ".claude/skills/dev-build-emdash/test/markdown-roundtrip.test.ts -> test:blank",
++   ".claude/skills/dev-build-emdash/test/markdown-roundtrip.test.ts -> test:ordered",
++   ".claude/skills/dev-build-emdash/test/markdown-roundtrip.test.ts -> test:star",
++   ".claude/skills/test-audit-backlink-portfolio/scripts/test/merge-wiring.test.ts -> test:offer-tracking",
++   ".claude/skills/test-audit-backlink-portfolio/scripts/test/merge-wiring.test.ts -> test:backlink-kit-smoke",
++   ".claude/skills/test-audit-backlink-portfolio/scripts/test/merge-wiring.test.ts -> test:variant-review",
++   ".claude/skills/test-audit-backlink-portfolio/scripts/test/merge-wiring.test.ts -> test:cast-draft-changelog",
++   ".claude/skills/test-audit-backlink-portfolio/scripts/test/merge-wiring.test.ts -> test:proper-noun-consistency",
++   ".claude/skills/test-audit-backlink-portfolio/scripts/test/merge-wiring.test.ts -> test:journey-diffusion",
++   ".claude/skills/test-audit-design-impeccable/test/variant-review-shared-browser.test.ts -> --self-test",
++   ".claude/skills/test-audit-satellite-network/test/fixture-reporting.test.ts -> --selfcheck",
++   ".claude/skills/test-audit-satellite-network/test/run-fixtures.ts -> --selfcheck",
++   ".claude/skills/test-verify/test/runner-aggregation.test.ts -> seeded.test.ts",
++   ".claude/skills/write-satellite-content/test/runner-aggregation.test.ts -> seeded.test.ts",
++ ]
+
+- Expected  - 1
++ Received  + 47
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/runner-tests/.claude/skills/write-satellite-content/test/no-test-respawn.test.ts:95:22)
+(fail) owned surfaces spawn no test files, lanes or self-test runs > no banned literal survives in scanned files [40.58ms]
+ 99 |     const source = fs.readFileSync(
+100 |       path.join(REPO, '.claude/skills/dev-build-astro/test/mpa-navigation/run.js'),
+101 |       'utf8'
+102 |     );
+103 |     const argLists = [...source.matchAll(/\[\s*'astro'\s*,\s*'check'[\s\S]*?\]/g)].map((m) => m[0]);
+104 |     expect(argLists, 'run.js still spawns ' + ASTRO_CHECK.split('\u0000').join(' ')).toEqual([]);
+                                                                                           ^
+error: run.js still spawns astro check
+
+- []
++ [
++   "['astro', 'check']",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/runner-tests/.claude/skills/write-satellite-content/test/no-test-respawn.test.ts:104:86)
+(fail) owned surfaces spawn no test files, lanes or self-test runs > mpa-navigation/run.js spawns no astro check [0.34ms]
+(pass) each named script keeps one real CLI run (criterion 3) > prepare-briefs.ts still has a spawned CLI invocation [0.10ms]
+(pass) each named script keeps one real CLI run (criterion 3) > finalize-network.ts still has a spawned CLI invocation [0.02ms]
+(pass) each named script keeps one real CLI run (criterion 3) > verify-network.ts still has a spawned CLI invocation [0.05ms]
+(pass) each named script keeps one real CLI run (criterion 3) > assemble-page.ts still has a spawned CLI invocation [0.03ms]
+(pass) each named script keeps one real CLI run (criterion 3) > batch-lane.ts still has a spawned CLI invocation
+
+ 5 pass
+ 2 fail
+ 12 expect() calls
+Ran 7 tests across 1 file. [50.00ms]

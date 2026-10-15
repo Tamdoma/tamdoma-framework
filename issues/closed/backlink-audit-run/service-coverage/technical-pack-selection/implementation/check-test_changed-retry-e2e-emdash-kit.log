@@ -1,0 +1,61 @@
+
+Running 15 tests using 1 worker
+
+
+  ✘   1 .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:263:9 › emdash-kit e2e › routing and SEO head (1ms)
+  -   2 .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:297:9 › emdash-kit e2e › security headers on every page
+  -   3 .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:307:9 › emdash-kit e2e › image markup and media cache headers
+  -   4 .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:345:9 › emdash-kit e2e › sitemap is one flat urlset; collection sitemaps 404
+  -   5 .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:369:9 › emdash-kit e2e › entry pages render the entry hero
+  -   6 .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:385:9 › emdash-kit e2e › home renders the repeater block content
+  -   7 .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:402:9 › emdash-kit e2e › publish into the empty collection lands in the sitemap
+  -   8 .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:408:9 › emdash-kit e2e › non-self canonical posts drop out; self-canonical post stays
+  -   9 .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:440:9 › emdash-kit e2e › noindex write and family-entry delete update the sitemap
+  -  10 .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:466:9 › emdash-kit e2e › noindex on about and home drops them from the sitemap
+  -  11 .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:483:9 › emdash-kit e2e › hyphenated offer slug resolves through entryIds
+  -  12 .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:498:9 › emdash-kit e2e › unknown URLs return real 404
+  -  13 .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:505:9 › emdash-kit e2e › local origin everywhere; wrangler.jsonc byte-identical
+  -  14 .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:527:9 › emdash-kit e2e › admin shows branding; core-update latest is null
+  -  15 .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:557:9 › emdash-kit e2e › fresh localId with content=0 serves an empty collection
+
+
+  1) .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:263:9 › emdash-kit e2e › routing and SEO head 
+
+    Error: pollUntil timeout on http://127.0.0.1:36581/: last=connection refused
+
+      105 |       last = "connection refused";
+      106 |     }
+    > 107 |     if (Date.now() > deadline) throw new Error(`pollUntil timeout on ${url}: last=${last}`);
+          |                                      ^
+      108 |     await new Promise((r) => setTimeout(r, 1500));
+      109 |   }
+      110 | }
+        at pollUntil (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:107:38)
+        at /home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:205:7
+
+    "afterAll" hook timeout of 30000ms exceeded.
+
+      247 |     });
+      248 |
+    > 249 |     test.afterAll(async () => {
+          |          ^
+      250 |       const running = server;
+      251 |       server = undefined;
+      252 |       await running?.stop();
+        at /home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:249:10
+
+    Error Context: .claude/skills/dev-build-astro/test/emdash-kit/.e2e-evidence/.claude-skills-dev-build-a-d782c-it-e2e-routing-and-SEO-head/error-context.md
+
+    Error Context: .claude/skills/dev-build-astro/test/emdash-kit/.e2e-evidence/.claude-skills-dev-build-a-d782c-it-e2e-routing-and-SEO-head/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    .claude/skills/dev-build-astro/test/emdash-kit/.e2e-evidence/.claude-skills-dev-build-a-d782c-it-e2e-routing-and-SEO-head/trace.zip
+    Usage:
+
+        npx playwright show-trace .claude/skills/dev-build-astro/test/emdash-kit/.e2e-evidence/.claude-skills-dev-build-a-d782c-it-e2e-routing-and-SEO-head/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:263:9 › emdash-kit e2e › routing and SEO head 
+  14 did not run

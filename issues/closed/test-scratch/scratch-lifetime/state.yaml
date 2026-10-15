@@ -1,0 +1,31 @@
+slug: scratch-lifetime
+phase: merged
+created: 2026-10-15
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tFW
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pYZ
+  B: wA:pY0
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-15T09:07:44.494Z
+frozen:
+  .claude/hooks/tests/capture-failure-mode.test.ts: 91f5453fc8112bef86240f9501b00c40332939a8
+  .claude/hooks/tests/csp-spine.test.ts: 09e4188a2733ffaecdddd42f4e2e63218f1ab522
+  .claude/hooks/tests/scratch-repo-lifetime.test.ts: 0f363bfe7da97fccfd8465094f5c5e8a305653f1
+  .claude/hooks/tests/spec-root-exit-probe.test.ts: 0472e1f2aab561ee62c65f228181282df0409513
+frozen_cited: []

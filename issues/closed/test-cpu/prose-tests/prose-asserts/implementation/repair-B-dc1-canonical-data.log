@@ -1,0 +1,19 @@
+run 3d74a7ce-fb33-4764-95d3-ec230ab2f939
+[PASS] pass-county-grouped
+[PASS] variant-default-positive
+[PASS] variant-service-slug-positive
+[PASS] fail-missing-dataset
+[PASS] fail-orphan-dataset
+[PASS] variant-unknown-negative
+[PASS] fail-empty-dataset
+[PASS] fail-props-owned-links
+[PASS] variant-mandatory-negative
+[PASS] fail-empty-source
+[PASS] fail-props-mismatch
+[PASS] fail-writer-enumeration
+[PASS] pass-related-page-routes
+[PASS] fail-related-page-routes-family-of-one
+[PASS] fail-related-page-routes-non-resident
+[PASS] pass-flat-link-list
+[PASS] county-grouped-city-item-shape
+[PASS] canonical dataSource fixtures verified

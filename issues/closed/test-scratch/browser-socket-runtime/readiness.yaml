@@ -1,0 +1,35 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Chromium launch with TMPDIR set to a short XDG_RUNTIME_DIR path
+    command: TMPDIR=$XDG_RUNTIME_DIR/pm-XXXXXX chromium --headless=new --remote-debugging-port=0 --user-data-dir=<run root>/browser-profile about:blank
+    identity: local user ivan (uid 1000), no credentials
+    target: system Chromium
+    version: Chromium 154.0.8037.97 Arch Linux
+    date: '2026-10-14'
+    result: Chromium runs with SingletonSocket at 69 bytes. TMPDIR of 64 and 72 bytes aborts with "Socket path too long".
+    cleanup: Chromium stopped by verified PID, both dirs removed and checked absent.
+    limits: One blank-page session outside page-measure and run-check.
+    record: issues/chart/test-scratch/forks/socket-location.md
+  - operation: blepsis pin and tab ops with BLEPSIS_RUNTIME_DIR and CDP_PROFILE_DIR both set
+    command: BLEPSIS_RUNTIME_DIR=<short dir> CDP_PROFILE_DIR=<run root>/browser-profile blepsis --port <port> list_tabs; open_tab about:blank; eval <id> <expr>
+    identity: local user ivan (uid 1000), no credentials
+    target: blepsis daemon on the pinned headless Chromium
+    version: blepsis 0.1.0, Chromium 154.0.8037.97
+    date: '2026-10-14'
+    result: Pin, open_tab and eval worked, socket 75 bytes. With CDP_PROFILE_DIR unset, the pin failed with incompatible_override and the next open_tab launched a headful Chrome outside akrogon.slice.
+    cleanup: blepsis stop exit 0, Chromium stopped, the stray Chrome stopped by verified PID, dirs removed and checked absent.
+    limits: Ran outside page-measure and run-check env.
+    record: issues/chart/test-scratch/forks/socket-location.md
+  - operation: Chromium and blepsis through a short symlink into the run root
+    command: ln -s <run root>/page-measure-XXXXXX/<dir> $XDG_RUNTIME_DIR/pm-XXXXXX; TMPDIR=<link> chromium ...; BLEPSIS_RUNTIME_DIR=<link> CDP_PROFILE_DIR=<profile> blepsis --port <port> list_tabs; open_tab; eval
+    identity: local user ivan (uid 1000), no credentials
+    target: system Chromium and blepsis
+    version: blepsis 0.1.0, Chromium 154.0.8037.97
+    date: '2026-10-14'
+    result: Both sockets bound at the short path and every file sat in the run root, with an 84-byte real path that would abort Chromium directly. After SIGKILL and run-root removal only 2 broken links (170 bytes) remained, and `find -xtype l` matched 0 while live and 2 after.
+    cleanup: Links removed after checking each was broken, proof roots removed, no matching process left.
+    limits: One blank-page session outside page-measure and run-check.
+    record: issues/chart/test-scratch/forks/chrome-temp.md

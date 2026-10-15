@@ -1,0 +1,68 @@
+ 1:  c58f11405 !  1:  5ec428205 test(backlink): plan-red pack-selection contract tests + test:backlink-pack-selection wiring
+    @@ .claude/skills/test-audit-backlink-portfolio/scripts/test/pack-selection.test.ts
+     +  }
+     +});
+     
+    - ## .claude/workflow/scripts/test-changed-ownership.json ##
+    -@@
+    -     ".claude/skills/dev-build-astro/",
+    -     ".claude/skills/dev-create-pitch/"
+    -   ],
+    -+  "test:backlink-pack-selection": [
+    -+    ".claude/skills/test-audit-backlink-portfolio/",
+    -+    ".claude/skills/test-audit-technical-seo/"
+    -+  ],
+    -   "test:redirect-continuity": [
+    -     ".claude/skills/dev-build-redirects/",
+    -     ".claude/skills/test-audit-technical-seo/",
+    -
+      ## package.json ##
+     @@
+          "test:backlink-promotion-smoke": "bun .claude/skills/test-audit-backlink-portfolio/scripts/smoke-promotion.ts",
+    @@ package.json
+          "test:ahrefs-client": "bun test ./.claude/skills/_shared/libraries/ahrefs-client/test/ahrefs-client.test.ts ./.claude/skills/test-audit-journey-strategy/scripts/test/ahrefs-pull-runner.test.ts",
+          "ahrefs:typecheck": "tsc --noEmit -p tsconfig.ahrefs.json",
+     @@
+    -     "framework:verify:cheap": "bun run --sequential --no-exit-on-error bun:verify-pin hooks:parity contracts:verify test:changed-reads hooks:typecheck hooks:typecheck:state-fixtures skills:typecheck fingerprint:typecheck lint test:schema-version-bumps test:browser-owner validators:verify-secret-env validators:verify-secret-env-index test:sb-offer-forms test:backlink-canonical-pull-fixture test:backlink-toxicity-spam-kits",
+    +     "framework:verify:cheap": "bun run --sequential --no-exit-on-error bun:verify-pin hooks:parity contracts:verify hooks:typecheck hooks:typecheck:state-fixtures skills:typecheck fingerprint:typecheck lint test:schema-version-bumps test:browser-owner validators:verify-secret-env validators:verify-secret-env-index test:sb-offer-forms test:backlink-canonical-pull-fixture test:backlink-toxicity-spam-kits",
+          "framework:verify:core": "bun run --parallel --no-exit-on-error test:render-satellite test:variant-review test:cf-workers-deploy test:audit-satellite-network test:motion-probe framework:verify:rest-a framework:verify:rest-b test:playback-probe test:port-parallel",
+          "framework:verify:rest-a": "bun run --sequential --no-exit-on-error hooks:verify-libraries hooks:verify-mojibake test:image-prop-wiring skills:scan sections:scan validators:rule-consistency validators:verify-fixtures validators:verify-mockup-coverage-fixtures validators:verify-render-coverage-fixtures validators:verify-image-slot-coverage-fixtures validators:verify-repo-paths-fixtures validators:verify-motion-vocabulary-fixtures test:motion-coverage test:mockup-prefix test:script-execution-gate test:ahrefs-env-runner test:ahrefs-client test:index-urls-runner test:report-coverage test:redirect-continuity test:local-business-coverage test:markdown-field-coverage test:canonical-section-coherence test:composition-rules test:section-required-fields test:section-content-purity test:canonical-data-sources test:n1-content-source test:analytics-id-gate test:gtm-import-gate test:analytics-apply-gate test:consent-jurisdiction test:schema-conformance test:sitemap-finalizer test:site-url test:sitemap-shape test:file-route test:nav-closure test:nonindexable-archetypes test:section-traceability test:extract-template-family test:check-extracted-entries test:approved-page-data test:page-map integrations:verify test:integrations test:audit-design-impeccable test:factory-update test:satellite-network-blueprint test:satellite-network-paths test:mockup-refine test:lens-connector test:token-contrast test:satellite-tokens test:font-delivery test:font-inputs test:variant-plan test:satellite-fixture-network test:satellite-vocabulary-enums test:renderer-colour test:renderer-expectations test:cast-satellite-status-report test:satellite-update-discard test:satellite-shutdown-proof test:satellite-network test:satellite-network-plan test:satellite-anatomy test:provider-discovery test:entity-identity test:satellite-content test:drip-cadence test:network-link-plan test:satellite-network-decommission test:sb-404-gate test:sb-archetype-intent test:sb-consent-lifecycle test:sb-h1-meta test:sb-markdown-leak test:sb-route-source test:sb-arch-selftests test:sb-runner-reporting",
+     -    "framework:verify:rest-b": "bun run --sequential --no-exit-on-error test:sb-offer-forms test:sb-offer-privacy test:sb-offer-reservation test:sb-offer-scoping test:sb-pattern-page-url test:sb-mpa-meta test:sb-pitch-selftests test:sb-bootstrap-image-slots test:emdash-kit test:e2e:emdash-kit test:hero-check test:action-check test:e2e:hero-small-h1 test:e2e:action-activation test:mpa-navigation test:lead-trigger test:version-migration test:variant-parity test:cf-pages-deploy test:cf-workers-setup test:cf-domain-purchase test:migrate-deploy-workers:typecheck test:sb-offer-reporting test:sb-cf-domain-meta test:sb-lens-meta test:backlink-canonical-pull-fixture test:backlink-diff-fixture test:backlink-coverage test:backlink-disavow-tail-build test:backlink-single-cohort-benchmark test:backlink-toxicity-spam-kits test:backlink-validation-fixtures test:backlink-promotion-smoke test:backlink-analysis-completion test:backlink-pull-rebuild test:meta-content-coverage test:ecommerce-coverage test:stem-sampling test:offer-import-gate test:analytics-selftest-aggregation test:data-led-pr-campaign test:journey-diffusion test:backlink-kit-smoke test:proper-noun-consistency test:cast-draft-changelog test:offer-tracking test:verify-spec-contracts test:invariant-adherence test:csp-spine test:technical-page-inventory",
+ 2:  475078ca2 =  2:  5c84ca94a test(backlink): move pack-selection test out of ahrefs-env-runner coverage
+ 3:  8545bea7d =  3:  2f52f344d docs(technical-seo): declare findings provenance.target_host
+ 4:  77c009566 =  4:  b4e636a3c feat(backlink): select-technical-pack + init --technical-pack
+ 5:  8fc32e299 =  5:  2075bf700 docs(technical-seo): keep ingest step-7 sentence verbatim for the contract test
+ 6:  84a91b2d1 =  6:  9ee796071 docs(backlink): wire technical pack selection through setup/analysis/coverage
+ 7:  2fb810c6a =  7:  164e5b5e4 test(technical-seo): technical-pack-selection ingest capture driver
+ 8:  f5aa77c16 =  8:  a4a0c7969 test(technical-seo): record technical-pack-selection ingest findings
+ 9:  2fe2ef5b2 !  9:  df0a7130b fix(workflow): mark pack-selection always in test:changed ownership, regen deps
+    @@ Metadata
+      ## Commit message ##
+         fix(workflow): mark pack-selection always in test:changed ownership, regen deps
+     
+    - ## .claude/workflow/scripts/test-changed-ownership.json ##
+    -@@
+    -     ".claude/skills/dev-build-astro/",
+    -     ".claude/skills/dev-create-pitch/"
+    -   ],
+    --  "test:backlink-pack-selection": [
+    --    ".claude/skills/test-audit-backlink-portfolio/",
+    --    ".claude/skills/test-audit-technical-seo/"
+    --  ],
+    -+  "test:backlink-pack-selection": "always",
+    -   "test:redirect-continuity": [
+    -     ".claude/skills/dev-build-redirects/",
+    -     ".claude/skills/test-audit-technical-seo/",
+    -
+      ## .claude/workflow/skill-dependencies.yaml ##
+     @@ .claude/workflow/skill-dependencies.yaml: input_producers:
+        technical_seo_audit_pack:
+10:  1d78c738f = 10:  96504f763 chore(workflow): cite test-file changes on this branch
+11:  e6966206e = 11:  7b4ac375f test(backlink): reproduce selection before any pack promotion
+12:  e5c6be91e = 12:  f430e427a fix(backlink): treat absent technical pack collection as no matches
+13:  326be3688 = 13:  c1b1d624e docs(backlink): honor recorded technical-pack binding on resume
+14:  d55a601a3 = 14:  9402221ec fix(technical-seo): stage recording evidence until findings validate
+15:  aa48d451d = 15:  3b41f9b07 chore(technical-seo): cite capture-driver test-file change
+16:  63557f962 = 16:  001cd6199 docs(backlink): resume never supplies --technical-pack
+ -:  --------- > 17:  c153c0f87 fix(backlink): enforce recorded technical-pack binding at coverage read
+ -:  --------- > 18:  fad862eea fix(workflow): regenerate skill-dependencies after merge resolution

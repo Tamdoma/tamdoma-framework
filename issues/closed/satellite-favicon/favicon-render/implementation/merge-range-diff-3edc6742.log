@@ -1,0 +1,16 @@
+ 1:  c612bbbfc =  1:  9cee00ca9 test(favicon-render): red coverage for per-site favicon marks
+ 2:  ff47fe9a0 =  2:  4005841ad feat(favicon-marks): 24-mark catalog and deterministic path-drawn favicon drawing
+ 3:  faab592fb =  3:  f74a8eacc feat(dev-render-satellite): PNG favicon link on dist pages, renderer 1.7.0
+ 4:  1d5f902f6 =  4:  5dbaeb08b feat(dev-render-satellite): favicon plan/verify/commit and --favicon-reassign
+ 5:  0654e0785 =  5:  09745e874 chore(favicon-render): biome formatting and drop unused ledger read
+ 6:  4b9eacef4 =  6:  448dbdbbe test(readable-outbound-links): add favicon to dist ctx literal
+ 7:  eb48ff5b3 =  7:  82a34ceaa test(favicon-render): Test-Change citations for 1.7.0 fixture re-record
+ 8:  f2ee6a31d =  8:  769a1ead1 test(favicon-render): Test-Change citations for frozen-dir additions
+ 9:  26451c7d4 =  9:  787d7cea6 test(favicon): reproduce ledger mutation on exhausted upgrade
+10:  e7929c5b9 = 10:  d6b36a40f fix(favicon): plan marks before recording upgrade intent
+11:  a01641fcd = 11:  aa3a1a5dd test(favicon): reproduce held mark reuse across reassignments
+12:  d5cd6f1d5 = 12:  a941d3af2 fix(favicon): retain held marks during reassignment planning
+13:  248e797f0 = 13:  c32ef51a1 test(favicon): reproduce wrong glyph lookup for recorded letters
+14:  6ce960dad = 14:  050a7ea87 fix(favicon): map code points through cmap for the recorded letter
+15:  263fce89d = 15:  f1115eab5 test(favicon): re-record spine 07-build after the cmap glyph fix
+16:  10a89bdf1 = 16:  4a1e61ea8 fix(backlink): suppress bytecode cache in cohort benchmark verifier

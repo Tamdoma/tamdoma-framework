@@ -1,0 +1,24 @@
+bun test v1.4.3 (c6da4a4d3)
+Browser prerequisite scratch remaining after failed assertion: []
+
+.claude/hooks/tests/prereq-fails.test.ts:
+57 | describe('required proofs fail naming the missing prerequisite', () => {
+58 |   test('run-fixtures headless-chrome case fails MISSING_PREREQ with no resolvable browser', () => {
+59 |     const bin: string = mkdtempSync(path.join(tmpdir(), 'prereq-fails-bin-'));
+60 |     try {
+61 |       const r = run([BUN, RUN_FIXTURES, '--only', 'headless chrome'], pathWithoutChrome(bin), 240_000);
+62 |       expect(r.status).toBe(0);
+                            ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 1
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/selftest-reruns/.claude/hooks/tests/prereq-fails.test.ts:62:24)
+(fail) required proofs fail naming the missing prerequisite > run-fixtures headless-chrome case fails MISSING_PREREQ with no resolvable browser [412.51ms]
+
+ 0 pass
+ 7 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [426.00ms]

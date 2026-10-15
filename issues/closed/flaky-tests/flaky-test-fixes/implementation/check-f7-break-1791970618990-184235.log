@@ -1,0 +1,39 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/scratch-root-inventory.test.ts:
+310 |       '--- violations ---',
+311 |       ...violations.map(fmt),
+312 |       '--- review (unresolved anchors, verify by hand) ---',
+313 |       ...review.map(fmt),
+314 |     ].join('\n');
+315 |     expect(violations.map(fmt).join('\n'), report).toBe('');
+                                                         ^
+error: scanned 1075 files
+--- violations ---
+checkout-output-dir .claude/skills/test-audit-design-impeccable/kit/scripts/lib/port-parallel.test.ts:71 | spawnCapture(['bunx', 'playwright', 'test', '--output=test-results/run1'], ROOT, helperEnv),
+--- review (unresolved anchors, verify by hand) ---
+unresolved-root .claude/hooks/tests/batch-size-fit.test.ts:175 | const copyTemp = (copyRoot: string): string => path.join(copyRoot, '.temp');
+overridable-root .claude/workflow/scripts/lib/session-trace.ts:97 | env: { ...process.env, ...(env ?? {}), TAMDOMA_CAPTURE_HOOK_STDIN: '1', TAMDOMA_CAPTURE_DIR: path.join(cwd, '.temp') },
+temp-literal .claude/workflow/scripts/run-batch-lane-trace.ts:567 | ['.temp', 'failure-captures'],
+overridable-root .claude/workflow/scripts/run-satellite-live-replay.ts:1505 | const evidenceDir = path.resolve(evidenceArg ?? path.join(ROOT, '.temp', 'satellite-live-replay', head));
+overridable-root .claude/workflow/scripts/run-docs-identity-proof.ts:570 | const runRoot = path.resolve(outIdx === -1 ? path.join(ROOT, '.temp', 'docs-identity-proof') : args[outIdx + 1]);
+overridable-root .claude/hooks/tests/pretool-skill.test.ts:409 | const transcriptPath = opts.transcriptPath ?? path.join(tempRoot, '.temp', 'transcripts', sessionId + '-' + toolUseId + '.jsonl');
+unresolved-root .claude/hooks/tests/session-lease-replay.test.ts:140 | fs.rmSync(path.join(path.dirname(specRoot), '.temp'), { recursive: true, force: true });
+overridable-root .claude/hooks/posttool/dispatch-costs.ts:20 | return process.env.TAMDOMA_CAPTURE_DIR ?? resolveInRepo('.temp');
+unresolved-root integrations/_runner.ts:69 | const baseDir = path.join(repoRoot, '.temp', 'integrations', integration);
+config-value integrations/tests/pagespeed.test.ts:76 | artifactDir: path.join(repoRoot, '.temp', 'integrations', 'pagespeed'),
+config-value integrations/tests/seo-spider.test.ts:29 | artifactDir: path.join(repoRoot, '.temp', 'integrations', 'seo-spider'),
+unresolved-root .claude/skills/arch-differentiate-satellite-anatomy/test/acceptance.test.ts:238 | const tempRoot = path.join(repoRootDir, '.temp', 'arch-differentiate-satellite-anatomy', 'canonical-handoff');
+unresolved-output-dir .claude/skills/test-audit-design-impeccable/kit/scripts/lib/port-parallel.test.ts:72 | spawnCapture(['bunx', 'playwright', 'test', '--output=test-results/run2'], copies[1], helperEnv),
+
+Expected: ""
+Received: "checkout-output-dir .claude/skills/test-audit-design-impeccable/kit/scripts/lib/port-parallel.test.ts:71 | spawnCapture(['bunx', 'playwright', 'test', '--output=test-results/run1'], ROOT, helperEnv),"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/flaky-test-fixes/.claude/hooks/tests/scratch-root-inventory.test.ts:315:52)
+(fail) scratch-root inventory > no scratch root reachable from framework:verify:core or hooks:selftest is anchored inside the checkout [106.57ms]
+(pass) scratch-root inventory > run-fixtures.ts does not expose a symlinked .claude escape into the checkout [0.73ms]
+
+ 1 pass
+ 1 fail
+ 2 expect() calls
+Ran 2 tests across 1 file. [114.00ms]

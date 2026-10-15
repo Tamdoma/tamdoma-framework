@@ -1,0 +1,57 @@
+bun install v1.4.3 (c6da4a4d3)
+
+Checked 630 installs across 732 packages (no changes) [9.00ms]
+bun test v1.4.3 (c6da4a4d3)
+command: bun /home/ivan/.akrogon/worktrees/framework/recording-on-assert/.claude/skills/dev-render-satellite/test/site-nav-e2e-run.ts /var/tmp/akr-1000/6855/88ee2d27/run-Ic6FLK/site-nav-e2e-VoeKq2
+exit: 0
+output dir: /var/tmp/akr-1000/6855/88ee2d27/run-Ic6FLK/site-nav-e2e-VoeKq2
+
+Running 15 tests using 1 worker
+
+
+  ✓   1 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:263:9 › emdash-kit e2e › routing and SEO head (1.6s)
+  ✓   2 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:297:9 › emdash-kit e2e › security headers on every page (1.5s)
+  ✓   3 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:307:9 › emdash-kit e2e › image markup and media cache headers (510ms)
+  ✓   4 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:345:9 › emdash-kit e2e › sitemap is one flat urlset; collection sitemaps 404 (831ms)
+  ✓   5 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:369:9 › emdash-kit e2e › entry pages render the entry hero (715ms)
+  ✓   6 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:385:9 › emdash-kit e2e › home renders the repeater block content (134ms)
+  ✓   7 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:402:9 › emdash-kit e2e › publish into the empty collection lands in the sitemap (655ms)
+  ✓   8 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:408:9 › emdash-kit e2e › non-self canonical posts drop out; self-canonical post stays (2.7s)
+  ✓   9 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:440:9 › emdash-kit e2e › noindex write and family-entry delete update the sitemap (1.5s)
+  ✓  10 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:466:9 › emdash-kit e2e › noindex on about and home drops them from the sitemap (1.0s)
+  ✓  11 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:483:9 › emdash-kit e2e › hyphenated offer slug resolves through entryIds (142ms)
+  ✓  12 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:498:9 › emdash-kit e2e › unknown URLs return real 404 (706ms)
+
+  ✓  13 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:505:9 › emdash-kit e2e › local origin everywhere; wrangler.jsonc byte-identical (368ms)
+  ✓  14 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:527:9 › emdash-kit e2e › admin shows branding; core-update latest is null (765ms)
+
+  ✓  15 [chromium] › .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts:557:9 › emdash-kit e2e › fresh localId with content=0 serves an empty collection (18.0s)
+
+  15 passed (1.5m)
+bun test v1.4.3 (c6da4a4d3)
+[0.01ms] ".env"
+
+.claude/skills/dev-render-satellite/test/site-nav-e2e.test.ts:
+(pass) site-nav e2e > plan, render, capture, gate and negatives [298597.49ms]
+
+ 1 pass
+ 0 fail
+ 154 expect() calls
+Ran 1 test across 1 file. [298.61s]
+$ playwright test .claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts --config .claude/skills/dev-build-astro/test/emdash-kit/playwright.config.ts --output=.claude/skills/dev-build-astro/test/emdash-kit/.e2e-evidence
+
+.claude/skills/_shared/libraries/page-measure.test.ts:
+(pass) page-measure exports the launch plus measure surface [0.04ms]
+(pass) review-variants imports page-measure and reaches its own arg validation [21.04ms]
+(pass) launchIsolatedBrowser halts BROWSER_UNAVAILABLE with an empty PATH probe [18.25ms]
+page-measure: runtime /tmp/page-measure-GPH4nA
+page-measure: runtime removed /tmp/page-measure-GPH4nA
+(pass) nav-chrome ops measure a synthetic fixture page [5871.21ms]
+page-measure: runtime /tmp/page-measure-obcvhO
+page-measure: runtime removed /tmp/page-measure-obcvhO
+(pass) a fragment arrival under the pinned header still reports covered [1942.99ms]
+
+ 5 pass
+ 0 fail
+ 29 expect() calls
+Ran 5 tests across 1 file. [7.87s]

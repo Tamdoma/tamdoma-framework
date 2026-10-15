@@ -1,0 +1,3 @@
+akrogon: waiting for run permit held by framework/crawl-run-binding test_changed pid 3851242, akrogon/worker-test-duty test pid 1304952, framework/technical-pack-selection test_changed pid 1832148, framework/favicon-render test_changed pid 1166850
+log: /home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/base-bbf75247-2aff-4713-a5e3-1ac83f64c764.log
+status: 1

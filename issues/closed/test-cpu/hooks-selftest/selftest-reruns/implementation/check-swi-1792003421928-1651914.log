@@ -1,0 +1,21 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/scratch-writer-isolation.test.ts:
+(pass) run-slot-scratch.ts defaults --receipt to a kept mkdtemp holder under os.tmpdir() [1013.26ms]
+(pass) run-gate-receipts-live.ts keeps its consumer under os.tmpdir() and writes receipts to the named evidence dir [243.35ms]
+(pass) admin-satellite-network-decommission/test/run-fixtures.ts routes scratch through os.tmpdir() [teardown-core also leaves shutdown-site-* work copies under TMPDIR; that writer is unmoved, so the leak is reported, not asserted] [2134.64ms]
+(pass) cast-draft-changelog/test/run-fixtures.ts routes scratch through os.tmpdir() [758.50ms]
+(pass) dev-cf-domain-purchase/test/run-fixtures.ts routes scratch through os.tmpdir() [165.54ms]
+(pass) test-satellite-network-blueprint.ts routes scratch through os.tmpdir() [655.13ms]
+(pass) dev-lens-connector/scripts/verify-connector-fixtures.ts routes scratch through os.tmpdir() [705.37ms]
+(pass) dev-render-satellite/test/record-expectations.ts routes scratch through os.tmpdir() [7906.86ms]
+(pass) humanizer-validator/scripts/run-validator.ts --stdin routes scratch through os.tmpdir() [exit 1 on validator findings is a normal outcome; the scratch contract is what is proven] [169.94ms]
+(pass) cast-draft-changelog/scripts/humanizer-wrapper.ts routes scratch through os.tmpdir() [exit 1 on a humanizer block is a normal outcome] [173.99ms]
+(pass) check-apply-change-proof.ts re-verifies cases while its scratch repo root is removed routes scratch through os.tmpdir() [exit 1 on the empty fabricated evidence is expected] [209.98ms]
+(pass) check-slot-scratch-run.ts defaults --artifact to a kept mkdtemp holder routes scratch through os.tmpdir() [kept evidence: the default artifact holder stays by design; the fabricated transcript fails the check] [158.39ms]
+(pass) check-effort-guard-live.ts defaults --artifact to a kept mkdtemp holder routes scratch through os.tmpdir() [kept evidence: the default artifact holder stays by design; the empty evidence fails the run check] [158.60ms]
+
+ 13 pass
+ 0 fail
+ 78 expect() calls
+Ran 13 tests across 1 file. [14.46s]

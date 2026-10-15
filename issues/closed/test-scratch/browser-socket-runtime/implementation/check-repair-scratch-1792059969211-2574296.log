@@ -1,0 +1,18 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/scratch-writer-isolation.test.ts:
+(pass) run-slot-scratch.ts defaults --receipt to a kept mkdtemp holder under os.tmpdir() [1008.57ms]
+(pass) cast-draft-changelog/test/run-fixtures.ts routes scratch through os.tmpdir() [782.10ms]
+(pass) dev-cf-domain-purchase/test/run-fixtures.ts routes scratch through os.tmpdir() [165.54ms]
+(pass) test-satellite-network-blueprint.ts routes scratch through os.tmpdir() [624.02ms]
+(pass) dev-lens-connector/scripts/verify-connector-fixtures.ts routes scratch through os.tmpdir() [703.33ms]
+(pass) humanizer-validator/scripts/run-validator.ts --stdin routes scratch through os.tmpdir() [exit 1 on validator findings is a normal outcome; the scratch contract is what is proven] [167.37ms]
+(pass) cast-draft-changelog/scripts/humanizer-wrapper.ts routes scratch through os.tmpdir() [exit 1 on a humanizer block is a normal outcome] [181.01ms]
+(pass) check-apply-change-proof.ts re-verifies cases while its scratch repo root is removed routes scratch through os.tmpdir() [exit 1 on the empty fabricated evidence is expected] [212.69ms]
+(pass) check-slot-scratch-run.ts defaults --artifact to a kept mkdtemp holder routes scratch through os.tmpdir() [kept evidence: the default artifact holder stays by design; the fabricated transcript fails the check] [158.52ms]
+(pass) check-effort-guard-live.ts defaults --artifact to a kept mkdtemp holder routes scratch through os.tmpdir() [kept evidence: the default artifact holder stays by design; the empty evidence fails the run check] [158.19ms]
+
+ 10 pass
+ 0 fail
+ 66 expect() calls
+Ran 10 tests across 1 file. [4.17s]

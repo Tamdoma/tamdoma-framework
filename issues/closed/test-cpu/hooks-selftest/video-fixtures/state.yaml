@@ -1,0 +1,30 @@
+slug: video-fixtures
+phase: merged
+created: 2026-10-14
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tFG
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pY8
+  B: wA:pY9
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T20:04:11.837Z
+frozen:
+  .claude/hooks/tests/fixtures/video-intake-optimizer/h264-aac-25.mp4: 1d0d3d3af7e3031530e38d7735fa3356140c8135
+  .claude/hooks/tests/fixtures/video-intake-optimizer/silent-24.mp4: 71c80ca9d94ae710d5e2b286d2e0c189431fbead
+  .claude/hooks/tests/video-intake-optimizer.test.ts: bf454c6d58e2d87c70069a7e5e7fe4eed9481883
+frozen_cited: []

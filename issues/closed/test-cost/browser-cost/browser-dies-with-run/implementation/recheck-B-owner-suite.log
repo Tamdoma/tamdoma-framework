@@ -1,0 +1,17 @@
+Head: 43b02eb35c9517602156a08806f601b706f2c60e
+Command: bun test ./.claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts
+Terminal result: 0
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts:
+(pass) SIGKILL of the direct browser owner kills its page-measure browser and a concurrent run survives [3018.68ms]
+(pass) SIGKILL of the run owner kills the lane browser while the lane child stays alive [2265.28ms]
+(pass) a playwright lane that closes normally leaves no browser process and no runtime dir [980.24ms]
+(pass) SIGKILL owner kills a launchTestBrowser browser; playwright-test lane browsers die with their runner [4966.62ms]
+(pass) SIGTERM and a normal exit that skipped closeBrowser leave no browser and no runtime dir [4677.21ms]
+(pass) adoption: every .claude chromium.launch is wrapped, every playwright config tags launchOptions, the leaf is wired [50.59ms]
+
+ 6 pass
+ 0 fail
+ 28 expect() calls
+Ran 6 tests across 1 file. [15.97s]

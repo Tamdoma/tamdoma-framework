@@ -1,0 +1,44 @@
+slug: favicon-audit
+phase: merged
+created: 2026-10-13
+repo: framework
+debate: "no"
+blocked-by:
+  - favicon-render
+sources:
+  - "Tamdoma/tamdoma-framework#215"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tF5
+env_names: []
+env_generation: 4
+pane:
+  A: wA:pXJ
+  B: wA:pXK
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T16:35:19.738Z
+frozen:
+  .claude/skills/dev-render-satellite/scripts/render-sites.ts: 727625087d2b0fdf94907e353f23ce0d2d545f8a
+  .claude/skills/dev-render-satellite/test/contact-page-e2e.test.ts: 22676d4d3d2cf74cf2f2673698e511a630ab9b98
+  .claude/skills/dev-render-satellite/test/favicon-e2e.test.ts: fd7d8a4cad6139fd30e07d08776e14914f1dc50e
+  .claude/skills/dev-render-satellite/test/render-fixture-run.ts: 90bd6f149b499f2f5c11821dd9c1493a8bc9d62b
+  .claude/skills/dev-render-satellite/test/run-render-sites.test.ts: c6e654391a5b100516c39da98d37ab39e8bbcc8a
+  .claude/skills/test-audit-satellite-network/data/per-site-comparison-payload.schema.json: f9674a7ad032b4cd189c62a1c9c73ec516288d4c
+  .claude/skills/test-audit-satellite-network/scripts/audit-core.ts: 6372714a59d7d9fd9301ed4f8b3e21c6ce70ed9b
+  .claude/skills/test-audit-satellite-network/scripts/run-network-comparison.ts: b7421f30570cc55102add6076881c7858eb8799f
+  .claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts: e445e21d2b75397006e3f2107f90a3392e410356
+  .claude/skills/test-audit-satellite-network/subroutines/phases/network-comparison.md: 122ea8f33547b7b60023f8429cd7c53af51f6ea4
+  .claude/skills/test-audit-satellite-network/subroutines/phases/per-site.md: dbf27e60d6ed610ef4cd8d83f84aecbeefaa3e4d
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: acda4a1b1330f1b214ae89dbfbdffd7c1b1dc781
+  .claude/workspaces/seo/satellite-network/scripts/verify-satellite-vocabulary-enums.ts: 5c90005dfe1e6f714f5e6d733d451b7de6e37bc6
+  .claude/workspaces/seo/satellite-network/test/fixture-network/phases/rendered-pairs-test.ts: c63ecd3630c038456f14f068751acf57054916cb
+  tsconfig.hooks.json: cc8ca39a3cd6c4baac15e3fdf18b5b2906368a76
+frozen_cited: []

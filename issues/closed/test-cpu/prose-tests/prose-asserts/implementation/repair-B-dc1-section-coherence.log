@@ -1,0 +1,23 @@
+run 573b5ea9-53a6-4028-8cad-ab2aba0cc51c
+PASS docs: CANONICAL_VARIANT_UNKNOWN documented
+PASS docs: canonical-data-sources variant list
+PASS docs: related-page-routes documented
+PASS docs: CANONICAL_FRAMING_LITERAL documented
+PASS docs: GEO_SURFACE_MULTIPLE documented
+PASS docs: ORPHAN_SECTION documented
+PASS positive-local-business
+PASS positive-framing-no-eyebrow
+PASS positive-related-page-routes
+PASS positive-videos
+PASS related-page-routes-default-variant-negative
+PASS links-empty-negative
+PASS media-empty-negative
+PASS framing-missing-negative
+PASS framing-literal-negative
+PASS framing-unresolved-negative
+PASS unsafe-manifest-path-negative
+PASS unsafe-manifest-external-url-negative
+PASS unsafe-manifest-public-path-negative
+PASS variant-unknown-negative
+PASS videos-duplicate-slot-negative
+[PASS] canonical section coherence fixtures verified

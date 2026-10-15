@@ -1,0 +1,34 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/test-audit-technical-seo/test/schema-values.test.ts:
+285 |   ].join("\n"), "enabled", url);
+286 |   try {
+287 |     const result = run(dir);
+288 |     expect(result.status, result.stderr).toBe(0);
+289 |     const entity = entitiesOf(readOutput(dir), url)[0];
+290 |     expect(entity.properties.location).toEqual(entity.properties.address);
+                                             ^
+error: expect(received).toEqual(expected)
+
+- {
+-   "properties": {
+-     "parentOrganization": "subject1",
+-     "streetAddress": "1 Main St",
+-   },
+-   "types": [
+-     "PostalAddress",
+-   ],
+- }
++ "subject2"
+
+- Expected  - 9
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/schema-value-flags/.claude/skills/test-audit-technical-seo/test/schema-values.test.ts:290:40)
+(fail) shared nested subjects expand on every acyclic reference while cycles stay bounded [27.94ms]
+
+ 0 pass
+ 13 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [109.00ms]

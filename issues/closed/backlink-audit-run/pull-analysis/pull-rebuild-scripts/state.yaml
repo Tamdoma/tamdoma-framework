@@ -1,0 +1,44 @@
+slug: pull-rebuild-scripts
+phase: merged
+created: 2026-10-12
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#226"
+  - "Tamdoma/tamdoma-framework#227"
+  - "Tamdoma/tamdoma-framework#228"
+  - "Tamdoma/tamdoma-framework#230"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tDY
+env_names: []
+env_generation: 1
+pane:
+  A: wA:pV2
+  B: wA:pV3
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-13T09:03:05.582Z
+frozen:
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/pull-slice/PROVENANCE.md: 5d06ce23c6325c1565cfc936cf54b10547f17c92
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/pull-slice/make-slice.py: 65980104b705603219afc29ae6f60bebabc9f2b1
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/pull-slice/manifest.json: 4b2822e34f62eb6678c9a25db9b3aead1b4ecdd3
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/pull-slice/raw/anchors.csv: 60df8dff162aec8d9a510564262c73d65debbcb1
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/pull-slice/raw/backlinks.csv: f0076cfc88c6343ced64fdfaa4dab0a60df2770f
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/pull-slice/raw/competitors/fixture-rival-test/anchors.csv: bd0256cdf4e9cbb8104304b0e0ce22f538a6554c
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/pull-slice/raw/competitors/fixture-rival-test/backlinks.csv: 1205c63a44f8a185d74546ee88caaa13a87dfa14
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/pull-slice/raw/competitors/fixture-rival-test/manifest.json: dc1f62d9f1807f148a08b8d8b9a2068f1c1e3dcc
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/pull-slice/raw/competitors/fixture-rival-test/referring-domains.csv: bfa8b1c4e43dc913942fb80112bdb01b365f865e
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/pull-slice/raw/referring-domains.csv: 011f38727f328c8fb3e30cbcf6d12b92d49a870b
+  .claude/skills/test-audit-backlink-portfolio/scripts/test/ahrefs-runner.test.ts: 118c0ca9dd94bd6b54c41671f4d984bb3fb9b9d8
+  .claude/skills/test-audit-backlink-portfolio/test/pull-rebuild.test.ts: 1c7dc94e50c508061d922c27afc6b1b98d33e28e
+  package.json: 51a620e6e64e35bdeb1ce0271f64f47e42313f28
+frozen_cited: []

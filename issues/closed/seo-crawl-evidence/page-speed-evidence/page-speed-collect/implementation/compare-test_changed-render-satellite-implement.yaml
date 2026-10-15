@@ -1,0 +1,20 @@
+state: inconsistent
+command: ["akrogon", "run-check", "--name", "test_changed", "--", "sh", "-c", "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run test:changed'"]
+cwd: /home/ivan/.akrogon/worktrees/framework/page-speed-collect
+scope: whole test:changed selection; failing unit test:render-satellite (site-nav e2e)
+material: "worktree on commit c79f9b951 (implement complete); machine under heavy concurrent leaf-check load 60 GiB anon+shmem"
+leaf_revision: "c79f9b951c919b01531c6ea4035361c5458d43ae"
+log: /home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/page-speed-evidence/page-speed-collect/implementation/check-test_changed-1791948885429-562173.log
+run:
+  complete: true
+retry:
+  log: /home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/page-speed-evidence/page-speed-collect/implementation/check-tc-retry-rs3-1791955856793-456604.log
+  complete: true
+  outcome: pass
+units:
+  - runner: "bun test --timeout=30000 --parallel=4 ./.claude/skills/dev-render-satellite/test/site-nav-e2e.test.ts"
+    file: .claude/skills/dev-render-satellite/test/site-nav-e2e.test.ts
+    name: "site-nav e2e > plan, render, capture, gate and negatives"
+    leaf: { outcome: fail, log: /home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/page-speed-evidence/page-speed-collect/implementation/check-test_changed-1791948885429-562173.log }
+    retry: { outcome: pass, log: /home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/page-speed-evidence/page-speed-collect/implementation/check-tc-retry-rs3-1791955856793-456604.log }
+    verdict: known-red

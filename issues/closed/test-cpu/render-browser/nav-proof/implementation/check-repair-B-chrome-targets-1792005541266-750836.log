@@ -1,0 +1,34 @@
+bun test v1.4.3 (c6da4a4d3)
+command: bun /home/ivan/.akrogon/worktrees/framework/nav-proof/.claude/skills/dev-render-satellite/test/chrome-copy-e2e-run.ts /var/tmp/akr-1000/6855/bcf7e016/run-HX39RS/chrome-copy-e2e-Pd3zVW
+exit: 1
+output dir: /var/tmp/akr-1000/6855/bcf7e016/run-HX39RS/chrome-copy-e2e-Pd3zVW
+
+48 | const rec = (id: string, ok: boolean, detail: string): void => {
+49 |   checks.push({ id, ok, detail });
+50 | };
+51 | const check = (id: string, ok: boolean, detail: string): void => {
+52 |   rec(id, ok, detail);
+53 |   if (!ok) throw new Error("ASSERT " + id + ": " + detail);
+                          ^
+error: ASSERT rerender.targets: affected sites ["site-1","site-2","site-3","site-4","site-5"]
+      at check (/home/ivan/.akrogon/worktrees/framework/nav-proof/.claude/skills/dev-render-satellite/test/chrome-copy-e2e-run.ts:53:22)
+      at /home/ivan/.akrogon/worktrees/framework/nav-proof/.claude/skills/dev-render-satellite/test/chrome-copy-e2e-run.ts:504:1
+
+Bun v1.4.3 (Linux x64)
+
+
+.claude/skills/dev-render-satellite/test/chrome-copy-e2e.test.ts:
+36 |     console.log("command: " + command);
+37 |     console.log("exit: " + String(proc.status));
+38 |     console.log("output dir: " + runRoot);
+39 |     if (!existsSync(resultPath)) {
+40 |       console.log((proc.stdout + "\n" + proc.stderr).slice(-3000));
+41 |       throw new Error("runner produced no result.json");
+                                                           ^
+error: runner produced no result.json
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/nav-proof/.claude/skills/dev-render-satellite/test/chrome-copy-e2e.test.ts:41:55)
+(fail) chrome-copy e2e > verify, render, repair lane and negatives [9748.79ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [9.76s]

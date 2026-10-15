@@ -1,0 +1,19 @@
+{
+  "attempt": "4d7ecde6-6c53-4a41-a50f-d5f169fa7e93",
+  "pid": 1498406,
+  "command": [
+    "akrogon",
+    "run-check",
+    "--name",
+    "verify",
+    "--",
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run framework:verify'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership",
+  "base": "4e2b2ba4fb4921ba7c20b3352d9bcbd7db448f3b",
+  "head": "8e93f3da23dfc4a4ff75e731d17156049668ee03",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/merge-4d7ecde6-6c53-4a41-a50f-d5f169fa7e93-verify.out",
+  "status": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/merge-4d7ecde6-6c53-4a41-a50f-d5f169fa7e93-verify.exit"
+}

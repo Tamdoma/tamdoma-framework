@@ -1,0 +1,4 @@
+FAIL docs: disavow-tail-build.md missing the fixed-place resolve/record contract
+FAIL 09-fixed-place-prior: disavow_cumulative missing 'domain:earlier-spam.test'
+FAIL 10-prior-statuses: disavow_cumulative missing 'domain:draft-spam.test'
+disavow-tail-build fixture verification failed: 3 case(s)

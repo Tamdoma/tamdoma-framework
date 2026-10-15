@@ -1,0 +1,33 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/video-intake-optimizer.test.ts:
+(pass) video intake optimizer > C1: 4K60 HEVC+AAC content becomes faststart 1920-wide H.264 with copied aac; 50fps background goes silent at 30fps [970.78ms]
+(pass) video intake optimizer > C2: uncertain role keeps the audio track under the content recipe [72.16ms]
+(pass) video intake optimizer > C3: a use with no poster gets a photo-recipe WebP; a declared poster resolves through photo-map.json [54.42ms]
+(pass) video intake optimizer > C4: embedded mov_text converts to a matching companion .vtt; image subtitles hold via classifyProbe [43.42ms]
+(pass) video intake optimizer > C5: HDR, high bit depth, alpha and 6-channel audio hold with remedies and no output; oversized output holds without re-encoding [20.34ms]
+(pass) video intake optimizer > A-F1: 16-bit RGB and RGBA video exports hold before conversion [5.12ms]
+(pass) video intake optimizer > C6: bound review is copied; stale or missing review holds with the named remedy [94.70ms]
+(pass) video intake optimizer > B-F1: incomplete, unknown or unnamed listening assessments remain held [229.15ms]
+(pass) video intake optimizer > B-F3: a source replacement cannot overwrite the published revision before the map switch [42.59ms]
+(pass) video intake optimizer > B-F3: rejecting an unchanged output does not delete it before map publication [57.18ms]
+(pass) video intake optimizer > C7: adding a caption produces a new revision with a staged .vtt; a cue past duration refuses the file [81.84ms]
+(pass) video intake optimizer > C9: judge verdict, reasons and recording are recorded per entry; non-acceptable holds the use [43.97ms]
+(pass) video intake optimizer > B-F4: reviewable holds retain the produced bytes with bound hashes; a rerun then binds the review [67.86ms]
+(pass) video intake optimizer > B-F4: an unacceptable judgment still holds with a retained reviewable candidate [15.27ms]
+(pass) video intake optimizer > undeclared sources hold; caption files referenced by uses do not [27.92ms]
+(pass) video intake optimizer > F2: a second intake whose content-addressed output exists runs no encode and keeps the output byte-identical [46.30ms]
+(pass) video intake CLI and binary resolution > C8: PATH marker executables record execution [3.36ms]
+(pass) video intake CLI and binary resolution > C8: a missing binary package fails naming it; ancestor node_modules and NODE_PATH never satisfy it and PATH is never spawned [157.23ms]
+(pass) video intake CLI and binary resolution > C8: an env-override binary path outside the package is refused naming the resolved path [56.71ms]
+(pass) video intake CLI and binary resolution > C8: a package symlink resolving outside the checkout node_modules is refused naming the resolved path [53.76ms]
+(pass) video intake CLI and binary resolution > C8: a package symlink into the checkout node_modules .bun store is accepted [114.94ms]
+(pass) video intake CLI and binary resolution > C8: the CLI succeeds with cwd and spec-root outside the checkout [83.94ms]
+(pass) video intake CLI and binary resolution > B-F5: a CLI judgment cannot approve a replacement source [118.76ms]
+(pass) video intake CLI and binary resolution > F7: the CLI consumes a bound verdict from the conventional judgments directory [82.49ms]
+(pass) video intake CLI and binary resolution > C9 CLI: --judgments dir supplies verdicts; absent judgment holds the use [103.68ms]
+
+ 25 pass
+ 0 fail
+ 216 expect() calls
+Ran 25 tests across 1 file. [2.67s]

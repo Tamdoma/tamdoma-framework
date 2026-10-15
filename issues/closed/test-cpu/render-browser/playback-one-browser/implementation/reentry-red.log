@@ -1,0 +1,25 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-probe.test.ts:
+page-measure: runtime /var/tmp/akr-1000/6855/8ce6d2ae/page-measure-a4NuXF
+216 |     expect(out.paused, JSON.stringify(out)).toBe(true);
+217 |     // F2 discriminator: a geometry-only measure returns before the page's
+218 |     // re-entry callback can unpause the video and emits no `resumed` field;
+219 |     // the callback-reading poll below is wide enough to absorb that early
+220 |     // return, so `resumed === false` is what actually pins the fixed shape.
+221 |     expect(out.resumed, JSON.stringify(out)).toBe(false);
+                                                   ^
+error: {"ran":true,"paused":true,"wait_ms":0,"calls":[{"t":1792005596392,"on":false},{"t":1792005596987,"on":true}]}
+
+Expected: false
+Received: undefined
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/playback-one-browser/.claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-probe.test.ts:221:46)
+(fail) pause persistence observes the page re-entry callback inside the window [64804.43ms]
+page-measure: runtime removed /var/tmp/akr-1000/6855/8ce6d2ae/page-measure-a4NuXF
+
+ 0 pass
+ 3 filtered out
+ 1 fail
+ 6 expect() calls
+Ran 1 test across 1 file. [65.37s]

@@ -1,0 +1,36 @@
+bun test v1.4.3 (c6da4a4d3)
+command: bun /home/ivan/.akrogon/worktrees/framework/nav-proof/.claude/skills/dev-render-satellite/test/chrome-copy-e2e-run.ts /var/tmp/akr-1000/6855/bcf7e016/run-azGoqB/chrome-copy-e2e-d5b4um
+exit: 1
+output dir: /var/tmp/akr-1000/6855/bcf7e016/run-azGoqB/chrome-copy-e2e-d5b4um
+
+769 | 			deliverables: networkBuildFailed === null ? [reportPath] : [],
+770 | 			error: networkBuildFailed === null ? null : networkBuildFailed.message,
+771 | 		});
+772 | 	}
+773 | 	if (networkBuildFailed !== null) {
+774 | 		throw new RenderNetworkHalt(
+              ^
+RenderNetworkHalt: check network-comparison failed: site-5:dist_tree_hash
+ siteId: null,
+   code: "NETWORK_BUILD_FAILED"
+
+      at renderSites (/home/ivan/.akrogon/worktrees/framework/nav-proof/.claude/skills/dev-render-satellite/scripts/render-sites.ts:774:9)
+
+Bun v1.4.3 (Linux x64)
+
+
+.claude/skills/dev-render-satellite/test/chrome-copy-e2e.test.ts:
+36 |     console.log("command: " + command);
+37 |     console.log("exit: " + String(proc.status));
+38 |     console.log("output dir: " + runRoot);
+39 |     if (!existsSync(resultPath)) {
+40 |       console.log((proc.stdout + "\n" + proc.stderr).slice(-3000));
+41 |       throw new Error("runner produced no result.json");
+                                                           ^
+error: runner produced no result.json
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/nav-proof/.claude/skills/dev-render-satellite/test/chrome-copy-e2e.test.ts:41:55)
+(fail) chrome-copy e2e > verify, render, repair lane and negatives [7875.04ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [7.88s]

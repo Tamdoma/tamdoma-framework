@@ -1,0 +1,88 @@
+{
+  "command": [
+    "akrogon",
+    "run-check",
+    "--name",
+    "verify",
+    "--",
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run framework:verify'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/slow-lane-reads",
+  "scope": "whole configured verify merge check",
+  "material": "AKROGON_BASE=287d22b1d3b2fa90e58bf1df55b80e99171fbf7d. No code edits. Read-map check passes; default-browser-policy hook selftest fails with ENOENT on transient fixture-round-trip-pack/pack.md. No touched file or plausible cause in scanner, selector tests, ownership or generated map. Core stage not run. Single retry: fast green, core red on variant-review-shared-browser.test.ts launch count (spawnedLaunches 20 vs 1). That test and its browser implementation are untouched; no plausible diff cause. The first run did not reach this core unit. Base comparison pending. Base run 7cc30552 completed exit 1, removed checkout, fast failed on scratch-writer-isolation lens-closure-proof .temp/integrations entry, core not run. Policy fixture unit passes on retry and base (transient). Browser-launch count is unverified because first leaf run and base skipped core. No known-red unit. No further retries authorized.",
+  "attempt": "b114c075-33e0-428d-9f98-4a0885228709",
+  "leaf_revision": "5f259ab1c9efd21f1eb19413cf30b9ead3286a9d",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/slow-lane-reads/implementation/check-verify-1791979202420-3801041.log",
+  "run": {
+    "complete": true
+  },
+  "state": "compared",
+  "units": [
+    {
+      "runner": "bun test",
+      "file": ".claude/hooks/tests/default-browser-policy.test.ts",
+      "name": "fixture is flagged when its allowlist entry is force-disabled for the selftest",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/slow-lane-reads/implementation/check-verify-1791979202420-3801041.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/slow-lane-reads/implementation/check-verify-1791979839823-4191664.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/slow-lane-reads/implementation/base-7cc30552-3424-4b49-910e-c82d2df7f34d.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun test",
+      "file": ".claude/skills/test-audit-design-impeccable/test/variant-review-shared-browser.test.ts",
+      "name": "review-variants self-test starts one shared browser plus one spawned-CLI case browser",
+      "leaf": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/slow-lane-reads/implementation/check-verify-1791979202420-3801041.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/slow-lane-reads/implementation/check-verify-1791979839823-4191664.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/slow-lane-reads/implementation/base-7cc30552-3424-4b49-910e-c82d2df7f34d.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun test",
+      "file": ".claude/hooks/tests/scratch-writer-isolation.test.ts",
+      "name": "integrations lens-closure-proof repo temp root routes scratch through os.tmpdir()",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/slow-lane-reads/implementation/check-verify-1791979202420-3801041.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/slow-lane-reads/implementation/check-verify-1791979839823-4191664.log"
+      },
+      "base": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/slow-lane-reads/implementation/base-7cc30552-3424-4b49-910e-c82d2df7f34d.log"
+      },
+      "verdict": "unverified"
+    }
+  ],
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/slow-lane-reads/implementation/check-verify-1791979839823-4191664.log",
+    "complete": true,
+    "outcome": "fail"
+  },
+  "counterpart_revision": "287d22b1d3b2fa90e58bf1df55b80e99171fbf7d",
+  "base": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/slow-lane-reads/implementation/base-7cc30552-3424-4b49-910e-c82d2df7f34d.log",
+    "complete": true
+  }
+}

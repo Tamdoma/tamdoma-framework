@@ -1,0 +1,9 @@
+# Backlink audit run leaf re-review, Slot B
+
+Read-only. No outside calls, no repo edits outside your return file.
+
+Corrected drafts (regenerated, twelve leaves now): `/tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework/313b9215-70ee-45fb-9367-702819bd66fe/scratchpad/handoff/backlink-audit-run`. Your first review: `leaf-review-B.md` in this folder (the other slot's is beside it). Chart: `../CHART.md` (new Handoff review spine section with spine command and stage table) and `../forks/spine.md` (operator Q1 1a "claude code must be doing this", Q2 2a, plus the recorded `claude -p` launch proof). Rules: `/home/ivan/.claude/skills/chart-issues/assets/shapes.md` and `standing-design.md`.
+
+Changes since your review: new prerequisite leaf `backlink-audit-spine` (capture of real Claude Code sessions via session-trace plus replay spine test under .claude/hooks/tests); spine criteria on promotion, disavow, prior-disavow, diff, brand and coverage-page-inventory leaves; deterministic diff script; disavow rule kits owned and trigger predicates as data; exact host for new candidates only; prior-list fixed place and builder reader with prior-disavow-lookup blocked by disavow-evidence-scope; pack selection script, sha256 of findings.json, forwarding; technical inventory mapper with canonical states and incomplete flag; unavailable in run-diff contract; schema_version 2; taxonomy flag and unclear-marks inputs; proof wiring rule.
+
+Check, as the implementer: is each of your earlier findings fixed (say which are not, with evidence); does any new text introduce a defect (criterion outside ownership, missing producer, wrong path:line, criterion naming a test file/count/merge_checks, unneeded or missing blocked-by, cycle). Disagreements only, each with leaf slug, evidence (path:line) and concrete fix, to exactly: `/home/ivan/Work/infra/tamdoma/framework/issues/chart/backlink-audit-run/slots/leaf-review2-B.md`. If none, write "No disagreements."

@@ -1,0 +1,32 @@
+state: inconsistent
+command:
+- akrogon
+- run-check
+- '--name'
+- verify
+- '--'
+- sh
+- '-c'
+- 'flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c ''bun install --frozen-lockfile --backend=copyfile'' && akrogon guard own-modules && sh -c ''bun run framework:verify'''
+cwd: /home/ivan/.akrogon/worktrees/framework/flaky-test-fixes
+scope: whole-folder
+material: 'check.fix replay on head 165f80f92: one red, test:emdash-kit cold-install.test.ts hit its 60 s cap (spawned cold emdash-kit suite, status null) at 5-min load ~48. The leaf diff touches nothing under dev-build-astro/test/emdash-kit and nothing it imports. Retry on the same head: verify exit 0, cold-install pass in 17702 ms.'
+leaf_revision: 165f80f921ab542064349873e83b10a5adb3b7a0
+log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-verify-1791972586996-1664813.log
+run:
+  complete: true
+retry:
+  log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-verify-1791973252136-3198197.log
+  complete: true
+  outcome: pass
+units:
+- runner: test:emdash-kit
+  file: .claude/skills/dev-build-astro/test/emdash-kit/cold-install.test.ts
+  name: EmDash cache and worker responses pass with fixture dependencies initially absent
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-verify-1791972586996-1664813.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-verify-1791973252136-3198197.log
+  verdict: known-red

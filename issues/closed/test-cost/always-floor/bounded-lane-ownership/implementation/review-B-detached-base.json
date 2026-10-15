@@ -1,0 +1,21 @@
+{
+  "pid": 3096971,
+  "command": [
+    "akrogon",
+    "base-run",
+    "--base",
+    "e4a0ce85414b1ff966860d174b7196e634d655ab",
+    "--",
+    "akrogon",
+    "run-check",
+    "--name",
+    "review_b_focused",
+    "--",
+    "bun",
+    "test",
+    "./.claude/workflow/scripts/run-test-changed.test.ts"
+  ],
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-detached-base.out",
+  "status": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-detached-base.exit",
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership"
+}

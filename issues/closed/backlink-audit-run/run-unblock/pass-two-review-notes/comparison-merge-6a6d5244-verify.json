@@ -1,0 +1,97 @@
+{
+  "state": "incomplete",
+  "attempt": "6a6d5244-6af3-46ac-8ddd-37de34b828a7",
+  "command": [
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run framework:verify'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/pass-two-review-notes",
+  "scope": "entire configured merge_checks.verify / framework:verify",
+  "material": "Same host, unchanged leaf head and base, exact configured setup/guard/command/scope. Detached nohup session. Remove generated Python cache before retry only.",
+  "leaf_revision": "a81ac105fbd3d16d1bd443d9012f3ad6acc283a8",
+  "counterpart_revision": "e4a0ce85414b1ff966860d174b7196e634d655ab",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-verify-1791955480419-196767.log",
+  "run": {
+    "complete": true,
+    "exit": 1
+  },
+  "units": [
+    {
+      "runner": "test:variant-review",
+      "file": ".claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs",
+      "name": "playback-background-reduced-motion",
+      "leaf": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-verify-1791955480419-196767.log"
+      },
+      "verdict": "unverified",
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/merge-6a6d5244-retry-incomplete.log"
+      }
+    },
+    {
+      "runner": "test:variant-review",
+      "file": ".claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs",
+      "name": "playback-corrupt",
+      "leaf": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-verify-1791955480419-196767.log"
+      },
+      "verdict": "unverified",
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/merge-6a6d5244-retry-incomplete.log"
+      }
+    },
+    {
+      "runner": "test:variant-review",
+      "file": ".claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs",
+      "name": "playback-no-map",
+      "leaf": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-verify-1791955480419-196767.log"
+      },
+      "verdict": "unverified",
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/merge-6a6d5244-retry-incomplete.log"
+      }
+    },
+    {
+      "runner": "test:integrations",
+      "file": "integrations/tests/lens-closure-proof.test.ts",
+      "name": "Lens resolve closure boundary > passes one canonical resolve through the runner with PATCH proof",
+      "leaf": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-verify-1791955480419-196767.log"
+      },
+      "verdict": "unverified",
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/merge-6a6d5244-retry-incomplete.log"
+      }
+    },
+    {
+      "runner": "test:integrations",
+      "file": "integrations/tests/lens-mockup-types-release.test.ts",
+      "name": "release CLI handles recorded map",
+      "leaf": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-verify-1791955480419-196767.log"
+      },
+      "verdict": "unverified",
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/merge-6a6d5244-retry-incomplete.log"
+      }
+    }
+  ],
+  "diff_cause_judgment": "No playback/review-variants or integrations files changed. Package only adds analysis completion after promotion smoke in rest-b. No plausible cause in leaf diff. These units belong to no leaf done-criterion.",
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/merge-6a6d5244-retry-incomplete.log",
+    "complete": "Terminal result unavailable: process disappeared after check_start; output pathname deleted, no retained log or check_end.",
+    "outcome": "missing"
+  }
+}

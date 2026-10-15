@@ -1,0 +1,10 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/scratch-writer-isolation.test.ts:
+(pass) cast-satellite-status-report/test/run-fixtures.ts routes scratch through os.tmpdir() [52087.67ms]
+
+ 1 pass
+ 54 filtered out
+ 0 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [52.10s]

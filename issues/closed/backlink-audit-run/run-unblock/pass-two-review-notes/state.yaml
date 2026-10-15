@@ -1,0 +1,33 @@
+slug: pass-two-review-notes
+phase: merged
+created: 2026-10-12
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#226"
+  - "Tamdoma/tamdoma-framework#227"
+  - "Tamdoma/tamdoma-framework#228"
+  - "Tamdoma/tamdoma-framework#230"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tE1
+env_names: []
+env_generation: 3
+pane:
+  A: wA:pV8
+  B: wA:pV9
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T05:59:06.169Z
+frozen:
+  .claude/skills/test-audit-backlink-portfolio/scripts/verify-analysis-completion.ts: 0058290493bc914e988bd2f32193a726e9814502
+  package.json: 419534bc0354b36e9877ca940c871406ac7a7313
+frozen_cited: []

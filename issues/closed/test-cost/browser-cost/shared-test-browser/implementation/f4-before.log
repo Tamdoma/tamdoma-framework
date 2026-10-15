@@ -1,0 +1,36 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/test-audit-design-impeccable/test/variant-review-timeout-teardown.test.ts:
+83 |     const stateDir: string = metadata[3];
+84 |     const processPath: string = "/proc/" + browserPid;
+85 |     try {
+86 |       expect({ status: run.status, stdout: run.stdout.slice(-600), stderr: run.stderr.slice(-1200) })
+87 |         .toMatchObject({ status: forceFailure ? 11 : 0 });
+88 |       expect(existsSync(processPath)).toBe(false);
+                                           ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/shared-test-browser/.claude/skills/test-audit-design-impeccable/test/variant-review-timeout-teardown.test.ts:88:39)
+(fail) timeout child closes its browser and removes scratch on forced failure=%s [22153.13ms]
+83 |     const stateDir: string = metadata[3];
+84 |     const processPath: string = "/proc/" + browserPid;
+85 |     try {
+86 |       expect({ status: run.status, stdout: run.stdout.slice(-600), stderr: run.stderr.slice(-1200) })
+87 |         .toMatchObject({ status: forceFailure ? 11 : 0 });
+88 |       expect(existsSync(processPath)).toBe(false);
+                                           ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/shared-test-browser/.claude/skills/test-audit-design-impeccable/test/variant-review-timeout-teardown.test.ts:88:39)
+(fail) timeout child closes its browser and removes scratch on forced failure=%s [22160.01ms]
+
+ 0 pass
+ 2 fail
+ 6 expect() calls
+Ran 2 tests across 1 file. [44.32s]

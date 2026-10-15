@@ -1,0 +1,73 @@
+reviewed 1 variant(s) -> /var/tmp/akr-1000/6855/74f3fa0f/run-EhrcYf/rendered-variant-review-S6xRcg/js-off-hidden
+reviewed 1 variant(s) -> /var/tmp/akr-1000/6855/74f3fa0f/run-EhrcYf/rendered-variant-review-S6xRcg/reduced-motion-hidden
+reviewed 1 variant(s) -> /var/tmp/akr-1000/6855/74f3fa0f/run-EhrcYf/rendered-variant-review-S6xRcg/overflow-360
+reviewed 1 variant(s) -> /var/tmp/akr-1000/6855/74f3fa0f/run-EhrcYf/rendered-variant-review-S6xRcg/console-error
+reviewed 1 variant(s) -> /var/tmp/akr-1000/6855/74f3fa0f/run-EhrcYf/rendered-variant-review-S6xRcg/root-absolute
+reviewed 1 variant(s) -> /var/tmp/akr-1000/6855/74f3fa0f/run-EhrcYf/rendered-variant-review-S6xRcg/low-contrast
+reviewed 1 variant(s) -> /var/tmp/akr-1000/6855/74f3fa0f/run-EhrcYf/rendered-variant-review-S6xRcg/no-motion
+reviewed 1 variant(s) -> /var/tmp/akr-1000/6855/74f3fa0f/run-EhrcYf/rendered-variant-review-S6xRcg/stray-html-skipped
+reviewed 1 variant(s) -> /var/tmp/akr-1000/6855/74f3fa0f/run-EhrcYf/rendered-variant-review-S6xRcg/two-actions
+reviewed 1 variant(s) -> /var/tmp/akr-1000/6855/74f3fa0f/run-EhrcYf/rendered-variant-review-S6xRcg/approved-nav
+reviewed 2 variant(s) -> /var/tmp/akr-1000/6855/74f3fa0f/run-EhrcYf/rendered-variant-review-S6xRcg/two-variants
+reviewed 1 variant(s) -> /var/tmp/akr-1000/6855/74f3fa0f/run-EhrcYf/rendered-variant-review-S6xRcg/playback-content
+reviewed 1 variant(s) -> /var/tmp/akr-1000/6855/74f3fa0f/run-EhrcYf/rendered-variant-review-S6xRcg/probe-pass
+reviewed 1 variant(s) -> /var/tmp/akr-1000/6855/74f3fa0f/run-EhrcYf/rendered-variant-review-S6xRcg/probe-unmapped
+reviewed 1 variant(s) -> /var/tmp/akr-1000/6855/74f3fa0f/run-EhrcYf/rendered-variant-review-S6xRcg/probe-no-effect
+reviewed 1 variant(s) -> /var/tmp/akr-1000/6855/74f3fa0f/run-EhrcYf/rendered-variant-review-S6xRcg/missing-output
+reviewed 1 variant(s) -> /var/tmp/akr-1000/6855/74f3fa0f/run-EhrcYf/rendered-variant-review-S6xRcg/playback-no-map
+reviewed 1 variant(s) -> /var/tmp/akr-1000/6855/74f3fa0f/run-EhrcYf/rendered-variant-review-S6xRcg/playback-background-reduced-motion
+reviewed 1 variant(s) -> /var/tmp/akr-1000/6855/74f3fa0f/run-EhrcYf/rendered-variant-review-S6xRcg/playback-corrupt
+PASS missing-browser (0.0s)
+PASS pass (5.7s)
+PASS overflow-360 (4.8s)
+PASS js-off-hidden (4.6s)
+PASS reduced-motion-hidden (4.7s)
+PASS console-error (4.6s)
+PASS root-absolute (4.6s)
+PASS low-contrast (4.7s)
+PASS no-motion (4.6s)
+PASS approved-nav (7.7s)
+PASS two-actions (6.7s)
+PASS two-variants (9.5s)
+PASS stray-html-skipped (4.8s)
+PASS probe-pass (12.5s)
+PASS probe-no-effect (16.3s)
+PASS probe-unmapped (13.3s)
+PASS playback-content (7.4s)
+PASS playback-background-reduced-motion (13.6s)
+PASS playback-corrupt (14.7s)
+PASS playback-no-map (5.3s)
+PASS missing-output (0.0s)
+PASS single-no-requirements (0.0s)
+self-test ok: 22 cases, slowest probe-no-effect 16.3s, artifacts in /var/tmp/akr-1000/6855/74f3fa0f/run-EhrcYf/rendered-variant-review-S6xRcg
+PASS all-3-present-accepted
+PASS shared-hard-requirement-section-accepted
+PASS isolated-repair-recheck
+PASS repaired-then-converged-halted
+PASS single-variant-not-applicable-accepted
+PASS single-variant-distinct-rejected
+PASS two-variant-not-applicable-rejected
+PASS zero-variants
+PASS probe-null-accepted
+PASS probe-path-accepted
+PASS probe-empty-string-rejected
+PASS playback-probe-null-accepted
+PASS playback-probe-path-accepted
+PASS playback-probe-empty-string-rejected
+PASS accepted-mismatch
+PASS second-repair-per-variant
+PASS repaired-then-converged-not-halted
+PASS clean
+PASS edited-html
+PASS edited-dep
+PASS deleted-dep
+PASS final-exempt
+PASS summary-not-accepted
+PASS no-summary
+PASS fresh-review
+check-refine-freshness self-test: 8 cases pass
+$ bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test && bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --self-test && bun .claude/skills/design-create-mockup/scripts/check-refine-freshness.ts --self-test
+page-measure: runtime /tmp/page-measure-t2U6wJ
+page-measure: runtime removed /tmp/page-measure-t2U6wJ
+page-measure: runtime /tmp/page-measure-W948Ie
+page-measure: runtime removed /tmp/page-measure-W948Ie

@@ -1,0 +1,23 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/dev-render-satellite/test/favicon-e2e.test.ts:
+306 | 					(result.secondFavicons as Record<string, FaviconEntry>)[siteId].record
+307 | 						.mark_id,
+308 | 			);
+309 | 			expect(new Set(newIds).size).toBe(2);
+310 | 			for (const mark of newIds) {
+311 | 				expect(priorIds.has(mark)).toBe(false);
+                                     ^
+error: expect(received).toBe(expected)
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/favicon-render/.claude/skills/dev-render-satellite/test/favicon-e2e.test.ts:311:32)
+(fail) favicon e2e > multiple reassignments use marks outside every held site's previous assignment [8962.87ms]
+
+ 0 pass
+ 11 filtered out
+ 1 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [9.07s]

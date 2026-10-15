@@ -1,0 +1,4 @@
+baseline {"violations":[],"placeholderRooted":84}
+log-advisory {"allowed":true,"message":"Valid skill execution log path","category":"design","categoryParent":".spec/","categoryFamily":"logs","advisory":"ADVISORY: New category folder \"design\" under .spec/ - did you mean the existing category \"designn\"?"}
+subroutine-source {"expectedLine":16,"violations":[{"code":"PATH_ALLOWLIST_REJECTED","skill":"test-audit-backlink-portfolio","path":".spec/orchestrator/blocked.md","label":"writer contract","source":{"file":".claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md","line":1}}]}
+template-count {"templatesRemoved":1,"before":84,"after":84}

@@ -1,0 +1,11 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/capture-failure-mode.test.ts:
+(pass) a failing second prepareRun still removes the first scratch root [6.26ms]
+(pass) a failed new-entries check still removes prepared roots [135.40ms]
+
+ 2 pass
+ 1 filtered out
+ 0 fail
+ 5 expect() calls
+Ran 2 tests across 1 file. [149.00ms]

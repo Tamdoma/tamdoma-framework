@@ -1,0 +1,13 @@
+bun install v1.4.3 (c6da4a4d3)
+
+Checked 630 installs across 732 packages (no changes) [11.00ms]
+bun test v1.4.3 (c6da4a4d3)
+[0.01ms] ".env"
+
+.claude/skills/dev-build-astro/test/runner-reporting/diagnostic-retention.test.ts:
+(pass) diagnostic lane traces and the action report remain readable after runner exit [11548.69ms]
+
+ 1 pass
+ 0 fail
+ 24 expect() calls
+Ran 1 test across 1 file. [11.56s]

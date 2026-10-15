@@ -1,0 +1,12 @@
+bun test v1.4.3 (c6da4a4d3)
+command: bun /home/ivan/.akrogon/worktrees/framework/nav-proof/.claude/skills/dev-render-satellite/test/site-nav-e2e-run.ts /var/tmp/akr-1000/6855/bcf7e016/run-mHr5CJ/site-nav-e2e-eMXyGh
+exit: 0
+output dir: /var/tmp/akr-1000/6855/bcf7e016/run-mHr5CJ/site-nav-e2e-eMXyGh
+
+.claude/skills/dev-render-satellite/test/site-nav-e2e.test.ts:
+(pass) site-nav e2e > plan, render, capture, gate and negatives [21209.11ms]
+
+ 1 pass
+ 0 fail
+ 150 expect() calls
+Ran 1 test across 1 file. [21.22s]

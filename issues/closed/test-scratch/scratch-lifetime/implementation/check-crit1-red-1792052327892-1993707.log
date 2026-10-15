@@ -1,0 +1,28 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/csp-spine.test.ts:
+665 |       fs.rmSync(path.dirname(bogusDist), { recursive: true, force: true });
+666 |     }
+667 |     const leaked = fs.readdirSync(os.tmpdir()).filter(
+668 |       (entry) => entry.startsWith('csp-spine-') && !before.has(entry),
+669 |     );
+670 |     expect(leaked).toEqual([]);
+                         ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "csp-spine-bkZVzq",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/scratch-lifetime/.claude/hooks/tests/csp-spine.test.ts:670:20)
+(fail) scratch lifetime > a throwing spine prep leaves no csp-spine-* scratch under os.tmpdir() [37.94ms]
+
+ 0 pass
+ 18 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [250.00ms]

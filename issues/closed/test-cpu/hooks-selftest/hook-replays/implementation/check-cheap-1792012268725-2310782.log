@@ -1,0 +1,610 @@
+bun:verify-pin                       | verify-bun-pin: running pinned Bun (revision 620b50f6abea3413a30235c5885bfe8cbffd592d)
+contracts:verify                     | contracts: ok
+lint                                 | The number of diagnostics exceeds the limit allowed. Use --max-diagnostics to increase it.
+lint                                 | Diagnostics not shown: 15727.
+lint                                 | Checked 1478 files in 639ms. No fixes applied.
+lint                                 | Found 1 error.
+lint                                 | Found 2061 warnings.
+lint                                 | Found 13685 infos.
+test:schema-version-bumps            | {
+test:schema-version-bumps            |   "baseline": {
+test:schema-version-bumps            |     "base_input": "3f0cf70f7985a0e2685fbdd174220f32b6006aa9",
+test:schema-version-bumps            |     "base_ref": "3f0cf70f7985a0e2685fbdd174220f32b6006aa9",
+test:schema-version-bumps            |     "head_ref": "eaa57dead65d92dbc9d065834007f0d8b8db7fe4",
+test:schema-version-bumps            |     "merge_base": "3f0cf70f7985a0e2685fbdd174220f32b6006aa9"
+test:schema-version-bumps            |   },
+test:schema-version-bumps            |   "snapshots": {
+test:schema-version-bumps            |     "index": {
+test:schema-version-bumps            |       "evidence": [],
+test:schema-version-bumps            |       "unbumped_paths": [],
+test:schema-version-bumps            |       "confirmation_required": false
+test:schema-version-bumps            |     },
+test:schema-version-bumps            |     "worktree": {
+test:schema-version-bumps            |       "evidence": [],
+test:schema-version-bumps            |       "unbumped_paths": [],
+test:schema-version-bumps            |       "confirmation_required": false
+test:schema-version-bumps            |     }
+test:schema-version-bumps            |   },
+test:schema-version-bumps            |   "evidence": [],
+test:schema-version-bumps            |   "unbumped_paths": [],
+test:schema-version-bumps            |   "confirmation_required": false
+test:schema-version-bumps            | }
+test:browser-owner                   | bun test v1.4.3-canary.1 (620b50f6a)
+validators:verify-secret-env         | secret-env verifier ok
+validators:verify-secret-env-index   | secret-env index verifier self-test ok
+validators:verify-secret-env-index   | secret-env index verifier ok
+test:sb-offer-forms                  | [PASS] doc-contract ../_shared/subroutines/forms/formspark.md
+test:sb-offer-forms                  | [PASS] doc-contract ../_shared/libraries/formspark/INDEX.md
+test:sb-offer-forms                  | [PASS] doc-contract ../_shared/subroutines/validation/form-integration.md
+test:sb-offer-forms                  | [PASS] doc-contract subroutines/phases/page-assembly.md
+test:sb-offer-forms                  | [PASS] doc-contract subroutines/finalize/forms-declaration.md
+test:sb-offer-forms                  | [PASS] missing-receipt
+test:sb-offer-forms                  | [PASS] two-offer-actions
+test:sb-offer-forms                  | offer-forms fixtures: all cases passed
+test:backlink-canonical-pull-fixture | canonical pull fixture verification passed
+test:backlink-toxicity-spam-kits     | toxicity and spam-signal kits verified
+test:backlink-disavow-build          | bun test v1.4.3-canary.1 (620b50f6a)
+test:backlink-disavow-tail-build     | disavow-tail-build fixtures verified
+test:backlink-promotion-map          | bun test v1.4.3-canary.1 (620b50f6a)
+test:backlink-audit-spine            | bun test v1.4.3-canary.1 (620b50f6a)
+$ bun run --sequential --no-exit-on-error bun:verify-pin contracts:verify hooks:typecheck hooks:typecheck:state-fixtures skills:typecheck fingerprint:typecheck lint test:schema-version-bumps test:browser-owner validators:verify-secret-env validators:verify-secret-env-index test:sb-offer-forms test:backlink-canonical-pull-fixture test:backlink-toxicity-spam-kits test:backlink-disavow-build test:backlink-disavow-tail-build test:backlink-promotion-map test:backlink-audit-spine
+bun:verify-pin                       | Done in 10ms
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/analysis/diff-vs-prior-run.md has malformed outputs_written[0] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/analysis/findings-consolidate.md has malformed outputs_written[0] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[0] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[1] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[2] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[3] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[4] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[5] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[6] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[7] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md has malformed outputs_written[8] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-analysis.md has malformed outputs_written[0] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-analysis.md has malformed outputs_written[1] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-analysis.md has malformed outputs_written[2] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-review.md has malformed outputs_written[0] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/report/render-client-report.md has malformed outputs_written[0] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/report/render-team-report.md has malformed outputs_written[0] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/validation/anti-ai-smell.md has malformed outputs_written[0] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/validation/anti-ai-smell.md has malformed outputs_written[1] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/validation/anti-ai-smell.md has malformed outputs_written[2] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/validation/anti-ai-smell.md has malformed outputs_written[3] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/validation/source-citation-check.md has malformed outputs_written[0] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/subroutines/validation/source-citation-check.md has malformed outputs_written[1] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/test/fixtures/promotion-map/undeclared-map-source/subroutines/analysis/writer.md has malformed outputs_written[0] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/test/fixtures/promotion-map/undeclared-map-source/subroutines/analysis/writer.md has malformed outputs_written[1] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/test/fixtures/promotion-map/undeclared-map-source/subroutines/analysis/writer.md has malformed outputs_written[2] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/test/fixtures/promotion-map/undeclared-map-source/subroutines/analysis/writer.md has malformed outputs_written[3] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/test/fixtures/promotion-map/undeclared-map-source/subroutines/analysis/writer.md has malformed outputs_written[4] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/test/fixtures/promotion-map/undeclared-map-source/subroutines/analysis/writer.md has malformed outputs_written[5] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/test/fixtures/promotion-map/undeclared-map-source/subroutines/analysis/writer.md has malformed outputs_written[6] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/test/fixtures/promotion-map/undeclared-map-source/subroutines/analysis/writer.md has malformed outputs_written[7] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/test/fixtures/promotion-map/unmapped-declared-output/subroutines/analysis/extra-report.md has malformed outputs_written[0] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/test/fixtures/promotion-map/unmapped-declared-output/subroutines/analysis/extra-report.md has malformed outputs_written[1] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/test/fixtures/promotion-map/unmapped-declared-output/subroutines/analysis/extra-report.md has malformed outputs_written[2] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/test/fixtures/promotion-map/unmapped-declared-output/subroutines/analysis/extra-report.md has malformed outputs_written[3] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/test/fixtures/promotion-map/unmapped-declared-output/subroutines/analysis/extra-report.md has malformed outputs_written[4] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/test/fixtures/promotion-map/unmapped-declared-output/subroutines/analysis/extra-report.md has malformed outputs_written[5] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/test/fixtures/promotion-map/unmapped-declared-output/subroutines/analysis/extra-report.md has malformed outputs_written[6] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/test/fixtures/promotion-map/unmapped-declared-output/subroutines/analysis/extra-report.md has malformed outputs_written[7] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/test/fixtures/promotion-map/unmapped-declared-output/subroutines/analysis/extra-report.md has malformed outputs_written[8] (expected path + description)
+contracts:verify                     | contracts: warn - .claude/skills/test-audit-backlink-portfolio/test/fixtures/promotion-map/unmapped-declared-output/subroutines/analysis/extra-report.md has malformed outputs_written[9] (expected path + description)
+contracts:verify                     | Done in 366ms
+hooks:typecheck                      | Done in 2.65s
+hooks:typecheck:state-fixtures       | Done in 571ms
+skills:typecheck                     | Done in 2.32s
+fingerprint:typecheck                | Done in 546ms
+lint                                 | .claude/hooks/infrastructure/browser-default-chain.ts:1:21 lint/style/useNodejsImportProtocol  FIXABLE  ━━━━━━━━━━
+lint                                 | 
+lint                                 |   i A Node.js builtin module should be imported with the node: protocol.
+lint                                 |   
+lint                                 |   > 1 │ import * as fs from 'fs';
+lint                                 |       │                     ^^^^
+lint                                 |     2 │ import * as path from 'path';
+lint                                 |     3 │ import { repoRoot } from './paths';
+lint                                 |   
+lint                                 |   i Using the node: protocol is more explicit and signals that the imported module belongs to Node.js.
+lint                                 |   
+lint                                 |   i Unsafe fix: Add the node: protocol.
+lint                                 |   
+lint                                 |      1    │ - import·*·as·fs·from·'fs';
+lint                                 |         1 │ + import·*·as·fs·from·'node:fs';
+lint                                 |      2  2 │   import * as path from 'path';
+lint                                 |      3  3 │   import { repoRoot } from './paths';
+lint                                 |   
+lint                                 | 
+lint                                 | .claude/hooks/infrastructure/browser-default-chain.ts:2:23 lint/style/useNodejsImportProtocol  FIXABLE  ━━━━━━━━━━
+lint                                 | 
+lint                                 |   i A Node.js builtin module should be imported with the node: protocol.
+lint                                 |   
+lint                                 |     1 │ import * as fs from 'fs';
+lint                                 |   > 2 │ import * as path from 'path';
+lint                                 |       │                       ^^^^^^
+lint                                 |     3 │ import { repoRoot } from './paths';
+lint                                 |     4 │ 
+lint                                 |   
+lint                                 |   i Using the node: protocol is more explicit and signals that the imported module belongs to Node.js.
+lint                                 |   
+lint                                 |   i Unsafe fix: Add the node: protocol.
+lint                                 |   
+lint                                 |      1  1 │   import * as fs from 'fs';
+lint                                 |      2    │ - import·*·as·path·from·'path';
+lint                                 |         2 │ + import·*·as·path·from·'node:path';
+lint                                 |      3  3 │   import { repoRoot } from './paths';
+lint                                 |      4  4 │   
+lint                                 |   
+lint                                 | 
+lint                                 | .claude/hooks/infrastructure/check-skill-deps-sync.ts:10:21 lint/style/useNodejsImportProtocol  FIXABLE  ━━━━━━━━━━
+lint                                 | 
+lint                                 |   i A Node.js builtin module should be imported with the node: protocol.
+lint                                 |   
+lint                                 |      8 │  */
+lint                                 |      9 │ 
+lint                                 |   > 10 │ import * as fs from 'fs';
+lint                                 |        │                     ^^^^
+lint                                 |     11 │ import * as path from 'path';
+lint                                 |     12 │ import { resolveInClaude } from './paths';
+lint                                 |   
+lint                                 |   i Using the node: protocol is more explicit and signals that the imported module belongs to Node.js.
+lint                                 |   
+lint                                 |   i Unsafe fix: Add the node: protocol.
+lint                                 |   
+lint                                 |       8   8 │    */
+lint                                 |       9   9 │   
+lint                                 |      10     │ - import·*·as·fs·from·'fs';
+lint                                 |          10 │ + import·*·as·fs·from·'node:fs';
+lint                                 |      11  11 │   import * as path from 'path';
+lint                                 |      12  12 │   import { resolveInClaude } from './paths';
+lint                                 |   
+lint                                 | 
+lint                                 | .claude/hooks/infrastructure/check-skill-deps-sync.ts:11:23 lint/style/useNodejsImportProtocol  FIXABLE  ━━━━━━━━━━
+lint                                 | 
+lint                                 |   i A Node.js builtin module should be imported with the node: protocol.
+lint                                 |   
+lint                                 |     10 │ import * as fs from 'fs';
+lint                                 |   > 11 │ import * as path from 'path';
+lint                                 |        │                       ^^^^^^
+lint                                 |     12 │ import { resolveInClaude } from './paths';
+lint                                 |     13 │ 
+lint                                 |   
+lint                                 |   i Using the node: protocol is more explicit and signals that the imported module belongs to Node.js.
+lint                                 |   
+lint                                 |   i Unsafe fix: Add the node: protocol.
+lint                                 |   
+lint                                 |       9   9 │   
+lint                                 |      10  10 │   import * as fs from 'fs';
+lint                                 |      11     │ - import·*·as·path·from·'path';
+lint                                 |          11 │ + import·*·as·path·from·'node:path';
+lint                                 |      12  12 │   import { resolveInClaude } from './paths';
+lint                                 |      13  13 │   
+lint                                 |   
+lint                                 | 
+lint                                 | .claude/hooks/infrastructure/context-delivery.ts:6:21 lint/style/useNodejsImportProtocol  FIXABLE  ━━━━━━━━━━
+lint                                 | 
+lint                                 |   i A Node.js builtin module should be imported with the node: protocol.
+lint                                 |   
+lint                                 |     4 │ // shell, fingerprint disagreement, incomplete pages). Fail-closed: every
+lint                                 |     5 │ // transcript or classification failure is a verdict, never a pass.
+lint                                 |   > 6 │ import * as fs from 'fs';
+lint                                 |       │                     ^^^^
+lint                                 |     7 │ import { createHash } from 'node:crypto';
+lint                                 |     8 │ import type { TranscriptEntry } from './effort-evidence';
+lint                                 |   
+lint                                 |   i Using the node: protocol is more explicit and signals that the imported module belongs to Node.js.
+lint                                 |   
+lint                                 |   i Unsafe fix: Add the node: protocol.
+lint                                 |   
+lint                                 |       4   4 │   // shell, fingerprint disagreement, incomplete pages). Fail-closed: every
+lint                                 |       5   5 │   // transcript or classification failure is a verdict, never a pass.
+lint                                 |       6     │ - import·*·as·fs·from·'fs';
+lint                                 |           6 │ + import·*·as·fs·from·'node:fs';
+lint                                 |       7   7 │   import { createHash } from 'node:crypto';
+lint                                 |       8   8 │   import type { TranscriptEntry } from './effort-evidence';
+lint                                 |   
+lint                                 | 
+lint                                 | .claude/hooks/infrastructure/effort-guard.ts:148:45 lint/style/useTemplate  FIXABLE  ━━━━━━━━━━━━━━━
+lint                                 | 
+lint                                 |   i Template literals are preferred over string concatenation.
+lint                                 |   
+lint                                 |     146 │ ): EvaluateResult {
+lint                                 |     147 │   if (stamp === null) {
+lint                                 |   > 148 │     return block('host-version-unreadable', 'running version could not be read from ' + source);
+lint                                 |         │                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lint                                 |     149 │   }
+lint                                 |     150 │   if (compareVersions(stamp, floor) < 0) {
+lint                                 |   
+lint                                 |   i Unsafe fix: Use a template literal.
+lint                                 |   
+lint                                 |     146 146 │   ): EvaluateResult {
+lint                                 |     147 147 │     if (stamp === null) {
+lint                                 |     148     │ - ····return·block('host-version-unreadable',·'running·version·could·not·be·read·from·'·+·source);
+lint                                 |         148 │ + ····return·block('host-version-unreadable',·`running·version·could·not·be·read·from·${source}`);
+lint                                 |     149 149 │     }
+lint                                 |     150 150 │     if (compareVersions(stamp, floor) < 0) {
+lint                                 |   
+lint                                 | 
+lint                                 | .claude/hooks/infrastructure/effort-guard.ts:153:7 lint/style/useTemplate  FIXABLE  ━━━━━━━━━━━━━━━━
+lint                                 | 
+lint                                 |   i Template literals are preferred over string concatenation.
+lint                                 |   
+lint                                 |     151 │     return block(
+lint                                 |     152 │       'host-version-below-floor',
+lint                                 |   > 153 │       'running version ' + stamp + ' is below the required host version floor ' + floor,
+lint                                 |         │       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lint                                 |     154 │     );
+lint                                 |     155 │   }
+lint                                 |   
+lint                                 |   i Unsafe fix: Use a template literal.
+lint                                 |   
+lint                                 |     151 151 │       return block(
+lint                                 |     152 152 │         'host-version-below-floor',
+lint                                 |     153     │ - ······'running·version·'·+·stamp·+·'·is·below·the·required·host·version·floor·'·+·floor,
+lint                                 |         153 │ + ······`running·version·${stamp}·is·below·the·required·host·version·floor·${floor}`,
+lint                                 |     154 154 │       );
+lint                                 |     155 155 │     }
+lint                                 |   
+lint                                 | 
+lint                                 | .claude/hooks/infrastructure/enforcement/normalize.ts:12:21 lint/style/useNodejsImportProtocol  FIXABLE  ━━━━━━━━━━
+lint                                 | 
+lint                                 |   i A Node.js builtin module should be imported with the node: protocol.
+lint                                 |   
+lint                                 |     10 │  */
+lint                                 |     11 │ 
+lint                                 |   > 12 │ import * as fs from 'fs';
+lint                                 |        │                     ^^^^
+lint                                 |     13 │ import { resolveInRepo } from '../paths';
+lint                                 |     14 │ import { parseHandoffFile } from '../handoff';
+lint                                 |   
+lint                                 |   i Using the node: protocol is more explicit and signals that the imported module belongs to Node.js.
+lint                                 |   
+lint                                 |   i Unsafe fix: Add the node: protocol.
+lint                                 |   
+lint                                 |      10  10 │    */
+lint                                 |      11  11 │   
+lint                                 |      12     │ - import·*·as·fs·from·'fs';
+lint                                 |          12 │ + import·*·as·fs·from·'node:fs';
+lint                                 |      13  13 │   import { resolveInRepo } from '../paths';
+lint                                 |      14  14 │   import { parseHandoffFile } from '../handoff';
+lint                                 |   
+lint                                 | 
+lint                                 | .claude/hooks/infrastructure/enforcement/rule-path.ts:1:23 lint/style/useNodejsImportProtocol  FIXABLE  ━━━━━━━━━━
+lint                                 | 
+lint                                 |   i A Node.js builtin module should be imported with the node: protocol.
+lint                                 |   
+lint                                 |   > 1 │ import * as path from 'path';
+lint                                 |       │                       ^^^^^^
+lint                                 |     2 │ import { repoRoot, resolveRepoPathField } from '../paths';
+lint                                 |     3 │ 
+lint                                 |   
+lint                                 |   i Using the node: protocol is more explicit and signals that the imported module belongs to Node.js.
+lint                                 |   
+lint                                 |   i Unsafe fix: Add the node: protocol.
+lint                                 |   
+lint                                 |      1    │ - import·*·as·path·from·'path';
+lint                                 |         1 │ + import·*·as·path·from·'node:path';
+lint                                 |      2  2 │   import { repoRoot, resolveRepoPathField } from '../paths';
+lint                                 |      3  3 │   
+lint                                 |   
+lint                                 | 
+lint                                 | .claude/hooks/infrastructure/enforcement/rules/context-embed.ts:18:21 lint/style/useNodejsImportProtocol  FIXABLE  ━━━━━━━━━━
+lint                                 | 
+lint                                 |   i A Node.js builtin module should be imported with the node: protocol.
+lint                                 |   
+lint                                 |     16 │  */
+lint                                 |     17 │ 
+lint                                 |   > 18 │ import * as fs from 'fs';
+lint                                 |        │                     ^^^^
+lint                                 |     19 │ import { makeRuleResult, pushBlock, pushNotice } from '../../hook-logger';
+lint                                 |     20 │ import { isTamdomaSkill } from '../normalize';
+lint                                 |   
+lint                                 |   i Using the node: protocol is more explicit and signals that the imported module belongs to Node.js.
+lint                                 |   
+lint                                 |   i Unsafe fix: Add the node: protocol.
+lint                                 |   
+lint                                 |      16  16 │    */
+lint                                 |      17  17 │   
+lint                                 |      18     │ - import·*·as·fs·from·'fs';
+lint                                 |          18 │ + import·*·as·fs·from·'node:fs';
+lint                                 |      19  19 │   import { makeRuleResult, pushBlock, pushNotice } from '../../hook-logger';
+lint                                 |      20  20 │   import { isTamdomaSkill } from '../normalize';
+lint                                 |   
+lint                                 | 
+lint                                 | .claude/hooks/infrastructure/git-config.ts:8:21 lint/style/useNodejsImportProtocol  FIXABLE  ━━━━━━━━━━
+lint                                 | 
+lint                                 |   i A Node.js builtin module should be imported with the node: protocol.
+lint                                 |   
+lint                                 |      6 │  */
+lint                                 |      7 │ 
+lint                                 |    > 8 │ import * as fs from 'fs';
+lint                                 |        │                     ^^^^
+lint                                 |      9 │ import * as yaml from 'js-yaml';
+lint                                 |     10 │ import { rootSpecPath } from './paths';
+lint                                 |   
+lint                                 |   i Using the node: protocol is more explicit and signals that the imported module belongs to Node.js.
+lint                                 |   
+lint                                 |   i Unsafe fix: Add the node: protocol.
+lint                                 |   
+lint                                 |      6  6 │    */
+lint                                 |      7  7 │   
+lint                                 |      8    │ - import·*·as·fs·from·'fs';
+lint                                 |         8 │ + import·*·as·fs·from·'node:fs';
+lint                                 |      9  9 │   import * as yaml from 'js-yaml';
+lint                                 |     10 10 │   import { rootSpecPath } from './paths';
+lint                                 |   
+lint                                 | 
+lint                                 | .claude/hooks/infrastructure/handoff.ts:12:21 lint/style/useNodejsImportProtocol  FIXABLE  ━━━━━━━━━━
+lint                                 | 
+lint                                 |   i A Node.js builtin module should be imported with the node: protocol.
+lint                                 |   
+lint                                 |     10 │  */
+lint                                 |     11 │ 
+lint                                 |   > 12 │ import * as fs from 'fs';
+lint                                 |        │                     ^^^^
+lint                                 |     13 │ import * as path from 'path';
+lint                                 |     14 │ import { repoRoot, resolveRepoPathField } from './paths';
+lint                                 |   
+lint                                 |   i Using the node: protocol is more explicit and signals that the imported module belongs to Node.js.
+lint                                 |   
+lint                                 |   i Unsafe fix: Add the node: protocol.
+lint                                 |   
+lint                                 |     10 10 │    */
+lint                                 |     11 11 │   
+lint                                 |     12    │ - import·*·as·fs·from·'fs';
+lint                                 |        12 │ + import·*·as·fs·from·'node:fs';
+lint                                 |     13 13 │   import * as path from 'path';
+lint                                 |     14 14 │   import { repoRoot, resolveRepoPathField } from './paths';
+lint                                 |   
+lint                                 | 
+lint                                 | .claude/hooks/infrastructure/handoff.ts:13:23 lint/style/useNodejsImportProtocol  FIXABLE  ━━━━━━━━━━
+lint                                 | 
+lint                                 |   i A Node.js builtin module should be imported with the node: protocol.
+lint                                 |   
+lint                                 |     12 │ import * as fs from 'fs';
+lint                                 |   > 13 │ import * as path from 'path';
+lint                                 |        │                       ^^^^^^
+lint                                 |     14 │ import { repoRoot, resolveRepoPathField } from './paths';
+lint                                 |     15 │ import type { ParsedHandoff } from '../types';
+lint                                 |   
+lint                                 |   i Using the node: protocol is more explicit and signals that the imported module belongs to Node.js.
+lint                                 |   
+lint                                 |   i Unsafe fix: Add the node: protocol.
+lint                                 |   
+lint                                 |     11 11 │   
+lint                                 |     12 12 │   import * as fs from 'fs';
+lint                                 |     13    │ - import·*·as·path·from·'path';
+lint                                 |        13 │ + import·*·as·path·from·'node:path';
+lint                                 |     14 14 │   import { repoRoot, resolveRepoPathField } from './paths';
+lint                                 |     15 15 │   import type { ParsedHandoff } from '../types';
+lint                                 |   
+lint                                 | 
+lint                                 | .claude/hooks/infrastructure/context-delivery.ts:28:11 lint/correctness/noUnusedVariables ━━━━━━━━━━
+lint                                 | 
+lint                                 |   ! This interface TranscriptLine is unused.
+lint                                 |   
+lint                                 |     26 │ });
+lint                                 |     27 │ 
+lint                                 |   > 28 │ interface TranscriptLine {
+lint                                 |        │           ^^^^^^^^^^^^^^
+lint                                 |     29 │   parsed: TranscriptEntry | null;
+lint                                 |     30 │ }
+lint                                 |   
+lint                                 |   i Unused variables are often the result of typos, incomplete refactors, or other sources of bugs.
+lint                                 |   
+lint                                 | 
+lint                                 | .claude/hooks/infrastructure/enforcement/normalize.ts:29:7 lint/complexity/useOptionalChain  FIXABLE  ━━━━━━━━━━
+lint                                 | 
+lint                                 |   ! Change to an optional chain.
+lint                                 |   
+lint                                 |     27 │   // First try registry lookup (preferred method)
+lint                                 |     28 │   const registrySkill = getSkillByName(skillName.toLowerCase());
+lint                                 |   > 29 │   if (registrySkill && registrySkill.path) {
+lint                                 |        │       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lint                                 |     30 │     const fullPath = resolveInRepo(registrySkill.path);
+lint                                 |     31 │     if (fs.statSync(fullPath, { throwIfNoEntry: false })?.isFile() === true) {
+lint                                 |   
+lint                                 |   i Unsafe fix: Change to an optional chain.
+lint                                 |   
+lint                                 |      27  27 │     // First try registry lookup (preferred method)
+lint                                 |      28  28 │     const registrySkill = getSkillByName(skillName.toLowerCase());
+lint                                 |      29     │ - ··if·(registrySkill·&&·registrySkill.path)·{
+lint                                 |          29 │ + ··if·(registrySkill?.path)·{
+lint                                 |      30  30 │       const fullPath = resolveInRepo(registrySkill.path);
+lint                                 |      31  31 │       if (fs.statSync(fullPath, { throwIfNoEntry: false })?.isFile() === true) {
+lint                                 |   
+lint                                 | 
+lint                                 | .claude/hooks/infrastructure/enforcement/rules/context-embed.ts:71:41 lint/correctness/noUnusedFunctionParameters  FIXABLE  ━━━━━━━━━━
+lint                                 | 
+lint                                 |   ! This parameter ctx is unused.
+lint                                 |   
+lint                                 |     69 │   },
+lint                                 |     70 │ 
+lint                                 |   > 71 │   run(invocation: NormalizedInvocation, ctx: EnforcementContext): RuleResult {
+lint                                 |        │                                         ^^^
+lint                                 |     72 │     const result = makeRuleResult();
+lint                                 |     73 │ 
+lint                                 |   
+lint                                 |   i Unused parameters might be the result of an incomplete refactoring.
+lint                                 |   
+lint                                 |   i Unsafe fix: If this is intentional, prepend ctx with an underscore.
+lint                                 |   
+lint                                 |      69  69 │     },
+lint                                 |      70  70 │   
+lint                                 |      71     │ - ··run(invocation:·NormalizedInvocation,·ctx:·EnforcementContext):·RuleResult·{
+lint                                 |          71 │ + ··run(invocation:·NormalizedInvocation,·_ctx:·EnforcementContext):·RuleResult·{
+lint                                 |      72  72 │       const result = makeRuleResult();
+lint                                 |      73  73 │   
+lint                                 |   
+lint                                 | 
+lint                                 | .claude/hooks/infrastructure/enforcement/rules/context-embed.ts:106:9 lint/complexity/useOptionalChain  FIXABLE  ━━━━━━━━━━
+lint                                 | 
+lint                                 |   ! Change to an optional chain.
+lint                                 |   
+lint                                 |     104 │     const skill = getSkillByName(invocation.skillName);
+lint                                 |     105 │     const inputs = skill?.inputs as { optional?: Array<Record<string, unknown>> } | null;
+lint                                 |   > 106 │     if (!skill || !inputs || !inputs.optional) {
+lint                                 |         │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lint                                 |     107 │       return result;
+lint                                 |     108 │     }
+lint                                 |   
+lint                                 |   i Unsafe fix: Change to an optional chain.
+lint                                 |   
+lint                                 |     104 104 │       const skill = getSkillByName(invocation.skillName);
+lint                                 |     105 105 │       const inputs = skill?.inputs as { optional?: Array<Record<string, unknown>> } | null;
+lint                                 |     106     │ - ····if·(!skill·||·!inputs·||·!inputs.optional)·{
+lint                                 |         106 │ + ····if·(!skill·||·!inputs?.optional)·{
+lint                                 |     107 107 │         return result;
+lint                                 |     108 108 │       }
+lint                                 |   
+lint                                 | 
+lint                                 | .claude/hooks/infrastructure/enforcement/rules/parallel-execution.ts:89:41 lint/correctness/noUnusedFunctionParameters  FIXABLE  ━━━━━━━━━━
+lint                                 | 
+lint                                 |   ! This parameter ctx is unused.
+lint                                 |   
+lint                                 |     87 │   },
+lint                                 |     88 │ 
+lint                                 |   > 89 │   run(invocation: NormalizedInvocation, ctx: EnforcementContext): RuleResult {
+lint                                 |        │                                         ^^^
+lint                                 |     90 │     const result = makeRuleResult();
+lint                                 |     91 │ 
+lint                                 |   
+lint                                 |   i Unused parameters might be the result of an incomplete refactoring.
+lint                                 |   
+lint                                 |   i Unsafe fix: If this is intentional, prepend ctx with an underscore.
+lint                                 |   
+lint                                 |      87  87 │     },
+lint                                 |      88  88 │   
+lint                                 |      89     │ - ··run(invocation:·NormalizedInvocation,·ctx:·EnforcementContext):·RuleResult·{
+lint                                 |          89 │ + ··run(invocation:·NormalizedInvocation,·_ctx:·EnforcementContext):·RuleResult·{
+lint                                 |      90  90 │       const result = makeRuleResult();
+lint                                 |      91  91 │   
+lint                                 |   
+lint                                 | 
+lint                                 | .claude/hooks/infrastructure/enforcement/rules/user-phase-gate.ts:44:9 lint/complexity/useOptionalChain  FIXABLE  ━━━━━━━━━━
+lint                                 | 
+lint                                 |   ! Change to an optional chain.
+lint                                 |   
+lint                                 |     43 │     const phaseInfo = phaseResolution.status === 'resolved' ? phaseResolution.value : null;
+lint                                 |   > 44 │     if (!phaseInfo || phaseInfo.actor !== 'user') {
+lint                                 |        │         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+lint                                 |     45 │       return result;
+lint                                 |     46 │     }
+lint                                 |   
+lint                                 |   i Unsafe fix: Change to an optional chain.
+lint                                 |   
+lint                                 |     42 42 │   
+lint                                 |     43 43 │       const phaseInfo = phaseResolution.status === 'resolved' ? phaseResolution.value : null;
+lint                                 |     44    │ - ····if·(!phaseInfo·||·phaseInfo.actor·!==·'user')·{
+lint                                 |        44 │ + ····if·(phaseInfo?.actor·!==·'user')·{
+lint                                 |     45 45 │         return result;
+lint                                 |     46 46 │       }
+lint                                 |   
+lint                                 | 
+lint                                 | .claude/hooks/infrastructure/gates.ts:14:61 lint/correctness/noUnusedImports  FIXABLE  ━━━━━━━━━━━━━
+lint                                 | 
+lint                                 |   ! Several of these imports are unused.
+lint                                 |   
+lint                                 |     12 │  */
+lint                                 |     13 │ 
+lint                                 |   > 14 │ import type { Gate, GateType, GateStatusValue, GateTypeDef, GateClearOn } from '../types';
+lint                                 |        │                                                             ^^^^^^^^^^^
+lint                                 |     15 │ 
+lint                                 |     16 │ export const TIMING_DEFAULTS: Record<string, number> = {
+lint                                 |   
+lint                                 |   i Unused imports might be the result of an incomplete refactoring.
+lint                                 |   
+lint                                 |   i Unsafe fix: Remove the unused imports.
+lint                                 |   
+lint                                 |     14 │ import·type·{·Gate,·GateType,·GateStatusValue,·GateTypeDef,·GateClearOn·}·from·'../types';
+lint                                 |        │                                                             ------------                  
+lint                                 | 
+lint                                 | lint ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+lint                                 | 
+lint                                 |   × Some errors were emitted while running checks.
+lint                                 |   
+lint                                 | 
+lint                                 | Exited with code 1
+test:schema-version-bumps            | Done in 25ms
+test:browser-owner                   | 
+test:browser-owner                   | .claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts:
+test:browser-owner                   | (pass) SIGKILL of the direct browser owner kills its page-measure browser and a concurrent run survives [3172.22ms]
+test:browser-owner                   | (pass) a playwright lane that closes normally leaves no browser process and no runtime dir [1058.85ms]
+test:browser-owner                   | (pass) SIGKILL owner kills a launchTestBrowser browser; playwright-test lane browsers die with their runner [4761.68ms]
+test:browser-owner                   | (pass) SIGTERM and a normal exit that skipped closeBrowser leave no browser and no runtime dir [4667.02ms]
+test:browser-owner                   | (pass) adoption: every .claude chromium.launch is wrapped, every playwright config tags launchOptions, the leaf is wired [53.69ms]
+test:browser-owner                   | 
+test:browser-owner                   |  5 pass
+test:browser-owner                   |  0 fail
+test:browser-owner                   |  18 expect() calls
+test:browser-owner                   | Ran 5 tests across 1 file. [13.72s]
+test:browser-owner                   | Done in 13.73s
+validators:verify-secret-env         | Done in 5ms
+validators:verify-secret-env-index   | Done in 271ms
+test:sb-offer-forms                  | Done in 13ms
+test:backlink-canonical-pull-fixture | Done in 53ms
+test:backlink-toxicity-spam-kits     | Done in 62ms
+test:backlink-disavow-build          | 
+test:backlink-disavow-build          | .claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts:
+test:backlink-disavow-build          | (pass) F1: source URLs retain www and subdomains despite broader declared domains [14.59ms]
+test:backlink-disavow-build          | (pass) build-disavow anchor-content rule (criterion 1) > 200+ char anchor on 10+ hosts with Ahrefs high renders labelled lines [15.42ms]
+test:backlink-disavow-build          | (pass) build-disavow negative matrix (criterion 2) > each case failing exactly one trigger predicate renders no uploadable line [67.10ms]
+test:backlink-disavow-build          | (pass) build-disavow legit-content marks (criterion 3) > marked qualifying host renders only as review comment; unmarked renders labelled line [16.66ms]
+test:backlink-disavow-build          | (pass) build-disavow exact source hosts (criterion 4) > subdomain hosts render exactly; parent domain is never collapsed [14.69ms]
+test:backlink-disavow-build          | (pass) build-disavow protected domains and prior lines (criterion 5) > protected host excluded with reason; prior lines carried; protected prior halts [47.03ms]
+test:backlink-disavow-build          | (pass) build-disavow surge-only justification (criterion 6) > surge evidence alone can never carry status justified [13.15ms]
+test:backlink-disavow-build          | (pass) build-disavow surge-only justification (criterion 6) > surge recorded as non-justified still runs with caveat [14.57ms]
+test:backlink-disavow-build          | (pass) build-disavow TLD review comments (criterion 7) > corroborated TLD candidates render only as comments, never in upload files [15.48ms]
+test:backlink-disavow-build          | (pass) build-disavow rule data drives output (criterion 10) > raising the host threshold in rules-adopted.yaml withholds the same rows [17.30ms]
+test:backlink-disavow-build          | (pass) F2: contract-shaped PatentFinding topicality evidence corroborates exact hosts [15.22ms]
+test:backlink-disavow-build          | (pass) F3: prior domain coverage cannot include a protected subdomain [26.87ms]
+test:backlink-disavow-build          | (pass) F4: URL anchors do not switch corroborated domain candidates to URL entries [14.22ms]
+test:backlink-disavow-build          | (pass) F5: bare-domain URL-only anchors cannot trigger mass-spam escalation [16.34ms]
+test:backlink-disavow-build          | (pass) F6: cumulative entries preserve the first prior spelling per normalized identity [15.00ms]
+test:backlink-disavow-build          | (pass) F8: benign full-export hosts count in the TLD share denominator [18.99ms]
+test:backlink-disavow-build          | 
+test:backlink-disavow-build          |  16 pass
+test:backlink-disavow-build          |  0 fail
+test:backlink-disavow-build          |  107 expect() calls
+test:backlink-disavow-build          | Ran 16 tests across 1 file. [350.00ms]
+test:backlink-disavow-build          | Done in 352ms
+test:backlink-disavow-tail-build     | Done in 298ms
+test:backlink-promotion-map          | 
+test:backlink-promotion-map          | .claude/skills/test-audit-backlink-portfolio/test/promotion-map.test.ts:
+test:backlink-promotion-map          | (pass) verify-promotion-map > the live skill tree pairs every mapped source with a writer declaration [7.68ms]
+test:backlink-promotion-map          | (pass) verify-promotion-map > a declared run-folder output that is neither mapped nor excluded fails naming its path [7.49ms]
+test:backlink-promotion-map          | (pass) verify-promotion-map > a map source with no writer outputs_written entry fails naming the source [7.93ms]
+test:backlink-promotion-map          | (pass) promotion smoke removal and wiring > smoke-promotion.ts is deleted and its package lane replaced [0.29ms]
+test:backlink-promotion-map          | 
+test:backlink-promotion-map          |  4 pass
+test:backlink-promotion-map          |  0 fail
+test:backlink-promotion-map          |  12 expect() calls
+test:backlink-promotion-map          | Ran 4 tests across 1 file. [30.00ms]
+test:backlink-promotion-map          | Done in 33ms
+test:backlink-audit-spine            | 
+test:backlink-audit-spine            | .claude/hooks/tests/backlink-audit-spine.test.ts:
+test:backlink-audit-spine            | (pass) backlink-audit-spine recording provenance > meta.json records source, revision, date, model, effort and the capture command [0.16ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine recording provenance > the recorded session dispatched the audit skill once under its pinned tier [4.77ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine recording provenance > the recorded transcript shows the deterministic entries were invoked [1.06ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine recording provenance > recorded input covers the seeded run tree and output holds agent artifacts [0.35ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine recording provenance > input manifest is the pre-session seed and output holds the session-written manifest [0.24ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine known-good replay > deterministic stages rerun identically, agent outputs bind, completion passes [58.41ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine deliberate breaks > completion-check stage: a recorded agent result that no longer matches its report goes red [34.82ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine deliberate breaks > completion-check stage: a missing recorded pass-2 note goes red naming the note [33.58ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine deliberate breaks > findings-consolidate stage: recorded findings diverging from fresh coverage go red [42.02ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine deliberate breaks > rebuild stage: a corrupted seeded raw CSV refuses and names the file [15.45ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine deliberate breaks > disavow-build stage: a malformed agent-written input file goes red naming the file [52.46ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine deliberate breaks > service-page-coverage stage: missing cluster.csv refuses with MISSING_CLUSTER_CSV [26.06ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine promotion stage > promotion writes exactly the mapped nine artifacts byte-equal, leaving run bytes and ledger unchanged [75.92ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine promotion stage > a missing mapped source refuses naming its path before any destination change [74.90ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine promotion stage > a failure after a destination change restores the prior pack [96.48ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine promotion stage > a destination entry outside the promoted nine refuses and restores the pack [91.75ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine promotion stage > the recorded review session dispatched the skill once, invoked the script and produced the mapped pack [0.24ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine promotion stage > the promote script reproduces the recorded review session's pack byte-for-byte [75.37ms]
+test:backlink-audit-spine            | (pass) backlink-audit-spine promotion stage > a manifest whose path disagrees with its recorded identity refuses with the destination unchanged [67.26ms]
+test:backlink-audit-spine            | 
+test:backlink-audit-spine            |  19 pass
+test:backlink-audit-spine            |  0 fail
+test:backlink-audit-spine            |  187 expect() calls
+test:backlink-audit-spine            | Ran 19 tests across 1 file. [759.00ms]
+test:backlink-audit-spine            | Done in 762ms
+error: script "framework:verify:cheap" exited with code 1

@@ -1,0 +1,8 @@
+{
+  "target_classified_rows": 45,
+  "competitor_classified_rows": 30
+}
+Corrected discovery invocation with existing fetch double:
+{"completed":true,"requests":5}
+
+exit=0

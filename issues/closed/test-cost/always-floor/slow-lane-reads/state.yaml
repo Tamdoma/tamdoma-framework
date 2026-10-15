@@ -1,0 +1,28 @@
+slug: slow-lane-reads
+phase: merged
+created: 2026-10-13
+repo: framework
+debate: "no"
+blocked-by:
+  - bounded-lane-ownership
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tEV
+env_names: []
+env_generation: 3
+pane:
+  A: wA:pWY
+  B: wA:pWZ
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T14:13:17.992Z
+frozen: {}
+frozen_cited: []

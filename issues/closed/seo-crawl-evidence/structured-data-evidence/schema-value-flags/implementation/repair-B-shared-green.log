@@ -1,0 +1,10 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/test-audit-technical-seo/test/schema-values.test.ts:
+(pass) shared nested subjects expand on every acyclic reference while cycles stay bounded [26.86ms]
+
+ 1 pass
+ 13 filtered out
+ 0 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [80.00ms]

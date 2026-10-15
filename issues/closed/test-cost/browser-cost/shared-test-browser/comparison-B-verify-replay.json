@@ -1,0 +1,27 @@
+{
+  "state": "inconsistent",
+  "command": [
+    "akrogon",
+    "run-check",
+    "--name",
+    "verify",
+    "--",
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run framework:verify'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/shared-test-browser",
+  "scope": "whole framework:verify merge replay, no filters",
+  "material": "B reconstructed this comparison during re-check from A's retained check.fix run logs and authoritative check_end records. Both runs used base 38ef05f8d24f2aca0efaa7661d8ab31e266b1cba and repaired head 8d233bcd6c8330c01ea590ba69a2de6bf90125cc (schema-version-bumps confirms both SHAs). Configured frozen-lockfile copyfile install, module ownership guard and pinned Bun 1.4.3-canary.1 620b50f6a; unchanged command and entire-framework scope. First completed run 1995d171-8b92-422a-b852-fb010ce85269 exited 1 at 2026-10-14T11:19:07.874Z. bun:test / framework:verify:rest-b / test:emdash-kit / .claude/skills/dev-build-astro/test/emdash-kit/cold-install.test.ts :: EmDash cache and worker responses pass with fixture dependencies initially absent: fail in implementation/check-verify-1791976747873-3744636.log, pass in implementation/check-verify-1791977342130-233746.log. Its nested cold dependency run had one unnamed beforeEach/afterEach hook timeout, while 115 inner tests passed; the final full replay passes the cold-install case and the inner suite. No leaf repair touches these test, fixture, dependency or installation paths, and the two ownership helper calls cannot cause this hook timeout. The sole subsequent full retry f97c0719-907d-45b8-a281-b9e86e0192af completed with exit 0 at 2026-10-14T11:29:02.130Z on the identical head. This pair is inconsistent, not known-red. No new retry or base run by B. There are no remaining red units, so units is empty rather than assigning a false known-red verdict.",
+  "leaf_revision": "8d233bcd6c8330c01ea590ba69a2de6bf90125cc",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/browser-cost/shared-test-browser/implementation/check-verify-1791976747873-3744636.log",
+  "run": {
+    "complete": true
+  },
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/browser-cost/shared-test-browser/implementation/check-verify-1791977342130-233746.log",
+    "complete": true,
+    "outcome": "pass"
+  },
+  "units": []
+}

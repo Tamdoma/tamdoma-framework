@@ -1,0 +1,123 @@
+{
+  "state": "compared",
+  "command": [
+    "akrogon",
+    "run-check",
+    "--name",
+    "selftest",
+    "--",
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run hooks:selftest'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/favicon-render",
+  "scope": "whole .claude/hooks/tests through configured selftest",
+  "material": "Same checkout, repair head, frozen-lockfile install, own-modules guard, pinned Bun and eight parallel workers. Unchanged status-report SCALE_50_SITE failed with no plausible cause in the leaf diff. First run 3731 pass/1 fail. Retry 3728 pass/4 fail, including a clone timeout and status-report timeout, and checkout-guard new ignored artifacts while test_changed ran concurrently. No leaf cause identified for these unchanged test/guard surfaces. A base run is now required; timed-out units remain unverified. Base completed exit1 with 3727 pass/5 fail and one between-tests error. Timed-out units are missing outcomes, not known-red. No unit qualifies for a known-red waiver across the first run, retry and base run.",
+  "leaf_revision": "d5cd6f1d55583a6b35eaab96561b46cc7a586f46",
+  "counterpart_revision": "5870a83d16328d25fd878834351dea6dce837eb6",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/check-selftest-1791908937466-1166864.log",
+  "run": {
+    "complete": true
+  },
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-selftest-retry.log",
+    "complete": true,
+    "outcome": "fail"
+  },
+  "base": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/base-bbf75247-2aff-4713-a5e3-1ac83f64c764.log",
+    "complete": true
+  },
+  "units": [
+    {
+      "runner": "bun test",
+      "file": ".claude/hooks/tests/scratch-writer-isolation.test.ts",
+      "name": "cast-satellite-status-report/test/run-fixtures.ts routes scratch through os.tmpdir()",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/check-selftest-1791908937466-1166864.log"
+      },
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-selftest-retry.log"
+      },
+      "base": {
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/base-bbf75247-2aff-4713-a5e3-1ac83f64c764.log",
+        "outcome": "missing"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun test",
+      "file": ".claude/hooks/tests/check-shape-inline-trace.test.ts",
+      "name": "recorded skill source replays in a fresh shallow checkout without the source commit",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/check-selftest-1791908937466-1166864.log"
+      },
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-selftest-retry.log"
+      },
+      "base": {
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/base-bbf75247-2aff-4713-a5e3-1ac83f64c764.log",
+        "outcome": "missing"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun test",
+      "file": ".claude/hooks/tests/prereq-fails.test.ts",
+      "name": "brief criterion 2: each proof runs and passes with the prerequisite present > run-fixtures headless-chrome case passes with Chrome on PATH",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/check-selftest-1791908937466-1166864.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-selftest-retry.log"
+      },
+      "base": {
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/base-bbf75247-2aff-4713-a5e3-1ac83f64c764.log",
+        "outcome": "fail"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun test",
+      "file": ".claude/hooks/tests/capture-failure-mode.test.ts",
+      "name": "capture-review.ts --case record keeps named failure evidence at the caller holder",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/check-selftest-1791908937466-1166864.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-selftest-retry.log"
+      },
+      "base": {
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/base-bbf75247-2aff-4713-a5e3-1ac83f64c764.log",
+        "outcome": "pass"
+      },
+      "verdict": "new"
+    },
+    {
+      "runner": "run-with-checkout-guard",
+      "file": "hooks:selftest checkout guard",
+      "name": "new ignored entries under the checkout",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/check-selftest-1791908937466-1166864.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-selftest-retry.log"
+      },
+      "base": {
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/base-bbf75247-2aff-4713-a5e3-1ac83f64c764.log",
+        "outcome": "pass"
+      },
+      "verdict": "new"
+    }
+  ]
+}

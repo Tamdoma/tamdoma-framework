@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Delete /tmp entries owned by this user whose newest file is older than the age limit.
+set -u
+now=$(date +%s)
+sweep() {
+  local entry=$1 max_min=$2 newest
+  [ -z "$(find "$entry" -xdev -type s -print -quit 2>/dev/null)" ] || return 0
+  newest=$(find "$entry" -xdev -printf '%T@\n' 2>/dev/null | sort -n | tail -1 | cut -d. -f1)
+  [ -n "$newest" ] || return 0
+  if [ $(( (now - newest) / 60 )) -ge "$max_min" ]; then rm -rf -- "$entry"; fi
+}
+for e in /tmp/*; do
+  [ -O "$e" ] || continue
+  [ "$e" = /tmp/claude-$(id -u) ] && continue
+  [ "$e" = /tmp/akr-$(id -u) ] && continue
+  sweep "$e" 120
+done
+for e in /tmp/claude-$(id -u)/*/*; do
+  [ -O "$e" ] || continue
+  sweep "$e" 1440
+done
+for e in /var/tmp/akrogon-$(id -u)/*; do
+  [ -O "$e" ] || continue
+  sweep "$e" 10080
+done
+# RAM-backed akrogon leaf temp and page-measure browser profiles: any entry goes after 2h untouched.
+# Disk leaf temp in /var/tmp/akr-<uid> is left to akrogon reconcile, which removes it when the leaf ends.
+# run-* roots and akrogon-io-* captures belong to a check and its owner-checked cleanup, so they stay.
+# No socket skip here: a live browser keeps writing its profile, and a dead one leaves its socket behind.
+for e in /tmp/akr-$(id -u)/*/*/* /tmp/page-measure-*; do
+  [ -O "$e" ] || continue
+  case ${e##*/} in run-* | akrogon-io-*) continue ;; esac
+  newest=$(find "$e" -xdev -printf '%T@\n' 2>/dev/null | sort -n | tail -1 | cut -d. -f1)
+  if [ -n "$newest" ] && [ $(( (now - newest) / 60 )) -ge 120 ]; then rm -rf -- "$e"; fi
+done
+# Short browser links point into a run root. A broken one means its run root is gone, so it is dead.
+find /run/user/$(id -u) -maxdepth 1 -name 'pm-*' -user "$(id -u)" -xtype l -delete
+# Chromium shared memory files that no process has open (the /tmp/* glob above skips dot files).
+for e in /tmp/.org.chromium.Chromium.*; do
+  [ -f "$e" ] && [ -O "$e" ] || continue
+  fuser -s "$e" 2>/dev/null || rm -f -- "$e"
+done

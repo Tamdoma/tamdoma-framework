@@ -1,0 +1,28 @@
+slug: render-fixture-once
+phase: merged
+created: 2026-10-14
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tFN
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pYJ
+  B: wA:pYK
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T20:28:36.291Z
+frozen:
+  .claude/skills/dev-render-satellite/test/fixture-once.test.ts: fc83ca15851008eff0ade09d30a7b15b696c5c8c
+frozen_cited: []

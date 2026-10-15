@@ -1,0 +1,30 @@
+bun test v1.4.3 (c6da4a4d3)
+command: bun /home/ivan/.akrogon/worktrees/framework/nav-proof/.claude/skills/dev-render-satellite/test/site-nav-e2e-run.ts /var/tmp/akr-1000/6855/bcf7e016/run-ytk49a/site-nav-e2e-YPqgyu
+exit: 0
+output dir: /var/tmp/akr-1000/6855/bcf7e016/run-ytk49a/site-nav-e2e-YPqgyu
+command: bun /home/ivan/.akrogon/worktrees/framework/nav-proof/.claude/skills/dev-render-satellite/test/chrome-copy-e2e-run.ts /var/tmp/akr-1000/6855/bcf7e016/run-ytk49a/chrome-copy-e2e-T5EtYd
+exit: 0
+output dir: /var/tmp/akr-1000/6855/bcf7e016/run-ytk49a/chrome-copy-e2e-T5EtYd
+E2E_TEMP_ROOT /var/tmp/akr-1000/6855/bcf7e016/run-ytk49a/contact-page-e2e-gecwBq
+
+.claude/skills/dev-render-satellite/test/site-nav-e2e.test.ts:
+(pass) site-nav e2e > plan, render, capture, gate and negatives [14903.39ms]
+
+.claude/skills/dev-render-satellite/test/chrome-copy-e2e.test.ts:
+(pass) chrome-copy e2e > verify, render, repair lane and negatives [7577.40ms]
+
+.claude/skills/dev-render-satellite/test/contact-page-e2e.test.ts:
+(pass) contact page end-to-end > pool build, plan, write, assemble, render and build over a five-site network [8521.30ms]
+(pass) contact page end-to-end > missing contact pool halts CONTACT_POOL_MISSING before any site write [19.54ms]
+(pass) contact page end-to-end > a contact pool smaller than the network halts CONTACT_POOL_TOO_SMALL at plan [23.11ms]
+(pass) contact page end-to-end > a network larger than the contact pair count halts naming both counts [2.62ms]
+(pass) contact page end-to-end > a 15-site network halts with 14 contact pairs and draws 15 distinct pairs with the real pool [413.97ms]
+
+ 7 pass
+ 0 fail
+ 636 expect() calls
+Ran 7 tests across 3 files. [31.55s]
+
+real	0m31.561s
+user	1m1.856s
+sys	0m15.345s

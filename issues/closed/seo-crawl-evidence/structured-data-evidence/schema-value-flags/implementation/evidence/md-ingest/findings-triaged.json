@@ -1,0 +1,59 @@
+{
+  "run_id": "2026-10-14T07-22-34Z-70bdcfe6",
+  "site": "https://mdconsultingny.com/",
+  "site_slug": "mdconsultingny-com",
+  "findings": [
+    {
+      "category": "schema-review",
+      "scope": "site",
+      "shape": "site",
+      "source_file": "schema-values.json",
+      "evidence": {
+        "handler": "schema-values",
+        "rule": "incomplete-entity",
+        "pages": [
+          "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+          "https://mdconsultingny.com/team/frank/",
+          "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+          "https://mdconsultingny.com/team/erica-breining/",
+          "https://mdconsultingny.com/services/med-spa-advertising/",
+          "https://mdconsultingny.com/services/",
+          "https://mdconsultingny.com/team/christina-dobb/",
+          "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+          "https://mdconsultingny.com/services/med-spa-lead-generation/",
+          "https://mdconsultingny.com/contact/",
+          "https://mdconsultingny.com/",
+          "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+          "https://mdconsultingny.com/expertise/",
+          "https://mdconsultingny.com/expertise/pain-management-marketing/",
+          "https://mdconsultingny.com/services/med-spa-web-design/",
+          "https://mdconsultingny.com/team/donna-larocque/",
+          "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+          "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+          "https://mdconsultingny.com/team/lucian/",
+          "https://mdconsultingny.com/team/hope-zajkowski/",
+          "https://mdconsultingny.com/team/",
+          "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+          "https://mdconsultingny.com/our-results/",
+          "https://mdconsultingny.com/services/med-spa-seo/",
+          "https://mdconsultingny.com/privacy-policy/",
+          "https://mdconsultingny.com/our-results/pdo-thread-lift-meta-ads/",
+          "https://mdconsultingny.com/team/bradi-pell/"
+        ],
+        "type": "Organization",
+        "missing": [
+          "alternateName",
+          "contactPoint",
+          "email",
+          "foundingDate",
+          "legalName",
+          "sameAs"
+        ],
+        "review": "missing properties need review"
+      },
+      "severity": "warning",
+      "fixability": "review-needed"
+    }
+  ],
+  "page_inventory": {}
+}

@@ -1,0 +1,52 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/write-lane-reachability.test.ts:
+Write Lane Reachability Tests
+================================
+
+(pass) explicit-workspace spec core allows resume and state paths [1.98ms]
+(pass) root patch archive exposes only flat patch and placeholder lanes [0.28ms]
+(pass) contract-bound log lane allows only exact canonical owner [27.85ms]
+(pass) artifact-typed contracts authorize canonical logs while malformed contracts do not [0.13ms]
+[skill-registry] YAML parse error in /tmp/akr-1000/6855/e693405e/write-lane-reachability-O0qwvG/.claude/skills/test-malformed-log-contract/SKILL.md, using fallback. Error: unexpected end of the stream within a flow collection (4:1)
+
+ 1 | name: test-malformed-log-contract
+ 2 | output-type: log
+ 3 | broken: [
+ 4 | 
+-----^
+(pass) malformed skill frontmatter cannot grant a log lane [20.60ms]
+(pass) pure checker exposes all four violation codes [0.44ms]
+(pass) live direct-log evaluator requires both ordered Write decisions [20.99ms]
+(pass) resume-state declaration inventory is complete [20.47ms]
+(pass) live declaration keys have unique producers [19.28ms]
+(pass) live evaluator accepts only exact declared business outputs outside from-client [0.92ms]
+(pass) live repository has no unreachable declared write lanes [54.42ms]
+(pass) mapped schema load failures block with original context [0.25ms]
+(pass) unmatched consumer spec paths allow with catalog-derived advisory [0.27ms]
+(pass) framework patch documentation stays bound to reachable lanes and snapshot update recovery [0.10ms]
+(pass) catalog guidance preserves family-specific gitkeep lanes [0.20ms]
+(pass) framework-family catalog guidance stays within the requested scope [0.09ms]
+(pass) protected spec core blocks every high-confidence class [0.38ms]
+(pass) handoff library sidecars are blocked without opening unrelated markdown writes [0.17ms]
+(pass) workspace namespace boundaries block directly and through the Write hook [205.23ms]
+[tamdoma][BLOCK][orchestrator-write] Cannot write to skill output path; use Skill tool path=.spec/development/deliverables/x.md type=artifact declared_output_windows= caller=main owning_route=none
+(pass) pre-write pipeline preserves orchestrator-work gate precedence [1.25ms]
+(pass) spawned Write and Edit hooks emit structured unmatched-path advisory [93.75ms]
+(pass) enforcement PreToolUse entrypoints block malformed JSON and protocol shapes [224.23ms]
+(pass) hook stdin aliases preserve precedence and observational readers stay fail-open [59.95ms]
+(pass) enforcement entrypoints block framework resolution failures [15.89ms]
+(pass) #231 blocked paths are allowed through decideSpecPath [0.52ms]
+(pass) unused category names are accepted in every open lane shape [0.51ms]
+(pass) log lanes keep the registered-category check naming the log contract [0.21ms]
+(pass) live scan probes subroutine outputs_written and blueprint literal spec paths [50.89ms]
+(pass) blocked subroutine and blueprint probes each produce a labelled violation with source [0.39ms]
+(pass) live collectors report blocked declarations at their source file lines [57.82ms]
+(pass) live scan counts each blueprint template once without probing it [88.85ms]
+(pass) placeholder-rooted declarations are counted once and never probed [0.22ms]
+(pass) derived root schema passes pre-write validation [1.63ms]
+
+ 33 pass
+ 0 fail
+ 206 expect() calls
+Ran 33 tests across 1 file. [1160.00ms]

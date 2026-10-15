@@ -1,0 +1,27 @@
+Head: 589f8960ee0785823a7d9081b6b491bddbe4cb1c
+Command: bun run test:backlink-disavow-build
+Exit: 0
+bun test v1.4.3-canary.1 (620b50f6a)
+$ bun test ./.claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts
+
+.claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts:
+(pass) F1: source URLs retain www and subdomains despite broader declared domains [15.22ms]
+(pass) build-disavow anchor-content rule (criterion 1) > 200+ char anchor on 10+ hosts with Ahrefs high renders labelled lines [14.71ms]
+(pass) build-disavow negative matrix (criterion 2) > each case failing exactly one trigger predicate renders no uploadable line [57.66ms]
+(pass) build-disavow legit-content marks (criterion 3) > marked qualifying host renders only as review comment; unmarked renders labelled line [15.01ms]
+(pass) build-disavow exact source hosts (criterion 4) > subdomain hosts render exactly; parent domain is never collapsed [13.82ms]
+(pass) build-disavow protected domains and prior lines (criterion 5) > protected host excluded with reason; prior lines carried; protected prior halts [42.96ms]
+(pass) build-disavow surge-only justification (criterion 6) > surge evidence alone can never carry status justified [12.66ms]
+(pass) build-disavow surge-only justification (criterion 6) > surge recorded as non-justified still runs with caveat [14.52ms]
+(pass) build-disavow TLD review comments (criterion 7) > corroborated TLD candidates render only as comments, never in upload files [14.26ms]
+(pass) build-disavow rule data drives output (criterion 10) > raising the host threshold in rules-adopted.yaml withholds the same rows [14.78ms]
+(pass) F3: prior domain coverage cannot include a protected subdomain [25.73ms]
+(pass) F4: URL anchors do not switch corroborated domain candidates to URL entries [13.38ms]
+(pass) F5: bare-domain URL-only anchors cannot trigger mass-spam escalation [14.80ms]
+(pass) F6: cumulative entries preserve the first prior spelling per normalized identity [13.42ms]
+(pass) F8: benign full-export hosts count in the TLD share denominator [14.87ms]
+
+ 15 pass
+ 0 fail
+ 101 expect() calls
+Ran 15 tests across 1 file. [305.00ms]

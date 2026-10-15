@@ -1,0 +1,3 @@
+akrogon: waiting for run permit held by akrogon/worker-test-duty test pid 3784468, framework/pass-two-review-notes test_changed pid 1144938, framework/flaky-test-fixes test_changed pid 3763885, framework/technical-page-inventory test_changed pid 3237694
+log: /home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/service-coverage/technical-pack-selection/implementation/base-82c4f168-b64e-4fcb-918f-f1ba45288e98.log
+status: 1

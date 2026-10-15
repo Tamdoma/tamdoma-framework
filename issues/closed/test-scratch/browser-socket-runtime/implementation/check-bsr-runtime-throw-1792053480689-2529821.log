@@ -1,0 +1,85 @@
+bun test v1.4.3 (c6da4a4d3)
+
+
+
+.claude/skills/_shared/libraries/page-measure-runtime.test.ts:
+192 |     encoding: 'utf8',
+193 |     env: { ...process.env, TMPDIR: tmp, XDG_RUNTIME_DIR: xdg },
+194 |     timeout: 120000,
+195 |   });
+196 |   console.log(result.stdout);
+197 |   expect(result.status, result.stderr).toBe(0);
+                                             ^
+error: page-measure: runtime /tmp/page-measure-VXuFhY
+34 |     // leaked; kill it by its exact --user-data-dir argument (the reaper rule)
+35 |     // so this child exits instead of holding the event loop open.
+36 |     killProfiles(leaked);
+37 |     killProfiles([...tmpEntries(tmp), ...tmpEntries('/tmp')]);
+38 |     assert.deepEqual(links, [], 'pm- links survive a post-mint throw: ' + JSON.stringify(links));
+39 |     assert.deepEqual(leaked, [], 'runtime dirs survive a post-mint throw: ' + JSON.stringify(leaked));
+                ^
+AssertionError: runtime dirs survive a post-mint throw: ["/tmp/page-measure-VXuFhY"]
++ actual - expected
+
++ [
++   '/tmp/page-measure-VXuFhY'
++ ]
+- []
+
+ generatedMessage: false,
+     actual: [ "/tmp/page-measure-VXuFhY" ],
+   expected: [],
+   operator: "deepStrictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at /home/ivan/.akrogon/worktrees/framework/browser-socket-runtime/[eval]:39:12
+
+Bun v1.4.3 (Linux x64)
+
+
+Expected: 0
+Received: 1
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/browser-socket-runtime/.claude/skills/_shared/libraries/page-measure-runtime.test.ts:197:40)
+(fail) a throw between runtime mint and browser return cleans both link and runtime dir [506.34ms]
+252 |       encoding: 'utf8',
+253 |       env,
+254 |       timeout: 120000,
+255 |     });
+256 |     console.log(result.stdout);
+257 |     expect(result.status, result.stderr).toBe(0);
+                                               ^
+error: page-measure: runtime /tmp/page-measure-JfJI4C
+page-measure: runtime removed /tmp/page-measure-JfJI4C
+ 6 |       // A launch that should have been refused: stop the browser so this
+ 7 |       // child can exit, then fail the case in the parent via the marker.
+ 8 |       try { browser.child.kill('SIGKILL'); } catch {}
+ 9 |       console.log('UNEXPECTED-SUCCESS');
+10 |     } catch (e) {
+11 |       assert.match(String(e && e.message || e), /XDG_RUNTIME_DIR/, 'error does not name XDG_RUNTIME_DIR: ' + e);
+                  ^
+AssertionError: error does not name XDG_RUNTIME_DIR: BrowserUnavailableError: BROWSER_UNAVAILABLE: CDP_BROWSER_BINARY=/var/tmp/akr-1000/6855/6d613a31/run-aYeM8J/bsr-XGTH7N/no-such-browser does not exist
+ generatedMessage: false,
+     actual: "BROWSER_UNAVAILABLE: CDP_BROWSER_BINARY=/var/tmp/akr-1000/6855/6d613a31/run-aYeM8J/bsr-XGTH7N/no-such-browser does not exist",
+   expected: /XDG_RUNTIME_DIR/,
+   operator: "match",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at /home/ivan/.akrogon/worktrees/framework/browser-socket-runtime/[eval]:11:14
+
+Bun v1.4.3 (Linux x64)
+
+
+Expected: 0
+Received: 1
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/browser-socket-runtime/.claude/skills/_shared/libraries/page-measure-runtime.test.ts:257:42)
+(fail) launch fails naming XDG_RUNTIME_DIR when it is unset or not a directory [16.56ms]
+
+ 0 pass
+ 3 filtered out
+ 2 fail
+ 2 expect() calls
+Ran 2 tests across 1 file. [531.00ms]

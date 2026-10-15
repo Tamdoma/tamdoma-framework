@@ -1,0 +1,28 @@
+bun install v1.4.3 (c6da4a4d3)
+
+Checked 630 installs across 732 packages (no changes) [11.00ms]
+bun test v1.4.3-canary.1 (620b50f6a)
+[0.01ms] ".env"
+$ bun test --isolate --timeout=150000 ./.claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-probe.test.ts ./.claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-launch-failure.test.ts
+
+.claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-probe.test.ts:
+page-measure: runtime /tmp/page-measure-OthyOx
+page-measure: runtime removed /tmp/page-measure-OthyOx
+(pass) real recorded background controls must be reachable to prove visitor pause [9639.23ms]
+page-measure: runtime /tmp/page-measure-OmtpXw
+page-measure: runtime removed /tmp/page-measure-OmtpXw
+(pass) pause persistence observes the page re-entry callback inside the window [10372.99ms]
+page-measure: runtime /tmp/page-measure-dl8exo
+page-measure: runtime removed /tmp/page-measure-dl8exo
+(pass) autoplay rejection records the reason instead of passing the toggle proof [17807.61ms]
+page-measure: runtime /tmp/page-measure-6ovll7
+page-measure: runtime removed /tmp/page-measure-6ovll7
+(pass) a page with no matching video records unknown with a reason and wait time [7586.07ms]
+
+.claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-launch-failure.test.ts:
+(pass) missing browser binary fails the proof with a named reason and cleans up [102.81ms]
+
+ 5 pass
+ 0 fail
+ 29 expect() calls
+Ran 5 tests across 2 files. [45.54s]

@@ -1,0 +1,23 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/backlink-audit-spine.test.ts:
+800 |         const prior: { patent_findings?: object[] | null; coverage_findings?: object[] | null } = JSON.parse(original);
+801 |         if (value === undefined) delete prior[field];
+802 |         else prior[field] = value;
+803 |         writeFileSync(path, JSON.stringify(prior));
+804 |         const diff: SpawnResult = runDiff(manifestPath);
+805 |         expect(diff.status).toBe(1);
+                                  ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/prior-pack-diff/.claude/hooks/tests/backlink-audit-spine.test.ts:805:29)
+(fail) backlink-audit-spine diff refusals > missing or null prior findings collections refuse instead of becoming empty [75.31ms]
+
+ 0 pass
+ 34 filtered out
+ 1 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [83.00ms]

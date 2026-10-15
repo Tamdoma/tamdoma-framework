@@ -1,0 +1,34 @@
+slug: clean-test-browser
+phase: merged
+created: 2026-10-13
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tET
+env_names: []
+env_generation: 2
+pane:
+  A: wA:pWW
+  B: wA:pWX
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T10:30:46.101Z
+frozen:
+  .claude/hooks/tests/prereq-fails.test.ts: de8b437bde8c135665afa9a34867bdb77cf0d483
+  .claude/skills/_shared/libraries/page-measure-full-id.test.ts: 32c7c85b855161ad5a6cd4fcb430de345cd405c2
+  .claude/skills/_shared/libraries/page-measure.test.ts: 1ab1e7fc7fb0e0164282360d9a59253c8509134a
+  .claude/skills/_shared/libraries/satellite-site-capture.test.ts: 41c27d856255b00a1ea4e6a7cf8a24a2b20c5f68
+  .claude/skills/dev-render-satellite/test/site-nav-e2e-run.ts: 3fe879e0cd6723f02cd7a7aa62cbaf1c9b45d3c3
+  .claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-probe.test.ts: aa98b631a93291d61c6eb51f8579d9e4dec769ca
+  .claude/skills/test-audit-satellite-network/test/run-fixtures.ts: e780160ab263a5bcc526b467974f606911305552
+frozen_cited: []

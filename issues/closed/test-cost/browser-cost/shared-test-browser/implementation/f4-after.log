@@ -1,0 +1,10 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/test-audit-design-impeccable/test/variant-review-timeout-teardown.test.ts:
+(pass) timeout child closes its browser and removes scratch on forced failure=%s [22038.90ms]
+(pass) timeout child closes its browser and removes scratch on forced failure=%s [22006.44ms]
+
+ 2 pass
+ 0 fail
+ 8 expect() calls
+Ran 2 tests across 1 file. [44.05s]

@@ -1,0 +1,28 @@
+slug: selftest-no-copies
+phase: merged
+created: 2026-10-14
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tFE
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pY4
+  B: wA:pY5
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T20:20:55.196Z
+frozen:
+  .claude/hooks/tests/selftest-no-copies.test.ts: 8fc7b0599e100cdd3ed34ebcd14a737e8f24e29d
+frozen_cited: []

@@ -1,0 +1,50 @@
+{
+  "case": "multi-reassign",
+  "exit": 0,
+  "first": {
+    "ok": true,
+    "sites": [
+      {
+        "siteId": "site-1",
+        "rendererVersion": "1.7.0",
+        "distHash": "d471cc6bf9958508355923b14906c4e723b31fe879279fc3fdfcaf6715fef753",
+        "auditStatus": "pass"
+      },
+      {
+        "siteId": "site-2",
+        "rendererVersion": "1.7.0",
+        "distHash": "1f67ba238abb33345475b3c919150f8e20344c1405195b54ab8659361ba32816",
+        "auditStatus": "pass"
+      }
+    ],
+    "comparison": "skipped",
+    "reportPath": "/tmp/akr-1000/6855/73c6ece9/favicon-review-onqd62w0/multi-reassign/seo/satellite-network/fixture-network-2026-q1/reports/fixture-network-2026-q1-render-sites.md"
+  },
+  "second": {
+    "ok": true,
+    "sites": [
+      {
+        "siteId": "site-1",
+        "rendererVersion": "1.7.0",
+        "distHash": "9e85ecdde80b52137920f3d8529cf7b4f57eef7d87f4cef5702998eee7836d26",
+        "auditStatus": "pass"
+      },
+      {
+        "siteId": "site-2",
+        "rendererVersion": "1.7.0",
+        "distHash": "d3298435ea2f8d1a4b30fba374871e9defeee3b8f4108f615236b0174fb3a1d8",
+        "auditStatus": "pass"
+      }
+    ],
+    "comparison": "skipped",
+    "reportPath": "/tmp/akr-1000/6855/73c6ece9/favicon-review-onqd62w0/multi-reassign/seo/satellite-network/fixture-network-2026-q1/reports/fixture-network-2026-q1-render-sites.md"
+  },
+  "before": {
+    "site-2": "roundel:dot:T",
+    "site-1": "roundel:ring:T"
+  },
+  "after": {
+    "site-2": "roundel:ring:T",
+    "site-1": "roundel:dot:T"
+  }
+}

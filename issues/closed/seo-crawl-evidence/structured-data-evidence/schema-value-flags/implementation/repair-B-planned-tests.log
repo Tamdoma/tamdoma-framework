@@ -1,0 +1,62 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/test-audit-technical-seo/test/schema-values.test.ts:
+(pass) extract-schema-values: entity rebuild on the controlled recording > exits 0 and writes schema-values.json with run metadata and rule provenance [0.13ms]
+(pass) extract-schema-values: entity rebuild on the controlled recording > rebuilds the JSON-LD LocalBusiness with nested address and rating entities [0.12ms]
+(pass) extract-schema-values: entity rebuild on the controlled recording > rebuilds the Microdata Product and the RDFa Organization with recorded semantics [0.04ms]
+(pass) extract-schema-values: flags on the controlled recording > self-rating T1 flags the main business entity's own aggregateRating on both pages [0.04ms]
+(pass) extract-schema-values: flags on the controlled recording > hours-conflict flags two normalised sets for one identity [0.03ms]
+(pass) extract-schema-values: flags on the controlled recording > incomplete-entity flags the missing LocalBusiness properties without accusing anyone [0.09ms]
+(pass) extract-schema-values: hand-written edge cases > T2 self-rating fires only at the 3-page threshold [23.13ms]
+(pass) extract-schema-values: hand-written edge cases > a main-entity tie produces ambiguous-main-entity listing both candidates [12.19ms]
+(pass) extract-schema-values: hand-written edge cases > a not_captured run is not processed and writes no output [10.48ms]
+(pass) extract-schema-values: hand-written edge cases > a subject with no path from subject0 is reported in unplaced, never dropped [11.57ms]
+(pass) extract-schema-values: rule data and recorded run fixtures > the committed rule file is the verbatim copy of the chart rule draft [0.16ms]
+(pass) extract-schema-values: rule data and recorded run fixtures > the recorded replay run carries the export, schema-values.json and schema-review findings [0.28ms]
+(pass) extract-schema-values: rule data and recorded run fixtures > the live mdconsultingny run fixture carries the export, values output and provenance [0.14ms]
+(pass) shared nested subjects expand on every acyclic reference while cycles stay bounded [10.89ms]
+(pass) main selection includes the recorded unidentified RDFa business on the start page [10.10ms]
+(pass) main selection keeps unidentified incomplete businesses separate across pages [10.55ms]
+(pass) self-rating evidence includes values when only a later business page is rated [12.02ms]
+
+integrations/tests/seo-spider-subroutines.test.ts:
+(pass) seo-spider blueprint and subroutine contracts > seo workspace blueprint wires the new analysis subroutines [0.03ms]
+(pass) seo-spider blueprint and subroutine contracts > ingest and triage subroutines declare the expected deliverables [0.05ms]
+(pass) seo-spider blueprint and subroutine contracts > technical SEO skill defines the setup and crawl scopes used by the seo blueprint [0.02ms]
+(pass) seo-spider blueprint and subroutine contracts > existing validation subroutines remain available alongside the spider additions [0.02ms]
+(pass) seo-spider blueprint and subroutine contracts > ingest preserves the original handled finding contract and extends it additively [0.03ms]
+(pass) seo-spider blueprint and subroutine contracts > ingest and triage keep conditional export gaps and classification gaps visible [0.04ms]
+(pass) seo-spider blueprint and subroutine contracts > ingest gates structured-data findings on extraction capture evidence [0.03ms]
+(pass) seo-spider blueprint and subroutine contracts > ingest discovers crawl-root run artifacts and never treats run metadata as an export [0.22ms]
+(pass) seo-spider blueprint and subroutine contracts > whole-skill-crawl runs pagespeed collect with the pull run id after the artifact check [0.05ms]
+(pass) seo-spider blueprint and subroutine contracts > triage preserves severity expectations for the previously handled finding types [0.02ms]
+(pass) seo-spider blueprint and subroutine contracts > the audit crawl step selects the approved technical-audit-v1 profile
+(pass) seo-spider blueprint and subroutine contracts > the audit crawl runs extract-schema-values after verification when extraction is enabled [0.01ms]
+(pass) seo-spider blueprint and subroutine contracts > the contains export is registered as the extract-schema-values input, not a findings handler [0.06ms]
+(pass) seo-spider blueprint and subroutine contracts > ingest allows the schema-review category and triage classifies it review-needed [0.18ms]
+(pass) seo-spider blueprint and subroutine contracts > the structured-data-detail ingest contract names every recorded validation-report column [0.18ms]
+(pass) seo-spider blueprint and subroutine contracts > the confirmed-zero note is gated on real summary zero rows, not an absent or empty file [0.05ms]
+(pass) seo-spider blueprint and subroutine contracts > triage matches the recorded Issue Severity values case-insensitively [0.11ms]
+(pass) seo-spider blueprint and subroutine contracts > every documented ingest category is classified in triage without runtime gaps [0.27ms]
+
+integrations/tests/seo-spider-shared.test.ts:
+(pass) seo-spider shared helpers > normalizes site slugs from urls [0.13ms]
+(pass) seo-spider shared helpers > extracts ssh params from settings env mapping [0.19ms]
+(pass) seo-spider shared helpers > counts csv rows without loading the whole file [1.31ms]
+(pass) seo-spider shared helpers > writes manifest and latest pointer from raw crawl files [2.14ms]
+(pass) seo-spider shared helpers > writes manifest provenance fields as null when the run used no config or auth [0.59ms]
+(pass) seo-spider shared helpers > parseRunProvenance returns the nine fields and rejects malformed input [0.17ms]
+(pass) seo-spider shared helpers > reads the typed seo-spider settings [0.04ms]
+(pass) seo-spider shared helpers > reads approved_profiles digests and rejects malformed entries [0.07ms]
+(pass) seo-spider shared helpers > resolves the remote Screaming Frog config dir from the SSH user placeholder [0.02ms]
+(pass) seo-spider shared helpers > resolves the workspace artifact root from the seo workspace manifest [1.07ms]
+(pass) seo-spider shared helpers > builds a crawl command that targets the run crawl folder without timestamped output [0.13ms]
+(pass) seo-spider shared helpers > uses the run profile path verbatim for an approved uploaded profile [0.04ms]
+(pass) seo-spider shared helpers > keeps core and extended export tiers stable while extending full [0.05ms]
+(pass) seo-spider shared helpers > extends the full tier with URL and hreflang without adding conditional tabs [0.03ms]
+(pass) seo-spider shared helpers > keeps the contains-structured-data bulk export out of core and extended tiers [0.03ms]
+
+ 50 pass
+ 0 fail
+ 267 expect() calls
+Ran 50 tests across 3 files. [147.00ms]

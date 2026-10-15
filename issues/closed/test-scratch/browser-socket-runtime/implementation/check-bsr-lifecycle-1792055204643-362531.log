@@ -1,0 +1,18 @@
+bun test v1.4.3 (c6da4a4d3)
+{"event":"fixture_created","label":"success","runtime":"/var/tmp/akr-1000/6855/6d613a31/run-GT1t7Q/page-measure-NDu520","profile":"/var/tmp/akr-1000/6855/6d613a31/run-GT1t7Q/page-measure-NDu520/browser-profile","pid":363571}
+{"event":"fixture_absence","label":"success","runtime":"/var/tmp/akr-1000/6855/6d613a31/run-GT1t7Q/page-measure-NDu520","processes":0,"pathExists":false}
+{"event":"fixture_created","label":"failure","runtime":"/var/tmp/akr-1000/6855/6d613a31/run-GT1t7Q/page-measure-iMOTBq","profile":"/var/tmp/akr-1000/6855/6d613a31/run-GT1t7Q/page-measure-iMOTBq/browser-profile","pid":370886}
+{"event":"fixture_absence","label":"failure","runtime":"/var/tmp/akr-1000/6855/6d613a31/run-GT1t7Q/page-measure-iMOTBq","processes":0,"pathExists":false}
+
+.claude/skills/_shared/libraries/page-measure-lifecycle.test.ts:
+page-measure: runtime /run/user/1000/pm-1cc19a01
+page-measure: runtime removed /run/user/1000/pm-1cc19a01
+(pass) isolated browser cleanup after success [3078.85ms]
+page-measure: runtime /run/user/1000/pm-4301c8c6
+page-measure: runtime removed /run/user/1000/pm-4301c8c6
+(pass) isolated browser cleanup after failure [1490.38ms]
+
+ 2 pass
+ 0 fail
+ 7 expect() calls
+Ran 2 tests across 1 file. [4.58s]

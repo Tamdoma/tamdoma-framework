@@ -1,0 +1,2 @@
+test:changed-reads: ok
+$ bun .claude/workflow/scripts/test-changed-reads.ts

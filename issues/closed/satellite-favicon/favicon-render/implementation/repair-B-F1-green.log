@@ -1,0 +1,10 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/dev-render-satellite/test/favicon-e2e.test.ts:
+(pass) favicon e2e > exhausted upgrade leaves the ledger and all artifacts unchanged [1618.77ms]
+
+ 1 pass
+ 10 filtered out
+ 0 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [1.74s]

@@ -1,0 +1,411 @@
+bun install v1.4.3 (c6da4a4d3)
+
+Checked 630 installs across 732 packages (no changes) [12.00ms]
+$ node .claude/skills/dev-build-astro/test/hero-small-h1/run.js
+hero-small-h1: astro build...
+11:59:35 [types] Generated 374ms
+11:59:35 [build] output: "static"
+11:59:35 [build] mode: "static"
+11:59:35 [build] directory: /var/tmp/akr-1000/6855/88ee2d27/run-IDxWWT/dev-build-astro-qkv6Ok/dev-build-astro/test/hero-small-h1/site/dist/
+11:59:35 [build] Collecting build info...
+11:59:35 [build] ✓ Completed in 386ms.
+11:59:35 [build] Building static entrypoints...
+11:59:35 [vite] ✓ built in 72ms
+11:59:35 [vite] ✓ built in 11ms
+11:59:35 [build] Rearranging server assets...
+
+ generating static routes 
+11:59:35   ├─ /regular/index.html (+4ms) 
+11:59:35   ├─ /small-h1/index.html (+1ms) 
+11:59:35 ✓ Completed in 12ms.
+
+11:59:35 [build] ✓ Completed in 118ms.
+11:59:35 [build] 2 page(s) built in 507ms
+11:59:35 [build] Complete!
+hero-small-h1: serving /var/tmp/akr-1000/6855/88ee2d27/run-IDxWWT/dev-build-astro-qkv6Ok/dev-build-astro/test/hero-small-h1/site/dist on http://127.0.0.1:37923
+
+Running 3 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/hero.spec.ts:30:1 › small-H1 hero renders the canonical title as a small H1 with a paragraph display line (89ms)
+  ✓  2 [chromium] › e2e/hero.spec.ts:47:1 › small-H1 hero meets contrast and stays usable at 200% zoom (58ms)
+  ✓  3 [chromium] › e2e/hero.spec.ts:64:1 › approved design without the small-H1 hero builds and renders one plain H1 (39ms)
+
+  3 passed (530ms)
+hero-small-h1: trace artifacts: none
+RESULT hero-small-h1 diagnostic False exit 0
+$ node .claude/skills/dev-build-astro/test/action-activation/run.js
+action-activation: astro build...
+11:59:38 [types] Generated 99ms
+11:59:38 [build] output: "static"
+11:59:38 [build] mode: "static"
+11:59:38 [build] directory: /var/tmp/akr-1000/6855/88ee2d27/run-IDxWWT/action-activation-iDbwRT/action-activation/site/dist/
+11:59:38 [build] Collecting build info...
+11:59:38 [build] ✓ Completed in 109ms.
+11:59:38 [build] Building static entrypoints...
+11:59:38 [vite] ✓ built in 103ms
+11:59:38 [vite] ✓ built in 9ms
+11:59:38 [build] Rearranging server assets...
+
+ generating static routes 
+11:59:38   ├─ /contact/index.html (+5ms) 
+11:59:38   ├─ /index.html (+1ms) 
+11:59:38 ✓ Completed in 13ms.
+
+11:59:38 [build] ✓ Completed in 146ms.
+11:59:38 [build] 2 page(s) built in 257ms
+11:59:38 [build] Complete!
+action-activation: serving /var/tmp/akr-1000/6855/88ee2d27/run-IDxWWT/action-activation-iDbwRT/action-activation/site/dist on http://127.0.0.1:44207
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/actions.spec.ts:35:1 › link activation navigates to /contact/ (186ms)
+  ✓  2 [chromium] › e2e/actions.spec.ts:44:1 › fragment activation scrolls to the details anchor (85ms)
+  ✓  3 [chromium] › e2e/actions.spec.ts:58:1 › form structure and focus order follow the document (207ms)
+  ✓  4 [chromium] › e2e/actions.spec.ts:81:1 › form submit with valid fields is intercepted and never reaches the provider (436ms)
+  ✓  5 [chromium] › e2e/actions.spec.ts:91:1 › rendered form action matches the fixture forms.yaml declaration (49ms)
+  ✓  6 [chromium] › e2e/actions.spec.ts:102:1 › tel and mailto actions carry the business contact values (45ms)
+
+  6 passed (1.4s)
+action-activation: trace artifacts: none
+action-activation: report /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-XsnVvB/action-activation-report.json
+RESULT action-activation diagnostic False exit 0
+RETAINED /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-XsnVvB/action-activation-report.json 569
+$ node .claude/skills/dev-build-astro/test/action-activation/run.js
+action-activation: astro build...
+11:59:41 [types] Generated 83ms
+11:59:41 [build] output: "static"
+11:59:41 [build] mode: "static"
+11:59:41 [build] directory: /var/tmp/akr-1000/6855/88ee2d27/run-IDxWWT/action-activation-LufJCg/action-activation/site/dist/
+11:59:41 [build] Collecting build info...
+11:59:41 [build] ✓ Completed in 94ms.
+11:59:41 [build] Building static entrypoints...
+11:59:41 [vite] ✓ built in 65ms
+11:59:41 [vite] ✓ built in 11ms
+11:59:41 [build] Rearranging server assets...
+
+ generating static routes 
+11:59:41   ├─ /contact/index.html (+7ms) 
+11:59:41   ├─ /index.html (+1ms) 
+11:59:41 ✓ Completed in 16ms.
+
+11:59:41 [build] ✓ Completed in 111ms.
+11:59:41 [build] 2 page(s) built in 207ms
+11:59:41 [build] Complete!
+action-activation: serving /var/tmp/akr-1000/6855/88ee2d27/run-IDxWWT/action-activation-LufJCg/action-activation/site/dist on http://127.0.0.1:34887
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/actions.spec.ts:35:1 › link activation navigates to /contact/ (346ms)
+  ✓  2 [chromium] › e2e/actions.spec.ts:44:1 › fragment activation scrolls to the details anchor (116ms)
+  ✓  3 [chromium] › e2e/actions.spec.ts:58:1 › form structure and focus order follow the document (190ms)
+  ✓  4 [chromium] › e2e/actions.spec.ts:81:1 › form submit with valid fields is intercepted and never reaches the provider (442ms)
+  ✓  5 [chromium] › e2e/actions.spec.ts:91:1 › rendered form action matches the fixture forms.yaml declaration (58ms)
+  ✓  6 [chromium] › e2e/actions.spec.ts:102:1 › tel and mailto actions carry the business contact values (60ms)
+
+  6 passed (1.6s)
+action-activation: trace artifacts: /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-iqBjAn/actions-form-structure-and-focus-order-follow-the-document-chromium/trace.zip, /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-iqBjAn/actions-form-submit-with-v-bde94--never-reaches-the-provider-chromium/trace.zip, /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-iqBjAn/actions-fragment-activation-scrolls-to-the-details-anchor-chromium/trace.zip, /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-iqBjAn/actions-link-activation-navigates-to-contact--chromium/trace.zip, /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-iqBjAn/actions-rendered-form-acti-e3d95-ture-forms-yaml-declaration-chromium/trace.zip, /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-iqBjAn/actions-tel-and-mailto-act-e80f9-the-business-contact-values-chromium/trace.zip
+action-activation: report /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-iqBjAn/action-activation-report.json
+RESULT action-activation diagnostic True exit 0
+RETAINED /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-iqBjAn/actions-form-structure-and-focus-order-follow-the-document-chromium/trace.zip 54873
+RETAINED /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-iqBjAn/actions-form-submit-with-v-bde94--never-reaches-the-provider-chromium/trace.zip 29975
+RETAINED /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-iqBjAn/actions-fragment-activation-scrolls-to-the-details-anchor-chromium/trace.zip 11975
+RETAINED /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-iqBjAn/actions-link-activation-navigates-to-contact--chromium/trace.zip 16205
+RETAINED /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-iqBjAn/actions-rendered-form-acti-e3d95-ture-forms-yaml-declaration-chromium/trace.zip 10817
+RETAINED /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-iqBjAn/actions-tel-and-mailto-act-e80f9-the-business-contact-values-chromium/trace.zip 10913
+RETAINED /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-iqBjAn/action-activation-report.json 1457
+$ node .claude/skills/dev-build-astro/test/hero-small-h1/run.js
+hero-small-h1: astro build...
+11:59:44 [types] Generated 89ms
+11:59:44 [build] output: "static"
+11:59:44 [build] mode: "static"
+11:59:44 [build] directory: /var/tmp/akr-1000/6855/88ee2d27/run-IDxWWT/dev-build-astro-xp07eL/dev-build-astro/test/hero-small-h1/site/dist/
+11:59:44 [build] Collecting build info...
+11:59:44 [build] ✓ Completed in 112ms.
+11:59:44 [build] Building static entrypoints...
+11:59:45 [vite] ✓ built in 112ms
+11:59:45 [vite] ✓ built in 13ms
+11:59:45 [build] Rearranging server assets...
+
+ generating static routes 
+11:59:45   ├─ /regular/index.html (+4ms) 
+11:59:45   ├─ /small-h1/index.html (+2ms) 
+11:59:45 ✓ Completed in 13ms.
+
+11:59:45 [build] ✓ Completed in 159ms.
+11:59:45 [build] 2 page(s) built in 272ms
+11:59:45 [build] Complete!
+hero-small-h1: serving /var/tmp/akr-1000/6855/88ee2d27/run-IDxWWT/dev-build-astro-xp07eL/dev-build-astro/test/hero-small-h1/site/dist on http://127.0.0.1:34351
+
+Running 3 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/hero.spec.ts:30:1 › small-H1 hero renders the canonical title as a small H1 with a paragraph display line (5.1s)
+  ✓  2 [chromium] › e2e/hero.spec.ts:47:1 › small-H1 hero meets contrast and stays usable at 200% zoom (79ms)
+  ✓  3 [chromium] › e2e/hero.spec.ts:64:1 › approved design without the small-H1 hero builds and renders one plain H1 (56ms)
+
+
+  1) [chromium] › e2e/hero.spec.ts:30:1 › small-H1 hero renders the canonical title as a small H1 with a paragraph display line 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('h1')
+    Expected: 2
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('h1') with timeout 5000ms
+      - waiting for locator('h1')
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      32 |
+      33 |   const h1s = page.locator("h1");
+    > 34 |   await expect(h1s).toHaveCount(2);
+         |                     ^
+      35 |   await expect(h1s.first()).toHaveText(TITLE);
+      36 |
+      37 |   const h1Size = await h1s.first().evaluate((el) => getComputedStyle(el).fontSize);
+        at /var/tmp/akr-1000/6855/88ee2d27/run-IDxWWT/dev-build-astro-xp07eL/dev-build-astro/test/hero-small-h1/e2e/hero.spec.ts:34:21
+
+    Error Context: ../../../../../../../../../../home/ivan/.local/state/tamdoma/test-evidence/hero-e2e-x8fNV6/hero-small-H1-hero-renders-d7f86-th-a-paragraph-display-line-chromium/error-context.md
+
+  1 failed
+    [chromium] › e2e/hero.spec.ts:30:1 › small-H1 hero renders the canonical title as a small H1 with a paragraph display line 
+  2 passed (5.9s)
+hero-small-h1: trace artifacts: none
+hero-small-h1: spec failed; rerun with TAMDOMA_DIAGNOSTIC_RERUN=1 to record a trace
+error: script "test:e2e:hero-small-h1" exited with code 1
+RESULT hero-small-h1 diagnostic False exit 1
+$ node .claude/skills/dev-build-astro/test/hero-small-h1/run.js
+hero-small-h1: astro build...
+11:59:52 [types] Generated 76ms
+11:59:52 [build] output: "static"
+11:59:52 [build] mode: "static"
+11:59:52 [build] directory: /var/tmp/akr-1000/6855/88ee2d27/run-IDxWWT/dev-build-astro-tcshnh/dev-build-astro/test/hero-small-h1/site/dist/
+11:59:52 [build] Collecting build info...
+11:59:52 [build] ✓ Completed in 89ms.
+11:59:52 [build] Building static entrypoints...
+11:59:52 [vite] ✓ built in 61ms
+11:59:52 [vite] ✓ built in 8ms
+11:59:52 [build] Rearranging server assets...
+
+ generating static routes 
+11:59:52   ├─ /regular/index.html (+4ms) 
+11:59:52   ├─ /small-h1/index.html (+1ms) 
+11:59:52 ✓ Completed in 12ms.
+
+11:59:52 [build] ✓ Completed in 105ms.
+11:59:52 [build] 2 page(s) built in 196ms
+11:59:52 [build] Complete!
+hero-small-h1: serving /var/tmp/akr-1000/6855/88ee2d27/run-IDxWWT/dev-build-astro-tcshnh/dev-build-astro/test/hero-small-h1/site/dist on http://127.0.0.1:37291
+
+Running 3 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/hero.spec.ts:30:1 › small-H1 hero renders the canonical title as a small H1 with a paragraph display line (5.1s)
+  ✓  2 [chromium] › e2e/hero.spec.ts:47:1 › small-H1 hero meets contrast and stays usable at 200% zoom (104ms)
+  ✓  3 [chromium] › e2e/hero.spec.ts:64:1 › approved design without the small-H1 hero builds and renders one plain H1 (51ms)
+
+
+  1) [chromium] › e2e/hero.spec.ts:30:1 › small-H1 hero renders the canonical title as a small H1 with a paragraph display line 
+
+    Error: expect(locator).toHaveCount(expected) failed
+
+    Locator:  locator('h1')
+    Expected: 2
+    Received: 1
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveCount" locator('h1') with timeout 5000ms
+      - waiting for locator('h1')
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+
+
+      32 |
+      33 |   const h1s = page.locator("h1");
+    > 34 |   await expect(h1s).toHaveCount(2);
+         |                     ^
+      35 |   await expect(h1s.first()).toHaveText(TITLE);
+      36 |
+      37 |   const h1Size = await h1s.first().evaluate((el) => getComputedStyle(el).fontSize);
+        at /var/tmp/akr-1000/6855/88ee2d27/run-IDxWWT/dev-build-astro-tcshnh/dev-build-astro/test/hero-small-h1/e2e/hero.spec.ts:34:21
+
+    Error Context: ../../../../../../../../../../home/ivan/.local/state/tamdoma/test-evidence/hero-e2e-iLlKqF/hero-small-H1-hero-renders-d7f86-th-a-paragraph-display-line-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../../../../../../../../home/ivan/.local/state/tamdoma/test-evidence/hero-e2e-iLlKqF/hero-small-H1-hero-renders-d7f86-th-a-paragraph-display-line-chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../../../../../../../../../home/ivan/.local/state/tamdoma/test-evidence/hero-e2e-iLlKqF/hero-small-H1-hero-renders-d7f86-th-a-paragraph-display-line-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/hero.spec.ts:30:1 › small-H1 hero renders the canonical title as a small H1 with a paragraph display line 
+  2 passed (5.9s)
+hero-small-h1: trace artifacts: /home/ivan/.local/state/tamdoma/test-evidence/hero-e2e-iLlKqF/hero-approved-design-witho-a392f-ds-and-renders-one-plain-H1-chromium/trace.zip, /home/ivan/.local/state/tamdoma/test-evidence/hero-e2e-iLlKqF/hero-small-H1-hero-meets-c-662c9-nd-stays-usable-at-200-zoom-chromium/trace.zip, /home/ivan/.local/state/tamdoma/test-evidence/hero-e2e-iLlKqF/hero-small-H1-hero-renders-d7f86-th-a-paragraph-display-line-chromium/trace.zip
+hero-small-h1: diagnostic rerun failed; traces listed above
+error: script "test:e2e:hero-small-h1" exited with code 1
+RESULT hero-small-h1 diagnostic True exit 1
+RETAINED /home/ivan/.local/state/tamdoma/test-evidence/hero-e2e-iLlKqF/hero-approved-design-witho-a392f-ds-and-renders-one-plain-H1-chromium/trace.zip 6714
+RETAINED /home/ivan/.local/state/tamdoma/test-evidence/hero-e2e-iLlKqF/hero-small-H1-hero-meets-c-662c9-nd-stays-usable-at-200-zoom-chromium/trace.zip 7995
+RETAINED /home/ivan/.local/state/tamdoma/test-evidence/hero-e2e-iLlKqF/hero-small-H1-hero-renders-d7f86-th-a-paragraph-display-line-chromium/trace.zip 19408
+DELIBERATE_BREAK_REVERTED .claude/skills/dev-build-astro/test/hero-small-h1/e2e/hero.spec.ts
+$ node .claude/skills/dev-build-astro/test/action-activation/run.js
+action-activation: astro build...
+11:59:59 [types] Generated 80ms
+11:59:59 [build] output: "static"
+11:59:59 [build] mode: "static"
+11:59:59 [build] directory: /var/tmp/akr-1000/6855/88ee2d27/run-IDxWWT/action-activation-F0Hfx8/action-activation/site/dist/
+11:59:59 [build] Collecting build info...
+11:59:59 [build] ✓ Completed in 88ms.
+11:59:59 [build] Building static entrypoints...
+11:59:59 [vite] ✓ built in 62ms
+11:59:59 [vite] ✓ built in 12ms
+11:59:59 [build] Rearranging server assets...
+
+ generating static routes 
+11:59:59   ├─ /contact/index.html (+4ms) 
+11:59:59   ├─ /index.html (+1ms) 
+11:59:59 ✓ Completed in 12ms.
+
+11:59:59 [build] ✓ Completed in 103ms.
+11:59:59 [build] 2 page(s) built in 193ms
+11:59:59 [build] Complete!
+action-activation: serving /var/tmp/akr-1000/6855/88ee2d27/run-IDxWWT/action-activation-F0Hfx8/action-activation/site/dist on http://127.0.0.1:43989
+
+Running 6 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/actions.spec.ts:35:1 › link activation navigates to /contact/ (5.2s)
+  ✓  2 [chromium] › e2e/actions.spec.ts:44:1 › fragment activation scrolls to the details anchor (153ms)
+  ✓  3 [chromium] › e2e/actions.spec.ts:58:1 › form structure and focus order follow the document (151ms)
+  ✓  4 [chromium] › e2e/actions.spec.ts:81:1 › form submit with valid fields is intercepted and never reaches the provider (393ms)
+  ✓  5 [chromium] › e2e/actions.spec.ts:91:1 › rendered form action matches the fixture forms.yaml declaration (56ms)
+  ✓  6 [chromium] › e2e/actions.spec.ts:102:1 › tel and mailto actions carry the business contact values (39ms)
+
+
+  1) [chromium] › e2e/actions.spec.ts:35:1 › link activation navigates to /contact/ ────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  locator('h1')
+    Expected: "Deliberate failure"
+    Received: "Contact"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" locator('h1') with timeout 5000ms
+      - waiting for locator('h1')
+        14 × locator resolved to <h1>Contact</h1>
+           - unexpected value "Contact"
+
+
+      38 |   await page.getByTestId("cta-book").click();
+      39 |   await page.waitForURL("**/contact/", { waitUntil: "load" });
+    > 40 |   await expect(page.locator("h1")).toHaveText("Deliberate failure");
+         |                                    ^
+      41 |   expect(hits).toEqual([]);
+      42 | });
+      43 |
+        at /var/tmp/akr-1000/6855/88ee2d27/run-IDxWWT/action-activation-F0Hfx8/action-activation/e2e/actions.spec.ts:40:36
+
+    Error Context: ../../../../../../../../home/ivan/.local/state/tamdoma/test-evidence/action-e2e-hP23qv/actions-link-activation-navigates-to-contact--chromium/error-context.md
+
+  1 failed
+    [chromium] › e2e/actions.spec.ts:35:1 › link activation navigates to /contact/ ─────────────────
+  5 passed (6.6s)
+action-activation: trace artifacts: none
+action-activation: report /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-hP23qv/action-activation-report.json
+action-activation: spec failed; rerun with TAMDOMA_DIAGNOSTIC_RERUN=1 to record a trace
+error: script "test:e2e:action-activation" exited with code 1
+RESULT action-activation diagnostic False exit 1
+RETAINED /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-hP23qv/action-activation-report.json 569
+$ node .claude/skills/dev-build-astro/test/action-activation/run.js
+action-activation: astro build...
+12:00:07 [types] Generated 84ms
+12:00:07 [build] output: "static"
+12:00:07 [build] mode: "static"
+12:00:07 [build] directory: /var/tmp/akr-1000/6855/88ee2d27/run-IDxWWT/action-activation-LApuLJ/action-activation/site/dist/
+12:00:07 [build] Collecting build info...
+12:00:07 [build] ✓ Completed in 91ms.
+12:00:07 [build] Building static entrypoints...
+12:00:07 [vite] ✓ built in 94ms
+12:00:07 [vite] ✓ built in 8ms
+12:00:07 [build] Rearranging server assets...
+
+ generating static routes 
+12:00:07   ├─ /contact/index.html (+7ms) 
+12:00:07   ├─ /index.html (+3ms) 
+12:00:07 ✓ Completed in 17ms.
+
+12:00:07 [build] ✓ Completed in 136ms.
+12:00:07 [build] 2 page(s) built in 229ms
+12:00:07 [build] Complete!
+action-activation: serving /var/tmp/akr-1000/6855/88ee2d27/run-IDxWWT/action-activation-LApuLJ/action-activation/site/dist on http://127.0.0.1:37213
+
+Running 6 tests using 1 worker
+
+  ✘  1 [chromium] › e2e/actions.spec.ts:35:1 › link activation navigates to /contact/ (5.2s)
+  ✓  2 [chromium] › e2e/actions.spec.ts:44:1 › fragment activation scrolls to the details anchor (236ms)
+  ✓  3 [chromium] › e2e/actions.spec.ts:58:1 › form structure and focus order follow the document (196ms)
+  ✓  4 [chromium] › e2e/actions.spec.ts:81:1 › form submit with valid fields is intercepted and never reaches the provider (443ms)
+  ✓  5 [chromium] › e2e/actions.spec.ts:91:1 › rendered form action matches the fixture forms.yaml declaration (52ms)
+  ✓  6 [chromium] › e2e/actions.spec.ts:102:1 › tel and mailto actions carry the business contact values (54ms)
+
+
+  1) [chromium] › e2e/actions.spec.ts:35:1 › link activation navigates to /contact/ ────────────────
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator:  locator('h1')
+    Expected: "Deliberate failure"
+    Received: "Contact"
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveText" locator('h1') with timeout 5000ms
+      - waiting for locator('h1')
+        14 × locator resolved to <h1>Contact</h1>
+           - unexpected value "Contact"
+
+
+      38 |   await page.getByTestId("cta-book").click();
+      39 |   await page.waitForURL("**/contact/", { waitUntil: "load" });
+    > 40 |   await expect(page.locator("h1")).toHaveText("Deliberate failure");
+         |                                    ^
+      41 |   expect(hits).toEqual([]);
+      42 | });
+      43 |
+        at /var/tmp/akr-1000/6855/88ee2d27/run-IDxWWT/action-activation-LApuLJ/action-activation/e2e/actions.spec.ts:40:36
+
+    Error Context: ../../../../../../../../home/ivan/.local/state/tamdoma/test-evidence/action-e2e-Hud0wQ/actions-link-activation-navigates-to-contact--chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    ../../../../../../../../home/ivan/.local/state/tamdoma/test-evidence/action-e2e-Hud0wQ/actions-link-activation-navigates-to-contact--chromium/trace.zip
+    Usage:
+
+        npx playwright show-trace ../../../../../../../../home/ivan/.local/state/tamdoma/test-evidence/action-e2e-Hud0wQ/actions-link-activation-navigates-to-contact--chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/actions.spec.ts:35:1 › link activation navigates to /contact/ ─────────────────
+  5 passed (6.8s)
+action-activation: trace artifacts: /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-Hud0wQ/actions-form-structure-and-focus-order-follow-the-document-chromium/trace.zip, /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-Hud0wQ/actions-form-submit-with-v-bde94--never-reaches-the-provider-chromium/trace.zip, /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-Hud0wQ/actions-fragment-activation-scrolls-to-the-details-anchor-chromium/trace.zip, /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-Hud0wQ/actions-link-activation-navigates-to-contact--chromium/trace.zip, /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-Hud0wQ/actions-rendered-form-acti-e3d95-ture-forms-yaml-declaration-chromium/trace.zip, /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-Hud0wQ/actions-tel-and-mailto-act-e80f9-the-business-contact-values-chromium/trace.zip
+action-activation: report /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-Hud0wQ/action-activation-report.json
+action-activation: diagnostic rerun failed; traces listed above
+error: script "test:e2e:action-activation" exited with code 1
+RESULT action-activation diagnostic True exit 1
+RETAINED /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-Hud0wQ/actions-form-structure-and-focus-order-follow-the-document-chromium/trace.zip 54880
+RETAINED /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-Hud0wQ/actions-form-submit-with-v-bde94--never-reaches-the-provider-chromium/trace.zip 24437
+RETAINED /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-Hud0wQ/actions-fragment-activation-scrolls-to-the-details-anchor-chromium/trace.zip 26971
+RETAINED /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-Hud0wQ/actions-link-activation-navigates-to-contact--chromium/trace.zip 19700
+RETAINED /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-Hud0wQ/actions-rendered-form-acti-e3d95-ture-forms-yaml-declaration-chromium/trace.zip 7908
+RETAINED /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-Hud0wQ/actions-tel-and-mailto-act-e80f9-the-business-contact-values-chromium/trace.zip 10937
+RETAINED /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-Hud0wQ/action-activation-report.json 1457
+ORIGINAL_FAILURE_PRESERVED /home/ivan/.local/state/tamdoma/test-evidence/action-e2e-hP23qv/action-activation-report.json
+DELIBERATE_BREAK_REVERTED .claude/skills/dev-build-astro/test/action-activation/e2e/actions.spec.ts
+CRITERIA_1_2_3_PASS
+[0.01ms] ".env"

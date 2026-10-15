@@ -1,0 +1,17 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/selftest-reruns.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+8 |  * literal in the file names a repo *.test.*/*_test.*/*.spec.* path (the only
+                                                 ^
+error: Unexpected *
+    at /home/ivan/.akrogon/worktrees/framework/selftest-reruns/.claude/hooks/tests/selftest-reruns.test.ts:8:46
+-------------------------------
+
+
+ 0 pass
+ 1 fail
+ 1 error
+Ran 1 test across 1 file. [8.00ms]

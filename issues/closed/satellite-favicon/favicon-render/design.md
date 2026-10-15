@@ -1,0 +1,73 @@
+# Design: favicon-render
+
+## Binding decisions, verbatim
+### Favicon identity (`issues/chart/satellite-favicon/forks/favicon-identity.md`)
+Operator 2026-10-13: "1a | 2a".
+- Q1 1a: a recoloured copy of the same mark is reuse. Each site records its mark identity. The network audit fails when two sites in one network share a mark, when a site's record is missing, or when the record does not match the favicon its HTML links. A byte-hash halt on the shipped favicon stays as a backstop. Reason: a person comparing sites sees the shape, not the colours, and per-site colours make a byte-only check pass forever.
+- Q2 2a: live sites keep their recorded mark. A new site is allocated a mark unused in its network, which needs the network's used marks as an input at generation. Reason: a live favicon changes only by operator decision, and a recorded assignment stops library growth from reshuffling sites. What happens when no unused mark is left is Q4.
+
+### Catalog (`issues/chart/satellite-favicon/forks/catalog.md`)
+Operator 2026-10-13: "5a | 4a | 8a".
+- Q5 5a: favicon container category and accent are allocated independently of the logo family. Identity is container category + accent (ring, dot, bar, tick) + first letter. Colours and font come from the site. Radius and chamfer variants and no-accent are not distinct marks. The first letter keeps today's rule (`persona.business_name`, `logo-model.mjs:15`) and is frozen once recorded. 24 marks per letter. Reason: only untied allocation lets Q2 2a always assign an unused mark.
+- Q4 4a: a live site's mark changes only when the operator names it in a repair. The run lists duplicate groups and may suggest the later-deployed site. Every other assignment stays. With no unused mark left, the run halts before writing and reports blocked sites and remaining capacity. New artwork is a separate decision. No recolour, reseed or logo change to dodge Q1. Recorded 0.3.0 networks are out of scope for detection and repair (`runbook.md:91`). Reason: matches Q2 2a, live marks change only by operator decision.
+- Q8 8a: every site that is online or coming online holds its mark: live, handed off, building, halted, tearing down. Only `archived` sites release theirs. Reason: a shared mark only matters while both sites are online.
+
+### Migration (`issues/chart/satellite-favicon/forks/migration.md`)
+Operator 2026-10-13: "3c".
+- Q3 3c: only fresh sites render with the favicon renderer. Existing v2 sites keep their frozen renderer, and this chart migrates none of them and adds no inventory pass. 0.3.0 networks stay excluded. Consequence shown to the operator before answering: an existing network that later adds a site or content fails the Q1 1a check, because its old sites have no record. The existing explicit `renderer_upgrade` mechanism (`render-sites.ts:141-157`) stays the operator's route for such a network, outside this chart. Reason: operator choice, existing live sites are not touched by this work.
+
+### Format (`issues/chart/satellite-favicon/forks/format.md`)
+Operator 2026-10-13: "6b".
+- Q6 6b: the SVG mark stays the canonical source. A PNG of the same mark is made with the locked `sharp` and is the only `rel="icon"` link, with `type="image/png"` and its real size. Font inputs and the sharp version are pinned and recorded. A missing PNG, failed conversion or source/output mismatch fails, with no fallback to the logo or SVG. The PNG's shipped bytes feed the Q1 byte backstop. Reason: Google Search lists PNG and not SVG, and one declared file is one file to verify.
+- Left to the leaf design: where sharp runs (inside the frozen bundle or host-side after it), and whether the favicon has a fixed URL outside the hashed assets.
+
+### Carried locks
+- shared-contracts systemic-structure Taken 2a: writer outputs are paired with readers on one shared schema, checked before merge. Taken 3a: fakes of pinned outside tools replay recorded real answers. Taken 4a: check what exists outside the route before any real change. (`issues/chart/shared-contracts/forks/systemic-structure.md`)
+
+### Door decisions for this leaf (left to the design by the operator under Q6)
+- Where sharp runs: host-side in `.claude/skills/dev-render-satellite/scripts/render-sites.ts`, after the frozen bundle returns and before the dist `treeHash` (`render-sites.ts:254`, `:289`). Reason: the bundle is built by `Bun.build` with no externals (`freeze-renderer.ts:80-86`) and records only Bun as its runtime (`freeze-renderer.ts:118-123`), so a native module inside it would break the freeze contract. Foreclosed: importing sharp inside the bundle.
+- Favicon URL: fixed `/favicon.png` at the dist root, outside the content-hashed `/assets/` scheme (`site-dist.ts:450-470`). Reason: Google asks for a stable favicon URL (developers.google.com/search/docs/appearance/favicon-in-search, updated 2026-08-28), and a recorded mark never changes, so its URL never needs cache busting. Foreclosed: a hashed favicon filename.
+- (A) The whole favicon lives host-side: allocation, SVG drawing, rasterising and the record. The frozen bundle only emits the constant link. Bootstrap, its stamp, `load-model.mjs`, the bundle request and the photo gate are unchanged. Reason: the bundle request carries no assignment (`render-bundle-entry.ts:15-21`), bootstrap callers have no network view (`run-fixture-network.ts:264-275`, `site-dist.ts:727-741`), and the photo gate and expectations recorder call the bundle directly (`photo-gate.ts:188-215`, `test/record-expectations.ts:101-114`). Keeping the bundle independent of the assignment removes the routing, stamp and caller gaps raised as B F2/F3 and C D2/D3. Foreclosed: drawing the favicon in bootstrap.
+- (A,B,C) Recipe frozen at first commit: the record stores everything needed to redraw the PNG (colours, font file hash, size, catalog version, library and sharp/libvips versions). Re-renders redraw from the record, not from current tokens, and compare. Only a new or reassigned site's first commit reads tokens, and it reads the `tokens.yaml` the bundle just generated and stamped (`site-dist.ts:700-716`), because fresh roots have no tokens before the bundle (B F14). Reason: Q2 2a, a live favicon changes only by operator decision, and a re-baseline would hide recipe drift (C D4, B F6).
+- (A) The letter is drawn as an SVG path from a committed font file, never as `<text>`. Font: Liberation Sans Bold 2.1.5 (OFL-1.1, github.com/liberationfonts/liberation-fonts release 2.1.5), metric-compatible with the Arial stack the logos use (`.claude/shared/logo-templates/_lib/text-rendering.mjs:3`). Glyph outlines come from `fontkitten` 1.0.3 (already in `bun.lock:873`, added to `package.json` as a direct dependency at that exact version). sharp then renders no text, so host fonts cannot change the bytes. Reason: removes the fontconfig mechanism C D7 asked to name. Foreclosed: `<text>` in the favicon SVG, any fontconfig setup.
+- (A) Size: one 96x96 PNG (Google: a multiple of 48px, at least 48x48). The constant lives in the mark library and `render-page.ts` imports it.
+- (A,C) Proof boundary for criterion 1: the real render runner `.claude/skills/dev-render-satellite/test/render-fixture-run.ts`, not the spine. The spine `run-fixture-network.ts` copies recorded dists (`:568-569`) and writes a 1.0.0 build record (`:310-311`), so it cannot prove a render. Held disagreement: B F1 asked that this leaf replace the spine's recorded build step with a real render. The door kept the existing real render runner because it already runs the full producers, the photo gate and the network comparison, and rewriting the spine's build step is separate work. The spine fixture is re-recorded from a real 1.7.0 render (below) so favicon-audit's spine check reads true renderer output.
+
+## Standing design
+Installed path: `/home/ivan/.claude/skills/chart-issues/assets/standing-design.md`.
+Interpretation for this leaf:
+- Sharp and fontkitten are local locked dependencies, not outside calls. Tests run the real libraries, with no fakes.
+- Each criterion is proven at the real boundary: `render-fixture-run.ts` driven from `run-render-sites.test.ts` for criteria 1, 2, 4, 5 and 8, and render-sites and mark-library tests for the rest. Criteria 5 and 6 depend on group size: test at the fixture network size with a pool that fits (must pass) and with a too-small pool (must halt).
+- New behaviour shows one deliberate break turning its test red.
+- No live run, no outside call, no secrets. Fetching the font release is a one-time implementation step, committed with its licence.
+
+## Leaf architecture
+
+### Owned surfaces
+- `.claude/shared/favicon-marks/`: a new mark library with a `version.json` like `.claude/shared/logo-templates/version.json`.
+  - Catalog: 6 container shapes (roundel, rounded-square, hexagon, shield, diamond, chamfer) and 4 accents (ring, dot, bar, tick), each list append-only in a fixed order. The reference at `Tamdoma/robert-b-payne@901adf18` (`.claude/shared/favicon-marks/`, `_lib/render-mark.mjs`) may be adapted for drawing only. Its family-tied selection (`family-styles.mjs`) and manifest-only evidence path are foreclosed by Q5 5a.
+  - `fonts/LiberationSans-Bold.ttf` and its `LICENSE`.
+  - (A,B) Exports, the one definition for writer and checker: `markId(shape, accent, letter)`, `FAVICON_SIZE` (96), (A,B) `drawFaviconSvg(input)` and `drawFaviconPng(input)` (sharp, returns bytes), where `input` is `{shape, accent, letter, recipe}` taken from one record, so writer and checker pass the same tuple and identity is never a separate field set, and the record type plus `favicon-assignment.schema.json`.
+- First letter: `persona.business_name.slice(0, 1).toUpperCase()`, the existing rule at `.claude/shared/logo-templates/_lib/logo-model.mjs:15`. Not changed. Frozen in the record.
+- (A,B) Record `<site-root>/07-build/favicon-assignment.json`: `{schema_version, site_id, shape, accent, letter, mark_id, recipe: {catalog_version, library_version, size, colors: {bg, ink, accent}, font_file, font_sha256, sharp_version, libvips_version}, svg_sha256, png_href: "/favicon.png", png_sha256, png_size}`. (A,B,C) Colours are copied at the site's first commit from the bundle-stamped tokens parsed by `parseTokensYaml` (`.claude/skills/dev-render-satellite/scripts/tokens-css.ts:62-110`), using the `light` scheme for `light` and `both` sites and `dark` for `dark` sites: `bg` = `surface.base`, `ink` = `text.primary`, `accent` = `brand.accent`. The record is written only complete, by write-to-temp then rename, after the PNG is drawn and checked. No provisional record exists.
+- (A,B,C) Plan phase in `render-sites.ts`, before any write of the run, including the upgrade intent and variant assignments (`render-sites.ts:425-446`, `:466-478`):
+  - Held set: every configured site whose ledger `sites[].current_state` (`.claude/workspaces/seo/satellite-network/scripts/satellite-ledger.ts:55`) is not `archived`, plus configured sites not yet in the ledger (states from `.claude/workspaces/seo/satellite-network/lib/site-state.ts:1-15`).
+  - Each `--favicon-reassign` site must be a render target at 1.7.0, else `FAVICON_REASSIGN_NOT_TARGET`.
+  - For every 1.7.0 target without a record, and every reassigned site, pick in memory the first mark for its letter in catalog order that no held site has recorded. A reassigned site also excludes its own previous mark. Allocation is deterministic for a given held set and target order.
+  - Any target with no candidate halts `FAVICON_MARKS_EXHAUSTED`, naming the blocked sites and remaining capacity per letter. Nothing has been written.
+- `--favicon-reassign <site-id>` (repeatable) on `run-sites.ts`. The old record stays on disk until the new one replaces it.
+- (A,B) Existing records, per site before its bundle runs: redraw from the record and compare with `png_sha256`. A difference halts `FAVICON_RECORD_MISMATCH` before the bundle replaces the dist (`site-dist.ts:816-821`).
+- (A,C) Commit phase per site, after the bundle process exits and before the dist is hashed: inside `runFrozenBundle` before its `treeHash` (`render-sites.ts:254`), and in the dev-source branch before its `treeHash` (`:289`), so `dist_tree_hash` covers the PNG. Existing records write the already verified bytes. New and reassigned sites build the recipe from the stamped tokens and draw. Write `<dist>/favicon.png`, then the record. (A) A failed draw halts `FAVICON_RENDER_FAILED`: the previous record stays, no build record is written for this render, and the dist is left as any other post-bundle render halt leaves it today. Held: B F13 asked for a staged publish that also preserves the previous dist. The door kept today's halt behaviour, because no render halt preserves dist today and staging all renders is separate work. Existing-record mismatches are caught before the bundle, so only a first draw can fail after it.
+- Render: `render-page.ts:491` emits `<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">` on dist pages and no icon link in prepare mode (preview pages under `06-images/preview/`, `site-dist.ts:800-813`). The logo stays as the page logo, not as an icon.
+- New renderer version: bump `RENDERER_VERSION` (`render-sites.ts:65`, currently 1.6.3) to 1.7.0, run `freeze-renderer.ts` and record expectations. The expectations cover the bundle's output. The host-side PNG is covered by the render-sites tests. Fresh sites use 1.7.0. Existing pins are unchanged (`render-sites.ts:141-157`). An explicit `renderer_upgrade` of an existing site to 1.7.0 allocates for it like a fresh site.
+- (A,B,C) Spine fixture: the committed fixture sites hold no persona or tokens (`.claude/workspaces/seo/satellite-network/test/fixture-network/sites/site-1/` has only `04-content`, `07-build`, `07-project`, `08-domain`). (A,C) Procedure: build a fresh run root with `render-fixture-run.ts` at 1.7.0, then copy each site's `07-build` outputs, including `favicon-assignment.json` and `dist/favicon.png`, into `fixture-network/sites/<site-id>/07-build/`. The spine's `SITE_URL_MISMATCH` check (`run-fixture-network.ts:574-579`) must pass on the copied dists. Then and change the build record written at `:310-311` to `renderer_version: '1.7.0'`. The spine stays a recorded-build check. It is not this leaf's render proof.
+
+### Exclusions
+- The network audit check is favicon-audit's. This leaf adds no audit halt.
+- No migration of existing sites and no inventory pass (Q3 3c).
+- No ICO, no apple-touch-icon, no second icon link (Q6 6b).
+- No change to logo generation, bootstrap or the first-letter rule.
+- 0.3.0 networks are untouched.
+
+### Dependencies
+None. favicon-audit depends on this leaf.

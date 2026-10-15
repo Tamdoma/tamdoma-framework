@@ -1,0 +1,34 @@
+slug: favicon-render
+phase: merged
+created: 2026-10-13
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#215"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tE7
+env_names: []
+env_generation: 1
+pane:
+  A: wA:pVM
+  B: wA:pVN
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T05:11:51.494Z
+frozen:
+  .claude/skills/dev-render-satellite/test/favicon-draw.ts: d7eb9612e368786800db3e5337e39d6fca580138
+  .claude/skills/dev-render-satellite/test/favicon-e2e.test.ts: aebeae8eac406035bce88f1616c870c75d627d13
+  .claude/skills/dev-render-satellite/test/favicon-marks.test.ts: 9f947b1222bdad92c8694ddb875f3d52d8eaf141
+  .claude/skills/dev-render-satellite/test/fixture-ctx.ts: 95023fd0b89cb7bd172f677b263d8aea2c09ad59
+  .claude/skills/dev-render-satellite/test/photo-gate.test.ts: 28b47e72cc58a95acec519d638eb58e9b3b01578
+  .claude/skills/dev-render-satellite/test/render-fixture-run.ts: 5586d789b26b2edcdfff00e2fb15140aa2252431
+frozen_cited: []

@@ -1,0 +1,21 @@
+bun install v1.4.3 (c6da4a4d3)
+
+Checked 630 installs across 732 packages (no changes) [10.00ms]
+bun test v1.4.3 (c6da4a4d3)
+[0.01ms] ".env"
+
+.claude/skills/_shared/libraries/page-measure.test.ts:
+(pass) page-measure exports the launch plus measure surface [0.06ms]
+(pass) review-variants imports page-measure and reaches its own arg validation [25.03ms]
+(pass) launchIsolatedBrowser halts BROWSER_UNAVAILABLE with an empty PATH probe [19.27ms]
+page-measure: runtime /tmp/page-measure-3Trsk7
+page-measure: runtime removed /tmp/page-measure-3Trsk7
+(pass) nav-chrome ops measure a synthetic fixture page [6928.51ms]
+page-measure: runtime /tmp/page-measure-3XpBVv
+page-measure: runtime removed /tmp/page-measure-3XpBVv
+(pass) a fragment arrival under the pinned header still reports covered [2175.92ms]
+
+ 5 pass
+ 0 fail
+ 29 expect() calls
+Ran 5 tests across 1 file. [9.17s]

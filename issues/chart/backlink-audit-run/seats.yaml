@@ -12,3 +12,7 @@ seats:
     pane: wA:pTE
     harness: pi
     session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework--/2026-10-12T19-56-59-325Z_01a131b0-983d-70f9-9579-1356f4915923.jsonl
+  - seat: B
+    pane: wA:pMS
+    harness: codex
+    session: 01a131cd-5a3a-7b92-87e1-734abb466d30

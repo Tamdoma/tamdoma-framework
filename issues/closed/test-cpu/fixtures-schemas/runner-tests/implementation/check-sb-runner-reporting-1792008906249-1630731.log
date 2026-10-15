@@ -1,0 +1,11 @@
+bun test v1.4.3-canary.1 (620b50f6a)
+$ bun test ./.claude/skills/dev-build-astro/test/runner-reporting/
+
+.claude/skills/dev-build-astro/test/runner-reporting/runner-reporting.test.js:
+(pass) runner failure reporting > verify-route-source-fixtures reports both corrupted cases [49.80ms]
+(pass) sequential chain failure reporting > chain composes --sequential --no-exit-on-error and reports both failing legs [6.07ms]
+
+ 2 pass
+ 0 fail
+ 9 expect() calls
+Ran 2 tests across 1 file. [63.00ms]

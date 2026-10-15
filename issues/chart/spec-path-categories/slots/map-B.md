@@ -1,0 +1,66 @@
+# Slot B territory map
+
+Inspected main `92b9f3131`. No outside calls or other slots read. Ran `decideSpecPath` directly on the six intake examples and reproduced all five blocks and the writing-path success. This is a map, not an implementation.
+
+## Findings
+
+- **F1. Two independent defects.** Workspace deliverables extract the actual category, but the allowlist rejects `seo` and `audit`. Shared deliverables match the legacy `.spec/[category]/deliverables/...` pattern and extract `shared`, so even established categories such as `design` fail. Adding `seo` alone cannot fix shared promotion destinations. Evidence: `.claude/hooks/validation/validate-spec-path.ts:160,278,620`.
+- **F2. Skill categories are not deliverable categories.** Registry categories come from skill-name prefixes, not output locations (`.claude/hooks/infrastructure/skill-registry.ts:124,154,302`). The SEO and Journey Strategy writers are `test-*`, yet their blueprints use `deliverables/seo` and `deliverables/audit` (`.claude/workspaces/seo/blueprints/technical-seo-audit.md:72`, `.claude/workspaces/strategy/blueprints/journey-strategy-audit.md:186`). Workspace names are not categories either. All seven workspace manifests declare artifact/planning roots but no deliverable-category catalog. The website blueprint uses writing, design, architecture and testing within one workspace (`.claude/workspaces/website/blueprints/national-brand-website.md:1218`).
+- **F3. Existing drift protection has a smaller scope than its name suggests.** `scanLiveWriteLaneReachability` checks registry `produces` entries and generated category-based execution logs, not blueprint-supplied paths or subroutine `outputs_written` (`.claude/hooks/validation/validate-write-lane-reachability.ts:66,90,132`). Its materializer substitutes only workspace/project and refuses other placeholders (:46). The live-repository test exists (`.claude/hooks/tests/write-lane-reachability.test.ts:252`), but backlink and Journey Strategy have no top-level `produces`; technical SEO's declaration covers a testing/redirect-continuity output rather than its SEO findings pack (`.claude/skills/test-audit-technical-seo/SKILL.md:12`). Passing that scan does not prove these shipped lanes are reachable.
+
+## Material forks
+
+### Q1. Should a deliverable category be an allowed name or simply a folder segment?
+
+- **O1a. Keep a fixed list and add seo/audit/voice.** Small patch, but every new output category requires a separate hook edit. The loader parses a skill-prefix table and then unconditionally adds the same fixed names, including its catch fallback (`validate-spec-path.ts:108-136`). This preserves the cause of #231.
+- **O1b. Derive allowed categories from installed output contracts.** Preserves rejection of unknown names. It requires resolving paths from blueprints, subroutines and input bindings, not just skill prefixes or workspace directories. A missing declaration, opaque `[deliverable_dir]`, stale cache or parse failure can make a legitimate output unwritable. A new central category file would reintroduce manual synchronization.
+- **O1c. Validate deliverable path structure without an enumerated category. Recommended.** Accept a syntactically valid category segment in deliverable lanes. Keep traversal, active-workspace isolation and malformed-layout blocking. A new category then cannot fail merely because a separate list missed it. Tradeoff: `deliverables/seoo/...` is structurally valid too. Category names cease to act as permissions. This intentionally changes the existing unknown-category negative at `.claude/hooks/tests/write-lane-reachability.test.ts:346`. Keep authority checks separate (`.claude/hooks/validation/validate-orchestrator-work.ts:223-242`).
+
+Apply this decision to deliverables at the supported root, workspace and shared layouts. Do not silently relax QA/log/context category policy as part of a deliverable fix. Their current common category check means the change must distinguish path families (`validate-spec-path.ts:19,620`).
+
+### Q2. How should the shared namespace be recognized?
+
+- **O2a. Add `shared` to known agents.** Makes the current misparsed paths pass but never checks the actual category. Also admits legacy-shaped shared QA/log/context paths through unrelated patterns. The error becomes hidden rather than corrected (`validate-spec-path.ts:278-325`).
+- **O2b. Add an explicit shared-deliverable lane before the legacy category-first lane. Recommended.** Parse `.spec/shared/deliverables/<category>/<name>/<artifact...>` as shared deliverables, with category policy from Q1. Reserve the shared namespace from accidental legacy matching. Preserve the separate shared business and infrastructure rules (`validate-spec-path.ts:352-372`). Tradeoff: malformed paths that previously slipped through a legacy pattern may now correctly block. Root pattern assembly and catalog/family classification must agree (:392-421).
+- **O2c. Allow every path under `.spec/shared/`.** Avoids future shared-lane additions, but weakens unrelated infrastructure protection. Current tests explicitly refuse `shared/infrastructure/rogue.yaml` and malformed infrastructure roots (`.claude/hooks/tests/validate-spec-path.test.ts:241`). Not recommended.
+
+Do not enforce a single skill/project layout on all shared consumers. The canonical promotion helper derives category/name roots (`.claude/hooks/infrastructure/shared-promotion.ts:167-197`), while the documented voice input is category/client/file (`.claude/skills/dev-create-pitch/subroutines/prep/resolve-voice-engine.md:5`).
+
+### Q3. What prevents newly shipped paths from becoming unwritable again?
+
+- **O3a. Add only named seo/audit regressions.** Protects today's examples but misses another category or a new structural layout.
+- **O3b. Add category-independent behavior checks and extend the existing live reachability check to structured writer contracts. Recommended.** Show a fresh valid category working without catalog edits in each deliverable namespace. Separately probe shipped blueprint/subroutine outputs and promotion destinations using their actual bound paths. Resolve input-derived outputs from real dispatch bindings, and surface an unresolved binding explicitly rather than counting it as covered. Include the actual examples from F1 and keep consequential traversal, cross-workspace and shared-infrastructure negatives. This uses existing check ownership rather than a second category registry. Evidence: reachability checker :46-80 and :132, spec-path tests :174,241, and `package.json:8,169` place hook tests in blocking verification.
+- **O3c. Mine every path-looking string in prose, fixtures and reference packs as a runtime allowlist.** Examples, old layouts and read-only paths become authority. Results change when prose changes, and dynamic input bindings remain unresolved. Do not make prose or stored reference handoffs the runtime permission source.
+
+Under O1c, the fresh-category check removes category drift directly. The broader declaration check catches structural lane drift. Keep its promise accurate: it proves the paths it resolves, not every possible agent-generated path or successful execution of every later gate.
+
+## Shared writer inventory and hook reach
+
+- **W1. Framework automatic promotion.** Design-system shared output scope and `finalize/brand-tokens` opt in (`.claude/skills/design-create-design-system/SKILL.md:17`, `subroutines/finalize/brand-tokens.md:10-13`). Technical SEO ingest/triage declare shared ownership (`.claude/skills/test-audit-technical-seo/subroutines/validation/spider-findings-ingest.md:18-20`, `spider-findings-triage.md:21-24`). Journey Strategy finalize declares the audit directory shared and explicitly performs no copy (`.claude/skills/test-audit-journey-strategy/subroutines/finalize/promote-deliverable.md:23-45`). These feed the same posttool infrastructure (`.claude/hooks/posttool/posttool-core.ts:252`). The actual shared writer is Node filesystem code: metadata writes, directory creation, `renameSync`, forwarding marker (`.claude/hooks/infrastructure/shared-promotion.ts:256-291`). Those mutations do not invoke agent Write/Edit path validation. Local agent artifacts still need their workspace lane to pass first.
+- **W2. Backlink bespoke promotion.** Current `finalize/promote-deliverable.md:16-24,72-81` declares nine direct shared files and tells the agent to stage/copy/rename them. There is no production promotion-script invocation there. It is an agent-directed procedure, with tool choice left open, so do not claim every copy crosses the Write/Edit hook. `scripts/smoke-promotion.ts:139,180` implements fixture promotion, not the production subroutine. The separate backlink chart has already chosen production script promotion (`issues/chart/backlink-audit-run/CHART.md:9,44`). That future script bypasses the agent path hook too. It does not fix agent writes to those same shared destinations.
+- **W3. Voice is a consumer, not a discovered producer.** The only skill reference to `shared/deliverables/voice` found is pitch voice-engine resolution (:5). No shipped voice promoter was found. Its path is useful evidence of supported shared layout, but not evidence of a functioning writer. Searches covered literal shared-deliverable paths, `output_scope: shared`, `ownership: shared` and script references to the shared path helper throughout `.claude`.
+
+## Practitioner pitfalls
+
+- **P1. Do not confuse path acceptance with permission to write.** `index.ts:84-86` blocks on this validator, but accepting the path is only one gate. `validate-orchestrator-work.ts:223-242` separately restricts artifact writes. Test the spec-path decision for this issue and identify any later failure separately.
+- **P2. Preserve scope boundaries.** Unknown lanes currently get advisory acceptance (`validate-spec-path.ts:650`), while traversal and protected structured paths block (:610,575). Turning all unknown categories into malformed paths, or all `.spec` paths into freeform writes, changes a different policy.
+- **P3. Do not test automatic filesystem promotion as proof of agent write reachability.** The shared helper can move files successfully even when `decideSpecPath` rejects their destination. The reproduction here exercises the decision function directly.
+- **P4. Avoid global category cache dependence.** `knownAgents` is memoized until explicit reload (`validate-spec-path.ts:139-149,666`), separately from registry invalidation. A derived-list solution must address updates and fixtures. O1c removes that dependency for deliverables.
+- **P5. Make failures identify the source contract and resolved path.** A declaration scan that skips unbound `[site_slug]`, `[client_slug]` or `[deliverable_dir]` can report a false zero. Do not hardcode a second set of shipped categories merely to make the scan pass.
+
+## Fog
+
+- **U1. Unknown-category refusal has an existing test, but no inspected source establishes it as an authorization boundary for deliverable names.** Q1 needs an explicit choice about accepting typo-shaped categories. Structural acceptance is my recommendation.
+- **U2. Manifests do not declare deliverable categories.** If O1b is chosen, there is no complete existing manifest field to consume. Decide ownership and dynamic path resolution before implementation rather than guessing categories from workspace names.
+- **U3. Voice producer ownership is absent from this tree.** Do not introduce a producer or alter pitch voice resolution to repair this validator.
+
+## Related territory
+
+- **X1. #231 itself:** `issues/seeds/231-validate-spec-path-rejects-the-seo.md`. This chart owns category/path acceptance.
+- **X2. Backlink audit run:** `issues/chart/backlink-audit-run/CHART.md:9,44`, seeds #227/#230. Owns production script promotion and pack layout. Its explicit Oct 13 decision leaves #231 here. Do not duplicate that script work.
+- **X3. Phase lifecycle:** `issues/chart/phase-lifecycle/CHART.md:10`. Owns ignored-state promotion, record-before-move and recheck. Shared-promotion file overlap does not authorize changing its transaction here.
+- **X4. Shared contracts:** `issues/chart/shared-contracts/CHART.md:10-11`. Pending handoff review, owns scan-driven subroutine reads/output schemas and dispatch contracts. Coordinate any declaration scanner work with it, avoid a parallel schema/location registry, and keep the concrete spec-path fix here.
+- **X5. Earlier lane repairs:** `issues/chart/handoff-contract-gaps/CHART.md:16` is resolved. `issues/chart/workflow-point-repairs/INTAKE.md:102-121` names the content-batch context-lane defect. These demonstrate structural lane drift, but context-lane repair is outside this deliverable issue.
+- **X6. Placeholder scope and consumer repo health:** `issues/chart/placeholder-scope/CHART.md:4` owns unfinished-content checks. `issues/chart/consumer-repo-health/INTAKE.md:67-106` owns reachability-test subprocess timeout costs. Reuse the test surface without expanding into either policy or performance project.
+
+Recommended shape: O1c + O2b + O3b. Remove the deliverable category enumeration dependency, recognize shared deliverables explicitly, and prove structural compatibility against real declared paths while preserving protected namespaces.

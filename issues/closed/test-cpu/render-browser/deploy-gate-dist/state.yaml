@@ -1,0 +1,28 @@
+slug: deploy-gate-dist
+phase: merged
+created: 2026-10-14
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tFJ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pYC
+  B: wA:pYD
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T19:45:01.645Z
+frozen:
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 4f17ce71361a06c37f53d33bf3d1aafb1e59d941
+frozen_cited: []

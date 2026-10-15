@@ -1,0 +1,267 @@
+{
+  "state": "compared",
+  "command": [
+    "akrogon",
+    "run-check",
+    "--name",
+    "test_changed",
+    "--",
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run test:changed'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/favicon-render",
+  "scope": "all 139 leaf scripts selected by configured test:changed",
+  "material": "Printed install, own-modules guard, pinned runners, full changed-file selection at repair head. First check has browser launch code21, timed-out unchanged units and SIGTERM of downstream framework:verify:core. Favicon cases pass. No plausible leaf cause for failures traced to unchanged browser/test runners; comparison does not waive missing or timed-out units. Concurrent host checks and same-worktree selftest were active. The one retry was stopped before test execution after 27 minutes waiting for the four occupied run lanes. Shell terminal exit143. Owned PID3946930 had no child test processes and was confirmed absent. This record is incomplete and is not submitted as an admissible comparison or waiver.",
+  "leaf_revision": "d5cd6f1d55583a6b35eaab96561b46cc7a586f46",
+  "counterpart_revision": "5870a83d16328d25fd878834351dea6dce837eb6",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/check-test_changed-1791909831352-1166850.log",
+  "run": {
+    "complete": true
+  },
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-retry.log",
+    "complete": "stopped before admission after 27 minutes queued; owned PID 3946930 had no children and is absent",
+    "outcome": "fail"
+  },
+  "base": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-base-pending.log",
+    "complete": "not run: retry never started tests; no base-defect or known-red claim"
+  },
+  "units": [
+    {
+      "runner": "test:variant-review",
+      "file": ".claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs",
+      "name": "js-off-hidden",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/check-test_changed-1791909831352-1166850.log"
+      },
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-retry.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-base-pending.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:variant-review",
+      "file": ".claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs",
+      "name": "reduced-motion-hidden",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/check-test_changed-1791909831352-1166850.log"
+      },
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-retry.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-base-pending.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:variant-review",
+      "file": ".claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs",
+      "name": "console-error",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/check-test_changed-1791909831352-1166850.log"
+      },
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-retry.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-base-pending.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:variant-review",
+      "file": ".claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs",
+      "name": "no-motion",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/check-test_changed-1791909831352-1166850.log"
+      },
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-retry.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-base-pending.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:variant-review",
+      "file": ".claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs",
+      "name": "probe-no-effect",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/check-test_changed-1791909831352-1166850.log"
+      },
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-retry.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-base-pending.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:cf-workers-deploy",
+      "file": ".claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts",
+      "name": "prep review files leave the consumer build output unchanged",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/check-test_changed-1791909831352-1166850.log"
+      },
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-retry.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-base-pending.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:render-satellite",
+      "file": ".claude/skills/dev-render-satellite/test/site-nav-e2e.test.ts",
+      "name": "site-nav e2e > plan, render, capture, gate and negatives",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/check-test_changed-1791909831352-1166850.log"
+      },
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-retry.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-base-pending.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "framework:verify:rest-b | test:sb-bootstrap-image-slots",
+      "file": ".claude/skills/design-bootstrap-image-slots/test/pipeline-contract.test.js",
+      "name": "satellite token gate accepts valid YAML and rejects malformed contracts",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/check-test_changed-1791909831352-1166850.log"
+      },
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-retry.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-base-pending.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "framework:verify:rest-b | test:sb-bootstrap-image-slots",
+      "file": ".claude/skills/design-bootstrap-image-slots/test/pipeline-contract.test.js",
+      "name": "synthetic 10-site sample has unique logo/background pairs and bounded background dominance",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/check-test_changed-1791909831352-1166850.log"
+      },
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-retry.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-base-pending.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:e2e:emdash-kit",
+      "file": ".claude/skills/dev-build-astro/test/emdash-kit/e2e.spec.ts",
+      "name": "emdash-kit e2e > routing and SEO head",
+      "leaf": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/check-test_changed-1791909831352-1166850.log"
+      },
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-retry.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-base-pending.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:mpa-navigation",
+      "file": ".claude/skills/dev-build-astro/test/mpa-navigation/run.js",
+      "name": "mpa-navigation Playwright main gates",
+      "leaf": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/check-test_changed-1791909831352-1166850.log"
+      },
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-retry.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-base-pending.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "test:motion-probe",
+      "file": ".claude/skills/test-audit-design-impeccable/test/motion-probe/run.js",
+      "name": "page-measure reveal Chrome launch",
+      "leaf": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/check-test_changed-1791909831352-1166850.log"
+      },
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-retry.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-base-pending.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "framework:verify:core",
+      "file": "",
+      "name": "runner terminated by SIGTERM with unfinished stages",
+      "leaf": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/check-test_changed-1791909831352-1166850.log"
+      },
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-retry.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/satellite-favicon/favicon-render/implementation/repair-B-test_changed-base-pending.log"
+      },
+      "verdict": "unverified"
+    }
+  ]
+}

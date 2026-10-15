@@ -1,0 +1,56 @@
+{
+  "command": [
+    "akrogon",
+    "run-check",
+    "--name",
+    "verify",
+    "--",
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run framework:verify'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/schema-value-flags",
+  "scope": "whole framework:verify command, all fast/core stages",
+  "material": "Printed verify command with constructed run-check environment, pinned Bun and frozen install. No changes to EmDash tests, fixture-install library, verify runner or fixture dependencies in base..HEAD. Direct framework:verify does not consult changed-path selection, so dependency-map repair cannot cause these EmDash timeouts. Exact same command and scope for the one retry.",
+  "leaf_revision": "75a695edf2b8f6d62635f15c195939aaba4e322c",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-verify-1791993937965-3581006.log",
+  "run": {
+    "complete": true
+  },
+  "state": "inconsistent",
+  "units": [
+    {
+      "runner": "framework:verify:rest-b / test:emdash-kit",
+      "file": ".claude/skills/dev-build-astro/test/emdash-kit/cache-response.test.ts",
+      "name": "(unnamed) beforeEach/afterEach hook timeout after 16059.56ms",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-verify-1791993937965-3581006.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-verify-1791994788269-1267527.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "framework:verify:rest-b / test:emdash-kit",
+      "file": ".claude/skills/dev-build-astro/test/emdash-kit/cold-install.test.ts",
+      "name": "EmDash cache and worker responses pass with fixture dependencies initially absent",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-verify-1791993937965-3581006.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-verify-1791994788269-1267527.log"
+      },
+      "verdict": "unverified"
+    }
+  ],
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-verify-1791994788269-1267527.log",
+    "complete": true,
+    "outcome": "pass"
+  }
+}

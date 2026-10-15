@@ -1,0 +1,5 @@
+Head: b82f2ba3af3b8e145db8bd35dc6c1b68db0fb13d
+Command: bun run test:backlink-toxicity-spam-kits
+Exit: 0
+toxicity and spam-signal kits verified
+$ python3 .claude/skills/test-audit-backlink-portfolio/scripts/verify-toxicity-and-spam-signals-kits.py

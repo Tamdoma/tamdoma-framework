@@ -1,0 +1,43 @@
+{
+  "state": "inconsistent",
+  "attempt": "3b9d71b6-8250-4aea-a57b-986dfeff00c3",
+  "command": [
+    "akrogon",
+    "run-check",
+    "--name",
+    "verify",
+    "--",
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run framework:verify'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/technical-pack-selection",
+  "scope": "Whole configured merge_checks.verify; framework:verify fast and core, no filters",
+  "material": "Pinned Bun; locked install; same applied stack, concurrent core suites. First full run edeb4cd1 exit 1: fast 0, core 1; emdash-kit setup hook timeout 7411.02ms. No cause in stack: dev-build-astro/emdash tests and their helpers untouched; package changes only add pack-selection command. Retry not yet started. Retry run 1017f4b5-4364-49ea-b56d-97f2f0c9d877 launched with identical command, args, cwd and scope; HEAD unchanged. Complete retry terminal exit 0; fast and core both exit_code=0; zero (fail) lines. Setup-hook first failure inconsistent; no base run.",
+  "leaf_revision": "267fd2bda875c3f16b77ff214a2adf01f902141e",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/service-coverage/technical-pack-selection/implementation/check-verify-1791996699754-1044653.log",
+  "run": {
+    "complete": true
+  },
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/service-coverage/technical-pack-selection/implementation/check-verify-1791997222434-2286219.log",
+    "complete": true,
+    "outcome": "pass"
+  },
+  "units": [
+    {
+      "runner": "framework:verify:core / framework:verify:rest-b / test:emdash-kit",
+      "file": ".claude/skills/dev-build-astro/test/emdash-kit/cache-response.test.ts",
+      "name": "(unnamed) beforeEach/afterEach hook timed out",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/service-coverage/technical-pack-selection/implementation/check-verify-1791996699754-1044653.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/service-coverage/technical-pack-selection/implementation/check-verify-1791997222434-2286219.log"
+      },
+      "verdict": "unverified"
+    }
+  ]
+}

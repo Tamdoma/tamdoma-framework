@@ -1,0 +1,24 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/dev-render-satellite/test/favicon-e2e.test.ts:
+(pass) favicon e2e > render gives every site a recorded mark and /favicon.png link (criteria 1, 2, 10) [1271.07ms]
+(pass) favicon e2e > photo-gate preview pages carry no icon link (criterion 1) [2102.67ms]
+(pass) favicon e2e > re-render keeps record and PNG bytes after persona/tokens change; a drifting record halts FAVICON_RECORD_MISMATCH (criterion 3) [1350.95ms]
+(pass) favicon e2e > --favicon-reassign gives only the named site a new unused mark (criterion 4) [1235.21ms]
+(pass) favicon e2e > multiple reassignments use marks outside every held site's previous assignment [1265.08ms]
+(pass) favicon e2e > --favicon-reassign of a non-target halts before any write (criterion 4) [527.58ms]
+(pass) favicon e2e > exhausted upgrade leaves the ledger and all artifacts unchanged [244.10ms]
+(pass) favicon e2e > exhausted letter pool halts FAVICON_MARKS_EXHAUSTED before any write (criterion 5) [236.09ms]
+(pass) favicon e2e > exhausted pool for a reassigned site's letter halts with no writes (criterion 5) [584.64ms]
+(pass) favicon e2e > a live held site blocks its mark; an archived site's mark is released (criterion 6) [542.47ms]
+(pass) favicon e2e > a failed redraw halts FAVICON_RENDER_FAILED; record and dist stay unchanged (criterion 7) [562.57ms]
+(pass) favicon e2e > a site pinned to 1.6.3 renders without favicon artifacts; the audit halts its comparison FAVICON_RECORD_MISSING (criterion 8) [470.26ms]
+
+ 12 pass
+ 0 fail
+ 456 expect() calls
+Ran 12 tests across 1 file. [10.95s]
+
+real	0m10.952s
+user	0m15.333s
+sys	0m2.146s

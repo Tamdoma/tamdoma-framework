@@ -1,0 +1,27 @@
+slug: prose-asserts
+phase: merged
+created: 2026-10-14
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tFH
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pYA
+  B: wA:pYB
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T21:12:55.979Z
+frozen: {}
+frozen_cited: []

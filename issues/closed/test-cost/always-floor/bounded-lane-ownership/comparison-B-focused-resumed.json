@@ -1,0 +1,413 @@
+{
+  "state": "compared",
+  "command": [
+    "akrogon",
+    "run-check",
+    "--name",
+    "review_b_focused",
+    "--",
+    "bun",
+    "test",
+    "./.claude/workflow/scripts/run-test-changed.test.ts"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/bounded-lane-ownership",
+  "scope": "whole test file",
+  "material": "Bun 1.4.3 c6da4a4d3, default 5000ms timeout, installed dependencies; same worktree and inherited environment; first run exit 1 (28 pass/1 timeout), retry exit 1 (9 pass/20 timeouts/1 error); host memory admission exceeded 48GiB after retry; operator resumed and required detached run-check wrapper for base proof; same test argv, whole-file scope, Bun revision and timeout; base ran after memory admission with run-check constructed environment; prior leaf runs inherited environment under host saturation, so no known-red or deterministic new-defect classification",
+  "leaf_revision": "800c367ae3c63fedaf64cab5745e85e4dd9bdb94",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-first.log",
+  "run": {
+    "complete": true
+  },
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-retry.log",
+    "complete": true,
+    "outcome": "fail"
+  },
+  "units": [
+    {
+      "runner": "bun:test",
+      "file": ".claude/workflow/scripts/run-test-changed.test.ts",
+      "name": "run-test-changed > base env missing or empty exits non-zero naming AKROGON_BASE",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-first.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-retry.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/base-4050b6ed-94c5-4557-81b6-59ab1497b328.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun:test",
+      "file": ".claude/workflow/scripts/run-test-changed.test.ts",
+      "name": "run-test-changed > dev-cf-workers-deploy change selects only that folder plus always scripts",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-first.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-retry.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/base-4050b6ed-94c5-4557-81b6-59ab1497b328.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun:test",
+      "file": ".claude/workflow/scripts/run-test-changed.test.ts",
+      "name": "run-test-changed > uncommitted and untracked changes are selected",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-first.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-retry.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/base-4050b6ed-94c5-4557-81b6-59ab1497b328.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun:test",
+      "file": ".claude/workflow/scripts/run-test-changed.test.ts",
+      "name": "run-test-changed > _shared, package.json, or bun.lock change selects every leaf script",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-first.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-retry.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/base-4050b6ed-94c5-4557-81b6-59ab1497b328.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun:test",
+      "file": ".claude/workflow/scripts/run-test-changed.test.ts",
+      "name": "run-test-changed > mixed owned and shared changes select every leaf script",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-first.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-retry.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/base-4050b6ed-94c5-4557-81b6-59ab1497b328.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun:test",
+      "file": ".claude/workflow/scripts/run-test-changed.test.ts",
+      "name": "run-test-changed > unowned leaf script exits non-zero naming it before running",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-first.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-retry.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/base-4050b6ed-94c5-4557-81b6-59ab1497b328.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun:test",
+      "file": ".claude/workflow/scripts/run-test-changed.test.ts",
+      "name": "run-test-changed > failing selected scripts are both named and exit is non-zero",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-first.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-retry.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/base-4050b6ed-94c5-4557-81b6-59ab1497b328.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun:test",
+      "file": ".claude/workflow/scripts/run-test-changed.test.ts",
+      "name": "run-test-changed > changes only under issues/ and learnings/ exit 0 with nothing selected",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-first.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-retry.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/base-4050b6ed-94c5-4557-81b6-59ab1497b328.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun:test",
+      "file": ".claude/workflow/scripts/run-test-changed.test.ts",
+      "name": "run-test-changed > issues/ change plus owned change selects the owner, not the exclusion",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-first.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-retry.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/base-4050b6ed-94c5-4557-81b6-59ab1497b328.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun:test",
+      "file": ".claude/workflow/scripts/run-test-changed.test.ts",
+      "name": "run-test-changed > select-all runs the framework:verify:core alias, not the leaf list",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-first.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-retry.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/base-4050b6ed-94c5-4557-81b6-59ab1497b328.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun:test",
+      "file": ".claude/workflow/scripts/run-test-changed.test.ts",
+      "name": "test-changed shared-file selection and reference check > reference check rejects directory skips containing leaf file reads",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-first.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-retry.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/base-4050b6ed-94c5-4557-81b6-59ab1497b328.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun:test",
+      "file": ".claude/workflow/scripts/run-test-changed.test.ts",
+      "name": "test-changed shared-file selection and reference check > computed point reads cover descendants and trailing-comma paths stay exact",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-first.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-retry.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/base-4050b6ed-94c5-4557-81b6-59ab1497b328.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun:test",
+      "file": ".claude/workflow/scripts/run-test-changed.test.ts",
+      "name": "test-changed shared-file selection and reference check > repository-root computed reads remain repoAll across direct, deferred and subprocess reads",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-first.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-retry.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/base-4050b6ed-94c5-4557-81b6-59ab1497b328.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun:test",
+      "file": ".claude/workflow/scripts/run-test-changed.test.ts",
+      "name": "test-changed shared-file selection and reference check > skip-listed change alone selects only always owners",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-first.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-retry.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/base-4050b6ed-94c5-4557-81b6-59ab1497b328.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun:test",
+      "file": ".claude/workflow/scripts/run-test-changed.test.ts",
+      "name": "test-changed shared-file selection and reference check > reference check fails when a leaf script reads a skip-listed path",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-first.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-retry.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/base-4050b6ed-94c5-4557-81b6-59ab1497b328.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun:test",
+      "file": ".claude/workflow/scripts/run-test-changed.test.ts",
+      "name": "test-changed shared-file selection and reference check > mapped shared file selects its scripts plus always owners",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-first.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-retry.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/base-4050b6ed-94c5-4557-81b6-59ab1497b328.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun:test",
+      "file": ".claude/workflow/scripts/run-test-changed.test.ts",
+      "name": "test-changed shared-file selection and reference check > reference check fails on a stale shared-file entry",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-first.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-retry.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/base-4050b6ed-94c5-4557-81b6-59ab1497b328.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun:test",
+      "file": ".claude/workflow/scripts/run-test-changed.test.ts",
+      "name": "test-changed shared-file selection and reference check > unresolvable path read counts under its resolvable root",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-first.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-retry.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/base-4050b6ed-94c5-4557-81b6-59ab1497b328.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "bun:test",
+      "file": ".claude/workflow/scripts/run-test-changed.test.ts",
+      "name": "test-changed shared-file selection and reference check > bare Object.prototype-name calls resolve unknown instead of crashing",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-first.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-retry.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/base-4050b6ed-94c5-4557-81b6-59ab1497b328.log"
+      },
+      "verdict": "unverified",
+      "own_criterion": true
+    },
+    {
+      "runner": "bun:test",
+      "file": ".claude/workflow/scripts/run-test-changed.test.ts",
+      "name": "test-changed shared-file selection and reference check > the six de-always lanes resolve bounded in the real package.json",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-first.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-retry.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/base-4050b6ed-94c5-4557-81b6-59ab1497b328.log"
+      },
+      "verdict": "unverified",
+      "own_criterion": true
+    },
+    {
+      "runner": "bun:test",
+      "file": ".claude/workflow/scripts/run-test-changed.test.ts",
+      "name": "test-changed shared-file selection and reference check > frozen ranges select all leaf scripts in at most 13 ranges",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-first.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/review-B-focused-retry.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/base-4050b6ed-94c5-4557-81b6-59ab1497b328.log"
+      },
+      "verdict": "unverified"
+    }
+  ],
+  "counterpart_revision": "e4a0ce85414b1ff966860d174b7196e634d655ab",
+  "base": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/bounded-lane-ownership/implementation/base-4050b6ed-94c5-4557-81b6-59ab1497b328.log",
+    "complete": true
+  }
+}

@@ -1,0 +1,53 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/capture-failure-mode.test.ts:
+214 |     prepareAndRegister('default', spec, pending);
+215 |     expect(
+216 |       () => prepareAndRegister('default', spec, pending, () => {
+217 |         throw new Error('forced second-setup failure');
+218 |       }),
+219 |     ).toThrow('forced second-setup failure');
+            ^
+error: expect(received).toThrow(expected)
+
+Expected substring: "forced second-setup failure"
+
+Received function did not throw
+Received value: {
+  scratch: "/var/tmp/akr-1000/6855/0b666b94/run-jo5HxS/cfm-Jk9bQe",
+  home: "/var/tmp/akr-1000/6855/0b666b94/run-jo5HxS/cfm-Jk9bQe/home",
+  evidenceRoot: "/var/tmp/akr-1000/6855/0b666b94/run-jo5HxS/cfm-Jk9bQe/holder",
+  run: {
+    exit: Promise { <pending> },
+    output: [Function: output],
+  },
+}
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/scratch-lifetime/.claude/hooks/tests/capture-failure-mode.test.ts:219:7)
+(fail) a failing second prepareRun still removes the first scratch root [4.75ms]
+84 | // trees (e.g. csp-spine/site), so equality is too strict: the contract is
+85 | // that THIS run adds no entry, not that the whole status is frozen.
+86 | const expectNoNewEntries = (before: string, name: string): void => {
+87 |   const beforeSet = new Set(before.split('\n').filter(Boolean));
+88 |   const gained = gitStatus().split('\n').filter((line) => line !== '' && !beforeSet.has(line));
+89 |   expect(gained, 'checkout gained entries during ' + name + ': ' + gained.join(' ')).toEqual([]);
+                                                                                          ^
+error: checkout gained entries during capture-verify.ts --case record forced new-entries failure: ?? cfm-proof-marker.txt
+
+- []
++ [
++   "?? cfm-proof-marker.txt",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at expectNoNewEntries (/home/ivan/.akrogon/worktrees/framework/scratch-lifetime/.claude/hooks/tests/capture-failure-mode.test.ts:89:86)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/scratch-lifetime/.claude/hooks/tests/capture-failure-mode.test.ts:238:7)
+(fail) a failed new-entries check still removes prepared roots [244.47ms]
+
+ 0 pass
+ 1 filtered out
+ 2 fail
+ 2 expect() calls
+Ran 2 tests across 1 file. [256.00ms]

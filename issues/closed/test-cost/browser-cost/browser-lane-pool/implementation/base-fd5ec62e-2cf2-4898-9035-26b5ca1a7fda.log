@@ -1,0 +1,57 @@
+bun install v1.4.3 (c6da4a4d3)
+
++ @astrojs/sitemap@3.7.4
++ @biomejs/biome@2.5.13
++ @playwright/test@1.63.0
++ @types/bun@1.3.14
++ @types/js-yaml@4.0.9
++ @types/markdown-it@14.2.0
++ @types/node@25.2.1
++ astro@7.3.3
++ bun@1.4.2-canary.20261008.1
++ emdash@1.0.1
++ typescript@5.9.3
++ @babel/parser@7.29.3
++ @babel/traverse@7.29.0
++ ajv@8.20.0
++ ajv-formats@3.0.1
++ dotenv@16.6.1
++ fast-xml-parser@5.10.1
++ ffmpeg-static@5.3.0
++ ffprobe-static@3.1.0
++ fontkitten@1.0.3
++ js-yaml@4.1.1
++ markdown-it@15.0.2
++ node-html-parser@6.1.13
++ parse5@7.3.0
++ postcss@8.5.14
++ postcss-selector-parser@7.1.1
++ postcss-value-parser@4.2.0
++ sentence-splitter@4.4.1
++ sharp@0.35.4
+
+619 packages installed [2.29s]
+bun test v1.4.3 (c6da4a4d3)
+[0.00ms] ".env"
+
+.claude/skills/test-audit-design-impeccable/test/variant-review-shared-browser.test.ts:
+37 |     });
+38 |     const stderr = run.stderr ?? "";
+39 |     expect(run.status, stderr.slice(-2000)).toBe(0);
+40 |     const inProcessLaunches = launchesIn(stderr);
+41 |     const logPath = join(SELF_TEST_OUT, "self-test.log");
+42 |     expect(existsSync(logPath)).toBe(true);
+                                     ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/base-fd5ec62e-2cf2-4898-9035-26b5ca1a7fda/.claude/skills/test-audit-design-impeccable/test/variant-review-shared-browser.test.ts:42:33)
+(fail) review-variants self-test starts one shared browser plus one spawned-CLI case browser [44708.76ms]
+(pass) a lane browser failure is reported once, not per case [22.51ms]
+
+ 1 pass
+ 1 fail
+ 4 expect() calls
+Ran 2 tests across 1 file. [44.74s]

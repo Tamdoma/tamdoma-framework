@@ -1,0 +1,48 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/test-audit-technical-seo/test/schema-values.test.ts:
+304 |   const dir = seedRun(csv, "enabled", url);
+305 |   try {
+306 |     const result = run(dir);
+307 |     expect(result.status, result.stderr).toBe(0);
+308 |     const flag = flagOf(readOutput(dir), "incomplete-entity");
+309 |     expect(flag?.pages).toEqual([url]);
+                              ^
+error: expect(received).toEqual(expected)
+
+  [
+-   "http://localhost:18765/rdfa",
++   "http://localhost:18765/",
++   "http://localhost:18765/about?x=1&y=two",
+  ]
+
+- Expected  - 1
++ Received  + 2
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/schema-value-flags/.claude/skills/test-audit-technical-seo/test/schema-values.test.ts:309:25)
+(fail) main selection includes the recorded unidentified RDFa business on the start page [33.30ms]
+325 |   const dir = seedRun(csv, "enabled", url);
+326 |   try {
+327 |     const result = run(dir);
+328 |     expect(result.status, result.stderr).toBe(0);
+329 |     const flag = flagOf(readOutput(dir), "incomplete-entity");
+330 |     expect(flag?.pages).toEqual([url]);
+                              ^
+error: expect(received).toEqual(expected)
+
+- [
+-   "http://example.test/",
+- ]
++ undefined
+
+- Expected  - 3
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/schema-value-flags/.claude/skills/test-audit-technical-seo/test/schema-values.test.ts:330:25)
+(fail) main selection keeps unidentified incomplete businesses separate across pages [31.48ms]
+
+ 0 pass
+ 14 filtered out
+ 2 fail
+ 4 expect() calls
+Ran 2 tests across 1 file. [141.00ms]

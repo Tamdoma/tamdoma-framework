@@ -1,0 +1,14 @@
+Head: 43b02eb35c9517602156a08806f601b706f2c60e
+Command: bun -e wrapper imports ensureRunOwner from the real helper, calls it, then spawnSyncs bun test ./.claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts --test-name-pattern "SIGKILL of the run owner" with env: process.env.
+Recorded proof parent PID: 3165447
+Terminal result: exit 1
+
+error: processes still carry TAMDOMA_BROWSER_RUN=3165447.58a2d784-1c0f-4c46-b12d-b99005aa1200 after 10000ms
+  at waitForGone (browser-owner.test.ts:121:13)
+  at async <anonymous> (browser-owner.test.ts:287:9)
+(fail) SIGKILL of the run owner kills the lane browser while the lane child stays alive [11960.66ms]
+0 pass
+5 filtered out
+1 fail
+3 expect() calls
+Ran 1 test across 1 file. [11.97s]

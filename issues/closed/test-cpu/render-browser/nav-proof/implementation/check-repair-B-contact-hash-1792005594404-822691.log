@@ -1,0 +1,26 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/dev-render-satellite/test/contact-page-e2e.test.ts:
+295 |     const second = await render.renderSites(NETWORK_ID, ['site-1'], {
+296 |       audit_evidence_dir: join(net.root, '.fixture-evidence'),
+297 |       frozen_time_iso: FROZEN
+298 |     });
+299 |     expect(second.sites.map((site) => site.siteId)).toEqual(['site-1']);
+300 |     expect(second.sites[0].distHash, 'site-1 dist hash should be identical across the bounded rerender').toBe(firstDist.get('site-1') ?? '');
+                                                                                                               ^
+error: site-1 dist hash should be identical across the bounded rerender
+
+Expected: "aa261f34d71cbe4fca185e78426f6b670bdb34c6b2ad427d495b36f1b4ea6246"
+Received: "cf688d7efec4cf1809688ee05ddcf6b14e36edb2f871dd4c9c88e7efc7fb8b4a"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/nav-proof/.claude/skills/dev-render-satellite/test/contact-page-e2e.test.ts:300:106)
+(fail) contact page end-to-end > pool build, plan, write, assemble, render and build over a five-site network [8166.35ms]
+(pass) contact page end-to-end > missing contact pool halts CONTACT_POOL_MISSING before any site write [15.96ms]
+(pass) contact page end-to-end > a contact pool smaller than the network halts CONTACT_POOL_TOO_SMALL at plan [14.71ms]
+(pass) contact page end-to-end > a network larger than the contact pair count halts naming both counts [2.03ms]
+(pass) contact page end-to-end > a 15-site network halts with 14 contact pairs and draws 15 distinct pairs with the real pool [399.41ms]
+
+ 4 pass
+ 1 fail
+ 308 expect() calls
+Ran 5 tests across 1 file. [8.67s]

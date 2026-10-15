@@ -1,0 +1,98 @@
+{
+  "command": [
+    "akrogon",
+    "run-check",
+    "--name",
+    "selftest",
+    "--",
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run hooks:selftest'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/schema-value-flags",
+  "scope": "whole hooks tests folder",
+  "material": "Printed selftest command, constructed run-check environment, pinned Bun, concurrent test_changed writes to ignored and tracked fixtures. Retry will use the same command and environment after test_changed finishes. No leaf diff changes hooks tests or failing scripts.",
+  "leaf_revision": "d3edf92d7fd64bbc251bec555781a249ff9a3395",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-selftest-1791964357373-3098471.log",
+  "state": "inconsistent",
+  "run": {
+    "complete": true
+  },
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-selftest-1791964649740-3841681.log",
+    "complete": true,
+    "outcome": "pass"
+  },
+  "units": [
+    {
+      "runner": "hooks:selftest",
+      "file": ".claude/hooks/tests/driver-failure-mode.test.ts",
+      "name": "record-mockup-video.ts: claude exit 1 removes owned scratch, the consumer link, and releases the flock",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-selftest-1791964357373-3098471.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-selftest-1791964649740-3841681.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "hooks:selftest",
+      "file": ".claude/hooks/tests/scratch-writer-isolation.test.ts",
+      "name": "run-gate-receipts-live.ts keeps its consumer under os.tmpdir() and writes receipts to the named evidence dir",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-selftest-1791964357373-3098471.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-selftest-1791964649740-3841681.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "hooks:selftest",
+      "file": ".claude/hooks/tests/capture-failure-mode.test.ts",
+      "name": "capture-landing.ts --case stop keeps named failure evidence at the caller holder",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-selftest-1791964357373-3098471.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-selftest-1791964649740-3841681.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "hooks:selftest",
+      "file": ".claude/hooks/tests/capture-failure-mode.test.ts",
+      "name": "capture-verify.ts --case record names the default evidence root as the failure holder",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-selftest-1791964357373-3098471.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-selftest-1791964649740-3841681.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "checkout guard",
+      "file": "",
+      "name": "checkout guard: concurrent fixture changes and new ignored entries",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-selftest-1791964357373-3098471.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/structured-data-evidence/schema-value-flags/implementation/check-selftest-1791964649740-3841681.log"
+      },
+      "verdict": "unverified"
+    }
+  ]
+}

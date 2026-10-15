@@ -1,0 +1,670 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/write-satellite-content/test/assemble-page.test.ts:
+unknown format "date" ignored in schema at path "#/$defs/claim_binding/properties/observed_at"
+unknown format "date" ignored in schema at path "#/$defs/claim_binding/properties/observed_at"
+(pass) AC5.1 findings refuse with page and paragraph > off-allowlist proper noun reports the paragraph [2020.00ms]
+(pass) AC5.1 findings refuse with page and paragraph > a missing anchor judgment names the link paragraph [2854.36ms]
+(pass) AC5.2 clean assembly writes contract output > exits 0, prints ASSEMBLY_OK, and writes page plus evidence [2042.70ms]
+(pass) AC5.2 clean assembly writes contract output > body-position client link replaces the sentinel and stays judged [1404.00ms]
+killed 1 dangling process
+277 |     const body = 'Cold mornings strain old pipe joints.\n\nAsk [[BODY_LINK_HOST]] about shutoffs.\n';
+278 |     write(fx.bodyPath, body);
+279 |     const finalBody = '\n' + body.replace('[[BODY_LINK_HOST]]', '[' + PHRASED + '](' + CLIENT.url + ')');
+280 |     writeDraft(fx, finalBody, { client_anchor_text: PHRASED });
+281 |     const res = assemble(fx.briefPath, fx.bodyPath);
+282 |     expect(res.exit, res.stdout + res.stderr).toBe(0);
+                                                    ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: null
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/assemble-page.test.ts:282:47)
+(fail) AC5.2 clean assembly writes contract output > a phrased partial_match anchor from the evidence draft is the emitted text [5756.41ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+301 |       applied_ideas: [],
+302 |       session_id: 'session-1',
+303 |       tool_use_id: 'toolu-1',
+304 |     });
+305 |     const res = assemble(fx.briefPath, fx.bodyPath);
+306 |     expect(res.exit).toBe(1);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: null
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/assemble-page.test.ts:306:22)
+(fail) AC5.2 clean assembly writes contract output > a leftover sentinel on a page with no client link is a links finding [5109.77ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+316 |     const finalBody = parseMarkdownDocument(
+317 |       serializeMarkdownDocument({ slug: SLUG }, 'Cold mornings strain old pipe joints.\n')
+318 |     ).body;
+319 |     writeDraft(fx, finalBody);
+320 |     const res = assemble(fx.briefPath, fx.bodyPath);
+321 |     expect(res.exit, res.stdout + res.stderr).toBe(0);
+                                                    ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: null
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/assemble-page.test.ts:321:47)
+(fail) AC5.2 clean assembly writes contract output > a footer-position client link appends no <footer> block [5494.42ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+338 |     const brief = baseBrief({ client_link: { ...CLIENT, position: 'body' }, dilutors: [DILUTOR] });
+339 |     writeJson(fx.briefPath, brief);
+340 |     write(fx.bodyPath, sessionBody);
+341 |     writeDraft(fx, expectedFinalBody(sessionBody, brief));
+342 |     const res = assemble(fx.briefPath, fx.bodyPath);
+343 |     expect(res.exit).toBe(0);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: null
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/assemble-page.test.ts:343:22)
+(fail) AC5.3 prose is never rewritten > every non-link body line is byte-identical in the final page [6202.61ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+378 | 
+379 |   test('edited judged body with old evidence refuses', () => {
+380 |     const fx = makeSite();
+381 |     setup(fx, (body) => body + 'One more sentence on valves.\n');
+382 |     const res = assemble(fx.briefPath, fx.bodyPath);
+383 |     expect(res.exit).toBe(1);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: null
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/assemble-page.test.ts:383:22)
+(fail) AC5.4 stale evidence and retargeted links refuse with a links diagnostic > edited judged body with old evidence refuses [6100.54ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+404 |       session_id: 'session-1',
+405 |       tool_use_id: 'toolu-1',
+406 |       generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: sha256(editedFinal) },
+407 |     });
+408 |     const res = assemble(fx.briefPath, fx.bodyPath);
+409 |     expect(res.exit).toBe(1);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: null
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/assemble-page.test.ts:409:22)
+(fail) AC5.4 stale evidence and retargeted links refuse with a links diagnostic > recomputed generation hash with stale judgment hash refuses [5698.61ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+428 |       applied_ideas: [],
+429 |       session_id: 'session-1',
+430 |       tool_use_id: 'toolu-1',
+431 |     });
+432 |     const res = assemble(fx.briefPath, fx.bodyPath);
+433 |     expect(res.exit).toBe(1);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: null
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/assemble-page.test.ts:433:22)
+(fail) AC5.4 stale evidence and retargeted links refuse with a links diagnostic > a changed link target refuses [5399.34ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+477 |     write(fx.bodyPath, CLEAN_BODY);
+478 |     const { finalBody } = { finalBody: expectedFinalBody(CLEAN_BODY, brief) };
+479 |     writeDraft(fx, finalBody);
+480 |     const before = fs.readFileSync(fx.pagePath, 'utf8');
+481 |     const res = assemble(fx.briefPath, fx.bodyPath);
+482 |     expect(res.exit).toBe(1);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: null
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/assemble-page.test.ts:482:22)
+(fail) AC5.5 SOURCE_CHANGED guard > bound hash plus a changed on-disk page refuses with no write [5504.44ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+491 |     });
+492 |     writeJson(fx.briefPath, brief);
+493 |     write(fx.bodyPath, CLEAN_BODY);
+494 |     writeDraft(fx, expectedFinalBody(CLEAN_BODY, brief));
+495 |     const res = assemble(fx.briefPath, fx.bodyPath);
+496 |     expect(res.exit).toBe(0);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: null
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/assemble-page.test.ts:496:22)
+(fail) AC5.5 SOURCE_CHANGED guard > a new page with a null bound hash skips the check [5030.74ms]
+  ^ this test timed out after 5000ms.
+(pass) AC5.5 SOURCE_CHANGED guard > bound hash matching the on-disk page proceeds [2261.79ms]
+(pass) F2 refusals pipeline > F2.2 a NO verdict records an anchor_text_mismatch refusal and the page completes [1141.04ms]
+(pass) F2 refusals pipeline > F2.3 a draft refusal matching the client-link URL omits the link and completes [2159.19ms]
+killed 1 dangling process
+585 |       applied_ideas: [],
+586 |       session_id: 'session-1',
+587 |       tool_use_id: 'toolu-1',
+588 |     });
+589 |     const res = assemble(fx.briefPath, fx.bodyPath);
+590 |     expect(res.exit).toBe(1);
+                           ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: null
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/assemble-page.test.ts:590:22)
+(fail) F2 refusals pipeline > F2.3 without a matching refusal the missing body host stays a blocking links finding [5498.02ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+607 |       const body = 'Short cycling wears the compressor.\n\nAsk [[BODY_LINK_HOST]] about diagnostics.\n';
+608 |       write(fx.bodyPath, body);
+609 |       writeDraft(fx, expectedFinalBody(body, brief));
+610 |       const res = assemble(fx.briefPath, fx.bodyPath);
+611 |       expect(res.stderr).toBe('');
+612 |       expect(res.exit, res.stdout + res.stderr).toBe(0);
+                                                      ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: null
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/assemble-page.test.ts:612:49)
+(fail) F3.1 body links place on question_detail and cluster pages > question_detail body link replaces the sentinel with no extra marker [5403.56ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+607 |       const body = 'Short cycling wears the compressor.\n\nAsk [[BODY_LINK_HOST]] about diagnostics.\n';
+608 |       write(fx.bodyPath, body);
+609 |       writeDraft(fx, expectedFinalBody(body, brief));
+610 |       const res = assemble(fx.briefPath, fx.bodyPath);
+611 |       expect(res.stderr).toBe('');
+612 |       expect(res.exit, res.stdout + res.stderr).toBe(0);
+                                                      ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: null
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/assemble-page.test.ts:612:49)
+(fail) F3.1 body links place on question_detail and cluster pages > topic_cluster body link replaces the sentinel with no extra marker [5108.29ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+607 |       const body = 'Short cycling wears the compressor.\n\nAsk [[BODY_LINK_HOST]] about diagnostics.\n';
+608 |       write(fx.bodyPath, body);
+609 |       writeDraft(fx, expectedFinalBody(body, brief));
+610 |       const res = assemble(fx.briefPath, fx.bodyPath);
+611 |       expect(res.stderr).toBe('');
+612 |       expect(res.exit, res.stdout + res.stderr).toBe(0);
+                                                      ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: null
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/assemble-page.test.ts:612:49)
+(fail) F3.1 body links place on question_detail and cluster pages > geo_cluster body link replaces the sentinel with no extra marker [5094.43ms]
+  ^ this test timed out after 5000ms.
+(pass) AC3.1 writer links and claim bindings on the final body > a planned dilutor missing from the body fails dilutor_link_missing [1441.03ms]
+(pass) AC3.1 writer links and claim bindings on the final body > a planned dilutor linked twice fails dilutor_link_duplicate [1261.73ms]
+(pass) AC3.1 writer links and claim bindings on the final body > a planned dilutor with an empty anchor fails dilutor_anchor_empty [1328.97ms]
+(pass) AC3.1 writer links and claim bindings on the final body > a planned dilutor whose anchor is a URL fails dilutor_anchor_is_url [566.43ms]
+(pass) AC3.1 writer links and claim bindings on the final body > an unplanned absolute link fails outbound_link_unplanned [1099.57ms]
+(pass) AC3.1 writer links and claim bindings on the final body > a bare URL in reader text fails raw_url_in_text [1046.98ms]
+(pass) AC3.1 writer links and claim bindings on the final body > a binding naming no dossier entry fails claim_binding_unknown_fact [1394.89ms]
+(pass) AC3.1 writer links and claim bindings on the final body > planned_topn_slug scopes the item-1 client-link exemption to the planned page [3258.33ms]
+(pass) AC3.1 writer links and claim bindings on the final body > a stale judgments hash fails before link and binding checks run [542.50ms]
+(pass) AC5.6 swap-repair assembly > a clean swap repair writes the retargeted body verbatim [1054.59ms]
+(pass) AC5.6 swap-repair assembly > a body still linking replace_url refuses [730.92ms]
+(pass) AC5.6 swap-repair assembly > a missing dilutor_url link refuses [1417.05ms]
+(pass) AC5.6 swap-repair assembly > a two-swap repair body fixing only one swap refuses the residual link [751.40ms]
+(pass) AC5.6 swap-repair assembly > a two-swap repair body fixing both swaps writes the page [1339.50ms]
+(pass) AC5.6 swap-repair assembly > a marked disclaimer sentence verbatim in the session body passes [803.03ms]
+(pass) AC5.6 swap-repair assembly > two marked disclaimer sentences refuse [903.63ms]
+(pass) AC5.6 swap-repair assembly > a marked disclaimer sentence absent from the session body refuses [601.36ms]
+(pass) AC5.6 swap-repair assembly > a disclaimer hash not matching the session body refuses [2278.47ms]
+(pass) AC5.6 swap-repair assembly > concurrent assemblies leave link-plan and dilutors untouched [4207.52ms]
+
+.claude/skills/write-satellite-content/test/batch-admission.test.ts:
+(pass) inject-context admits prep handoff and injects its phase subroutine [210.98ms]
+(pass) inject-context admits finalize handoff and injects its phase subroutine [202.63ms]
+(pass) inject-context admits verify handoff and injects its phase subroutine [171.53ms]
+(pass) inject-context admits the batch handoff with only the mapped page-kind subroutines [296.70ms]
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as workspace from default handoff=/.spec/batch-admission/prep.json ownership=workspace source=default
+[tamdoma][WARN][handoff-warning] Output path outputs.log_path parent directory does not exist: .temp/batch-admission/logs skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Output path outputs.deliverable_dir parent directory does not exist: seo/satellite-network skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Missing framework input: business_data_path (.spec/shared/business/) — orchestrator should always include this skill=write-satellite-content
+(pass) handoff-schema admits prep handoff [1611.64ms]
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as workspace from default handoff=/.spec/batch-admission/finalize.json ownership=workspace source=default
+[tamdoma][WARN][handoff-warning] Output path outputs.log_path parent directory does not exist: .temp/batch-admission/logs skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Output path outputs.deliverable_dir parent directory does not exist: seo/satellite-network skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Missing framework input: business_data_path (.spec/shared/business/) — orchestrator should always include this skill=write-satellite-content
+(pass) handoff-schema admits finalize handoff [2.38ms]
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as workspace from default handoff=/.spec/batch-admission/verify.json ownership=workspace source=default
+[tamdoma][WARN][handoff-warning] Output path outputs.log_path parent directory does not exist: .temp/batch-admission/logs skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Output path outputs.deliverable_dir parent directory does not exist: seo/satellite-network skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Missing framework input: business_data_path (.spec/shared/business/) — orchestrator should always include this skill=write-satellite-content
+(pass) handoff-schema admits verify handoff [0.77ms]
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as workspace from default handoff=/.spec/batch-admission/legacy.json ownership=workspace source=default
+[tamdoma][BLOCK][handoff-schema-invalid] Handoff validation failed:
+  - direct-route-required: handoff declares no blueprint and no route; skill write-satellite-content requires a route naming one of: default (), prep (phases/prep), finalize (phases/finalize)…
+[tamdoma][WARN][handoff-warning] Output path outputs.log_path parent directory does not exist: .temp/batch-admission/logs skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Output path outputs.deliverable_dir parent directory does not exist: seo/satellite-network/test-net/site-1 skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Missing framework input: business_data_path (.spec/shared/business/) — orchestrator should always include this skill=write-satellite-content
+(pass) handoff-schema refuses the removed-mode handoff legacy [6.95ms]
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as workspace from default handoff=/.spec/batch-admission/legacy-dry-run.json ownership=workspace source=default
+[tamdoma][BLOCK][handoff-schema-invalid] Handoff validation failed:
+  - direct-route-required: handoff declares no blueprint and no route; skill write-satellite-content requires a route naming one of: default (), prep (phases/prep), finalize (phases/finalize)…
+[tamdoma][WARN][handoff-warning] Output path outputs.log_path parent directory does not exist: .temp/batch-admission/logs skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Output path outputs.deliverable_dir parent directory does not exist: seo/satellite-network/test-net/site-1 skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Missing framework input: business_data_path (.spec/shared/business/) — orchestrator should always include this skill=write-satellite-content
+(pass) handoff-schema refuses the removed-mode handoff legacy-dry-run [0.80ms]
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as workspace from default handoff=/.spec/batch-admission/prep-no-id.json ownership=workspace source=default
+[tamdoma][BLOCK][handoff-schema-invalid] Handoff validation failed:
+  - Missing required input: network_id (Satellite network id, for example net-2026-09.) skill=write-satellite-content errors=Missing required input: network_id (Satellite network id, for exam…
+[tamdoma][WARN][handoff-warning] Output path outputs.log_path parent directory does not exist: .temp/batch-admission/logs skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Output path outputs.deliverable_dir parent directory does not exist: seo/satellite-network skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Missing framework input: business_data_path (.spec/shared/business/) — orchestrator should always include this skill=write-satellite-content
+(pass) handoff-schema refuses a network route missing network_id [3.14ms]
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as workspace from default handoff=/.spec/batch-admission/batch.json ownership=workspace source=default
+[tamdoma][WARN][handoff-warning] Output path outputs.log_path parent directory does not exist: .spec/workspaces/seo/orchestrator/logs skill=write-satellite-batch
+[tamdoma][WARN][handoff-warning] Output path outputs.deliverable_dir parent directory does not exist: /seo/satellite-network skill=write-satellite-batch
+[tamdoma][WARN][handoff-warning] Missing framework input: business_data_path (.spec/shared/business/) — orchestrator should always include this skill=write-satellite-batch
+(pass) handoff-schema admits the batch handoff [4.29ms]
+
+.claude/skills/write-satellite-content/test/batch-sentinel-instruction.test.ts:
+(pass) rendered batch worker carries the body-link sentinel rule [407.84ms]
+(pass) meta-batch-slot SKILL.md files stay free of the sentinel literal [0.20ms]
+
+.claude/skills/write-satellite-content/test/content-batch-contract.test.ts:
+(pass) pageBodySha256 hashes the parsed body, ignoring manifest fields [91.01ms]
+(pass) validateAnchorJudgments accepts judgments covering every body link on a link-less page [0.50ms]
+(pass) validateAnchorJudgments rejects old evidence for an edited body [0.18ms]
+(pass) validateAnchorJudgments rejects a stale judged hash [0.12ms]
+(pass) validateAnchorJudgments rejects judgments for a retargeted link [0.64ms]
+
+.claude/skills/write-satellite-content/test/content-batch-negative.test.ts:
+killed 1 dangling process
+248 |   });
+249 |   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+250 | }
+251 | 
+252 | function expectOk(r: RunResult): void {
+253 |   expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+                                                                      ^
+error: exit null: 
+
+Expected: 0
+Received: null
+
+      at expectOk (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/content-batch-negative.test.ts:253:65)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/content-batch-negative.test.ts:322:5)
+(fail) full lane passes with no API key and a throwing fetch trap recording zero calls [5111.38ms]
+  ^ this test timed out after 5000ms.
+(pass) lane scripts contain no network or API-key references [22.34ms]
+killed 1 dangling process
+248 |   });
+249 |   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+250 | }
+251 | 
+252 | function expectOk(r: RunResult): void {
+253 |   expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+                                                                      ^
+error: exit null: 
+
+Expected: 0
+Received: null
+
+      at expectOk (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/content-batch-negative.test.ts:253:65)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/content-batch-negative.test.ts:374:3)
+(fail) missing recorded body fails with a named code and generates nothing [5071.39ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+248 |   });
+249 |   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+250 | }
+251 | 
+252 | function expectOk(r: RunResult): void {
+253 |   expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+                                                                      ^
+error: exit null: 
+
+Expected: 0
+Received: null
+
+      at expectOk (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/content-batch-negative.test.ts:253:65)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/content-batch-negative.test.ts:396:3)
+(fail) unmapped finding leaves no repairs envelope for the run [5596.65ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+(fail) HALT leaves neither findings nor repairs for the run [5297.25ms]
+  ^ this test timed out after 5000ms.
+
+.claude/skills/write-satellite-content/test/content-batch-schemas.test.ts:
+unknown format "date" ignored in schema at path "#/$defs/claim_binding/properties/observed_at"
+unknown format "date" ignored in schema at path "#/$defs/claim_binding/properties/observed_at"
+(pass) page-brief schema accepts a brief with and without the update block [1614.20ms]
+(pass) page-brief schema rejects a brief missing page_kind [0.27ms]
+(pass) page-brief schema rejects a malformed update block [0.35ms]
+(pass) page-brief schema requires editorial_identity with a valid id and nonblank fields [0.30ms]
+(pass) page-brief schema accepts supplied_facts only as a non-empty known-key object [1184.79ms]
+(pass) page-evidence schema accepts a final evidence record [207.88ms]
+(pass) page-evidence schema rejects evidence without anchor judgments [0.10ms]
+(pass) page-evidence schema rejects an applied_ideas entry without idea_id [0.05ms]
+(pass) page-brief schema accepts a brief without a client_link and rejects qa_client_cta [0.25ms]
+(pass) page-evidence schema accepts the optional client_anchor_text override [0.77ms]
+(pass) page-evidence schema accepts an optional refusals array of refusal entries [12.06ms]
+(pass) page-evidence schema rejects a malformed refusal entry [0.35ms]
+(pass) page-evidence schema gates disclaimer_sentences on disclaimer_body_sha256 [0.52ms]
+(pass) weave-manifest schema accepts the contract manifest [203.28ms]
+(pass) weave-manifest schema rejects a non-session generation source and unknown link kinds [0.38ms]
+
+.claude/skills/write-satellite-content/test/content-weaver-contract.test.ts:
+(pass) skill scaffold catalog lists exactly the subroutine files on disk [285.20ms]
+(fail) shared schemas and satellite-network config example validate [14630.14ms]
+  ^ this test timed out after 5000ms.
+(pass) canonical page kinds stay lockstep with sitemap enum and contact has no host [0.93ms]
+(pass) frontmatter schema kind enum matches canonical page kinds and validates question_detail [177.19ms]
+(pass) all canonical page-kind subroutines preserve canonical fixture expectations [0.86ms]
+(pass) per-kind structural validation exercises every canonical generator anatomy [8.44ms]
+(pass) cross_links non-empty hard-halts instead of silently dropping links [0.25ms]
+(pass) client links use sentinel-or-refuse contract [4.94ms]
+(pass) pages without a body client link emit nothing and never append a footer [0.08ms]
+(pass) effectiveClientAnchor returns phrased draft text only for partial_match [0.06ms]
+(pass) client-link source parity covers body links, phrased text, and skips link-less pages [0.39ms]
+(pass) silently-dropped checks skip pages without a planned body link [0.06ms]
+(pass) 10-page happy path places every planned body link with no refusals [0.16ms]
+(pass) body-link refusal policy modes map to halt or continue [0.93ms]
+(pass) contact no-host refusal fixture records refusal and policy behavior [9.98ms]
+(pass) anchor-text probe NO response produces anchor mismatch refusal [0.32ms]
+(pass) dilutor ledger collision halts the dry run [0.27ms]
+(pass) front matter read and write are deterministic and keep placed_links out [4.79ms]
+(pass) refusals renderer is sorted and byte-stable [4.32ms]
+(pass) page seed changes when persona hash changes [6.35ms]
+(pass) normalizeSuppliedFacts maps undefined and {} to absent, keeps populated objects [0.08ms]
+(pass) author name joins the review allowlist only when nonblank [0.47ms]
+(pass) resume byte equality holds for deterministic serialization [0.30ms]
+(pass) per-axis drift halts until a matching structured acceptance is present [0.28ms]
+(pass) recorded body fixtures contain one canonical body per page kind [70.83ms]
+(pass) canonical JSON is stable across key order [0.29ms]
+(pass) empty refusals artifact is emitted as canonical JSON shape [0.06ms]
+(pass) halt handler preserves failed content with Windows-safe unique name [1.29ms]
+(pass) dossier provider GBP accepts null, place URLs, and api=1 search URLs [1.81ms]
+(pass) dossier provider GBP rejects non-profile URLs naming the provider [0.49ms]
+(pass) claim bindings pass on inline profile links plus shared source lines [1.66ms]
+(pass) RAW_URL_IN_TEXT fires on bare and code-span URLs [1.45ms]
+(pass) CLAIM_BINDING_MISSING fires on a dossier number with no binding [0.11ms]
+(pass) CLAIM_BINDING_UNKNOWN_FACT fires on unknown provider, kind, key, or provenance [0.17ms]
+(pass) numberless fact bindings resolve and cover no sentence numbers (F1) [0.29ms]
+(pass) CLAIM_BINDING_WRONG_PROVIDER fires when the shared number is bound elsewhere [0.42ms]
+(pass) PROVIDER_LINK_WRONG_TARGET fires on absolute off-profile targets only [0.11ms]
+(pass) PROVIDER_WEBSITE_LINKED fires on provider-website hosts except the client URL [0.07ms]
+(pass) rank item links: item-1 client link exempt only on the planned top-N page [0.50ms]
+(pass) dilutor links must exist once with a nonempty non-URL anchor [0.13ms]
+(pass) OUTBOUND_LINK_UNPLANNED fires on unplanned absolute targets; relative links pass [0.09ms]
+(pass) website-form bindings need the bare host in plain text [0.29ms]
+(pass) page subject entities extract capitalized title runs plus geo values verbatim [0.14ms]
+(pass) page subject entities add city and geo_scope verbatim and skip blanks [0.04ms]
+(pass) page subject entities dedupe and sort longest-first [0.02ms]
+(pass) page proper-noun allowlist merges site entries with title and geo entities [0.05ms]
+(pass) page proper-noun allowlist dedupes and skips blank geo fields [0.02ms]
+(pass) page proper-noun allowlist sorts merged entries longest-first [0.02ms]
+
+.claude/skills/write-satellite-content/test/dedupe-chrome.test.ts:
+(pass) findChromeCollisions returns empty when no 4+ word string repeats [5.07ms]
+(pass) findChromeCollisions reports a cross-field collision from each site's side [51.46ms]
+(pass) findChromeCollisions ignores repeated strings under four words [1.58ms]
+(pass) findChromeCollisions reports every colliding field on a site [0.58ms]
+(pass) findChromeCollisions reports each same-value field a peer also carries [0.22ms]
+(pass) findChromeCollisions never reports a site against itself [0.13ms]
+
+.claude/skills/write-satellite-content/test/finalize-network.test.ts:
+unknown format "date-time" ignored in schema at path "#/properties/iso_timestamp"
+unknown format "date-time" ignored in schema at path "#/properties/iso_timestamp"
+unknown format "uri" ignored in schema at path "#/$defs/refusal/properties/planned_target_url"
+unknown format "uri" ignored in schema at path "#/$defs/refusal/properties/planned_target_url"
+killed 1 dangling process
+399 |   });
+400 |   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+401 | }
+402 | 
+403 | function expectOk(r: RunResult): void {
+404 |   expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+                                                                      ^
+error: exit null: unknown format "date-time" ignored in schema at path "#/properties/iso_timestamp"
+unknown format "date-time" ignored in schema at path "#/properties/iso_timestamp"
+unknown format "uri" ignored in schema at path "#/$defs/refusal/properties/planned_target_url"
+unknown format "uri" ignored in schema at path "#/$defs/refusal/properties/planned_target_url"
+
+
+Expected: 0
+Received: null
+
+      at expectOk (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/finalize-network.test.ts:404:65)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/finalize-network.test.ts:456:5)
+(fail) finalize-network > AC6.1 syncs the prep manifest and writes manifest plus refusals from evidence [5264.93ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+399 |   });
+400 |   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+401 | }
+402 | 
+403 | function expectOk(r: RunResult): void {
+404 |   expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+                                                                      ^
+error: exit null: 
+
+Expected: 0
+Received: null
+
+      at expectOk (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/finalize-network.test.ts:404:65)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/finalize-network.test.ts:514:5)
+(fail) finalize-network > AC6.1 a refusal recorded in evidence lands in refusals.json [5299.98ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+399 |   });
+400 |   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+401 | }
+402 | 
+403 | function expectOk(r: RunResult): void {
+404 |   expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+                                                                      ^
+error: exit null: 
+
+Expected: 0
+Received: null
+
+      at expectOk (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/finalize-network.test.ts:404:65)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/finalize-network.test.ts:554:5)
+(fail) finalize-network > R1.1 a client-link refusal matching the brief URL omits the client link from the manifest [5094.12ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+399 |   });
+400 |   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+401 | }
+402 | 
+403 | function expectOk(r: RunResult): void {
+404 |   expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+                                                                      ^
+error: exit null: 
+
+Expected: 0
+Received: null
+
+      at expectOk (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/finalize-network.test.ts:404:65)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/finalize-network.test.ts:586:5)
+(fail) finalize-network > D7 the manifest records the emitted phrased anchor text, never the planning suggestion [5412.57ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+399 |   });
+400 |   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+401 | }
+402 | 
+403 | function expectOk(r: RunResult): void {
+404 |   expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+                                                                      ^
+error: exit null: unknown format "date-time" ignored in schema at path "#/properties/iso_timestamp"
+unknown format "date-time" ignored in schema at path "#/properties/iso_timestamp"
+unknown format "uri" ignored in schema at path "#/$defs/refusal/properties/planned_target_url"
+unknown format "uri" ignored in schema at path "#/$defs/refusal/properties/planned_target_url"
+1 pending
+
+
+Expected: 0
+Received: null
+
+      at expectOk (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/finalize-network.test.ts:404:65)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/finalize-network.test.ts:616:5)
+(fail) finalize-network > AC6.2 skips a site with no page evidence and writes nothing for it [5087.69ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+399 |   });
+400 |   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+401 | }
+402 | 
+403 | function expectOk(r: RunResult): void {
+404 |   expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+                                                                      ^
+error: exit null: unknown format "date-time" ignored in schema at path "#/properties/iso_timestamp"
+unknown format "date-time" ignored in schema at path "#/properties/iso_timestamp"
+unknown format "uri" ignored in schema at path "#/$defs/refusal/properties/planned_target_url"
+unknown format "uri" ignored in schema at path "#/$defs/refusal/properties/planned_target_url"
+
+
+Expected: 0
+Received: null
+
+      at expectOk (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/finalize-network.test.ts:404:65)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/finalize-network.test.ts:665:5)
+(fail) finalize-network > AC6.3 a valid choice swaps dilutors; a rerun applies nothing new [5100.43ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+399 |   });
+400 |   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+401 | }
+402 | 
+403 | function expectOk(r: RunResult): void {
+404 |   expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+                                                                      ^
+error: exit null: unknown format "date-time" ignored in schema at path "#/properties/iso_timestamp"
+unknown format "date-time" ignored in schema at path "#/properties/iso_timestamp"
+unknown format "uri" ignored in schema at path "#/$defs/refusal/properties/planned_target_url"
+unknown format "uri" ignored in schema at path "#/$defs/refusal/properties/planned_target_url"
+
+
+Expected: 0
+Received: null
+
+      at expectOk (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/finalize-network.test.ts:404:65)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/finalize-network.test.ts:729:5)
+(fail) finalize-network > AC6.4 a valid null choice rejects NO_REPLACEMENT_CHOSEN; invalid choice untouched [5039.99ms]
+  ^ this test timed out after 5000ms.
+(pass) finalize-network > AC6.5 page ideas apply, reject SOURCE_CHANGED, or stay pending; dilutor applies after repair [4986.13ms]
+killed 1 dangling process
+399 |   });
+400 |   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+401 | }
+402 | 
+403 | function expectOk(r: RunResult): void {
+404 |   expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+                                                                      ^
+error: exit null: unknown format "date-time" ignored in schema at path "#/properties/iso_timestamp"
+unknown format "date-time" ignored in schema at path "#/properties/iso_timestamp"
+unknown format "uri" ignored in schema at path "#/$defs/refusal/properties/planned_target_url"
+unknown format "uri" ignored in schema at path "#/$defs/refusal/properties/planned_target_url"
+
+
+Expected: 0
+Received: null
+
+      at expectOk (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/finalize-network.test.ts:404:65)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/finalize-network.test.ts:815:5)
+(fail) finalize-network > AC6.5 a dilutor idea is applied with slugs and URL once every source body links it [5017.10ms]
+  ^ this test timed out after 5000ms.
+killed 1 dangling process
+399 |   });
+400 |   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+401 | }
+402 | 
+403 | function expectOk(r: RunResult): void {
+404 |   expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+                                                                      ^
+error: exit null: 
+
+Expected: 0
+Received: null
+
+      at expectOk (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/finalize-network.test.ts:404:65)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/finalize-network.test.ts:869:5)
+(fail) finalize-network > R2.2 two spanning dilutor ideas: two choice units, finalize applies both swaps, shared page carries both URLs [5179.72ms]
+  ^ this test timed out after 5000ms.
+(pass) finalize-network > AC6.5 all outcome writes go through updateNetworkLedger; no direct ledger write [92.20ms]
+
+.claude/skills/write-satellite-content/test/page-kind-brief-fields.test.ts:
+(pass) page-kind subroutines read only brief fields > (a) every editorial_identity.<x> and supplied_facts.<x> named in subroutines is a schema property [202.92ms]
+(pass) page-kind subroutines read only brief fields > (b) no retired field name appears in subroutines, kit or the batch skill [78.95ms]
+killed 1 dangling process
+245 |   }
+246 | 
+247 |   test('(c) the prepared brief and the injected writer context carry no ban list', () => {
+248 |     const root = seedRepo();
+249 |     const prep = run(root, [PREP, NETWORK_ID]);
+250 |     expect(prep.code, prep.stderr + prep.stdout).toBe(0);
+                                                       ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: null
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/page-kind-brief-fields.test.ts:250:50)
+(fail) create handoff over a real prepared brief > (c) the prepared brief and the injected writer context carry no ban list [5117.59ms]
+  ^ this test timed out after 5000ms.
+
+.claude/skills/write-satellite-content/test/phase-close.test.ts:
+killed 1 dangling process
+433 |   const manifestText = fs.readFileSync(manifestAbs, 'utf8');
+434 |   expect(manifestText).toMatch(/^- unit_id: site-1\/drains-101$/m);
+435 | 
+436 |   // The manifest is genuinely sync-shaped: real sync flips pending to complete.
+437 |   const before = runSync(manifestAbs);
+438 |   expect(before.status).toBe(0);
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: null
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/phase-close.test.ts:438:25)
+(fail) content-writing closes through the parallelizable branch with the manifest [5386.89ms]
+  ^ this test timed out after 5000ms.
+(pass) content-verify closes through the repairs_with branch with the gate handoff [4220.71ms]
+killed 1 dangling process
+330 |   const toolUseId = nextId('tu');
+331 |   const agentId = nextId('agent');
+332 |   admit(skill, abs, toolUseId);
+333 |   writeLogFor(handoff);
+334 |   const rec = forkedReceipt(agentId, skill, abs, toolUseId);
+335 |   if (rec.status !== 0) throw new Error('receipt failed: ' + rec.stderr);
+                                                                             ^
+error: receipt failed: 
+      at completeDispatch (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/phase-close.test.ts:335:72)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/write-satellite-content/test/phase-close.test.ts:482:3)
+(fail) prep closes from completion, not via the CLI [5174.75ms]
+  ^ this test timed out after 5000ms.
+(pass) finalize closes from completion, not via the CLI [4898.51ms]
+
+.claude/skills/write-satellite-content/test/prepare-briefs-live-plan.test.ts:
+(pass) prepare-briefs against live plan output > B2.1/B2.2: real pipeline artifacts feed real prep and every brief validates [23957.38ms]

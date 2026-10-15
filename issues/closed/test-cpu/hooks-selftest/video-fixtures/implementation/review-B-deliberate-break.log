@@ -1,0 +1,38 @@
+Command: ['/home/ivan/.akrogon/worktrees/framework/video-fixtures/node_modules/.bin/bun', 'test', '--timeout=30000', '--isolate', './.claude/hooks/tests/video-intake-optimizer.test.ts', '-t', 'C1: 4K60']
+Isolated copy of HEAD; only mutation: encode scale 1920 -> 1918.
+RED exit: 1
+bun test v1.4.3-canary.1 (620b50f6a)
+
+.claude/hooks/tests/video-intake-optimizer.test.ts:
+136 |     const heroProbe = ffprobe(heroAbs);
+137 |     const heroVideo = streamsOf(heroProbe).find((s) => s.codec_type === 'video')!;
+138 |     const heroAudio = streamsOf(heroProbe).find((s) => s.codec_type === 'audio');
+139 |     expect(heroVideo.codec_name).toBe('h264');
+140 |     expect(heroVideo.pix_fmt).toBe('yuv420p');
+141 |     expect(heroVideo.width).toBe(1920);
+                                  ^
+error: expect(received).toBe(expected)
+
+Expected: 1920
+Received: 1918
+
+      at <anonymous> (/var/tmp/akr-1000/6855/16d9be69/video-review-emq0_bg0/.claude/hooks/tests/video-intake-optimizer.test.ts:141:29)
+(fail) video intake optimizer > C1: 4K60 HEVC+AAC content becomes faststart 1920-wide H.264 with copied aac; 50fps background goes silent at 30fps [903.94ms]
+
+ 0 pass
+ 24 filtered out
+ 1 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [928.00ms]
+
+Restored original source. GREEN exit: 0
+bun test v1.4.3-canary.1 (620b50f6a)
+
+.claude/hooks/tests/video-intake-optimizer.test.ts:
+(pass) video intake optimizer > C1: 4K60 HEVC+AAC content becomes faststart 1920-wide H.264 with copied aac; 50fps background goes silent at 30fps [999.84ms]
+
+ 1 pass
+ 24 filtered out
+ 0 fail
+ 29 expect() calls
+Ran 1 test across 1 file. [1024.00ms]

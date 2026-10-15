@@ -1,0 +1,14 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-probe.test.ts:
+page-measure: runtime /tmp/page-measure-owLKRT
+(pass) real recorded background controls must be reachable to prove visitor pause [12733.07ms]
+(pass) pause persistence observes the page re-entry callback inside the window [9176.40ms]
+(pass) autoplay rejection records the reason instead of passing the toggle proof [13698.71ms]
+(pass) a page with no matching video records unknown with a reason and wait time [6556.29ms]
+page-measure: runtime removed /tmp/page-measure-owLKRT
+
+ 4 pass
+ 0 fail
+ 22 expect() calls
+Ran 4 tests across 1 file. [42.63s]

@@ -1,0 +1,27 @@
+{
+  "state": "inconsistent",
+  "command": [
+    "akrogon",
+    "run-check",
+    "--name",
+    "selftest",
+    "--",
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run hooks:selftest'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/recording-on-assert",
+  "scope": "whole .claude/hooks/tests folder; hooks:selftest configured parallel=8, isolate and timeout=30000",
+  "material": "Configured frozen-lockfile copyfile setup and own-modules guard; pinned Bun 1.4.3-canary.1 620b50f6a inside hook runner. First run at 79bd00cbe exited 1 after all 3754 tests, 3751 pass and 3 fail, while test_changed, cheap and direct browser criteria ran concurrently. Failures: git-ops timeout test left index.lock; size-fit git init exceeded the existing 30s floor; capture-review observed the concurrent emdash-kit .e2e-evidence writer (unchanged output root). Full 38ef05f8d...HEAD diff touches none of their implementation/fixture machinery and merely removes --trace=on from the existing emdash command, with no plausible cause for these defects. The only allowed retry used the identical command, args, cwd and whole-folder scope. The sole retry completed at the same head with 3754 pass, 0 fail and exit 0, while test_changed continued on the same worktree; cheap and the direct criterion proof had already ended. Per-unit outcomes: bun:test .claude/hooks/tests/git-ops.test.ts :: gitCommitOnly: commits only the listed files, returns sha: first fail (/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/browser-cost/recording-on-assert/implementation/check-selftest-1791972462365-1956763.log), retry pass (/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/browser-cost/recording-on-assert/implementation/check-selftest-1791972800471-3014195.log); bun:test .claude/hooks/tests/batch-size-fit.test.ts :: size-fit copies live under disjoint os.tmpdir roots removed by cleanup: first fail (/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/browser-cost/recording-on-assert/implementation/check-selftest-1791972462365-1956763.log), retry pass (/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/browser-cost/recording-on-assert/implementation/check-selftest-1791972800471-3014195.log); bun:test .claude/hooks/tests/capture-failure-mode.test.ts :: capture-review.ts --case record keeps named failure evidence at the caller holder: first fail (/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/browser-cost/recording-on-assert/implementation/check-selftest-1791972462365-1956763.log), retry pass (/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/browser-cost/recording-on-assert/implementation/check-selftest-1791972800471-3014195.log). The check is inconsistent, not known-red; no base run is permitted after its green retry. Units is empty because no unit remains red and the schema has no inconsistent per-unit verdict.",
+  "leaf_revision": "79bd00cbe5be13101ed6003c585c15971468b158",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/browser-cost/recording-on-assert/implementation/check-selftest-1791972462365-1956763.log",
+  "run": {
+    "complete": true
+  },
+  "units": [],
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/browser-cost/recording-on-assert/implementation/check-selftest-1791972800471-3014195.log",
+    "complete": true,
+    "outcome": "pass"
+  }
+}

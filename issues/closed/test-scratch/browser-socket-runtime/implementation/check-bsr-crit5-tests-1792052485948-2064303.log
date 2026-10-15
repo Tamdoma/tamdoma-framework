@@ -1,0 +1,39 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/_shared/libraries/page-measure.test.ts:
+page-measure: runtime /tmp/page-measure-d9KEYV
+page-measure: runtime removed /tmp/page-measure-d9KEYV
+325 |   let browser: Awaited<ReturnType<typeof pageMeasure.launchIsolatedBrowser>> | null = null;
+326 |   try {
+327 |     browser = await pageMeasure.launchIsolatedBrowser();
+328 |     const link = browser.runtimeDir;
+329 |     const real = browser.realDir;
+330 |     expect(basename(link)).toMatch(/^pm-/);
+                                 ^
+error: expect(received).toMatch(expected)
+
+Expected substring or pattern: /^pm-/
+Received: "page-measure-d9KEYV"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/browser-socket-runtime/.claude/skills/_shared/libraries/page-measure.test.ts:330:28)
+(fail) launch registers the real dir, pins the real profile and answers ops through the link [507.53ms]
+378 |     const err = await pageMeasure.bcOk(link, ["list_tabs"]).then(
+379 |       () => null,
+380 |       (e: unknown) => e,
+381 |     );
+382 |     expect(err, "dead link resolved to success").not.toBeNull();
+383 |     expect(String(err)).toContain("real-runtime");
+                              ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "real-runtime"
+Received: "Error: blepsis list_tabs failed: Error: Legacy runtime found at /home/ivan/.tamdoma/browser-core/runtime and /var/tmp/akr-1000/6855/6d613a31/run-B46S6g/pm-xdg-dead-GRkgyF/pm-dead0 does not exist. Blocking entries: browser-profile, render-2338443-1791223651287-JPHTxz, render-2349195-1791223668858-xuuUcN, render-2349763-1791223670574-uJ4B0L, render-2390751-1791186685128-6sJNvW, render-2405009-1791187177718-vLiMYH, render-2405808-1791187194243-b1oDpg, render-2408564-1791187226522-XCdYtM, render-4037784-1791160925913-3aCYed, render-4069497-1791218736950-o6U6c9, render-4088185-1791218758139-w40to8, render-4088911-1791218761465-MYX0Nf, render-4089562-1791218763082-kTPEqa, render-4097754-1791218771356-qYCLyy. Run: blepsis migrate\n{\"name\":\"BrowserCoreError\",\"code\":\"legacy-runtime-unmigrated\",\"retryable\":false,\"message\":\"Legacy runtime found at /home/ivan/.tamdoma/browser-core/runtime and /var/tmp/akr-1000/6855/6d613a31/run-B46S6g/pm-xdg-dead-GRkgyF/pm-dead0 does not exist. Blocking entries: browser-profile, render-2338443-1791223651287-JPHTxz, render-2349195-1791223668858-xuuUcN, render-2349763-1791223670574-uJ4B0L, render-2390751-1791186685128-6sJNvW, render-2405009-1791187177718-vLiMYH, render-2405808-1791187194243-b1oDpg, render-2408564-1791187226522-XCdYtM, render-4037784-1791160925913-3aCYed, render-4069497-1791218736950-o6U6c9, render-4088185-1791218758139-w40to8, render-4088911-1791218761465-MYX0Nf, render-4089562-1791218763082-kTPEqa, render-4097754-1791218771356-qYCLyy. Run: blepsis migrate\",\"context\":{\"legacy\":\"/home/ivan/.tamdoma/browser-core/runtime\",\"dest\":\"/var/tmp/akr-1000/6855/6d613a31/run-B46S6g/pm-xdg-dead-GRkgyF/pm-dead0\",\"blockers\":[\"browser-profile\",\"render-2338443-1791223651287-JPHTxz\",\"render-2349195-1791223668858-xuuUcN\",\"render-2349763-1791223670574-uJ4B0L\",\"render-2390751-1791186685128-6sJNvW\",\"render-2405009-1791187177718-vLiMYH\",\"render-2405808-1791187194243-b1oDpg\",\"render-2408564-1791187226522-XCdYtM\",\"render-4037784-1791160925913-3aCYed\",\"render-4069497-1791218736950-o6U6c9\",\"render-4088185-1791218758139-w40to8\",\"render-4088911-1791218761465-MYX0Nf\",\"render-4089562-1791218763082-kTPEqa\",\"render-4097754-1791218771356-qYCLyy\"]}}"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/browser-socket-runtime/.claude/skills/_shared/libraries/page-measure.test.ts:383:25)
+(fail) bcOk resolves non-zero without spawning on a dead runtime link [33.43ms]
+
+ 0 pass
+ 8 filtered out
+ 2 fail
+ 3 expect() calls
+Ran 2 tests across 1 file. [556.00ms]

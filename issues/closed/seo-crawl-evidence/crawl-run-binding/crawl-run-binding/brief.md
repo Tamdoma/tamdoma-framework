@@ -1,0 +1,16 @@
+# Brief: crawl-run-binding
+
+## What
+`seo-spider pull` crawls into a remote run folder named by a run id the integration chooses and downloads exactly that run. No newest-folder pick remains. The run folder holds a `crawl\` output folder, a `profile\` folder for an uploaded profile, and `provenance.json`, written right after the crawl, naming the run id, the profile and its SHA-256, the Screaming Frog version and the crawl times. (A,B,C) The local manifest carries the run id and every provenance field. `--skip-crawl <run-id>` reuses that named run and its original provenance, never today's arguments, and never deletes files other leaves later write in the local run folder. (A,B)
+
+## Why
+The pull downloads the newest remote folder by `LastWriteTimeUtc` (`integrations/seo-spider/shared.ts:296-318`, `:673`), so a leftover or concurrent crawl can be picked. `--skip-crawl` reuses that folder but writes today's profile name into the manifest (`shared.ts:642`, `:699`). Schema capture earns `enabled` per run, and page speed reads the URLs of a bound run, so both need a run whose origin is recorded (chart seo-crawl-evidence, fork run-binding 3a).
+
+## Done-criteria
+1. A pull creates `<default_output_dir>/<site-slug>/<run-id>/crawl` before the crawl, runs the crawl with `--output-folder` set to that `crawl` folder and without `--timestamped-output`, and downloads exactly that run: a newer unrelated folder under the same site root is never downloaded. (A,B,C)
+2. After the crawl, `<run-id>/provenance.json` on the VPS holds `run_id`, `site`, `crawl_start`, `crawl_end`, `sf_version` (the CLI executable's file product version, for example `24.3`), `config_profile` and `config_sha256` (both null when no `--config` is given), `export_tier` and `auth_config`. Locally it lands at the run folder root, beside `raw/` and not inside it, and the local `manifest.json` carries `run_id` and the same nine values. (A,B,C)
+3. `pull --skip-crawl <run-id>` downloads that run and writes the manifest from its original `provenance.json`, even when the current call passes a different `--config`. A run id with no remote folder or no `provenance.json` fails with an error naming the run id, and nothing is downloaded. `--skip-crawl` with no run id fails before any SSH call with an error naming the form `--skip-crawl <run-id>`. (A,C)
+4. A `--skip-crawl` into an existing local run folder replaces only `raw/`, `provenance.json` and `manifest.json`, and keeps every other file there. When the local `provenance.json` differs from the remote one, the pull fails naming both, and changes nothing. (A,B)
+5. `seo-spider doctor` reports the Screaming Frog version from the same file product version read. (A,C)
+6. Ingest discovers the crawl-root JSON files listed in a new `Run Artifacts` table (empty in this leaf) and never treats `provenance.json` or `manifest.json` as an unrecognized export. Triage's evidence rule accepts the bound run's CSV exports and its listed JSON artifacts. (A,B,C)
+7. One real pull of `https://mdconsultingny.com/` on the crawl VPS, then one `--skip-crawl` of that run id, produce the files above with the real Screaming Frog version. The leaf deletes its remote run folder afterward and confirms it is gone. (A)

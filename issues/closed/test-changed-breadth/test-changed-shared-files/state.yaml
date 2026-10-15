@@ -1,0 +1,28 @@
+slug: test-changed-shared-files
+phase: merged
+created: 2026-10-13
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tDQ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pTJ
+  B: wA:pTK
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-13T01:03:11.921Z
+frozen:
+  .claude/workflow/scripts/run-test-changed.test.ts: c0cd2ff149f2ff7a691c403087db45f3c0ae6fa3
+frozen_cited: []

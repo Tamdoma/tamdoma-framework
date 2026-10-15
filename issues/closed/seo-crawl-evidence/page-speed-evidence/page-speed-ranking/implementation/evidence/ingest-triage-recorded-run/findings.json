@@ -1,0 +1,7323 @@
+{
+ "site": "https://mdconsultingny.com/",
+ "site_slug": "mdconsultingny-com",
+ "crawl_manifest": "/tmp/akr-1000/6855/014431be/ps-recorded/manifest.json",
+ "findings": [
+  {
+   "address": "https://mdconsultingny.com/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 137
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/hp-hero-1234.CRJI66h4_Z12lHcY.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/fms.BX7M6LRJ_2oUp7V.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/fms.BX7M6LRJ_2oUp7V.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/fms.BX7M6LRJ_2oUp7V.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/hp-real-results-img-1.xe2-Btnq_Z1K4hdS.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/hp-real-results-img-1.xe2-Btnq_Z1K4hdS.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/hp-real-results-img-1.xe2-Btnq_Z1K4hdS.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/jsa.Bnl_FNqu_1YagaD.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/jsa.Bnl_FNqu_1YagaD.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/jsa.Bnl_FNqu_1YagaD.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/branding-guidelines-form.BWXDSSFY.css",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/ClientRouter.astro_astro_type_script_index_0_lang.CDGfc0hd.js",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/ClientRouter.astro_astro_type_script_index_0_lang.CDGfc0hd.js",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/ClientRouter.astro_astro_type_script_index_0_lang.CDGfc0hd.js",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/mdc-logo-header.BByRyuyl_Z55AdL.svg",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/mdc-logo-header.BByRyuyl_Z55AdL.svg",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/mdc-logo-header.BByRyuyl_Z55AdL.svg",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/BookCallModal.astro_astro_type_script_index_0_lang.BzcBJuby.js",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/BookCallModal.astro_astro_type_script_index_0_lang.BzcBJuby.js",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/BookCallModal.astro_astro_type_script_index_0_lang.BzcBJuby.js",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/snbca.B5kWtxr-_Z2tRfs3.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/snbca.B5kWtxr-_Z2tRfs3.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/snbca.B5kWtxr-_Z2tRfs3.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/dr-v.DVgCqVw6_63bTP.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/dr-v.DVgCqVw6_63bTP.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/dr-v.DVgCqVw6_63bTP.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/index.D1hEAZAa.js",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/index.D1hEAZAa.js",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/index.D1hEAZAa.js",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-erica.BoyfA0u4_Z1qO1dW.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-erica.BoyfA0u4_Z1qO1dW.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-erica.BoyfA0u4_Z1qO1dW.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/sitemap-index.xml",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/sitemap-index.xml",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/sitemap-index.xml",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/hp-dr-soni-erica-img-1.DGr9MUPY_Z1v8Pba.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/hp-dr-soni-erica-img-1.DGr9MUPY_Z1v8Pba.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/hp-dr-soni-erica-img-1.DGr9MUPY_Z1v8Pba.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/privacy-policy/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/privacy-policy/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/privacy-policy/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 29
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/mdc-logo-header.BByRyuyl_Z13yzPH.svg",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/mdc-logo-header.BByRyuyl_Z13yzPH.svg",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 2
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/mdc-logo-header.BByRyuyl_Z13yzPH.svg",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 117
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-donna.DNWvq2Z3_190V57.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-donna.DNWvq2Z3_190V57.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 2
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-donna.DNWvq2Z3_190V57.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-frank-img.CF5CZLTT_ZN54OR.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-frank-img.CF5CZLTT_ZN54OR.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 2
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-frank-img.CF5CZLTT_ZN54OR.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-bradi.7nC-auHI_ZTMGOP.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-bradi.7nC-auHI_ZTMGOP.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 2
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-bradi.7nC-auHI_ZTMGOP.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-hope.CBBlqKmv_Z1sMEit.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-hope.CBBlqKmv_Z1sMEit.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 2
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-hope.CBBlqKmv_Z1sMEit.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-christina.B6s9qzhI_24ENNb.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-christina.B6s9qzhI_24ENNb.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 2
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-christina.B6s9qzhI_24ENNb.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-erica.BoyfA0u4_Z1lai5O.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-erica.BoyfA0u4_Z1lai5O.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 2
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-erica.BoyfA0u4_Z1lai5O.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-erica.BoyfA0u4_Z2g8DX.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-erica.BoyfA0u4_Z2g8DX.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 2
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-erica.BoyfA0u4_Z2g8DX.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-lucian-img.CX74KzFl_2be4LB.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-lucian-img.CX74KzFl_2be4LB.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 2
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-lucian-img.CX74KzFl_2be4LB.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 85
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 85
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-web-design/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-web-design/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-web-design/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 96
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/gvm.Dmp8X41V_kxF3Q.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/gvm.Dmp8X41V_kxF3Q.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 2
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/gvm.Dmp8X41V_kxF3Q.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/erica-breining/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/erica-breining/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/erica-breining/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 59
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-erica.BoyfA0u4_Z22CAeh.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-erica.BoyfA0u4_Z22CAeh.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 2
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-erica.BoyfA0u4_Z22CAeh.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 35
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/pain-management-marketing/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/pain-management-marketing/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/pain-management-marketing/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 85
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-lead-generation/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-lead-generation/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-lead-generation/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 92
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/hp-dr-soni-erica-img-1.DGr9MUPY_Z1iVGKk.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/hp-dr-soni-erica-img-1.DGr9MUPY_Z1iVGKk.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/hp-dr-soni-erica-img-1.DGr9MUPY_Z1iVGKk.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-advertising/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-advertising/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-advertising/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 96
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/our-results/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/our-results/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/our-results/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 102
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-seo/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-seo/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-seo/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 97
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 88
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 85
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 85
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 35
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 85
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 89
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/contact/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/contact/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 1
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/contact/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 127
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/ContactForm.astro_astro_type_script_index_0_lang.DcZ6I1Ro.js",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/ContactForm.astro_astro_type_script_index_0_lang.DcZ6I1Ro.js",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 2
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/ContactForm.astro_astro_type_script_index_0_lang.DcZ6I1Ro.js",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/our-results/pdo-thread-lift-meta-ads/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/our-results/pdo-thread-lift-meta-ads/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 2
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/our-results/pdo-thread-lift-meta-ads/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 3
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/pdo-meta-campaign-sep-2026.BhZANVNJ_beij4.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/pdo-meta-campaign-sep-2026.BhZANVNJ_beij4.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 3
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/pdo-meta-campaign-sep-2026.BhZANVNJ_beij4.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/pdo-meta-adset-sep-2026.B2rBAEOR_ZATHLU.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/pdo-meta-adset-sep-2026.B2rBAEOR_ZATHLU.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 3
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/pdo-meta-adset-sep-2026.B2rBAEOR_ZATHLU.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/pdo-meta-ads-sep-2026.BS8XkMAK_Z1UpOv3.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/pdo-meta-ads-sep-2026.BS8XkMAK_Z1UpOv3.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 3
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/pdo-meta-ads-sep-2026.BS8XkMAK_Z1UpOv3.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/hope-zajkowski/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/hope-zajkowski/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 2
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/hope-zajkowski/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 3
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-hope.CBBlqKmv_20nRvw.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-hope.CBBlqKmv_20nRvw.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 3
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-hope.CBBlqKmv_20nRvw.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/bradi-pell/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/bradi-pell/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 2
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/bradi-pell/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 3
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-bradi.7nC-auHI_2a1YoM.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-bradi.7nC-auHI_2a1YoM.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 3
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-bradi.7nC-auHI_2a1YoM.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/christina-dobb/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/christina-dobb/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 2
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/christina-dobb/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 3
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-christina.B6s9qzhI_s5Xsu.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-christina.B6s9qzhI_s5Xsu.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 3
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-christina.B6s9qzhI_s5Xsu.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/lucian/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/lucian/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 2
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/lucian/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 3
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-lucian-img.CX74KzFl_ZS4dST.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-lucian-img.CX74KzFl_ZS4dST.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 3
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-lucian-img.CX74KzFl_ZS4dST.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/sitemap-0.xml",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/sitemap-0.xml",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/frank/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/frank/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 2
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/frank/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 3
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-frank-img.CF5CZLTT_Z2hb3Rk.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-frank-img.CF5CZLTT_Z2hb3Rk.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 3
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-frank-img.CF5CZLTT_Z2hb3Rk.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/donna-larocque/",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/donna-larocque/",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 2
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/donna-larocque/",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 3
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-donna.DNWvq2Z3_ZQlvuc.webp",
+   "category": "http-status",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "status_code": 200,
+    "indexability_status": ""
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-donna.DNWvq2Z3_ZQlvuc.webp",
+   "category": "crawl-depth",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "crawl_depth": 3
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/_assets/team-img-donna.DNWvq2Z3_ZQlvuc.webp",
+   "category": "inlinks",
+   "handler": "internal-all",
+   "source_file": "internal_all.csv",
+   "evidence": {
+    "inlinks": 0
+   }
+  },
+  {
+   "category": "data_not_available",
+   "handler": "hreflang",
+   "source_file": "hreflang_all.csv",
+   "scope": "site",
+   "evidence": {
+    "reason": "conditional export absent from crawl bundle"
+   }
+  },
+  {
+   "category": "data_not_available",
+   "handler": "structured-data",
+   "source_file": "structured_data_all.csv",
+   "scope": "site",
+   "evidence": {
+    "reason": "conditional export absent from crawl bundle"
+   }
+  },
+  {
+   "scope": "site",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "run_id": "2026-10-14T01-59-22Z-91825afd",
+    "coverage": {
+     "lab": {
+      "mobile": {
+       "expected": 27,
+       "measured": 27
+      },
+      "desktop": {
+       "expected": 27,
+       "measured": 27
+      }
+     },
+     "field": {
+      "PHONE": {
+       "expected": 27,
+       "measured": 0,
+       "no_data": 27
+      },
+      "DESKTOP": {
+       "expected": 27,
+       "measured": 0,
+       "no_data": 27
+      }
+     },
+     "origin_field": {
+      "PHONE": {
+       "expected": 1,
+       "measured": 0,
+       "no_data": 1
+      },
+      "DESKTOP": {
+       "expected": 1,
+       "measured": 0,
+       "no_data": 1
+      }
+     }
+    },
+    "full_lab_coverage": true,
+    "urls_in_collection": 27,
+    "unmeasured_slots": [
+     {
+      "url": "https://mdconsultingny.com/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/privacy-policy/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/privacy-policy/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/team/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/team/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/services/med-spa-web-design/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/services/med-spa-web-design/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/team/erica-breining/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/team/erica-breining/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/expertise/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/expertise/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/expertise/pain-management-marketing/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/expertise/pain-management-marketing/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/services/med-spa-lead-generation/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/services/med-spa-lead-generation/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/services/med-spa-advertising/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/services/med-spa-advertising/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/our-results/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/our-results/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/services/med-spa-seo/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/services/med-spa-seo/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/services/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/services/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/contact/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/contact/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/our-results/pdo-thread-lift-meta-ads/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/our-results/pdo-thread-lift-meta-ads/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/team/hope-zajkowski/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/team/hope-zajkowski/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/team/bradi-pell/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/team/bradi-pell/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/team/christina-dobb/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/team/christina-dobb/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/team/lucian/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/team/lucian/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/team/frank/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/team/frank/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/team/donna-larocque/",
+      "kind": "field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "url": "https://mdconsultingny.com/team/donna-larocque/",
+      "kind": "field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     },
+     {
+      "origin": "https://mdconsultingny.com",
+      "kind": "origin_field",
+      "strategy": "PHONE",
+      "status": "no_data"
+     },
+     {
+      "origin": "https://mdconsultingny.com",
+      "kind": "origin_field",
+      "strategy": "DESKTOP",
+      "status": "no_data"
+     }
+    ]
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.59,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:03:47.897Z"
+   },
+   "metrics": {
+    "band": "poor",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 11428.232242697955,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.59,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:03:47.897Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.03995273394121602,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.59,
+    "metrics": {
+     "total-blocking-time": 334.5,
+     "first-contentful-paint": 3606.7124957232927,
+     "speed-index": 3606.7124957232927
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 1500
+     },
+     {
+      "id": "unused-javascript",
+      "savings_ms": 1050
+     },
+     {
+      "id": "cache-insight",
+      "savings_ms": 750
+     },
+     {
+      "id": "image-delivery-insight",
+      "savings_ms": 450
+     },
+     {
+      "id": "unminified-javascript",
+      "savings_ms": 150
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:03:47.897Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.97,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:04:07.987Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 1145.7135269889711,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.97,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:04:07.987Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.004854788433783765,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.97,
+    "metrics": {
+     "total-blocking-time": 85,
+     "first-contentful-paint": 805.7073326140711,
+     "speed-index": 805.7073326140711
+    },
+    "opportunities": [
+     {
+      "id": "unused-javascript",
+      "savings_ms": 100
+     },
+     {
+      "id": "unminified-javascript",
+      "savings_ms": 0
+     },
+     {
+      "id": "redirects",
+      "savings_ms": 0
+     },
+     {
+      "id": "lcp-breakdown-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:04:07.987Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/privacy-policy/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.81,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:04:29.215Z"
+   },
+   "metrics": {
+    "band": "needs_improvement",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 2916.3809474096934,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/privacy-policy/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.81,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:04:29.215Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.001093254565867784,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/privacy-policy/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.81,
+    "metrics": {
+     "total-blocking-time": 357.5,
+     "first-contentful-paint": 2916.3809474096934,
+     "speed-index": 2916.3809474096934
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 1700
+     },
+     {
+      "id": "duplicated-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "image-delivery-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "server-response-time",
+      "savings_ms": 0
+     },
+     {
+      "id": "network-dependency-tree-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:04:29.215Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/privacy-policy/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.69,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:04:43.895Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 1026.700311131753,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/privacy-policy/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.69,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:04:43.895Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/privacy-policy/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.69,
+    "metrics": {
+     "total-blocking-time": 1141.9997879903585,
+     "first-contentful-paint": 767.0189537705963,
+     "speed-index": 767.0189537705963
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 350
+     },
+     {
+      "id": "unused-javascript",
+      "savings_ms": 100
+     },
+     {
+      "id": "lcp-breakdown-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unminified-css",
+      "savings_ms": 0
+     },
+     {
+      "id": "redirects",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:04:43.895Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/privacy-policy/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/privacy-policy/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.85,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:05:06.953Z"
+   },
+   "metrics": {
+    "band": "needs_improvement",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 3005.2682842761856,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.85,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:05:06.953Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.02869068647670855,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.85,
+    "metrics": {
+     "total-blocking-time": 254.9999999999991,
+     "first-contentful-paint": 2855.2678814258265,
+     "speed-index": 2855.2678814258265
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 1650
+     },
+     {
+      "id": "unused-css-rules",
+      "savings_ms": 0
+     },
+     {
+      "id": "image-delivery-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "duplicated-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:05:06.953Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.91,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:05:20.252Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 765.7872989080747,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.91,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:05:20.252Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.00602643174301958,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.91,
+    "metrics": {
+     "total-blocking-time": 228.0000000000001,
+     "first-contentful-paint": 765.7872989080747,
+     "speed-index": 765.7872989080747
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 350
+     },
+     {
+      "id": "image-delivery-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unminified-javascript",
+      "savings_ms": 0
+     },
+     {
+      "id": "network-dependency-tree-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unused-css-rules",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:05:20.252Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.82,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:05:37.085Z"
+   },
+   "metrics": {
+    "band": "needs_improvement",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 3455.716778515623,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.82,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:05:37.085Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.02822052047292788,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.82,
+    "metrics": {
+     "total-blocking-time": 162.50126056758836,
+     "first-contentful-paint": 3305.7167785156225,
+     "speed-index": 3305.7167785156225
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 2100
+     },
+     {
+      "id": "network-dependency-tree-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "document-latency-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unminified-javascript",
+      "savings_ms": 0
+     },
+     {
+      "id": "duplicated-javascript-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:05:37.085Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.81,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:05:50.096Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 885.7317181166989,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.81,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:05:50.096Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.0064021803963471,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.81,
+    "metrics": {
+     "total-blocking-time": 395.49999999999955,
+     "first-contentful-paint": 805.7317181166989,
+     "speed-index": 805.7317181166989
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 450
+     },
+     {
+      "id": "unused-javascript",
+      "savings_ms": 50
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "lcp-breakdown-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unused-css-rules",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:05:50.096Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/dermatology-marketing-agency/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.8,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:06:06.705Z"
+   },
+   "metrics": {
+    "band": "needs_improvement",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 3337.2196171796954,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.8,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:06:06.705Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.01836366995584756,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.8,
+    "metrics": {
+     "total-blocking-time": 252.25214835101542,
+     "first-contentful-paint": 3337.2196171796954,
+     "speed-index": 3337.2196171796954
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 2100
+     },
+     {
+      "id": "image-delivery-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "document-latency-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unminified-css",
+      "savings_ms": 0
+     },
+     {
+      "id": "unused-css-rules",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:06:06.705Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.87,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:06:20.887Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 834.726848520112,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.87,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:06:20.887Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.06535125638084585,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.87,
+    "metrics": {
+     "total-blocking-time": 276.0000000000001,
+     "first-contentful-paint": 834.726848520112,
+     "speed-index": 834.726848520112
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 450
+     },
+     {
+      "id": "lcp-breakdown-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "duplicated-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unminified-css",
+      "savings_ms": 0
+     },
+     {
+      "id": "image-delivery-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:06:20.887Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/wellness-clinic-marketing/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-web-design/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.72,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:06:37.352Z"
+   },
+   "metrics": {
+    "band": "needs_improvement",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 3305.715999844687,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-web-design/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.72,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:06:37.352Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.0292387866755593,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-web-design/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.72,
+    "metrics": {
+     "total-blocking-time": 542.9999999999991,
+     "first-contentful-paint": 3305.7159998446864,
+     "speed-index": 3305.7159998446864
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 2100
+     },
+     {
+      "id": "duplicated-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unused-javascript",
+      "savings_ms": 0
+     },
+     {
+      "id": "document-latency-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:06:37.352Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-web-design/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.86,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:06:54.471Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 834.7261298397368,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-web-design/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.86,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:06:54.471Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.007218514828505141,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-web-design/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.86,
+    "metrics": {
+     "total-blocking-time": 307.5,
+     "first-contentful-paint": 834.7261298397368,
+     "speed-index": 834.7261298397368
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 450
+     },
+     {
+      "id": "lcp-breakdown-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "document-latency-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unused-javascript",
+      "savings_ms": 0
+     },
+     {
+      "id": "network-dependency-tree-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:06:54.471Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-web-design/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-web-design/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/erica-breining/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.75,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:07:10.407Z"
+   },
+   "metrics": {
+    "band": "poor",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 4453.049628685763,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/erica-breining/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.75,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:07:10.407Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.0003824234182806029,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/erica-breining/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.75,
+    "metrics": {
+     "total-blocking-time": 232.4999999999991,
+     "first-contentful-paint": 2884.2441323068365,
+     "speed-index": 2884.2441323068365
+    },
+    "opportunities": [
+     {
+      "id": "unused-javascript",
+      "savings_ms": 500
+     },
+     {
+      "id": "cache-insight",
+      "savings_ms": 150
+     },
+     {
+      "id": "document-latency-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "image-delivery-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "server-response-time",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:07:10.407Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/erica-breining/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.9,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:07:21.648Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 995.5228253304902,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/erica-breining/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.9,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:07:21.648Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.0004321805178023822,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/erica-breining/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.9,
+    "metrics": {
+     "total-blocking-time": 232.5,
+     "first-contentful-paint": 765.2225165935538,
+     "speed-index": 765.2225165935538
+    },
+    "opportunities": [
+     {
+      "id": "unused-javascript",
+      "savings_ms": 100
+     },
+     {
+      "id": "unused-css-rules",
+      "savings_ms": 0
+     },
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "image-delivery-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:07:21.648Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/erica-breining/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/erica-breining/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.81,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:07:38.756Z"
+   },
+   "metrics": {
+    "band": "needs_improvement",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 3005.8427271522946,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.81,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:07:38.756Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.02737191020830078,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.81,
+    "metrics": {
+     "total-blocking-time": 364,
+     "first-contentful-paint": 2855.842727152294,
+     "speed-index": 2855.842727152294
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 1650
+     },
+     {
+      "id": "cache-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "redirects",
+      "savings_ms": 0
+     },
+     {
+      "id": "network-dependency-tree-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "image-delivery-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:07:38.756Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.9,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:07:52.064Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 765.3565548504304,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.9,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:07:52.064Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.006322899034667485,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.9,
+    "metrics": {
+     "total-blocking-time": 239.5,
+     "first-contentful-paint": 765.3565548504303,
+     "speed-index": 765.3565548504303
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 400
+     },
+     {
+      "id": "unused-css-rules",
+      "savings_ms": 0
+     },
+     {
+      "id": "network-dependency-tree-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "redirects",
+      "savings_ms": 0
+     },
+     {
+      "id": "unminified-javascript",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:07:52.064Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/pain-management-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.8,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:08:08.024Z"
+   },
+   "metrics": {
+    "band": "needs_improvement",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 3455.721825939016,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/pain-management-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.8,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:08:08.024Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.03076912257272057,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/pain-management-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.8,
+    "metrics": {
+     "total-blocking-time": 253,
+     "first-contentful-paint": 3305.7215952147635,
+     "speed-index": 3305.7215952147635
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 2100
+     },
+     {
+      "id": "unused-javascript",
+      "savings_ms": 0
+     },
+     {
+      "id": "cache-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "image-delivery-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:08:08.024Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/pain-management-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.93,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:08:20.450Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 805.7083977363621,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/pain-management-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.93,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:08:20.450Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.02928571496281691,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/pain-management-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.93,
+    "metrics": {
+     "total-blocking-time": 192.4999999999999,
+     "first-contentful-paint": 805.7083977363621,
+     "speed-index": 805.7083977363621
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 450
+     },
+     {
+      "id": "document-latency-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "server-response-time",
+      "savings_ms": 0
+     },
+     {
+      "id": "unused-css-rules",
+      "savings_ms": 0
+     },
+     {
+      "id": "image-delivery-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:08:20.450Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/pain-management-marketing/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/pain-management-marketing/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-lead-generation/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.76,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:08:39.727Z"
+   },
+   "metrics": {
+    "band": "needs_improvement",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 3007.2404406036903,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-lead-generation/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.76,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:08:39.727Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.001616749913176237,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-lead-generation/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.76,
+    "metrics": {
+     "total-blocking-time": 522.5,
+     "first-contentful-paint": 2857.240083399608,
+     "speed-index": 2857.240083399608
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 1650
+     },
+     {
+      "id": "network-dependency-tree-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "cache-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "lcp-breakdown-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unused-css-rules",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:08:39.727Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-lead-generation/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.91,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:08:56.658Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 765.732356201738,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-lead-generation/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.91,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:08:56.658Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.004298397486408857,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-lead-generation/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.91,
+    "metrics": {
+     "total-blocking-time": 230,
+     "first-contentful-paint": 765.732356201738,
+     "speed-index": 765.732356201738
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 400
+     },
+     {
+      "id": "unused-css-rules",
+      "savings_ms": 0
+     },
+     {
+      "id": "duplicated-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "redirects",
+      "savings_ms": 0
+     },
+     {
+      "id": "unused-javascript",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:08:56.658Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-lead-generation/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-lead-generation/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-advertising/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.79,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:09:12.370Z"
+   },
+   "metrics": {
+    "band": "needs_improvement",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 3306.217244176865,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-advertising/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.79,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:09:12.370Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.02471749551102978,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-advertising/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.79,
+    "metrics": {
+     "total-blocking-time": 298,
+     "first-contentful-paint": 3306.217244176865,
+     "speed-index": 3306.217244176865
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 2100
+     },
+     {
+      "id": "server-response-time",
+      "savings_ms": 0
+     },
+     {
+      "id": "unused-javascript",
+      "savings_ms": 0
+     },
+     {
+      "id": "duplicated-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "lcp-breakdown-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:09:12.370Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-advertising/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.91,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:09:26.248Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 805.7197336791501,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-advertising/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.91,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:09:26.248Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.0200883378340909,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-advertising/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.91,
+    "metrics": {
+     "total-blocking-time": 237,
+     "first-contentful-paint": 805.7197336791501,
+     "speed-index": 805.7197336791501
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 450
+     },
+     {
+      "id": "duplicated-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "lcp-breakdown-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "network-dependency-tree-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unused-javascript",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:09:26.248Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-advertising/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-advertising/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/our-results/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.84,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:09:41.097Z"
+   },
+   "metrics": {
+    "band": "needs_improvement",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 3006.7221171912356,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/our-results/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.84,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:09:41.097Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.01036045539642313,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/our-results/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.84,
+    "metrics": {
+     "total-blocking-time": 264.5,
+     "first-contentful-paint": 2856.7218866023036,
+     "speed-index": 2856.7218866023036
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 1650
+     },
+     {
+      "id": "unused-css-rules",
+      "savings_ms": 0
+     },
+     {
+      "id": "unminified-javascript",
+      "savings_ms": 0
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unused-javascript",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:09:41.097Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/our-results/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.95,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:09:57.762Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 814.7515051117032,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/our-results/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.95,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:09:57.762Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.006658337577479584,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/our-results/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.95,
+    "metrics": {
+     "total-blocking-time": 155.99875621198385,
+     "first-contentful-paint": 794.7513374488869,
+     "speed-index": 794.7513374488869
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 400
+     },
+     {
+      "id": "lcp-breakdown-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unused-javascript",
+      "savings_ms": 0
+     },
+     {
+      "id": "server-response-time",
+      "savings_ms": 0
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:09:57.762Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/our-results/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/our-results/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-seo/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.76,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:10:11.493Z"
+   },
+   "metrics": {
+    "band": "needs_improvement",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 3455.7233820503343,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-seo/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.76,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:10:11.493Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.03121231763050086,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-seo/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.76,
+    "metrics": {
+     "total-blocking-time": 351.5,
+     "first-contentful-paint": 3305.723382050334,
+     "speed-index": 3305.723382050334
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 2100
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "duplicated-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unminified-css",
+      "savings_ms": 0
+     },
+     {
+      "id": "lcp-breakdown-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:10:11.493Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-seo/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.91,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:10:25.128Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 805.7173859491166,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-seo/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.91,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:10:25.128Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.008133557968829242,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-seo/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.91,
+    "metrics": {
+     "total-blocking-time": 225.9999087251888,
+     "first-contentful-paint": 805.7173859491166,
+     "speed-index": 805.7173859491166
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 450
+     },
+     {
+      "id": "network-dependency-tree-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unused-javascript",
+      "savings_ms": 0
+     },
+     {
+      "id": "lcp-breakdown-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:10:25.128Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-seo/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-seo/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.74,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:10:40.098Z"
+   },
+   "metrics": {
+    "band": "needs_improvement",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 3334.721680896464,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.74,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:10:40.098Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.03063117284917268,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.74,
+    "metrics": {
+     "total-blocking-time": 450,
+     "first-contentful-paint": 3334.721680896464,
+     "speed-index": 3334.721680896464
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 2100
+     },
+     {
+      "id": "unminified-css",
+      "savings_ms": 0
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unminified-javascript",
+      "savings_ms": 0
+     },
+     {
+      "id": "cache-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:10:40.098Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.69,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:10:56.720Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 837.1942775031607,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.69,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:10:56.720Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.005024167425885617,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.69,
+    "metrics": {
+     "total-blocking-time": 1281.2499999999998,
+     "first-contentful-paint": 837.1942775031607,
+     "speed-index": 935.156088883877
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 400
+     },
+     {
+      "id": "unused-css-rules",
+      "savings_ms": 0
+     },
+     {
+      "id": "redirects",
+      "savings_ms": 0
+     },
+     {
+      "id": "network-dependency-tree-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:10:56.720Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-social-media-marketing/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.71,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:11:16.824Z"
+   },
+   "metrics": {
+    "band": "needs_improvement",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 3456.2226635371812,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.71,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:11:16.824Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.006796038407723645,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.71,
+    "metrics": {
+     "total-blocking-time": 546,
+     "first-contentful-paint": 3306.2225281223105,
+     "speed-index": 3306.2225281223105
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 2100
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "document-latency-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unused-javascript",
+      "savings_ms": 0
+     },
+     {
+      "id": "duplicated-javascript-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:11:16.824Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.81,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:11:36.723Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 929.0447659283745,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.81,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:11:36.723Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.81,
+    "metrics": {
+     "total-blocking-time": 389.9999370462964,
+     "first-contentful-paint": 765.7444899829425,
+     "speed-index": 765.7444899829425
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 350
+     },
+     {
+      "id": "unused-javascript",
+      "savings_ms": 50
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unminified-css",
+      "savings_ms": 0
+     },
+     {
+      "id": "unminified-javascript",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:11:36.723Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/hormone-clinic-marketing/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.75,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:11:53.753Z"
+   },
+   "metrics": {
+    "band": "needs_improvement",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 3363.7144657009203,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.75,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:11:53.753Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.03539966102951618,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.75,
+    "metrics": {
+     "total-blocking-time": 399,
+     "first-contentful-paint": 3363.7144657009203,
+     "speed-index": 3363.7144657009203
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 2100
+     },
+     {
+      "id": "duplicated-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unminified-css",
+      "savings_ms": 0
+     },
+     {
+      "id": "redirects",
+      "savings_ms": 0
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:11:53.753Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.91,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:12:09.104Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 805.710202991581,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.91,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:12:09.104Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.005571341574321154,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.91,
+    "metrics": {
+     "total-blocking-time": 232.49999999999977,
+     "first-contentful-paint": 805.710202991581,
+     "speed-index": 805.710202991581
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 450
+     },
+     {
+      "id": "unminified-css",
+      "savings_ms": 0
+     },
+     {
+      "id": "redirects",
+      "savings_ms": 0
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "duplicated-javascript-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:12:09.104Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/vein-clinic-marketing/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.5,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:12:30.365Z"
+   },
+   "metrics": {
+    "band": "poor",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 10134.653228336092,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.5,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:12:30.365Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.005498066670702126,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.5,
+    "metrics": {
+     "total-blocking-time": 774,
+     "first-contentful-paint": 3156.2811227794223,
+     "speed-index": 3323.235415130205
+    },
+    "opportunities": [
+     {
+      "id": "unused-javascript",
+      "savings_ms": 1200
+     },
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 1050
+     },
+     {
+      "id": "cache-insight",
+      "savings_ms": 600
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 150
+     },
+     {
+      "id": "image-delivery-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:12:30.365Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.86,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:12:51.519Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 794.2620401323164,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.86,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:12:51.519Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.005328548991876715,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.86,
+    "metrics": {
+     "total-blocking-time": 305.0000000000001,
+     "first-contentful-paint": 794.2620401323164,
+     "speed-index": 794.2620401323164
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 400
+     },
+     {
+      "id": "unminified-javascript",
+      "savings_ms": 0
+     },
+     {
+      "id": "server-response-time",
+      "savings_ms": 0
+     },
+     {
+      "id": "cache-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unminified-css",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:12:51.519Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.67,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:13:06.944Z"
+   },
+   "metrics": {
+    "band": "needs_improvement",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 3305.725758110106,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.67,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:13:06.944Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.04202162659920886,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.67,
+    "metrics": {
+     "total-blocking-time": 777.5,
+     "first-contentful-paint": 3305.725758110106,
+     "speed-index": 3305.725758110106
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 2100
+     },
+     {
+      "id": "redirects",
+      "savings_ms": 0
+     },
+     {
+      "id": "unused-css-rules",
+      "savings_ms": 0
+     },
+     {
+      "id": "unminified-css",
+      "savings_ms": 0
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:13:06.944Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.86,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:13:33.140Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 806.227278416538,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.86,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:13:33.140Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.003669423825023817,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.86,
+    "metrics": {
+     "total-blocking-time": 314.49877865945984,
+     "first-contentful-paint": 806.227278416538,
+     "speed-index": 806.227278416538
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 450
+     },
+     {
+      "id": "redirects",
+      "savings_ms": 0
+     },
+     {
+      "id": "image-delivery-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "document-latency-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unminified-javascript",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:13:33.140Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/expertise/plastic-surgery-marketing-agency/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.69,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:13:48.163Z"
+   },
+   "metrics": {
+    "band": "needs_improvement",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 3306.210955878774,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.69,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:13:48.163Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.06780391276918431,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.69,
+    "metrics": {
+     "total-blocking-time": 599,
+     "first-contentful-paint": 3306.210955878774,
+     "speed-index": 3306.210955878774
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 2100
+     },
+     {
+      "id": "redirects",
+      "savings_ms": 0
+     },
+     {
+      "id": "cache-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unminified-css",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:13:48.163Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.93,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:14:07.231Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 834.7257169590392,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.93,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:14:07.231Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.06177261028028622,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.93,
+    "metrics": {
+     "total-blocking-time": 185,
+     "first-contentful-paint": 834.7257169590392,
+     "speed-index": 834.7257169590392
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 450
+     },
+     {
+      "id": "unused-javascript",
+      "savings_ms": 0
+     },
+     {
+      "id": "redirects",
+      "savings_ms": 0
+     },
+     {
+      "id": "network-dependency-tree-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unminified-javascript",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:14:07.231Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/services/med-spa-funnel-management-automation/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/contact/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.89,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:14:20.889Z"
+   },
+   "metrics": {
+    "band": "needs_improvement",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 2841.3985056608954,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/contact/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.89,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:14:20.889Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.02529715629009762,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/contact/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.89,
+    "metrics": {
+     "total-blocking-time": 161,
+     "first-contentful-paint": 2766.3985056608954,
+     "speed-index": 2766.3985056608954
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 1700
+     },
+     {
+      "id": "unminified-javascript",
+      "savings_ms": 0
+     },
+     {
+      "id": "image-delivery-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "duplicated-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "cache-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:14:20.889Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/contact/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.97,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:14:31.733Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 729.3866015327025,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/contact/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.97,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:14:31.733Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.005803312703956006,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/contact/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.97,
+    "metrics": {
+     "total-blocking-time": 135.5,
+     "first-contentful-paint": 729.3866015327025,
+     "speed-index": 729.3866015327025
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 400
+     },
+     {
+      "id": "duplicated-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "document-latency-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "image-delivery-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:14:31.733Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/contact/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/contact/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/our-results/pdo-thread-lift-meta-ads/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.88,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:14:43.407Z"
+   },
+   "metrics": {
+    "band": "needs_improvement",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 2887.3017788270954,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/our-results/pdo-thread-lift-meta-ads/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.88,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:14:43.407Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.02689934837850451,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/our-results/pdo-thread-lift-meta-ads/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.88,
+    "metrics": {
+     "total-blocking-time": 175.5,
+     "first-contentful-paint": 2887.3017788270954,
+     "speed-index": 2887.3017788270954
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 1700
+     },
+     {
+      "id": "network-dependency-tree-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "server-response-time",
+      "savings_ms": 0
+     },
+     {
+      "id": "redirects",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:14:43.407Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/our-results/pdo-thread-lift-meta-ads/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.81,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:14:55.105Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 766.82718916833,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/our-results/pdo-thread-lift-meta-ads/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.81,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:14:55.105Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.005196613737836697,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/our-results/pdo-thread-lift-meta-ads/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.81,
+    "metrics": {
+     "total-blocking-time": 416.4999999999998,
+     "first-contentful-paint": 766.82718916833,
+     "speed-index": 766.82718916833
+    },
+    "opportunities": [
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 400
+     },
+     {
+      "id": "server-response-time",
+      "savings_ms": 0
+     },
+     {
+      "id": "cache-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unused-javascript",
+      "savings_ms": 0
+     },
+     {
+      "id": "document-latency-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:14:55.105Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/our-results/pdo-thread-lift-meta-ads/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/our-results/pdo-thread-lift-meta-ads/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/hope-zajkowski/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.76,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:15:17.943Z"
+   },
+   "metrics": {
+    "band": "poor",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 4426.669179827647,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/hope-zajkowski/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.76,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:15:17.943Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.0001731888421176687,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/hope-zajkowski/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.76,
+    "metrics": {
+     "total-blocking-time": 203,
+     "first-contentful-paint": 2855.870563686588,
+     "speed-index": 2855.870563686588
+    },
+    "opportunities": [
+     {
+      "id": "unused-javascript",
+      "savings_ms": 500
+     },
+     {
+      "id": "server-response-time",
+      "savings_ms": 0
+     },
+     {
+      "id": "unminified-javascript",
+      "savings_ms": 0
+     },
+     {
+      "id": "lcp-discovery-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unminified-css",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:15:17.943Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/hope-zajkowski/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.93,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:15:29.073Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 1006.5683911884453,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/hope-zajkowski/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.93,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:15:29.073Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.0002638849308949062,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/hope-zajkowski/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.93,
+    "metrics": {
+     "total-blocking-time": 179.0000000000001,
+     "first-contentful-paint": 765.7655038892292,
+     "speed-index": 765.7655038892292
+    },
+    "opportunities": [
+     {
+      "id": "unused-javascript",
+      "savings_ms": 100
+     },
+     {
+      "id": "cache-insight",
+      "savings_ms": 50
+     },
+     {
+      "id": "duplicated-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unused-css-rules",
+      "savings_ms": 0
+     },
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:15:29.073Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/hope-zajkowski/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/hope-zajkowski/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/bradi-pell/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.7,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:15:41.175Z"
+   },
+   "metrics": {
+    "band": "poor",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 4451.220941048394,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/bradi-pell/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.7,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:15:41.175Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.0001731888421176687,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/bradi-pell/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.7,
+    "metrics": {
+     "total-blocking-time": 389.5,
+     "first-contentful-paint": 2855.4207202722314,
+     "speed-index": 2855.4207202722314
+    },
+    "opportunities": [
+     {
+      "id": "unused-javascript",
+      "savings_ms": 500
+     },
+     {
+      "id": "unminified-javascript",
+      "savings_ms": 0
+     },
+     {
+      "id": "cache-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "lcp-discovery-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "network-dependency-tree-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:15:41.175Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/bradi-pell/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.87,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:15:54.888Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 1005.1396024322022,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/bradi-pell/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.87,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:15:54.888Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.0002638849308949062,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/bradi-pell/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.87,
+    "metrics": {
+     "total-blocking-time": 273.0000000000002,
+     "first-contentful-paint": 765.8386626387628,
+     "speed-index": 765.8386626387628
+    },
+    "opportunities": [
+     {
+      "id": "unused-javascript",
+      "savings_ms": 100
+     },
+     {
+      "id": "unminified-javascript",
+      "savings_ms": 50
+     },
+     {
+      "id": "server-response-time",
+      "savings_ms": 0
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "unminified-css",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:15:54.888Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/bradi-pell/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/bradi-pell/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/christina-dobb/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.64,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:16:09.229Z"
+   },
+   "metrics": {
+    "band": "poor",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 4514.282861807788,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/christina-dobb/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.64,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:16:09.229Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.0001731888421176687,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/christina-dobb/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.64,
+    "metrics": {
+     "total-blocking-time": 583.5,
+     "first-contentful-paint": 2886.481091321479,
+     "speed-index": 2886.481091321479
+    },
+    "opportunities": [
+     {
+      "id": "unused-javascript",
+      "savings_ms": 550
+     },
+     {
+      "id": "cache-insight",
+      "savings_ms": 150
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "redirects",
+      "savings_ms": 0
+     },
+     {
+      "id": "unminified-javascript",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:16:09.229Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/christina-dobb/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.81,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:16:25.410Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 1006.6245680139796,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/christina-dobb/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.81,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:16:25.410Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.0002638849308949062,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/christina-dobb/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.81,
+    "metrics": {
+     "total-blocking-time": 385.5000000000001,
+     "first-contentful-paint": 765.3206134940067,
+     "speed-index": 765.3206134940067
+    },
+    "opportunities": [
+     {
+      "id": "unused-javascript",
+      "savings_ms": 100
+     },
+     {
+      "id": "cache-insight",
+      "savings_ms": 50
+     },
+     {
+      "id": "lcp-discovery-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "redirects",
+      "savings_ms": 0
+     },
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:16:25.410Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/christina-dobb/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/christina-dobb/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/lucian/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.78,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:16:41.259Z"
+   },
+   "metrics": {
+    "band": "needs_improvement",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 3847.235883262583,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/lucian/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.78,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:16:41.259Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.0001731888421176687,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/lucian/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.78,
+    "metrics": {
+     "total-blocking-time": 278,
+     "first-contentful-paint": 2855.435717844283,
+     "speed-index": 2855.435717844283
+    },
+    "opportunities": [
+     {
+      "id": "unused-javascript",
+      "savings_ms": 550
+     },
+     {
+      "id": "cache-insight",
+      "savings_ms": 150
+     },
+     {
+      "id": "network-dependency-tree-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "document-latency-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:16:41.259Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/lucian/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.97,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:16:54.500Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 837.6055828897945,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/lucian/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.97,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:16:54.500Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.0002638849308949062,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/lucian/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.97,
+    "metrics": {
+     "total-blocking-time": 132.5,
+     "first-contentful-paint": 765.8028749682564,
+     "speed-index": 765.8028749682564
+    },
+    "opportunities": [
+     {
+      "id": "unused-javascript",
+      "savings_ms": 50
+     },
+     {
+      "id": "unused-css-rules",
+      "savings_ms": 0
+     },
+     {
+      "id": "image-delivery-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "lcp-discovery-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "cache-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:16:54.500Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/lucian/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/lucian/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/frank/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.44,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:17:06.446Z"
+   },
+   "metrics": {
+    "band": "poor",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 10907.671176796852,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/frank/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.44,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:17:06.446Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/frank/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.44,
+    "metrics": {
+     "total-blocking-time": 1049,
+     "first-contentful-paint": 3155.304529460066,
+     "speed-index": 4645.285494315982
+    },
+    "opportunities": [
+     {
+      "id": "unused-javascript",
+      "savings_ms": 1200
+     },
+     {
+      "id": "cache-insight",
+      "savings_ms": 600
+     },
+     {
+      "id": "unminified-css",
+      "savings_ms": 0
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "image-delivery-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:17:06.446Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/frank/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.91,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:17:24.570Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 1013.6564878723955,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/frank/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.91,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:17:24.570Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.0002638849308949062,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/frank/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.91,
+    "metrics": {
+     "total-blocking-time": 220.0000000000001,
+     "first-contentful-paint": 765.849146325314,
+     "speed-index": 765.849146325314
+    },
+    "opportunities": [
+     {
+      "id": "unused-javascript",
+      "savings_ms": 150
+     },
+     {
+      "id": "lcp-breakdown-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "lcp-discovery-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "document-latency-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:17:24.570Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/frank/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/frank/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/donna-larocque/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.79,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:17:37.634Z"
+   },
+   "metrics": {
+    "band": "poor",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 4403.557734276873,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/donna-larocque/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.79,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:17:37.634Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.0001731888421176687,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/donna-larocque/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "mobile",
+    "status": "measured",
+    "score": 0.79,
+    "metrics": {
+     "total-blocking-time": 119.5,
+     "first-contentful-paint": 2913.7539884224902,
+     "speed-index": 2913.7539884224902
+    },
+    "opportunities": [
+     {
+      "id": "unused-javascript",
+      "savings_ms": 450
+     },
+     {
+      "id": "network-dependency-tree-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "server-response-time",
+      "savings_ms": 0
+     },
+     {
+      "id": "duplicated-javascript-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "render-blocking-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:17:37.634Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/donna-larocque/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.86,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:17:48.294Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "LCP",
+    "value": 1039.1007485454988,
+    "unit": "millisecond"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/donna-larocque/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.86,
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:17:48.294Z"
+   },
+   "metrics": {
+    "band": "good",
+    "source": "lab",
+    "metric": "CLS",
+    "value": 0.0002638849308949062,
+    "unit": "unitless"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/donna-larocque/",
+   "category": "pagespeed",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "lab",
+    "strategy": "desktop",
+    "status": "measured",
+    "score": 0.86,
+    "metrics": {
+     "total-blocking-time": 294.9999999999999,
+     "first-contentful-paint": 765.2998078381121,
+     "speed-index": 765.2998078381121
+    },
+    "opportunities": [
+     {
+      "id": "unused-javascript",
+      "savings_ms": 150
+     },
+     {
+      "id": "unminified-css",
+      "savings_ms": 0
+     },
+     {
+      "id": "network-dependency-tree-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "document-latency-insight",
+      "savings_ms": 0
+     },
+     {
+      "id": "legacy-javascript-insight",
+      "savings_ms": 0
+     }
+    ],
+    "lighthouse_version": "13.5.0",
+    "fetch_time": "2026-10-14T02:17:48.294Z"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/donna-larocque/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "PHONE",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  },
+  {
+   "address": "https://mdconsultingny.com/team/donna-larocque/",
+   "category": "data_not_available",
+   "handler": "pagespeed",
+   "source_file": "pagespeed-ranked.json",
+   "evidence": {
+    "kind": "field",
+    "strategy": "DESKTOP",
+    "status": "no_data",
+    "reason": "field slot not measured"
+   }
+  }
+ ]
+}

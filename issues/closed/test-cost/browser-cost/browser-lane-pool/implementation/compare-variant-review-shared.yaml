@@ -1,0 +1,19 @@
+state: compared
+command: [bun, test, --timeout=620000, ./.claude/skills/test-audit-design-impeccable/test/variant-review-shared-browser.test.ts]
+cwd: /home/ivan/.akrogon/worktrees/framework/browser-lane-pool
+scope: single file
+material: same host, leaf runs through akrogon run-check after frozen copyfile install, base run through akrogon base-run with its printed setup
+leaf_revision: 02f60aa93fcc47a85e4dbab6a128660993c32f18
+counterpart_revision: 287d22b1d3b2fa90e58bf1df55b80e99171fbf7d
+log: /home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/browser-cost/browser-lane-pool/implementation/check-variant-review-shared-1791979221410-4133259.log
+run: {complete: true}
+retry: {log: /home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/browser-cost/browser-lane-pool/implementation/check-variant-review-shared-1791981767859-3559972.log, complete: true, outcome: fail}
+base: {log: /home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/browser-cost/browser-lane-pool/implementation/base-fd5ec62e-2cf2-4898-9035-26b5ca1a7fda.log, complete: true}
+units:
+  - runner: bun test
+    file: .claude/skills/test-audit-design-impeccable/test/variant-review-shared-browser.test.ts
+    name: review-variants self-test starts one shared browser plus one spawned-CLI case browser
+    leaf: {outcome: fail, log: /home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/browser-cost/browser-lane-pool/implementation/check-variant-review-shared-1791979221410-4133259.log}
+    retry: {outcome: fail, log: /home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/browser-cost/browser-lane-pool/implementation/check-variant-review-shared-1791981767859-3559972.log}
+    base: {outcome: fail, log: /home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/browser-cost/browser-lane-pool/implementation/base-fd5ec62e-2cf2-4898-9035-26b5ca1a7fda.log}
+    verdict: known-red

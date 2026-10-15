@@ -1,0 +1,20 @@
+(pass) one image byte changed after build is refused naming images [1.53ms]
+(pass) ledger domain changed after build is refused naming site_url [1.64ms]
+
+.claude/skills/dev-cf-pages-deploy/test/subroutines/prep/pick-hosting-account.test.ts:
+(pass) round-robin chooses the lowest prior assignment count [0.10ms]
+(pass) sticky strategy requires explicit label [0.03ms]
+(pass) existing sticky assignment wins over rotation [0.02ms]
+(pass) ten-site round-robin assignment uses at least two accounts [0.14ms]
+
+.claude/skills/dev-cf-pages-deploy/test/subroutines/validation/liveness.test.ts:
+(pass) liveness requires text/html title [0.19ms]
+(pass) liveness rejects non-html response [0.11ms]
+(pass) liveness settles after lookup failures then probes once [0.12ms]
+(pass) liveness settle timeout halts before any fetch [0.06ms]
+(pass) liveness honors configured attempts [0.06ms]
+
+ 98 pass
+ 0 fail
+ 436 expect() calls
+Ran 98 tests across 8 files. [16.12s]

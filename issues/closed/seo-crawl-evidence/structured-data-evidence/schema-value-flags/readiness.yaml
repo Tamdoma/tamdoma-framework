@@ -1,0 +1,83 @@
+inputs:
+  - kind: file
+    name: issues/chart/seo-crawl-evidence/rules/schema-value-rules.yaml
+    holder: framework
+    purpose: the rule data the leaf copies verbatim
+    consumers: [schema-value-flags]
+    steps: drafted by the door on 2026-10-13 from Google's local-business and organization pages (updated 2026-09-08)
+    source: https://developers.google.com/search/docs/appearance/structured-data/local-business and .../organization
+    done: file present with SHA-256 57bc507504b8fe368326191ab7adc4af584e906955b36fc17e8c22b3b447f161
+  - kind: env
+    name: SEO_SPIDER_SSH_HOST
+    holder: framework
+    purpose: crawl VPS host for the real pull
+    consumers: [schema-value-flags]
+    steps: already set in framework .env; integrations/seo-spider/docs/vps-setup.md
+    source: operator's VPS provider record
+    done: bun run integration seo-spider doctor passes the connectivity step
+  - kind: env
+    name: SEO_SPIDER_SSH_USER
+    holder: framework
+    purpose: crawl VPS login for the real pull
+    consumers: [schema-value-flags]
+    steps: already set in framework .env; integrations/seo-spider/docs/vps-setup.md
+    source: operator's VPS account
+    done: bun run integration seo-spider doctor passes the connectivity step
+  - kind: env
+    name: SEO_SPIDER_SSH_KEY_PATH
+    holder: framework
+    purpose: SSH key the pull uses
+    consumers: [schema-value-flags]
+    steps: set to /home/ivan/.ssh/id_ed25519 on 2026-10-13 (needs N2)
+    source: operator's local SSH key
+    done: bun run integration seo-spider doctor passes the ssh-key and connectivity steps
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-13'
+      answer: 'Q1 1a: test crawls on the shared VPS approved as listed; Q3 3a: each test crawl deletes the instance folder its own output names'
+    principal: leaf seat running bun run integration seo-spider pull
+    account: SEO_SPIDER_SSH_USER on SEO_SPIDER_SSH_HOST
+    credential:
+      name: SEO_SPIDER_SSH_KEY_PATH
+      holder: framework
+    targets: ['crawl VPS folder C:\data\crawls\mdconsultingny-com\', 'the one ProjectInstanceData folder each leaf crawl creates', 'https://mdconsultingny.com/ (crawled, read-only)']
+    fixtures:
+      - account: SEO_SPIDER_SSH_USER on SEO_SPIDER_SSH_HOST
+        purpose: one real run folder proving the page-source export and values extraction
+        marker: run id created by this leaf, listed in the implementation report
+        naming: C:\data\crawls\mdconsultingny-com\<run-id>
+        count: 1
+        cleanup:
+          - step: Remove-Item -Recurse -Force <run folder>
+            identity: SEO_SPIDER_SSH_USER
+          - step: cmd /c rd /s /q "\\?\C:\Users\Administrator\.ScreamingFrogSEOSpider\ProjectInstanceData\<uuid named in this crawl's 'Shutdown database, location' output line>" (long-path form, because screenshot names can pass 260 characters)
+            identity: SEO_SPIDER_SSH_USER
+        absence_check: Test-Path returns False for the run folder and the named instance folder over the same SSH identity
+    operations: [create the chart crawl lock folder C:\data\crawls\mdconsultingny-com\.seo-crawl-evidence-lock with holder.txt, remove it after the crawl and cleanup, create run folder, scp upload of the committed profile into <run>\profile, Get-FileHash, Screaming Frog CLI crawl, write provenance.json, scp download, delete own run folder, delete the instance folder its crawl output names]
+    effects: about 26 page fetches on mdconsultingny.com; up to about 30 MB disk on the VPS until cleanup (run folder plus one instance folder of about 12 MB); no public, billing, DNS or retention effect
+    bounds: at most 3 crawls in the leaf's life, one at a time across all leaves of this chart through the crawl lock; a failed crawl's folders are deleted the same way
+    stop_line: never writes Screaming Frog settings or profiles, never touches other run folders or other ProjectInstanceData folders, sshd or authorized keys
+retained: []
+proofs:
+  - operation: Structured Data Contains Structured Data bulk export on a public site
+    command: ScreamingFrogSEOSpiderCli.exe --crawl https://mdconsultingny.com/ --headless --save-crawl --config <profile> --output-folder <folder> --bulk-export "Structured Data:Contains Structured Data" ...
+    identity: SEO_SPIDER_SSH_USER via SEO_SPIDER_SSH_KEY_PATH
+    target: crawl VPS, mdconsultingny.com
+    version: Screaming Frog SEO Spider 24.3, profile SHA-256 1b7235725d932ddf29b99c28b050cd31d0b791e546d36d920ac5a0be3ea3f511
+    date: '2026-10-13'
+    result: contains_structured_data_detailed_report.csv with 1374 subject, predicate, object rows
+    cleanup: folders removed, Test-Path False
+    limits: no Microdata or RDFa and none of the three patterns on the target
+    record: issues/chart/seo-crawl-evidence/forks/schema-capture.md
+  - operation: Contains Structured Data export on controlled pages with all three formats
+    command: ScreamingFrogSEOSpiderCli.exe --crawl http://localhost:18765/ --headless --save-crawl --config <run>\profile\technical-audit-v1.seospiderconfig --output-folder <run>\crawl --bulk-export "Structured Data:Contains Structured Data,Web:All Page Source" ...
+    identity: SEO_SPIDER_SSH_USER via SEO_SPIDER_SSH_KEY_PATH
+    target: crawl VPS, a throwaway localhost listener with six controlled pages
+    version: Screaming Frog SEO Spider 24.3, profile SHA-256 1b7235725d932ddf29b99c28b050cd31d0b791e546d36d920ac5a0be3ea3f511
+    date: '2026-10-13'
+    result: rows for JSON-LD, Microdata and RDFa with subject0 format rows, rdf type rows, schema.org/identifier holding @id, nested subjects; self-rating and hours-conflict values present; the malformed JSON-LD block gave no rows
+    cleanup: run folder removed, Test-Path False; instance folder removed after Q3 3a with rd /s /q and the \\?\ prefix, Test-Path False
+    limits: localhost target
+    record: issues/chart/seo-crawl-evidence/forks/schema-values.md

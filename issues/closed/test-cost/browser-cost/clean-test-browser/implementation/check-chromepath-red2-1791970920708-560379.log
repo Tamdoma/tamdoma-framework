@@ -1,0 +1,9 @@
+bun test v1.4.3 (c6da4a4d3)
+The following filters did not match any test files:
+ .claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-launch-failure.test.ts
+377 files were searched [2.00ms]
+
+note: Tests need ".test", "_test_", ".spec" or "_spec_" in the filename (ex: "MyApp.test.ts")
+note: To treat the ".claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-launch-failure.test.ts" filter as a path, run "bun test ./.claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-launch-failure.test.ts"
+
+Learn more about bun test: https://bun.com/docs/cli/test

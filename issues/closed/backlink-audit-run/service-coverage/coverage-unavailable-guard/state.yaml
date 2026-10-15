@@ -1,0 +1,59 @@
+slug: coverage-unavailable-guard
+phase: merged
+created: 2026-10-12
+repo: framework
+debate: "no"
+blocked-by:
+  - pull-rebuild-scripts
+sources:
+  - "Tamdoma/tamdoma-framework#226"
+  - "Tamdoma/tamdoma-framework#227"
+  - "Tamdoma/tamdoma-framework#228"
+  - "Tamdoma/tamdoma-framework#230"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tD0
+env_names: []
+env_generation: 2
+pane:
+  A: wA:pV6
+  B: wA:pV7
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-13T20:56:53.510Z
+frozen:
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/coverage/no-inventory-pack/PROVENANCE.md: cf1af7cecb26684749e909574c6ca9623a9f30df
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/coverage/no-inventory-pack/findings.json: b99f25c83fa440350beb64fdff379a36a2c6515b
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/coverage/no-inventory-pack/make-pack.py: 2e86c4b4d5560c3aa927ea55a7f13b6c11323111
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/diff-vs-prior-run/02-populated-second-run/current-run/findings.json: 978fe225de272331c77459d82c20f116c3a7aee1
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/diff-vs-prior-run/02-populated-second-run/expected-diff.json: 0fe1b9d633145d4e61396aca5a2c366ba10818e8
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/diff-vs-prior-run/02-populated-second-run/prior-pack/findings.json: 0807dc479aa77c7aab9b6f0e1d4fda49927cb90a
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/diff-vs-prior-run/09-segmented-benchmark-migration/current-run/findings.json: a4accb5aeb11d21d83e9f3ff7d72771001a26a73
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/diff-vs-prior-run/09-segmented-benchmark-migration/prior-pack/findings.json: a5532daa661e14da036472d2f4606c7f8c7db385
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/diff-vs-prior-run/10-unavailable-coverage/current-run/classification.csv: 28593186890158c3ca24391c4a56e621b6b11738
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/diff-vs-prior-run/10-unavailable-coverage/current-run/cluster.csv: abce608d8cbde5185c9e5b6b246cb6b4579c7d06
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/diff-vs-prior-run/10-unavailable-coverage/current-run/competitor-benchmark.csv: 2b89aa8d6d13ec7e192a818b4af2bf103a128c72
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/diff-vs-prior-run/10-unavailable-coverage/current-run/findings.json: 81a3a21b6084727341368cbf401fc473130dc432
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/diff-vs-prior-run/10-unavailable-coverage/expected-diff.json: 993529a38f82fd58247e8b811acbbb0c2e24cf2d
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/diff-vs-prior-run/10-unavailable-coverage/prior-pack/classification.csv: 44ed9a2ea0f6ab84598bc75ccefe132032d7442b
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/diff-vs-prior-run/10-unavailable-coverage/prior-pack/cluster.csv: e10b52d2a75a4e5865cd2d03745a6b277036e10a
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/diff-vs-prior-run/10-unavailable-coverage/prior-pack/competitor-benchmark.csv: 3dad8a47b74fdf15d408beeccbb4d1cf92702f23
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/diff-vs-prior-run/10-unavailable-coverage/prior-pack/diff.json: de5357b468223c9e584cb2d1f59f6d8f4159b341
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/diff-vs-prior-run/10-unavailable-coverage/prior-pack/findings.json: a221cdbfaa6542947cbc1df0cbd78cd669f6cafe
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/diff-vs-prior-run/INDEX.md: 99111864426a828d6ed3c0794a6958ce07bdf6a6
+  .claude/skills/test-audit-backlink-portfolio/test/_helpers/no-network.ts: 2ba744a12973a8fe8b618d1d702965039e9595e9
+  .claude/skills/test-audit-backlink-portfolio/test/coverage-unavailable.test.ts: b44acb9cf93b30effee1e15d3e3bca73e1fb9286
+  package.json: 8ec9c06c13367012a991906e2a5ba17977a75067
+frozen_cited:
+  - .claude/skills/test-audit-backlink-portfolio/kit/fixtures/diff-vs-prior-run/02-populated-second-run/current-run/findings.json coverage findings array re-keyed from service_page_coverage to coverage_findings (real consolidate key) for unavailable-semantics diff
+  - ".claude/skills/test-audit-backlink-portfolio/kit/fixtures/diff-vs-prior-run/02-populated-second-run/expected-diff.json regenerated: absent-on-a-side coverage now yields unavailable, changed=false (criterion 3)"
+  - .claude/skills/test-audit-backlink-portfolio/kit/fixtures/diff-vs-prior-run/02-populated-second-run/prior-pack/findings.json coverage findings array re-keyed to coverage_findings
+  - .claude/skills/test-audit-backlink-portfolio/kit/fixtures/diff-vs-prior-run/09-segmented-benchmark-migration/current-run/findings.json coverage findings array re-keyed to coverage_findings
+  - .claude/skills/test-audit-backlink-portfolio/kit/fixtures/diff-vs-prior-run/09-segmented-benchmark-migration/prior-pack/findings.json coverage findings array re-keyed to coverage_findings

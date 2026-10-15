@@ -1,0 +1,66 @@
+=== run 1 ===
+bun test v1.4.3 (c6da4a4d3) 4x PARALLEL
+=== run 2 ===
+bun test v1.4.3 (c6da4a4d3) 4x PARALLEL
+=== run 3 ===
+bun test v1.4.3 (c6da4a4d3) 4x PARALLEL
+
+.claude/skills/dev-render-satellite/test/favicon-e2e.test.ts:
+(pass) favicon e2e > render gives every site a recorded mark and /favicon.png link (criteria 1, 2, 10) [1410.20ms]
+(pass) favicon e2e > --favicon-reassign of a non-target halts before any write (criterion 4) [581.64ms]
+(pass) favicon e2e > --favicon-reassign gives only the named site a new unused mark (criterion 4) [1321.72ms]
+(pass) favicon e2e > a site pinned to 1.6.3 renders without favicon artifacts; the audit halts its comparison FAVICON_RECORD_MISSING (criterion 8) [511.82ms]
+(pass) favicon e2e > photo-gate preview pages carry no icon link (criterion 1) [2318.49ms]
+(pass) favicon e2e > a failed redraw halts FAVICON_RENDER_FAILED; record and dist stay unchanged (criterion 7) [602.70ms]
+(pass) favicon e2e > exhausted letter pool halts FAVICON_MARKS_EXHAUSTED before any write (criterion 5) [268.76ms]
+(pass) favicon e2e > a live held site blocks its mark; an archived site's mark is released (criterion 6) [532.37ms]
+(pass) favicon e2e > exhausted pool for a reassigned site's letter halts with no writes (criterion 5) [609.19ms]
+(pass) favicon e2e > multiple reassignments use marks outside every held site's previous assignment [1278.88ms]
+(pass) favicon e2e > exhausted upgrade leaves the ledger and all artifacts unchanged [284.07ms]
+(pass) favicon e2e > re-render keeps record and PNG bytes after persona/tokens change; a drifting record halts FAVICON_RECORD_MISMATCH (criterion 3) [1460.43ms]
+
+ --seed=4053918778
+ 12 pass
+ 0 fail
+ 456 expect() calls
+Ran 12 tests across 1 file. [11.70s]
+
+.claude/skills/dev-render-satellite/test/favicon-e2e.test.ts:
+(pass) favicon e2e > exhausted pool for a reassigned site's letter halts with no writes (criterion 5) [657.09ms]
+(pass) favicon e2e > re-render keeps record and PNG bytes after persona/tokens change; a drifting record halts FAVICON_RECORD_MISMATCH (criterion 3) [1497.64ms]
+(pass) favicon e2e > multiple reassignments use marks outside every held site's previous assignment [1325.58ms]
+(pass) favicon e2e > exhausted letter pool halts FAVICON_MARKS_EXHAUSTED before any write (criterion 5) [282.87ms]
+(pass) favicon e2e > --favicon-reassign gives only the named site a new unused mark (criterion 4) [1400.72ms]
+(pass) favicon e2e > a live held site blocks its mark; an archived site's mark is released (criterion 6) [553.56ms]
+(pass) favicon e2e > render gives every site a recorded mark and /favicon.png link (criteria 1, 2, 10) [1343.08ms]
+(pass) favicon e2e > a site pinned to 1.6.3 renders without favicon artifacts; the audit halts its comparison FAVICON_RECORD_MISSING (criterion 8) [546.00ms]
+(pass) favicon e2e > photo-gate preview pages carry no icon link (criterion 1) [2374.36ms]
+(pass) favicon e2e > a failed redraw halts FAVICON_RENDER_FAILED; record and dist stay unchanged (criterion 7) [631.42ms]
+(pass) favicon e2e > --favicon-reassign of a non-target halts before any write (criterion 4) [557.21ms]
+(pass) favicon e2e > exhausted upgrade leaves the ledger and all artifacts unchanged [289.44ms]
+
+ --seed=908269238
+ 12 pass
+ 0 fail
+ 456 expect() calls
+Ran 12 tests across 1 file. [11.99s]
+
+.claude/skills/dev-render-satellite/test/favicon-e2e.test.ts:
+(pass) favicon e2e > exhausted upgrade leaves the ledger and all artifacts unchanged [334.28ms]
+(pass) favicon e2e > --favicon-reassign gives only the named site a new unused mark (criterion 4) [1352.56ms]
+(pass) favicon e2e > render gives every site a recorded mark and /favicon.png link (criteria 1, 2, 10) [1405.88ms]
+(pass) favicon e2e > photo-gate preview pages carry no icon link (criterion 1) [2420.53ms]
+(pass) favicon e2e > exhausted pool for a reassigned site's letter halts with no writes (criterion 5) [649.30ms]
+(pass) favicon e2e > a site pinned to 1.6.3 renders without favicon artifacts; the audit halts its comparison FAVICON_RECORD_MISSING (criterion 8) [512.10ms]
+(pass) favicon e2e > --favicon-reassign of a non-target halts before any write (criterion 4) [597.85ms]
+(pass) favicon e2e > a live held site blocks its mark; an archived site's mark is released (criterion 6) [587.69ms]
+(pass) favicon e2e > exhausted letter pool halts FAVICON_MARKS_EXHAUSTED before any write (criterion 5) [280.13ms]
+(pass) favicon e2e > re-render keeps record and PNG bytes after persona/tokens change; a drifting record halts FAVICON_RECORD_MISMATCH (criterion 3) [1702.57ms]
+(pass) favicon e2e > multiple reassignments use marks outside every held site's previous assignment [1475.53ms]
+(pass) favicon e2e > a failed redraw halts FAVICON_RENDER_FAILED; record and dist stay unchanged (criterion 7) [647.05ms]
+
+ --seed=2329089743
+ 12 pass
+ 0 fail
+ 456 expect() calls
+Ran 12 tests across 1 file. [12.49s]

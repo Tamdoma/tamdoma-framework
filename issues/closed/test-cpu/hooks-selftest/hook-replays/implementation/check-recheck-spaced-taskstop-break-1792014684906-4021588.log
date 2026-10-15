@@ -1,0 +1,26 @@
+bun test v1.4.3 (c6da4a4d3)
+Subagent Stop Completion Tests
+==================================================
+
+
+.claude/hooks/tests/subagent-stop-completion.test.ts:
+384 |     session_id: sessionId,
+385 |     tool_use_id: 'tu-taskstop-space-stop'
+386 |   });
+387 |   expect(stopped.status, 'spaced TaskStop exit: ' + stopped.stderr).toBe(0);
+388 | 
+389 |   expect(windowOpen(handoff), 'spaced message closes window').toBe(false);
+                                                                    ^
+error: spaced message closes window
+
+Expected: false
+Received: true
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/subagent-stop-completion.test.ts:389:63)
+(fail) taskstop-space: spaced stop message with fuzzy input still completes [137.45ms]
+
+ 0 pass
+ 10 filtered out
+ 1 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [148.00ms]

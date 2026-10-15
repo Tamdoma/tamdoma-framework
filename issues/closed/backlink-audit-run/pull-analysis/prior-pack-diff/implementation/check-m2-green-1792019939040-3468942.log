@@ -1,0 +1,90 @@
+bun test v1.4.3 (c6da4a4d3)
+Handoff Schema Delta Validation Tests
+=====================================
+
+Backward Compatibility:
+
+Valid Delta:
+
+Invalid Delta Fields:
+
+Mode Rejection:
+
+Warnings Channel:
+
+Objective Field:
+
+Subroutines Field:
+
+Output Path Policy:
+Handoff Schema Ownership Validation Tests
+========================================
+Handoff Schema verified_inputs Enforcement Tests
+=================================================
+
+Mandatory verified_inputs:
+
+Path enforcement:
+
+Deliverable enforcement:
+
+Optional deliverable:
+
+Variant entries:
+
+Warnings:
+
+Structural:
+
+Manifest structure (source field):
+
+Null manifest:
+Handoff Schema when_mode Enforcement Tests
+==========================================
+
+when_mode: [direct] scoped one_of (validateOneOfGroups):
+
+Backward compat (no when_mode):
+
+Edge: handoff without mode field:
+
+Manifest structure validation for when_mode:
+Input Manifest Vocabulary Tests
+===============================
+Handoff Schema Conformance Tests
+================================
+Handoff Schema Subroutine Contract Validation Tests
+====================================================
+
+
+Default route: merged subroutine manifests
+
+Default route with missing required input:
+
+Route entries without frontmatter inputs fall through to the skill manifest
+
+Skill without manifest:
+
+In-phase required path provenance:
+
+Route-resolved subroutine output parity:
+
+test-verify writing route evidence inputs:
+
+frontmatter leaf input manifests:
+
+Edge cases:
+
+Unit spec business bindings (write-content):
+Handoff Schema Operator Invariant Tests
+========================================
+
+
+.claude/hooks/tests/validate-handoff-schema.test.ts:
+(pass) input-manifest-vocabulary > live subroutine manifests carry no unlisted required-vs-optional conflicts [44.58ms]
+
+ 1 pass
+ 321 filtered out
+ 0 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [140.00ms]

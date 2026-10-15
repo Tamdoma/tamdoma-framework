@@ -1,0 +1,60 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/design-bootstrap-image-slots/test/compositions.test.js:
+(pass) composition variants emit portable deterministic SVG [1.68ms]
+
+.claude/skills/design-bootstrap-image-slots/test/golden-fixtures.test.js:
+(pass) golden fixture loader compares deterministic composition output [0.20ms]
+
+.claude/skills/design-bootstrap-image-slots/test/manifest-validator.test.js:
+(pass) image manifest schema accepts the sample golden manifest [28.41ms]
+(pass) image manifest schema rejects malformed manifests with named missing fields [15.79ms]
+(pass) image manifest schema accepts every advertised slot id [12.34ms]
+
+.claude/skills/design-bootstrap-image-slots/test/missing-version-json.test.js:
+(pass) missing shared library version json fails with a file error [2.20ms]
+
+.claude/skills/design-bootstrap-image-slots/test/pipeline-contract.test.js:
+(pass) slot and prompt taxonomies cover the producer enum exactly [0.30ms]
+(pass) four producer site types and all 15 page kinds build the wired shape [9.82ms]
+(pass) full bootstrap is byte-deterministic across reordered page keys [10.28ms]
+(pass) generated SVGs remain portable [2.77ms]
+(pass) producer, page, and scalar drift halt before output writes [1.64ms]
+(pass) malformed token YAML halts before output writes [0.92ms]
+(pass) missing pinned token path halts before output writes [1.01ms]
+(pass) invalid token color halts before output writes [0.76ms]
+(pass) unknown page kind halts before output writes [0.60ms]
+(pass) absent slot-plan input derives the plan in memory without writing it [2.79ms]
+(pass) legacy bootstrap without slot-plan.json is byte-identical to the slot-plan-fed path [4.96ms]
+(pass) slot-plan site and persona drift halt with a named error [1.13ms]
+(pass) missing prompt-subject taxonomy lookup halts with a named error [0.28ms]
+(pass) library version drift halts before overwriting an existing manifest [1.04ms]
+(pass) handoff validation uses the five-key contract [3.52ms]
+(pass) targeted handoff subroutines only write advertised outputs [15.03ms]
+(pass) satellite token gate accepts valid YAML and rejects malformed contracts [221.35ms]
+(pass) synthetic 10-site sample has unique logo/background pairs and bounded background dominance [11.82ms]
+(pass) buildImageModel emits empty slots for kinds outside the slot taxonomy [0.31ms]
+(pass) svg_only bootstrap writes the three SVGs and no manifest outputs [10.41ms]
+
+.claude/skills/design-bootstrap-image-slots/test/primitives.test.js:
+(pass) svg string builder escapes text and attributes deterministically [0.14ms]
+(pass) geometric primitives emit stable SVG fragments [0.06ms]
+(pass) text and alignment helpers expose pinned values [0.08ms]
+
+.claude/skills/design-bootstrap-image-slots/test/schema-and-data.test.js:
+(pass) shared library version files are present and pinned [0.19ms]
+(pass) manifest schema pins strict top-level contract and defaults [0.13ms]
+(pass) axis vocabulary preserves planned cardinality floor [0.10ms]
+(pass) background weights resolve against the pattern registry and keep the solid band underrepresented [0.16ms]
+
+.claude/skills/design-bootstrap-image-slots/test/slot-plan-parity.test.js:
+(pass) manifest bytes are identical across the slot-plan move [2.32ms]
+
+.claude/skills/design-bootstrap-image-slots/test/scaffold.test.js:
+(pass) skill scaffold declares required runtime contract [0.17ms]
+(pass) skill manifest declares the wired five-input contract [0.14ms]
+(pass) targeted subroutine specs exist [0.09ms]
+
+ 37 pass
+ 0 fail
+Ran 37 tests across 9 files. [429.00ms]

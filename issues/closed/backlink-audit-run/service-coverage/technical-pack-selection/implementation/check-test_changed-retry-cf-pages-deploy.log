@@ -1,0 +1,594 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts:
+(pass) dry run writes shaped deploy log and leaves ledger domain_ready [2096.43ms]
+(pass) canonical satellite handoff path fields resolve under the repo root [177.09ms]
+(pass) successful deploy redacts token output and advances ledger live [1408.42ms]
+(pass) pitch deploy writes evidence without satellite ledger mutation [197.28ms]
+(pass) canonical pitch handoff path fields resolve under the repo root [296.56ms]
+(pass) pitch subfolder deploy verifies liveness at target path [707.34ms]
+(pass) skip liveness preserves deploy directory and leaves ledger deploying [1093.74ms]
+(pass) liveness follow-up after skip advances ledger without upload [1179.73ms]
+(pass) liveness follow-up rejects non-liveness-skipped deploying state [108.37ms]
+(pass) liveness follow-up boundary rejects wrong account and incomplete prior log [239.02ms]
+(pass) planned site halts with ledger state contract violation [60.10ms]
+(pass) schema halt enum matches runtime halt codes [2.46ms]
+(pass) skill contract preserves deploy-mode implementation fields [2.88ms]
+(pass) wrangler version parser handles real prefixed output [0.11ms]
+(pass) project names truncate deterministically [0.31ms]
+(pass) illegal ledger transitions halt [0.14ms]
+(pass) deploy error schema accepts liveness skip evidence [1.50ms]
+(pass) deploy log schema rejects non-dry run without deployment evidence [2.67ms]
+(pass) legacy Pages deploy evidence schemas remain valid [1.02ms]
+(pass) sticky strategy requires a configured hosting label [102.68ms]
+(pass) missing env halts before external mutation [176.27ms]
+(pass) account fingerprint mismatch halts during preflight [405.77ms]
+(pass) pool account drift halts on sticky resume [41.15ms]
+(pass) wrangler deploy retries transient failure then succeeds [2488.37ms]
+(pass) wrangler deploy retry exhaustion uses deploy halt code [2309.11ms]
+(pass) wrangler quota exhaustion uses quota halt code [968.84ms]
+(pass) project quota projection halts before mutation [525.29ms]
+(pass) worker deploy writes wrangler config outside immutable dist [885.58ms]
+(pass) worker deploy does not require deployment id evidence [1087.77ms]
+(pass) stale build and baseline drift halt during preflight [1028.87ms]
+(pass) deploy write preserves the recorded ledger schema version [2377.09ms]
+(pass) invalid handoff missing site root preserves invalid handoff halt [220.69ms]
+(pass) domain readiness variants halt during preflight [788.20ms]
+{"event":"cf_workers_api_retry","method":"GET","url":"https://api.cloudflare.com/client/v4/accounts/acc-1/workers/scripts","status":429,"attempt":0}
+(pass) workers api helper retries rate limit then succeeds [4.24ms]
+(pass) liveness settle timeout writes deploy error and ledger failure [977.17ms]
+(pass) liveness retry exhaustion halts after retriable fetch failures [899.62ms]
+(pass) corrupt deploy-index halts with deploy-index code [93.25ms]
+(pass) liveness rejects non-html success responses [843.31ms]
+(pass) atomic ledger updates preserve concurrent different-site patches [371.40ms]
+(pass) deploy-index updates preserve concurrent site entries [295.03ms]
+(pass) deploy-index update upgrades legacy Pages rows before Workers write [100.93ms]
+(pass) deploy-index update rejects unsupported schema versions [226.38ms]
+(pass) pitch deploy to matching workers.dev host enables workers_dev and clears routes [388.81ms]
+(pass) pitch deploy to custom-domain host keeps workers_dev false with custom route [402.78ms]
+(pass) pitch deploy rejects workers.dev host whose first label differs from project name [71.11ms]
+
+.claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts:
+killed 1 dangling process
+(fail) satellite-network deploys every domain-ready affected site in order and renders STATUS [5021.03ms]
+  ^ this test timed out after 5000ms.
+
+# Unhandled error between tests
+-------------------------------
+29 |     { siteId: "site-1", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+30 |     { siteId: "site-2", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+31 |     { siteId: "site-3", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+32 |   ]);
+33 |   const run = await runNetworkDeploy(fixture);
+34 |   expect(run.exitCode).toBe(0);
+                            ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 143
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts:34:24)
+-------------------------------
+
+(pass) unready and halted sites are skipped, listed and fail the run with NETWORK_INCOMPLETE [4905.10ms]
+killed 1 dangling process
+(fail) a site failure appends a failed entry and completes no network [5090.13ms]
+  ^ this test timed out after 5000ms.
+
+# Unhandled error between tests
+-------------------------------
+77 |     { siteId: "site-2", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+78 |   ]);
+79 |   // Mutate site-2 dist after its build record so preflight refuses it.
+80 |   await writeFile(path.join(fixture.siteRoot("site-2"), "07-build", "dist", "index.html"), "<title>drift</title>");
+81 |   const run = await runNetworkDeploy(fixture);
+82 |   expect(run.exitCode).toBe(1);
+                            ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 143
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts:82:24)
+-------------------------------
+
+killed 1 dangling process
+(fail) rerun skips sites already deployed at their current dist hash [5002.46ms]
+  ^ this test timed out after 5000ms.
+
+# Unhandled error between tests
+-------------------------------
+91 | test("rerun skips sites already deployed at their current dist hash", async () => {
+92 |   const fixture = await setupNetwork("rerun-skip", [
+93 |     { siteId: "site-1", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+94 |     { siteId: "site-2", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+95 |   ]);
+96 |   expect((await runNetworkDeploy(fixture)).exitCode).toBe(0);
+                                                          ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 143
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts:96:54)
+-------------------------------
+
+(pass) post-gate ledger domain change refuses the site with STALE_BUILD_DETECTED naming site_url [4510.64ms]
+killed 1 dangling process
+(fail) deploying site without pending record fails instead of blind redeploy [5061.73ms]
+  ^ this test timed out after 5000ms.
+
+# Unhandled error between tests
+-------------------------------
+125 | test("deploying site without pending record fails instead of blind redeploy", async () => {
+126 |   const fixture = await setupNetwork("orphan-deploying", [
+127 |     { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: "ver-old-1" },
+128 |   ]);
+129 |   const run = await runNetworkDeploy(fixture);
+130 |   expect(run.exitCode).toBe(1);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 143
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts:130:24)
+-------------------------------
+
+killed 1 dangling process
+(fail) network dry-run mutates no ledger, pending record, or remote state [5006.68ms]
+  ^ this test timed out after 5000ms.
+
+# Unhandled error between tests
+-------------------------------
+157 |   const ledgerBefore = await readFile(fixture.ledgerPath, "utf8");
+158 |   const pendingBefore = await readFile(site1PendingPath, "utf8");
+159 |   const workersBefore = await readOfflineWorkers(fixture.offline);
+160 | 
+161 |   const run = await runNetworkDeploy(fixture);
+162 |   expect(run.exitCode).toBe(0);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 143
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-cf-pages-deploy/test/network-deploy.test.ts:162:24)
+-------------------------------
+
+killed 1 dangling process
+(fail) a STATUS render failure is recorded in the run log instead of claiming the artifact [5001.74ms]
+  ^ this test timed out after 5000ms.
+
+.claude/skills/dev-cf-pages-deploy/test/offline-cloudflare/self-test.test.ts:
+(pass) offline cloudflare seam > install refuses when state exists and controls rewrite is honored [311.67ms]
+(pass) offline cloudflare seam > wrangler version and deploy round-trip [488.94ms]
+(pass) offline cloudflare seam > version tag round-trips through status and versions view [482.86ms]
+(pass) offline cloudflare seam > preload answers api, liveness and dns; unmatched requests are recorded and fail [118.90ms]
+(pass) offline cloudflare seam > wrangler delete removes a worker [418.04ms]
+(pass) offline cloudflare seam > kill_parent_after kills the spawning deploy process after the command succeeds [595.33ms]
+
+.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts:
+killed 1 dangling process
+(fail) redeploy deploys only the open-cycle site via tagged versions; peers byte-unchanged [5054.87ms]
+  ^ this test timed out after 5000ms.
+
+# Unhandled error between tests
+-------------------------------
+124 |     { siteId: "site-2", state: "live", domainStatus: "configured", deployedVersionId: "33333333-3333-3333-3333-333333333333", deployedDistHash: "current" },
+125 |     { siteId: "site-3", state: "handed_off", domainStatus: "configured", deployedVersionId: "44444444-4444-4444-4444-444444444444" },
+126 |   ]);
+127 |   const workersBefore = await readOfflineWorkers(fixture.offline);
+128 |   const run = await runNetworkDeploy(fixture);
+129 |   expect(run.exitCode).toBe(0);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 143
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts:129:24)
+-------------------------------
+
+killed 1 dangling process
+(fail) preflight failure on a live redeploy returns the site to live [5005.08ms]
+  ^ this test timed out after 5000ms.
+
+# Unhandled error between tests
+-------------------------------
+158 |   const fixture = await setupNetwork("redeploy-stale", [
+159 |     { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, openCycle: "older" },
+160 |   ]);
+161 |   await writeFile(path.join(fixture.siteRoot("site-1"), "07-build", "dist", "index.html"), "<title>mutated</title>");
+162 |   const run = await runNetworkDeploy(fixture);
+163 |   expect(run.exitCode).toBe(1);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 143
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts:163:24)
+-------------------------------
+
+killed 1 dangling process
+(fail) hash-identical update publishes the snapshot and closes without any wrangler call [5020.89ms]
+  ^ this test timed out after 5000ms.
+
+# Unhandled error between tests
+-------------------------------
+170 | test("hash-identical update publishes the snapshot and closes without any wrangler call", async () => {
+171 |   const fixture = await setupNetwork("hash-identical", [
+172 |     { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, openCycle: "same" },
+173 |   ]);
+174 |   const run = await runNetworkDeploy(fixture);
+175 |   expect(run.exitCode).toBe(0);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 143
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts:175:24)
+-------------------------------
+
+killed 1 dangling process
+(fail) kill after versions deploy reconciles the receipt with no second upload or deploy [5002.07ms]
+  ^ this test timed out after 5000ms.
+
+# Unhandled error between tests
+-------------------------------
+186 |   const killed = await runNetworkDeploy(fixture);
+187 |   expect(killed.exitCode).not.toBe(0);
+188 |   expect(existsSync(pendingPath(fixture, "site-1"))).toBe(true);
+189 | 
+190 |   const rerun = await runNetworkDeploy(fixture);
+191 |   expect(rerun.exitCode).toBe(0);
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 143
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts:191:26)
+-------------------------------
+
+killed 1 dangling process
+(fail) kill between upload and deploy returns to prior state and deploys once [5000.46ms]
+  ^ this test timed out after 5000ms.
+
+# Unhandled error between tests
+-------------------------------
+206 |   expect(killed.exitCode).not.toBe(0);
+207 |   expect(existsSync(pendingPath(fixture, "site-1"))).toBe(true);
+208 | 
+209 |   await clearKill(fixture);
+210 |   const rerun = await runNetworkDeploy(fixture);
+211 |   expect(rerun.exitCode).toBe(0);
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 143
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts:211:26)
+-------------------------------
+
+killed 1 dangling process
+(fail) unrelated active version halts DEPLOY_RECONCILE_UNRELATED_VERSION naming both ids [5005.39ms]
+  ^ this test timed out after 5000ms.
+
+# Unhandled error between tests
+-------------------------------
+224 |   await writePending(fixture, "site-1");
+225 |   const foreign = "55555555-5555-5555-5555-555555555555";
+226 |   await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), foreign, null));
+227 | 
+228 |   const run = await runNetworkDeploy(fixture);
+229 |   expect(run.exitCode).toBe(1);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 143
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts:229:24)
+-------------------------------
+
+killed 1 dangling process
+(fail) liveness 503 leaves pending; a 200 rerun finishes without redeploy [5004.52ms]
+  ^ this test timed out after 5000ms.
+
+# Unhandled error between tests
+-------------------------------
+239 | test("liveness 503 leaves pending; a 200 rerun finishes without redeploy", async () => {
+240 |   const fixture = await setupNetwork("liveness-503", [
+241 |     { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, openCycle: "older" },
+242 |   ], { liveness: { "site-1.net-deploy.test": { status: 503, html: "down" } }, kill_parent_after: null });
+243 |   const failed = await runNetworkDeploy(fixture);
+244 |   expect(failed.exitCode).toBe(1);
+                                ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 143
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts:244:27)
+-------------------------------
+
+killed 1 dangling process
+(fail) dist change while pending halts DEPLOY_RECONCILE_DIST_CHANGED [5008.05ms]
+  ^ this test timed out after 5000ms.
+
+# Unhandled error between tests
+-------------------------------
+261 |   await writePending(fixture, "site-1");
+262 |   await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, ATTEMPT));
+263 |   await writeFile(path.join(fixture.siteRoot("site-1"), "07-build", "dist", "index.html"), "<title>post-attempt drift</title>");
+264 | 
+265 |   const run = await runNetworkDeploy(fixture);
+266 |   expect(run.exitCode).toBe(1);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 143
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts:266:24)
+-------------------------------
+
+killed 1 dangling process
+(fail) recorded-id first publication reconciles; unrecorded and foreign ones halt UNRESOLVED [5067.01ms]
+  ^ this test timed out after 5000ms.
+
+# Unhandled error between tests
+-------------------------------
+274 |     { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: null },
+275 |   ]);
+276 |   await writePending(recorded, "site-1", { prior_state: "domain_ready", previous_version_id: null, uploaded_version_id: NEW_VERSION });
+277 |   await mutateWorkerState(recorded, (workers) => activateVersion(workers, fixtureWorker(recorded), NEW_VERSION, null));
+278 |   const ok = await runNetworkDeploy(recorded);
+279 |   expect(ok.exitCode).toBe(0);
+                            ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 143
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts:279:23)
+-------------------------------
+
+killed 1 dangling process
+(fail) pending with no deployment resets and publishes normally [5007.31ms]
+  ^ this test timed out after 5000ms.
+
+# Unhandled error between tests
+-------------------------------
+306 |     { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: "77777777-7777-7777-7777-777777777777" },
+307 |   ]);
+308 |   // A pre-existing deployment older than the attempt is not ours.
+309 |   await writePending(fixture, "site-1", { prior_state: "domain_ready", previous_version_id: null, uploaded_version_id: null, started_at: "2999-01-01T00:00:00.000Z" });
+310 |   const run = await runNetworkDeploy(fixture);
+311 |   expect(run.exitCode).toBe(0);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 143
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts:311:24)
+-------------------------------
+
+killed 1 dangling process
+(fail) post-step crashes rerun the remaining finishing steps with no second deploy [5004.15ms]
+  ^ this test timed out after 5000ms.
+
+# Unhandled error between tests
+-------------------------------
+350 |       await updateNetworkLedger(fixture.ledgerPath, (ledger) => closeCycleSite(ledger, "cycle-1", "site-1", "deployed"));
+351 |     }
+352 | 
+353 |     const callsBefore = (await readOfflineCalls(fixture.offline)).length;
+354 |     const run = await runNetworkDeploy(fixture);
+355 |     expect(run.exitCode, stage).toBe(0);
+                                      ^
+error: activation
+
+Expected: 0
+Received: 143
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts:355:33)
+-------------------------------
+
+killed 1 dangling process
+(fail) edited source with missing snapshot halts SNAPSHOT_SOURCE_CHANGED naming the input [5006.07ms]
+  ^ this test timed out after 5000ms.
+
+# Unhandled error between tests
+-------------------------------
+367 |   const fixture = await setupNetwork("snapshot-drift", [
+368 |     { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, deployedDistHash: "current" },
+369 |   ]);
+370 |   await writeFile(path.join(fixture.siteRoot("site-1"), "01-persona", "persona.json"), JSON.stringify({ business_name: "edited post-deploy" }));
+371 |   const run = await runNetworkDeploy(fixture);
+372 |   expect(run.exitCode).toBe(1);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 143
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts:372:24)
+-------------------------------
+
+killed 1 dangling process
+(fail) clean rerun republishes a missing snapshot and reports already_deployed [5004.94ms]
+  ^ this test timed out after 5000ms.
+
+# Unhandled error between tests
+-------------------------------
+383 |   const fixture = await setupNetwork("snapshot-repair", [
+384 |     { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, deployedDistHash: "current" },
+385 |   ]);
+386 |   expect(await snapshotRevisions(fixture, "site-1")).toEqual([]);
+387 |   const run = await runNetworkDeploy(fixture);
+388 |   expect(run.exitCode).toBe(0);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 143
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts:388:24)
+-------------------------------
+
+killed 1 dangling process
+(fail) interrupted first build resumes unfinished sites only [5006.90ms]
+  ^ this test timed out after 5000ms.
+
+# Unhandled error between tests
+-------------------------------
+402 |   ]);
+403 |   await writePending(fixture, "site-1", { prior_state: "domain_ready", previous_version_id: null });
+404 |   await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, null));
+405 | 
+406 |   const rerun = await runNetworkDeploy(fixture);
+407 |   expect(rerun.exitCode).toBe(0);
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: 0
+Received: 143
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts:407:26)
+-------------------------------
+
+killed 1 dangling process
+(fail) a reconcile-halted site is captured while remaining sites still deploy [5084.87ms]
+  ^ this test timed out after 5000ms.
+
+# Unhandled error between tests
+-------------------------------
+428 |   await writePending(fixture, "site-1");
+429 |   const foreign = "55555555-5555-5555-5555-555555555555";
+430 |   await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), foreign, null));
+431 | 
+432 |   const run = await runNetworkDeploy(fixture);
+433 |   expect(run.exitCode).toBe(1);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 143
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts:433:24)
+-------------------------------
+
+killed 1 dangling process
+(fail) a reconcile-halted pending holder outside the affected set forces NETWORK_INCOMPLETE [5005.78ms]
+  ^ this test timed out after 5000ms.
+
+# Unhandled error between tests
+-------------------------------
+459 |   await writePending(fixture, "site-1");
+460 |   const foreign = "55555555-5555-5555-5555-555555555555";
+461 |   await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), foreign, null));
+462 | 
+463 |   const run = await runNetworkDeploy(fixture);
+464 |   expect(run.exitCode).toBe(1);
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 143
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/technical-pack-selection/.claude/skills/dev-cf-pages-deploy/test/redeploy-reconcile.test.ts:464:24)
+-------------------------------
+
+killed 1 dangling process
+(fail) skip-liveness halt rerun performs liveness without the flag and re-halts with it [5005.95ms]
+  ^ this test timed out after 5000ms.
+
+.claude/skills/dev-cf-pages-deploy/test/regression/concurrent-ledger-write.test.ts:
+(pass) concurrent ledger writes keep valid JSON on Windows [1202.30ms]
+
+.claude/skills/dev-cf-pages-deploy/test/renderer-deploy-contract.test.ts:
+(pass) renderer build record accepted by deploy preflight [83.00ms]
+(pass) renderer site with already_anonymized summary and no record is refused [82.66ms]
+(pass) legacy site with a build record and no summary is refused [222.97ms]
+(pass) dist byte changed after build is refused STALE_BUILD_DETECTED [565.09ms]
+(pass) tampered build-record dist hash is refused STALE_BUILD_DETECTED [144.92ms]
+(pass) ledger without a completed site-render entry halts MISSING_RECORDED_HASH [179.76ms]
+(pass) tokens changed after build is refused naming tokens [89.31ms]
+(pass) variant assignment changed after build is refused naming variant_assignment [21.72ms]
+(pass) page schema changed after build is refused naming page_schema [66.67ms]
+(pass) content page changed after build is refused naming content [114.80ms]
+(pass) one image byte changed after build is refused naming images [204.72ms]
+(pass) ledger domain changed after build is refused naming site_url [312.46ms]
+
+.claude/skills/dev-cf-pages-deploy/test/subroutines/prep/pick-hosting-account.test.ts:
+(pass) round-robin chooses the lowest prior assignment count [0.23ms]
+(pass) sticky strategy requires explicit label [0.09ms]
+(pass) existing sticky assignment wins over rotation [0.04ms]
+(pass) ten-site round-robin assignment uses at least two accounts [19.23ms]
+
+.claude/skills/dev-cf-pages-deploy/test/subroutines/validation/liveness.test.ts:
+(pass) liveness requires text/html title [0.44ms]
+(pass) liveness rejects non-html response [0.26ms]
+(pass) liveness settles after lookup failures then probes once [73.89ms]
+(pass) liveness settle timeout halts before any fetch [0.25ms]
+(pass) liveness honors configured attempts [0.21ms]
+
+23 tests failed:
+(fail) satellite-network deploys every domain-ready affected site in order and renders STATUS [5021.03ms]
+  ^ this test timed out after 5000ms.
+(fail) a site failure appends a failed entry and completes no network [5090.13ms]
+  ^ this test timed out after 5000ms.
+(fail) rerun skips sites already deployed at their current dist hash [5002.46ms]
+  ^ this test timed out after 5000ms.
+(fail) deploying site without pending record fails instead of blind redeploy [5061.73ms]
+  ^ this test timed out after 5000ms.
+(fail) network dry-run mutates no ledger, pending record, or remote state [5006.68ms]
+  ^ this test timed out after 5000ms.
+(fail) a STATUS render failure is recorded in the run log instead of claiming the artifact [5001.74ms]
+  ^ this test timed out after 5000ms.
+(fail) redeploy deploys only the open-cycle site via tagged versions; peers byte-unchanged [5054.87ms]
+  ^ this test timed out after 5000ms.
+(fail) preflight failure on a live redeploy returns the site to live [5005.08ms]
+  ^ this test timed out after 5000ms.
+(fail) hash-identical update publishes the snapshot and closes without any wrangler call [5020.89ms]
+  ^ this test timed out after 5000ms.
+(fail) kill after versions deploy reconciles the receipt with no second upload or deploy [5002.07ms]
+  ^ this test timed out after 5000ms.
+(fail) kill between upload and deploy returns to prior state and deploys once [5000.46ms]
+  ^ this test timed out after 5000ms.
+(fail) unrelated active version halts DEPLOY_RECONCILE_UNRELATED_VERSION naming both ids [5005.39ms]
+  ^ this test timed out after 5000ms.
+(fail) liveness 503 leaves pending; a 200 rerun finishes without redeploy [5004.52ms]
+  ^ this test timed out after 5000ms.
+(fail) dist change while pending halts DEPLOY_RECONCILE_DIST_CHANGED [5008.05ms]
+  ^ this test timed out after 5000ms.
+(fail) recorded-id first publication reconciles; unrecorded and foreign ones halt UNRESOLVED [5067.01ms]
+  ^ this test timed out after 5000ms.
+(fail) pending with no deployment resets and publishes normally [5007.31ms]
+  ^ this test timed out after 5000ms.
+(fail) post-step crashes rerun the remaining finishing steps with no second deploy [5004.15ms]
+  ^ this test timed out after 5000ms.
+(fail) edited source with missing snapshot halts SNAPSHOT_SOURCE_CHANGED naming the input [5006.07ms]
+  ^ this test timed out after 5000ms.
+(fail) clean rerun republishes a missing snapshot and reports already_deployed [5004.94ms]
+  ^ this test timed out after 5000ms.
+(fail) interrupted first build resumes unfinished sites only [5006.90ms]
+  ^ this test timed out after 5000ms.
+(fail) a reconcile-halted site is captured while remaining sites still deploy [5084.87ms]
+  ^ this test timed out after 5000ms.
+(fail) a reconcile-halted pending holder outside the affected set forces NETWORK_INCOMPLETE [5005.78ms]
+  ^ this test timed out after 5000ms.
+(fail) skip-liveness halt rerun performs liveness without the flag and re-halts with it [5005.95ms]
+  ^ this test timed out after 5000ms.
+
+ 75 pass
+ 23 fail
+ 21 errors
+ 260 expect() calls
+Ran 98 tests across 8 files. [156.87s]

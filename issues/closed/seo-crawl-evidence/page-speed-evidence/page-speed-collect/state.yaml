@@ -1,0 +1,37 @@
+slug: page-speed-collect
+phase: merged
+created: 2026-10-13
+repo: framework
+debate: "no"
+blocked-by:
+  - crawl-run-binding
+sources:
+  - "Tamdoma/tamdoma-framework#219"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tEA
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pVS
+  B: wA:pVT
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T06:04:36.064Z
+frozen:
+  integrations/tests/fixtures/pagespeed/handwritten-429.json: 177c90a5205745e1974850f3d0d0d5f82041ae3b
+  integrations/tests/fixtures/pagespeed/handwritten-5xx.json: 895bf6fec3cb3ab1b6008dc99ddd8d2d2f50a76c
+  integrations/tests/fixtures/pagespeed/handwritten-permission-denied.json: 43dd0b686eb9a6e28755cc102ec15728a8852925
+  integrations/tests/fixtures/pagespeed/handwritten-service-disabled.json: 9814b3e236665ebcc5e6a7cc46b5e78ce7036847
+  integrations/tests/fixtures/pagespeed/internal_all.csv: 3160b2478ad9047cc4ae627974f8f3e694003d08
+  integrations/tests/pagespeed.test.ts: 01e40f343ccd7f1cdba24bae8896d81624a0adc9
+  integrations/tests/seo-spider-subroutines.test.ts: adb09513a32bba8e87a658ad4b783178c1298957
+frozen_cited:
+  - "integrations/tests/seo-spider-subroutines.test.ts plan-issue page-speed-collect — asserts the new pagespeed Run Artifacts row, pagespeed_all removal and the whole-skill-crawl collect step (plan.md T12–T13)"

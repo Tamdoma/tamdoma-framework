@@ -1,0 +1,38 @@
+{
+  "attempt": "0e995ee1-b9e5-4c02-b20f-01bbec1ea30c",
+  "command": [
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run framework:verify'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/technical-page-inventory",
+  "scope": "whole framework:verify, fast then core",
+  "material": "configured run-check, install lock and own-modules guard; unchanged leaf code; pinned Bun",
+  "state": "inconsistent",
+  "leaf_revision": "e4a0ce85414b1ff966860d174b7196e634d655ab",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/service-coverage/technical-page-inventory/implementation/check-verify-1791925821295-834196.log",
+  "run": {
+    "complete": true
+  },
+  "units": [
+    {
+      "runner": "hooks:selftest",
+      "file": ".claude/hooks/tests/run-with-root-state-guard.test.ts",
+      "name": "root-state-guard > process-group SIGTERM prints the stage line and re-raises the signal",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/service-coverage/technical-page-inventory/implementation/check-verify-1791925821295-834196.log"
+      },
+      "verdict": "unverified",
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/service-coverage/technical-page-inventory/implementation/check-verify-1791926246230-1148544.log"
+      }
+    }
+  ],
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/service-coverage/technical-page-inventory/implementation/check-verify-1791926246230-1148544.log",
+    "complete": true,
+    "outcome": "pass"
+  }
+}

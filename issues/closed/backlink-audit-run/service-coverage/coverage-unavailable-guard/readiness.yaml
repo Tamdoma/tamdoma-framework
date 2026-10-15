@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: claude -p headless session (capture launch)
+    command: claude -p --output-format json --model claude-sonnet-5-5 --effort low "Reply with the single word ok." --allowedTools Skill
+    identity: operator Claude Code login on this machine, no API key
+    target: Claude Code CLI
+    version: 2.1.296 (Claude Code)
+    date: '2026-10-12'
+    result: success, is_error false, result ok, session 6dce2365-1ea6-4ef9-814f-3fbd84ec462e
+    cleanup: scratch directory removed, no repo write
+    limits: does not prove skill dispatch in a replay consumer, skip-permissions form, effort high, the 1800000 ms timeout or full-audit capture cost
+    record: issues/chart/backlink-audit-run/forks/spine.md

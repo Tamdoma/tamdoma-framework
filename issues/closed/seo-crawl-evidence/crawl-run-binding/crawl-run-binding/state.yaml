@@ -1,0 +1,30 @@
+slug: crawl-run-binding
+phase: merged
+created: 2026-10-13
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tE6
+env_names: []
+env_generation: 1
+pane:
+  A: wA:pVJ
+  B: wA:pVK
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-13T20:44:38.630Z
+frozen:
+  integrations/tests/seo-spider-shared.test.ts: 68ba5719a13ded1cb99f3450ab34a7d396afa661
+  integrations/tests/seo-spider-subroutines.test.ts: 9ab1f4f10ddb3b58c56d4b836603853ddbc1f448
+  integrations/tests/seo-spider.test.ts: d73a4b1284ccf6662e5eaed5e968f9b42e2dc11e
+frozen_cited: []

@@ -1,0 +1,12 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts:
+(pass) adoption: every .claude chromium.launch is wrapped, every playwright config tags launchOptions, the leaf is wired [54.72ms]
+
+.claude/skills/test-audit-design-impeccable/test/variant-parity-shared-browser.test.ts:
+
+ 1 pass
+ 7 filtered out
+ 0 fail
+ 5 expect() calls
+Ran 1 test across 2 files. [65.00ms]

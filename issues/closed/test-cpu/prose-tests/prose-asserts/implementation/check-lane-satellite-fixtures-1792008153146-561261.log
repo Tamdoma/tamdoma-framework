@@ -1,0 +1,151 @@
+PASS cross-leaf enum inventory
+PASS cross-leaf enum inventory synthetic discovery
+PASS audit rule coverage
+PASS contrast evaluator boundaries, alpha composition, opaque scrims, carriers, and unresolved images
+PASS byte-identical
+PASS canonical handoff path fields
+PASS origin normalization helper strips path and preserves ports
+PASS STALE_PAYLOAD_DETECTED
+PASS content overlap is text-sensitive and retains blocking authority
+PASS content shingles suppress shared chrome, preserve page prose, and remain canonical
+PASS empty content overlap is zero and threshold equality passes
+PASS overlap audit shingles only weave-manifest pages; identical 404s pass, copied editorial fails
+PASS PAYLOAD_SCHEMA_VERSION_MISMATCH
+PASS network DOM similarity fails
+PASS network URL slug Jaccard fails
+PASS network design-system uniqueness fails
+PASS payload carries sorted photo_hashes, empty when photos.json is absent
+PASS PHOTO_HASH_SHARED names both sites and the shared hash
+PASS network comparison passes when photo hashes differ between sites
+PASS FAVICON_MARK_SHARED names both sites and the mark even when colours and bytes differ (criterion 2, 8)
+PASS FAVICON_HASH_SHARED names both sites and the hash (criterion 3, 8)
+PASS FAVICON_RECORD_MISSING for a held site with no record (criterion 4)
+PASS FAVICON_PAYLOAD_MISSING before any payload is read (criterion 4)
+PASS FAVICON_RECORD_MISMATCH halts the per-site audit (criterion 5)
+PASS payload favicon field is null on a record-free site (criteria 1, 4)
+PASS assignment-only edit after audit halts STALE_PAYLOAD_DETECTED (criterion 6)
+PASS archived sites are excluded; every other state is held (criterion 7)
+PASS network_root required and resolved (criterion 8)
+PASS AUDIT_CONTRACT_REFUSED on a 0.3.0 ledger in network-comparison mode (criterion 9)
+PASS THRESHOLDS_NOT_CALIBRATED
+PASS MISSING_INPUTS
+PASS readiness records resolved peer versions and fixture hash
+PASS LIGHTHOUSE_SAMPLE_TOO_SMALL
+PASS Lighthouse sample covers page kinds
+PASS LIGHTHOUSE_SAMPLE_DRIFT
+PASS LIGHTHOUSE_FLOOR_FAILED
+PASS lighthouse chrome flags disable crash reporter
+PASS lighthouse accepts report json on non-zero exit
+PASS LIGHTHOUSE_RUN_FAILED
+PASS CONTRAST_BELOW_AA dark foreground/background desync
+PASS CONTRAST_BELOW_AA link on dark section
+PASS CONTRAST_BACKGROUND_UNRESOLVED unsupported compositing
+PASS CONTRAST_SAMPLE_DRIFT
+PASS malformed contrast evidence retains a structured check row
+PASS non-string contrast unresolved reason is rejected at the boundary
+PASS unsampled page role rejects a 1:1 token pair
+PASS contrast light-only performs one light pass
+PASS contrast light-only ignores dark-media text outside CSS
+PASS contrast dark-only performs one dark base pass
+PASS dark-only output rejects duplicate dark media pass
+PASS contrast both performs light and forced-dark passes
+PASS malformed dark token structure
+PASS AUDIT_SKILL_VERSION_DRIFT
+PASS LIGHTHOUSE_VERSION_MISMATCH
+PASS EXIFTOOL_VERSION_MISMATCH
+PASS TOKENIZER_VERSION_MISMATCH
+PASS client-link footer clean
+PASS client-link footer subdomain
+PASS client-link home clean
+PASS client-link rank clean
+PASS client-link rank the-ranked-list
+PASS client-link footer missing-anchor
+PASS client-link footer extra-route-link
+PASS client-link footer duplicate-footer
+PASS client-link footer footer-text-mismatch
+PASS client-link footer body-position
+PASS client-link footer route-page-missing
+PASS client-link footer unplanned-page-link
+PASS client-link footer planned-link-missing
+PASS client-link footer footer-position-in-plan
+PASS client-link footer link-off-route
+PASS client-link home link-missing
+PASS client-link home extra-route-link
+PASS client-link home footer-position
+PASS client-link home link-off-route
+PASS client-link rank link-missing
+PASS client-link rank extra-route-link
+PASS client-link rank second-item
+PASS client-link rank unranked-list
+PASS client-link rank text-mismatch
+PASS client-link rank extra-item-link
+PASS DILUTOR_LIVENESS_FAILED
+PASS check-image-slots-and-exif passes with no photos.json
+PASS IMAGE_SLOT_MISSING names the absent declared photo file
+PASS IMAGE_EXIF_NOT_STRIPPED names the photos.json file fed to recorded exiftool
+PASS GENERATOR_METADATA_FOUND
+PASS JSON_LD_PARSE_FAILED
+PASS local QA network checks pass
+PASS network missing payload_paths halt writes failed log
+PASS ANSWER_AUTHOR_SHAPE_INCONSISTENT
+PASS local QA Question/Answer placement rule
+PASS local QA missing Answer min field
+PASS CLIENT_ORIGIN_VIOLATION
+PASS DILUTOR_LEDGER_MISSING
+PASS SITEMAP_OR_ROBOTS_INVALID
+PASS INSUFFICIENT_SITES
+PASS WEAVE_MANIFEST_MISSING
+PASS POST_AUDIT_VALIDATION_FAILED
+PASS AUDIT_CONTRACT_REFUSED on a frozen 0.3.0 ledger
+PASS renderer contract payload and identity binding
+PASS IDENTITY_BINDING_MISMATCH
+PASS MISSING_INPUTS renderer build record
+PASS renderer border.default pair finding
+PASS audit source serves pages over http, no file urls
+PASS site review without evidence rejected by its parser
+PASS eleven-site handoff refused
+PASS module_defect halts naming the module
+PASS page_content finding leaves no envelope
+PASS unknown finding kind leaves no envelope
+PASS rendered-review prep captures page set and writes manifests plus handoffs
+PASS rendered-review prep captures / when another home-kind page precedes it
+PASS rendered-review prep splits 23 sites into 3 handoffs and reprep reviews afresh
+PASS rendered-review prep resumes on a matching fingerprint, skips capture and emits r2 handoffs only for unfinished units
+PASS rendered-review fit regroups an over-budget candidate batch and leaves the published assignments untouched
+PASS rendered-review prep refusal removes the candidate and preserves the published assignments
+PASS rendered-review prep halts naming site and path when sitemap page is missing from dist
+PASS rendered-review prep halts BROWSER_UNAVAILABLE with no browser
+PASS rendered-review prep captures real pages through headless chrome
+PASS rendered-review worker maps units and repairs and batch lane refuses 11-plus batches
+PASS apply-review-repair halts without a repair entry
+PASS apply-review-repair rejects a non-assignment repair kind
+PASS apply-review-repair rejects an unknown slot
+PASS apply-review-repair halts conflicting slot proposals naming the slot
+PASS apply-review-repair halts an unknown module naming site and slot
+PASS apply-review-repair writes the merged assignment before the render halt
+PASS rendered-review gate accepts failing reviews into one repair entry per site
+PASS gate halts ASSIGNMENT_CONFLICT naming the site and slot
+PASS gate halts SITE_REVIEW_STALE on capture drift for an affected site
+PASS gate halts SITE_REVIEW_MISSING when the review file is absent
+PASS gate halts P2_COVERAGE_MISSING naming both sites kind and region
+PASS gate halts REVIEW_FINDINGS_MISSING on a bare failed review
+PASS gate halts REVIEW_MENU_EVIDENCE_MISSING when an affected review lacks a menu-open P1 entry
+PASS gate exempts a peer review with no menu-open P1 entry
+PASS seeded P2 fail flows gate1 envelope through batch-lane repair to gate2 accepted-empty
+PASS parseReviewEnvelope rejects malformed domain keys
+PASS advance-phase keeps domain keys byte-identical on a failed envelope and refuses close
+PASS advance-phase accepts the empty envelope keeping domain keys byte-identical
+PASS advance-phase refuses a malformed C3 envelope naming the field
+PASS near similarity scores identical DOMs 1 and disjoint tags 0 per region
+PASS advisory pairs score duplicated skeletons 1 and differentiated below 1
+PASS held 3.0.0 payload halts FAVICON_RECORD_MISSING (criterion 4)
+PASS calibration reports per-candidate false rates on a labelled set
+PASS open cycle scopes prep to the affected site and covers every pair
+PASS peer capture drift under an open cycle halts PEER_REVIEW_STALE
+PASS compared_with omitting a peer halts P2_COVERAGE_MISSING under a cycle
+PASS no-cycle network prep reviews every site
+warning: lighthouse exited 1 for http://127.0.0.1:44841/
+warning: lighthouse exited 1 for http://127.0.0.1:46081/
+batch-lane: unit_ids in more than one batch: site-1
+page-measure: runtime /tmp/page-measure-fvlAEd
+page-measure: runtime removed /tmp/page-measure-fvlAEd

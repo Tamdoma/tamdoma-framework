@@ -1,0 +1,15 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/write-satellite-content/test/no-test-respawn.test.ts:
+(pass) owned surfaces spawn no test files, lanes or self-test runs > no banned literal inside any spawn call [22.18ms]
+(pass) owned surfaces spawn no test files, lanes or self-test runs > mpa-navigation/run.js spawns no astro check step [0.15ms]
+(pass) each named script keeps one real CLI run (criterion 3) > prepare-briefs.ts is spawned from prepare-briefs-live-plan.test.ts [0.24ms]
+(pass) each named script keeps one real CLI run (criterion 3) > finalize-network.ts is spawned from finalize-network.test.ts [0.21ms]
+(pass) each named script keeps one real CLI run (criterion 3) > verify-network.ts is spawned from verify-network.test.ts [0.43ms]
+(pass) each named script keeps one real CLI run (criterion 3) > assemble-page.ts is spawned from assemble-page.test.ts [0.14ms]
+(pass) each named script keeps one real CLI run (criterion 3) > batch-lane.ts is spawned from phase-close.test.ts [0.13ms]
+
+ 7 pass
+ 0 fail
+ 7 expect() calls
+Ran 7 tests across 1 file. [31.00ms]

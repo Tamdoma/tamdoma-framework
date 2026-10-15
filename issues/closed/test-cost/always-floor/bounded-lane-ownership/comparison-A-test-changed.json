@@ -1,0 +1,23 @@
+{
+  "command": "bun run test:playback-probe",
+  "cwd": "worktree",
+  "scope": "single lane",
+  "context": "test_changed run red with exactly one failing unit; lane-only retry of the same test the runner executed",
+  "leaf_head": "da72dd5f0",
+  "base": "e4a0ce854",
+  "first_run_log": "implementation/test-changed-first.log",
+  "first_run": "fail",
+  "units": [
+    {
+      "runner": "bun test",
+      "file": ".claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-probe.test.ts",
+      "name": "pause persistence observes the page re-entry callback inside the window",
+      "first_run": "fail (39138ms, Expected true / Received false at :155)",
+      "retry": "pass (10373ms)",
+      "base": "not run \u2014 green retry marks unit inconsistent",
+      "disposition": "inconsistent"
+    }
+  ],
+  "retry_log": "(tmp) blofx-retry.0dqGBZ/log",
+  "result": "inconsistent: unit passes on retry under lower host load; first run timed out at 39s vs retry's 10.4s"
+}

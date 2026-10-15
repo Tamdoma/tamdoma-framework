@@ -1,0 +1,40 @@
+bun test v1.4.3 (c6da4a4d3)
+Subagent Stop Completion Tests
+==================================================
+
+
+.claude/hooks/tests/subagent-stop-completion.test.ts:
+401 |   const notice = getDispatches()[key]?.notice_line as string | undefined;
+402 |   expect(getDispatches()[key]?.notice_pending, 'notice queued').toBe(true);
+403 |   expect(typeof notice === 'string' && notice !== '', 'notice line set').toBe(true);
+404 | 
+405 |   const foreign = runUserprompt('PROCEED', 'sess-foreign');
+406 |   expect(foreign.status, 'foreign session exit: ' + foreign.stderr).toBe(0);
+                                                                          ^
+error: foreign session exit: 
+
+Expected: 0
+Received: 2
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/subagent-stop-completion.test.ts:406:69)
+(fail) 3a: userprompt drain emits queued notice once per session [170.60ms]
+431 |   expect(runSubagentStop({ session_id: firstSession, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: firstForkTranscript }).status, 'stop a').toBe(0);
+432 |   const firstKey = normalizeRepoRelative(firstPaths.handoff);
+433 |   const firstNotice = getDispatches()[firstKey]?.notice_line as string;
+434 |   expect(runUserprompt('PROCEED', firstSession).stdout.toString().includes(firstNotice), 'drain emits first').toBe(true);
+435 |   const suppressed = runUserprompt('<task-notification>\ntask_id: batch-x\nLog: ' + firstPaths.log + '\n</task-notification>', firstSession);
+436 |   expect(suppressed.status, 'suppressed notification exit: ' + suppressed.stderr).toBe(0);
+                                                                                        ^
+error: suppressed notification exit: 
+
+Expected: 0
+Received: 2
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/subagent-stop-completion.test.ts:436:83)
+(fail) 3b: task notification dedups against queued notice [182.86ms]
+
+ 0 pass
+ 6 filtered out
+ 2 fail
+ 11 expect() calls
+Ran 2 tests across 1 file. [364.00ms]

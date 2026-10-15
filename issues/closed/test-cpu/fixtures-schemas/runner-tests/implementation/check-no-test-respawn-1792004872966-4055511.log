@@ -1,0 +1,78 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/write-satellite-content/test/no-test-respawn.test.ts:
+121 |         for (const hit of bannedInCall(rel, call.args)) {
+122 |           if (!allowed.has(hit)) failures.push(rel + ' :: ' + call.callee + ' -> ' + hit);
+123 |         }
+124 |       }
+125 |     }
+126 |     expect(failures).toEqual([]);
+                           ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   ".claude/skills/arch-create-analytics-config/test/selftest-aggregation.test.ts :: Bun.spawnSync -> --self-test",
++   ".claude/skills/dev-build-astro/test/runner-reporting/diagnostic-retention.test.ts :: spawnSync -> test:e2e:${lane}",
++   ".claude/skills/dev-build-astro/test/runner-reporting/pitch-motion-mount.test.js :: spawnSync -> --self-test",
++   ".claude/skills/dev-build-astro/test/runner-reporting/pitch-motion-mount.test.js :: spawnSync -> --self-test",
++   ".claude/skills/dev-build-astro/test/runner-reporting/runner-reporting.test.js :: run -> --self-test",
++   ".claude/skills/dev-build-astro/test/runner-reporting/runner-reporting.test.js :: runBunScript -> test:motion-coverage",
++   ".claude/skills/dev-build-astro/test/runner-reporting/runner-reporting.test.js :: runBunScript -> test:sitemap-finalizer",
++   ".claude/skills/dev-build-astro/test/runner-reporting/runner-reporting.test.js :: runBunScript -> test:redirect-continuity",
++   ".claude/skills/dev-build-astro/test/runner-reporting/runner-reporting.test.js :: runBunScript -> test:redirect-continuity",
++   ".claude/skills/test-audit-design-impeccable/test/variant-review-shared-browser.test.ts :: spawnSync -> --self-test",
++   ".claude/skills/test-audit-satellite-network/test/fixture-reporting.test.ts :: Bun.spawnSync -> --selfcheck",
++   ".claude/skills/test-audit-satellite-network/test/fixture-reporting.test.ts :: Bun.spawnSync -> --selfcheck",
++   ".claude/skills/test-audit-satellite-network/test/fixture-reporting.test.ts :: Bun.spawnSync -> --selfcheck",
++   ".claude/skills/test-verify/test/runner-aggregation.test.ts :: Bun.spawnSync -> test",
++   ".claude/skills/write-satellite-content/test/runner-aggregation.test.ts :: Bun.spawnSync -> test",
++ ]
+
+- Expected  - 1
++ Received  + 17
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/runner-tests/.claude/skills/write-satellite-content/test/no-test-respawn.test.ts:126:22)
+(fail) owned surfaces spawn no test files, lanes or self-test runs > no banned literal inside any spawn call [23.92ms]
+132 |     const hits: string[] = [];
+133 |     for (const call of spawnCalls(source)) {
+134 |       const lits = argLiterals(call.args);
+135 |       if (lits.includes('astro') && lits.includes('check')) hits.push(call.args.slice(0, 80));
+136 |     }
+137 |     expect(hits).toEqual([]);
+                       ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "run('bunx', ['astro', 'check'], { cwd: here, env: { ...process.env, SITE: 'http:",
++ ]
+
+- Expected  - 1
++ Received  + 3
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/runner-tests/.claude/skills/write-satellite-content/test/no-test-respawn.test.ts:137:18)
+(fail) owned surfaces spawn no test files, lanes or self-test runs > mpa-navigation/run.js spawns no astro check step [0.19ms]
+(pass) each named script keeps one real CLI run (criterion 3) > prepare-briefs.ts is spawned from prepare-briefs-live-plan.test.ts [0.28ms]
+(pass) each named script keeps one real CLI run (criterion 3) > finalize-network.ts is spawned from finalize-network.test.ts [0.13ms]
+157 |         .map((m) => m[1]);
+158 |       const spawned = spawnCalls(clean).some((call) =>
+159 |         argLiterals(call.args).some((lit) => lit === script || lit.endsWith('/' + script))
+160 |         || constNames.some((name) => new RegExp('\\b' + name + '\\b').test(call.args))
+161 |       );
+162 |       expect(spawned, file + ' no longer spawns ' + script).toBe(true);
+                                                                  ^
+error: .claude/skills/write-satellite-content/test/verify-network.test.ts no longer spawns verify-network.ts
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/runner-tests/.claude/skills/write-satellite-content/test/no-test-respawn.test.ts:162:61)
+(fail) each named script keeps one real CLI run (criterion 3) > verify-network.ts is spawned from verify-network.test.ts [0.33ms]
+(pass) each named script keeps one real CLI run (criterion 3) > assemble-page.ts is spawned from assemble-page.test.ts [0.09ms]
+(pass) each named script keeps one real CLI run (criterion 3) > batch-lane.ts is spawned from phase-close.test.ts [0.04ms]
+
+ 4 pass
+ 3 fail
+ 7 expect() calls
+Ran 7 tests across 1 file. [32.00ms]

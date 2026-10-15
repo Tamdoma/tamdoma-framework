@@ -1,0 +1,36 @@
+slug: backlink-audit-spine
+phase: merged
+created: 2026-10-12
+repo: framework
+debate: "no"
+blocked-by:
+  - pass-two-review-notes
+  - pull-rebuild-scripts
+sources:
+  - "Tamdoma/tamdoma-framework#226"
+  - "Tamdoma/tamdoma-framework#227"
+  - "Tamdoma/tamdoma-framework#228"
+  - "Tamdoma/tamdoma-framework#230"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tF3
+env_names: []
+env_generation: 5
+pane:
+  A: wA:pXE
+  B: wA:pXF
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T15:23:27.863Z
+frozen:
+  .claude/hooks/tests/backlink-audit-spine.test.ts: 4994268abc2dc30d7a0917b935337657e1ec321f
+  .claude/hooks/tests/fixtures/backlink-audit-spine/replay.ts: 55a841ed6a9c3ac01dae9e74b414fd2d2b0c94d3
+  .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/no-network.ts: ed7479ce3dddf0c45655efca23faa9ccca78c5f8
+frozen_cited: []

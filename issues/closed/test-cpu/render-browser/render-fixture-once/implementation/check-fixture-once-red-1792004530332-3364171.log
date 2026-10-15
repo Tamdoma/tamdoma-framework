@@ -1,0 +1,14 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/dev-render-satellite/test/fixture-once.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+SyntaxError: Export named 'cloneFixtureSites' not found in module '/home/ivan/.akrogon/worktrees/framework/render-fixture-once/.claude/skills/dev-render-satellite/test/fixture-ctx.ts'.
+-------------------------------
+
+
+ 0 pass
+ 1 fail
+ 1 error
+Ran 1 test across 1 file. [24.00ms]

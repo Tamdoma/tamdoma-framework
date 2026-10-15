@@ -1,0 +1,352 @@
+state: inconsistent
+command:
+- akrogon
+- run-check
+- '--name'
+- test_changed
+- '--'
+- sh
+- '-c'
+- 'flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c ''bun install --frozen-lockfile --backend=copyfile'' && akrogon guard own-modules && sh -c ''bun run test:changed'''
+cwd: /home/ivan/.akrogon/worktrees/framework/flaky-test-fixes
+scope: whole-folder
+material: 'host load ~90-117 during first run (5+ sibling leaf suites + this leaf''s reps): 16 cf-workers-deploy timeouts >300s, 2 render-satellite e2e >240s, 15 variant-review self-test fails incl. 120s timeouts. Positive signal: test:playback-probe passed inside the same first run (33.84s). Retry in quieter window: 121 lanes Done, zero errors. Failing lanes exercise deploy/render/variant code untouched by the diff.'
+leaf_revision: 4d11ed6add780ffcba293652b27b2045f0185933
+log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+run:
+  complete: true
+retry:
+  log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  complete: true
+  outcome: pass
+units:
+- runner: variant-review self-test
+  file: .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs
+  name: 'case console-error: exit 1: page-measure: runtime /tmp/page-measure-7zHQmq'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: variant-review self-test
+  file: .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs
+  name: 'case root-absolute: exit 1: page-measure: runtime /tmp/page-measure-iT7sns'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: variant-review self-test
+  file: .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs
+  name: 'case low-contrast: timed out after 120s'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: variant-review self-test
+  file: .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs
+  name: 'case no-motion: exit 1: page-measure: runtime /tmp/page-measure-9fCyII'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: variant-review self-test
+  file: .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs
+  name: 'case approved-nav: exit 1: page-measure: runtime /tmp/page-measure-KCSDiL'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: variant-review self-test
+  file: .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs
+  name: 'case two-actions: timed out after 120s'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: variant-review self-test
+  file: .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs
+  name: 'case two-variants: exit 1: page-measure: runtime /tmp/page-measure-8tHU7v'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: variant-review self-test
+  file: .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs
+  name: 'case stray-html-skipped: timed out after 120s'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: variant-review self-test
+  file: .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs
+  name: 'case probe-pass: exit 1: page-measure: runtime /tmp/page-measure-9w39gL'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: variant-review self-test
+  file: .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs
+  name: 'case probe-no-effect: exit 1: page-measure: runtime /tmp/page-measure-3nzMtn'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: variant-review self-test
+  file: .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs
+  name: 'case probe-unmapped: timed out after 120s'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: variant-review self-test
+  file: .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs
+  name: 'case playback-content: timed out after 120s'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: variant-review self-test
+  file: .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs
+  name: 'case playback-background-reduced-motion: timed out after 120s'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: variant-review self-test
+  file: .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs
+  name: 'case playback-corrupt: timed out after 120s'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: variant-review self-test
+  file: .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs
+  name: 'case playback-no-map: timed out after 120s'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: bun test
+  file: None
+  name: 'site-nav e2e > plan, render, capture, gate and negatives'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: bun test
+  file: None
+  name: 'contact page end-to-end > pool build, plan, write, assemble, render and build over a five-site network'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: bun test
+  file: None
+  name: prep review files leave the consumer build output unchanged
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: bun test
+  file: None
+  name: 'gate wiring: 07-changed-js-file verdict loads declared additions through the join reader'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: bun test
+  file: None
+  name: 'gate wiring: 09-undeclared-form-entry verdict loads declared additions through the join reader'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: bun test
+  file: None
+  name: 'gate wiring: 10-request-time-routes verdict loads declared additions through the join reader'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: bun test
+  file: None
+  name: 'gate wiring: 20-commented-redirect verdict loads declared additions through the join reader'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: bun test
+  file: None
+  name: 'gate wiring: 21-inline-style-rename verdict loads declared additions through the join reader'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: bun test
+  file: None
+  name: 'gate wiring: 22-script-content-value verdict loads declared additions through the join reader'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: bun test
+  file: None
+  name: 'gate wiring: 23-module-export-value verdict loads declared additions through the join reader'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: bun test
+  file: None
+  name: 'gate wiring: 24-xhr-open-rename verdict loads declared additions through the join reader'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: bun test
+  file: None
+  name: 'gate wiring: 25-import-in-string verdict loads declared additions through the join reader'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: bun test
+  file: None
+  name: 'gate wiring: 28-regex-in-hole verdict loads declared additions through the join reader'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: bun test
+  file: None
+  name: 'gate wiring: 29-conditional-fetch-rename verdict loads declared additions through the join reader'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: bun test
+  file: None
+  name: 'gate wiring: 30-fetch-blob-unchanged verdict loads declared additions through the join reader'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: bun test
+  file: None
+  name: 'gate wiring: URL capture equals dist capture'
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: bun test
+  file: None
+  name: capture reset asset rejects naming its URL and settles every handler
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red
+- runner: bun test
+  file: None
+  name: capture records the sha256 of a zero-byte response
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-first.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-tc-retry.log
+  verdict: known-red

@@ -1,0 +1,70 @@
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+#< CLIXML
+2026-10-13 15:02:34,801 [4204] [main] INFO  - Application Started
+2026-10-13 15:02:35,028 [4204] [main] INFO  - Setting proxy: ProxySettings [mEnabled=false, mHost=, mPort=3128, mUseCredentials=false, userPresent=false, passwordPresent=false]
+2026-10-13 15:02:35,100 [4204] [main] INFO  - Signature verification complete in 0 hrs 0 mins 0 secs (27): status=true
+2026-10-13 15:02:35,105 [4204] [main] INFO  - License Lease Signature: valid=true
+2026-10-13 15:02:35,115 [4204] [main] INFO  - Signature verification complete in 0 hrs 0 mins 0 secs (7): status=true
+2026-10-13 15:02:35,115 [4204] [main] INFO  - License Lease Signature: valid=true
+2026-10-13 15:02:35,187 [4204] [main] INFO  - Running: Screaming Frog SEO Spider 24.3
+2026-10-13 15:02:35,188 [4204] [main] INFO  - Build: 3a23d41833e2e086e591308b65696bc633b3bd84
+2026-10-13 15:02:35,188 [4204] [main] INFO  - Platform Info: Name 'Windows Server 2022' Version '10.0' Arch 'amd64'
+2026-10-13 15:02:35,188 [4204] [main] INFO  - Java Info: Vendor 'Eclipse Adoptium' URL 'https://adoptium.net/' Version '25.0.3' Home 'C:\Program Files (x86)\Screaming Frog SEO Spider\jre'
+2026-10-13 15:02:35,189 [4204] [main] INFO  - VM args: -enableassertions, --enable-native-access=ALL-UNNAMED, --sun-misc-unsafe-memory-access=allow, -XX:+UseG1GC, -XX:+UseStringDeduplication, -Djava.net.preferIPv4Stack=true, -Xmx2g, -XX:ErrorFile=C:\Users\Administrator\.ScreamingFrogSEOSpider\hs_err_pid%p.log
+2026-10-13 15:02:35,189 [4204] [main] INFO  - Log File: C:\Users\Administrator\.ScreamingFrogSEOSpider\trace.txt
+2026-10-13 15:02:35,189 [4204] [main] INFO  - Fatal Log File: C:\Users\Administrator\.ScreamingFrogSEOSpider\crash.txt
+2026-10-13 15:02:35,189 [4204] [main] INFO  - Logging Status: OK
+2026-10-13 15:02:35,189 [4204] [main] INFO  - Memory: Physical=32.0GB, Used=71MB, Free=45MB, Total=117MB, Max=2048MB, Using 3%
+2026-10-13 15:02:35,190 [4204] [main] INFO  - Licence File: C:\Users\Administrator\.ScreamingFrogSEOSpider\licence.txt
+2026-10-13 15:02:35,190 [4204] [main] INFO  - Licence Status: Active, expires on 22 Nov 2026 GMT. (Username: authoritly)
+2026-10-13 15:02:35,190 [4204] [main] INFO  - Locale: en_US
+2026-10-13 15:02:35,190 [4204] [main] INFO  - Time Zone: Pacific Standard Time, offset=-25200000
+2026-10-13 15:02:35,199 [4204] [main] INFO  - Checking Licence
+2026-10-13 15:02:35,209 [4204] [LicenseRevocationChecker 1] INFO  - Signature verification complete in 0 hrs 0 mins 0 secs (4): status=true
+2026-10-13 15:02:35,210 [4204] [LicenseRevocationChecker 1] INFO  - License Lease Signature: valid=true
+2026-10-13 15:02:35,262 [4204] [main] INFO  - Auditing C:\Users\Administrator\.ScreamingFrogSEOSpider\instance_locks Lock Files (1):
+2026-10-13 15:02:35,264 [4204] [main] INFO  - C:\Users\Administrator\.ScreamingFrogSEOSpider\instance_locks\45302ebc-c366-49b8-8c3d-36cceb2c5c2a.lck [this]
+2026-10-13 15:02:35,308 [4204] [AutomaticCrashReporter 1] INFO  - Taken ACR lock
+2026-10-13 15:02:35,313 [4204] [AutomaticCrashReporter 1] INFO  - Crash files found: 0
+2026-10-13 15:02:35,315 [4204] [AutomaticCrashReporter 1] INFO  - Releasing ACR lock
+2026-10-13 15:02:35,565 [4204] [main] INFO  - UsageEventService initialised
+2026-10-13 15:02:35,566 [4204] [main] INFO  - Raw arguments:
+2026-10-13 15:02:35,566 [4204] [main] INFO  - argument 0 = '--crawl'
+2026-10-13 15:02:35,566 [4204] [main] INFO  - argument 1 = 'https://mdconsultingny.com/'
+2026-10-13 15:02:35,567 [4204] [main] INFO  - argument 2 = '--headless'
+2026-10-13 15:02:35,568 [4204] [main] INFO  - argument 3 = '--save-crawl'
+2026-10-13 15:02:35,568 [4204] [main] INFO  - argument 4 = '--output-folder'
+2026-10-13 15:02:35,568 [4204] [main] INFO  - argument 5 = 'C:\data\crawls\mdconsultingny-com\2026-10-13T22-02-22Z-c3310400\crawl'
+2026-10-13 15:02:35,569 [4204] [main] INFO  - argument 6 = '--config'
+2026-10-13 15:02:35,569 [4204] [main] INFO  - argument 7 = 'C:\data\crawls\mdconsultingny-com\2026-10-13T22-02-22Z-c3310400\profile\technical-audit-v1.seospiderconfig'
+2026-10-13 15:02:35,569 [4204] [main] INFO  - argument 8 = '--export-tabs'
+2026-10-13 15:02:35,569 [4204] [main] INFO  - argument 9 = 'Internal:All,Response Codes:Client Error (4xx),Response Codes:Server Error (5xx),Page Titles:All,Meta Description:All,H1:All,H2:All,Canonicals:All,Directives:All,Images:Missing Alt Text,Structured Data:All,Sitemaps:All,Security:All,URL:All,Hreflang:All'
+2026-10-13 15:02:35,570 [4204] [main] INFO  - argument 10 = '--bulk-export'
+2026-10-13 15:02:35,570 [4204] [main] INFO  - argument 11 = 'Links:All Inlinks,Links:All Outlinks,Response Codes:Redirection (3xx) Inlinks'
+2026-10-13 15:02:35,570 [4204] [main] INFO  - argument 12 = '--save-report'
+2026-10-13 15:02:35,570 [4204] [main] INFO  - argument 13 = 'Crawl Overview,Redirects:All Redirects,Redirects:Redirect Chains,Structured Data:Validation Errors & Warnings'
+2026-10-13 15:02:35,570 [4204] [main] INFO  - Parsed arguments:
+2026-10-13 15:02:35,581 [4204] [main] INFO  - --crawl https://mdconsultingny.com/
+2026-10-13 15:02:35,581 [4204] [main] INFO  - --headless 
+2026-10-13 15:02:35,582 [4204] [main] INFO  - --save-crawl 
+2026-10-13 15:02:35,582 [4204] [main] INFO  - --output-folder C:\data\crawls\mdconsultingny-com\2026-10-13T22-02-22Z-c3310400\crawl
+2026-10-13 15:02:35,583 [4204] [main] INFO  - --config C:\data\crawls\mdconsultingny-com\2026-10-13T22-02-22Z-c3310400\profile\technical-audit-v1.seospiderconfig
+2026-10-13 15:02:35,583 [4204] [main] INFO  - --export-tabs Internal:All,Response Codes:Client Error (4xx),Response Codes:Server Error (5xx),Page Titles:All,Meta Description:All,H1:All,H2:All,Canonicals:All,Directives:All,Images:Missing Alt Text,Structured Data:All,Sitemaps:All,Security:All,URL:All,Hreflang:All
+2026-10-13 15:02:35,584 [4204] [main] INFO  - --bulk-export Links:All Inlinks,Links:All Outlinks,Response Codes:Redirection (3xx) Inlinks
+2026-10-13 15:02:35,584 [4204] [main] INFO  - --save-report Crawl Overview,Redirects:All Redirects,Redirects:Redirect Chains,Structured Data:Validation Errors & Warnings
+2026-10-13 15:02:35,591 [4204] [main] FATAL - SeoSpider failed to start
+uk.co.screamingfrog.utils.c.id: --config option failed: file does not exist at path 'C:\data\crawls\mdconsultingny-com\2026-10-13T22-02-22Z-c3310400\profile\technical-audit-v1.seospiderconfig'
+	at uk.co.screamingfrog.seospider.e.id1657863171.id281146822(SourceFile:33286)
+	at seo.spider.ui.id1222510205.id281146822(SourceFile:155)
+	at uk.co.screamingfrog.seospider.e.id1768309875.id281146822(SourceFile)
+	at uk.co.screamingfrog.seospider.SeoSpider.main(SourceFile:8147)
+2026-10-13 15:02:35,598 [4204] [ShutdownHook] INFO  - Shutting down: Usage Event Service
+2026-10-13 15:02:35,599 [4204] [ShutdownHook] INFO  - Shutting down: Crash Handler
+2026-10-13 15:02:35,600 [4204] [ShutdownHook] INFO  - Shutting down: One Instance Checker
+2026-10-13 15:02:35,600 [4204] [ShutdownHook] INFO  - Shutting down: Multiple Instance Checker
+2026-10-13 15:02:35,602 [4204] [ShutdownHook] INFO  - Shutting down: Shutdown
+2026-10-13 15:02:35,602 [4204] [ShutdownHook] INFO  - Application Exited
+2026-10-13 15:02:35,602 [4204] [ShutdownHook] INFO  - Shutting down: Logger
+<Objs Version="1.1.0.1" xmlns="http://schemas.microsoft.com/powershell/2004/04"><Obj S="progress" RefId="0"><TN RefId="0"><T>System.Management.Automation.PSCustomObject</T><T>System.Object</T></TN><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>Preparing modules for first use.</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj><Obj S="progress" RefId="1"><TNRef RefId="0" /><MS><I64 N="SourceId">1</I64><PR N="Record"><AV>Preparing modules for first use.</AV><AI>0</AI><Nil /><PI>-1</PI><PC>-1</PC><T>Completed</T><SR>-1</SR><SD> </SD></PR></MS></Obj></Objs>Remote crawl failed for https://mdconsultingny.com/: no output

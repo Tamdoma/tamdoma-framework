@@ -1,0 +1,26 @@
+{
+  "state": "incomplete",
+  "attempt": "08064ec1-d69b-4efa-bd68-16769d61c29f",
+  "command": [
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run framework:verify'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/pass-two-review-notes",
+  "scope": "entire configured merge_checks.verify / framework:verify",
+  "leaf_revision": "a81ac105fbd3d16d1bd443d9012f3ad6acc283a8",
+  "counterpart_revision": "e4a0ce85414b1ff966860d174b7196e634d655ab",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/merge-08064ec1-incomplete-snapshot.log",
+  "run": {
+    "complete": false,
+    "detail": "Full command still active; renderer chrome-copy e2e explicitly timed out after 590000ms, elapsed 1488500.69ms."
+  },
+  "unit": {
+    "runner": "test:render-satellite",
+    "file": ".claude/skills/dev-render-satellite/test/chrome-copy-e2e.test.ts",
+    "name": "chrome-copy e2e > verify, render, repair lane and negatives",
+    "verdict": "unverified"
+  },
+  "retry": null,
+  "base": null
+}

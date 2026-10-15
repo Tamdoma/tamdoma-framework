@@ -1,0 +1,26 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/write-lane-reachability.test.ts:
+Write Lane Reachability Tests
+================================
+
+629 |   const content = fs.readFileSync(file, 'utf8');
+630 |   const baseline = scanLiveWriteLaneReachability();
+631 |   fs.unlinkSync(file);
+632 |   try {
+633 |     const withoutTemplate = scanLiveWriteLaneReachability();
+634 |     expect(baseline.placeholderRooted).toBe(withoutTemplate.placeholderRooted + 1);
+                                             ^
+error: expect(received).toBe(expected)
+
+Expected: 85
+Received: 84
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/spec-path-open-categories/.claude/hooks/tests/write-lane-reachability.test.ts:634:40)
+(fail) live scan counts each blueprint template once without probing it [81.04ms]
+
+ 0 pass
+ 32 filtered out
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [271.00ms]

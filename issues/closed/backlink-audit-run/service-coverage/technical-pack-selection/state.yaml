@@ -1,0 +1,34 @@
+slug: technical-pack-selection
+phase: merged
+created: 2026-10-12
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#226"
+  - "Tamdoma/tamdoma-framework#227"
+  - "Tamdoma/tamdoma-framework#228"
+  - "Tamdoma/tamdoma-framework#230"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 5
+verdict: {}
+tab: wA:tF4
+env_names: []
+env_generation: 5
+pane:
+  A: wA:pXG
+  B: wA:pXH
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T16:36:09.845Z
+frozen:
+  .claude/skills/test-audit-backlink-portfolio/test/pack-selection.test.ts: cd2fec272ed1ad98b6074bc0c3b26c5c6c325d58
+  .claude/workflow/scripts/test-changed-ownership.json: 90bbbcdfd6e177e3c688269f00fa65f568a63cc3
+  package.json: 405e5603a6fb800830795d66307dd202df738b95
+frozen_cited: []

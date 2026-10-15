@@ -1,0 +1,30 @@
+Command: bun test ./.claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts --test-name-pattern F4:
+Exit: 1
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts:
+485 |     { grades: { "spam-vendor.test": "high" } },
+486 |   );
+487 |   try {
+488 |     const result: Spawned = runBuilder(run.manifestPath);
+489 |     expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+490 |     expect(uploadLines(read(run.runRoot, "disavow.txt"))).toEqual(["domain:spam-vendor.test"]);
+                                                                ^
+error: expect(received).toEqual(expected)
+
+  [
+-   "domain:spam-vendor.test",
++   "url:https://spam-vendor.test/post",
+  ]
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/disavow-evidence-scope/.claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts:490:59)
+(fail) F4: URL anchors do not switch corroborated domain candidates to URL entries [17.02ms]
+
+ 0 pass
+ 11 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [24.00ms]

@@ -1,0 +1,40 @@
+slug: coverage-page-inventory
+phase: merged
+created: 2026-10-12
+repo: framework
+debate: "no"
+blocked-by:
+  - coverage-unavailable-guard
+  - technical-pack-selection
+  - technical-page-inventory
+  - prior-pack-diff
+  - backlink-audit-spine
+sources:
+  - "Tamdoma/tamdoma-framework#226"
+  - "Tamdoma/tamdoma-framework#227"
+  - "Tamdoma/tamdoma-framework#228"
+  - "Tamdoma/tamdoma-framework#230"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tFS
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pYT
+  B: wA:pYV
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-15T04:48:35.660Z
+frozen:
+  .claude/hooks/tests/backlink-audit-spine.test.ts: b23584e866f6352aab8cde565b6cc0220b24c770
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/coverage/robert-taxonomy.yaml: 449b74b6c818060f7acb00ce82c270d9299894b6
+  .claude/skills/test-audit-backlink-portfolio/test/coverage-inventory.test.ts: d31f4eb8059b985a25efc0247d024917ff58fd3d
+  package.json: ca74a7ec626c242ad231b8a14ac8fe09a5a5f7ef
+frozen_cited: []

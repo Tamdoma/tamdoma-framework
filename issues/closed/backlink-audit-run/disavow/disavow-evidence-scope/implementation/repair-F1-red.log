@@ -1,0 +1,31 @@
+Command: bun test ./.claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts --test-name-pattern F1:
+Exit: 1
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts:
+194 |     const rows: string[] = read(run.runRoot, "raw/backlinks.csv").trimEnd().split("\n");
+195 |     writeFileSync(join(run.runRoot, "raw/backlinks.csv"),
+196 |       `${rows.map((row, index) => `${row},${index === 0 ? "url_from_domain" : index === 1 ? "spam-vendor.test" : "pages.dev"}`).join("\n")}\n`);
+197 |     const result: Spawned = runBuilder(run.manifestPath);
+198 |     expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+199 |     expect(uploadLines(read(run.runRoot, "disavow.txt")).sort()).toEqual(hosts.map((host) => `domain:${host}`).sort());
+                                                                       ^
+error: expect(received).toEqual(expected)
+
+- [
+-   "domain:bad.pages.dev",
+-   "domain:www.spam-vendor.test",
+- ]
++ []
+
+- Expected  - 4
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/disavow-evidence-scope/.claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts:199:66)
+(fail) F1: source URLs retain www and subdomains despite broader declared domains [16.91ms]
+
+ 0 pass
+ 9 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [25.00ms]

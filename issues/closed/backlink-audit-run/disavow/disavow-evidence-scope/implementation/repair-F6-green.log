@@ -1,0 +1,12 @@
+Command: bun test ./.claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts --test-name-pattern F6:
+Exit: 0
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts:
+(pass) F6: cumulative entries preserve the first prior spelling per normalized identity [16.26ms]
+
+ 1 pass
+ 13 filtered out
+ 0 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [23.00ms]

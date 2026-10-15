@@ -1,0 +1,7 @@
+﻿"Address","Errors","Warnings","Rich Result Errors","Rich Result Warnings","Rich Result Features","Feature-1","Feature-2","Feature-3","Feature-4","Feature-5","Total Types","Unique Types","Type-1","Type-2","Type-3","Type-4","Type-5","Indexability","Indexability Status"
+"http://localhost:18765/","2","0","6","16","5","Google Aggregate Rating","Google Local Business Listing","Google Organization","Google Product Merchant Listings","Google Product Snippet","5","5","AggregateRating","LocalBusiness","Offer","PostalAddress","Product","Indexable",""
+"http://localhost:18765/café","0","0","0","0","0","","","","","","0","0","","","","","","Indexable",""
+"http://localhost:18765/about?x=1&y=two","1","0","0","7","3","Google Aggregate Rating","Google Local Business Listing","Google Organization","","","3","3","AggregateRating","LocalBusiness","PostalAddress","","","Indexable",""
+"http://localhost:18765/micro","0","0","0","2","2","Google Aggregate Rating","Google Product Snippet","","","","2","2","AggregateRating","Product","","","","Indexable",""
+"http://localhost:18765/rdfa","0","0","0","1","1","Google Organization","","","","","1","1","Organization","","","","","Indexable",""
+"http://localhost:18765/café/a-very-long-path-segment-that-keeps-going-and-going-to-test-file-naming-limits-in-screaming-frog-page-source-exports/","0","0","0","0","0","","","","","","0","0","","","","","","Indexable",""

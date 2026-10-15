@@ -1,0 +1,75 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/backlink-audit-spine.test.ts:
+(pass) backlink-audit-spine recording provenance > meta.json records source, revision, date, model, effort and the capture command [0.18ms]
+(pass) backlink-audit-spine recording provenance > the recorded session dispatched the audit skill once under its pinned tier [4.20ms]
+(pass) backlink-audit-spine recording provenance > the recorded transcript shows the deterministic entries were invoked [1.06ms]
+(pass) backlink-audit-spine recording provenance > recorded input covers the seeded run tree and output holds agent artifacts [0.29ms]
+(pass) backlink-audit-spine recording provenance > input manifest is the pre-session seed and output holds the session-written manifest [0.12ms]
+(pass) backlink-audit-spine known-good replay > deterministic stages rerun identically, agent outputs bind, completion passes [63.13ms]
+293 |   // unclear-marks file before the coverage stage runs.
+294 |   test("coverage stage runs for real on the recorded pack and replayed unclear marks", () => {
+295 |     const { root, runRoot, coverage } = spineThroughDisavow();
+296 |     expect(`${coverage.status}: ${coverage.stderr.trim()}`).toBe("0: ");
+297 |     const manifest = readJson(join(runRoot, "manifest.json"));
+298 |     expect(typeof (manifest.technical_pack as { root?: unknown })?.root).toBe("string");
+                                                                               ^
+error: expect(received).toBe(expected)
+
+Expected: "string"
+Received: "undefined"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/coverage-page-inventory/.claude/hooks/tests/backlink-audit-spine.test.ts:298:74)
+(fail) backlink-audit-spine known-good replay > coverage stage runs for real on the recorded pack and replayed unclear marks [49.42ms]
+(pass) backlink-audit-spine deliberate breaks > completion-check stage: a recorded agent result that no longer matches its report goes red [39.81ms]
+(pass) backlink-audit-spine deliberate breaks > completion-check stage: a missing recorded pass-2 note goes red naming the note [38.04ms]
+(pass) backlink-audit-spine deliberate breaks > findings-consolidate stage: recorded findings diverging from fresh coverage go red [38.84ms]
+(pass) backlink-audit-spine deliberate breaks > rebuild stage: a corrupted seeded raw CSV refuses and names the file [12.54ms]
+(pass) backlink-audit-spine deliberate breaks > disavow-build stage: a malformed agent-written input file goes red naming the file [47.01ms]
+(pass) backlink-audit-spine deliberate breaks > service-page-coverage stage: missing cluster.csv refuses with MISSING_CLUSTER_CSV [27.29ms]
+(pass) backlink-audit-spine promotion stage > promotion writes exactly the mapped nine artifacts byte-equal, leaving run bytes and ledger unchanged [84.36ms]
+(pass) backlink-audit-spine promotion stage > a missing mapped source refuses naming its path before any destination change [76.78ms]
+(pass) backlink-audit-spine promotion stage > a failure after a destination change restores the prior pack [101.54ms]
+(pass) backlink-audit-spine promotion stage > a destination entry outside the promoted nine refuses and restores the pack [102.32ms]
+(pass) backlink-audit-spine promotion stage > the recorded review session dispatched the skill once, invoked the script and produced the mapped pack [0.33ms]
+(pass) backlink-audit-spine promotion stage > the promote script reproduces the recorded review session's pack byte-for-byte [81.35ms]
+(pass) backlink-audit-spine promotion stage > a manifest whose path disagrees with its recorded identity refuses with the destination unchanged [80.67ms]
+(pass) backlink-audit-spine second-audit recording provenance > analysis-second carries meta, session, handoff, transcript, prior pack and diff outputs [0.11ms]
+(pass) backlink-audit-spine second-audit recording provenance > the recorded prior pack is the promoted nine artifacts the diff reads [0.45ms]
+(pass) backlink-audit-spine second-audit recording provenance > the recorded transcript shows the diff script ran for real on the second audit [1.05ms]
+(pass) backlink-audit-spine second-audit recording provenance > the first-audit recording transcript shows the diff script and surge file too [1.14ms]
+(pass) backlink-audit-spine second-audit diff stage > zero-link clean traces on either side do not abort or become surges [88.85ms]
+(pass) backlink-audit-spine second-audit diff stage > the script reproduces the recorded diff byte-for-byte and consolidation embeds it [64.70ms]
+(pass) backlink-audit-spine second-audit diff stage > a cluster missing on one side reports null for that side, never a defaulted state [64.98ms]
+(pass) backlink-audit-spine second-audit diff stage > a host absent from current flagged_hosts lands in no_longer_flagged, never clean [63.55ms]
+(pass) backlink-audit-spine diff refusals > missing or null prior findings collections refuse instead of becoming empty [107.45ms]
+(pass) backlink-audit-spine diff refusals > a missing prior pack artifact refuses naming the artifact [73.74ms]
+(pass) backlink-audit-spine diff refusals > an unparseable prior findings.json refuses naming the file [76.10ms]
+(pass) backlink-audit-spine diff refusals > a prior findings.json without flagged_hosts refuses naming the field [75.36ms]
+(pass) backlink-audit-spine diff refusals > a prior pack findings schema_version mismatch refuses [74.82ms]
+(pass) backlink-audit-spine diff refusals > a missing current diff input refuses naming the file [72.58ms]
+952 |     const parsed = JSON.parse(diff.stdout) as {
+953 |       baseline: boolean;
+954 |       coverage_baseline?: { reason: string };
+955 |       service_page_coverage: Record<string, { current_state: string; prior_state: string; changed: boolean }>;
+956 |     };
+957 |     expect(parsed.coverage_baseline).toBeDefined();
+                                           ^
+error: expect(received).toBeDefined()
+
+Received: undefined
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/coverage-page-inventory/.claude/hooks/tests/backlink-audit-spine.test.ts:957:38)
+(fail) backlink-audit-spine diff refusals > a prior pack without crawl_date marks the run the coverage baseline [73.16ms]
+(pass) backlink-audit-spine diff refusals > a coverage state outside the contract refuses naming the file and cluster [71.76ms]
+(pass) backlink-audit-spine diff boundary deletions > the agent-run comparison procedure is gone and the stage doc names the script [0.04ms]
+(pass) backlink-audit-spine diff boundary deletions > the fixture-only verifier and its fixture tree are deleted [0.02ms]
+
+2 tests failed:
+(fail) backlink-audit-spine known-good replay > coverage stage runs for real on the recorded pack and replayed unclear marks [49.42ms]
+(fail) backlink-audit-spine diff refusals > a prior pack without crawl_date marks the run the coverage baseline [73.16ms]
+
+ 36 pass
+ 2 fail
+ 321 expect() calls
+Ran 38 tests across 1 file. [1.77s]

@@ -1,0 +1,3 @@
+$ bun .claude/workflow/scripts/test-changed-reads.ts
+test:changed-reads: map entry .claude/skills/dev-build-astro/test/emdash-kit/site/: listed [integrations:verify, test:canonical-section-coherence, test:local-business-coverage, test:version-migration] but covering leaves are [integrations:verify, test:canonical-section-coherence, test:local-business-coverage]
+error: script "test:changed-reads" exited with code 1

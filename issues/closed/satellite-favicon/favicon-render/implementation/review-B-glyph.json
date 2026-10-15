@@ -1,0 +1,8 @@
+{
+  "letter": "T",
+  "actualGlyphId": 84,
+  "expectedGlyphId": 55,
+  "actualCharacter": "q",
+  "svgContainsWrongOutline": true,
+  "svgContainsExpectedOutline": false
+}

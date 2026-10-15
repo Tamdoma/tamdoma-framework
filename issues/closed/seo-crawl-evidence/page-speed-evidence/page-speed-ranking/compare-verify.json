@@ -1,0 +1,69 @@
+{
+  "command": [
+    "akrogon",
+    "run-check",
+    "--name",
+    "verify",
+    "--",
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run framework:verify'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/page-speed-ranking",
+  "scope": "whole framework:verify; both leaf runs stopped after fast stage, base completed fast and core",
+  "material": "Configured locked install, own-modules guard, run-check isolated environment and browser resources. No browser files or plausible browser behavior changed by leaf diff.",
+  "leaf_revision": "4c4d02a4a810673a92f26916c0dc4e3d98113b43",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/page-speed-evidence/page-speed-ranking/implementation/check-verify-1791993262556-2960763.log",
+  "run": {
+    "complete": true
+  },
+  "counterpart_revision": "38ef05f8d24f2aca0efaa7661d8ab31e266b1cba",
+  "state": "compared",
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/page-speed-evidence/page-speed-ranking/implementation/check-verify-1791993720528-4076554.log",
+    "complete": true,
+    "outcome": "fail"
+  },
+  "base": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/page-speed-evidence/page-speed-ranking/implementation/base-170a5c1b-b27b-4764-a91e-c365a5926496.log",
+    "complete": true
+  },
+  "units": [
+    {
+      "runner": "test:browser-owner",
+      "file": ".claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts",
+      "name": "SIGTERM and a normal exit that skipped closeBrowser leave no browser and no runtime dir",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/page-speed-evidence/page-speed-ranking/implementation/check-verify-1791993262556-2960763.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/page-speed-evidence/page-speed-ranking/implementation/check-verify-1791993720528-4076554.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/page-speed-evidence/page-speed-ranking/implementation/base-170a5c1b-b27b-4764-a91e-c365a5926496.log"
+      },
+      "verdict": "new"
+    },
+    {
+      "runner": "hooks:selftest",
+      "file": ".claude/hooks/tests/batch-size-fit.test.ts",
+      "name": "size-fit copies live under disjoint os.tmpdir roots removed by cleanup",
+      "leaf": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/page-speed-evidence/page-speed-ranking/implementation/check-verify-1791993262556-2960763.log"
+      },
+      "retry": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/page-speed-evidence/page-speed-ranking/implementation/check-verify-1791993720528-4076554.log"
+      },
+      "base": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/seo-crawl-evidence/page-speed-evidence/page-speed-ranking/implementation/base-170a5c1b-b27b-4764-a91e-c365a5926496.log"
+      },
+      "verdict": "unverified"
+    }
+  ]
+}

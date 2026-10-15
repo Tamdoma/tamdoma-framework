@@ -1,0 +1,23 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/backlink-audit-spine.test.ts:
+290 |     writeFileSync(join(decoy, "disavow.txt"), "domain:decoy-newer.test\n", "utf8");
+291 | 
+292 |     const disavow = runBuildDisavow(manifestPath);
+293 |     expect(`${disavow.status}: ${disavow.stderr.trim()}`).toBe("0: ");
+294 |     const cumulative = readFileSync(join(runRoot, "disavow-cumulative.txt"), "utf8");
+295 |     expect(cumulative).toContain("domain:spine-prior.test");
+                             ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "domain:spine-prior.test"
+Received: "# disavow-cumulative.txt\n# Site: https://fixture-heating.test/\n# Run: 2026-10-13T00-00-00Z (2026-10-13T00:00:00Z)\n# Scope: exact source hosts only; review every line before upload\n# prior count: 0\n# new count: 0\n# final count: 0\n"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/prior-disavow-lookup/.claude/hooks/tests/backlink-audit-spine.test.ts:295:24)
+(fail) backlink-audit-spine known-good replay > prior-list: cumulative carries the fixed-place prior and ignores run folders [58.06ms]
+
+ 0 pass
+ 12 filtered out
+ 1 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [67.00ms]

@@ -8,3 +8,15 @@ seats:
     pane: wA:pMS
     harness: codex
     session: 01a12490-2041-7dc1-9f01-cf94bb25bd36
+  - seat: B
+    pane: wA:pMS
+    harness: codex
+    session: 01a131cc-74c2-75a0-8599-c66388fe9bfc
+  - seat: C
+    pane: wA:pTE
+    harness: pi
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework--/2026-10-12T19-56-59-325Z_01a131b0-983d-70f9-9579-1356f4915923.jsonl
+  - seat: B
+    pane: wA:pMS
+    harness: codex
+    session: 01a13274-b510-75e0-bdfb-ce789f6398e9

@@ -1,0 +1,19 @@
+# Brief: favicon-render
+
+## What
+Fresh satellite sites rendered by a new frozen renderer version ship their own favicon, separate from the logo. Each site gets a mark (container shape, accent, first letter) that no other held site in its network has recorded, drawn in the site's own colours, recorded once per site with the exact recipe that drew it, and never changed except for sites the operator names. Every dist page links only a PNG of that mark at a fixed URL.
+
+## Why
+Today every satellite page links its logo as the favicon (`.claude/skills/dev-render-satellite/scripts/render-page.ts:491`) and logos repeat by seed across a network, so shared branding marks can reveal common ownership (GitHub Tamdoma/tamdoma-framework#215). favicon-audit consumes the record this leaf writes (`07-build/favicon-assignment.json`) and the shared identity and drawing functions this leaf exports.
+
+## Done-criteria
+1. (A,C) Rendering the fixture network through the real render runner `bun .claude/skills/dev-render-satellite/test/render-fixture-run.ts <runRoot>`, driven from `run-render-sites.test.ts`, at renderer 1.7.0 gives every site a complete `07-build/favicon-assignment.json` and a `dist/favicon.png`. Every dist HTML page has exactly one `rel="icon"` link: `type="image/png"`, `sizes="96x96"`, `href="/favicon.png"`. No dist page links the logo as an icon. (A,B,C) Photo-gate preview pages under `06-images/preview/` carry no icon link.
+2. Every recorded mark id in that run is distinct across the network's held sites. (A,B) Each `dist/favicon.png` is a 96x96 PNG whose bytes equal a fresh draw of its record's recipe and whose SHA-256 equals the record's `png_sha256`.
+3. (A,B,C) Re-rendering an already recorded site keeps its mark id, recipe and PNG bytes, including after the site's tokens change and after a shape or accent is appended to the catalog. If a fresh draw of the recorded recipe gives different bytes, the render halts `FAVICON_RECORD_MISMATCH` naming the site before its bundle runs, and its record and dist are unchanged.
+4. (A,B,C) A run naming a site in `--favicon-reassign <site-id>` gives only that site a mark different from its previous one and unused in the network, drawn from the current tokens. Every other record is unchanged. Naming a site outside the run's render targets halts `FAVICON_REASSIGN_NOT_TARGET` before any write.
+5. (A,B,C) When the held sites leave no unused mark for any target site's first letter, including a reassigned site, the run halts `FAVICON_MARKS_EXHAUSTED` naming the blocked sites and the remaining capacity per letter, before any write of the run (records, dists, upgrade intents, variant assignments). Existing records and dists are byte-identical afterwards.
+6. A held site (any ledger state except `archived`, or a configured site not yet in the ledger) with a recorded mark blocks that mark for a newcomer. An `archived` site's mark is available again.
+7. (A,B) A failed draw or conversion halts the site's render with `FAVICON_RENDER_FAILED`. Nothing falls back to the logo or the SVG, no partial record or `favicon.png` is left, the previous record is unchanged, and no build record is written for that render.
+8. (A,B,C) Sites whose build record pins an older renderer version render byte-identically to before, with no favicon record. The photo gate's prepare run and the expectations recorder (`test/record-expectations.ts`) keep working for 1.6.3 and 1.7.0 sites.
+9. (A) The PNG bytes for a given recipe do not depend on the host's installed fonts: drawing with `FONTCONFIG_FILE` pointing at a config with no font directories gives the same bytes.
+10. (A,B) Two sites with identical tokens and different shape, accent or letter get different PNG bytes. A fresh site root with no `tokens.yaml` before the run gets its recipe colours from the tokens the bundle stamps.

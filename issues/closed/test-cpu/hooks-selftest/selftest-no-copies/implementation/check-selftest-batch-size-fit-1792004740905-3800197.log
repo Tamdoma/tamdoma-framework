@@ -1,0 +1,30 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/batch-size-fit.test.ts:
+(pass) fit pages equal the emitted handoff slot-render page count (size-fit-batch) [1610.70ms]
+(pass) fit accepts a sized unit pool for arch-template-build-batch [280.79ms]
+(pass) fit accepts a sized unit pool for design-compose-batch [220.95ms]
+(pass) fit accepts a sized unit pool for design-variant-batch [205.90ms]
+(pass) fit accepts a sized unit pool for dev-assemble-batch [174.63ms]
+(pass) fit accepts a sized unit pool for dev-extract-batch [230.11ms]
+(pass) fit accepts a sized unit pool for test-check-batch [171.83ms]
+(pass) fit accepts a sized unit pool for test-meta-tag-batch [216.94ms]
+(pass) fit accepts a sized unit pool for test-schema-batch [178.23ms]
+(pass) fit accepts a sized unit pool for write-batch [187.49ms]
+(pass) fit accepts a sized unit pool for test-rendered-satellite-batch [224.55ms]
+(pass) fit accepts a sized unit pool for write-satellite-batch [211.37ms]
+(pass) oversize unit pool refuses context-over-limit then passes or refuses unit-over-limit when split (design-variant-batch) [443.88ms]
+(pass) fit prints no success output when a later batch refuses [297.82ms]
+(pass) create refuses a batch whose render exceeds the page budget and writes nothing [371.33ms]
+(pass) repair cuts batches at the size boundary in stable unit order [600.77ms]
+(pass) repair refuses a singleton oversize unit naming its unit_id [281.82ms]
+(pass) create refuses a singleton oversize unit with unit-over-limit naming the unit [298.21ms]
+(pass) shared overhead alone refuses create with handoff-over-limit batch=shared [283.62ms]
+(pass) a single over-page line in an injected spec passes through as line-over-page [314.73ms]
+(pass) batch briefs are runtime data: fit re-reads live unit briefs [433.96ms]
+(pass) --batch-type scopes fit and create to one worker subset of a mixed file [974.52ms]
+
+ 22 pass
+ 0 fail
+ 134 expect() calls
+Ran 22 tests across 1 file. [8.33s]

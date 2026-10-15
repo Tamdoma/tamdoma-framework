@@ -1,0 +1,25 @@
+bun test v1.4.3-canary.1 (620b50f6a)
+
+.claude/hooks/tests/verify-aliases.test.ts:
+(pass) verify-aliases > framework:verify:fast is cheap plus hooks:selftest, and cheap is exactly the baseline [0.08ms]
+(pass) verify-aliases > test:schema-version-bumps is reached exactly once in the framework:verify closure [0.34ms]
+(pass) verify-aliases > framework:verify closure preserves fast baseline, base verify files and base core names [41.74ms]
+(pass) verify-aliases > no test file sits under two core scripts [3.76ms]
+(pass) verify-aliases > conflict detector names the file and both covering scripts [0.10ms]
+(pass) verify-aliases > expansion finds bun test after && and reports files a dropped script orphaned [0.08ms]
+(pass) verify-aliases > a dropped base script is excused only when every file it runs is deleted [0.07ms]
+(pass) verify-aliases > sequential no-exit-on-error run names every failing step and exits non-zero [8.65ms]
+(pass) verify-aliases > traversal reaches scripts inside --sequential and --parallel lists and their .claude leaf paths [0.41ms]
+(pass) verify-aliases > framework:verify stays wrapped by the root-state guard over the staged runner [0.01ms]
+(pass) verify-aliases > a red fast stage stops the staged verify run before core starts [16.93ms]
+(pass) verify-aliases > a green fast stage plus one red core lane runs every core lane and exits non-zero [28.26ms]
+(pass) verify-aliases > a green staged verify run prints a wall time and exit code line per stage [18.28ms]
+(pass) verify-aliases > the staged verify runner rejects a command line with no stage groups [4.75ms]
+(pass) verify-aliases > framework:verify:core is parallel lanes with each script reached exactly once [0.64ms]
+(pass) verify-aliases > parallel no-exit-on-error run names every failing lane script and exits non-zero [8.10ms]
+(pass) verify-aliases > emdash-kit unit and e2e stay in one lane in order [0.26ms]
+
+ 17 pass
+ 0 fail
+ 57 expect() calls
+Ran 17 tests across 1 file. [148.00ms]

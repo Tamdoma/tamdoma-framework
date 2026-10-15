@@ -1,0 +1,108 @@
+inputs:
+  - kind: env
+    name: PAGESPEED_API_KEY
+    holder: framework
+    purpose: PageSpeed Insights and Chrome UX Report API calls
+    consumers: [page-speed-collect]
+    steps: needs N1, done 2026-10-13. Google Cloud project with PageSpeed Insights API and Chrome UX Report API enabled; API key restricted to both; one line PAGESPEED_API_KEY=<key> in /home/ivan/Work/infra/tamdoma/framework/.env
+    source: operator's Google Cloud console, APIs & Services > Credentials
+    done: one PSI and one CrUX call return 200 with the key (page-speed-source fork proof)
+  - kind: env
+    name: SEO_SPIDER_SSH_HOST
+    holder: framework
+    purpose: crawl VPS host for the real pull
+    consumers: [page-speed-collect]
+    steps: already set in framework .env; integrations/seo-spider/docs/vps-setup.md
+    source: operator's VPS provider record
+    done: bun run integration seo-spider doctor passes the connectivity step
+  - kind: env
+    name: SEO_SPIDER_SSH_USER
+    holder: framework
+    purpose: crawl VPS login for the real pull
+    consumers: [page-speed-collect]
+    steps: already set in framework .env; integrations/seo-spider/docs/vps-setup.md
+    source: operator's VPS account
+    done: bun run integration seo-spider doctor passes the connectivity step
+  - kind: env
+    name: SEO_SPIDER_SSH_KEY_PATH
+    holder: framework
+    purpose: SSH key the pull uses
+    consumers: [page-speed-collect]
+    steps: set to /home/ivan/.ssh/id_ed25519 on 2026-10-13 (needs N2)
+    source: operator's local SSH key
+    done: bun run integration seo-spider doctor passes the ssh-key and connectivity steps
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-13'
+      answer: 'Q1 1a: test crawls on the shared VPS approved as listed; Q3 3a: each test crawl deletes the instance folder its own output names'
+    principal: leaf seat running bun run integration seo-spider pull
+    account: SEO_SPIDER_SSH_USER on SEO_SPIDER_SSH_HOST
+    credential:
+      name: SEO_SPIDER_SSH_KEY_PATH
+      holder: framework
+    targets: ['crawl VPS folder C:\data\crawls\mdconsultingny-com\', 'the one ProjectInstanceData folder each leaf crawl creates', 'https://mdconsultingny.com/ (crawled, read-only)']
+    fixtures:
+      - account: SEO_SPIDER_SSH_USER on SEO_SPIDER_SSH_HOST
+        purpose: one real run folder giving the real collect a fresh bound run
+        marker: run id created by this leaf, listed in the implementation report
+        naming: C:\data\crawls\mdconsultingny-com\<run-id>
+        count: 1
+        cleanup:
+          - step: Remove-Item -Recurse -Force <run folder>
+            identity: SEO_SPIDER_SSH_USER
+          - step: cmd /c rd /s /q "\\?\C:\Users\Administrator\.ScreamingFrogSEOSpider\ProjectInstanceData\<uuid named in this crawl's 'Shutdown database, location' output line>" (long-path form, because screenshot names can pass 260 characters)
+            identity: SEO_SPIDER_SSH_USER
+        absence_check: Test-Path returns False for the run folder and the named instance folder over the same SSH identity
+    operations: [create the chart crawl lock folder C:\data\crawls\mdconsultingny-com\.seo-crawl-evidence-lock with holder.txt, remove it after the crawl and cleanup, create run folder, Screaming Frog CLI crawl, write provenance.json, Get-FileHash, scp download, delete own run folder, delete the instance folder its crawl output names]
+    effects: about 26 page fetches on mdconsultingny.com; up to about 25 MB disk on the VPS until cleanup (run folder plus one instance folder of about 12 MB); no public, billing, DNS or retention effect
+    bounds: at most 3 crawls in the leaf's life, one at a time across all leaves of this chart through the crawl lock; a failed crawl's folders are deleted the same way
+    stop_line: never writes Screaming Frog settings or profiles, never touches other run folders or other ProjectInstanceData folders, sshd or authorized keys
+  - approved:
+      by: operator
+      date: '2026-10-13'
+      answer: 'Q1 1a: plan approved as listed'
+    principal: leaf seat running bun run integration pagespeed collect and its recording script
+    account: the operator's Google Cloud project holding PAGESPEED_API_KEY
+    credential:
+      name: PAGESPEED_API_KEY
+      holder: framework
+    targets: ['https://www.googleapis.com/pagespeedonline/v5/runPagespeed', 'https://chromeuxreport.googleapis.com/v1/records:queryRecord', 'pages measured: mdconsultingny.com eligible URLs, https://www.google.com/, https://web.dev/ (origin and one missing URL), one unreachable .invalid host']
+    fixtures: []
+    operations: [PSI runPagespeed GET, CrUX queryRecord POST, calls with the literal invalid key INVALID_PROOF_KEY]
+    effects: read-only; uses project quota; per collect run on one origin at most 106 logical requests, each up to 4 HTTP attempts (424 attempts worst case); about 10 recording calls separately; no public, billing, DNS or retention effect
+    bounds: at most 3 full collect runs in the leaf's life; retries as the design states
+    stop_line: never creates, rotates or restricts keys, never changes the Google Cloud project, never sends the key anywhere but the two endpoints
+retained: []
+proofs:
+  - operation: PageSpeed Insights v5 runPagespeed, mobile and desktop
+    command: GET https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=https://mdconsultingny.com/&strategy={mobile,desktop}&category=performance&key=<PAGESPEED_API_KEY>
+    identity: PAGESPEED_API_KEY in framework .env, restricted to PSI and CrUX
+    target: Google PageSpeed Insights API
+    version: PSI v5, Lighthouse 13.5.0
+    date: '2026-10-13'
+    result: both 200; mobile score 0.59 LCP 11.4 s, desktop score 0.92 LCP 1.1 s; loadingExperience had no metrics
+    cleanup: read-only, nothing created
+    limits: daily quota number, quota-exhausted and throttling bodies not observed
+    record: issues/chart/seo-crawl-evidence/forks/page-speed-source.md
+  - operation: Chrome UX Report API records:queryRecord, url and origin
+    command: POST https://chromeuxreport.googleapis.com/v1/records:queryRecord?key=<PAGESPEED_API_KEY> with {url|origin, formFactor PHONE}
+    identity: PAGESPEED_API_KEY in framework .env, restricted to PSI and CrUX
+    target: Google Chrome UX Report API
+    version: CrUX API v1
+    date: '2026-10-13'
+    result: google.com url and origin 200 with LCP, INP, CLS and collection period; mdconsultingny.com url and origin 404 NOT_FOUND
+    cleanup: read-only, nothing created
+    limits: see the next record for DESKTOP and the URL-missing, origin-present case
+    record: issues/chart/seo-crawl-evidence/forks/page-speed-source.md
+  - operation: CrUX DESKTOP and URL-missing origin-present, invalid key on both APIs, PSI page failures
+    command: CrUX queryRecord for www.google.com DESKTOP, web.dev missing URL PHONE, web.dev origin PHONE and DESKTOP; both APIs with key INVALID_PROOF_KEY; PSI on a mdconsultingny.com 404 page and an unreachable .invalid host
+    identity: PAGESPEED_API_KEY in framework .env, restricted to PSI and CrUX
+    target: Google PageSpeed Insights API and Chrome UX Report API
+    version: PSI v5, CrUX API v1
+    date: '2026-10-13'
+    result: DESKTOP 200 with snake_case metric keys and CLS p75 as a string; missing URL 404 NOT_FOUND with origin 200; invalid key 400 INVALID_ARGUMENT reason API_KEY_INVALID on both; 404 page 200 with runWarnings; unreachable host 400 errors[].domain lighthouse FAILED_DOCUMENT_REQUEST
+    cleanup: read-only, nothing created
+    limits: 429, SERVICE_DISABLED, PERMISSION_DENIED and 5xx bodies not observed
+    record: issues/chart/seo-crawl-evidence/forks/page-speed-source.md

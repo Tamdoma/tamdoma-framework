@@ -1,0 +1,11 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/csp-spine.test.ts:
+(pass) scratch lifetime > a throwing freshness step leaves no csp-spine-fresh-embeds-* scratch under os.tmpdir() [9.62ms]
+(pass) scratch lifetime > a throwing spine prep leaves no csp-spine-* scratch under os.tmpdir() [37.80ms]
+
+ 2 pass
+ 18 filtered out
+ 0 fail
+ 5 expect() calls
+Ran 2 tests across 1 file. [381.00ms]

@@ -1,0 +1,29 @@
+slug: browser-socket-runtime
+phase: merged
+created: 2026-10-15
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tFV
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pYX
+  B: wA:pZ1
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-15T10:35:50.818Z
+frozen:
+  .claude/skills/_shared/libraries/page-measure-runtime.test.ts: fc96c5b69bd88f42c933e49cfe5cb5d0e52e5850
+  .claude/skills/_shared/libraries/page-measure.test.ts: e0181911160367e5d960a13c15ab5c321c166456
+frozen_cited: []

@@ -1,0 +1,432 @@
+bun test v1.4.3 (c6da4a4d3) 4x PARALLEL
+
+.claude/skills/dev-render-satellite/test/package-pool-size.test.ts:
+(pass) package size fits pools > largest package.size fits the contact pair pool and the identity pool [0.02ms]
+(pass) package size fits pools > a pair pool one below the largest package.size fails the check [0.01ms]
+(pass) package size fits pools > an identity pool one below the largest package.size fails the check [0.01ms]
+
+.claude/skills/dev-render-satellite/test/photo-emission.test.ts:
+(pass) photos.schema.json > accepts a valid photos.json [0.53ms]
+(pass) photos.schema.json > rejects an unknown placement [0.04ms]
+(pass) photos.schema.json > rejects a missing alt on a non-decorative entry [0.03ms]
+(pass) photos.schema.json > rejects an extra entry key [0.02ms]
+(pass) listPhotoTargets > returns hero, data-section ids and block indexes from the render-page parse [6.33ms]
+(pass) listPhotoTargets > halts PHOTO_TARGET_UNRESOLVED for an unknown slug [0.35ms]
+(pass) readImageDimensions > reads JPEG SOF dimensions [0.15ms]
+(pass) readImageDimensions > reads WebP VP8, VP8L and VP8X dimensions [0.52ms]
+(pass) readImageDimensions > halts PHOTO_ENTRY_INVALID on truncated or foreign bytes [0.13ms]
+(pass) validatePhotoEntries > accepts valid entries for every placement [0.26ms]
+(pass) validatePhotoEntries > halts PHOTO_TARGET_UNRESOLVED naming site, page and file on bad targets [0.14ms]
+(pass) validatePhotoEntries > halts PHOTO_ENTRY_INVALID on bad format, oversize and empty alt [0.05ms]
+(pass) photo emission > hero-background sets the image and wraps hero text in bg-surface-card [1.63ms]
+(pass) photo emission > hero-image emits an eager img inside the hero [0.47ms]
+(pass) photo emission > section-background wraps the named section in a data-section element with the image [0.91ms]
+(pass) photo emission > inline places a lazy figure before or after the named block [0.64ms]
+(pass) photo emission > decorative entries render alt="" [0.25ms]
+(pass) no-photo output > a page with no photos matches the committed pre-change render [0.44ms]
+(pass) no-photo output > block splitting is byte-identical to single-pass markdown render [0.38ms]
+
+.claude/skills/dev-render-satellite/test/site-dist-photos.test.ts:
+(pass) renderSiteDist photos > copies photos content-hashed and emits all placements at their targets [48.06ms]
+(pass) renderSiteDist photos > a page with no photos.json renders without figures [11.39ms]
+(pass) renderSiteDist photos > halts PHOTO_ENTRY_INVALID naming site, page and file: missing file [16.20ms]
+
+.claude/skills/dev-render-satellite/test/render-frozen-tight-list.test.ts:
+(pass) frozen 1.1.0 tight list > dist HTML emits no <p> inside <li> and stays balanced [722.61ms]
+
+.claude/skills/dev-render-satellite/test/site-dist-photos.test.ts:
+(pass) renderSiteDist photos > halts PHOTO_ENTRY_INVALID naming site, page and file: unsupported format [16.83ms]
+(pass) renderSiteDist photos > halts PHOTO_ENTRY_INVALID naming site, page and file: over-size image [13.29ms]
+(pass) renderSiteDist photos > halts PHOTO_ENTRY_INVALID naming site, page and file: blank alt [18.37ms]
+(pass) renderSiteDist photos > halts PHOTO_TARGET_UNRESOLVED naming site, page and file on a bad target [12.88ms]
+
+.claude/skills/dev-render-satellite/test/render-page.test.ts:
+(pass) markdown body > paragraphs and headings get text-role classes [2.41ms]
+(pass) markdown body > authored footer halts RAW_HTML_IN_PAGE naming the page url_path [0.15ms]
+(pass) markdown body > raw non-footer HTML halts RAW_HTML_IN_PAGE naming the page url_path [0.04ms]
+(pass) markdown body > markup inside code spans and fences does not halt [0.07ms]
+
+.claude/skills/dev-render-satellite/test/site-dist-photos.test.ts:
+(pass) renderSiteDist photos > halts PHOTO_PLACEMENT_STALE when a content hash drifts [11.84ms]
+
+.claude/skills/dev-render-satellite/test/render-page.test.ts:
+(pass) markdown body > markdown links render with text-role-link [1.07ms]
+(pass) markdown body > tight list items emit no <p> tags and stay balanced [0.43ms]
+(pass) markdown body > loose list items wrap paragraphs in <p> and stay balanced [0.16ms]
+(pass) chrome copy > strapline renders as a brand tagline when present [0.44ms]
+(pass) chrome copy > no strapline element when chrome has none [0.13ms]
+(pass) chrome copy > footer line renders after copyright and before links [0.14ms]
+(pass) chrome copy > menu label renders inside the details summary [0.15ms]
+(pass) site nav and menu > every header variant renders the full section-root nav inside details [0.45ms]
+(pass) site nav and menu > menu class follows chromePlan.mobileMenu [0.30ms]
+(pass) site nav and menu > pinned renders a sticky header; static renders none [0.26ms]
+(pass) site nav and menu > pinned-bar renders a body-level sticky topbar plus a static header nav [0.16ms]
+(pass) site nav and menu > h2/h3 headings get deduped id slugs per page [0.28ms]
+(pass) site nav and menu > one inline script closes the menu on Escape and refocuses the summary [0.25ms]
+(pass) noindex plumbing > noindex source keeps canonical and gains robots noindex [0.12ms]
+(pass) noindex plumbing > indexable source emits canonical without robots meta [0.11ms]
+(pass) form button contrast and two-col stacking > contact page submit button uses the proven onAccent/accent pair, AA in both schemes [0.33ms]
+(pass) form button contrast and two-col stacking > .layout-two-col stacks to one column under the 48rem breakpoint [0.04ms]
+(pass) contact field profiles > the five new profiles declare pairwise different field-id sets [0.03ms]
+(pass) contact field profiles > callback/stacked renders every declared field with its required flag [0.22ms]
+(pass) contact field profiles > callback/two-column renders every declared field with its required flag [0.17ms]
+(pass) contact field profiles > compact/stacked renders every declared field with its required flag [0.13ms]
+(pass) contact field profiles > compact/two-column renders every declared field with its required flag [0.10ms]
+(pass) contact field profiles > service/stacked renders every declared field with its required flag [0.15ms]
+(pass) contact field profiles > service/two-column renders every declared field with its required flag [0.09ms]
+(pass) contact field profiles > review/stacked renders every declared field with its required flag [0.11ms]
+(pass) contact field profiles > review/two-column renders every declared field with its required flag [0.10ms]
+(pass) contact field profiles > commercial/stacked renders every declared field with its required flag [0.11ms]
+(pass) contact field profiles > commercial/two-column renders every declared field with its required flag [0.09ms]
+(pass) 404 page > 404 differs across personas [0.46ms]
+(pass) 404 page > 404 renders not_found copy with robots noindex and no canonical [0.17ms]
+
+.claude/skills/dev-render-satellite/test/site-dist-photos.test.ts:
+(pass) bootstrap stamp > svg_only writes SVGs plus the stamp; an unchanged rerun does not rewrite SVGs [31.63ms]
+(pass) bootstrap stamp > a changed input (persona) rewrites the stamp and the SVGs [34.75ms]
+(pass) design-input reuse > an existing variant-assignment is honored verbatim and tokens regenerate identically [8.47ms]
+(pass) render.js prepare mode > writes tokens, assignment and a no-photo preview per slug [115.08ms]
+
+.claude/skills/dev-render-satellite/test/photo-gate.test.ts:
+(pass) photo gate folders and request > creates drop folders for affected sites only, writes and prints the request [407.58ms]
+(pass) photo gate renderer check > halts PHOTO_RENDERER_UNSUPPORTED on a 1.0.0 build record before creating folders [9.80ms]
+# Photo request
+
+Drop JPEG or WebP photos for each site into these folders (one per page):
+
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/home
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/custom-shower-systems-and-body-sprays
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/luxury-kitchen-and-bathroom-fixture-installation-and-upgrades
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/steam-bath-installation
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/designer-kitchen-plumbing-upgrades
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/thermostatic-mixing-valves
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/rita-ranch
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/miles
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/pie-allen
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/mitman
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/products-we-use
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/service-hours
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/best-shower-systems-2026
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/lefroy-brooks-bathroom-faucets-heritage-design-and-timeless-craftsmanship
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/four-amazing-health-benefits-of-a-steam-shower
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/what-you-should-know-about-walk-in-tubs
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/home
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/drain-specialists
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/leak-detection-services
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/cottonwood-plumbing-drain
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/copper-state-rooter
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/sonoran-flow-works
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/desert-line-plumbing
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/catalina-pipe-services
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/old-pueblo-drain-co
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/acoustic-vs-infrared-leak-detection
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/snaking-vs-hydro-jetting
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/mission-vision-and-values
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/our-service-areas
+
+Supplying photos is optional, but layouts look better and more varied with real photos.
+Reply "done" when photos are in place, or "skip" to build without photos.
+(pass) photo gate replies > skip writes empty photos.json per affected site and exits ok [231.07ms]
+# Photo request
+
+Drop JPEG or WebP photos for each site into these folders (one per page):
+
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/home
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/custom-shower-systems-and-body-sprays
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/luxury-kitchen-and-bathroom-fixture-installation-and-upgrades
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/steam-bath-installation
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/designer-kitchen-plumbing-upgrades
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/thermostatic-mixing-valves
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/rita-ranch
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/miles
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/pie-allen
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/mitman
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/products-we-use
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/service-hours
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/best-shower-systems-2026
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/lefroy-brooks-bathroom-faucets-heritage-design-and-timeless-craftsmanship
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/four-amazing-health-benefits-of-a-steam-shower
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/what-you-should-know-about-walk-in-tubs
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/home
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/drain-specialists
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/leak-detection-services
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/cottonwood-plumbing-drain
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/copper-state-rooter
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/sonoran-flow-works
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/desert-line-plumbing
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/catalina-pipe-services
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/old-pueblo-drain-co
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/acoustic-vs-infrared-leak-detection
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/snaking-vs-hydro-jetting
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/mission-vision-and-values
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/our-service-areas
+
+Supplying photos is optional, but layouts look better and more varied with real photos.
+Reply "done" when photos are in place, or "skip" to build without photos.
+(pass) photo gate replies > done with empty folders writes empty photos.json [226.19ms]
+# Photo request
+
+Drop JPEG or WebP photos for each site into these folders (one per page):
+
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/home
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/custom-shower-systems-and-body-sprays
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/luxury-kitchen-and-bathroom-fixture-installation-and-upgrades
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/steam-bath-installation
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/designer-kitchen-plumbing-upgrades
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/thermostatic-mixing-valves
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/rita-ranch
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/miles
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/pie-allen
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/mitman
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/products-we-use
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/service-hours
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/best-shower-systems-2026
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/lefroy-brooks-bathroom-faucets-heritage-design-and-timeless-craftsmanship
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/four-amazing-health-benefits-of-a-steam-shower
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/what-you-should-know-about-walk-in-tubs
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/home
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/drain-specialists
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/leak-detection-services
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/cottonwood-plumbing-drain
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/copper-state-rooter
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/sonoran-flow-works
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/desert-line-plumbing
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/catalina-pipe-services
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/old-pueblo-drain-co
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/acoustic-vs-infrared-leak-detection
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/snaking-vs-hydro-jetting
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/mission-vision-and-values
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/our-service-areas
+
+Supplying photos is optional, but layouts look better and more varied with real photos.
+Reply "done" when photos are in place, or "skip" to build without photos.
+(pass) photo gate placements > valid canned placements write photos.json entries with _content_hashes after prepare [239.89ms]
+# Photo request
+
+Drop JPEG or WebP photos for each site into these folders (one per page):
+
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/home
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/custom-shower-systems-and-body-sprays
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/luxury-kitchen-and-bathroom-fixture-installation-and-upgrades
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/steam-bath-installation
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/designer-kitchen-plumbing-upgrades
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/thermostatic-mixing-valves
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/rita-ranch
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/miles
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/pie-allen
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/mitman
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/products-we-use
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/service-hours
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/best-shower-systems-2026
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/lefroy-brooks-bathroom-faucets-heritage-design-and-timeless-craftsmanship
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/four-amazing-health-benefits-of-a-steam-shower
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/what-you-should-know-about-walk-in-tubs
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/home
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/drain-specialists
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/leak-detection-services
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/cottonwood-plumbing-drain
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/copper-state-rooter
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/sonoran-flow-works
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/desert-line-plumbing
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/catalina-pipe-services
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/old-pueblo-drain-co
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/acoustic-vs-infrared-leak-detection
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/snaking-vs-hydro-jetting
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/mission-vision-and-values
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/our-service-areas
+
+Supplying photos is optional, but layouts look better and more varied with real photos.
+Reply "done" when photos are in place, or "skip" to build without photos.
+(pass) photo gate placements > halts PHOTO_TARGET_UNRESOLVED naming site, page and file: unresolved target [246.77ms]
+# Photo request
+
+Drop JPEG or WebP photos for each site into these folders (one per page):
+
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/home
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/custom-shower-systems-and-body-sprays
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/luxury-kitchen-and-bathroom-fixture-installation-and-upgrades
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/steam-bath-installation
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/designer-kitchen-plumbing-upgrades
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/thermostatic-mixing-valves
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/rita-ranch
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/miles
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/pie-allen
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/mitman
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/products-we-use
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/service-hours
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/best-shower-systems-2026
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/lefroy-brooks-bathroom-faucets-heritage-design-and-timeless-craftsmanship
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/four-amazing-health-benefits-of-a-steam-shower
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/what-you-should-know-about-walk-in-tubs
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/home
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/drain-specialists
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/leak-detection-services
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/cottonwood-plumbing-drain
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/copper-state-rooter
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/sonoran-flow-works
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/desert-line-plumbing
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/catalina-pipe-services
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/old-pueblo-drain-co
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/acoustic-vs-infrared-leak-detection
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/snaking-vs-hydro-jetting
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/mission-vision-and-values
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/our-service-areas
+
+Supplying photos is optional, but layouts look better and more varied with real photos.
+Reply "done" when photos are in place, or "skip" to build without photos.
+(pass) photo gate placements > halts PHOTO_ENTRY_INVALID naming site, page and file: missing file [229.44ms]
+# Photo request
+
+Drop JPEG or WebP photos for each site into these folders (one per page):
+
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/home
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/custom-shower-systems-and-body-sprays
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/luxury-kitchen-and-bathroom-fixture-installation-and-upgrades
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/steam-bath-installation
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/designer-kitchen-plumbing-upgrades
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/thermostatic-mixing-valves
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/rita-ranch
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/miles
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/pie-allen
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/mitman
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/products-we-use
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/service-hours
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/best-shower-systems-2026
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/lefroy-brooks-bathroom-faucets-heritage-design-and-timeless-craftsmanship
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/four-amazing-health-benefits-of-a-steam-shower
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-1/06-images/pages/what-you-should-know-about-walk-in-tubs
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/home
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/drain-specialists
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/leak-detection-services
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/cottonwood-plumbing-drain
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/copper-state-rooter
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/sonoran-flow-works
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/desert-line-plumbing
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/catalina-pipe-services
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/old-pueblo-drain-co
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/acoustic-vs-infrared-leak-detection
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/snaking-vs-hydro-jetting
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/mission-vision-and-values
+- /tmp/photo-gate-fixture-ggLHiA/seo/satellite-network/fixture-network-2026-q1/site-2/06-images/pages/our-service-areas
+
+Supplying photos is optional, but layouts look better and more varied with real photos.
+Reply "done" when photos are in place, or "skip" to build without photos.
+(pass) photo gate placements > halts PHOTO_ENTRY_INVALID naming site, page and file: bad entry (unsupported format) [218.53ms]
+
+.claude/skills/dev-render-satellite/test/record-expectations.test.ts:
+(pass) record-expectations aggregation > two failing checks are both named and the report is non-zero [0.29ms]
+[PASS] expectations 1.0.0 reproduce on Bun x
+(pass) record-expectations aggregation > all-pass checks report zero [0.06ms]
+
+.claude/skills/dev-render-satellite/test/run-render-sites.test.ts:
+(pass) dev-render-satellite e2e > renders all sites, audits pass unmodified, ledger carries receipts [1745.48ms]
+(pass) dev-render-satellite e2e > rerender is deterministic (same dist tree hash) [2567.78ms]
+
+.claude/skills/dev-render-satellite/test/operator-photos-e2e.test.ts:
+(pass) operator-photos e2e > canned skip: drop folders for affected sites only; dist identical to a no-gate build [2668.38ms]
+
+.claude/skills/dev-render-satellite/test/run-render-sites.test.ts:
+(pass) dev-render-satellite e2e > fixture variant assignment is honored verbatim [849.98ms]
+(pass) dev-render-satellite e2e > injected audit failure keeps the site-render receipt and fails network-build [778.57ms]
+
+.claude/skills/dev-render-satellite/test/operator-photos-e2e.test.ts:
+(pass) operator-photos e2e > canned supplied set: all four placement kinds render at targets; alt and opaque wrapper hold; second build keeps photo bytes [3286.29ms]
+
+.claude/skills/dev-render-satellite/test/run-render-sites.test.ts:
+(pass) dev-render-satellite e2e > renderer_upgrade intent is recorded and applied [3550.01ms]
+
+.claude/skills/dev-render-satellite/test/operator-photos-e2e.test.ts:
+(pass) operator-photos e2e > unresolved target halts the gate naming site, page and file [2182.43ms]
+
+.claude/skills/dev-render-satellite/test/chrome-copy-e2e.test.ts:
+command: bun /home/ivan/.akrogon/worktrees/framework/coverage-unavailable-guard/.claude/skills/dev-render-satellite/test/chrome-copy-e2e-run.ts /tmp/chrome-copy-e2e-p0RmAT
+exit: 0
+output dir: /tmp/chrome-copy-e2e-p0RmAT
+(pass) chrome-copy e2e > verify, render, repair lane and negatives [10741.57ms]
+
+.claude/skills/dev-render-satellite/test/run-render-sites.test.ts:
+(pass) dev-render-satellite e2e > renderer_upgrade migrates the assignment: removed module halts, upgrade renders [4578.96ms]
+(pass) dev-render-satellite e2e > recorded renderer_version pins the site; missing frozen dir halts RENDERER_VERSION_UNAVAILABLE [1223.76ms]
+
+.claude/skills/dev-render-satellite/test/operator-photos-e2e.test.ts:
+(pass) operator-photos e2e > same photo bytes on two sites fail the comparison PHOTO_HASH_SHARED naming both [5578.32ms]
+
+.claude/skills/dev-render-satellite/test/variant-geometry.test.ts:
+(pass) menu media queries are exclusive at 70rem [0.10ms]
+
+.claude/skills/dev-render-satellite/test/run-render-sites.test.ts:
+(pass) dev-render-satellite e2e > --dev-source renders dist without record, ledger or audit writes [1138.68ms]
+
+.claude/skills/dev-render-satellite/test/variant-geometry.test.ts:
+(pass) header_nav geometry at 1440x900 > brand-left vs brand-center differ by >=24px on brand x, nav top, or header height [1612.17ms]
+(pass) header_nav geometry at 1440x900 > brand-left vs nav-minimal differ by >=24px on brand x, nav top, or header height [0.07ms]
+(pass) header_nav geometry at 1440x900 > brand-center vs nav-minimal differ by >=24px on brand x, nav top, or header height [0.02ms]
+(pass) hero geometry at 1440x900 > hero-lede vs hero-split differ by >=24px on h1 x, hero height, or lede presence/width [0.25ms]
+(pass) hero geometry at 1440x900 > hero-lede vs hero-plain differ by >=24px on h1 x, hero height, or lede presence/width [0.02ms]
+(pass) hero geometry at 1440x900 > hero-split vs hero-plain differ by >=24px on h1 x, hero height, or lede presence/width [0.02ms]
+(pass) hero geometry at 1440x900 > hero-split text and side columns have disjoint x-ranges [0.15ms]
+(pass) mobile 360x800 smoke > no combo overflows horizontally [0.11ms]
+(pass) hierarchy/columns/footer structural matrix > deep-nav + two-col + grid render breadcrumbs, aside, and footer cols [0.07ms]
+(pass) hierarchy/columns/footer structural matrix > standard + single + single-line render none of the structural extras [0.05ms]
+(pass) pinned offsets clear sticky headers plus margin > every pinned behaviour x header variant x strapline offset covers measured height + 16px [381.38ms]
+variant-geometry evidence retained at /tmp/variant-geometry-1IZWW7
+(pass) retains trace and closes browser [154.71ms]
+
+.claude/skills/dev-render-satellite/test/site-dist-client-link.test.ts:
+(pass) planned client link in dist > footer placement emits the planned footer link on every route [18.76ms]
+(pass) planned client link in dist > rank placement emits no client link in dist [6.13ms]
+(pass) planned client link in dist > home placement emits no client link in dist [4.97ms]
+(pass) chrome-plan.json input > absent chrome-plan halts CHROME_PLAN_MISSING naming the site [2.63ms]
+(pass) chrome-plan.json input > unparseable chrome-plan halts CHROME_PLAN_INVALID [2.00ms]
+(pass) chrome-plan.json input > shape-wrong and site_id mismatch halt CHROME_PLAN_INVALID naming the site [3.91ms]
+
+.claude/skills/dev-render-satellite/test/variant-assignment.test.ts:
+(pass) variant assignment > modules.json loads all five slots and VARIANT_MODULES is that table [0.16ms]
+(pass) variant assignment > variantAssignmentPath resolves under 07-build [0.02ms]
+(pass) variant assignment > seeded assignment is deterministic and reads the frozen table [0.26ms]
+(pass) variant assignment > seeded file written by resolve parses back [0.53ms]
+(pass) variant assignment > fixture assignment is respected verbatim [0.36ms]
+(pass) variant assignment > review-source assignment parses [0.59ms]
+(pass) variant assignment > unknown slot module halts VARIANT_ASSIGNMENT_INVALID [2.26ms]
+(pass) variant assignment > missing slot halts VARIANT_ASSIGNMENT_INVALID [0.55ms]
+(pass) variant assignment > site_id drift halts VARIANT_ASSIGNMENT_INVALID [0.22ms]
+(pass) variant assignment > old-source value halts VARIANT_ASSIGNMENT_INVALID [0.15ms]
+(pass) variant assignment > every drawable module has a render case in render-page [0.21ms]
+(pass) variant assignment > a file for a version with no frozen table halts RENDERER_VERSION_UNAVAILABLE [0.25ms]
+(pass) assignNetworkPairs > N<=6 sites get distinct (hero, columns) pairs [3.06ms]
+(pass) assignNetworkPairs > more sites than the hero x columns pool halts VARIANT_SPREAD_EXHAUSTED naming pool size and site count [0.15ms]
+(pass) assignNetworkPairs > every pair already occupied halts VARIANT_SPREAD_EXHAUSTED instead of reusing one [0.14ms]
+(pass) assignNetworkPairs > same inputs produce the same map (rerun identity); different seeds may rotate [0.17ms]
+(pass) assignNetworkPairs > occupied pairs are probed around [0.12ms]
+(pass) ensureNetworkAssignments > writes only missing files, source seed, distinct (hero, columns) and (header_nav, footer) pairs; rerun writes nothing [4.70ms]
+(pass) ensureNetworkAssignments > recorded files are preserved verbatim and their pairs stay occupied [13.55ms]
+(pass) ensureNetworkAssignments > a recorded (hero, columns) pair is skipped for fresh sites on the same version [11.65ms]
+(pass) ensureNetworkAssignments > a recorded (header_nav, footer) pair is skipped for fresh sites on the same version [1.89ms]
+(pass) ensureNetworkAssignments > main pool exhausted by recorded pairs halts VARIANT_SPREAD_EXHAUSTED at plan and writes nothing [7.33ms]
+(pass) ensureNetworkAssignments > chrome pool exhausted by recorded pairs halts VARIANT_SPREAD_EXHAUSTED naming header_nav x footer [3.32ms]
+(pass) ensureNetworkAssignments > files on another renderer version and unparseable files do not occupy and are left alone [6.54ms]
+
+.claude/skills/dev-render-satellite/test/run-render-sites.test.ts:
+(pass) dev-render-satellite e2e > open cycle re-renders only site-1; site-2 stays a read-only comparison peer [4832.62ms]
+(pass) dev-render-satellite e2e > renderer deploy preflight passes and refuses each mutated input e2e [2687.73ms]
+(pass) dev-render-satellite e2e > network spread: four fixture sites render with distinct (hero, columns) pairs [2503.03ms]
+(pass) renderer version gating > unlisted Bun halts RENDERER_RUNTIME_UNTESTED naming both [0.74ms]
+
+.claude/skills/dev-render-satellite/test/contact-page-e2e.test.ts:
+E2E_TEMP_ROOT /tmp/contact-page-e2e-HM4j1Z
+(pass) contact page end-to-end > pool build, plan, write, assemble, render and build over a five-site network [20715.11ms]
+(pass) contact page end-to-end > missing contact pool halts CONTACT_POOL_MISSING before any site write [34.39ms]
+(pass) contact page end-to-end > a contact pool smaller than the network halts CONTACT_POOL_TOO_SMALL at plan [20.80ms]
+(pass) contact page end-to-end > a network larger than the contact pair count halts naming both counts [5.74ms]
+(pass) contact page end-to-end > a 15-site network halts with 14 contact pairs and draws 15 distinct pairs with the real pool [742.66ms]
+
+.claude/skills/dev-render-satellite/test/site-nav-e2e.test.ts:
+command: bun /home/ivan/.akrogon/worktrees/framework/coverage-unavailable-guard/.claude/skills/dev-render-satellite/test/site-nav-e2e-run.ts /tmp/site-nav-e2e-wQr9rI
+exit: 0
+output dir: /tmp/site-nav-e2e-wQr9rI
+(pass) site-nav e2e > plan, render, capture, gate and negatives [121559.79ms]
+
+ 145 pass
+ 0 fail
+ 1931 expect() calls
+Ran 145 tests across 15 files. [122.61s]

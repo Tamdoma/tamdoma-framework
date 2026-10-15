@@ -1,0 +1,18 @@
+# Pending same-command retry, created before launch on 2026-10-13.
+# First run: implementation/check-test_changed-1791926223951-3136236.log, complete exit 1 at d5d835ab34cd21af6bb580573378d3ccb16c108d.
+# Reviewed head ac736f27d9a73ccea8561c471ccf70f942ccedb3 differs only by an empty citation commit.
+# Failed unit: bun test --isolate --timeout=150000; .claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-probe.test.ts; pause persistence observes the page re-entry callback inside the window.
+# First outcome: FAIL, resumed:false, missing true re-entry callback within exprStart..exprEnd, assertion line 174.
+# No plausible cause in the leaf diff: playback-probe, page-measure and browser-runtime code untouched; range-diff confirms no conflict edits.
+# A's narrower playback-only rerun is retained but is not the prescribed full-scope retry.
+# Retry: the identical configured test_changed command; whole 107-script scope, same worktree, base 2d86010daccf95441474199ccdbba54c49f906b4; current host conditions and run-check private TMPDIR/check environment.
+# Command argv: ["akrogon","run-check","--name","test_changed","--","sh","-c","flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run test:changed'"]
+# Exactly one prescribed retry is now being launched. No additional retry is permitted for this record.
+# Retry terminal result: exit 143, SIGTERM (Polite quit request); suite INCOMPLETE.
+# Retry log: implementation/check-test_changed-1791927314811-2914068.log.
+# Retried head: ac736f27d9a73ccea8561c471ccf70f942ccedb3; base: 2d86010daccf95441474199ccdbba54c49f906b4.
+# First-run failed pause-persistence unit was not reached before termination: retry outcome missing/unverified.
+# Signal source is not identified by the log; B issued no kill or stop command.
+# The one full-scope retry is consumed. No additional retry or base run was launched.
+# No known-red/inconsistent disposition is established. This is an incomplete human comparison record, not an admissible machine comparison for --compare.
+# F4 remains a Fix requiring current complete configured-check evidence.

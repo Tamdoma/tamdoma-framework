@@ -1,0 +1,28 @@
+{
+  "command": [
+    "akrogon",
+    "run-check",
+    "--name",
+    "verify",
+    "--",
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run framework:verify'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/slow-lane-reads",
+  "scope": "whole configured verify merge check replayed verbatim from review-B.md attempt c07a285b, AKROGON_BASE=f56003b979e17e931e359efd522539c5f2b0696d",
+  "material": "Repaired head 40df78bd8 on base f56003b9. First replay run 1791986378532 exit 1: test:changed-reads passes (the F4 stale map entry is fixed); sole red unit was bun-test 'SIGTERM and a normal exit that skipped closeBrowser leave no browser and no runtime dir' in test:browser-owner (.claude/hooks/tests/browser-owner.test.ts), a runtime-dir cleanup probe that flakes under concurrent verify/cheap load on this host; the same unit passed minutes earlier in check-cheap-1791985017110-2467937.log on this same head. Leaf diff touches only .claude/workflow/scripts/test-changed-reads.ts, test-changed-ownership.json, test-changed-paths.json, run-test-changed.test.ts. Single same-command retry run 1791987050671 fully green: fast 166.3s + core 378.9s, exit 0 — the previously registered known-red shared-browser unit is fixed on this base by f56003b97. Whole-command green retry: inconsistent, no base run.",
+  "attempt": "c07a285b-6794-48c4-83e4-419c8c6c59ed",
+  "leaf_revision": "40df78bd82b31d4139ea514c559483941128c9b9",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/slow-lane-reads/implementation/check-verify-1791986378532-3330826.log",
+  "run": {
+    "complete": true
+  },
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/slow-lane-reads/implementation/check-verify-1791987050671-3641944.log",
+    "complete": true,
+    "outcome": "pass"
+  },
+  "state": "inconsistent",
+  "units": []
+}

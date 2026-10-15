@@ -1,0 +1,28 @@
+slug: runner-tests
+phase: merged
+created: 2026-10-14
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tFC
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pX0
+  B: wA:pY1
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T20:28:10.456Z
+frozen:
+  .claude/skills/write-satellite-content/test/no-test-respawn.test.ts: 27fa7772e4de67e6511758a18b2030730fa8b65a
+frozen_cited: []

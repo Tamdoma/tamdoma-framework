@@ -1,0 +1,57 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:
+7881 |           "/rogue": { htmlNormalized: "x", responses: [], formKeys: [], documentStatus: 200 },
+7882 |         },
+7883 |       };
+7884 |     }
+7885 |     const result = compareSites(live, candidate, declared);
+7886 |     expect(result.pass).toBe(fixtureCase.pass);
+                               ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/deploy-gate-dist/.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts:7886:25)
+(fail) gate wiring: 01-clean-added-offer verdict loads declared additions through the join reader [66.93ms]
+(pass) gate wiring: 02-changed-shared-css verdict loads declared additions through the join reader [22.52ms]
+(pass) gate wiring: 03-changed-shared-layout verdict loads declared additions through the join reader [12.99ms]
+(pass) gate wiring: 04-renamed-asset-same-bytes verdict loads declared additions through the join reader [16.72ms]
+(pass) gate wiring: 05-undeclared-new-route verdict loads declared additions through the join reader [19.41ms]
+(pass) gate wiring: 06-changed-srcset-image verdict loads declared additions through the join reader [19.23ms]
+(pass) gate wiring: 07-changed-js-file verdict loads declared additions through the join reader [15.39ms]
+(pass) gate wiring: 08-undeclared-sitemap-url verdict loads declared additions through the join reader [15.55ms]
+(pass) gate wiring: 09-undeclared-form-entry verdict loads declared additions through the join reader [14.70ms]
+(pass) gate wiring: 10-request-time-routes verdict loads declared additions through the join reader [17.20ms]
+(pass) gate wiring: 13-wrong-sitemap-host verdict loads declared additions through the join reader [15.27ms]
+(pass) gate wiring: 14-relative-asset-rename verdict loads declared additions through the join reader [15.48ms]
+(pass) gate wiring: 15-offer-privacy-route verdict loads declared additions through the join reader [14.20ms]
+(pass) gate wiring: 16-text-equals-resource verdict loads declared additions through the join reader [11.90ms]
+(pass) gate wiring: 17-hidden-content-change verdict loads declared additions through the join reader [15.74ms]
+(pass) gate wiring: 18-support-link-with-form-query verdict loads declared additions through the join reader [18.84ms]
+(pass) gate wiring: 19-parent-relative-rename verdict loads declared additions through the join reader [13.01ms]
+(pass) gate wiring: 20-commented-redirect verdict loads declared additions through the join reader [17.82ms]
+(pass) gate wiring: 21-inline-style-rename verdict loads declared additions through the join reader [17.69ms]
+(pass) gate wiring: 22-script-content-value verdict loads declared additions through the join reader [13.04ms]
+(pass) gate wiring: 23-module-export-value verdict loads declared additions through the join reader [15.12ms]
+(pass) gate wiring: 24-xhr-open-rename verdict loads declared additions through the join reader [14.57ms]
+(pass) gate wiring: 25-import-in-string verdict loads declared additions through the join reader [13.35ms]
+(pass) gate wiring: 26-propfind-rename verdict loads declared additions through the join reader [14.00ms]
+(pass) gate wiring: 27-nested-template verdict loads declared additions through the join reader [15.19ms]
+(pass) gate wiring: 28-regex-in-hole verdict loads declared additions through the join reader [13.14ms]
+(pass) gate wiring: 29-conditional-fetch-rename verdict loads declared additions through the join reader [19.20ms]
+(pass) gate wiring: 30-fetch-blob-unchanged verdict loads declared additions through the join reader [12.17ms]
+(pass) gate wiring: 31-fetch-blob-changed verdict loads declared additions through the join reader [14.59ms]
+(pass) gate wiring: fixture sites with identical inputs are captured once [0.11ms]
+(pass) gate wiring: URL capture equals dist capture [3267.82ms]
+(pass) gate wiring: buildAtCommit builds each recorded commit in its own worktree [128.47ms]
+
+1 tests failed:
+(fail) gate wiring: 01-clean-added-offer verdict loads declared additions through the join reader [66.93ms]
+
+ 31 pass
+ 248 filtered out
+ 1 fail
+ 50 expect() calls
+Ran 32 tests across 1 file. [4.29s]

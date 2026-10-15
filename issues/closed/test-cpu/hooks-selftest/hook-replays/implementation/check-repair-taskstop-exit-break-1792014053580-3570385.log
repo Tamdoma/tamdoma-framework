@@ -1,0 +1,40 @@
+bun test v1.4.3 (c6da4a4d3)
+Subagent Stop Completion Tests
+==================================================
+
+
+.claude/hooks/tests/subagent-stop-completion.test.ts:
+482 |     tool_input: { task_id: 'a9taskstop1' },
+483 |     tool_response: 'Successfully stopped task:a9taskstop1',
+484 |     session_id: sessionId,
+485 |     tool_use_id: 'tu-taskstop-stop'
+486 |   });
+487 |   expect(stopped.status, 'taskstop exit: ' + stopped.stderr).toBe(0);
+                                                                   ^
+error: taskstop exit: 
+
+Expected: 0
+Received: 2
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/subagent-stop-completion.test.ts:487:62)
+(fail) taskstop-synth: TaskStop response id completes its dispatch without progression [147.04ms]
+511 |     tool_input: { task_id: 'ghost-task-zzz' },
+512 |     tool_response: 'Successfully stopped task:ghost-task-zzz',
+513 |     session_id: sessionId,
+514 |     tool_use_id: 'tu-taskstop-ghost-stop'
+515 |   });
+516 |   expect(stopped.status, 'unknown TaskStop exit: ' + stopped.stderr).toBe(0);
+                                                                           ^
+error: unknown TaskStop exit: 
+
+Expected: 0
+Received: 2
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/subagent-stop-completion.test.ts:516:70)
+(fail) taskstop-unknown: TaskStop for unknown task is a no-op [139.61ms]
+
+ 0 pass
+ 6 filtered out
+ 2 fail
+ 7 expect() calls
+Ran 2 tests across 1 file. [298.00ms]

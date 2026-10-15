@@ -1,0 +1,6 @@
+$ bun .claude/workflow/scripts/test-changed-reads.ts
+test:changed-reads: map entry .claude/skills/dev-build-astro/test/emdash-kit/.e2e-evidence/: listed [] but covering leaves are [integrations:verify, test:canonical-section-coherence, test:e2e:emdash-kit, test:local-business-coverage]
+test:changed-reads: map entry .claude/skills/dev-build-astro/test/emdash-kit/: listed [integrations:verify, test:canonical-section-coherence, test:e2e:emdash-kit, test:local-business-coverage] but covering leaves are [integrations:verify, test:canonical-section-coherence, test:local-business-coverage]
+test:changed-reads: map entry integrations/tests/fixtures/seo-spider/sd-controlled/replay/schema-values.json: listed [] but covering leaves are [integrations:verify]
+test:changed-reads: test:technical-page-inventory: resolves repoAll; mark it "always" in test-changed-ownership.json
+error: script "test:changed-reads" exited with code 1

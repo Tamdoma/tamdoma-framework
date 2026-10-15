@@ -1,0 +1,37 @@
+slug: competitor-brand-names
+phase: merged
+created: 2026-10-12
+repo: framework
+debate: "no"
+blocked-by:
+  - pull-rebuild-scripts
+  - prior-pack-diff
+  - backlink-audit-spine
+sources:
+  - "Tamdoma/tamdoma-framework#226"
+  - "Tamdoma/tamdoma-framework#227"
+  - "Tamdoma/tamdoma-framework#228"
+  - "Tamdoma/tamdoma-framework#230"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tFR
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pYR
+  B: wA:pYS
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-15T03:01:57.541Z
+frozen:
+  .claude/hooks/tests/backlink-audit-spine.test.ts: 6f27e027004cba1bb8d6b289bfe428ae0b253dfb
+  .claude/hooks/tests/fixtures/backlink-audit-spine/replay.ts: b4b78104b42a199e8600603f1491f93c4affe0ee
+  .claude/skills/test-audit-backlink-portfolio/scripts/test/competitor-brand-matching.test.ts: a88369249c3f1a07e87d0f4b46c70e8d0a80584a
+frozen_cited: []

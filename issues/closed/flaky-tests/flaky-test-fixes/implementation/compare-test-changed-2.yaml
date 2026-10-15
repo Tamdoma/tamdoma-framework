@@ -1,0 +1,32 @@
+state: inconsistent
+command:
+- akrogon
+- run-check
+- '--name'
+- test_changed
+- '--'
+- sh
+- '-c'
+- 'flock "$(git rev-parse --git-path akrogon-install.lock)" sh -c ''bun install --frozen-lockfile --backend=copyfile'' && akrogon guard own-modules && sh -c ''bun run test:changed'''
+cwd: /home/ivan/.akrogon/worktrees/framework/flaky-test-fixes
+scope: whole-folder
+material: 'check.fix-phase first run: lens-connector rendered-review unit starved — its review-variants child spawnSync returned null at ~10min and the unit hit the 620s cap (1294603ms) while sibling lanes ran 115 units; zero other failures across the folder. Retry on the same head: 115 lanes Done, test:playback-probe 5/5 inside it. The lens unit exercises review-variants against the diff''s page-measure/probe changes; outcome marks it starvation, not a defect, on retry evidence.'
+leaf_revision: 68b53ce539639cedaa8b5d49c09047974b7938b5
+log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-test_changed-1791952984995-1956346.log
+run:
+  complete: true
+retry:
+  log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-test_changed-1791957153679-2553455.log
+  complete: true
+  outcome: pass
+units:
+- runner: dev-lens-connector selftest
+  file: .claude/skills/dev-lens-connector/test/selection-rendered.test.ts
+  name: rendered review loads an imported nested operator artifact and its mapped root stylesheet
+  leaf:
+    outcome: fail
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-test_changed-1791952984995-1956346.log
+  retry:
+    outcome: pass
+    log: /home/ivan/Work/infra/tamdoma/framework/issues/open/flaky-tests/flaky-test-fixes/implementation/check-test_changed-1791957153679-2553455.log
+  verdict: known-red

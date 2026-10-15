@@ -1,0 +1,27 @@
+{
+  "state": "inconsistent",
+  "command": [
+    "akrogon",
+    "run-check",
+    "--name",
+    "test_changed",
+    "--",
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run test:changed'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/slow-lane-reads",
+  "scope": "whole configured test_changed command",
+  "material": "same unchanged head and configured setup/ownership guard/check; serial checks avoid checkout contamination; First unit: runner test:render-satellite (bun test), file .claude/skills/dev-render-satellite/test/site-nav-e2e.test.ts, full name site-nav e2e > plan, render, capture, gate and negatives. Leaf outcome fail at first log lines 2647/2705; retry outcome pass at the same unit (121040.19 ms), entire check exit 0. Classification inconsistent, no known-red unit claimed for this transient error. test:render-satellite site-nav e2e > plan, render, capture, gate and negatives; blepsis press_key browser_launch_failed, Chrome exited before DevTools with code 21. All modified paths are selector scanner/tests/config; this browser path and render-satellite always ownership are unchanged. No product cause in this leaf diff.",
+  "leaf_revision": "c2a0fa8f9d50c7215387a5c63a04c597820d6268",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/slow-lane-reads/implementation/check-test_changed-1791973110879-1956109.log",
+  "run": {
+    "complete": true
+  },
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/slow-lane-reads/implementation/check-test_changed-1791973960548-4095288.log",
+    "complete": true,
+    "outcome": "pass"
+  },
+  "units": []
+}

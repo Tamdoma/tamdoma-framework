@@ -1,0 +1,9 @@
+1. **X1. A/C's quota-partial result must not complete the audit while eligible measurements remain unattempted.** `INTAKE.md:4` and `:74` require per-URL lab coverage for both strategies. Preserve and expose partial evidence, but hold completion until resume. Quota exhaustion is a collection limit, not a terminal finding about each remaining page.
+
+2. **X2. Ranking cannot be deferred outside this chart as C proposes.** `INTAKE.md:74` explicitly requires ranked findings. `.claude/skills/test-audit-technical-seo/subroutines/validation/spider-findings-triage.md:122` makes every speed metric `info`, so paired classification changes are required. The merge also conflates `:178` with severity: that line controls fixability, and review-needed can remain while priority changes.
+
+3. **X3. A/C's automatic origin fallback is additional scope, not required URL coverage.** `INTAKE.md:4` asks for a truthful field status per eligible page, which confirmed URL `no_data` already supplies. An origin aggregate cannot complete that URL's metric coverage. Keep URL absence explicit without adding origin queries to this route.
+
+4. **X4. The merge/A/C present Screaming Frog blank-only errors and lack of resume as proven behavior without installed-version evidence.** `integrations/seo-spider/shared.ts:478` does not enable PSI, and `:283` allows an unknown version. These facts establish the missing producer, not vendor failure/export semantics. Keep those claims as unverified risks pending a real recording.
+
+5. **X5. C's proposed quota proof does not establish authenticated exhaustion or transient throttling.** `INTAKE.md:58` reports a keyless quota-zero error excerpt, not a complete authenticated response recording. Use sanitized real provider responses to prove error classification. Stopping/resuming a run proves checkpoint behavior, not which API failures are retryable or quota-blocked.

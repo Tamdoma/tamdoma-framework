@@ -1,0 +1,28 @@
+slug: bounded-lane-ownership
+phase: merged
+created: 2026-10-13
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tEC
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pVX
+  B: wA:pVY
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T06:09:07.751Z
+frozen:
+  .claude/workflow/scripts/run-test-changed.test.ts: 535558296aecf587b5a01f4b04ba7c77caf514a0
+frozen_cited: []

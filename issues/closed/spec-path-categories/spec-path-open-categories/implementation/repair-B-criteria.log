@@ -1,0 +1,77 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/validate-spec-path.test.ts:
+[hook] Auto-created root .spec/ from template
+(pass) workspace-state-scoping > data-led PR prompt-intake runtime pack paths pass spec-path validation under seo workspace [4.46ms]
+[hook] Auto-created root .spec/ from template
+(pass) workspace-state-scoping > spec-path validation blocks traversal-like segments in deliverable paths [0.40ms]
+[hook] Auto-created root .spec/ from template
+(pass) workspace-state-scoping > impeccable run-directory audit pair passes spec-path validation [0.75ms]
+[hook] Auto-created root .spec/ from template
+(pass) workspace-state-scoping > workspace infrastructure deploy.yaml is a valid lane with no advisory [0.36ms]
+[hook] Auto-created root .spec/ from template
+(pass) workspace-state-scoping > unknown workspace lane still returns allowed with unmatched-lane advisory [0.63ms]
+[hook] Auto-created root .spec/ from template
+(pass) workspace-state-scoping > traversal segment in infrastructure workspace path is blocked [0.26ms]
+[hook] Auto-created root .spec/ from template
+(pass) workspace-state-scoping > shared infrastructure paths keep allowlist protection [0.36ms]
+[hook] Auto-created root .spec/ from template
+(pass) workspace-state-scoping > sibling category advisory names a close existing folder for new categories [0.46ms]
+[hook] Auto-created root .spec/ from template
+(pass) workspace-state-scoping > sibling category advisory stays silent in the negative cases [0.42ms]
+[hook] Auto-created root .spec/ from template
+(pass) workspace-state-scoping > registered log categories never receive sibling typo advisories [0.30ms]
+[hook] Auto-created root .spec/ from template
+(pass) workspace-state-scoping > missing category parent produces no advisory and never fails [0.32ms]
+(pass) workspace-state-scoping > shared business research paths pass spec-path validation [0.17ms]
+
+.claude/hooks/tests/write-lane-reachability.test.ts:
+Write Lane Reachability Tests
+================================
+
+(pass) explicit-workspace spec core allows resume and state paths [0.76ms]
+(pass) root patch archive exposes only flat patch and placeholder lanes [0.30ms]
+(pass) contract-bound log lane allows only exact canonical owner [23.72ms]
+(pass) artifact-typed contracts authorize canonical logs while malformed contracts do not [0.18ms]
+[skill-registry] YAML parse error in /tmp/akr-1000/6855/e693405e/write-lane-reachability-H60c4K/.claude/skills/test-malformed-log-contract/SKILL.md, using fallback. Error: unexpected end of the stream within a flow collection (4:1)
+
+ 1 | name: test-malformed-log-contract
+ 2 | output-type: log
+ 3 | broken: [
+ 4 | 
+-----^
+(pass) malformed skill frontmatter cannot grant a log lane [21.44ms]
+(pass) pure checker exposes all four violation codes [0.49ms]
+(pass) live direct-log evaluator requires both ordered Write decisions [18.79ms]
+(pass) resume-state declaration inventory is complete [17.05ms]
+(pass) live declaration keys have unique producers [14.77ms]
+(pass) live evaluator accepts only exact declared business outputs outside from-client [0.83ms]
+(pass) live repository has no unreachable declared write lanes [39.01ms]
+(pass) mapped schema load failures block with original context [0.17ms]
+(pass) unmatched consumer spec paths allow with catalog-derived advisory [0.19ms]
+(pass) framework patch documentation stays bound to reachable lanes and snapshot update recovery [0.08ms]
+(pass) catalog guidance preserves family-specific gitkeep lanes [0.15ms]
+(pass) framework-family catalog guidance stays within the requested scope [0.06ms]
+(pass) protected spec core blocks every high-confidence class [0.27ms]
+(pass) handoff library sidecars are blocked without opening unrelated markdown writes [0.06ms]
+(pass) workspace namespace boundaries block directly and through the Write hook [193.32ms]
+[tamdoma][BLOCK][orchestrator-write] Cannot write to skill output path; use Skill tool path=.spec/development/deliverables/x.md type=artifact declared_output_windows= caller=main owning_route=none
+(pass) pre-write pipeline preserves orchestrator-work gate precedence [0.90ms]
+(pass) spawned Write and Edit hooks emit structured unmatched-path advisory [96.91ms]
+(pass) enforcement PreToolUse entrypoints block malformed JSON and protocol shapes [223.86ms]
+(pass) hook stdin aliases preserve precedence and observational readers stay fail-open [62.27ms]
+(pass) enforcement entrypoints block framework resolution failures [15.65ms]
+(pass) #231 blocked paths are allowed through decideSpecPath [0.26ms]
+(pass) unused category names are accepted in every open lane shape [0.94ms]
+(pass) log lanes keep the registered-category check naming the log contract [0.13ms]
+(pass) live scan probes subroutine outputs_written and blueprint literal spec paths [42.11ms]
+(pass) blocked subroutine and blueprint probes each produce a labelled violation with source [0.25ms]
+(pass) live collectors report blocked declarations at their source file lines [48.41ms]
+(pass) live scan counts each blueprint template once without probing it [60.02ms]
+(pass) placeholder-rooted declarations are counted once and never probed [0.15ms]
+(pass) derived root schema passes pre-write validation [1.19ms]
+
+ 45 pass
+ 0 fail
+ 252 expect() calls
+Ran 45 tests across 2 files. [1075.00ms]

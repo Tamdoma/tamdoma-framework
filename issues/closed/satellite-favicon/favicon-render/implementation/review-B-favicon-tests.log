@@ -1,0 +1,26 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/dev-render-satellite/test/favicon-e2e.test.ts:
+(pass) favicon e2e > render gives every site a recorded mark and /favicon.png link (criteria 1, 2, 10) [1883.86ms]
+(pass) favicon e2e > photo-gate preview pages carry no icon link (criterion 1) [3071.76ms]
+(pass) favicon e2e > re-render keeps record and PNG bytes after persona/tokens change; a drifting record halts FAVICON_RECORD_MISMATCH (criterion 3) [2218.88ms]
+(pass) favicon e2e > --favicon-reassign gives only the named site a new unused mark (criterion 4) [1762.33ms]
+(pass) favicon e2e > --favicon-reassign of a non-target halts before any write (criterion 4) [809.48ms]
+(pass) favicon e2e > exhausted letter pool halts FAVICON_MARKS_EXHAUSTED before any write (criterion 5) [483.48ms]
+(pass) favicon e2e > exhausted pool for a reassigned site's letter halts with no writes (criterion 5) [879.06ms]
+(pass) favicon e2e > a live held site blocks its mark; an archived site's mark is released (criterion 6) [889.21ms]
+(pass) favicon e2e > a failed redraw halts FAVICON_RENDER_FAILED; record and dist stay unchanged (criterion 7) [1077.28ms]
+(pass) favicon e2e > a site pinned to 1.6.3 renders without favicon artifacts (criterion 8) [1711.70ms]
+
+.claude/skills/dev-render-satellite/test/favicon-marks.test.ts:
+(pass) favicon-marks catalog > catalog is 6 shapes x 4 accents in fixed shape-major order [0.12ms]
+(pass) favicon-marks catalog > FAVICON_SIZE is 96 and the committed font file exists [3.59ms]
+(pass) drawFaviconPng > same input gives the same bytes; PNG is 96x96 [7.93ms]
+(pass) drawFaviconPng > different shape, accent, letter or colours give different bytes [45.11ms]
+(pass) drawFaviconPng > bytes do not depend on the host fontconfig (FONTCONFIG_FILE with no font dirs) [129.06ms]
+(pass) drawFaviconPng > drawFaviconSvg returns path-only markup (no <text>) [0.82ms]
+
+ 16 pass
+ 0 fail
+ 469 expect() calls
+Ran 16 tests across 2 files. [15.04s]

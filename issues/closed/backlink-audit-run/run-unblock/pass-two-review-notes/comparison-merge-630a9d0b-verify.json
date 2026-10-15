@@ -1,0 +1,47 @@
+{
+  "attempt": "630a9d0b-600a-4e72-a3e7-11f0bf805129",
+  "command": [
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run framework:verify'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/pass-two-review-notes",
+  "scope": "entire framework:verify via configured merge_checks.verify",
+  "material": "Same host, source HEAD, base, configured frozen setup, own-modules guard, commands and whole-framework scope. Generated Python bytecode removed before retry, with source unchanged.",
+  "leaf_revision": "a81ac105fbd3d16d1bd443d9012f3ad6acc283a8",
+  "counterpart_revision": "e4a0ce85414b1ff966860d174b7196e634d655ab",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-verify-1791927740061-3369719.log",
+  "state": "compared",
+  "run": {
+    "complete": true
+  },
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-verify-1791929218640-2528816.log",
+    "complete": true,
+    "outcome": "fail"
+  },
+  "base": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-e2c80d2f-incomplete-snapshot.log",
+    "complete": "Incomplete: full base command still active after over one hour, output stalled; site-nav unit timed out with exit null."
+  },
+  "units": [
+    {
+      "runner": "test:render-satellite",
+      "file": ".claude/skills/dev-render-satellite/test/site-nav-e2e.test.ts",
+      "name": "site-nav e2e > plan, render, capture, gate and negatives",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-verify-1791927740061-3369719.log"
+      },
+      "retry": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/check-verify-1791929218640-2528816.log"
+      },
+      "base": {
+        "outcome": "missing",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/backlink-audit-run/run-unblock/pass-two-review-notes/implementation/base-e2c80d2f-incomplete-snapshot.log"
+      },
+      "verdict": "unverified"
+    }
+  ]
+}

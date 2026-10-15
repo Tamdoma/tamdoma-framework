@@ -1,0 +1,22 @@
+bun install v1.4.3 (c6da4a4d3)
+
+Checked 630 installs across 732 packages (no changes) [13.00ms]
+bun test v1.4.3 (c6da4a4d3)
+[0.01ms] ".env"
+
+.claude/skills/dev-build-astro/test/runner-reporting/diagnostic-retention.test.ts:
+23 |       )!;
+24 |       const traces: string[] = artifactLine.slice(`${lane}: trace artifacts: `.length).split(', ');
+25 |       expect(traces.length).toBeGreaterThan(0);
+26 |       for (const trace of traces) {
+27 |         outputs.add(dirname(dirname(trace)));
+28 |         expect(readFileSync(trace).subarray(0, 2).toString()).toBe('PK');
+                    ^
+error: ENOENT: no such file or directory, open '/var/tmp/akr-1000/6855/88ee2d27/run-TbshIL/dev-build-astro-xEVSpy/dev-build-astro/test/hero-small-h1/test-results/hero/hero-approved-design-witho-a392f-ds-and-renders-one-plain-H1-chromium/trace.zip'
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/recording-on-assert/.claude/skills/dev-build-astro/test/runner-reporting/diagnostic-retention.test.ts:28:16)
+(fail) diagnostic lane traces and the action report remain readable after runner exit [7402.27ms]
+
+ 0 pass
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [7.42s]

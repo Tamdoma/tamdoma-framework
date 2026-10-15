@@ -1,0 +1,5 @@
+Head: 589f8960ee0785823a7d9081b6b491bddbe4cb1c
+Command: bun run test:backlink-single-cohort-benchmark
+Exit: 0
+single-cohort legacy byte fixture verification passed
+$ python3 .claude/skills/test-audit-backlink-portfolio/scripts/verify-single-cohort-benchmark-fixture.py

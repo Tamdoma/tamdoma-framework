@@ -1,0 +1,28 @@
+slug: selftest-reruns
+phase: merged
+created: 2026-10-14
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tFF
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pY6
+  B: wA:pY7
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T19:35:31.006Z
+frozen:
+  .claude/hooks/tests/selftest-reruns.test.ts: d776ae0d14bbe70f9a61e56330ef88028c3b0363
+frozen_cited: []

@@ -1,0 +1,29 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/test-audit-technical-seo/test/schema-values.test.ts:
+350 |   try {
+351 |     const result = run(dir);
+352 |     expect(result.status, result.stderr).toBe(0);
+353 |     const flag = flagOf(readOutput(dir), "self-rating");
+354 |     expect(flag?.pages).toEqual([rated]);
+355 |     expect(flag?.evidence.rating).toEqual({ ratingValue: "4.2", reviewCount: "17" });
+                                        ^
+error: expect(received).toEqual(expected)
+
+- {
+-   "ratingValue": "4.2",
+-   "reviewCount": "17",
+- }
++ null
+
+- Expected  - 4
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/schema-value-flags/.claude/skills/test-audit-technical-seo/test/schema-values.test.ts:355:35)
+(fail) self-rating evidence includes values when only a later business page is rated [20.05ms]
+
+ 0 pass
+ 16 filtered out
+ 1 fail
+ 3 expect() calls
+Ran 1 test across 1 file. [72.00ms]

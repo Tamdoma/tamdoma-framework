@@ -1,0 +1,41 @@
+Command: bun test ./.claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts --test-name-pattern F8:
+Exit: 1
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts:
+541 |   );
+542 |   try {
+543 |     const result: Spawned = runBuilder(run.manifestPath);
+544 |     expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+545 |     const manifest: Record<string, unknown> = readJson(run.runRoot, "manifest.json");
+546 |     expect((manifest.disavow_summary as { tld_review: object[] }).tld_review).toEqual([]);
+                                                                                    ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   {
++     "hosts": [
++       "spam-0.shop",
++       "spam-1.shop",
++       "spam-2.shop",
++       "spam-3.shop",
++       "spam-4.shop",
++     ],
++     "share": 1,
++     "tld": "shop",
++     "toxic_count": 5,
++   },
++ ]
+
+- Expected  - 1
++ Received  + 14
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/disavow-evidence-scope/.claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts:546:79)
+(fail) F8: benign full-export hosts count in the TLD share denominator [18.88ms]
+
+ 0 pass
+ 14 filtered out
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [26.00ms]

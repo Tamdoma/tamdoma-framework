@@ -1,0 +1,33 @@
+slug: schema-value-flags
+phase: merged
+created: 2026-10-13
+repo: framework
+debate: "no"
+blocked-by:
+  - schema-capture
+sources:
+  - "Tamdoma/tamdoma-framework#218"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tFA
+env_names: []
+env_generation: 4
+pane:
+  A: wA:pXW
+  B: wA:pXX
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T16:29:28.849Z
+frozen:
+  .claude/skills/test-audit-technical-seo/test/schema-values.test.ts: 8412c13c03c35b7c9b239613738c8704b0ca0c7f
+  .claude/workflow/scripts/test-changed-paths.json: 322544aaf64662845d4a91f7971da38f13b91c07
+  integrations/tests/seo-spider-shared.test.ts: 71c99071082c525567a5388c1d40ae1f979ecdbb
+  integrations/tests/seo-spider-subroutines.test.ts: 6c5c3b735ddf7c90db505453714730150bf169fa
+frozen_cited: []

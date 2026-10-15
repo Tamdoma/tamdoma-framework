@@ -1,0 +1,24 @@
+bun test v1.4.3 (c6da4a4d3)
+LAUNCHED {"link":"/tmp/bsr-xdg-wsOoIT/pm-39305fd1","real":"/var/tmp/akr-1000/6855/6d613a31/run-wNnjoz/bsr-l9V9Ab/tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt/page-measure-1cbBTZ","pid":246096}
+
+SAW {"link":"/tmp/bsr-xdg-W9bFsK/pm-f7e715ea","target":"/var/tmp/akr-1000/6855/6d613a31/run-wNnjoz/bsr-O5KEMQ/tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt/page-measure-JuSuuF"}
+
+
+CLOSED
+
+REFUSED XDG_RUNTIME_DIR must name an existing directory, got: undefined
+
+REFUSED XDG_RUNTIME_DIR must name an existing directory, got: /var/tmp/akr-1000/6855/6d613a31/run-wNnjoz/bsr-wF89o6/xdg-file
+
+
+.claude/skills/_shared/libraries/page-measure-runtime.test.ts:
+(pass) long TMPDIR launches headless Chromium whose sockets bind under the pm- link [1052.18ms]
+(pass) launch failure cleans both link and runtime dir [31051.17ms]
+(pass) a throw between runtime mint and browser return cleans both link and runtime dir [479.84ms]
+(pass) launch sweeps broken pm- links and keeps live links and non-symlink entries [565.13ms]
+(pass) launch fails naming XDG_RUNTIME_DIR when it is unset or not a directory [22.51ms]
+
+ 5 pass
+ 0 fail
+ 18 expect() calls
+Ran 5 tests across 1 file. [33.18s]

@@ -1,0 +1,115 @@
+bun test v1.4.3-canary.1 (620b50f6a)
+$ bun test ./.claude/skills/test-audit-backlink-portfolio/test/coverage-unavailable.test.ts ./.claude/skills/test-audit-backlink-portfolio/test/coverage-inventory.test.ts
+
+.claude/skills/test-audit-backlink-portfolio/test/coverage-unavailable.test.ts:
+(pass) service-page-coverage entry > refuses without --manifest and when cluster.csv is absent [16.89ms]
+(pass) service-page-coverage entry > a legacy supplied pack is refused and reported unavailable [26.03ms]
+(pass) service-page-coverage entry > every cluster is unavailable with reason and no seed or severity on the no-inventory pack [23.04ms]
+(pass) service-page-coverage entry > missing pack findings is refused PACK_MISSING and reported unavailable [20.48ms]
+(pass) service-page-coverage entry > a recorded binding is re-verified on read and drift is refused PACK_CHANGED [34.71ms]
+(pass) service-page-coverage entry > a --shared-pack-root that differs from the recorded binding refuses PACK_MISMATCH [21.60ms]
+(pass) service-page-coverage entry > makes no network request and reads no sitemap [25.33ms]
+(pass) coverage-unavailable-guard recordings > recorded service-page-coverage stage carries dispatch evidence and unavailable output [0.26ms]
+(pass) coverage-unavailable-guard recordings > recorded diff-vs-prior-run stage carries dispatch evidence and unavailable output [0.17ms]
+(pass) coverage-unavailable-guard recordings > recorded render-team-report stage carries dispatch evidence and unavailable output [0.20ms]
+(pass) coverage-unavailable-guard recordings > recorded render-client-report stage carries dispatch evidence and unavailable output [0.17ms]
+(pass) coverage-unavailable-guard recordings > recorded whole-skill-analysis stage carries dispatch evidence and unavailable output [0.89ms]
+(pass) coverage-unavailable-guard recordings > recorded coverage output carries unavailable rows with reasons [0.07ms]
+(pass) coverage-unavailable-guard recordings > recorded diff reports unavailable states, never as changes [0.10ms]
+(pass) coverage-unavailable-guard recordings > recorded report-team.md shows each unavailable cluster with its reason and no build advice [0.08ms]
+(pass) coverage-unavailable-guard recordings > recorded report-client.md shows each unavailable cluster with its reason and no build advice [0.04ms]
+(pass) coverage-unavailable-guard recordings > recorded integrated reports show each unavailable cluster with its reason [0.09ms]
+(pass) prior-disavow-lookup recordings > recorded review stage carries dispatch evidence and the upload record [0.17ms]
+(pass) prior-disavow-lookup recordings > review without upload confirmation leaves the fixed place unchanged [0.64ms]
+
+.claude/skills/test-audit-backlink-portfolio/test/coverage-inventory.test.ts:
+267 |       "indoor air quality": 5,
+268 |     };
+269 |     for (const [label, count] of Object.entries(expected)) {
+270 |       const finding = findings.find((f) => f.cluster_id === label);
+271 |       expect(finding, `cluster ${label}`).toBeDefined();
+272 |       expect(finding!.coverage_status).toBe("covered");
+                                             ^
+error: expect(received).toBe(expected)
+
+Expected: "covered"
+Received: "unavailable"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/coverage-page-inventory/.claude/skills/test-audit-backlink-portfolio/test/coverage-inventory.test.ts:272:40)
+(fail) service-page-coverage inventory rule > Robert inventory and taxonomy report the pinned cluster counts [34.68ms]
+326 |     let result = spawn(["bun", "--preload", noNetworkPreload, coverageEntry, "--manifest", manifestPath]);
+327 |     expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+328 |     let findings = readFindings(runRoot);
+329 |     const cooling = findings.find((f) => f.cluster_id === "cooling")!;
+330 |     expect(cooling.coverage_status).toBe("unavailable");
+331 |     expect(`${cooling.unavailable_reason}`).toContain("unresolved");
+                                                  ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "unresolved"
+Received: "page-inventory-not-implemented: page_inventory declared in /var/tmp/akr-1000/6855/6320426a/run-aiK1k8/coverage-inventory-2N9oJG/.spec/shared/deliverables/seo/technical-seo-audit/veto.test/findings.json"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/coverage-page-inventory/.claude/skills/test-audit-backlink-portfolio/test/coverage-inventory.test.ts:331:45)
+(fail) service-page-coverage inventory rule > unclear marks and incomplete matches veto boundary clusters [26.01ms]
+385 |     // Gate pass: cooling is a qualifying zero -> seed + severity.
+386 |     {
+387 |       const { runRoot, manifestPath } = base();
+388 |       const findings = runCov(manifestPath, runRoot);
+389 |       const cooling = findings.find((f) => f.cluster_id === "cooling")!;
+390 |       expect(cooling.coverage_status).toBe("zero");
+                                            ^
+error: expect(received).toBe(expected)
+
+Expected: "zero"
+Received: "unavailable"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/coverage-page-inventory/.claude/skills/test-audit-backlink-portfolio/test/coverage-inventory.test.ts:390:39)
+(fail) service-page-coverage inventory rule > zero seeds only under a complete rooted crawl, analyst taxonomy and no veto [26.39ms]
+466 |       extraAnchors: ["hvac service"],
+467 |     });
+468 |     const result = spawn(["bun", "--preload", noNetworkPreload, coverageEntry, "--manifest", manifestPath]);
+469 |     expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+470 |     const hvac = readFindings(runRoot).find((f) => f.cluster_id === "hvac")!;
+471 |     expect(hvac.coverage_status).toBe("one");
+                                       ^
+error: expect(received).toBe(expected)
+
+Expected: "one"
+Received: "unavailable"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/coverage-page-inventory/.claude/skills/test-audit-backlink-portfolio/test/coverage-inventory.test.ts:471:34)
+(fail) service-page-coverage inventory rule > one carries no seed, no severity; covered is a bare count [25.65ms]
+495 |       extraAnchors: ["hvac service"],
+496 |     });
+497 |     const result = spawn(["bun", "--preload", noNetworkPreload, coverageEntry, "--manifest", manifestPath]);
+498 |     expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+499 |     const hvac = readFindings(runRoot).find((f) => f.cluster_id === "hvac")!;
+500 |     expect(hvac.coverage_status).toBe("covered");
+                                       ^
+error: expect(received).toBe(expected)
+
+Expected: "covered"
+Received: "unavailable"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/coverage-page-inventory/.claude/skills/test-audit-backlink-portfolio/test/coverage-inventory.test.ts:500:34)
+(fail) service-page-coverage inventory rule > pages count when the pack emits no technical findings [24.34ms]
+521 |       extraAnchors: ["hvac", "cooling"],
+522 |     });
+523 |     const result = spawn(["bun", "--preload", noNetworkPreload, coverageEntry, "--manifest", manifestPath]);
+524 |     expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
+525 |     for (const finding of readFindings(runRoot)) {
+526 |       expect(`${finding.crawl_date}`).toBe("2026-05-01T00-10-00Z");
+                                            ^
+error: expect(received).toBe(expected)
+
+Expected: "2026-05-01T00-10-00Z"
+Received: "undefined"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/coverage-page-inventory/.claude/skills/test-audit-backlink-portfolio/test/coverage-inventory.test.ts:526:39)
+(fail) service-page-coverage inventory rule > every inventory-backed finding carries crawl_date [24.41ms]
+
+ 19 pass
+ 6 fail
+ 350 expect() calls
+Ran 25 tests across 2 files. [359.00ms]
+error: script "test:backlink-coverage" exited with code 1

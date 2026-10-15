@@ -1,0 +1,37 @@
+bun test v1.4.3 (c6da4a4d3)
+
+integrations/tests/pagespeed.test.ts:
+411 |         api === 'CrUX' && !url.includes('chromeuxreport')
+412 |           ? psiFixture(url)
+413 |           : jsonResponse(200, `${apiKey} invalid JSON`)
+414 |       );
+415 |       const message: string = await expectThrow(collect(makeContext({ apiKey })), /schema|invalid|parse/i);
+416 |       expect(message).not.toContain(apiKey);
+                                ^
+error: expect(received).not.toContain(expected)
+
+Expected to not contain: "AIzaSENTINELREVIEWKEY123"
+Received: "PSI 200 response failed schema validation: invalid JSON (JSON Parse error: Unexpected identifier \"AIzaSENTINELREVIEWKEY123\")"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/page-speed-collect/integrations/tests/pagespeed.test.ts:416:27)
+(fail) key redaction > redacts the key from malformed PSI 200 parse errors (hand-written body) [4.15ms]
+411 |         api === 'CrUX' && !url.includes('chromeuxreport')
+412 |           ? psiFixture(url)
+413 |           : jsonResponse(200, `${apiKey} invalid JSON`)
+414 |       );
+415 |       const message: string = await expectThrow(collect(makeContext({ apiKey })), /schema|invalid|parse/i);
+416 |       expect(message).not.toContain(apiKey);
+                                ^
+error: expect(received).not.toContain(expected)
+
+Expected to not contain: "AIzaSENTINELREVIEWKEY123"
+Received: "CrUX 200 response failed schema validation: invalid JSON (JSON Parse error: Unexpected identifier \"AIzaSENTINELREVIEWKEY123\")"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/page-speed-collect/integrations/tests/pagespeed.test.ts:416:27)
+(fail) key redaction > redacts the key from malformed CrUX 200 parse errors (hand-written body) [14.36ms]
+
+ 0 pass
+ 21 filtered out
+ 2 fail
+ 4 expect() calls
+Ran 2 tests across 1 file. [28.00ms]

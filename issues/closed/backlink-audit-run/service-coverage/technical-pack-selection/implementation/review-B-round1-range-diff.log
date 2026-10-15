@@ -1,0 +1,15 @@
+ 1:  4bb893c75 =  1:  fb38c50bd test(backlink): plan-red pack-selection contract tests + test:backlink-pack-selection wiring
+ 2:  3b2559bd2 =  2:  363ae645e test(backlink): move pack-selection test out of ahrefs-env-runner coverage
+ 3:  573bfb844 =  3:  5a6bcae25 docs(technical-seo): declare findings provenance.target_host
+ 4:  e12106eeb =  4:  b86c2cc89 feat(backlink): select-technical-pack + init --technical-pack
+ 5:  d4da9b03e =  5:  b201b698c docs(technical-seo): keep ingest step-7 sentence verbatim for the contract test
+ 6:  ef891686a =  6:  9666c113e docs(backlink): wire technical pack selection through setup/analysis/coverage
+ 7:  965693df9 =  7:  f88b0d7db test(technical-seo): technical-pack-selection ingest capture driver
+ 8:  dab5db44d =  8:  ca9dff0a9 test(technical-seo): record technical-pack-selection ingest findings
+ 9:  3c8fb160d =  9:  16ac7fa17 fix(workflow): mark pack-selection always in test:changed ownership, regen deps
+10:  caf2a59a8 = 10:  f8f4d82c1 chore(workflow): cite test-file changes on this branch
+ -:  --------- > 11:  b90fcc359 test(backlink): reproduce selection before any pack promotion
+ -:  --------- > 12:  b392eb0b2 fix(backlink): treat absent technical pack collection as no matches
+ -:  --------- > 13:  a66aa97a8 docs(backlink): honor recorded technical-pack binding on resume
+ -:  --------- > 14:  d5d835ab3 fix(technical-seo): stage recording evidence until findings validate
+ -:  --------- > 15:  ac736f27d chore(technical-seo): cite capture-driver test-file change

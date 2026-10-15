@@ -1,0 +1,28 @@
+slug: browser-dies-with-run
+phase: merged
+created: 2026-10-13
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tEE
+env_names: []
+env_generation: 1
+pane:
+  A: wA:pW1
+  B: wA:pW2
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T07:20:22.739Z
+frozen:
+  .claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts: e01f21a90b34b5628d2a0ce0668ceeb1b596c3f6
+frozen_cited: []

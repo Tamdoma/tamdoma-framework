@@ -1,0 +1,317 @@
+{
+  "head": "d3edf92d7fd64bbc251bec555781a249ff9a3395",
+  "entryPoint": "extractSchemaValues(runDir)",
+  "cases": [
+    {
+      "name": "shared-subject",
+      "site": "https://example.test/",
+      "csv": "URL,Subject,Predicate,Object\n\"https://example.test/\",\"subject0\",\"JSON-LD\",\"subject1\"\n\"https://example.test/\",\"subject1\",\"http://www.w3.org/1999/02/22-rdf-syntax-ns#type\",\"http://schema.org/LocalBusiness\"\n\"https://example.test/\",\"subject1\",\"http://schema.org/identifier\",\"https://example.test/#biz\"\n\"https://example.test/\",\"subject1\",\"http://schema.org/address\",\"subject2\"\n\"https://example.test/\",\"subject1\",\"http://schema.org/location\",\"subject2\"\n\"https://example.test/\",\"subject2\",\"http://www.w3.org/1999/02/22-rdf-syntax-ns#type\",\"http://schema.org/PostalAddress\"\n\"https://example.test/\",\"subject2\",\"http://schema.org/streetAddress\",\"1 Main St\"",
+      "expected": "location is a nested PostalAddress with streetAddress 1 Main St",
+      "manifest": {
+        "run_id": "review-B",
+        "site": "https://example.test/",
+        "structured_data_extraction": "enabled"
+      },
+      "actual": {
+        "run_id": "review-B",
+        "rules": {
+          "file": "schema-value-rules.yaml",
+          "checked": "2026-10-13"
+        },
+        "pages": [
+          {
+            "url": "https://example.test/",
+            "entities": [
+              {
+                "types": [
+                  "LocalBusiness"
+                ],
+                "properties": {
+                  "address": {
+                    "types": [
+                      "PostalAddress"
+                    ],
+                    "properties": {
+                      "streetAddress": "1 Main St"
+                    }
+                  },
+                  "location": "subject2"
+                },
+                "format": "json-ld",
+                "identifier": "https://example.test/#biz"
+              }
+            ]
+          }
+        ],
+        "unplaced": [],
+        "flags": [
+          {
+            "rule": "incomplete-entity",
+            "pages": [
+              "https://example.test/"
+            ],
+            "evidence": {
+              "type": "LocalBusiness",
+              "missing": [
+                "name",
+                "geo",
+                "openingHoursSpecification",
+                "priceRange",
+                "telephone",
+                "url"
+              ],
+              "review": "missing properties need review"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "missing-address",
+      "site": "https://example.test/",
+      "csv": "URL,Subject,Predicate,Object\n\"https://example.test/\",\"subject0\",\"JSON-LD\",\"subject1\"\n\"https://example.test/\",\"subject1\",\"http://www.w3.org/1999/02/22-rdf-syntax-ns#type\",\"http://schema.org/LocalBusiness\"\n\"https://example.test/\",\"subject1\",\"http://schema.org/name\",\"Proof Clinic\"",
+      "expected": "incomplete-entity on the sole start-page LocalBusiness, including required address",
+      "manifest": {
+        "run_id": "review-B",
+        "site": "https://example.test/",
+        "structured_data_extraction": "enabled"
+      },
+      "actual": {
+        "run_id": "review-B",
+        "rules": {
+          "file": "schema-value-rules.yaml",
+          "checked": "2026-10-13"
+        },
+        "pages": [
+          {
+            "url": "https://example.test/",
+            "entities": [
+              {
+                "types": [
+                  "LocalBusiness"
+                ],
+                "properties": {
+                  "name": "Proof Clinic"
+                },
+                "format": "json-ld",
+                "identifier": null
+              }
+            ]
+          }
+        ],
+        "unplaced": [],
+        "flags": []
+      }
+    },
+    {
+      "name": "recorded-rdfa-start-page",
+      "site": "http://localhost:18765/rdfa",
+      "csv": "﻿\"URL\",\"Subject\",\"Predicate\",\"Object\",\"Errors\",\"Warnings\",\"Validation Type 1\",\"Severity 1\",\"Issue 1\",\"Validation Type 2\",\"Severity 2\",\"Issue 2\",\"Validation Type 3\",\"Severity 3\",\"Issue 3\",\"Validation Type 4\",\"Severity 4\",\"Issue 4\",\"Validation Type 5\",\"Severity 5\",\"Issue 5\",\"Validation Type 6\",\"Severity 6\",\"Issue 6\",\"Validation Type 7\",\"Severity 7\",\"Issue 7\",\"Validation Type 8\",\"Severity 8\",\"Issue 8\",\"Validation Type 9\",\"Severity 9\",\"Issue 9\",\"Validation Type 10\",\"Severity 10\",\"Issue 10\"\r\n\"http://localhost:18765/micro\",\"subject0\",\"Microdata\",\"subject1\",\"0\",\"2\",\"Google Product Snippet\",\"Warning\",\"'http://schema.org/offers' property is recommended for 'Product'\",\"Google Product Snippet\",\"Warning\",\"'http://schema.org/review' property is recommended for 'Product'\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/micro\",\"subject1\",\"http://schema.org/aggregateRating\",\"subject2\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/micro\",\"subject1\",\"http://schema.org/name\",\"Widget\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/micro\",\"subject1\",\"http://www.w3.org/1999/02/22-rdf-syntax-ns#type\",\"http://schema.org/Product\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/micro\",\"subject2\",\"http://schema.org/ratingValue\",\"4.9\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/micro\",\"subject2\",\"http://schema.org/reviewCount\",\"12\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/micro\",\"subject2\",\"http://www.w3.org/1999/02/22-rdf-syntax-ns#type\",\"http://schema.org/AggregateRating\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/rdfa\",\"subject0\",\"RDFa\",\"subject1\",\"0\",\"1\",\"Google Organization\",\"Warning\",\"'http://schema.org/address' property is recommended for 'Organization'\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/rdfa\",\"subject1\",\"http://schema.org/identifier\",\"http://localhost:18765/rdfa\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/rdfa\",\"subject1\",\"http://schema.org/name\",\"Proof Org\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/rdfa\",\"subject1\",\"http://schema.org/telephone\",\"555\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/rdfa\",\"subject1\",\"http://www.w3.org/1999/02/22-rdf-syntax-ns#type\",\"http://schema.org/Organization\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/rdfa\",\"subject1\",\"http://www.w3.org/ns/rdfa#usesVocabulary\",\"http://schema.org/\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/\",\"subject0\",\"JSON-LD\",\"subject1\",\"0\",\"5\",\"Google Local Business Listing\",\"Warning\",\"'http://schema.org/geo' property is recommended for 'LocalBusiness'\",\"Google Local Business Listing\",\"Warning\",\"'http://schema.org/openingHoursSpecification' property is recommended for 'LocalBusiness'\",\"Google Local Business Listing\",\"Warning\",\"'http://schema.org/priceRange' property is recommended for 'LocalBusiness'\",\"Google Local Business Listing\",\"Warning\",\"'http://schema.org/telephone' property is recommended for 'LocalBusiness'\",\"Google Local Business Listing\",\"Warning\",\"'http://schema.org/url' property is recommended for 'LocalBusiness'\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/\",\"subject0\",\"JSON-LD\",\"subject4\",\"3\",\"5\",\"Google Product Merchant Listings\",\"Error\",\"'http://schema.org/image' property is required for 'Product'\",\"Google Product Snippet\",\"Error\",\"'http://schema.org/name' property is required for 'Product'\",\"Google Product Merchant Listings\",\"Error\",\"'http://schema.org/name' property is required for 'Product'\",\"Google Product Snippet\",\"Warning\",\"'http://schema.org/aggregateRating' property is recommended for 'Product'\",\"Google Product Merchant Listings\",\"Warning\",\"'http://schema.org/aggregateRating' property is recommended for 'Product'\",\"Google Product Merchant Listings\",\"Warning\",\"'http://schema.org/description' property is recommended for 'Product'\",\"Google Product Merchant Listings\",\"Warning\",\"'http://schema.org/gtin' or 'http://schema.org/gtin8' or 'http://schema.org/gtin12' or 'http://schema.org/gtin13' or 'http://schema.org/gtin14' or 'http://schema.org/isbn' property is recommended for 'Product'\",\"Google Product Snippet\",\"Warning\",\"'http://schema.org/review' property is recommended for 'Product'\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/\",\"subject1\",\"http://schema.org/address\",\"subject2\",\"0\",\"2\",\"Google Organization\",\"Warning\",\"'http://schema.org/addressCountry' property is recommended for 'PostalAddress'\",\"Google Organization\",\"Warning\",\"'http://schema.org/postalCode' property is recommended for 'PostalAddress'\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/\",\"subject1\",\"http://schema.org/aggregateRating\",\"subject3\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/\",\"subject1\",\"http://schema.org/bogusProperty\",\"x\",\"1\",\"0\",\"Schema.org\",\"Error\",\"'http://schema.org/bogusProperty' property is not defined by schema.org [version 30.00]\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/\",\"subject1\",\"http://schema.org/identifier\",\"https://test.local/#biz\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/\",\"subject1\",\"http://schema.org/name\",\"Proof Clinic\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/\",\"subject1\",\"http://schema.org/openingHours\",\"Mo-Fr 09:00-17:00\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/\",\"subject1\",\"http://www.w3.org/1999/02/22-rdf-syntax-ns#type\",\"http://schema.org/LocalBusiness\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/\",\"subject2\",\"http://schema.org/addressLocality\",\"Town\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/\",\"subject2\",\"http://schema.org/streetAddress\",\"1 Main St\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/\",\"subject2\",\"http://www.w3.org/1999/02/22-rdf-syntax-ns#type\",\"http://schema.org/PostalAddress\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/\",\"subject3\",\"http://schema.org/ratingValue\",\"5\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/\",\"subject3\",\"http://schema.org/reviewCount\",\"40\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/\",\"subject3\",\"http://www.w3.org/1999/02/22-rdf-syntax-ns#type\",\"http://schema.org/AggregateRating\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/\",\"subject4\",\"http://schema.org/offers\",\"subject5\",\"3\",\"4\",\"Google Product Merchant Listings\",\"Error\",\"'http://schema.org/price' or 'http://schema.org/priceSpecification' property is required for 'Offer'\",\"Google Product Merchant Listings\",\"Error\",\"'http://schema.org/priceCurrency' or 'http://schema.org/priceSpecification' property is required for 'Offer'\",\"Google Product Snippet\",\"Error\",\"Offer must contain either schema:price or schema:priceSpecification/schema:price. in 'Offer'\",\"Google Product Merchant Listings\",\"Warning\",\"'http://schema.org/availability' property is recommended for 'Offer'\",\"Google Product Snippet\",\"Warning\",\"'http://schema.org/availability' property is recommended for 'Offer'\",\"Google Product Merchant Listings\",\"Warning\",\"'http://schema.org/itemCondition' property is recommended for 'Offer'\",\"Google Product Snippet\",\"Warning\",\"Offer should contain either schema:priceCurrency or schema:priceSpecification/schema:priceCurrency. in 'Offer'\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/\",\"subject4\",\"http://www.w3.org/1999/02/22-rdf-syntax-ns#type\",\"http://schema.org/Product\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/\",\"subject5\",\"http://www.w3.org/1999/02/22-rdf-syntax-ns#type\",\"http://schema.org/Offer\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/about?x=1&y=two\",\"subject0\",\"JSON-LD\",\"subject1\",\"0\",\"5\",\"Google Local Business Listing\",\"Warning\",\"'http://schema.org/geo' property is recommended for 'LocalBusiness'\",\"Google Local Business Listing\",\"Warning\",\"'http://schema.org/openingHoursSpecification' property is recommended for 'LocalBusiness'\",\"Google Local Business Listing\",\"Warning\",\"'http://schema.org/priceRange' property is recommended for 'LocalBusiness'\",\"Google Local Business Listing\",\"Warning\",\"'http://schema.org/telephone' property is recommended for 'LocalBusiness'\",\"Google Local Business Listing\",\"Warning\",\"'http://schema.org/url' property is recommended for 'LocalBusiness'\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/about?x=1&y=two\",\"subject1\",\"http://schema.org/address\",\"subject2\",\"0\",\"2\",\"Google Organization\",\"Warning\",\"'http://schema.org/addressCountry' property is recommended for 'PostalAddress'\",\"Google Organization\",\"Warning\",\"'http://schema.org/postalCode' property is recommended for 'PostalAddress'\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/about?x=1&y=two\",\"subject1\",\"http://schema.org/aggregateRating\",\"subject3\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/about?x=1&y=two\",\"subject1\",\"http://schema.org/bogusProperty\",\"x\",\"1\",\"0\",\"Schema.org\",\"Error\",\"'http://schema.org/bogusProperty' property is not defined by schema.org [version 30.00]\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/about?x=1&y=two\",\"subject1\",\"http://schema.org/identifier\",\"https://test.local/#biz\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/about?x=1&y=two\",\"subject1\",\"http://schema.org/name\",\"Proof Clinic\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/about?x=1&y=two\",\"subject1\",\"http://schema.org/openingHours\",\"Mo-Fr 08:00-18:00\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/about?x=1&y=two\",\"subject1\",\"http://www.w3.org/1999/02/22-rdf-syntax-ns#type\",\"http://schema.org/LocalBusiness\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/about?x=1&y=two\",\"subject2\",\"http://schema.org/addressLocality\",\"Town\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/about?x=1&y=two\",\"subject2\",\"http://schema.org/streetAddress\",\"1 Main St\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/about?x=1&y=two\",\"subject2\",\"http://www.w3.org/1999/02/22-rdf-syntax-ns#type\",\"http://schema.org/PostalAddress\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/about?x=1&y=two\",\"subject3\",\"http://schema.org/ratingValue\",\"5\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/about?x=1&y=two\",\"subject3\",\"http://schema.org/reviewCount\",\"40\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n\"http://localhost:18765/about?x=1&y=two\",\"subject3\",\"http://www.w3.org/1999/02/22-rdf-syntax-ns#type\",\"http://schema.org/AggregateRating\",\"0\",\"0\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n",
+      "expected": "main business is the start-page Proof Org Organization; incomplete-entity uses Organization list",
+      "manifest": {
+        "run_id": "review-B",
+        "site": "http://localhost:18765/rdfa",
+        "structured_data_extraction": "enabled"
+      },
+      "actual": {
+        "run_id": "review-B",
+        "rules": {
+          "file": "schema-value-rules.yaml",
+          "checked": "2026-10-13"
+        },
+        "pages": [
+          {
+            "url": "http://localhost:18765/micro",
+            "entities": [
+              {
+                "types": [
+                  "Product"
+                ],
+                "properties": {
+                  "aggregateRating": {
+                    "types": [
+                      "AggregateRating"
+                    ],
+                    "properties": {
+                      "ratingValue": "4.9",
+                      "reviewCount": "12"
+                    }
+                  },
+                  "name": "Widget"
+                },
+                "format": "microdata",
+                "identifier": null
+              }
+            ]
+          },
+          {
+            "url": "http://localhost:18765/rdfa",
+            "entities": [
+              {
+                "types": [
+                  "Organization"
+                ],
+                "properties": {
+                  "name": "Proof Org",
+                  "telephone": "555"
+                },
+                "format": "rdfa",
+                "identifier": null
+              }
+            ]
+          },
+          {
+            "url": "http://localhost:18765/",
+            "entities": [
+              {
+                "types": [
+                  "LocalBusiness"
+                ],
+                "properties": {
+                  "address": {
+                    "types": [
+                      "PostalAddress"
+                    ],
+                    "properties": {
+                      "addressLocality": "Town",
+                      "streetAddress": "1 Main St"
+                    }
+                  },
+                  "aggregateRating": {
+                    "types": [
+                      "AggregateRating"
+                    ],
+                    "properties": {
+                      "ratingValue": "5",
+                      "reviewCount": "40"
+                    }
+                  },
+                  "bogusProperty": "x",
+                  "name": "Proof Clinic",
+                  "openingHours": "Mo-Fr 09:00-17:00"
+                },
+                "format": "json-ld",
+                "identifier": "https://test.local/#biz"
+              },
+              {
+                "types": [
+                  "Product"
+                ],
+                "properties": {
+                  "offers": {
+                    "types": [
+                      "Offer"
+                    ],
+                    "properties": {}
+                  }
+                },
+                "format": "json-ld",
+                "identifier": null
+              }
+            ]
+          },
+          {
+            "url": "http://localhost:18765/about?x=1&y=two",
+            "entities": [
+              {
+                "types": [
+                  "LocalBusiness"
+                ],
+                "properties": {
+                  "address": {
+                    "types": [
+                      "PostalAddress"
+                    ],
+                    "properties": {
+                      "addressLocality": "Town",
+                      "streetAddress": "1 Main St"
+                    }
+                  },
+                  "aggregateRating": {
+                    "types": [
+                      "AggregateRating"
+                    ],
+                    "properties": {
+                      "ratingValue": "5",
+                      "reviewCount": "40"
+                    }
+                  },
+                  "bogusProperty": "x",
+                  "name": "Proof Clinic",
+                  "openingHours": "Mo-Fr 08:00-18:00"
+                },
+                "format": "json-ld",
+                "identifier": "https://test.local/#biz"
+              }
+            ]
+          }
+        ],
+        "unplaced": [],
+        "flags": [
+          {
+            "rule": "self-rating",
+            "pages": [
+              "http://localhost:18765/",
+              "http://localhost:18765/about?x=1&y=two"
+            ],
+            "evidence": {
+              "trigger": "main-entity",
+              "entity": [
+                "LocalBusiness"
+              ],
+              "identifier": "id:https://test.local/#biz",
+              "rating": {
+                "ratingValue": "5",
+                "reviewCount": "40"
+              },
+              "review": "the rating on the main business entity may be self-assigned and needs review"
+            }
+          },
+          {
+            "rule": "hours-conflict",
+            "pages": [
+              "http://localhost:18765/",
+              "http://localhost:18765/about?x=1&y=two"
+            ],
+            "evidence": {
+              "identity": "id:https://test.local/#biz",
+              "sets": [
+                {
+                  "hours": "fr|09:00|17:00;mo|09:00|17:00;th|09:00|17:00;tu|09:00|17:00;we|09:00|17:00",
+                  "pages": [
+                    "http://localhost:18765/"
+                  ]
+                },
+                {
+                  "hours": "fr|08:00|18:00;mo|08:00|18:00;th|08:00|18:00;tu|08:00|18:00;we|08:00|18:00",
+                  "pages": [
+                    "http://localhost:18765/about?x=1&y=two"
+                  ]
+                }
+              ],
+              "review": "conflicting opening hours across pages need review"
+            }
+          },
+          {
+            "rule": "incomplete-entity",
+            "pages": [
+              "http://localhost:18765/",
+              "http://localhost:18765/about?x=1&y=two"
+            ],
+            "evidence": {
+              "type": "LocalBusiness",
+              "missing": [
+                "geo",
+                "openingHoursSpecification",
+                "priceRange",
+                "telephone",
+                "url"
+              ],
+              "review": "missing properties need review"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

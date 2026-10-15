@@ -1,0 +1,43 @@
+slug: prior-disavow-lookup
+phase: merged
+created: 2026-10-12
+repo: framework
+debate: "no"
+blocked-by:
+  - disavow-evidence-scope
+  - backlink-audit-spine
+sources:
+  - "Tamdoma/tamdoma-framework#226"
+  - "Tamdoma/tamdoma-framework#227"
+  - "Tamdoma/tamdoma-framework#228"
+  - "Tamdoma/tamdoma-framework#230"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tFP
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pYM
+  B: wA:pYN
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-15T00:17:55.178Z
+frozen:
+  .claude/hooks/tests/backlink-audit-spine.test.ts: 07a2045910fdabe32c1e82a43eb26c58323cc38b
+  .claude/hooks/tests/fixtures/backlink-audit-spine/replay.ts: d760906678010f45fb9043a09429565df4c2eb0b
+  .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts: f1466496770e18feea61601ac08d21c8b3ef8239
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/disavow-tail-build/09-fixed-place-prior/fixture.json: 6a6d306b37b760a78457f0e1bd5c26fb30f6ca58
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/disavow-tail-build/10-prior-statuses/fixture.json: 277ced16c1dee2997b2343107ab99aa1901cee91
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/disavow-tail-build/INDEX.md: 48b5b3d719c5a72dae1caae55b210a26255ecc78
+  .claude/skills/test-audit-backlink-portfolio/scripts/test/prior-disavow.test.ts: 9f31f95f04638c0fa2bb8e79f94cbede9ffe1a5a
+  .claude/skills/test-audit-backlink-portfolio/scripts/verify-disavow-tail-build-fixtures.py: 168be50bfb388dcccf06ed705c8e3e35db3cd341
+  .claude/skills/test-audit-backlink-portfolio/test/coverage-unavailable.test.ts: ea6fa7df428440276189347772fa5fa062dc40f4
+  .claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts: 19375e12e43c2012cf01c3c11b49cdfc26171470
+frozen_cited: []

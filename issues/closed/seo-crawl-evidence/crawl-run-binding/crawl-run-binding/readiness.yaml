@@ -1,0 +1,105 @@
+inputs:
+  - kind: env
+    name: SEO_SPIDER_SSH_HOST
+    holder: framework
+    purpose: crawl VPS host for the real pull
+    consumers: [crawl-run-binding]
+    steps: already set in framework .env; integrations/seo-spider/docs/vps-setup.md
+    source: operator's VPS provider record
+    done: bun run integration seo-spider doctor passes the connectivity step
+  - kind: env
+    name: SEO_SPIDER_SSH_USER
+    holder: framework
+    purpose: crawl VPS login for the real pull
+    consumers: [crawl-run-binding]
+    steps: already set in framework .env; integrations/seo-spider/docs/vps-setup.md
+    source: operator's VPS account
+    done: bun run integration seo-spider doctor passes the connectivity step
+  - kind: env
+    name: SEO_SPIDER_SSH_KEY_PATH
+    holder: framework
+    purpose: SSH key the pull uses
+    consumers: [crawl-run-binding]
+    steps: set to /home/ivan/.ssh/id_ed25519 on 2026-10-13 (needs N2)
+    source: operator's local SSH key, public half in C:\ProgramData\ssh\administrators_authorized_keys
+    done: bun run integration seo-spider doctor passes the ssh-key and connectivity steps
+produces: []
+grants:
+  - approved:
+      by: operator
+      date: '2026-10-13'
+      answer: 'Q1 1a: test crawls on the shared VPS approved as listed; Q3 3a: each test crawl deletes the instance folder its own output names'
+    principal: leaf seat running bun run integration seo-spider pull
+    account: SEO_SPIDER_SSH_USER on SEO_SPIDER_SSH_HOST
+    credential:
+      name: SEO_SPIDER_SSH_KEY_PATH
+      holder: framework
+    targets: ['crawl VPS folder C:\data\crawls\mdconsultingny-com\', 'the one ProjectInstanceData folder each leaf crawl creates', 'https://mdconsultingny.com/ (crawled, read-only)']
+    fixtures:
+      - account: SEO_SPIDER_SSH_USER on SEO_SPIDER_SSH_HOST
+        purpose: one real run folder proving run-id output, provenance and skip-crawl
+        marker: run id created by this leaf, listed in the implementation report
+        naming: C:\data\crawls\mdconsultingny-com\<run-id>
+        count: 1
+        cleanup:
+          - step: Remove-Item -Recurse -Force <run folder>
+            identity: SEO_SPIDER_SSH_USER
+          - step: cmd /c rd /s /q "\\?\C:\Users\Administrator\.ScreamingFrogSEOSpider\ProjectInstanceData\<uuid named in this crawl's 'Shutdown database, location' output line>" (long-path form, because screenshot names can pass 260 characters)
+            identity: SEO_SPIDER_SSH_USER
+        absence_check: Test-Path returns False for the run folder and the named instance folder over the same SSH identity
+    operations: [create the chart crawl lock folder C:\data\crawls\mdconsultingny-com\.seo-crawl-evidence-lock with holder.txt, remove it after the crawl and cleanup, create run folder, Screaming Frog CLI crawl, write provenance.json, Get-FileHash, read CLI file version, scp download, delete own run folder, delete the instance folder its crawl output names]
+    effects: about 26 page fetches on mdconsultingny.com; up to about 25 MB disk on the VPS until cleanup (run folder plus one Screaming Frog instance folder of about 12 MB); no public, billing, DNS or retention effect
+    bounds: at most 3 crawls in the leaf's life, one at a time across all leaves of this chart through the crawl lock; a failed crawl's folders are deleted the same way
+    stop_line: never touches other folders under C:\data\crawls, other ProjectInstanceData folders, Screaming Frog settings or profiles, sshd or authorized keys
+retained: []
+proofs:
+  - operation: Screaming Frog CLI spider crawl into a named --output-folder without --timestamped-output
+    command: ScreamingFrogSEOSpiderCli.exe --crawl https://mdconsultingny.com/ --headless --save-crawl --config <profile> --output-folder C:\data\crawls\proof-spider-20261013 ...
+    identity: SEO_SPIDER_SSH_USER via SEO_SPIDER_SSH_KEY_PATH
+    target: crawl VPS, mdconsultingny.com
+    version: Screaming Frog SEO Spider 24.3
+    date: '2026-10-13'
+    result: exit 0 in 161 s, exports written straight into the named folder
+    cleanup: folder removed, Test-Path False
+    limits: one 26-page site; the output folder must exist first (a missing folder exits 1)
+    record: issues/chart/seo-crawl-evidence/forks/schema-capture.md
+  - operation: read Screaming Frog version from the CLI file product version
+    command: (Get-Item 'C:\Program Files (x86)\Screaming Frog SEO Spider\ScreamingFrogSEOSpiderCli.exe').VersionInfo.ProductVersion
+    identity: SEO_SPIDER_SSH_USER via SEO_SPIDER_SSH_KEY_PATH
+    target: crawl VPS
+    version: Screaming Frog SEO Spider 24.3
+    date: '2026-10-13'
+    result: 24.3; the existing --version probe is unsupported on this build (seo-spider doctor)
+    cleanup: read-only
+    limits: product version string only, no build number
+    record: issues/chart/seo-crawl-evidence/forks/schema-capture.md
+  - operation: SHA-256 of a remote file and delete-with-absence-check
+    command: Get-FileHash -Algorithm SHA256; Remove-Item -Recurse -Force; Test-Path
+    identity: SEO_SPIDER_SSH_USER via SEO_SPIDER_SSH_KEY_PATH
+    target: crawl VPS C:\data\crawls
+    version: Windows PowerShell on the VPS, 2026-10-13
+    date: '2026-10-13'
+    result: hash matched the local digest; Test-Path False after delete
+    cleanup: proof folders removed
+    limits: none beyond the folders shown
+    record: issues/chart/seo-crawl-evidence/forks/schema-capture.md
+  - operation: run layout with separate crawl and profile folders
+    command: ScreamingFrogSEOSpiderCli.exe --crawl http://localhost:18765/ --headless --save-crawl --config <run>\profile\technical-audit-v1.seospiderconfig --output-folder <run>\crawl ...
+    identity: SEO_SPIDER_SSH_USER via SEO_SPIDER_SSH_KEY_PATH
+    target: crawl VPS, a throwaway localhost listener
+    version: Screaming Frog SEO Spider 24.3
+    date: '2026-10-13'
+    result: exit 0 read directly, all outputs in crawl\, profile\ untouched; one ProjectInstanceData folder created and named in the CLI output
+    cleanup: run folder removed, Test-Path False; instance folder removed after Q3 3a with rd /s /q and the \\?\ prefix (Remove-Item failed on a path over 260 characters), Test-Path False
+    limits: localhost target; provenance.json writing not run
+    record: issues/chart/seo-crawl-evidence/forks/schema-capture.md
+  - operation: chart crawl lock by exclusive folder creation
+    command: New-Item -ItemType Directory C:\data\crawls\mdconsultingny-com\.seo-crawl-evidence-lock -ErrorAction Stop (twice), Remove-Item -Recurse -Force, Test-Path
+    identity: SEO_SPIDER_SSH_USER via SEO_SPIDER_SSH_KEY_PATH
+    target: crawl VPS C:\data\crawls\mdconsultingny-com
+    version: Windows PowerShell on the VPS, 2026-10-13
+    date: '2026-10-13'
+    result: first call created the folder, second threw IOException, Test-Path False after removal
+    cleanup: lock folder removed, Test-Path False
+    limits: one session, not two racing sessions
+    record: issues/chart/seo-crawl-evidence/forks/run-binding.md

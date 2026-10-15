@@ -1,0 +1,10 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts:
+(pass) dry run writes shaped deploy log and leaves ledger domain_ready [143.06ms]
+
+ 1 pass
+ 44 filtered out
+ 0 fail
+ 5 expect() calls
+Ran 1 test across 1 file. [181.00ms]

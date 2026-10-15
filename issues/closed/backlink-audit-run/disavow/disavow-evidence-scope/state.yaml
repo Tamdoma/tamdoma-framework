@@ -1,0 +1,49 @@
+slug: disavow-evidence-scope
+phase: merged
+created: 2026-10-12
+repo: framework
+debate: "no"
+blocked-by:
+  - backlink-audit-spine
+sources:
+  - "Tamdoma/tamdoma-framework#226"
+  - "Tamdoma/tamdoma-framework#227"
+  - "Tamdoma/tamdoma-framework#228"
+  - "Tamdoma/tamdoma-framework#230"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tF7
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pXP
+  B: wA:pXQ
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T19:17:26.887Z
+frozen:
+  .claude/hooks/tests/backlink-audit-spine.test.ts: 58669d08266df219ace02c4ad87dec3e7d7b5e34
+  .claude/hooks/tests/fixtures/backlink-audit-spine/replay.ts: b8d9a045d8c6f9a4f40da73f1cf568095b51407b
+  .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts: 35ce56c2e708a0ee82bfdac8f95c81761cd66a36
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/canonical-pull/manifest.json: 5f1cf4d06b35a2ab26b453b2086c755176550ef7
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/disavow-tail-build/01-per-domain/fixture.json: ef9097217a17f72d3ceb2999ed5e986d87f4bfff
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/disavow-tail-build/02-tld-aggressive/fixture.json: 889597d47e7a176b6c876811fd9418c1ad7267d2
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/disavow-tail-build/03-cumulative-dedup/fixture.json: 570ce76b5cc6e6f6206bbf5f5a4b2f6721e24bc4
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/disavow-tail-build/04-prior-override/fixture.json: 801d4a4d2f377d180c96dec9765291a88dbeb40c
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/disavow-tail-build/05-failure-modes/fixture.json: 842c2af1cb4271437eb7a8cca3b02590345747a5
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/disavow-tail-build/06-banner-limits/fixture.json: 7e86212d37b1456feabdc134f87f48588ff66ea2
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/disavow-tail-build/07-empty-tail/fixture.json: 3bce0c9375998950c6d8c9d48ad5dd95aa778e4b
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/disavow-tail-build/08-marks-and-protected/fixture.json: 6d52d926a7816a0b886ca0902ec604021063866d
+  .claude/skills/test-audit-backlink-portfolio/kit/fixtures/disavow-tail-build/INDEX.md: 6857c9bbe8fc081dd8190735802b17a3f4bcb729
+  .claude/skills/test-audit-backlink-portfolio/scripts/verify-disavow-tail-build-fixtures.py: 91fdeb9093622499788f049a6b15663da67eb4d2
+  .claude/skills/test-audit-backlink-portfolio/scripts/verify-toxicity-and-spam-signals-kits.py: 1c2227b00ddccdd93ce9c0128b3f1b4245bb6dbc
+  .claude/skills/test-audit-backlink-portfolio/test/disavow-build.test.ts: f7bcbf6410361a8abdd72110a693fee2fa178e90
+  package.json: 7400ecdb156eb541d26e8300615f9f04a383f6ae
+frozen_cited: []

@@ -1,0 +1,30 @@
+slug: recording-on-assert
+phase: merged
+created: 2026-10-13
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tER
+env_names: []
+env_generation: 1
+pane:
+  A: wA:pWR
+  B: wA:pWS
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T10:24:13.792Z
+frozen:
+  .claude/skills/dev-build-astro/test/action-activation/run.js: fc2609305a2d7a7e2b32f57e9d76bf161762e61e
+  .claude/skills/dev-build-astro/test/hero-small-h1/run.js: b01eb58067415553b56ba0b310c4b35f9fa68a1c
+  .claude/skills/dev-render-satellite/test/site-nav-e2e.test.ts: ac2eb82aed6afdf634b564bea555beba06566ab9
+frozen_cited: []

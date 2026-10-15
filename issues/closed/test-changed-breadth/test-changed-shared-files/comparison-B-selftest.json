@@ -1,0 +1,51 @@
+{
+  "state": "inconsistent",
+  "command": [
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run hooks:selftest'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/test-changed-shared-files",
+  "scope": "whole .claude/hooks/tests through hooks:selftest",
+  "material": "Bun 1.4.3 wrapper; hooks:selftest canary runner, isolate, parallel=8, timeout=30000, unchanged environment/setup. First run concurrent with test_changed and cheap waiting on framework-tests.lock. Retry scheduled after their terminal results to avoid cross-check ignored-file guard contamination. Both complete runs reached a terminal exit (first 1, retry 0). Same base 92b9f313162b73f26b369313bebe09d8449ab2c9 and head. No base run because the retry passed.",
+  "leaf_revision": "e7234591721e20dc4d6ffeb3f6baffb94708be23",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-changed-breadth/test-changed-shared-files/implementation/check-selftest-1791851299061-1369323.log",
+  "run": {
+    "complete": true
+  },
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-changed-breadth/test-changed-shared-files/implementation/check-selftest-1791851571256-1699505.log",
+    "complete": true,
+    "outcome": "pass"
+  },
+  "units": [
+    {
+      "runner": "bun test",
+      "file": ".claude/hooks/tests/git-ops.test.ts",
+      "name": "gitCommitOnly: commits only the listed files, returns sha",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-changed-breadth/test-changed-shared-files/implementation/check-selftest-1791851299061-1369323.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-changed-breadth/test-changed-shared-files/implementation/check-selftest-1791851571256-1699505.log"
+      },
+      "verdict": "unverified"
+    },
+    {
+      "runner": "checkout-guard",
+      "file": ".claude/hooks/scripts/run-with-checkout-guard.ts",
+      "name": "new ignored entries",
+      "leaf": {
+        "outcome": "fail",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-changed-breadth/test-changed-shared-files/implementation/check-selftest-1791851299061-1369323.log"
+      },
+      "retry": {
+        "outcome": "pass",
+        "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-changed-breadth/test-changed-shared-files/implementation/check-selftest-1791851571256-1699505.log"
+      },
+      "verdict": "unverified"
+    }
+  ]
+}

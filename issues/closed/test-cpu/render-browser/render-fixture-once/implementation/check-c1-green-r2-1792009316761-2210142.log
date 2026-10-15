@@ -1,0 +1,16 @@
+bun test v1.4.3 (c6da4a4d3)
+[PASS] expectations 1.0.0 reproduce on Bun x
+
+.claude/skills/dev-render-satellite/test/fixture-once.test.ts:
+(pass) fixture network built once, cloned per run > cloneFixtureSites copies the seed's artifact and control trees byte-identically [14.97ms]
+(pass) fixture network built once, cloned per run > a --seed child clones the fixture instead of rebuilding it [196.85ms]
+(pass) fixture network built once, cloned per run > record-expectations keeps both named scenarios registered [0.08ms]
+
+.claude/skills/dev-render-satellite/test/record-expectations.test.ts:
+(pass) record-expectations aggregation > two failing checks are both named and the report is non-zero [0.33ms]
+(pass) record-expectations aggregation > all-pass checks report zero [0.05ms]
+
+ 5 pass
+ 0 fail
+ 23 expect() calls
+Ran 5 tests across 2 files. [491.00ms]

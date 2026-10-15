@@ -1,0 +1,17 @@
+Head: 589f8960ee0785823a7d9081b6b491bddbe4cb1c
+Command: bun test ./.claude/skills/test-audit-backlink-portfolio/scripts/test/fixture-runner-aggregation.test.ts
+Exit: 0
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/test-audit-backlink-portfolio/scripts/test/fixture-runner-aggregation.test.ts:
+(pass) verify-diff-fixture names two failing cases and exits non-zero [19.55ms]
+(pass) verify-disavow-tail-build names two failing cases and exits non-zero [34.18ms]
+(pass) kit-smoke-check names two failing kit entries and exits non-zero [22.48ms]
+(pass) kit-smoke-check rejects duplicate resolver rows in the root index [57.78ms]
+(pass) verify-single-cohort names both changed byte pairs and exits non-zero [37.08ms]
+(pass) verify-single-cohort reports a byte pair and analysis failure together [23.56ms]
+
+ 6 pass
+ 0 fail
+ 17 expect() calls
+Ran 6 tests across 1 file. [210.00ms]

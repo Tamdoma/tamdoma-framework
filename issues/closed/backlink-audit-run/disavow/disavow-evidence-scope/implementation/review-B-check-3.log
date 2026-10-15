@@ -1,0 +1,5 @@
+Command: bun run test:backlink-disavow-tail-build
+Head: 8bde0cc2334960484b888a9fca3e817ec5d5d6dc
+Exit: 0
+disavow-tail-build fixtures verified
+$ python3 .claude/skills/test-audit-backlink-portfolio/scripts/verify-disavow-tail-build-fixtures.py

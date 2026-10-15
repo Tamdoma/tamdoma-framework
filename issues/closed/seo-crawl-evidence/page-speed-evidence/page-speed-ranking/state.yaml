@@ -1,0 +1,31 @@
+slug: page-speed-ranking
+phase: merged
+created: 2026-10-13
+repo: framework
+debate: "no"
+blocked-by:
+  - page-speed-collect
+sources:
+  - "Tamdoma/tamdoma-framework#219"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tF9
+env_names: []
+env_generation: 4
+pane:
+  A: wA:pXT
+  B: wA:pXV
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-14T16:29:39.597Z
+frozen:
+  .claude/skills/test-audit-technical-seo/test/rank-pagespeed.test.ts: d317c0c76e3126002c00455d2f0848f979b70df4
+  integrations/tests/seo-spider-subroutines.test.ts: f5806cbdd17d40c9bfe3043d3c5d1fdbb839c884
+frozen_cited: []

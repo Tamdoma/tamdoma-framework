@@ -1,0 +1,37 @@
+# Design: promotion-script
+
+## Binding decisions, verbatim
+From [Promotion layout](/home/ivan/Work/infra/tamdoma/framework/issues/chart/backlink-audit-run/forks/promotion-layout.md), Taken:
+Operator 2026-10-12: "1a | 2a | 3a | 4a" (after a plain restatement).
+1. 1a: promotion keeps the flat nine-file destination and maps each artifact from its writer's declared path (`analysis/diff.json`, `analysis/link-grades.json`, `raw/toxic-links-summary.json`, the rest at the run root). Writers do not move. A before-merge check pairs every map source with a writer `outputs_written` (systemic 2a). `ahrefs-spam-signals.md:18` gets the full bound run prefix. `classification.csv` and `cluster.csv` map to the writer paths pull-handoff settles. The blueprint Analysis -> Review handoff names the same sources.
+2. 2a: the runtime unknown-top-level-artifact refusal (`promote-deliverable.md:80`) is removed, not widened. A before-merge check requires every declared analytical output of the skill to be mapped or explicitly excluded. Destination checks stay: exactly nine artifacts, no exclusions. Framework bookkeeping (`unit-outcomes.json`, `.lock`, phase-outcomes) is untouched.
+3. 3a: promotion becomes a script called by the review route and by its proofs; the smoke helper's separate transaction goes. Existing staging and rollback outcome kept: a failure after any target change restores the prior pack.
+4. 4a: the run directory is the validated manifest path's parent, after the merged resolver confirms it matches recorded `site_slug` and `run_id`. No stored `run_root`. A mismatch refuses with the target unchanged.
+Binding for proof: runs on a folder produced by the real writers, never fabricated; covers bookkeeping coexistence, missing-source refusal, unchanged source bytes, rollback, and a second audit consuming the first pack. Operator 2026-10-14 (D12): the second audit consuming the pack is proven by prior-pack-diff criterion 1. This leaf proves the four files at the paths that leaf reads, and records its own changed review route (whole-skill-review, then promote-deliverable) in one real `claude -p` session replayed by the spine, as the pull-rebuild-scripts recording does with its `capture.ts`.
+
+From [Audit spine](/home/ivan/Work/infra/tamdoma/framework/issues/chart/backlink-audit-run/forks/spine.md), Taken:
+Operator 2026-10-12, Q1: "1a - But this actually has to be done with the framework itself, which is run on claude code. So claude  code must be doing this." 1a: a prerequisite spine leaf captures real Claude Code (`claude -p`) sessions running the backlink skill on a scrubbed real pull slice through the existing session-trace capture, records them in-repo, and a replay spine test in `.claude/hooks/tests/` runs real scripts with agent stages replayed in the blocking selftest.
+
+Operator 2026-10-12, Q2: "2a". Fixed scripts for counting and matching (normalize, classify, cluster, shares, toxicity and disavow rules, coverage counting, pack selection, inventory mapping, diff, promotion copy). Claude Code calls them as tools and keeps judgment: reports, review notes, competitor brand names, unclear-page marks, disavow justification with the operator, competitor relevance.
+
+From [systemic structure](/home/ivan/Work/infra/tamdoma/framework/issues/chart/shared-contracts/forks/systemic-structure.md), Taken 2a, 3a, 4a (see that file): writer outputs pair with readers on one shared schema checked before merge; fakes of pinned outside tools replay recorded real answers; routes check outside inputs before any real change and each output before the next step uses it.
+
+Handoff review, operator 2026-10-12: "1a | 2a | 3a": epic backlink-audit-run with four issues; L9-L11 do not wait for shared-contracts (whichever lands second conforms to its reads/schema declarations); debate no. Spine, operator 2026-10-12: Q1 1a with "claude code must be doing this", Q2 2a ([Audit spine](/home/ivan/Work/infra/tamdoma/framework/issues/chart/backlink-audit-run/forks/spine.md)). Spine command `bun test ./.claude/hooks/tests/backlink-audit-spine.test.ts` inside blocking `selftest`; stage table in /home/ivan/Work/infra/tamdoma/framework/issues/chart/backlink-audit-run/CHART.md.
+
+Excluded binding decisions: All other forks.
+
+## Standing design
+/home/ivan/.claude/skills/chart-issues/assets/standing-design.md, read as: criteria are proven at the real skill boundary (the script the subroutine calls) on run folders produced by the real writers in a temporary workspace, never on hand-made stand-ins for an upstream writer's output. Counting and matching are deterministic scripts; Claude Code calls them as tools and keeps judgment (spine 2a). Agent stages replay recordings from a real Claude Code run, never hand-patched. A leaf changing an agent stage's instructions or output shape runs one real Claude Code call of that stage through its consumer and checks and names the property proved: a leaf blocked by backlink-audit-spine re-records with its capture script; a leaf landing without it uses the existing `launchSkillSession` and `createReplayConsumer` (`.claude/workflow/scripts/lib/`) and saves that stage's outputs and session record with source, revision, date and command under the owning skill's `kit/fixtures/recordings/<leaf>/`, replayed by the leaf's own check; the spine later captures the integrated audit separately. A bug-fix criterion is red before the fix and green after, with the red observed at the real boundary, not inferred from source. New behavior shows one deliberate break turning its test red. Every new proof is reachable from a blocking check: a `test:backlink-*` script listed in `framework:verify` under this skill's folder (selected by `test_changed`), or a test under `.claude/hooks/tests/` (run by `selftest`). Tests check observable results, never prose wording. No paid Ahrefs pull and no outside call except the spine capture in backlink-audit-spine and re-recording under the rule above. New behavior: each refusal and the map check show one deliberate break.
+
+## Leaf architecture
+Owned surfaces:
+- New `.claude/skills/test-audit-backlink-portfolio/scripts/promote-deliverable.ts` (map, staging, snapshot, flip, rollback, destination checks).
+- New `.claude/skills/test-audit-backlink-portfolio/scripts/verify-promotion-map.ts`, the single home of the map check, wired as `test:backlink-promotion-map` in `framework:verify`.
+- `.claude/skills/test-audit-backlink-portfolio/subroutines/finalize/promote-deliverable.md`: calls the script; drops `run_root` and the runtime unknown-file check (:80).
+- `.claude/skills/test-audit-backlink-portfolio/subroutines/phases/whole-skill-review.md` (~:40-45): calls the script after approval.
+- `.claude/workspaces/seo/blueprints/backlink-portfolio-audit.md` (~:187) names the mapped sources. `.claude/skills/test-audit-backlink-portfolio/subroutines/analysis/ahrefs-spam-signals.md:18`: full bound run prefix.
+- `.claude/hooks/tests/backlink-audit-spine.test.ts`: promotion stage. `.claude/skills/test-audit-backlink-portfolio/scripts/smoke-promotion.ts` and its package script: deleted.
+Map: `report-team.md`, `report-client.md`, `findings.json`, `competitor-benchmark.csv`, `classification.csv`, `cluster.csv` at the run root; `analysis/diff.json`, `analysis/link-grades.json`, `raw/toxic-links-summary.json`.
+Exclusions: framework root promotion (phase-lifecycle), writer locations, approval semantics.
+
+Blocked by: pull-rebuild-scripts, backlink-audit-spine.

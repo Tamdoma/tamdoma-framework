@@ -1,0 +1,40 @@
+bun test v1.4.3 (c6da4a4d3)
+Subagent Stop Completion Tests
+==================================================
+
+
+.claude/hooks/tests/subagent-stop-completion.test.ts:
+701 |   });
+702 |   expect(stopped.status, 'taskstop exit: ' + stopped.stderr).toBe(0);
+703 | 
+704 |   const record = expectSingleEvidence(run);
+705 |   expect(record.status).toBe('verified');
+706 |   expect(record.source).toBe('taskstop');
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: "taskstop"
+Received: "subagentstop"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/subagent-stop-completion.test.ts:706:25)
+(fail) effort-i: TaskStop with a derived transcript records verified and releases the slot [144.79ms]
+730 |   expect(stopped.status, 'taskstop exit: ' + stopped.stderr).toBe(0);
+731 | 
+732 |   const record = expectSingleEvidence(run);
+733 |   expect(record.status).toBe('unverified');
+734 |   expect(record.reason).toBe('missing-transcript');
+735 |   expect(record.source).toBe('taskstop');
+                              ^
+error: expect(received).toBe(expected)
+
+Expected: "taskstop"
+Received: "subagentstop"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/subagent-stop-completion.test.ts:735:25)
+(fail) effort-j: TaskStop without a derived transcript records unverified without deferring [138.10ms]
+
+ 0 pass
+ 9 filtered out
+ 2 fail
+ 27 expect() calls
+Ran 2 tests across 1 file. [294.00ms]

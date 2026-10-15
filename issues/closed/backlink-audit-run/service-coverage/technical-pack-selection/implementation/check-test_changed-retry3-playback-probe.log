@@ -1,0 +1,23 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-probe.test.ts:
+page-measure: runtime /tmp/page-measure-9uT89z
+page-measure: runtime removed /tmp/page-measure-9uT89z
+(pass) real recorded background controls must be reachable to prove visitor pause [8432.21ms]
+page-measure: runtime /tmp/page-measure-DIHYRG
+page-measure: runtime removed /tmp/page-measure-DIHYRG
+(pass) pause persistence observes the page re-entry callback inside the window [3563.59ms]
+page-measure: runtime /tmp/page-measure-3ESaHJ
+page-measure: runtime removed /tmp/page-measure-3ESaHJ
+(pass) autoplay rejection records the reason instead of passing the toggle proof [13307.50ms]
+page-measure: runtime /tmp/page-measure-JvBN6f
+page-measure: runtime removed /tmp/page-measure-JvBN6f
+(pass) a page with no matching video records unknown with a reason and wait time [6431.44ms]
+
+.claude/skills/test-audit-design-impeccable/kit/scripts/lib/playback-launch-failure.test.ts:
+(pass) missing browser binary fails the proof with a named reason and cleans up [26.68ms]
+
+ 5 pass
+ 0 fail
+ 29 expect() calls
+Ran 5 tests across 2 files. [31.78s]

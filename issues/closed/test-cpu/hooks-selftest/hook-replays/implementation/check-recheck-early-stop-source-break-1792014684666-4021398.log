@@ -1,0 +1,26 @@
+bun test v1.4.3 (c6da4a4d3)
+Subagent Stop Completion Tests
+==================================================
+
+
+.claude/hooks/tests/subagent-stop-completion.test.ts:
+356 |   expect(dispatch?.claimed_at !== undefined, 'drained dispatch claimed').toBe(true);
+357 |   expect(dispatch?.completed_at !== undefined, 'drained dispatch completed').toBe(true);
+358 |   const records = readEvidenceRecords();
+359 |   expect(records.length, 'drain appends exactly one evidence record').toBe(1);
+360 |   expect(records[0].status).toBe('verified');
+361 |   expect(records[0].source, 'drained stop stamps the early-stop source').toBe('early-stop');
+                                                                               ^
+error: drained stop stamps the early-stop source
+
+Expected: "early-stop"
+Received: "subagentstop"
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/subagent-stop-completion.test.ts:361:74)
+(fail) 2c: reversed order holds stop then drains on receipt [148.07ms]
+
+ 0 pass
+ 10 filtered out
+ 1 fail
+ 12 expect() calls
+Ran 1 test across 1 file. [158.00ms]

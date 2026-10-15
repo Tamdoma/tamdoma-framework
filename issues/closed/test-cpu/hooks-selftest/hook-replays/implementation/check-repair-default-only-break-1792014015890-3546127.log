@@ -1,0 +1,34 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/capture-failure-mode.test.ts:
+164 |   const entries: string[] = readdirSync(evidenceRoot).sort();
+165 |   for (const entry of entries) {
+166 |     expect(
+167 |       spec.allowedRootEntry.some((allowed) => allowed.test(entry)),
+168 |       spec.name + ': unexpected entry under evidence root: ' + entry + ' (all: ' + entries.join(', ') + ')\n' + output,
+169 |     ).toBe(true);
+            ^
+error: capture-verify.ts --case record: unexpected entry under evidence root: website-opus55-medium (all: website, website-opus55-medium)
+[capture-verify] evidence root: /var/tmp/akr-1000/6855/dcc65a03/run-Jmoqmj/cfm-JTwKfH/copy-gates-cleanup-rB3ZdN
+[capture-verify] validate-handoff test-verify: VALID
+[capture-verify] release-session-lease: No session lease held
+[capture-verify] failure evidence kept at ../../../../../../var/tmp/akr-1000/6855/dcc65a03/run-Jmoqmj/cfm-JTwKfH/copy-gates-cleanup-rB3ZdN/website
+Error: session-trace: claude exited 1: 
+    at <anonymous> (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/workflow/scripts/lib/session-trace.ts:188:15)
+    at async launchSkillSession (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/workflow/scripts/lib/session-trace.ts:249:53)
+    at async runSession (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-shared.ts:310:21)
+    at async runRecord (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-verify.ts:156:43)
+    at async main (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-verify.ts:200:20)
+
+
+Expected: true
+Received: false
+
+      at expectKeptFailure (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/capture-failure-mode.test.ts:169:7)
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/hook-replays/.claude/hooks/tests/capture-failure-mode.test.ts:223:9)
+(fail) capture-verify.ts --case record keeps failure evidence at caller and default holders [12958.47ms]
+
+ 0 pass
+ 1 fail
+ 19 expect() calls
+Ran 1 test across 1 file. [12.97s]

@@ -1,0 +1,360 @@
+bun test v1.4.3-canary.1 (620b50f6a)
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as workspace from default handoff=/.spec/batch-admission/prep.json ownership=workspace source=default
+[tamdoma][WARN][handoff-warning] Output path outputs.log_path parent directory does not exist: .temp/batch-admission/logs skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Output path outputs.deliverable_dir parent directory does not exist: seo/satellite-network skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Missing framework input: business_data_path (.spec/shared/business/) — orchestrator should always include this skill=write-satellite-content
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as workspace from default handoff=/.spec/batch-admission/finalize.json ownership=workspace source=default
+[tamdoma][WARN][handoff-warning] Output path outputs.log_path parent directory does not exist: .temp/batch-admission/logs skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Output path outputs.deliverable_dir parent directory does not exist: seo/satellite-network skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Missing framework input: business_data_path (.spec/shared/business/) — orchestrator should always include this skill=write-satellite-content
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as workspace from default handoff=/.spec/batch-admission/verify.json ownership=workspace source=default
+[tamdoma][WARN][handoff-warning] Output path outputs.log_path parent directory does not exist: .temp/batch-admission/logs skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Output path outputs.deliverable_dir parent directory does not exist: seo/satellite-network skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Missing framework input: business_data_path (.spec/shared/business/) — orchestrator should always include this skill=write-satellite-content
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as workspace from default handoff=/.spec/batch-admission/legacy.json ownership=workspace source=default
+[tamdoma][WARN][handoff-warning] Output path outputs.log_path parent directory does not exist: .temp/batch-admission/logs skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Output path outputs.deliverable_dir parent directory does not exist: seo/satellite-network/test-net/site-1 skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Missing framework input: business_data_path (.spec/shared/business/) — orchestrator should always include this skill=write-satellite-content
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as workspace from default handoff=/.spec/batch-admission/legacy-dry-run.json ownership=workspace source=default
+[tamdoma][WARN][handoff-warning] Output path outputs.log_path parent directory does not exist: .temp/batch-admission/logs skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Output path outputs.deliverable_dir parent directory does not exist: seo/satellite-network/test-net/site-1 skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Missing framework input: business_data_path (.spec/shared/business/) — orchestrator should always include this skill=write-satellite-content
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as workspace from default handoff=/.spec/batch-admission/prep-no-id.json ownership=workspace source=default
+[tamdoma][WARN][handoff-warning] Output path outputs.log_path parent directory does not exist: .temp/batch-admission/logs skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Output path outputs.deliverable_dir parent directory does not exist: seo/satellite-network skill=write-satellite-content
+[tamdoma][WARN][handoff-warning] Missing framework input: business_data_path (.spec/shared/business/) — orchestrator should always include this skill=write-satellite-content
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as workspace from default handoff=/.spec/batch-admission/batch.json ownership=workspace source=default
+[tamdoma][WARN][handoff-warning] Output path outputs.log_path parent directory does not exist: .spec/workspaces/seo/orchestrator/logs skill=write-satellite-batch
+[tamdoma][WARN][handoff-warning] Output path outputs.deliverable_dir parent directory does not exist: /seo/satellite-network skill=write-satellite-batch
+[tamdoma][WARN][handoff-warning] Missing framework input: business_data_path (.spec/shared/business/) — orchestrator should always include this skill=write-satellite-batch
+e2e stdout file: /var/tmp/akr-1000/6855/7974c994/run-cptD6D/readable-outbound-links-e2e-p7jpHD/stdout.txt
+$ bun test --isolate ./.claude/skills/write-satellite-content/test/
+
+.claude/skills/write-satellite-content/test/batch-admission.test.ts:
+(pass) inject-context admits prep handoff and injects its phase subroutine [15.83ms]
+(pass) inject-context admits finalize handoff and injects its phase subroutine [16.12ms]
+(pass) inject-context admits verify handoff and injects its phase subroutine [14.96ms]
+(pass) inject-context admits the batch handoff with only the mapped page-kind subroutines [14.43ms]
+(pass) handoff-schema admits prep handoff [31.14ms]
+(pass) handoff-schema admits finalize handoff [0.42ms]
+(pass) handoff-schema admits verify handoff [0.31ms]
+[tamdoma][BLOCK][handoff-schema-invalid] Handoff validation failed:
+  - direct-route-required: handoff declares no blueprint and no route; skill write-satellite-content requires a route naming one of: default (), prep (phases/prep), finalize (phases/finalize)…
+(pass) handoff-schema refuses the removed-mode handoff legacy [0.84ms]
+[tamdoma][BLOCK][handoff-schema-invalid] Handoff validation failed:
+  - direct-route-required: handoff declares no blueprint and no route; skill write-satellite-content requires a route naming one of: default (), prep (phases/prep), finalize (phases/finalize)…
+(pass) handoff-schema refuses the removed-mode handoff legacy-dry-run [0.39ms]
+[tamdoma][BLOCK][handoff-schema-invalid] Handoff validation failed:
+  - Missing required input: network_id (Satellite network id, for example net-2026-09.) skill=write-satellite-content errors=Missing required input: network_id (Satellite network id, for exam…
+(pass) handoff-schema refuses a network route missing network_id [0.55ms]
+(pass) handoff-schema admits the batch handoff [0.42ms]
+
+.claude/skills/write-satellite-content/test/batch-sentinel-instruction.test.ts:
+(pass) rendered batch worker carries the body-link sentinel rule [15.10ms]
+(pass) meta-batch-slot SKILL.md files stay free of the sentinel literal [0.07ms]
+
+.claude/skills/write-satellite-content/test/content-batch-contract.test.ts:
+(pass) pageBodySha256 hashes the parsed body, ignoring manifest fields [1.38ms]
+(pass) validateAnchorJudgments accepts judgments covering every body link on a link-less page [0.22ms]
+(pass) validateAnchorJudgments rejects old evidence for an edited body [0.05ms]
+(pass) validateAnchorJudgments rejects a stale judged hash [0.01ms]
+(pass) validateAnchorJudgments rejects judgments for a retargeted link [0.03ms]
+
+.claude/skills/write-satellite-content/test/content-batch-schemas.test.ts:
+unknown format "date" ignored in schema at path "#/$defs/claim_binding/properties/observed_at"
+unknown format "date" ignored in schema at path "#/$defs/claim_binding/properties/observed_at"
+(pass) page-brief schema accepts a brief with and without the update block [1.25ms]
+(pass) page-brief schema rejects a brief missing page_kind [0.02ms]
+(pass) page-brief schema rejects a malformed update block [0.03ms]
+(pass) page-brief schema requires editorial_identity with a valid id and nonblank fields [0.09ms]
+(pass) page-brief schema accepts supplied_facts only as a non-empty known-key object [0.08ms]
+(pass) page-evidence schema accepts a final evidence record [0.72ms]
+(pass) page-evidence schema rejects evidence without anchor judgments [0.02ms]
+(pass) page-evidence schema rejects an applied_ideas entry without idea_id [0.01ms]
+(pass) page-brief schema accepts a brief without a client_link and rejects qa_client_cta [0.09ms]
+(pass) page-evidence schema accepts the optional client_anchor_text override [0.03ms]
+(pass) page-evidence schema accepts an optional refusals array of refusal entries [0.02ms]
+(pass) page-evidence schema rejects a malformed refusal entry [0.03ms]
+(pass) page-evidence schema gates disclaimer_sentences on disclaimer_body_sha256 [0.05ms]
+(pass) weave-manifest schema accepts the contract manifest [0.55ms]
+(pass) weave-manifest schema rejects a non-session generation source and unknown link kinds [0.17ms]
+
+.claude/skills/write-satellite-content/test/content-weaver-contract.test.ts:
+(pass) skill scaffold catalog lists exactly the subroutine files on disk [0.22ms]
+(pass) shared schemas and satellite-network config example validate [41.21ms]
+(pass) canonical page kinds stay lockstep with sitemap enum and contact has no host [0.29ms]
+(pass) frontmatter schema kind enum matches canonical page kinds and validates question_detail [6.62ms]
+(pass) all canonical page-kind subroutines preserve canonical fixture expectations [0.17ms]
+(pass) per-kind structural validation exercises every canonical generator anatomy [1.87ms]
+(pass) cross_links non-empty hard-halts instead of silently dropping links [0.07ms]
+(pass) client links use sentinel-or-refuse contract [0.10ms]
+(pass) pages without a body client link emit nothing and never append a footer [0.02ms]
+(pass) effectiveClientAnchor returns phrased draft text only for partial_match [0.02ms]
+(pass) client-link source parity covers body links, phrased text, and skips link-less pages [0.14ms]
+(pass) silently-dropped checks skip pages without a planned body link [0.03ms]
+(pass) 10-page happy path places every planned body link with no refusals [0.07ms]
+(pass) body-link refusal policy modes map to halt or continue [0.01ms]
+(pass) contact no-host refusal fixture records refusal and policy behavior [0.01ms]
+(pass) anchor-text probe NO response produces anchor mismatch refusal [0.03ms]
+(pass) dilutor ledger collision halts the dry run [0.03ms]
+(pass) front matter read and write are deterministic and keep placed_links out [0.50ms]
+(pass) refusals renderer is sorted and byte-stable [0.30ms]
+(pass) page seed changes when persona hash changes [0.08ms]
+(pass) normalizeSuppliedFacts maps undefined and {} to absent, keeps populated objects [0.02ms]
+(pass) author name joins the review allowlist only when nonblank [0.08ms]
+(pass) resume byte equality holds for deterministic serialization [0.12ms]
+(pass) per-axis drift halts until a matching structured acceptance is present [0.10ms]
+(pass) recorded body fixtures contain one canonical body per page kind [0.59ms]
+(pass) canonical JSON is stable across key order [0.04ms]
+(pass) empty refusals artifact is emitted as canonical JSON shape
+(pass) halt handler preserves failed content with Windows-safe unique name [0.24ms]
+(pass) dossier provider GBP accepts null, place URLs, and api=1 search URLs [0.57ms]
+(pass) dossier provider GBP rejects non-profile URLs naming the provider [0.23ms]
+(pass) claim bindings pass on inline profile links plus shared source lines [0.60ms]
+(pass) RAW_URL_IN_TEXT fires on bare and code-span URLs [0.04ms]
+(pass) CLAIM_BINDING_MISSING fires on a dossier number with no binding [0.03ms]
+(pass) CLAIM_BINDING_UNKNOWN_FACT fires on unknown provider, kind, key, or provenance [0.05ms]
+(pass) numberless fact bindings resolve and cover no sentence numbers (F1) [0.07ms]
+(pass) CLAIM_BINDING_WRONG_PROVIDER fires when the shared number is bound elsewhere [0.09ms]
+(pass) PROVIDER_LINK_WRONG_TARGET fires on absolute off-profile targets only [0.05ms]
+(pass) PROVIDER_WEBSITE_LINKED fires on provider-website hosts except the client URL [0.03ms]
+(pass) rank item links: item-1 client link exempt only on the planned top-N page [0.17ms]
+(pass) dilutor links must exist once with a nonempty non-URL anchor [0.05ms]
+(pass) OUTBOUND_LINK_UNPLANNED fires on unplanned absolute targets; relative links pass [0.08ms]
+(pass) website-form bindings need the bare host in plain text [0.14ms]
+(pass) page subject entities extract capitalized title runs plus geo values verbatim [0.06ms]
+(pass) page subject entities add city and geo_scope verbatim and skip blanks [0.02ms]
+(pass) page subject entities dedupe and sort longest-first
+(pass) page proper-noun allowlist merges site entries with title and geo entities [0.02ms]
+(pass) page proper-noun allowlist dedupes and skips blank geo fields
+(pass) page proper-noun allowlist sorts merged entries longest-first
+
+.claude/skills/write-satellite-content/test/dedupe-chrome.test.ts:
+(pass) findChromeCollisions returns empty when no 4+ word string repeats [0.42ms]
+(pass) findChromeCollisions reports a cross-field collision from each site's side [0.10ms]
+(pass) findChromeCollisions ignores repeated strings under four words [0.05ms]
+(pass) findChromeCollisions reports every colliding field on a site [0.22ms]
+(pass) findChromeCollisions reports each same-value field a peer also carries [0.07ms]
+(pass) findChromeCollisions never reports a site against itself [0.05ms]
+
+.claude/skills/write-satellite-content/test/phase-close.test.ts:
+(pass) content-writing closes through the parallelizable branch with the manifest [324.02ms]
+(pass) content-verify closes through the repairs_with branch with the gate handoff [162.70ms]
+(pass) prep closes from completion, not via the CLI [158.56ms]
+(pass) finalize closes from completion, not via the CLI [18.69ms]
+
+.claude/skills/write-satellite-content/test/prepare-briefs-live-plan.test.ts:
+(pass) prepare-briefs against live plan output > B2.1/B2.2: real pipeline artifacts feed real prep and every brief validates [543.85ms]
+(pass) prep/verify allowlist equality > D6c: every written brief allowlist equals the verify recomputation [362.10ms]
+
+.claude/skills/write-satellite-content/test/review-page-contracts.test.ts:
+(pass) review templates render without Review, rating, Person nodes, or reviewer ids [2.45ms]
+(pass) every content-weaver slot in rendered graphs is declared in slots.md and schema.schema.json [0.25ms]
+(pass) review_or_comparison example validates against schema.schema.json [18.83ms]
+(pass) raw Source: URL lines are rejected as RAW_URL_IN_TEXT [1.56ms]
+(pass) provider review checks flag an unlisted capital run [0.15ms]
+(pass) topn_list and comparison flag a missing methodology note [0.26ms]
+(pass) Phoenix dossier values bound through the website form pass and stay city-scoped [0.34ms]
+(pass) the item-1 client link is exempt only on the planned top-N page [0.27ms]
+(pass) loadProvidersDossier rejects an evidence entry for a non-listed provider [0.30ms]
+(pass) loadProvidersDossier rejects a non-integer google_review_count [0.11ms]
+(pass) loadProvidersDossier rejects a GBP value outside the allowed URL forms [0.10ms]
+
+.claude/skills/write-satellite-content/test/update-units.test.ts:
+(pass) isValidChoiceFile accepts a valid choice [0.06ms]
+(pass) isValidChoiceFile accepts the null choice [0.01ms]
+(pass) isValidChoiceFile rejects a cycle_id mismatch
+(pass) isValidChoiceFile rejects an idea_id mismatch
+(pass) isValidChoiceFile rejects candidate_urls that differ from the idea [0.02ms]
+(pass) isValidChoiceFile rejects a dilutor_url outside the candidates
+(pass) isValidChoiceFile rejects a judged source whose hash differs from the current body [0.01ms]
+(pass) isValidChoiceFile rejects a judged source with no current body
+(pass) isValidChoiceFile rejects missing judged_sources and non-objects [0.04ms]
+(pass) ideaSlug resolves planned_slug then the authored slug, never the title [0.03ms]
+(pass) buildUpdateBlock returns the cycle block with the bound hash [0.02ms]
+
+.claude/skills/write-satellite-content/test/no-test-respawn.test.ts:
+(pass) owned surfaces spawn no test files, lanes or self-test runs > no banned literal inside any spawn call [24.54ms]
+(pass) owned surfaces spawn no test files, lanes or self-test runs > mpa-navigation/run.js spawns no astro check step [0.15ms]
+(pass) each named script keeps one real CLI run (criterion 3) > prepare-briefs.ts is spawned from prepare-briefs-live-plan.test.ts [0.19ms]
+(pass) each named script keeps one real CLI run (criterion 3) > finalize-network.ts is spawned from finalize-network.test.ts [0.20ms]
+(pass) each named script keeps one real CLI run (criterion 3) > verify-network.ts is spawned from verify-network.test.ts [0.43ms]
+(pass) each named script keeps one real CLI run (criterion 3) > assemble-page.ts is spawned from assemble-page.test.ts [0.16ms]
+(pass) each named script keeps one real CLI run (criterion 3) > batch-lane.ts is spawned from phase-close.test.ts [0.14ms]
+
+.claude/skills/write-satellite-content/test/prepare-briefs.test.ts:
+(pass) networkPoolPaths name_pool_dir resolves to the shared persona name-pool dir [0.13ms]
+(pass) prepare-briefs > D11 sitemap subject projects into the brief; absent subject stays absent [45.00ms]
+(pass) prepare-briefs > D7/D8 place-titled service_city page gains its subject; sibling and foreign nouns stay flagged [8.13ms]
+(pass) prepare-briefs > AC4.1 pool smell failure halts before any write [3.29ms]
+(pass) prepare-briefs > AC4.2 ten sites by twelve pages yields twenty single-site batches capped at eight [47.62ms]
+(pass) prepare-briefs > AC4.3 supplied_facts {} prep does not halt and emits no supplied_facts key [5.96ms]
+(pass) prepare-briefs > AC4.2 literal design manifest: one unit through create resolves once-prefixed paths [1.83ms]
+(pass) prepare-briefs > AC4.3 rerun adds no duplicate units and rewrites byte-identical assignments [14.02ms]
+(pass) prepare-briefs > request.json match resumes: briefs untouched, round-2 emits only unfinished units [8.80ms]
+(pass) prepare-briefs > F1.1 canonical manifest style feeds real batch-lane sync end to end [5.13ms]
+(pass) prepare-briefs > F1.2 rerun with unchanged input rewrites byte-identical assignments and updates only statuses [12.45ms]
+(pass) prepare-briefs > AC4.4 empty pending set prints NO_UNITS and skips create [9.16ms]
+(pass) prepare-briefs > AC4.5 refresh idea yields one review_only unit, peer site untouched [6.22ms]
+(pass) prepare-briefs > new_article brief uses the authored slug, records planned_slug and carries subject [34.26ms]
+(pass) prepare-briefs > AC4.5 two ideas on one page yield one unit [5.21ms]
+(pass) prepare-briefs > AC4.5 rerun after worker finished emits no new unit [7.32ms]
+(pass) prepare-briefs > AC4.5 same positional idea_id applies in each cycle [4.72ms]
+(pass) prepare-briefs > AC4.5 SOURCE_MISSING and SOURCE_CHANGED rejections do not halt [5.13ms]
+(pass) prepare-briefs > AC4.5 dilutor idea yields one dilutor_choice unit carrying source bodies [4.65ms]
+(pass) prepare-briefs > AC4.5 stale choice file is deleted so the unit re-emits; valid choice suppresses [6.14ms]
+(pass) prepare-briefs > R2.3 a refresh idea and a dilutor idea on one page yield one page unit plus one choice unit [6.56ms]
+(pass) prepare-briefs > R2.4 a dilutor idea with zero source occurrences rejects SOURCE_MISSING [3.27ms]
+(pass) prepare-briefs > AC1.1 provenance-stamped dilutors project to {url, title} and every brief validates [4.59ms]
+(pass) prepare-briefs > QK-O1 briefs carry planned_topn_slug from the link plan or null when absent [7.15ms]
+(pass) prepare-briefs > B1.1 prep maps only planned body links and drops body_link_planning [4.02ms]
+(pass) prepare-briefs > AC3.3 provider_context carries the active dossier geography with GBP into briefs [5.15ms]
+(pass) prepare-briefs > F1/F3 dilutor-choice batch over the page budget regroups and publishes only accepted batches [27.04ms]
+(pass) prepare-briefs > F1/F3 a terminal fit refusal removes the candidate and preserves the published assignments [9.86ms]
+(pass) prepare-briefs > AC1.3 an uppercase sitemap slug halts PREP_BRIEF_SCHEMA_INVALID and writes nothing [3.31ms]
+
+.claude/skills/write-satellite-content/test/assemble-page.test.ts:
+unknown format "date" ignored in schema at path "#/$defs/claim_binding/properties/observed_at"
+unknown format "date" ignored in schema at path "#/$defs/claim_binding/properties/observed_at"
+(pass) AC5.1 findings refuse with page and paragraph > off-allowlist proper noun reports the paragraph [4.15ms]
+(pass) AC5.1 findings refuse with page and paragraph > a missing anchor judgment names the link paragraph [1.01ms]
+(pass) AC5.2 clean assembly writes contract output > exits 0, prints ASSEMBLY_OK, and writes page plus evidence [65.34ms]
+(pass) AC5.2 clean assembly writes contract output > body-position client link replaces the sentinel and stays judged [2.57ms]
+(pass) AC5.2 clean assembly writes contract output > a phrased partial_match anchor from the evidence draft is the emitted text [0.90ms]
+(pass) AC5.2 clean assembly writes contract output > a leftover sentinel on a page with no client link is a links finding [0.31ms]
+(pass) AC5.2 clean assembly writes contract output > a footer-position client link appends no <footer> block [0.59ms]
+(pass) AC5.3 prose is never rewritten > every non-link body line is byte-identical in the final page [0.77ms]
+(pass) AC5.4 stale evidence and retargeted links refuse with a links diagnostic > edited judged body with old evidence refuses [0.59ms]
+(pass) AC5.4 stale evidence and retargeted links refuse with a links diagnostic > recomputed generation hash with stale judgment hash refuses [0.50ms]
+(pass) AC5.4 stale evidence and retargeted links refuse with a links diagnostic > a changed link target refuses [0.63ms]
+(pass) AC5.5 SOURCE_CHANGED guard > bound hash plus a changed on-disk page refuses with no write [0.82ms]
+(pass) AC5.5 SOURCE_CHANGED guard > a new page with a null bound hash skips the check [0.70ms]
+(pass) AC5.5 SOURCE_CHANGED guard > bound hash matching the on-disk page proceeds [0.77ms]
+(pass) F2 refusals pipeline > F2.2 a NO verdict records an anchor_text_mismatch refusal and the page completes [0.68ms]
+(pass) F2 refusals pipeline > F2.3 a draft refusal matching the client-link URL omits the link and completes [0.69ms]
+(pass) F2 refusals pipeline > F2.3 without a matching refusal the missing body host stays a blocking links finding [0.33ms]
+(pass) F3.1 body links place on question_detail and cluster pages > question_detail body link replaces the sentinel with no extra marker [0.89ms]
+(pass) F3.1 body links place on question_detail and cluster pages > topic_cluster body link replaces the sentinel with no extra marker [0.57ms]
+(pass) F3.1 body links place on question_detail and cluster pages > geo_cluster body link replaces the sentinel with no extra marker [0.91ms]
+(pass) AC3.1 writer links and claim bindings on the final body > a planned dilutor missing from the body fails dilutor_link_missing [0.35ms]
+(pass) AC3.1 writer links and claim bindings on the final body > a planned dilutor linked twice fails dilutor_link_duplicate [0.32ms]
+(pass) AC3.1 writer links and claim bindings on the final body > a planned dilutor with an empty anchor fails dilutor_anchor_empty [0.36ms]
+(pass) AC3.1 writer links and claim bindings on the final body > a planned dilutor whose anchor is a URL fails dilutor_anchor_is_url [0.30ms]
+(pass) AC3.1 writer links and claim bindings on the final body > an unplanned absolute link fails outbound_link_unplanned [0.33ms]
+(pass) AC3.1 writer links and claim bindings on the final body > a bare URL in reader text fails raw_url_in_text [0.32ms]
+(pass) AC3.1 writer links and claim bindings on the final body > a binding naming no dossier entry fails claim_binding_unknown_fact [0.35ms]
+(pass) AC3.1 writer links and claim bindings on the final body > planned_topn_slug scopes the item-1 client-link exemption to the planned page [1.38ms]
+(pass) AC3.1 writer links and claim bindings on the final body > a stale judgments hash fails before link and binding checks run [0.33ms]
+(pass) AC5.6 swap-repair assembly > a clean swap repair writes the retargeted body verbatim [0.84ms]
+(pass) AC5.6 swap-repair assembly > a body still linking replace_url refuses [0.54ms]
+(pass) AC5.6 swap-repair assembly > a missing dilutor_url link refuses [0.45ms]
+(pass) AC5.6 swap-repair assembly > a two-swap repair body fixing only one swap refuses the residual link [0.61ms]
+(pass) AC5.6 swap-repair assembly > a two-swap repair body fixing both swaps writes the page [0.84ms]
+(pass) AC5.6 swap-repair assembly > a marked disclaimer sentence verbatim in the session body passes [0.65ms]
+(pass) AC5.6 swap-repair assembly > two marked disclaimer sentences refuse [0.33ms]
+(pass) AC5.6 swap-repair assembly > a marked disclaimer sentence absent from the session body refuses [0.29ms]
+(pass) AC5.6 swap-repair assembly > a disclaimer hash not matching the session body refuses [0.28ms]
+(pass) AC5.6 swap-repair assembly > concurrent assemblies leave link-plan and dilutors untouched [1.68ms]
+
+.claude/skills/write-satellite-content/test/readable-outbound-links-e2e.test.ts:
+(pass) readable-outbound-links e2e > AC5.1/AC5.3 pools, providers, briefs, assembly, verify, and render run green [59.77ms]
+(pass) readable-outbound-links e2e > AC5.2 raw URL in prose fails raw_url_in_text [1.16ms]
+(pass) readable-outbound-links e2e > AC5.2 a URL inside a code span fails raw_url_in_text [0.68ms]
+(pass) readable-outbound-links e2e > AC5.2 linking a provider website fails provider_website_linked [0.68ms]
+(pass) readable-outbound-links e2e > AC5.2 a link inside a non-client rank item fails rank_item_link_forbidden [0.76ms]
+(pass) readable-outbound-links e2e > AC5.2 a client link in a later rank item fails client_link_misplaced [0.55ms]
+(pass) readable-outbound-links e2e > AC5.2 the item-1 client link fails client_link_misplaced on a non-planned top-N page (QK-O1) [0.83ms]
+(pass) readable-outbound-links e2e > AC5.2 a shared number bound to the wrong provider fails claim_binding_wrong_provider [0.73ms]
+(pass) readable-outbound-links e2e > AC5.2 a generic Google search URL as a profile fails PROVIDERS_GBP_INVALID [0.63ms]
+(pass) readable-outbound-links e2e > AC5.2 a body edit after evidence binding fails the stale-hash gate [0.35ms]
+
+.claude/skills/write-satellite-content/test/content-batch-negative.test.ts:
+unknown format "date-time" ignored in schema at path "#/properties/iso_timestamp"
+unknown format "date-time" ignored in schema at path "#/properties/iso_timestamp"
+unknown format "uri" ignored in schema at path "#/$defs/refusal/properties/planned_target_url"
+unknown format "uri" ignored in schema at path "#/$defs/refusal/properties/planned_target_url"
+(pass) full lane passes with no API key and a throwing fetch trap recording zero calls [48.37ms]
+(pass) lane scripts contain no network or API-key references [0.20ms]
+(pass) missing recorded body fails with a named code and generates nothing [6.19ms]
+(pass) unmapped finding leaves no repairs envelope for the run [7.21ms]
+(pass) HALT leaves neither findings nor repairs for the run [0.63ms]
+
+.claude/skills/write-satellite-content/test/page-kind-brief-fields.test.ts:
+(pass) page-kind subroutines read only brief fields > (a) every editorial_identity.<x> and supplied_facts.<x> named in subroutines is a schema property [0.55ms]
+(pass) page-kind subroutines read only brief fields > (b) no retired field name appears in subroutines, kit or the batch skill [0.23ms]
+(pass) create handoff over a real prepared brief > (c) the prepared brief and the injected writer context carry no ban list [67.55ms]
+
+.claude/skills/write-satellite-content/test/finalize-network.test.ts:
+unknown format "date-time" ignored in schema at path "#/properties/iso_timestamp"
+unknown format "date-time" ignored in schema at path "#/properties/iso_timestamp"
+unknown format "uri" ignored in schema at path "#/$defs/refusal/properties/planned_target_url"
+unknown format "uri" ignored in schema at path "#/$defs/refusal/properties/planned_target_url"
+unknown format "date-time" ignored in schema at path "#/properties/iso_timestamp"
+unknown format "date-time" ignored in schema at path "#/properties/iso_timestamp"
+unknown format "uri" ignored in schema at path "#/$defs/refusal/properties/planned_target_url"
+unknown format "uri" ignored in schema at path "#/$defs/refusal/properties/planned_target_url"
+(pass) finalize-network > AC6.1 syncs the prep manifest and writes manifest plus refusals from evidence [177.63ms]
+(pass) finalize-network > AC6.1 a refusal recorded in evidence lands in refusals.json [41.41ms]
+(pass) finalize-network > R1.1 a client-link refusal matching the brief URL omits the client link from the manifest [2.43ms]
+(pass) finalize-network > D7 the manifest records the emitted phrased anchor text, never the planning suggestion [1.37ms]
+(pass) finalize-network > AC6.2 skips a site with no page evidence and writes nothing for it [1.31ms]
+(pass) finalize-network > AC6.3 a valid choice swaps dilutors; a rerun applies nothing new [2.98ms]
+(pass) finalize-network > AC6.4 a valid null choice rejects NO_REPLACEMENT_CHOSEN; invalid choice untouched [25.44ms]
+(pass) finalize-network > AC6.5 page ideas apply, reject SOURCE_CHANGED, or stay pending; dilutor applies after repair [3.52ms]
+(pass) finalize-network > AC6.5 a dilutor idea is applied with slugs and URL once every source body links it [1.88ms]
+(pass) finalize-network > R2.2 two spanning dilutor ideas: two choice units, finalize applies both swaps, shared page carries both URLs [17.37ms]
+(pass) finalize-network > AC6.5 all outcome writes go through updateNetworkLedger; no direct ledger write [0.19ms]
+
+.claude/skills/write-satellite-content/test/verify-network.test.ts:
+unknown format "date-time" ignored in schema at path "#/properties/iso_timestamp"
+unknown format "date-time" ignored in schema at path "#/properties/iso_timestamp"
+unknown format "uri" ignored in schema at path "#/$defs/refusal/properties/planned_target_url"
+unknown format "uri" ignored in schema at path "#/$defs/refusal/properties/planned_target_url"
+(pass) verify-network > AC7.1 full pass writes repairs: []; a content finding writes one repair entry for that page [202.68ms]
+(pass) verify-network > AC7.2 a finding with no mapped kind blocks: no envelope, error names the finding [2.24ms]
+(pass) verify-network > AC7.3 missing weave-manifest halts with no repairs file; missing handoff exits nonzero [0.96ms]
+(pass) verify-network > AC7.4 unknown proper noun plus stale judgments is one paragraphs entry; repair, finalize, verify rerun clean [4.83ms]
+(pass) verify-network > R1.1 a refused client link assembles, finalizes without it, and verifies clean [2.58ms]
+(pass) verify-network > R1.2 a NO verdict with a matching recorded refusal verifies clean [1.22ms]
+(pass) verify-network > R1.2 a bare NO verdict with no matching refusal still flags anchor_text_mismatch [1.32ms]
+(pass) verify-network > AC7.5 update findings: pending idea, stale choice file, unswapped dilutor link [2.30ms]
+(pass) verify-network > R2.2 swap repairs for spanning ideas chunk at eight units per batch [24.55ms]
+(pass) verify-network > AC3.2 an unplanned absolute link on a committed page maps to a links repair [1.97ms]
+(pass) verify-network > D10.1 authored client-link checks follow site_placement: home, rank and footer sites pass clean [2.81ms]
+(pass) verify-network > AC3.2 a committed binding with no dossier entry maps to claim_binding_unknown_fact [1.42ms]
+(pass) verify-network > D10.2 a rank page without a client-domain link fails even with a recorded no_natural_host refusal [1.34ms]
+(pass) verify-network > AC3.2 a stale generation hash fails before link and binding checks [1.18ms]
+(pass) verify-network > QK-O1 the item-1 client link verifies only on the planned top-N page [2.19ms]
+(pass) verify-network > sentence helpers split on terminal punctuation and normalize to compare [0.36ms]
+(pass) verify-network > sentence helpers drop link targets and keep anchor text [0.04ms]
+(pass) verify-network > supplied author_name passes verification and repair fallback carries identity plus facts [1.42ms]
+(pass) verify-network > supplied_facts {} normalizes to absent in the repair-brief fallback [2.12ms]
+(pass) verify-network > dilutor-choice fallback repair brief carries identity and supplied_facts [2.60ms]
+(pass) verify-network > cross-site repeat: identical About sentences on two affected sites flag both pages [2.68ms]
+(pass) verify-network > cross-site repeat: repeated marked disclaimer on a non-About page flags both sites [2.37ms]
+(pass) verify-network > cross-site repeat: an unmarked matching sentence on a non-About page does not flag [1.84ms]
+(pass) verify-network > cross-site repeat: affected-to-peer match flags only the affected page and writes nothing under the peer [1.94ms]
+(pass) verify-network > cross-site repeat: a peer with a missing content dir is skipped without halt [1.63ms]
+(pass) verify-network > cross-site repeat: sentences matching supplied_facts values are skipped [1.78ms]
+(pass) verify-network > cross-site repeat: about bodies sharing only link URLs do not flag [2.21ms]
+(pass) verify-network > cross-site repeat: a shared sentence containing different links still flags [1.94ms]
+(pass) verify-network > D10.3 authored-link negatives: extra body link, client citation, link-less home, second rank item [3.31ms]
+(pass) verify-network > D6-verify the script never invents a footer client link [0.09ms]
+(pass) verify-network > AC7.6 the content-verify route row exists with the four repair kinds [0.02ms]
+(pass) verify-network > chrome gate: missing chrome.json halts with VERIFY_CHROME_MISSING naming the file [1.18ms]
+(pass) verify-network > chrome gate: every invalid shape emits one site/chrome repair routed kind chrome with a full brief [6.23ms]
+(pass) verify-network > chrome gate: four sites sharing only not_found.body flag it, repair rewrites just that field [3.74ms]
+(pass) verify-network > chrome gate: sites sharing only short labels produce no chrome_copy_repeat items [1.68ms]
+(pass) verify-network > D6b a page naming its own title subject verifies clean [1.13ms]
+(pass) verify-network > D6b a foreign name absent from the page allowlist still fails [1.20ms]
+(pass) verify-network > D6b sibling isolation: a title subject passes on its own page and fails on another [1.47ms]
+(pass) completed verification with content findings reports DONE execution [1.34ms]
+
+.claude/skills/write-satellite-content/test/writer-handoff-no-layout-key.test.ts:
+(pass) direct handoff validates without the retired key and ignores it [31.93ms]
+(pass) skill manifest required list is the 5 network keys [0.08ms]
+
+ 260 pass
+ 0 fail
+ 3579 expect() calls
+Ran 260 tests across 19 files. [4.02s]

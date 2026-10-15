@@ -1,0 +1,27 @@
+{
+  "command": [
+    "akrogon",
+    "run-check",
+    "--name",
+    "verify",
+    "--",
+    "sh",
+    "-c",
+    "flock \"$(git rev-parse --git-path akrogon-install.lock)\" sh -c 'bun install --frozen-lockfile --backend=copyfile' && akrogon guard own-modules && sh -c 'bun run framework:verify'"
+  ],
+  "cwd": "/home/ivan/.akrogon/worktrees/framework/slow-lane-reads",
+  "scope": "whole configured verify merge_check command, replayed verbatim from review-B.md merge attempt 1cb3bbcb-1b10-4555-91b9-5b7dcc328b31 with AKROGON_BASE=4663085733bb3fd2b649808f2b6e3464ccd1c1c0",
+  "material": "Rebased leaf head 3a6970a7 on refreshed base 4663085, same command/scope as rejected merge run 82b28f7c (run 2fcd1375). First run exit 1 with two red units: the leaf-caused test:changed-reads playback-content map violation (log line 118, repaired as 85ee8dc8e in this pass, not part of this record) and bun-test unit 'size-fit copies live under disjoint os.tmpdir roots removed by cleanup' in .claude/hooks/tests/batch-size-fit.test.ts, hooks:selftest stage, timed out at 34162ms vs its 30000ms budget under three concurrent verify runs (log lines 1667 and 7852). No touched file or plausible cause in the leaf diff (leaf changes test-changed-reads.ts, test-changed-ownership.json, test-changed-paths.json, run-test-changed.test.ts only). Single retry run 18c5050b, same command: exit 1 only on the playback-content violation; hooks:selftest fully green 3762 pass/0 fail, so the size-fit unit is inconsistent and no base run happens.",
+  "leaf_revision": "3a6970a78b1827fa6c6f3289f46e8bc3e3db8d94",
+  "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/slow-lane-reads/implementation/check-verify-1791976167797-3212893.log",
+  "run": {
+    "complete": true
+  },
+  "retry": {
+    "log": "/home/ivan/Work/infra/tamdoma/framework/issues/open/test-cost/always-floor/slow-lane-reads/implementation/check-verify-1791976558714-3847012.log",
+    "complete": true,
+    "outcome": "pass"
+  },
+  "state": "inconsistent",
+  "units": []
+}

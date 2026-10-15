@@ -1,0 +1,13 @@
+Isolated diagnostic on 21d20f44a. Removed recorded cluster_taxonomy_source (was analyst).
+Command: bun test ./.claude/hooks/tests/backlink-audit-spine.test.ts --test-name-pattern analyst taxonomy seeds the zero cluster
+Exit: 0
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/hooks/tests/backlink-audit-spine.test.ts:
+(pass) backlink-audit-spine analyst-taxonomy seed gate (recorded) > analyst taxonomy seeds the zero cluster; a non-analyst flag never does [78.53ms]
+
+ 1 pass
+ 40 filtered out
+ 0 fail
+ 11 expect() calls
+Ran 1 test across 1 file. [88.00ms]

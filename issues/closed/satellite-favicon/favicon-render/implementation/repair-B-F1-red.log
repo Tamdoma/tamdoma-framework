@@ -1,0 +1,36 @@
+bun test v1.4.3 (c6da4a4d3)
+
+.claude/skills/dev-render-satellite/test/favicon-e2e.test.ts:
+316 | 				upgradePath,
+317 | 			]);
+318 | 			expect(result.first.ok).toBe(false);
+319 | 			expect(result.first.code).toBe("FAVICON_MARKS_EXHAUSTED");
+320 | 			expect(result.treeBeforeHalt).toBeDefined();
+321 | 			expect(result.treeAfterHalt).toEqual(result.treeBeforeHalt);
+                                      ^
+error: expect(received).toEqual(expected)
+
+@@ -1,10 +1,10 @@
+  {
+    ".fixture-evidence/site-1/contrast.json": "b0cb58822657c37c8e27fe330c4fc6515be65de695a4bebe430ba3b9aff6bd57",
+    ".fixture-evidence/site-1/exiftool.json": "f9cf52bb037434a9aa098e11a18fd12587bad51bf07928db10899b1da952a2ac",
+    ".fixture-evidence/site-1/lighthouse.json": "8c7a5810cfa4615122cd2461278d3f645a9d02d614c86feac33df791a732feeb",
+-   ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/ledger.json": "f8c04aafd2f4e282d4ae48d7181b6afbfde4e208c76a317791dfc93609fae582",
++   ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/ledger.json": "c6d2426d84cdb9bc7574aa32a0be1927a68ba34e35e366fc0682006c0e6bd32b",
+    ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/satellite-network-config.json": "04cf90c8178f13e8cb9028b3409587c84cfaba7a3d4dffae20ad4f7ed72338d2",
+    "seo/satellite-network/fixture-network-2026-q1/00-network/citations.json": "aa1c98d4ca4b14a22cc93ab6f2e177ab3b7ffb643ddd15575f959a1f95ffe4f7",
+    "seo/satellite-network/fixture-network-2026-q1/00-network/operator-ranking.json": "569f86249514a2ecd6a604d0049cf37f49408603ffb576acf8006ce078700b16",
+    "seo/satellite-network/fixture-network-2026-q1/00-network/persona-seeds.json": "35bf2b27c8f0daf13b76eabd97cba891bf2a84c27641287bba98ae120fe64c32",
+    "seo/satellite-network/fixture-network-2026-q1/00-network/pool-observations.json": "7aa3234ab75cd88475337d04cf0756a9c83e202a5235395d6ba5cd04d418c0a6",
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (/home/ivan/.akrogon/worktrees/framework/favicon-render/.claude/skills/dev-render-satellite/test/favicon-e2e.test.ts:321:33)
+(fail) favicon e2e > exhausted upgrade leaves the ledger and all artifacts unchanged [3090.49ms]
+
+ 0 pass
+ 10 filtered out
+ 1 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [3.29s]
