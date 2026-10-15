@@ -297,53 +297,59 @@ function prepFixturePaths(scratchRoot: string, name: string): PrepFixture {
 async function runSpinePrep(distRoot: string): Promise<PrepFixture> {
   // runPrep resolves repo-relative fields against repoRoot(), so pin it to a
   // scratch repo for the in-process call; fixture.root is the scratch root
-  // and callers remove it wholesale.
+  // and callers remove it wholesale. A throw after creation removes the
+  // scratch root here so a failing prep cannot strand it.
   const scratch = createScratchRepo('csp-spine-');
   const fixture = prepFixturePaths(scratch.root, 'prep');
-  // project_root and dist_root resolve against the pinned scratch root:
-  // absolute paths are rejected by the handoff path contract and '..'
-  // segments climb out of the scratch repo, so link both targets inside it
-  // and pass plain root-relative names.
-  fs.symlinkSync(SITE, path.join(scratch.root, 'site'), 'dir');
-  fs.symlinkSync(distRoot, path.join(scratch.root, 'prep-dist'), 'dir');
-  const handoff = {
-    $schema: 'handoff-v1',
-    objective: 'emit Workers deploy config',
-    inputs: {
-      deploy_action: 'prep',
-      project_root: 'site',
-      project_config_path: fixture.projectConfigPath,
-      workspace: 'website',
-      account_label: 'primary',
-      repo_owner: 'tamdoma',
-      repo_name: 'csp-spine-fixture',
-      repo_id: '987654',
-      worker_name: 'csp-spine-fixture',
-      production_branch: 'main',
-      compatibility_date: '2026-06-11',
-      build_command: 'bun run build',
-      output_dir: './dist',
-      repo_subdirectory: '/',
-      workers_dev_url: 'https://csp-spine-fixture.tamdoma.workers.dev/',
-      zone_id: 'zone-1',
-      custom_domains: ['www.example.test', 'example.test'],
-      canonical_host: 'www.example.test',
-      dist_root: 'prep-dist',
-      dry_run: true,
-    },
-    outputs: { log_path: path.join(fixture.logsDir, 'prep.log') },
-  };
-  const handoffAbs = path.join(scratch.root, fixture.prepHandoffPath);
-  fs.mkdirSync(path.dirname(handoffAbs), { recursive: true });
-  fs.writeFileSync(handoffAbs, JSON.stringify(handoff, null, 2) + '\n');
-  resetRepoRootCache();
-  setRepoRootOverride(scratch.root);
   try {
-    await runPrep(fixture.prepHandoffPath);
-  } finally {
+    // project_root and dist_root resolve against the pinned scratch root:
+    // absolute paths are rejected by the handoff path contract and '..'
+    // segments climb out of the scratch repo, so link both targets inside it
+    // and pass plain root-relative names.
+    fs.symlinkSync(SITE, path.join(scratch.root, 'site'), 'dir');
+    fs.symlinkSync(distRoot, path.join(scratch.root, 'prep-dist'), 'dir');
+    const handoff = {
+      $schema: 'handoff-v1',
+      objective: 'emit Workers deploy config',
+      inputs: {
+        deploy_action: 'prep',
+        project_root: 'site',
+        project_config_path: fixture.projectConfigPath,
+        workspace: 'website',
+        account_label: 'primary',
+        repo_owner: 'tamdoma',
+        repo_name: 'csp-spine-fixture',
+        repo_id: '987654',
+        worker_name: 'csp-spine-fixture',
+        production_branch: 'main',
+        compatibility_date: '2026-06-11',
+        build_command: 'bun run build',
+        output_dir: './dist',
+        repo_subdirectory: '/',
+        workers_dev_url: 'https://csp-spine-fixture.tamdoma.workers.dev/',
+        zone_id: 'zone-1',
+        custom_domains: ['www.example.test', 'example.test'],
+        canonical_host: 'www.example.test',
+        dist_root: 'prep-dist',
+        dry_run: true,
+      },
+      outputs: { log_path: path.join(fixture.logsDir, 'prep.log') },
+    };
+    const handoffAbs = path.join(scratch.root, fixture.prepHandoffPath);
+    fs.mkdirSync(path.dirname(handoffAbs), { recursive: true });
+    fs.writeFileSync(handoffAbs, JSON.stringify(handoff, null, 2) + '\n');
     resetRepoRootCache();
+    setRepoRootOverride(scratch.root);
+    try {
+      await runPrep(fixture.prepHandoffPath);
+    } finally {
+      resetRepoRootCache();
+    }
+    return fixture;
+  } catch (error) {
+    scratch.cleanup();
+    throw error;
   }
-  return fixture;
 }
 
 // ---------------------------------------------------------------------------
@@ -510,46 +516,49 @@ describe('stage 4: fixture astro build ships the written policy', () => {
   test('csp-freshness accepts the current build and returns CSP_STALE when a contribution input changes post-build', () => {
     ensureBuiltSite();
     const embedDir = scratchDir('csp-spine-fresh-embeds-');
-    const embedNotes = readJson(path.join(INPUTS, 'embeds.json')) as { source: string; kind: string }[];
-    const embedArgs: string[] = [];
-    embedNotes.forEach((note, index) => {
-      const notePath = path.join(embedDir, 'embed-' + index + '.json');
-      fs.writeFileSync(notePath, JSON.stringify(note) + '\n');
-      embedArgs.push('--embed', notePath);
-    });
-    const freshnessArgs = (forms: string): string[] => [
-      VERIFY_FRESHNESS,
-      '--project', SITE,
-      '--dist-root', path.join(SITE, 'dist'),
-      '--analytics', path.join(INPUTS, 'analytics-config-on.yaml'),
-      '--forms', forms,
-      '--font-delivery', path.join(INPUTS, 'font-delivery.json'),
-      ...embedArgs,
-    ];
-    const fresh = spawnSync('bun', freshnessArgs(path.join(INPUTS, 'forms.yaml')), {
-      cwd: ROOT,
-      encoding: 'utf8',
-    });
-    expect(fresh.status, fresh.stderr).toBe(0);
+    try {
+      const embedNotes = readJson(path.join(INPUTS, 'embeds.json')) as { source: string; kind: string }[];
+      const embedArgs: string[] = [];
+      embedNotes.forEach((note, index) => {
+        const notePath = path.join(embedDir, 'embed-' + index + '.json');
+        fs.writeFileSync(notePath, JSON.stringify(note) + '\n');
+        embedArgs.push('--embed', notePath);
+      });
+      const freshnessArgs = (forms: string): string[] => [
+        VERIFY_FRESHNESS,
+        '--project', SITE,
+        '--dist-root', path.join(SITE, 'dist'),
+        '--analytics', path.join(INPUTS, 'analytics-config-on.yaml'),
+        '--forms', forms,
+        '--font-delivery', path.join(INPUTS, 'font-delivery.json'),
+        ...embedArgs,
+      ];
+      const fresh = spawnSync('bun', freshnessArgs(path.join(INPUTS, 'forms.yaml')), {
+        cwd: ROOT,
+        encoding: 'utf8',
+      });
+      expect(fresh.status, fresh.stderr).toBe(0);
 
-    const secondForm = fs.readFileSync(path.join(INPUTS, 'forms.yaml'), 'utf8') + [
-      '  - provider: formspark',
-      '    form_id: "SecondF0rm"',
-      '    form_key: "site/second"',
-      '    name: "Second form"',
-      '    owner: "csp-spine-fixture"',
-      '    action: "https://submit-form.com/SecondF0rm"',
-      '    source: "/about"',
-      '    source_ref: "inputs/formspark.yaml"',
-      '',
-    ].join('\n');
-    const formsPath = path.join(embedDir, 'forms-two.yaml');
-    fs.writeFileSync(formsPath, secondForm);
-    const stale = spawnSync('bun', freshnessArgs(formsPath), { cwd: ROOT, encoding: 'utf8' });
-    expect(stale.status, stale.stderr).toBe(1);
-    expect(stale.stderr).toContain('CSP_STALE');
-    expect(stale.stderr).toContain('owner=build-owner');
-    fs.rmSync(embedDir, { recursive: true, force: true });
+      const secondForm = fs.readFileSync(path.join(INPUTS, 'forms.yaml'), 'utf8') + [
+        '  - provider: formspark',
+        '    form_id: "SecondF0rm"',
+        '    form_key: "site/second"',
+        '    name: "Second form"',
+        '    owner: "csp-spine-fixture"',
+        '    action: "https://submit-form.com/SecondF0rm"',
+        '    source: "/about"',
+        '    source_ref: "inputs/formspark.yaml"',
+        '',
+      ].join('\n');
+      const formsPath = path.join(embedDir, 'forms-two.yaml');
+      fs.writeFileSync(formsPath, secondForm);
+      const stale = spawnSync('bun', freshnessArgs(formsPath), { cwd: ROOT, encoding: 'utf8' });
+      expect(stale.status, stale.stderr).toBe(1);
+      expect(stale.stderr).toContain('CSP_STALE');
+      expect(stale.stderr).toContain('owner=build-owner');
+    } finally {
+      fs.rmSync(embedDir, { recursive: true, force: true });
+    }
   });
 });
 
@@ -561,26 +570,30 @@ describe('stage 5: runPrep ships the built _headers byte-equal', () => {
   test('prep with the analytics-on dist ships the CSP line byte-equal', { timeout: 240000 }, async () => {
     ensureBuiltSite();
     const built = fs.readFileSync(path.join(SITE, 'dist', '_headers'), 'utf8');
-    const fixture = await runSpinePrep(path.join(SITE, 'dist'));
+    const pending: string[] = [];
     try {
+      const fixture = await runSpinePrep(path.join(SITE, 'dist'));
+      pending.push(fixture.root);
       expectShippedHeaders(SITE, built);
     } finally {
-      fs.rmSync(fixture.root, { recursive: true, force: true });
+      pending.forEach((root) => fs.rmSync(root, { recursive: true, force: true }));
     }
   });
 
   test('prep with a baseline-only dist (analytics off) still ships headers', async () => {
-    const distDir = scratchDir('csp-spine-baseline-dist-');
-    writeBaselineOnlyDist(distDir);
-    const fixture = await runSpinePrep(distDir);
+    const pending: string[] = [];
     try {
+      const distDir = scratchDir('csp-spine-baseline-dist-');
+      pending.push(distDir);
+      writeBaselineOnlyDist(distDir);
+      const fixture = await runSpinePrep(distDir);
+      pending.push(fixture.root);
       const shipped = fs.readFileSync(path.join(SITE, 'public', '_headers'), 'utf8');
       expect(shipped).toContain('Content-Security-Policy: ' + BASELINE_HEADER);
       expect(shipped).not.toContain('googletagmanager');
       expect(fs.existsSync(path.join(INPUTS, 'analytics-config-off.yaml'))).toBe(false);
     } finally {
-      fs.rmSync(fixture.root, { recursive: true, force: true });
-      fs.rmSync(distDir, { recursive: true, force: true });
+      pending.forEach((root) => fs.rmSync(root, { recursive: true, force: true }));
     }
   });
 });
