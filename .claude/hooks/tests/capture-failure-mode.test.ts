@@ -209,59 +209,84 @@ const prepareAndRegister = (
   preSpawn?: () => void,
 ): PreparedRun => prepareRun(variant, spec, pending, preSpawn);
 
-test('a failing second prepareRun still removes the first scratch root', () => {
-  const spec: CaptureSpec = VERIFY_CAPTURE;
+// The main invocation's cleanup path, shared with the lifetime proofs below:
+// both prepareAndRegister calls run inside try with every root in pending the
+// moment it exists; finally runs expectNoNewEntries first, then drains pending
+// in a nested finally so a failed check still removes roots. Spawned children
+// are awaited in an outer finally before drain, so no child outlives its root.
+// preSpawnSecond forces the second setup to throw after the first prepared.
+const runCapturePair = async (
+  spec: CaptureSpec,
+  assertions: (runs: { caller: PreparedRun; fallback: PreparedRun }, dirty: boolean) => Promise<void> | void,
+  preSpawnSecond?: () => void,
+): Promise<void> => {
   const pending: string[] = [];
-  try {
-    prepareAndRegister('default', spec, pending);
-    expect(
-      () => prepareAndRegister('default', spec, pending, () => {
-        throw new Error('forced second-setup failure');
-      }),
-    ).toThrow('forced second-setup failure');
-  } finally {
-    drainPending(pending);
-  }
-  const leaked: string[] = readdirSync(process.env.TMPDIR ?? '/tmp').filter((entry) => entry.startsWith('cfm-'));
-  expect(leaked, 'cfm-* roots left under TMPDIR: ' + leaked.join(', ')).toEqual([]);
-});
-
-test('a failed new-entries check still removes prepared roots', () => {
-  const spec: CaptureSpec = VERIFY_CAPTURE;
-  const pending: string[] = [];
+  const awaited: PreparedRun[] = [];
   const statusBefore: string = gitStatus();
-  const marker: string = join(repoRoot, 'cfm-proof-marker.txt');
+  const dirty: boolean = worktreeDirty();
   try {
-    pending.push(mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'cfm-')));
-    pending.push(mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'cfm-')));
-    writeFileSync(marker, 'scratch-lifetime proof: a new checkout entry after the snapshot\n');
-    let checkError: unknown = null;
+    const caller: PreparedRun = prepareAndRegister('caller', spec, pending);
+    awaited.push(caller);
+    const fallback: PreparedRun = prepareAndRegister('default', spec, pending, preSpawnSecond);
+    awaited.push(fallback);
+    await assertions({ caller, fallback }, dirty);
+  } finally {
+    await Promise.all(awaited.map((prepared) => prepared.run.exit));
+    // In finally so a run that dirties the checkout fails this test too:
+    // expect throws and aborts the test, but the finally still runs, and
+    // removal must survive a failed check — hence the nested finally.
     try {
-      expectNoNewEntries(statusBefore, spec.name + ' forced new-entries failure');
-    } catch (error) {
-      checkError = error;
+      expectNoNewEntries(statusBefore, spec.name + ' caller+default run');
     } finally {
       drainPending(pending);
     }
-    expect(checkError instanceof Error, 'the marker must make the new-entries check fail').toBe(true);
+  }
+};
+
+test('a failing second prepareRun still removes the first scratch root', async () => {
+  const spec: CaptureSpec = VERIFY_CAPTURE;
+  const before: ReadonlySet<string> = new Set(readdirSync(process.env.TMPDIR ?? '/tmp'));
+  await expect(
+    runCapturePair(spec, () => {}, () => {
+      throw new Error('forced second-setup failure');
+    }),
+  ).rejects.toThrow('forced second-setup failure');
+  const leaked: string[] = readdirSync(process.env.TMPDIR ?? '/tmp').filter(
+    (entry) => entry.startsWith('cfm-') && !before.has(entry),
+  );
+  expect(leaked, 'cfm-* roots left under TMPDIR: ' + leaked.join(', ')).toEqual([]);
+}, 120000);
+
+test('a failed new-entries check still removes prepared roots', async () => {
+  const spec: CaptureSpec = VERIFY_CAPTURE;
+  const before: ReadonlySet<string> = new Set(readdirSync(process.env.TMPDIR ?? '/tmp'));
+  const marker: string = join(repoRoot, 'cfm-proof-marker.txt');
+  let checkError: unknown = null;
+  try {
+    // The marker lands only after both children exit (the assertions await
+    // them), so no child sees a dirty tree; the finally's check then observes
+    // the marker before removal — the ordering the criterion names.
+    await runCapturePair(spec, async ({ caller, fallback }) => {
+      await Promise.all([caller.run.exit, fallback.run.exit]);
+      writeFileSync(marker, 'scratch-lifetime proof: a new checkout entry after the snapshot\n');
+    });
+  } catch (error) {
+    checkError = error;
   } finally {
     rmSync(marker, { force: true });
-    drainPending(pending);
   }
-  const leaked: string[] = readdirSync(process.env.TMPDIR ?? '/tmp').filter((entry) => entry.startsWith('cfm-'));
+  expect(checkError instanceof Error, 'the marker must make the new-entries check fail').toBe(true);
+  const leaked: string[] = readdirSync(process.env.TMPDIR ?? '/tmp').filter(
+    (entry) => entry.startsWith('cfm-') && !before.has(entry),
+  );
   expect(leaked, 'cfm-* roots left under TMPDIR: ' + leaked.join(', ')).toEqual([]);
-});
+}, 120000);
 
 test(
   VERIFY_CAPTURE.name + ' keeps failure evidence at caller and default holders',
   async () => {
     const spec: CaptureSpec = VERIFY_CAPTURE;
-    const pending: string[] = [];
-    const statusBefore: string = gitStatus();
-    const dirty: boolean = worktreeDirty();
-    try {
-      const caller: PreparedRun = prepareAndRegister('caller', spec, pending);
-      const fallback: PreparedRun = prepareAndRegister('default', spec, pending);
+    await runCapturePair(spec, async ({ caller, fallback }, dirty) => {
       const [callerCode, defaultCode]: Array<number | null> = await Promise.all([caller.run.exit, fallback.run.exit]);
       const callerOutput: string = caller.run.output();
       const defaultOutput: string = fallback.run.output();
@@ -291,16 +316,7 @@ test(
         const keys: string[] = trustKeys(fallback.home);
         expect(keys.filter((key) => key.startsWith(evidenceRoot)), 'trust entries under the default root survived: ' + keys.join(', ')).toEqual([]);
       }
-    } finally {
-      // In finally so a run that dirties the checkout fails this test too:
-      // expect throws and aborts the test, but the finally still runs, and
-      // removal must survive a failed check — hence the nested finally.
-      try {
-        expectNoNewEntries(statusBefore, spec.name + ' caller+default run');
-      } finally {
-        drainPending(pending);
-      }
-    }
+    });
   },
   480000,
 );

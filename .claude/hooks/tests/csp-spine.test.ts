@@ -462,6 +462,59 @@ describe('stages 2-3: contributions compile to a production policy', () => {
   });
 });
 
+// The freshness scenario, shared by the stage-4 test and the scratch-lifetime
+// failure case so both exercise the same embedDir cleanup: scratchDir is
+// created inside, every step after it is in try, and the finally removes it.
+// freshForms names the forms input for the current-build check; the stale
+// check always writes its own forms-two.yaml inside embedDir.
+function runFreshnessScenario(freshForms: string): { embedDir: string } {
+  const embedDir = scratchDir('csp-spine-fresh-embeds-');
+  try {
+    const embedNotes = readJson(path.join(INPUTS, 'embeds.json')) as { source: string; kind: string }[];
+    const embedArgs: string[] = [];
+    embedNotes.forEach((note, index) => {
+      const notePath = path.join(embedDir, 'embed-' + index + '.json');
+      fs.writeFileSync(notePath, JSON.stringify(note) + '\n');
+      embedArgs.push('--embed', notePath);
+    });
+    const freshnessArgs = (forms: string): string[] => [
+      VERIFY_FRESHNESS,
+      '--project', SITE,
+      '--dist-root', path.join(SITE, 'dist'),
+      '--analytics', path.join(INPUTS, 'analytics-config-on.yaml'),
+      '--forms', forms,
+      '--font-delivery', path.join(INPUTS, 'font-delivery.json'),
+      ...embedArgs,
+    ];
+    const fresh = spawnSync('bun', freshnessArgs(freshForms), {
+      cwd: ROOT,
+      encoding: 'utf8',
+    });
+    expect(fresh.status, fresh.stderr).toBe(0);
+
+    const secondForm = fs.readFileSync(path.join(INPUTS, 'forms.yaml'), 'utf8') + [
+      '  - provider: formspark',
+      '    form_id: "SecondF0rm"',
+      '    form_key: "site/second"',
+      '    name: "Second form"',
+      '    owner: "csp-spine-fixture"',
+      '    action: "https://submit-form.com/SecondF0rm"',
+      '    source: "/about"',
+      '    source_ref: "inputs/formspark.yaml"',
+      '',
+    ].join('\n');
+    const formsPath = path.join(embedDir, 'forms-two.yaml');
+    fs.writeFileSync(formsPath, secondForm);
+    const stale = spawnSync('bun', freshnessArgs(formsPath), { cwd: ROOT, encoding: 'utf8' });
+    expect(stale.status, stale.stderr).toBe(1);
+    expect(stale.stderr).toContain('CSP_STALE');
+    expect(stale.stderr).toContain('owner=build-owner');
+    return { embedDir };
+  } finally {
+    fs.rmSync(embedDir, { recursive: true, force: true });
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Stage 4 (real build): policy written pre-build lands in dist/_headers and
 // the .build-origin.json csp block; a changed contribution changes the sha.
@@ -516,50 +569,7 @@ describe('stage 4: fixture astro build ships the written policy', () => {
 
   test('csp-freshness accepts the current build and returns CSP_STALE when a contribution input changes post-build', () => {
     ensureBuiltSite();
-    const embedDir = scratchDir('csp-spine-fresh-embeds-');
-    try {
-      const embedNotes = readJson(path.join(INPUTS, 'embeds.json')) as { source: string; kind: string }[];
-      const embedArgs: string[] = [];
-      embedNotes.forEach((note, index) => {
-        const notePath = path.join(embedDir, 'embed-' + index + '.json');
-        fs.writeFileSync(notePath, JSON.stringify(note) + '\n');
-        embedArgs.push('--embed', notePath);
-      });
-      const freshnessArgs = (forms: string): string[] => [
-        VERIFY_FRESHNESS,
-        '--project', SITE,
-        '--dist-root', path.join(SITE, 'dist'),
-        '--analytics', path.join(INPUTS, 'analytics-config-on.yaml'),
-        '--forms', forms,
-        '--font-delivery', path.join(INPUTS, 'font-delivery.json'),
-        ...embedArgs,
-      ];
-      const fresh = spawnSync('bun', freshnessArgs(path.join(INPUTS, 'forms.yaml')), {
-        cwd: ROOT,
-        encoding: 'utf8',
-      });
-      expect(fresh.status, fresh.stderr).toBe(0);
-
-      const secondForm = fs.readFileSync(path.join(INPUTS, 'forms.yaml'), 'utf8') + [
-        '  - provider: formspark',
-        '    form_id: "SecondF0rm"',
-        '    form_key: "site/second"',
-        '    name: "Second form"',
-        '    owner: "csp-spine-fixture"',
-        '    action: "https://submit-form.com/SecondF0rm"',
-        '    source: "/about"',
-        '    source_ref: "inputs/formspark.yaml"',
-        '',
-      ].join('\n');
-      const formsPath = path.join(embedDir, 'forms-two.yaml');
-      fs.writeFileSync(formsPath, secondForm);
-      const stale = spawnSync('bun', freshnessArgs(formsPath), { cwd: ROOT, encoding: 'utf8' });
-      expect(stale.status, stale.stderr).toBe(1);
-      expect(stale.stderr).toContain('CSP_STALE');
-      expect(stale.stderr).toContain('owner=build-owner');
-    } finally {
-      fs.rmSync(embedDir, { recursive: true, force: true });
-    }
+    runFreshnessScenario(path.join(INPUTS, 'forms.yaml'));
   });
 });
 
@@ -669,6 +679,18 @@ describe('stage 6: emdash worker responses carry the compiled CSP', () => {
 // is a directory raises EISDIR inside the real runPrep.
 // ---------------------------------------------------------------------------
 describe('scratch lifetime', () => {
+  test('a throwing freshness step leaves no csp-spine-fresh-embeds-* scratch under os.tmpdir()', () => {
+    // The freshness child exits nonzero on an unreadable forms input, so the
+    // real fresh-run expect throws after embedDir exists — the failure the
+    // criterion names — and the scenario's finally must remove the root.
+    const missingForms = path.join(os.tmpdir(), 'csp-spine-no-such-forms.yaml');
+    expect(() => runFreshnessScenario(missingForms)).toThrow();
+    const leaked = fs.readdirSync(os.tmpdir()).filter(
+      (entry) => entry.startsWith('csp-spine-fresh-embeds-'),
+    );
+    expect(leaked).toEqual([]);
+  });
+
   test('a throwing spine prep leaves no csp-spine-* scratch under os.tmpdir()', async () => {
     const before = new Set(fs.readdirSync(os.tmpdir()));
     const bogusDist = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'spine-dist-')), 'dist');
