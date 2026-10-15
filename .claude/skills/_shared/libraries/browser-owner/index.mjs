@@ -7,7 +7,7 @@
 // browserEnvTags()/launchOptionsEnv(), never ambient on process.env.
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, unlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -101,4 +101,88 @@ export function launchTestBrowser(chromium, options) {
   const env = { ...process.env, ...(options?.env ?? {}), ...browserEnvTags() };
   delete env.DBUS_SESSION_BUS_ADDRESS;
   return chromium.launch({ ...(options ?? {}), env });
+}
+
+// Runtime-pair helpers (browser-dies-with-run D1): a browser runtime is a real
+// mkdtemp dir under os.tmpdir(), linked from $XDG_RUNTIME_DIR/pm-<uuid>. mint
+// first sweeps only stale pm-* links — a symlink we own whose target is gone;
+// a pm-* real dir or a link that still resolves is left untouched. XDG unset
+// or not a directory is an error thrown before anything is created, never a
+// /tmp fallback.
+export function mintBrowserRuntime(prefix) {
+  const xdg = process.env.XDG_RUNTIME_DIR;
+  let xdgIsDir = false;
+  try {
+    xdgIsDir = xdg !== undefined && xdg !== '' && statSync(xdg).isDirectory();
+  } catch { /* stays false: unset, empty, missing, or not a directory */ }
+  if (!xdgIsDir) {
+    throw new Error('XDG_RUNTIME_DIR must name an existing directory, got: ' + String(xdg));
+  }
+  for (const entry of readdirSync(xdg)) {
+    if (!entry.startsWith('pm-')) continue;
+    const entryPath = join(xdg, entry);
+    let stat;
+    try {
+      stat = lstatSync(entryPath);
+    } catch {
+      continue; // vanished between readdir and lstat
+    }
+    if (!stat.isSymbolicLink() || stat.uid !== process.getuid()) continue;
+    try {
+      statSync(entryPath);
+      continue; // target still exists
+    } catch (error) {
+      if (error.code !== 'ENOENT') continue;
+    }
+    unlinkSync(entryPath);
+  }
+  const dir = mkdtempSync(join(tmpdir(), prefix));
+  while (true) {
+    const link = join(xdg, 'pm-' + randomUUID());
+    try {
+      symlinkSync(dir, link);
+      return { link, dir };
+    } catch (error) {
+      if (error.code !== 'EEXIST') {
+        rmSync(dir, { recursive: true, force: true });
+        throw error;
+      }
+    }
+  }
+}
+
+export function removeBrowserRuntime({ link, dir }) {
+  rmSync(link, { force: true });
+  rmSync(dir, { recursive: true, force: true });
+}
+
+// SIGKILLs every /proc process whose cmdline holds --user-data-dir=<dir> as an
+// exact token, for each dir given — the same tokenization reaper.mjs's
+// killByDirs uses, so chromium's zygote/gpu/utility/renderer children match.
+// Own pid and unreadable /proc entries are skipped; no pkill, no shell.
+export function stopBrowsersByProfiles(dirs) {
+  const wanted = new Set();
+  for (const dir of dirs) wanted.add('--user-data-dir=' + dir);
+  if (wanted.size === 0) return;
+  for (const entry of readdirSync('/proc')) {
+    const pid = Number(entry);
+    if (!Number.isInteger(pid) || pid === process.pid) continue;
+    if (procCmdlineArgs(pid).some((arg) => wanted.has(arg))) {
+      try {
+        process.kill(pid, 'SIGKILL');
+      } catch { /* gone */ }
+    }
+  }
+}
+
+export function stopBrowsersByProfile(profileDir) {
+  stopBrowsersByProfiles([profileDir]);
+}
+
+export function procCmdlineArgs(pid) {
+  try {
+    return readFileSync('/proc/' + pid + '/cmdline', 'utf8').split(/[\0 ]+/).filter(Boolean);
+  } catch {
+    return [];
+  }
 }
