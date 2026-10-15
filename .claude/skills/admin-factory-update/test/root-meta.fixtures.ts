@@ -39,13 +39,15 @@ const runPrint = (cwd: string): { status: number | null; stdout: string; stderr:
   if (lines[0] !== "# >>> tamdoma-framework >>>") {
     throw new Error("root .gitignore line 1 is not the begin marker: " + JSON.stringify(lines[0]));
   }
-  if (lines[lines.length - 2] !== "# <<< tamdoma-framework <<<") {
-    throw new Error("root .gitignore last line is not the end marker: " + JSON.stringify(lines.slice(-3)));
+  // Project ignores live after the end marker by shared-root policy; pin
+  // a single well-ordered marker pair rather than marker-as-last-line.
+  const endIndex: number = lines.indexOf("# <<< tamdoma-framework <<<");
+  if (endIndex === -1
+      || lines.lastIndexOf("# <<< tamdoma-framework <<<") !== endIndex
+      || lines.filter((l: string): boolean => l === "# >>> tamdoma-framework >>>").length !== 1) {
+    throw new Error("root .gitignore markers are not a single well-ordered pair: " + JSON.stringify(lines.slice(-4)));
   }
-  const middle: string[] = lines.slice(1, -2);
-  if (middle.some((l: string): boolean => l === "# >>> tamdoma-framework >>>" || l === "# <<< tamdoma-framework <<<")) {
-    throw new Error("root .gitignore has a marker line inside the block");
-  }
+  const middle: string[] = lines.slice(1, endIndex);
   for (const spot of ["# Framework state", ".spec/", ".temp/", "node_modules/", ".env", ".claude/settings.local.json", ".claude/skills/_template/*", "issues/worktrees/", ".script-execution-report.json"]) {
     if (!raw.split(NL).includes(spot)) {
       throw new Error("root .gitignore lost content line: " + JSON.stringify(spot));
