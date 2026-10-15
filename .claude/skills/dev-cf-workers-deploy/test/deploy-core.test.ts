@@ -13,7 +13,7 @@ import deployLogSchema from "../data/deploy-log.schema.json";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
 import precutoverSnapshotSchema from "../data/precutover-snapshot.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
-import { assertReviewConfig, assertReviewWrapperMatchesKit, assertStaticReviewOffConfig, checkLiveness, createGoLiveReadinessDependencies, declaredAdditionsFor, detectAllNoindexDist, emittedOptionalRoutes, probeReviewWidget, readJoinOffersFile, resolveProjectDeploySchemaFragment, type JoinBringUpEvidence, type JoinGoLiveEvidence, type JoinPrepEvidence, type OfferEntry, type ReviewDeployDependencies, runBringUp, runGoLive, runJoinBringUp, runJoinGoLive, runPrep, runReviewDeploy, verifyDeployedSitemap, type WranglerReviewConfigCandidate, wranglerReviewConfigFromProject } from "../scripts/deploy-core";
+import { assertUploadKitHeadBytes, assertReviewConfig, assertReviewWrapperMatchesKit, assertStaticReviewOffConfig, checkLiveness, createGoLiveReadinessDependencies, declaredAdditionsFor, detectAllNoindexDist, emittedOptionalRoutes, probeReviewWidget, readJoinOffersFile, resolveProjectDeploySchemaFragment, type JoinBringUpEvidence, type JoinGoLiveEvidence, type JoinPrepEvidence, type OfferEntry, type ReviewDeployDependencies, runBringUp, runGoLive, runJoinBringUp, runJoinGoLive, runPrep, runReviewDeploy, verifyDeployedSitemap, type WranglerReviewConfigCandidate, wranglerReviewConfigFromProject } from "../scripts/deploy-core";
 import https from "node:https";
 import http from "node:http";
 import { createHash } from "node:crypto";
@@ -8612,6 +8612,39 @@ describe("uploads record and kit", () => {
       } as ReturnType<typeof Bun.spawn>;
     }) as typeof Bun.spawn;
   };
+
+  test("upload HEAD checks use the nested project copy instead of repository-root files", async () => {
+    const repoRoot: string = await mkdtemp(path.join(tmpdir(), "upload-nested-head-"));
+    const projectRoot: string = path.join(repoRoot, "website");
+    try {
+      await mkdir(projectRoot);
+      await gitInProject(repoRoot, ["init", "-q"]);
+      await gitInProject(repoRoot, ["config", "user.email", "fixture@example.test"]);
+      await gitInProject(repoRoot, ["config", "user.name", "fixture"]);
+      for (const name of KIT_FILES) {
+        await writeFile(path.join(projectRoot, name), await kitFileBytes(name));
+      }
+      await gitInProject(repoRoot, ["add", "website"]);
+      await gitInProject(repoRoot, ["commit", "-qm", "nested upload kit"]);
+
+      await expect(assertUploadKitHeadBytes(projectRoot, "validation/upload-kit")).resolves.toBeUndefined();
+
+      for (const name of KIT_FILES) {
+        await writeFile(path.join(repoRoot, name), await kitFileBytes(name));
+      }
+      await writeFile(path.join(projectRoot, "upload-settings.json"), "{}\n");
+      await gitInProject(repoRoot, ["add", "-A"]);
+      await gitInProject(repoRoot, ["commit", "-qm", "nested drift with correct root copies"]);
+      await writeFile(path.join(projectRoot, "upload-settings.json"), await kitFileBytes("upload-settings.json"));
+
+      await expect(assertUploadKitHeadBytes(projectRoot, "validation/upload-kit")).rejects.toMatchObject({
+        code: "UPLOAD_KIT_MISMATCH",
+        context: { file: "upload-settings.json", state: "head_differs" },
+      });
+    } finally {
+      await rm(repoRoot, { recursive: true, force: true });
+    }
+  });
 
   test("prep records worker.uploads and copies the kit files byte-identical, then preserves the recorded bucket", async () => {
     const fixture = await createFixture("upload-prep-records");
