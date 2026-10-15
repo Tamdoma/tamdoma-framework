@@ -65,7 +65,7 @@ function generatedCsp(): string {
 
 const test = base.extend<{}, { uploadServer: { origin: string; csp: string } }>({
   uploadServer: [
-    async ({}, use) => {
+    async (_fixtures: {}, use) => {
       const csp = generatedCsp();
       const child = spawn('bun', [path.join(dir, 'upload-serve.mjs')], {
         env: {
