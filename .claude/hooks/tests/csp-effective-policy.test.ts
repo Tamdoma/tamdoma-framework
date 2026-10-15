@@ -440,7 +440,9 @@ describe('check-effective-policy CLI --built', () => {
     const html = '<!doctype html><html><body>'
       + '<form action="https://submit-form.com/AbCdEfGh" method="post" data-botpoison-public-key="pk_fixture">'
       + '<input name="email"></form></body></html>';
-    const basePolicy = "default-src 'self'; form-action https://submit-form.com";
+    // The #246 shape: connect-src grants the SDK origin, not the API one;
+    // form-action 'self' mirrors what the corrected writer emits.
+    const basePolicy = "default-src 'self'; connect-src 'self' https://unpkg.com; form-action 'self' https://submit-form.com";
     const { project, dist } = writeProject({
       'index.html': html,
       '_headers': '/*\n  Content-Security-Policy: ' + basePolicy + '\n',
@@ -455,7 +457,7 @@ describe('check-effective-policy CLI --built', () => {
 
     fs.writeFileSync(
       path.join(dist, '_headers'),
-      '/*\n  Content-Security-Policy: ' + basePolicy + "; connect-src https://api.botpoison.com" + '\n',
+      "/*\n  Content-Security-Policy: default-src 'self'; connect-src 'self' https://unpkg.com https://api.botpoison.com; form-action 'self' https://submit-form.com\n",
     );
     const allowed = runCli(['--built', '--dist-root', dist, '--project-root', project, '--base-url', BASE_URL]);
     expect(allowed.status).toBe(0);
