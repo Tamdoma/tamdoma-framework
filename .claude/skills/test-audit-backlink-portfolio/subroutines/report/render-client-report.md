@@ -82,7 +82,7 @@ Render the client-facing markdown audit report. This subroutine composes already
 3. Resolve every citation key referenced by report sections, findings, action text, and the caveat banner through the shared citation resolver.
 4. Render exactly five `### Finding N` headings. If fewer than five substantive findings exist, render the fixed non-finding line under remaining slots: `No additional material finding identified for this slot.`
 5. If `manifest.disavow_justification.status != "justified"`, render the caveat banner immediately above `## Recommended Actions`.
-6. Render the Diff vs Prior Run section from `run_diff`. When `run_diff.baseline == true`, render the explicit baseline notice instead of per-dimension deltas. When `run_diff.brand_share.counting_changed` is present, render the counting-changed notice with both the current and prior brand-share numbers and never describe it as links gained or lost.
+6. Render the Diff vs Prior Run section from `run_diff`. When `run_diff.baseline == true`, render the explicit baseline notice instead of per-dimension deltas. When `run_diff` carries the `coverage_baseline` field, render the baseline notice line instead of per-cluster service-page-coverage prior deltas. When `run_diff.brand_share.counting_changed` is present, render the counting-changed notice with both the current and prior brand-share numbers and never describe it as links gained or lost.
 7. Render the 16 client sections in this exact order:
    1. Report Header
    2. Executive Summary
@@ -101,13 +101,14 @@ Render the client-facing markdown audit report. This subroutine composes already
    15. Limitations
    16. Sources
 8. Select findings from upstream `recommendation_seed`, coverage findings, disavow summary, citation-bound rule provenance, and competitor benchmark observations. For `SegmentedCompetitorBenchmark`, choose benchmark observations by cycling across targeted lines in ascending `cluster_id`, then the existing selection order within each line, until the five `### Finding N` slots are filled. Do not invent recommendations or paraphrase finding text beyond the client voice required for readability.
-9. A `coverage_status: "unavailable"` coverage finding never occupies a `### Finding N` slot and never produces add-page or expand-page advice. Every unavailable cluster is still shown with its reason: the Limitations section renders one `unavailable` line per unavailable cluster naming `cluster_id` and `unavailable_reason` verbatim (a shared sentence may prefix them).
+9. A `coverage_status: "unavailable"` coverage finding never occupies a `### Finding N` slot and never produces add-page or expand-page advice. Every unavailable cluster is still shown with its reason: the Limitations section renders one `unavailable` line per unavailable cluster naming `cluster_id` and `unavailable_reason` verbatim — pack-failure reasons and veto reasons (`unclear-mark:<page>`, `unresolved-candidate:<n> page(s) could move the count`, `cluster-not-in-taxonomy:<label>`) alike (a shared sentence may prefix them).
 10. Block unsupported prescription language: `should be at`, `industry standard of`, `target range`, `recommended distribution`, `ideal mix`, and unsupported numeric thresholds.
 11. In `Link Quality and Toxicity`, render a `Link quality reference frame` paragraph using counts only from `link_grade_summary`: total graded links, clean, low, medium, high, critical, and ungraded. Do not render percentages, Ahrefs spam-score wording, ideal ranges, or target ranges in this paragraph.
-12. Keep [15] link-quality counts separate from [16] toxic-link 4-tier counts and from [11] disavow upload counts.
-13. State upload advice verbatim as `Upload advice: <disavow_summary.upload_advice>` in Disavow Review (`recommended` or `optional`); nothing is ever uploaded automatically.
-14. If `disavow_summary.per_domain_count == 0`, render `No disavow candidates identified this run.` in Disavow Review and Recommended Actions.
-15. Write only `seo/[site_slug]/backlink-pulls/[run_id]/report-client.md` after all citation checks pass.
+12. In section 12, coverage rows show `service_page_count` and `crawl_date` per cluster. A `zero` finding carrying an `add-service-page-*` seed uses the same dated-crawl wording as the team report: `no page found in the <crawl_date> crawl — add one or confirm the service is not offered`. Each `not_live_pages` entry renders a fix-this-page line naming the page. `covered` and `one` findings render counts, never `adequate`.
+13. Keep [15] link-quality counts separate from [16] toxic-link 4-tier counts and from [11] disavow upload counts.
+14. State upload advice verbatim as `Upload advice: <disavow_summary.upload_advice>` in Disavow Review (`recommended` or `optional`); nothing is ever uploaded automatically.
+15. If `disavow_summary.per_domain_count == 0`, render `No disavow candidates identified this run.` in Disavow Review and Recommended Actions.
+16. Write only `seo/[site_slug]/backlink-pulls/[run_id]/report-client.md` after all citation checks pass.
 
 ## Outputs
 
