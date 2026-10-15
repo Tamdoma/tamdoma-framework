@@ -577,7 +577,7 @@ describe('stage 5: runPrep ships the built _headers byte-equal', () => {
       pending.push(fixture.root);
       expectShippedHeaders(SITE, built);
     } finally {
-      pending.forEach((root) => fs.rmSync(root, { recursive: true, force: true }));
+      for (const root of pending.splice(0)) fs.rmSync(root, { recursive: true, force: true });
     }
   });
 
@@ -594,7 +594,7 @@ describe('stage 5: runPrep ships the built _headers byte-equal', () => {
       expect(shipped).not.toContain('googletagmanager');
       expect(fs.existsSync(path.join(INPUTS, 'analytics-config-off.yaml'))).toBe(false);
     } finally {
-      pending.forEach((root) => fs.rmSync(root, { recursive: true, force: true }));
+      for (const root of pending.splice(0)) fs.rmSync(root, { recursive: true, force: true });
     }
   });
 });
