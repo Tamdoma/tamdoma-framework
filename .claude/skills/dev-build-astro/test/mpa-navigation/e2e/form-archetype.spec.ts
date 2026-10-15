@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
 
-const REDIRECT_VALUE = 'http://localhost/thank-you/?form=fixture-contact';
-const ERROR_VALUE = 'http://localhost/form-error/';
+// The emitted _redirect/_error values carry the configured site origin
+// (http://localhost in this fixture); the canonical fillSourceFields
+// script rewrites them to the served origin at load, so expectations
+// derive from the page's own origin.
 
 const SOURCE_FIELDS = [
   'page_url',
@@ -84,8 +86,9 @@ test.describe('form archetype pages', () => {
     const form = page.locator('#formspark-form');
     await expect(form).toHaveAttribute('action', 'https://submit-form.com/fixture-form');
     await expect(form).toHaveAttribute('method', 'post');
-    await expect(form.locator('input[name="_redirect"]')).toHaveAttribute('value', REDIRECT_VALUE);
-    await expect(form.locator('input[name="_error"]')).toHaveAttribute('value', ERROR_VALUE);
+    const origin = new URL(page.url()).origin;
+    await expect(form.locator('input[name="_redirect"]')).toHaveAttribute('value', origin + '/thank-you/?form=fixture-contact');
+    await expect(form.locator('input[name="_error"]')).toHaveAttribute('value', origin + '/form-error/');
     await expect(form.locator('input[name="_append"]')).toHaveAttribute('value', 'false');
     await expect(page.locator('#contact-form')).toBeVisible();
   });
