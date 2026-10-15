@@ -41,11 +41,9 @@
     "cluster_id": "ac repair",
     "cluster_signature": "395b5768aaa2efe0eb50ebd77f0f7bb66f5fbb4e",
     "cluster_anchor_count": 2,
-    "coverage_status": "one",
-    "service_page_count": 1,
-    "service_page_urls": [
-      "https://fixture-heating.test/air-conditioning/repair/"
-    ],
+    "coverage_status": "unavailable",
+    "service_page_count": 0,
+    "service_page_urls": [],
     "source_used": "technical-seo-audit",
     "crawl_date": "2026-04-20T11-40-45Z",
     "not_live_pages": [
@@ -141,7 +139,13 @@
       }
     ],
     "unresolved_pages": [],
-    "unclear_pages": []
+    "unclear_pages": [
+      {
+        "url": "https://fixture-heating.test/air-conditioning/repair/",
+        "cluster_id": "ac repair"
+      }
+    ],
+    "unavailable_reason": "unclear-mark:https://fixture-heating.test/air-conditioning/repair/"
   },
   {
     "detector_id": "service-page-coverage",
@@ -195,23 +199,14 @@
     "cluster_id": "heating repair",
     "cluster_signature": "49462a6dd10ede7ac970fe2b206a51ff46b1cc02",
     "cluster_anchor_count": 2,
-    "coverage_status": "covered",
-    "service_page_count": 2,
-    "service_page_urls": [
-      "https://fixture-heating.test/heating/furnaces/repair/",
-      "https://fixture-heating.test/heating/repair/"
-    ],
+    "coverage_status": "zero",
+    "service_page_count": 0,
+    "service_page_urls": [],
     "source_used": "technical-seo-audit",
     "crawl_date": "2026-04-20T11-40-45Z",
     "not_live_pages": [
       {
         "url": "https://fixture-heating.test/furnace-repair-vs-furnace-replacement-whats-right-choice/",
-        "status_code": 301,
-        "indexability": "Non-Indexable",
-        "seed": "fix-this-page"
-      },
-      {
-        "url": "https://fixture-heating.test/heating/repair",
         "status_code": 301,
         "indexability": "Non-Indexable",
         "seed": "fix-this-page"
