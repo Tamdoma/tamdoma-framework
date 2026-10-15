@@ -63,7 +63,8 @@ Formspark form (action satisfying library rule `endpoint-shape`) lacks the
 `data-source-fields` marker or any of the seven hidden inputs `page_url`,
 `landing_url`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`,
 `utm_content`, or when its rendered page lacks the load-time fill script;
-report the file and form.
+report the file and form. The fill script also rewrites the origin of any
+present `_redirect`/`_error` inputs to `location.origin` at load.
 
 This gate needs no browser and no consent; it runs identically in browser and
 fallback modes.

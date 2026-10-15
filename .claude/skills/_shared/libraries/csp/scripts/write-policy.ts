@@ -45,7 +45,8 @@ const BASELINE: readonly CspContribution[] = [
   { producer: 'build-owner-baseline', origin: 'baseline', directive: 'base-uri', source: 'self', request_kind: 'none', applicability: 'production' },
 ];
 
-const BOTPOISON_ORIGIN = 'https://unpkg.com';
+const BOTPOISON_SDK_ORIGIN = 'https://unpkg.com';
+export const BOTPOISON_API_ORIGIN = 'https://api.botpoison.com';
 const GOOGLE_FONT_ORIGIN = 'https://fonts.gstatic.com';
 
 const CSP_DIRECTIVE_SET: ReadonlySet<string> = new Set<string>(CSP_DIRECTIVES);
@@ -141,19 +142,29 @@ function formsContributions(filePath: string): CspContribution[] {
       request_kind: 'form',
       applicability: 'production',
     });
+    contributions.push({
+      producer,
+      origin: 'forms.yaml',
+      directive: 'form-action',
+      source: 'self',
+      request_kind: 'form',
+      applicability: 'production',
+    });
     if (entry.spam_protection !== undefined && entry.spam_protection !== 'botpoison') {
       fail(filePath, where + '.spam_protection must be "botpoison" (forms-config-v1 rule 4)');
     }
     if (entry.spam_protection === 'botpoison') {
-      // Delivery is the pinned unpkg snippet (formspark INDEX); no dedicated
-      // Botpoison API host is declared (INTAKE F7).
-      for (const pair of [['script-src', 'script'], ['connect-src', 'fetch']] as const) {
+      // SDK snippet loads from unpkg; widget calls the Botpoison API host.
+      for (const [directive, requestKind, source] of [
+        ['script-src', 'script', BOTPOISON_SDK_ORIGIN],
+        ['connect-src', 'fetch', BOTPOISON_API_ORIGIN],
+      ] as const) {
         contributions.push({
           producer: 'botpoison',
           origin: 'forms.yaml',
-          directive: pair[0],
-          source: BOTPOISON_ORIGIN,
-          request_kind: pair[1],
+          directive,
+          source,
+          request_kind: requestKind,
           applicability: 'production',
         });
       }

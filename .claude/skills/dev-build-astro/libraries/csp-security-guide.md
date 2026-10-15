@@ -55,7 +55,7 @@ export default defineConfig({
 Sites built by this pipeline do not hand-author a CSP header. Each producer declares typed CSP contributions — `{ producer, origin, directive, source, request_kind, applicability }` — and one pure compiler turns them into the production header:
 
 - `analytics-config.yaml` carries `security.csp_contributions` (GTM, GA4, Clarity as declared)
-- `forms.yaml` contributes each form's `action` origin to `form-action` plus the Botpoison `unpkg.com` script/connect origins
+- `forms.yaml` contributes each form's `action` origin and `'self'` to `form-action`, plus the Botpoison `unpkg.com` `script-src` and `api.botpoison.com` `connect-src` origins
 - `_font-delivery.json` contributes google `<link>` and provider-embed origins to `style-src`/`font-src`
 - provider-embed notes contribute iframe/script/fetch origins
 - `applicability: review` contributions never reach the output; review origins come only from the serve-time overlay

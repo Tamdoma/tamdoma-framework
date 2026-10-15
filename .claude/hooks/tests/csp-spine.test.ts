@@ -221,9 +221,10 @@ function assertPolicySurface(policy: CspPolicyFile, headersText: string): void {
   const csp = cspLine(headersText);
   expect(policy.header).toBe(csp);
   expect(policy.contributions_sha256).toMatch(/^[0-9a-f]{64}$/);
-  // forms.yaml: formspark action origin + botpoison unpkg grants
-  expect(csp).toContain('form-action https://submit-form.com');
+  // forms.yaml: formspark action origin + 'self' form-action + botpoison grants
+  expect(csp).toContain("form-action 'self' https://submit-form.com");
   expect(csp).toContain('https://unpkg.com');
+  expect(csp).toContain('https://api.botpoison.com');
   expect(csp).toContain('script-src');
   expect(csp).toContain('connect-src');
   // font-delivery: googleapis stylesheet + pinned gstatic + provider-embed kit

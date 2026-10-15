@@ -41,6 +41,19 @@
       for (const name of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']) {
         form.querySelector(`input[name="${name}"]`).value = params.get(name) ?? '';
       }
+      for (const name of ['_redirect', '_error']) {
+        const input = form.querySelector(`input[name="${name}"]`);
+        if (input) {
+          try {
+            const target = new URL(input.value);
+            target.host = location.host;
+            target.protocol = location.protocol;
+            input.value = target.href;
+          } catch {
+            // Unparseable emitted value: leave it; the checker flags it.
+          }
+        }
+      }
     });
   }
   fillSourceFields();
