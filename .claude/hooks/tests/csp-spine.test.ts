@@ -44,7 +44,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
-import { describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, test } from 'bun:test';
 import { load as loadYaml } from 'js-yaml';
 import { checkChildTier, type TranscriptEntry } from '../../workflow/scripts/lib/session-trace';
 import { extractFrontmatter } from '../infrastructure/frontmatter-utils';
@@ -62,6 +62,7 @@ const ROOT = path.resolve(import.meta.dir, '..', '..');
 // the copy, so the committed fixture tree stays byte-clean.
 const SOURCE = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'csp-spine');
 const fx = createFixtureRoot(SOURCE, { installs: ['site'] });
+afterAll(() => fx.dispose());
 const FIXTURES = fx.fixtureDir;
 const SITE = path.join(FIXTURES, 'site');
 const INPUTS = path.join(FIXTURES, 'inputs');
