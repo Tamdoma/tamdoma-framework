@@ -695,9 +695,11 @@
         }
       ],
       "metrics": {
-        "window_start": "2022-12-16",
-        "window_end": "2022-12-29",
+        "window_start": "2022-12-14",
+        "window_end": "2022-12-27",
         "daily_counts": [
+          0,
+          0,
           17,
           4,
           1,
@@ -709,9 +711,7 @@
           0,
           0,
           0,
-          1,
-          0,
-          0
+          1
         ],
         "input_row_count": 30,
         "first_seen_row_count": 25,
@@ -719,6 +719,51 @@
         "median_lookback_days": 90,
         "surge_ratio": "Infinity",
         "window_link_count": 25,
+        "lookback_median_daily_count": 0
+      }
+    }
+  },
+  {
+    "finding_id": "99e2de9eddb20d6cf7bef3c0b5d82807e4e010f7",
+    "detector_id": "patent-surge-detection",
+    "citation_keys": [
+      "us-8407231",
+      "us-8577893"
+    ],
+    "caveats": [],
+    "severity": "info",
+    "scope": "competitor",
+    "competitor_slug": "fixture-rival-two-test",
+    "pattern_name": "no surge detected",
+    "evidence": {
+      "anchor_rows": [],
+      "referring_domain_rows": [],
+      "backlink_rows": [],
+      "metrics": {
+        "window_start": "2024-10-23",
+        "window_end": "2024-11-05",
+        "daily_counts": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "input_row_count": 3,
+        "first_seen_row_count": 1,
+        "window_days": 14,
+        "median_lookback_days": 90,
+        "surge_ratio": "Infinity",
+        "window_link_count": 1,
         "lookback_median_daily_count": 0
       }
     }

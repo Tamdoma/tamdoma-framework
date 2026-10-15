@@ -10,61 +10,77 @@
   },
   "competitors": {
     "fixture-rival-test": {
-      "branded": 0,
+      "branded": 1,
       "naked_url": 0,
       "exact_match": 15,
       "generic": 3,
       "other_spam": 228,
-      "total": 246
+      "total": 247
+    },
+    "fixture-rival-two-test": {
+      "branded": 6,
+      "naked_url": 3,
+      "exact_match": 0,
+      "generic": 2,
+      "other_spam": 0,
+      "total": 11
     }
   },
   "cluster_shape": {
     "AC Repair": {
       "target_count": 1,
       "competitor_counts": {
-        "fixture-rival-test": 0
+        "fixture-rival-test": 0,
+        "fixture-rival-two-test": 0
       }
     },
     "Cooling": {
       "target_count": 5,
       "competitor_counts": {
-        "fixture-rival-test": 4
+        "fixture-rival-test": 4,
+        "fixture-rival-two-test": 0
       }
     },
     "Ductless Mini-Split": {
       "target_count": 1,
       "competitor_counts": {
-        "fixture-rival-test": 0
+        "fixture-rival-test": 0,
+        "fixture-rival-two-test": 0
       }
     },
     "Generator": {
       "target_count": 1,
       "competitor_counts": {
-        "fixture-rival-test": 0
+        "fixture-rival-test": 0,
+        "fixture-rival-two-test": 0
       }
     },
     "HVAC Maintenance": {
       "target_count": 6,
       "competitor_counts": {
-        "fixture-rival-test": 0
+        "fixture-rival-test": 0,
+        "fixture-rival-two-test": 0
       }
     },
     "Heat Pump": {
       "target_count": 4,
       "competitor_counts": {
-        "fixture-rival-test": 0
+        "fixture-rival-test": 0,
+        "fixture-rival-two-test": 0
       }
     },
     "Heating Repair": {
       "target_count": 0,
       "competitor_counts": {
-        "fixture-rival-test": 1
+        "fixture-rival-test": 1,
+        "fixture-rival-two-test": 0
       }
     },
     "Plumbing": {
       "target_count": 1,
       "competitor_counts": {
-        "fixture-rival-test": 2
+        "fixture-rival-test": 2,
+        "fixture-rival-two-test": 0
       }
     }
   },
@@ -72,11 +88,9 @@
     {
       "observation_id": "branded_share_vs_competitor_median",
       "facts": {
-        "target_count": 16,
-        "target_total": 89,
-        "target_share": 0.1798,
-        "competitor_median_share": 0,
-        "delta": 0.1798
+        "target": 0.1797752808988764,
+        "competitor_median": 0.27475156422524843,
+        "delta": -0.09497628332637204
       },
       "applicable_reports": [
         "team",
@@ -86,11 +100,9 @@
     {
       "observation_id": "naked_url_share_vs_competitor_median",
       "facts": {
-        "target_count": 34,
-        "target_total": 89,
-        "target_share": 0.382,
-        "competitor_median_share": 0,
-        "delta": 0.382
+        "target": 0.38202247191011235,
+        "competitor_median": 0.13636363636363635,
+        "delta": 0.245658835546476
       },
       "applicable_reports": [
         "team",
@@ -100,11 +112,9 @@
     {
       "observation_id": "exact_match_share_vs_competitor_median",
       "facts": {
-        "target_count": 21,
-        "target_total": 89,
-        "target_share": 0.236,
-        "competitor_median_share": 0.061,
-        "delta": 0.175
+        "target": 0.23595505617977527,
+        "competitor_median": 0.030364372469635626,
+        "delta": 0.20559068371013964
       },
       "applicable_reports": [
         "team",
@@ -133,5 +143,5 @@
       ]
     }
   ],
-  "competitor_count": 1
+  "competitor_count": 2
 }

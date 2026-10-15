@@ -1,13 +1,12 @@
 ---
-report_sha256: 076ad4732ad6028faccd853c50bcf057a4bbb045d161749bfb0fdd35ebc73d97
+report_sha256: a9e3a2af04e2d52a10066dff20d2c682074c192d02a7ff4aa33ced9748f213e4
 ---
 
 # Pass-2 review note: report-client.md
 
-Advisory only. Pass 1 cleared this report.
+Conclusion: no medium or high concerns. Sentences are plain, each finding names its evidence, and nothing reads as assistant residue or inflated significance.
 
-1. Location: Finding 4, first sentence. Severity: low. Reason: "look very different" is a generic opener that the following numbers already show. Suggested rewrite: start with the numbers. "16 of your 89 referring domains link with your brand name. For fixture-rival-test, 228 of 246 referring domains use anchors our classifier files as spam."
+Low-severity items (advisory):
 
-2. Location: Finding 3 and Recommended Actions. Severity: low. Reason: "three weak links from a single site" and "the three src-073.test pages" refer to the same three links with slightly different nouns. Suggested rewrite: use "the three src-073.test links" in both places.
-
-No medium or high concerns. The report states evidence plainly and keeps link-quality grades, toxic tiers and disavow lines separate.
+1. Disavow Review and Recommended Actions both restate the single disavow line. The repetition is functional, but Recommended Actions could point back instead. Suggested rewrite: "Decide whether to upload the line listed under Disavow Review."
+2. Finding 5. "Heating repair is the reverse." is a short pivot sentence that leans on rhythm. Suggested rewrite: "For heating repair it is the other way round: one competitor has links for it and you have none."
