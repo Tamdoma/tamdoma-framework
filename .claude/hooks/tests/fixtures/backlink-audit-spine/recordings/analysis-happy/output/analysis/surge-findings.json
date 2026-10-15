@@ -717,7 +717,7 @@
         "first_seen_row_count": 25,
         "window_days": 14,
         "median_lookback_days": 90,
-        "surge_ratio": 160.71428571428572,
+        "surge_ratio": "Infinity",
         "window_link_count": 25,
         "lookback_median_daily_count": 0
       }
@@ -762,7 +762,7 @@
         "first_seen_row_count": 1,
         "window_days": 14,
         "median_lookback_days": 90,
-        "surge_ratio": 6.428571428571428,
+        "surge_ratio": "Infinity",
         "window_link_count": 1,
         "lookback_median_daily_count": 0
       }
@@ -1288,7 +1288,7 @@
         "first_seen_row_count": 18,
         "window_days": 14,
         "median_lookback_days": 90,
-        "surge_ratio": 115.71428571428572,
+        "surge_ratio": "Infinity",
         "window_link_count": 18,
         "lookback_median_daily_count": 0
       }

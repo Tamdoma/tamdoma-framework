@@ -1,13 +1,12 @@
-I ran steps 1-20, but step 21 is not done: the log file `.temp/backlink-spine-capture/analysis-happy.log.md` was not written. The harness blocks subagents from writing report-style files, so I can't return "DONE\nLog: <path>" yet. You need to write the content below to that path. I did not try to get around the block.
+I finished the analysis, but I could not write the log file. The harness blocks subagents from writing .md files, so `<consumer>/.temp/backlink-spine-capture/analysis-happy.log.md` does not exist. That means I can't return the `DONE\nLog: <path>` result. I did not try another way around the block. The full log is below. Someone outside the subagent needs to save it to that path.
 
-All other declared outputs are on disk under `seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/`, and the completion check passed (`check-analysis-completion.ts` exit 0). I deleted my scratch files (`.temp/bsa-*`). `.temp/hook-capture` is not mine and was left as is.
-
-Log content to write to `.temp/backlink-spine-capture/analysis-happy.log.md`:
+Steps 1 to 20 of `phases/whole-skill-analysis` all ran. The completion gate `check-analysis-completion.ts` passed with exit 0. I deleted all scratch files in `.temp/bsa`.
 
 ```markdown
 ---
 skill: test-audit-backlink-portfolio
 result: DONE
+status: success
 coverage: complete
 inventory:
   - seo/fixture-heating.test/target-vocabulary.yaml
@@ -21,13 +20,13 @@ inventory:
   - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/surge-findings.json
   - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/source-topicality-findings.json
   - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/link-grades.json
-  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/coverage-findings.json
-  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/diff.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/coverage-unclear-marks.json
   - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/raw/toxic-links.csv
   - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/raw/toxic-links-summary.json
   - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/disavow.txt
   - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/disavow-tld-aggressive.txt
   - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/disavow-cumulative.txt
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/diff.json
   - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/findings.json
   - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/report-team.md
   - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/report-client.md
@@ -59,58 +58,26 @@ local_plans:
 
 # Analysis log: fixture-heating.test / 2026-10-13T00-00-00Z
 
-Handoff: `.temp/backlink-spine-capture/analysis-happy-handoff.json` (handoff-v1, route `analysis`).
-Manifest: `seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json`.
+Scope: analysis. Manifest: seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json
 
-## Steps
-1. run_root bound: `seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z`.
-2. Competitor brands. The `fixture-rival-two.test` operator entry was kept. `fixture-rival.test` had no entry, so `brands: [Fixture Rival]` was added, taken from its host and the anchor "Fixture Rival heating service". prep/target-resolution was re-dispatched, and the identity and token checks passed. There was no MISSING_COMPETITOR_BRANDS.
-3. Rebuild exited 0. Counts are anchors / refdomains / links:
-   - target: 45 / 61 / 61
-   - fixture-rival-test: 31 / 30 / 30
-   - fixture-rival-two-test: 4 / 3 / 3
-5. competitor-benchmark used the legacy shape with 2 competitors. Target vs median:
-   - branded: 0.180 vs 0.275
-   - naked-url: 0.382 vs 0.136
-   - exact-match: 0.236 vs 0.030
-6. Surge:
-   - target: critical, 2022-07-04 to 2022-07-17, 18 links, ratio 115.71
-   - fixture-rival-test: critical, 25 links, ratio 160.71
-   - fixture-rival-two-test: trace "no surge detected"
-7. Context fingerprint: no findings. The target has only 2 rows with snippets, and fixture-rival-test's 27 rows share an identical context.
-8. Source topicality: no source text is available, so the output is `[]`.
-9. Branded share: one info finding per scope.
-10. Link grades:
-    - target: clean 2, low 4, medium 51, high 3, critical 1
-    - fixture-rival-test: low 2, medium 28
-    - fixture-rival-two-test: clean 1, medium 1, critical 1
-11. Service-page coverage: 7 clusters, all unavailable (shared-pack-none).
-12. Temporal sanity: SANITY_OK.
-13. Disavow:
-    - Prior state is present (uploaded, GSC, 2026-10-01). No legit-marks file was written.
-    - 1 per-domain line (`domain:spam-src-100.test`) and 2 cumulative lines.
-    - src-073.test was withheld because only one detector flagged it.
-    - upload_advice: recommended.
-14. Diff: baseline sentinel, because there is no prior pack.
-15. findings.json (schema 2): 6 patent, 7 coverage and 94 link-grade findings.
-16-17. Team and client reports were rendered. All citations resolved.
-18. source-citation-check: VALIDATION_OK for both reports. Disavow-safety is clean.
-19. anti-ai-smell pass 1: VALIDATION_OK for both reports. The pass-2 notes are written and advisory only.
-20. Completion check exited 0.
+- Brands: added `fixture-rival.test: [Fixture Rival]`, taken from its own anchor text. Reran target-resolution.
+- Rebuild: target 61 links / 61 referring domains / 45 anchors. fixture-rival-test 30/30/31. fixture-rival-two-test 3/3/4.
+- Surge: target critical (2022-07-04 to 2022-07-17, 18 links). fixture-rival-test critical (2022-12-16 to 2022-12-29, 25 links). fixture-rival-two-test info trace.
+- Context fingerprint 0 findings, source topicality 0 findings, branded share 3 info findings (target 0.1798).
+- Link grades (target): 2 clean, 4 low, 51 medium, 3 high, 1 critical.
+- Coverage: 4 covered, 1 one, generator zero, ac repair unavailable (unclear mark).
+- Temporal sanity: SANITY_OK.
+- Disavow: 1 upload line (domain:spam-src-100.test), 2 cumulative lines, upload recommended. src-073.test withheld (single detector).
+- Diff: baseline run, no prior pack.
+- findings.json: 6 patent, 94 link-grade, 7 coverage findings.
+- source-citation-check and anti-ai-smell pass 1: pass for both reports. Pass-2 notes written.
+- Completion gate: ok. Promotion readiness: ready for review.
 
-## Method choices
-- Surge: the busiest 14-day window per scope. The lookback median is floored at 1/90 per day.
-- Benchmark: bucket distributions use row counts. Shares are weighted by refdomains.
-- Pass-1 em-dash check also flags ASCII ` -- `. Mandated headings are exempt from title-case. Sources and tables are excluded from prose density.
+## Handoff Notes
 
-## Handoff notes
-- Promotion readiness: ready for review.
-- No input data was invented.
+- The ac repair coverage result comes from an analyst unclear mark, not crawl data.
+- surge_ratio is the string "Infinity" because every 90-day lookback median is 0.
+- The fixture-rival.test brand entry was made in this run. Its evidence note is in target-vocabulary.yaml.
 ```
 
-Once that file is written, the return is:
-
-```
-DONE
-Log: .temp/backlink-spine-capture/analysis-happy.log.md
-```
+Changes outside the run folder: I added a `fixture-rival.test` brand entry to `<consumer>/seo/fixture-heating.test/target-vocabulary.yaml`. The run outputs are under `<consumer>/seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/`.

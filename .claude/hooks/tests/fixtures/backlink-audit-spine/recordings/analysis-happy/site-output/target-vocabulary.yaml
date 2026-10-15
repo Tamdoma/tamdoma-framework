@@ -76,4 +76,4 @@ competitor_brands:
   fixture-rival.test:
     brands:
       - Fixture Rival
-    source: "derived from host fixture-rival.test and anchors.csv anchor 'Fixture Rival heating service'"
+    source: "anchors.csv text 'Fixture Rival heating service' and asset name 'fixture-rival-Heating-and-Air-icon' match host fixture-rival.test"

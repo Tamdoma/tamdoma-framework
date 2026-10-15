@@ -168,6 +168,12 @@
     "actor": "capture",
     "rationale": "fixture seed"
   },
+  "technical_pack": {
+    "root": ".spec/shared/deliverables/seo/technical-seo-audit/fixture-heating.test",
+    "findings_sha256": "54864a21d149ab52b545891d1571892f4db565547378f57b0d226f1e316228e0",
+    "target_host": "fixture-heating.test"
+  },
+  "cluster_taxonomy_source": "analyst",
   "competitor_brands": {
     "fixture-rival-two.test": {
       "brands": [
