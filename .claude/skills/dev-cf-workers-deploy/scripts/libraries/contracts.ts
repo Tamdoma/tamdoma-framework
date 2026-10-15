@@ -104,6 +104,7 @@ export type ProjectDeployConfig = {
     workers_dev_post_go_live: "keep_enabled" | "disable_after_config_sync";
     build_poll_budget_seconds?: number;
     runtime?: "static" | "emdash";
+    uploads?: { bucket_name: string };
     emdash?: EmdashConfig;
   };
   builds: ProjectDeployBuilds;
@@ -186,6 +187,12 @@ export const PROJECT_DEPLOY_OWNED_REGIONS = {
     presence: "optional",
     owner: "bring_up",
     writers: ["bring_up"],
+  },
+  uploads: {
+    path: ["worker", "uploads"],
+    presence: "optional",
+    owner: "prep",
+    writers: ["prep"],
   },
 } as const satisfies Record<string, ProjectDeployOwnedRegionDefinition>;
 
