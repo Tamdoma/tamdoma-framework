@@ -47,6 +47,11 @@
  * case's evidence stays in its own consumer root; the script exits nonzero
  * on any case failure.
  *
+ * upload-ready/upload-unclear (upload-form-declaration): the retained
+ * fixture DflCxYxDi stands in as site/quote; conversion.md's
+ * 'attachment field: <name>' token drives the file_upload_field row
+ * assertion and the FORMSPARK_INPUT_PROBLEMS unclear-case halt.
+ *
  * Usage:
  *   bun --env-file=<holder>/.env .claude/workflow/scripts/run-formspark-build-wiring-proof.ts [--consumer-root <abs> ...] [--case <name>]
  */
