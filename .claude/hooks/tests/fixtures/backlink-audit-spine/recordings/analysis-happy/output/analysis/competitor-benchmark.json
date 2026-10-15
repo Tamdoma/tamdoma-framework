@@ -138,7 +138,7 @@
       "observation_id": "target_only_clusters",
       "facts": {
         "count": 5,
-        "clusters": "AC Repair|Ductless Mini-Split|Generator|HVAC Maintenance|Heat Pump"
+        "clusters": "AC Repair, Ductless Mini-Split, Generator, HVAC Maintenance, Heat Pump"
       },
       "applicable_reports": [
         "team",

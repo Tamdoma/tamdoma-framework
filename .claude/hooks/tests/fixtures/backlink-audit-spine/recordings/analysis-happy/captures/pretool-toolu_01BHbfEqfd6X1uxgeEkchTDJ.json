@@ -1,0 +1,17 @@
+{
+  "session_id": "c3b5754f-3c44-4a1a-b1ae-2b3e03d0a438",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-6320426a-backlink-spine-capture-1YSDoP-consumer/c3b5754f-3c44-4a1a-b1ae-2b3e03d0a438.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "27d3e8ea-520a-4b18-8044-c716d5b0eeec",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-backlink-portfolio",
+    "args": ".temp/backlink-spine-capture/analysis-happy-handoff.json"
+  },
+  "tool_use_id": "toolu_01BHbfEqfd6X1uxgeEkchTDJ"
+}
