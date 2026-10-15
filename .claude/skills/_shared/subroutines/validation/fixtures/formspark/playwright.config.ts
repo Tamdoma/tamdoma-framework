@@ -30,9 +30,21 @@ if (existsSync(reaperPath)) {
   launchOptionsEnv = () => ({ TAMDOMA_BROWSER_OWNER: ownerKey, ...(runKey ? { TAMDOMA_BROWSER_RUN: runKey } : {}) });
 }
 
+// upload.spec.ts drives repo-side files outside this fixture's copyable
+// surface (the canonical _shared snippet, dev-cf-workers-deploy kit files,
+// write-policy.ts). Consumer repos and copied fixture dirs (port-parallel)
+// carry none of them, so the spec is discoverable only where its
+// dependencies exist.
+const uploadSpecDeps = [
+  '../../../../libraries/formspark/upload-field.html',
+  '../../../../../dev-cf-workers-deploy/kit/upload-worker.mjs',
+  '../../../../../dev-cf-workers-deploy/kit/upload-settings.json',
+  '../../../../libraries/csp/scripts/write-policy.ts',
+].every((rel) => existsSync(path.join(path.dirname(fileURLToPath(import.meta.url)), rel)));
+
 export default defineConfig({
   testDir: '.',
-  testMatch: '*.spec.ts',
+  testMatch: uploadSpecDeps ? '*.spec.ts' : 'formspark.spec.ts',
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: 0,
