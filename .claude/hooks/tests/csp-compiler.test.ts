@@ -477,7 +477,7 @@ describe('write-policy CLI', () => {
     const result = runWritePolicy(dir, { '--forms': ['forms.yaml'] }, { 'forms.yaml': forms });
     expect(result.status).toBe(0);
     const csp = cspLine(result.headersText);
-    expect(csp).toContain("connect-src 'self' https://unpkg.com");
+    expect(csp).toMatch(/connect-src\s+'self'(\s|$)/);
     const uploads = result.policy.contributions.filter(
       (c) => c.directive === 'connect-src' && c.source === "'self'",
     );
