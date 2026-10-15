@@ -254,7 +254,7 @@ describe("service-page-coverage inventory rule", () => {
       taxonomySource: "analyst",
       packRel: packRel.replaceAll("\\", "/"),
       packSha: sha256,
-      extraAnchors: ["heating oil delivery slots", "indoor air quality duct sealing service"],
+      extraAnchors: ["fuel oil delivery slots", "indoor air quality duct sealing service"],
     });
     const result = spawn(["bun", "--preload", noNetworkPreload, coverageEntry, "--manifest", manifestPath]);
     expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
