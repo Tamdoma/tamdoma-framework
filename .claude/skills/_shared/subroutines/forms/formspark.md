@@ -83,6 +83,9 @@ Static hidden inputs (both declared and undeclared): `site_url` is required —
 `&variant=<variant>` to the `_redirect` value (e.g.,
 `<site_url>/<slug>/thank-you?form=<encodeURIComponent(form_key)>&variant=<variant>`
 for an offer page); when `variant` is absent, emit the value above unchanged.
+The emitted `_redirect`/`_error` values stay absolute `<site_url>` URLs;
+the `source-fields` fill script rewrites their origin to `location.origin`
+at load so one build works on every host.
 
 ### Step 4: Hand Off the Declaration Entry
 

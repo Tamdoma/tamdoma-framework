@@ -91,8 +91,10 @@ Reserved underscore-prefixed fields, sent as hidden inputs:
   accepts only alphanumerics, spaces, dashes, and underscores, and changes the
   display name only.
 
-Usage note: `_redirect` and `_error` must be absolute URLs; `_append=false`
-keeps submitted field values out of the redirect URL.
+Usage note: `_redirect` and `_error` must be absolute URLs built on
+`<site_url>` at emit time; the `source-fields` load-time fill script
+rewrites their origin to the served origin so one build works on every host.
+`_append=false` keeps submitted field values out of the redirect URL.
 
 ## source-fields
 
@@ -121,6 +123,10 @@ Fill happens once at page load, never on submit:
 - A throwing `sessionStorage` access takes exactly one fallback branch:
   `landing_url` is `location.href`, `utm_*` parses from it, and the form
   still submits.
+- Every present `_redirect` and `_error` input gets its origin rewritten
+  to `location.origin`, preserving pathname, query, and fragment, so the
+  emitted `<site_url>` absolute values post to the host actually serving
+  the page. Absent or unparseable fields are skipped without throwing.
 
 ## botpoison
 
@@ -139,6 +145,10 @@ Emit exactly this binding and no custom submit handler:
 
 An undeclared `spam_protection` adds nothing: no script, no
 `data-botpoison-public-key` attribute, no challenge call.
+
+At runtime the SDK fetches `https://api.botpoison.com`, which is why a
+site CSP must grant that origin via `connect-src` alongside the
+`unpkg.com` `script-src` grant for the loader.
 
 Official sources:
 
