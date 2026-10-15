@@ -95,7 +95,8 @@ test('override redirects root, workspace, business, and handoff path-field resol
 });
 
 test('setter normalizes and restore restores the prior spec override', () => {
-  const relativeRoot = path.relative(process.cwd(), fs.mkdtempSync(path.join(os.tmpdir(), 'tamdoma-spec-setter-')));
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tamdoma-spec-setter-'));
+  const relativeRoot = path.relative(process.cwd(), tempRoot);
   const restoreSpecRoot = setTestSpecRoot(relativeRoot);
   try {
     expect(rootSpecDir(), 'setter must normalize to an absolute root').toBe(path.resolve(relativeRoot));
@@ -104,14 +105,16 @@ test('setter normalizes and restore restores the prior spec override', () => {
     expect(rootSpecDir(), 'reset must restore the prior spec root resolution').toBe(sandboxRoot);
   } finally {
     setTestSpecRoot(sandboxRoot);
+    fs.rmSync(tempRoot, { recursive: true, force: true });
   }
 });
 
 test('restore removes the spec override when no prior override existed', () => {
   const saved = process.env[TEST_SPEC_ROOT_ENV];
   delete process.env[TEST_SPEC_ROOT_ENV];
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tamdoma-spec-setter-'));
+  const relativeRoot = path.relative(process.cwd(), tempRoot);
   try {
-    const relativeRoot = path.relative(process.cwd(), fs.mkdtempSync(path.join(os.tmpdir(), 'tamdoma-spec-setter-')));
     const restoreSpecRoot = setTestSpecRoot(relativeRoot);
     restoreSpecRoot();
     expect(process.env[TEST_SPEC_ROOT_ENV] === undefined, 'reset must delete the override it introduced').toBe(true);
@@ -119,28 +122,34 @@ test('restore removes the spec override when no prior override existed', () => {
     if (saved === undefined) delete process.env[TEST_SPEC_ROOT_ENV];
     else process.env[TEST_SPEC_ROOT_ENV] = saved;
     setTestSpecRoot(sandboxRoot);
+    fs.rmSync(tempRoot, { recursive: true, force: true });
   }
 });
 
 test('restore returns the previous spec root when one was set', () => {
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tamdoma-spec-restore-'));
   const restore = setTestSpecRoot(tempRoot);
-  expect(process.env[TEST_SPEC_ROOT_ENV], 'setter must install the temp root').toBe(path.resolve(tempRoot));
-  restore();
-  expect(process.env[TEST_SPEC_ROOT_ENV], 'restore must bring back the preload root').toBe(sandboxRoot);
-  expect(rootSpecDir(), 'resolver must follow the restored root').toBe(sandboxRoot);
+  try {
+    expect(process.env[TEST_SPEC_ROOT_ENV], 'setter must install the temp root').toBe(path.resolve(tempRoot));
+    restore();
+    expect(process.env[TEST_SPEC_ROOT_ENV], 'restore must bring back the preload root').toBe(sandboxRoot);
+    expect(rootSpecDir(), 'resolver must follow the restored root').toBe(sandboxRoot);
+  } finally {
+    fs.rmSync(tempRoot, { recursive: true, force: true });
+  }
 });
 
 test('restore removes the spec root only when it was absent', () => {
   delete process.env[TEST_SPEC_ROOT_ENV];
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tamdoma-spec-absent-'));
   try {
-    const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'tamdoma-spec-absent-'));
     const restore = setTestSpecRoot(tempRoot);
     restore();
     expect(process.env[TEST_SPEC_ROOT_ENV] === undefined, 'restore must delete a root that was absent').toBe(true);
     expect(rootSpecDir(), 'absent root restores production resolution').toBe(path.join(repoRoot(), '.spec'));
   } finally {
     setTestSpecRoot(sandboxRoot);
+    fs.rmSync(tempRoot, { recursive: true, force: true });
   }
 });
 
