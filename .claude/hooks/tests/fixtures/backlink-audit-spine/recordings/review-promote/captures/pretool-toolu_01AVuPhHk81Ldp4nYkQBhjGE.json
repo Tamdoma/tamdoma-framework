@@ -1,0 +1,17 @@
+{
+  "session_id": "4020dbcb-aaa2-407a-a4c5-00256715335b",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-6320426a-backlink-spine-review-Vq8x5n-consumer/4020dbcb-aaa2-407a-a4c5-00256715335b.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "3d97659a-cdd1-4162-ad21-0346ddf835d3",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-backlink-portfolio",
+    "args": ".temp/backlink-spine-capture/review-promote-handoff.json"
+  },
+  "tool_use_id": "toolu_01AVuPhHk81Ldp4nYkQBhjGE"
+}

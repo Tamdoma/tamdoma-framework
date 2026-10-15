@@ -1,0 +1,25 @@
+{
+  "session_id": "4020dbcb-aaa2-407a-a4c5-00256715335b",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-6320426a-backlink-spine-review-Vq8x5n-consumer/4020dbcb-aaa2-407a-a4c5-00256715335b.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "3d97659a-cdd1-4162-ad21-0346ddf835d3",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-backlink-portfolio",
+    "args": ".temp/backlink-spine-capture/review-promote-handoff.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "test-audit-backlink-portfolio",
+    "status": "forked",
+    "agentId": "a78af76b1fae8b4e8",
+    "result": "DONE\nLog: `.temp/backlink-spine-capture/review-promote.log.md`\n\nThe review promotion worked. `promote-deliverable.ts` exited 0 and copied all 9 artifacts for `fixture-heating.test` into `<consumer>/.spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test/`. The folder was empty before the run. After it, the folder holds exactly the 9 expected files and none of the excluded ones (disavow files, `raw/`, `analysis/`, pass-2 notes, `manifest.json`).\n\n- **Approval:** taken from `user_confirmation.proceed: true` in the handoff.\n- **Promotion summary:** `run_id` 2026-10-13T00-00-00Z, `artifact_count` 9, `verified_at` 2026-10-15T02:13:45.299Z.\n- **Log:** marked `result: DONE` and `coverage: complete`.\n\nOne step needs your call. The procedure says to ask the operator whether they uploaded this run's `disavow-cumulative.txt`. I can't ask the operator from here, and the handoff doesn't say. So I didn't run `record-prior-upload.ts`, and `seo/fixture-heating.test/disavow/` still doesn't exist. That is the procedure's correct result when there's no confirmation. If the operator did upload the file, run:\n`bun .claude/skills/test-audit-backlink-portfolio/scripts/record-prior-upload.ts --manifest seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json`"
+  },
+  "tool_use_id": "toolu_01AVuPhHk81Ldp4nYkQBhjGE",
+  "duration_ms": 29886
+}
