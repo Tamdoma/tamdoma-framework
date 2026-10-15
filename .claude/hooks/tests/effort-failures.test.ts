@@ -61,7 +61,7 @@ beforeAll(() => {
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(
       path.join(dir, 'SKILL.md'),
-      '---\nname: ' + pinned + '\nversion: "1.0.0"\ndescription: "Pinned fixture skill for effort failure tests"\nmodel: claude-opus-5-5\neffort: medium\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + pinned + '\n'
+      '---\nname: ' + pinned + '\nversion: "1.0.0"\ndescription: "Pinned fixture skill for effort failure tests"\nmodel: claude-opus-5-5\neffort: medium\ncontext: fork\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + pinned + '\n'
     );
   }
   invalidateSkillRegistryCache();

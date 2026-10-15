@@ -51,6 +51,7 @@ version: "1.0.0"
 description: "Fixture skill for resume gate tests"
 model: claude-opus-5-5
 effort: medium
+context: fork
 argument-kind: handoff
 output-type: log
 ---
@@ -63,6 +64,7 @@ version: "1.0.0"
 description: "Fixture slot for effort guard tests"
 model: claude-opus-5-5
 effort: medium
+context: fork
 argument-kind: handoff
 output-type: log
 ---
@@ -75,6 +77,7 @@ version: "1.0.0"
 description: "Fixture worker pinned low for slot mismatch tests"
 model: claude-opus-5-5
 effort: low
+context: fork
 argument-kind: handoff
 output-type: log
 ---
@@ -852,6 +855,99 @@ result: FAILED
     expect(decisions[0].slot_claimed).toBe(true);
     const slots = readSlotDispatches();
     expect(slots[sessionId + ':' + SLOT_SKILL] !== undefined, 'slot record written').toBe(true);
+  });
+
+  function shippedInlineSkill(): string {
+    return fs.readFileSync(path.join(sourceRoot, '.claude', 'skills', 'admin-factory-update', 'SKILL.md'), 'utf8');
+  }
+
+  test('effort guard admits a shipped inline skill that has no effort pin', () => {
+    const sessionId = 'sess-guard-inline';
+    const toolUseId = 'tu-guard-inline';
+    const transcript = '.temp/transcripts/guard-inline.jsonl';
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+    writeFile('.claude/skills/admin-factory-update/SKILL.md', shippedInlineSkill());
+    const result = runGuardedSkill('admin-factory-update', '--check', {
+      sessionId,
+      toolUseId,
+      transcriptPath: path.join(tempRoot, transcript)
+    });
+    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
+    const decisions = readGuardDecisions();
+    expect(decisions.length, 'one decision record for the inline dispatch').toBe(1);
+    expect(decisions[0].decision).toBe('allow');
+    expect(decisions[0].reason).toBe(null);
+    expect(decisions[0].detail).toBe('');
+  });
+
+  test('effort guard refuses the same skill made a fork with no effort pin', () => {
+    const sessionId = 'sess-guard-fork-unpinned';
+    const toolUseId = 'tu-guard-fork-unpinned';
+    const transcript = '.temp/transcripts/guard-fork-unpinned.jsonl';
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+    writeFile('.claude/skills/admin-factory-update/SKILL.md', shippedInlineSkill().replace(/^model: /m, 'context: fork\nmodel: '));
+    const result = runGuardedSkill('admin-factory-update', '--check', {
+      sessionId,
+      toolUseId,
+      transcriptPath: path.join(tempRoot, transcript)
+    });
+    expectGuardBlock(result, 'effort-pin-missing', sessionId, toolUseId);
+  });
+
+  test('effort guard refuses a slot dispatch whose worker is inline with no effort pin', () => {
+    const sessionId = 'sess-guard-slot-inline';
+    const toolUseId = 'tu-guard-slot-inline';
+    const transcript = '.temp/transcripts/guard-slot-inline.jsonl';
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+    writeFile('.claude/skills/test-worker-inline/SKILL.md', `---
+name: test-worker-inline
+version: "1.0.0"
+description: "Inline fixture worker with no effort pin"
+model: claude-opus-5-5
+argument-kind: handoff
+output-type: log
+---
+
+# test-worker-inline
+`);
+    writeSlotHandoff('test-worker-inline');
+    const result = runGuardedSkill(SLOT_SKILL, SLOT_HANDOFF_REL, {
+      sessionId,
+      toolUseId,
+      transcriptPath: path.join(tempRoot, transcript)
+    });
+    expectGuardBlock(result, 'effort-pin-missing', sessionId, toolUseId);
+    expect(readGuardDecisions()[0].worker).toBe('test-worker-inline');
+  });
+
+  test('effort guard ignores a stray effort on an inline skill', () => {
+    const sessionId = 'sess-guard-inline-stray';
+    const toolUseId = 'tu-guard-inline-stray';
+    const transcript = '.temp/transcripts/guard-inline-stray.jsonl';
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+    writeFile('.claude/skills/test-resume-gate/SKILL.md', `---
+name: test-resume-gate
+version: "1.0.0"
+description: "Inline fixture skill with a stray effort"
+model: claude-opus-5-5
+effort: medium
+argument-kind: handoff
+output-type: log
+---
+
+# test-resume-gate
+`);
+    const result = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
+      sessionId,
+      toolUseId,
+      transcriptPath: path.join(tempRoot, transcript),
+      env: { CLAUDE_CODE_EFFORT_LEVEL: 'high' }
+    });
+    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
+    const decisions = readGuardDecisions();
+    expect(decisions.length, 'one decision record for the inline dispatch').toBe(1);
+    expect(decisions[0].decision).toBe('allow');
+    expect(decisions[0].detail).toBe('');
   });
 
   test('effort guard does not run for non-framework skills', () => {

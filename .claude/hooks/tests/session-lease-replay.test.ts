@@ -194,6 +194,7 @@ function skillMd(root: string, name: string): void {
     'description: replay fixture skill',
     'model: claude-opus-5-5',
     'effort: medium',
+    'context: fork',
     'argument-kind: handoff',
     'output-type: log',
     '---',

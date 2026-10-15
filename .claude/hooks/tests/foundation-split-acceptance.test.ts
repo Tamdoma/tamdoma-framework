@@ -388,7 +388,7 @@ beforeAll(() => {
   fs.writeFileSync(path.join(skillDir, 'SKILL.md'), [
     '---', 'name: test-pa-worker', 'description: replay fixture skill',
     'argument-kind: handoff', 'output-type: log',
-    'model: claude-opus-5-5', 'effort: medium',
+    'model: claude-opus-5-5', 'effort: medium', 'context: fork',
     '---', '# test-pa-worker', '',
   ].join('\n'));
   fs.writeFileSync(path.join(BP_DIR, 'test-foundation-split.md'), '---\n' + [

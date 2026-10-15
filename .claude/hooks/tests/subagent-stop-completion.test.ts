@@ -46,7 +46,7 @@ function writeFile(filePath: string, content: string): void {
 
 writeFile(
   path.join(TEMP_ROOT, '.claude', 'skills', SKILL, 'SKILL.md'),
-  '---\nname: ' + SKILL + '\nversion: \"1.0.0\"\ndescription: \"Fixture skill for subagent stop completion\"\nmodel: claude-opus-5-5\neffort: medium\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + SKILL + '\n'
+  '---\nname: ' + SKILL + '\nversion: \"1.0.0\"\ndescription: \"Fixture skill for subagent stop completion\"\nmodel: claude-opus-5-5\neffort: medium\ncontext: fork\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + SKILL + '\n'
 );
 fs.mkdirSync(path.join(TEMP_ROOT, '.claude', 'schemas'), { recursive: true });
 fs.copyFileSync(
@@ -566,7 +566,7 @@ const EFFORT_GATED_WORKER = 'test-effort-gated';
 function ensureEffortSkill(skillName: string): void {
   writeFile(
     path.join(TEMP_ROOT, '.claude', 'skills', skillName, 'SKILL.md'),
-    '---\nname: ' + skillName + '\nversion: \"1.0.0\"\ndescription: \"Effort evidence fixture\"\nmodel: claude-opus-5-5\neffort: medium\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + skillName + '\n'
+    '---\nname: ' + skillName + '\nversion: \"1.0.0\"\ndescription: \"Effort evidence fixture\"\nmodel: claude-opus-5-5\neffort: medium\ncontext: fork\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + skillName + '\n'
   );
 }
 
