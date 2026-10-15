@@ -1,6 +1,1 @@
-{
-  "report": "report-client.md",
-  "status": "pass",
-  "findings": [],
-  "report_sha256": "783d14d54b00dd59b8de966916d545b88a802792134ffe7ca2af3982d7af948e"
-}
+{"report":"report-client.md","status":"pass","findings":[],"report_sha256":"d1f940b6d87dd29b8e9b6326fc8c8c19e8890d551c25d38793cd2176cf23b7a9"}

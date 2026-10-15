@@ -1,15 +1,12 @@
 ---
-report_sha256: 95572a7a63d606e7190f652490cfccdab8df85555074f99c52f66eb182008285
+report_sha256: 4b5060b219ffe3889143d31f71a99ce17cae5a5586514668b2958b74d1f09558
 ---
 
-# Pass-2 review note: report-team.md
+# Pass-2 review: report-team.md
 
-Advisory only. No medium or high concerns. Prose is short, factual and tied to the tables and citation keys.
+No medium or high concerns. The prose is plain audit language bound to run artifacts and citation keys. It has no assistant residue, no significance inflation, and no trailing -ing padding.
 
-## Concerns
+Low-severity concerns (advisory):
 
-1. Low. Section "Executive Summary", second paragraph. "90 referring domains across the anchor summary" sums referring domains per anchor row, so one domain can count more than once. Suggested rewrite: "90 referring-domain mentions across the anchor summary."
-2. Low. Section "Diff vs Prior Run", cluster table. Two rows carry the label "ac repair" (one added, one removed). The signature column tells them apart, but a reader may stop on it. Suggested rewrite: label the removed row "ac repair (prior signature)".
-3. Low. Section "Link Surge Findings", surge table. The ratio prints as "Infinity" in every row. The paragraph under the table explains the zero lookback median, so no change is required.
-
-No assistant residue, significance inflation, trailing -ing phrases or elegant variation was found.
+1. Diff vs Prior Run, line 58. "Added cluster signatures: ac repair ... Removed cluster signatures: generator, ac repair" names ac repair on both sides, which can read as a contradiction at first glance. The next sentence explains it. Suggested rewrite: "Added: ac repair (new member set) and heating repair. Removed: generator and the old ac repair signature."
+2. Diff vs Prior Run, line 62. "that is no evidence the host is clean" is slightly stiff. Suggested rewrite: "Its absence does not show the host is clean."

@@ -1,17 +1,18 @@
 [
   {
-    "finding_id": "7ad805224d7b500a88eb7a34738837382cc6415e",
+    "finding_id": "f62c65af4b258f6633cbf9f8a744a588203aaea1",
     "detector_id": "patent-surge-detection",
     "citation_keys": [
       "us-8407231",
       "us-8577893"
     ],
     "caveats": [
-      "This patent does not label a specific velocity threshold as manipulative, does not define toxic-link classes, and does not say that every spike is bad. It supports temporal link-history scoring, not an automatic penalty rule.",
-      "This patent does not say that repeated surrounding text is always spam, and it does not define a universal suspicious-count threshold. It supports context identifiers and distribution analysis."
+      "This patent does not label a specific velocity threshold as manipulative, does not define toxic-link classes, and does not say that every spike is bad. It supports temporal link-history scoring, not an automatic penalty rule. The assignee field records Google Inc. as the at-issue assignee from the grant-era assignment trail, while Google Patents now normalizes the current assignee display to Google LLC. USPTO PatentCenter and the USPTO PDF direct link were treated as authoritative records; Google Patents text was used as an accessible mirror for claim text because unauthenticated USPTO text retrieval returned unauthorized during implementation.",
+      "This patent does not say that repeated surrounding text is always spam, and it does not define a universal suspicious-count threshold. It supports context identifiers and distribution analysis. USPTO-resolved metadata for the consultant conflict is: inventors Anna Patterson and Paul Haahr, filed 2004-03-15. That rejects the alternate consultant example naming Simon Tong and a 2009-12-04 filing date. USPTO PatentCenter and the USPTO PDF direct link were treated as authoritative records; Google Patents text was used as an accessible mirror for claim text because unauthenticated USPTO text retrieval returned unauthorized during implementation."
     ],
     "severity": "critical",
     "scope": "competitor",
+    "competitor_slug": "fixture-rival-test",
     "pattern_name": "inbound link surge",
     "evidence": {
       "anchor_rows": [],
@@ -694,11 +695,9 @@
         }
       ],
       "metrics": {
-        "window_start": "2022-12-14",
-        "window_end": "2022-12-27",
+        "window_start": "2022-12-16",
+        "window_end": "2022-12-29",
         "daily_counts": [
-          0,
-          0,
           17,
           4,
           1,
@@ -710,21 +709,22 @@
           0,
           0,
           0,
-          1
+          1,
+          0,
+          0
         ],
         "input_row_count": 30,
         "first_seen_row_count": 25,
         "window_days": 14,
         "median_lookback_days": 90,
-        "surge_ratio": "Infinity",
+        "surge_ratio": 160.71428571428572,
         "window_link_count": 25,
         "lookback_median_daily_count": 0
       }
-    },
-    "competitor_slug": "fixture-rival-test"
+    }
   },
   {
-    "finding_id": "99e2de9eddb20d6cf7bef3c0b5d82807e4e010f7",
+    "finding_id": "f05bbbe5fa4efa72807d7d0f9ae715735359a813",
     "detector_id": "patent-surge-detection",
     "citation_keys": [
       "us-8407231",
@@ -733,15 +733,17 @@
     "caveats": [],
     "severity": "info",
     "scope": "competitor",
+    "competitor_slug": "fixture-rival-two-test",
     "pattern_name": "no surge detected",
     "evidence": {
       "anchor_rows": [],
       "referring_domain_rows": [],
       "backlink_rows": [],
       "metrics": {
-        "window_start": "2024-10-23",
-        "window_end": "2024-11-05",
+        "window_start": "2024-11-05",
+        "window_end": "2024-11-18",
         "daily_counts": [
+          1,
           0,
           0,
           0,
@@ -754,30 +756,28 @@
           0,
           0,
           0,
-          0,
-          1
+          0
         ],
         "input_row_count": 3,
         "first_seen_row_count": 1,
         "window_days": 14,
         "median_lookback_days": 90,
-        "surge_ratio": "Infinity",
+        "surge_ratio": 6.428571428571428,
         "window_link_count": 1,
         "lookback_median_daily_count": 0
       }
-    },
-    "competitor_slug": "fixture-rival-two-test"
+    }
   },
   {
-    "finding_id": "2427d0cef4a8ce609c725b89000ee6232081d0fc",
+    "finding_id": "f8987d51fec972df3aa8f902947eed23f9176983",
     "detector_id": "patent-surge-detection",
     "citation_keys": [
       "us-8407231",
       "us-8577893"
     ],
     "caveats": [
-      "This patent does not label a specific velocity threshold as manipulative, does not define toxic-link classes, and does not say that every spike is bad. It supports temporal link-history scoring, not an automatic penalty rule.",
-      "This patent does not say that repeated surrounding text is always spam, and it does not define a universal suspicious-count threshold. It supports context identifiers and distribution analysis."
+      "This patent does not label a specific velocity threshold as manipulative, does not define toxic-link classes, and does not say that every spike is bad. It supports temporal link-history scoring, not an automatic penalty rule. The assignee field records Google Inc. as the at-issue assignee from the grant-era assignment trail, while Google Patents now normalizes the current assignee display to Google LLC. USPTO PatentCenter and the USPTO PDF direct link were treated as authoritative records; Google Patents text was used as an accessible mirror for claim text because unauthenticated USPTO text retrieval returned unauthorized during implementation.",
+      "This patent does not say that repeated surrounding text is always spam, and it does not define a universal suspicious-count threshold. It supports context identifiers and distribution analysis. USPTO-resolved metadata for the consultant conflict is: inventors Anna Patterson and Paul Haahr, filed 2004-03-15. That rejects the alternate consultant example naming Simon Tong and a 2009-12-04 filing date. USPTO PatentCenter and the USPTO PDF direct link were treated as authoritative records; Google Patents text was used as an accessible mirror for claim text because unauthenticated USPTO text retrieval returned unauthorized during implementation."
     ],
     "severity": "critical",
     "scope": "target",
@@ -1288,7 +1288,7 @@
         "first_seen_row_count": 18,
         "window_days": 14,
         "median_lookback_days": 90,
-        "surge_ratio": "Infinity",
+        "surge_ratio": 115.71428571428572,
         "window_link_count": 18,
         "lookback_median_daily_count": 0
       }
