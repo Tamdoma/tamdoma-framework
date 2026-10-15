@@ -38,6 +38,7 @@ afterAll(() => {
 function input(overrides: Partial<EvaluateInput> = {}): EvaluateInput {
   return {
     pin: PIN,
+    pinRequired: true,
     envOverride: null,
     caps: [],
     availableModels: { managed: null, user: null },
@@ -75,6 +76,17 @@ describe('compareVersions', () => {
 describe('evaluateDispatch', () => {
   test('missing pin blocks as effort-pin-missing', () => {
     expect(blockedReason(evaluateDispatch(input({ pin: null })))).toBe('effort-pin-missing');
+  });
+
+  test('missing pin on an inline skill allows with no effort checks', () => {
+    const result = evaluateDispatch(input({
+      pin: null,
+      pinRequired: false,
+      envOverride: 'high',
+      caps: [{ source: 'user settings', level: 'low' }],
+      availableModels: { managed: null, user: ['haiku'] },
+    }));
+    expect(result).toEqual({ allow: true });
   });
 
   test('slot pin differing from worker pin blocks as slot-worker-pin-mismatch', () => {

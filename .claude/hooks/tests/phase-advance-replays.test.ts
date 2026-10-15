@@ -120,8 +120,8 @@ beforeAll(() => {
   );
   resetWorkspaceCache();
 
-  skillMd('test-pa-worker', 'model: claude-opus-5-5\neffort: medium\n');
-  skillMd('test-pa-pinned', 'model: sonnet\neffort: high\n');
+  skillMd('test-pa-worker', 'model: claude-opus-5-5\neffort: medium\ncontext: fork\n');
+  skillMd('test-pa-pinned', 'model: sonnet\neffort: high\ncontext: fork\n');
 
   writeBlueprint('test-adv-basic.md', [
     'blueprint: test-adv-basic',
@@ -208,6 +208,7 @@ function gatedSkill(name: string): void {
     'description: replay fixture skill with evidence gate',
     'model: claude-opus-5-5',
     'effort: medium',
+    'context: fork',
     'argument-kind: handoff',
     'output-type: log',
     '---',

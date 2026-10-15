@@ -78,6 +78,7 @@ function skillMd(name: string): void {
     'output-type: log',
     'model: ' + FIXTURE_PIN.model,
     'effort: ' + FIXTURE_PIN.effort,
+    'context: fork',
     '---',
     '# ' + name,
     ''

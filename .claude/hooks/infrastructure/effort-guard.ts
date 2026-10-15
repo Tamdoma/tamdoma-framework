@@ -35,6 +35,7 @@ export interface AvailableModels {
 
 export interface EvaluateInput {
   pin: EffortPin | null;
+  pinRequired: boolean;
   slotPin?: EffortPin | null;
   envOverride: string | null;
   caps: EffortCap[];
@@ -95,7 +96,9 @@ function block(reason: GuardReason, detail: string): EvaluateResult {
 export function evaluateDispatch(input: EvaluateInput): EvaluateResult {
   const { pin } = input;
   if (pin === null) {
-    return block('effort-pin-missing', 'skill frontmatter has no model/effort pin');
+    return input.pinRequired
+      ? block('effort-pin-missing', 'skill frontmatter has no model/effort pin')
+      : { allow: true };
   }
 
   if (input.slotPin && (input.slotPin.model !== pin.model || input.slotPin.effort !== pin.effort)) {

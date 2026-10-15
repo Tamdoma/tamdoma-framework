@@ -54,6 +54,7 @@ version: "1.0.0"
 description: "Fixture skill for pending-log semantics"
 model: claude-opus-5-5
 effort: medium
+context: fork
 argument-kind: handoff
 output-type: log
 ---
@@ -66,6 +67,7 @@ version: "1.0.0"
 description: "Fixture positional skill for effort pin tests"
 model: claude-opus-5-5
 effort: medium
+context: fork
 argument-kind: positional
 output-type: log
 ---
@@ -501,6 +503,37 @@ Coverage: complete
   expect(records[0].expected).toEqual(EXPECTED_PIN);
   expect(records[0].interval?.end).toEqual({ kind: 'skill_tool_use', tool_use_id: toolUseId2 });
   expect(effortFailures(), 'verified positional reconcile writes no failure').toEqual({});
+});
+
+test('inline skill with a stray effort opens no pending inline completion', () => {
+  const sessionId = 'sess-inline-stray';
+  const toolUseId = 'tu-inline-stray';
+  const transcript = writeTranscript('inline-stray', [
+    toolResultEntry(sessionId, toolUseId),
+    assistantEntry(sessionId)
+  ]);
+  writeFile('.claude/skills/test-inline-stray/SKILL.md', `---
+name: test-inline-stray
+version: "1.0.0"
+description: "Inline fixture skill with a stray effort"
+model: claude-opus-5-5
+effort: medium
+argument-kind: positional
+output-type: log
+---
+
+# test-inline-stray
+`);
+
+  const result = runHook({ skill: 'test-inline-stray', args: POSITIONAL_ARGS }, {
+    tool_output: 'DONE',
+    session_id: sessionId,
+    tool_use_id: toolUseId,
+    transcript_path: transcript
+  });
+  expect(result.status, `inline stray-effort exit: ${result.stderr}`).toBe(0);
+  expect(pendingInline(), 'inline skill opens no pending inline completion').toEqual({});
+  expect(effortFailures(), 'inline skill records no effort failure').toEqual({});
 });
 
 test('operator prompt boundary closes the interval and the CLI completes it', () => {
