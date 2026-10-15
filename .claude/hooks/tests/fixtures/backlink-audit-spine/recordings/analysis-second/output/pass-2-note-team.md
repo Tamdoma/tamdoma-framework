@@ -1,10 +1,13 @@
 ---
-report_sha256: 812b04372939678b843520302733814287bd729be891fca674318e49e2530793
+report_sha256: bbea883671e77d124688baf30653ee099deb68284144b92dc96028bb1b4ac307
 ---
 
-# Pass 2 note: report-team.md
+# Pass-2 review note: report-team.md
 
-Advisory only. No medium or high concerns. The report reuses stable entity names (spam-src-101.test, spam-src-100.test, src-073.test, fixture-rival-test), ties each claim to run data or a citation key, and has no assistant residue or significance inflation.
+Conclusion: no medium or high concerns. Prose is short and tied to run values, the diff section states each change with prior and current numbers, and the large tables carry the detail.
 
-1. Severity low. Location: Diff vs Prior Run, toxic tail paragraph. Reason: "No longer flagged" and "Persistent" are list labels run into prose, which reads a little mechanical. Suggested rewrite: "spam-src-101.test is newly flagged, spam-src-100.test is no longer flagged, and no host persists across both runs."
-2. Severity low. Location: Diff vs Prior Run and Competitor Benchmark closing sentences. Reason: both end on a "context only" or "reference point" disclaimer with the same citation, so the two sections sound alike. Suggested rewrite for the Diff paragraph: "With one competitor pulled, these deltas describe that competitor and not the market [ahrefs-anchor-study-2020-04-03]."
+Low-severity items (advisory):
+
+1. Executive Summary, first sentence. "This run is compared with the prior canonical run" is passive and repeats the Diff section intro. Suggested rewrite: "Against the prior canonical run 2026-10-13T00-00-00Z, branded referring domains fell by 1 and exact match referring domains rose by 2."
+2. Context Fingerprint Findings. One dense paragraph explains three scopes in a row with the same sentence shape. Suggested rewrite: split it into one short sentence per scope, or a three-row table (scope, retained rows, reason no cluster formed).
+3. Analyst Notes, second paragraph. "about four years old" is approximate where exact dates are available. Suggested rewrite: "The target surge window (2022-07-04 to 2022-07-17) predates the run by more than four years."

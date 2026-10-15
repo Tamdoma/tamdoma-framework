@@ -1,23 +1,110 @@
-I ran all 20 analysis steps for run 2026-10-14T00-00-00Z and wrote every declared output. The completion gate (`check-analysis-completion.ts`) exits 0.
+Steps 1-20 are done and pass, but step 21 is not: the log file `.temp/backlink-spine-capture/analysis-second.log.md` was not written. The Write tool refused it as a "report file" for subagents. I did not get around that with Bash. The parent or the user needs to write it, using the content below.
 
-**Findings**
-- F1. **Surges:** there are 2 critical link surges, one on the target and one on the competitor. Both also appeared in the prior run.
-- F2. **Link grades:** spam-src-101.test is graded critical and src-073.test has 3 links graded high. The competitor has no high or critical links.
-- F3. **Disavow:** disavow.txt has one line, `domain:spam-src-101.test`, and uploading it is recommended. src-073.test was flagged by only one check, so it stays out of disavow.txt.
-- F4. **Change since 2026-10-13:** brand-name anchors went down by 1 and exact-match anchors went up by 2. Brand share fell from 0.1798 to 0.1667. spam-src-101.test is newly flagged and spam-src-100.test is no longer flagged.
-- F5. **Coverage:** all 7 rows are "unavailable" because no technical pack is recorded for this run.
-- F6. **Source topicality:** 0 findings, because the pulls have no source text to check.
+**Evidence that steps 1-20 pass**
+- `check-analysis-completion.ts --run-root seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z` exited 0 with "analysis completion ok".
+- Both validators pass on both reports with empty findings: `analysis/source-citation-{team,client}.json` and `analysis/validation-pass-1-{team,client}.json`. All four record the report sha256.
+- `pass-2-note-team.md` and `pass-2-note-client.md` are bound to their report's sha256. Each lists only low-severity advisory items.
+- The temporal sanity check returned SANITY_OK on all 3 surge findings.
 
-**Checks**
-- The citation and style checks passed on both reports.
-- The second-pass review notes raise only low-severity, optional wording points.
-- No audit data was made up. Every value comes from the seeded pulls and the prior run.
-- The temp files in `/tmp/bl-analysis/` and `/tmp/rebuild-2nd.json` are deleted.
+**What changed since the 2026-10-13 run**
+- Brand share fell from 0.180 to 0.167. Exact match referring domains rose from 21 to 23, and the total rose from 89 to 90.
+- The cause is two anchor changes. "Lakeside HVAC, AC Repair & House Generators" lost its brand suffix, so it moved from branded to exact match and gave ac repair a new signature. "Whole Home Generators" is gone, so the generator cluster disappeared. Heating repair is a new cluster with 2 links.
+- spam-src-101.test is the only line in disavow.txt. spam-src-100.test is no longer flagged and does not appear in this pull. Upload advice is recommended.
 
-**Files**
-- Run outputs: `<consumer>/seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/`
-- Reports: `report-team.md` and `report-client.md` in that folder.
+Scratch files in `/tmp/bsa` are deleted. Reports are at `<consumer>/seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/report-team.md` and `report-client.md`.
 
-No prior disavow file was supplied. Because of that, `disavow-cumulative.txt` leaves out spam-src-100.test. If the cumulative file needs it, rerun the disavow builder with `--prior-file`.
+**Log content to write** (the inventory paths are all under `seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/`):
 
-DONE. Log: `<consumer>/.temp/backlink-spine-capture/analysis-second.log.md`
+```markdown
+---
+skill: test-audit-backlink-portfolio
+result: DONE
+coverage: complete
+local_plans:
+  - phases/whole-skill-analysis
+  - prep/target-resolution
+  - analysis/competitor-benchmark
+  - analysis/patent-surge-detection
+  - analysis/patent-context-fingerprint
+  - analysis/patent-source-topicality
+  - analysis/patent-branded-share
+  - analysis/ahrefs-spam-signals
+  - analysis/service-page-coverage
+  - validation/temporal-distribution-sanity
+  - analysis/disavow-tail-build
+  - analysis/toxicity-tiering
+  - analysis/diff-vs-prior-run
+  - analysis/findings-consolidate
+  - report/render-team-report
+  - report/render-client-report
+  - validation/source-citation-check
+  - validation/anti-ai-smell
+inventory:
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/manifest.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/classification.csv
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/cluster.csv
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/competitor-benchmark.csv
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/analysis/shares.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/analysis/clustered-anchors.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/analysis/competitor-benchmark.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/analysis/surge-findings.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/analysis/source-topicality-findings.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/analysis/link-grades.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/analysis/coverage-findings.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/raw/toxic-links.csv
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/raw/toxic-links-summary.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/disavow.txt
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/disavow-tld-aggressive.txt
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/disavow-cumulative.txt
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/analysis/diff.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/findings.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/report-team.md
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/report-client.md
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/analysis/source-citation-team.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/analysis/source-citation-client.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/analysis/validation-pass-1-team.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/analysis/validation-pass-1-client.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/pass-2-note-team.md
+  - seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/pass-2-note-client.md
+---
+
+# Analysis log: fixture-heating.test 2026-10-14T00-00-00Z
+
+Route: analysis (phases/whole-skill-analysis, steps 1-21 in order).
+
+Manifest: seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/manifest.json
+
+## Counts
+
+| item | value |
+|---|---|
+| target backlinks | 61 |
+| target anchor rows | 45 |
+| target referring domains | 90 (prior 89) |
+| brand share | 0.167 (prior 0.180) |
+| patent findings | 6 (3 surge, 3 branded share) |
+| link-grade findings | 94 (target: 2 clean, 4 low, 51 medium, 3 high, 1 critical) |
+| toxic links in window | 1 (Tier 3, spam-src-101.test) |
+| disavow upload lines | 1 (domain:spam-src-101.test, upload advice recommended) |
+| service-page coverage | 7 clusters unavailable (no technical_pack) |
+
+## Reports and validators
+
+- report-team.md sha256 bbea883671e77d124688baf30653ee099deb68284144b92dc96028bb1b4ac307
+- report-client.md sha256 ad5de7d9ca6989f99948cba566bdaa075fb910484522a3ac252237d07536a076
+- source-citation and validation-pass-1 results: pass, findings [] for both sides.
+- Pass-2 notes are sha256-bound, with low-severity advisory items only.
+- SANITY_OK: temporal-distribution-sanity. check-analysis-completion.ts exited 0.
+
+Promotion readiness: ready for the review route.
+
+## Handoff Notes
+
+- Next route: review (phases/whole-skill-review) with the same manifest_path.
+- No prior disavow file was supplied, so disavow-cumulative.txt has 0 prior lines.
+- Service-page coverage stays unavailable until the manifest records a technical_pack.
+- No blockers.
+```
+
+DONE (steps 1-20)
+Log: .temp/backlink-spine-capture/analysis-second.log.md (not written yet; content above)

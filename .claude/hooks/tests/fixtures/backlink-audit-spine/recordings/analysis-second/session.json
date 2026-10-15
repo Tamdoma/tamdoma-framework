@@ -13,17 +13,17 @@
     "Skill"
   ],
   "cwd": "<consumer>",
-  "session_id": "6756a022-1f69-4166-b400-6cd7bfd719b8",
+  "session_id": "44b01bf4-e542-4388-b464-a82d3793cdec",
   "dispatches": [
     {
-      "session_id": "6756a022-1f69-4166-b400-6cd7bfd719b8",
+      "session_id": "44b01bf4-e542-4388-b464-a82d3793cdec",
       "skill": "test-audit-backlink-portfolio",
       "handoff_path": ".temp/backlink-spine-capture/analysis-second-handoff.json",
-      "tool_use_id": "toolu_016tjXoin7JNkJA3aUftdbRi",
-      "agent_id": "a78e7b6db2a675450",
+      "tool_use_id": "toolu_015zz8tNAq4Bmj53LfPAbNA1",
+      "agent_id": "a650a47c30f76d580",
       "child_transcript_path": "transcript-child.jsonl",
-      "dispatched_at": "2026-10-14T22:53:08.135Z",
-      "stopped_at": "2026-10-14T23:01:48.677Z"
+      "dispatched_at": "2026-10-15T00:32:04.503Z",
+      "stopped_at": "2026-10-15T00:45:33.948Z"
     }
   ]
 }

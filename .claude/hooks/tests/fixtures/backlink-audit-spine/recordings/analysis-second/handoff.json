@@ -19,7 +19,7 @@
   ],
   "outputs": {
     "log_path": ".temp/backlink-spine-capture/analysis-second.log.md",
-    "deliverable_dir": "seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z"
+    "deliverable_dir": "seo/fixture-heating.test"
   },
   "user_confirmation": {
     "proceed": true

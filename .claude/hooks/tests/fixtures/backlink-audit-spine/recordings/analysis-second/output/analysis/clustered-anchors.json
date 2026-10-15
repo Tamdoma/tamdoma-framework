@@ -70,8 +70,8 @@
     "extra": {},
     "bucket": "exact-match",
     "confidence": "high",
-    "evidence": "bucket=exact-match;rule=service-token;matched=ac repair;residual=lakeside hvac, ac repair & house generators",
-    "free_text_residual": "lakeside hvac, ac repair & house generators",
+    "evidence": "bucket=exact-match;rule=service-token;matched=ac repair;residual=lakeside hvac, ac repair and house generators",
+    "free_text_residual": "lakeside hvac, ac repair and house generators",
     "strip_evidence": [],
     "cluster_id": "AC Repair"
   },
@@ -496,8 +496,8 @@
     "extra": {},
     "bucket": "other-spam",
     "confidence": "high",
-    "evidence": "bucket=other-spam;rule=spam-signal;matched=is_spam;residual=enhance your site’s for ahrefs domain rating, moz domain authority, & majestic trust flow with high quality seo dofollow backlinks | see results first pay later at src-003.test",
-    "free_text_residual": "enhance your site’s for ahrefs domain rating, moz domain authority, & majestic trust flow with high quality seo dofollow backlinks | see results first pay later at src-003.test",
+    "evidence": "bucket=other-spam;rule=spam-signal;matched=is_spam;residual=enhance your site’s for ahrefs domain rating, moz domain authority, and majestic trust flow with high quality seo dofollow backlinks | see results first pay later at src-003.test",
+    "free_text_residual": "enhance your site’s for ahrefs domain rating, moz domain authority, and majestic trust flow with high quality seo dofollow backlinks | see results first pay later at src-003.test",
     "strip_evidence": [
       {
         "kind": "url",
@@ -683,8 +683,8 @@
     "extra": {},
     "bucket": "branded",
     "confidence": "high",
-    "evidence": "bucket=branded;rule=brand-token;matched=Fixture Heat;residual=elmview fs heating, cooling & home comfort |",
-    "free_text_residual": "elmview fs heating, cooling & home comfort |",
+    "evidence": "bucket=branded;rule=brand-token;matched=Fixture Heat;residual=elmview fs heating, cooling and home comfort |",
+    "free_text_residual": "elmview fs heating, cooling and home comfort |",
     "strip_evidence": [
       {
         "kind": "brand",
@@ -829,8 +829,8 @@
     "extra": {},
     "bucket": "exact-match",
     "confidence": "high",
-    "evidence": "bucket=exact-match;rule=service-token;matched=heat pump;residual=24/7 heat pump service in maplewood & springfield, fs | call now",
-    "free_text_residual": "24/7 heat pump service in maplewood & springfield, fs | call now",
+    "evidence": "bucket=exact-match;rule=service-token;matched=heat pump;residual=24/7 heat pump service in maplewood and springfield, fs | call now",
+    "free_text_residual": "24/7 heat pump service in maplewood and springfield, fs | call now",
     "strip_evidence": [],
     "cluster_id": "Heat Pump"
   },
