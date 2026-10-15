@@ -13,6 +13,12 @@ const sourceDir = path.dirname(fileURLToPath(import.meta.url));
 const { createFixtureRoot } = await import(
   process.env.FIXTURE_INSTALL_HELPER ?? '../../../_shared/libraries/fixture-install/index.mjs'
 );
+// browser-owner supplies the runtime pair the gate env rides on plus the
+// exact-argument browser stop; run-meta forwards TAMDOMA_BROWSER_HELPER for
+// the copied-to-scratch case, the same seam as FIXTURE_INSTALL_HELPER.
+const { mintBrowserRuntime, removeBrowserRuntime, stopBrowsersByProfile, browserEnvTags } = await import(
+  process.env.TAMDOMA_BROWSER_HELPER ?? path.resolve(sourceDir, '../../../_shared/libraries/browser-owner/index.mjs')
+);
 const fx = createFixtureRoot(sourceDir, { installs: ['.'] });
 process.on('exit', () => fx.dispose());
 const here = fx.fixtureDir;
@@ -210,15 +216,19 @@ async function main() {
     ['script-execution', 'node', [path.join(scriptsDir, 'verify-script-execution.js'), here, '--analytics-config-path', path.join(here, 'analytics-config.yaml'), '--dist-root', distDir]],
     ['schema-conformance', 'node', [path.join(scriptsDir, 'verify-schema-conformance.js'), here, '--dist-root', distDir]],
   ];
-  // Isolated blepsis runtime: the shared profile can be pinned to a
-  // foreign adapter path or locked by a live browser, so script-execution
-  // gets a per-run profile and the browser it spawns is killed after gates.
-  // /tmp not os.tmpdir(): the daemon's unix socket adds ~50 chars and the
-  // kernel sun_path limit is 107; the env tmpdir here alone is ~50 already.
-  const browserRuntimeDir = fs.mkdtempSync(path.join('/tmp', 'mpa-br-'));
-  const gateEnv = { ...process.env, BLEPSIS_RUNTIME_DIR: browserRuntimeDir };
-  const killRunBrowser = () =>
-    run('pkill', ['-f', 'user-data-dir=' + path.join(browserRuntimeDir, 'browser-profile')]);
+  // Isolated blepsis runtime pair (browser-socket-runtime): the shared
+  // profile can be pinned to a foreign adapter path or locked by a live
+  // browser, so script-execution gets a per-run profile and the browser it
+  // spawns is killed after gates. The daemon binds its unix socket under the
+  // short $XDG_RUNTIME_DIR/pm- link while the real dir stays in the run
+  // TMPDIR; BLEPSIS_RUNTIME_DIR and CDP_PROFILE_DIR are always set as a pair.
+  const browserRuntime = mintBrowserRuntime('mpa-br-');
+  const gateEnv = {
+    ...process.env,
+    BLEPSIS_RUNTIME_DIR: browserRuntime.link,
+    CDP_PROFILE_DIR: path.join(browserRuntime.dir, 'browser-profile'),
+    ...browserEnvTags(browserRuntime.dir),
+  };
   try {
     for (const [name, cmd, args] of gates) {
       console.log('mpa-navigation: gate ' + name + '...');
@@ -229,8 +239,10 @@ async function main() {
       if (g.code !== 0) { console.error('mpa-navigation: gate failed: ' + name); failed = true; }
     }
   } finally {
-    await killRunBrowser();
-    fs.rmSync(browserRuntimeDir, { recursive: true, force: true });
+    // blepsis launches its Chrome detached and `blepsis stop` stops daemons
+    // only, so the browser dies by its exact --user-data-dir argument.
+    stopBrowsersByProfile(path.join(browserRuntime.dir, 'browser-profile'));
+    removeBrowserRuntime(browserRuntime);
   }
 
   // Negative phase: rebuild a temp copy with the canonical default reverted to

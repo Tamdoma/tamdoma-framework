@@ -197,7 +197,10 @@ const pick = (name) => {
 writeFileSync(${JSON.stringify(join(dir, 'ready.json'))}, JSON.stringify({
   selfPid: process.pid,
   browserPid: b.child.pid,
+  // runtimeDir is the pm- link blepsis ops use; realDir is the runtime dir
+  // under the run TMPDIR that the reaper removes (browser-socket-runtime).
   runtimeDir: b.runtimeDir,
+  realDir: b.realDir,
   // Read here, not by the parent: after a lane exit the reaper may kill the
   // browser before the parent wakes, leaving no /proc entry to read.
   udd: readFileSync('/proc/' + b.child.pid + '/cmdline', 'utf8').split('\0').find((a) => a.startsWith('--user-data-dir='))?.slice('--user-data-dir='.length) ?? null,
@@ -227,7 +230,10 @@ test('SIGKILL of the direct browser owner kills its page-measure browser and a c
   const dirB: string = mkTmp('owner-b-');
   const { child: a, state: stateA } = await spawnUntilReady(pageMeasureLane(dirA), dirA);
   const { child: b, state: stateB } = await spawnUntilReady(pageMeasureLane(dirB), dirB);
-  cleanup.push({ pid: stateA.browserPid, dir: stateA.runtimeDir }, { pid: stateB.browserPid, dir: stateB.runtimeDir });
+  cleanup.push(
+    { pid: stateA.browserPid, dir: stateA.realDir }, { pid: 0, dir: stateA.runtimeDir },
+    { pid: stateB.browserPid, dir: stateB.realDir }, { pid: 0, dir: stateB.runtimeDir },
+  );
 
   // The lane snapshots the browser's env tags at launch, inside the ~300 ms
   // window before chromium wipes its own environ. Waiting past that window
@@ -245,7 +251,7 @@ test('SIGKILL of the direct browser owner kills its page-measure browser and a c
   await waitForGone('TAMDOMA_BROWSER_OWNER', tagsA.owner);
   await waitForBrowserDead(uddA!);
   expect(await envMatch('TAMDOMA_BROWSER_OWNER', tagsB.owner)).not.toEqual([]);
-  await waitForDirGone(stateA.runtimeDir);
+  await waitForDirGone(stateA.realDir);
   b.kill('SIGKILL');
 }, 120000);
 
@@ -397,7 +403,7 @@ test('SIGTERM and a normal exit that skipped closeBrowser leave no browser and n
       ? pageMeasureLane(dir).replace('setInterval(() => {}, 60000);', 'process.exit(0); // never calls closeBrowser')
       : pageMeasureLane(dir);
     const { child, state } = await spawnUntilReady(source, dir);
-    cleanup.push({ pid: state.browserPid, dir: state.runtimeDir });
+    cleanup.push({ pid: state.browserPid, dir: state.realDir }, { pid: 0, dir: state.runtimeDir });
     expect(state.tags.owner, 'browser carries its owner tag').toBeTruthy();
     const tags = state.tags;
     const udd: string | null = state.udd;
@@ -406,7 +412,9 @@ test('SIGTERM and a normal exit that skipped closeBrowser leave no browser and n
     if (signal !== null) child.kill(signal);
     await waitForGone('TAMDOMA_BROWSER_OWNER', tags.owner);
     await waitForBrowserDead(udd!);
-    await waitForDirGone(state.runtimeDir);
+    // The reaper removes the real dir; the pm- link is never its removal
+    // target (broken links are swept at the next mint) so it is not polled.
+    await waitForDirGone(state.realDir);
   }
 }, 240000);
 
