@@ -1181,6 +1181,12 @@ test("owned-region manifest matches lifecycle ownership and resolves every schem
       owner: "bring_up",
       writers: ["bring_up"],
     },
+    uploads: {
+      path: ["worker", "uploads"],
+      presence: "optional",
+      owner: "prep",
+      writers: ["prep"],
+    },
   });
   for (const definition of Object.values(PROJECT_DEPLOY_OWNED_REGIONS)) {
     expect(resolveProjectDeploySchemaFragment(projectDeploySchema, definition.path)).toBeDefined();
@@ -8716,8 +8722,8 @@ describe("uploads record and kit", () => {
     await gitInProject(fixture.projectRoot, ["config", "user.email", "fixture@example.test"]);
     await gitInProject(fixture.projectRoot, ["config", "user.name", "fixture"]);
     await gitInProject(fixture.projectRoot, ["add", "-A"]);
+    await gitInProject(fixture.projectRoot, ["reset", "-q", "upload-settings.json"]);
     await gitInProject(fixture.projectRoot, ["commit", "-qm", "site without kit"]);
-    await writeFile(path.join(fixture.projectRoot, "upload-settings.json"), await kitFileBytes("upload-settings.json"));
     const spawnedCmds: string[][] = [];
     await installUploadSpawnStub(spawnedCmds);
 
