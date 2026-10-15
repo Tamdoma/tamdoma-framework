@@ -173,14 +173,18 @@ function seedStageRun(stage: Stage, consumerRoot: string): Record<string, unknow
 // Record the input tree, run dir diff snapshot (outputs) and session
 // evidence. The input snapshot walks the whole site dir so the vocabulary
 // at seo/<site>/target-vocabulary.yaml (outside RUN_REL) is recorded too.
-function recordStageEvidence(stage: Stage, consumerRoot: string, session: SessionRecord, handoff: Record<string, unknown>, seedFiles: string[]): void {
+// Seed bytes come from a pre-session snapshot: this stage rewrites
+// manifest.json in place, so copying seeds at record time would put the
+// output bytes on the input side and lose the diff.
+function recordStageEvidence(stage: Stage, consumerRoot: string, session: SessionRecord, handoff: Record<string, unknown>, snapshotDir: string): void {
   const recDir = path.join(RECORDINGS, stage.name);
   fs.rmSync(recDir, { recursive: true, force: true });
   const siteDir = path.join(consumerRoot, SITE_REL);
 
+  const seedFiles: string[] = [];
+  collectSeeds(snapshotDir, '', seedFiles);
   for (const rel of seedFiles) {
-    const abs = path.join(siteDir, rel);
-    if (fs.existsSync(abs)) copyFile(abs, path.join(recDir, 'input', rel));
+    copyFile(path.join(snapshotDir, rel), path.join(recDir, 'input', rel));
   }
   writeJson(path.join(recDir, 'handoff.json'), handoff);
   writeJson(path.join(recDir, 'session.json'), session);
@@ -255,9 +259,14 @@ async function runStage(stage: Stage, consumer: ReplayConsumer): Promise<void> {
   const seeded = seedStageRun(stage, consumer.root);
 
   // Input snapshot = every site-tree file present before the session;
-  // outputs are recorded as the diff after.
+  // outputs are recorded as the diff after. Snapshot the bytes now under
+  // .temp: manifest.json is rewritten in place by the stage.
   const seedList: string[] = [];
   collectSeeds(path.join(consumer.root, SITE_REL), '', seedList);
+  const snapshotDir = path.join(consumer.root, '.temp', 'page-inventory-capture', 'seed-snapshot', stage.name);
+  for (const rel of seedList) {
+    copyFile(path.join(consumer.root, SITE_REL, rel), path.join(snapshotDir, rel));
+  }
 
   // A finished claude -p session leaves its orchestration lease behind in the
   // consumer; the next stage's Skill dispatch would be blocked on it. Clear
@@ -288,7 +297,7 @@ async function runStage(stage: Stage, consumer: ReplayConsumer): Promise<void> {
     objective: 'Execute the resolved route ' + stage.route + ' for the seeded coverage-page-inventory run: read the routed subroutine doc(s), invoke the scripted entry they name or follow their procedure, write their declared outputs, and log DONE or propagate a refusal/HALT.',
     inputs,
     verified_inputs: Object.keys(inputs),
-    outputs: { log_path: logRel, deliverable_dir: RUN_REL },
+    outputs: { log_path: logRel, deliverable_dir: SITE_REL },
     user_confirmation: { proceed: true },
   };
   writeJson(path.join(consumer.root, handoffRel), handoff);
@@ -312,7 +321,7 @@ async function runStage(stage: Stage, consumer: ReplayConsumer): Promise<void> {
     restore();
   }
 
-  recordStageEvidence(stage, consumer.root, session, handoff, seedList);
+  recordStageEvidence(stage, consumer.root, session, handoff, snapshotDir);
   verifyStage(stage, consumer, session);
   writeJson(path.join(RECORDINGS, stage.name, 'meta.json'), {
     source: 'live claude -p session, skill dispatch test-audit-backlink-portfolio route ' + stage.route,
