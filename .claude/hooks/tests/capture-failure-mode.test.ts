@@ -107,8 +107,9 @@ interface PreparedRun {
 // Private TMPDIR + private HOME + stub claude (exit 1). The bun install
 // cache is shared read-only through BUN_INSTALL_CACHE_DIR so the consumer
 // build can run 'bun install --frozen-lockfile' offline.
-const prepareRun = (variant: 'caller' | 'default', spec: CaptureSpec): PreparedRun => {
+const prepareRun = (variant: 'caller' | 'default', spec: CaptureSpec, pending?: string[], preSpawn?: () => void): PreparedRun => {
   const scratch: string = mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'cfm-'));
+  pending?.push(scratch);
   const home: string = join(scratch, 'home');
   mkdirSync(home, { recursive: true });
   const bin: string = join(scratch, 'bin');
@@ -133,6 +134,7 @@ const prepareRun = (variant: 'caller' | 'default', spec: CaptureSpec): PreparedR
     ...(cache === '' ? {} : { BUN_INSTALL_CACHE_DIR: cache }),
   };
   const runArgs: readonly string[] = variant === 'caller' ? [...spec.args, '--evidence-root', evidenceRoot] : spec.args;
+  preSpawn?.();
   const run: ChildRun = spawnChild([spec.script, ...runArgs], env);
   return { scratch, home, evidenceRoot, run };
 };
@@ -255,11 +257,12 @@ test(
   VERIFY_CAPTURE.name + ' keeps failure evidence at caller and default holders',
   async () => {
     const spec: CaptureSpec = VERIFY_CAPTURE;
+    const pending: string[] = [];
     const statusBefore: string = gitStatus();
     const dirty: boolean = worktreeDirty();
-    const caller: PreparedRun = prepareRun('caller', spec);
-    const fallback: PreparedRun = prepareRun('default', spec);
     try {
+      const caller: PreparedRun = prepareAndRegister('caller', spec, pending);
+      const fallback: PreparedRun = prepareAndRegister('default', spec, pending);
       const [callerCode, defaultCode]: Array<number | null> = await Promise.all([caller.run.exit, fallback.run.exit]);
       const callerOutput: string = caller.run.output();
       const defaultOutput: string = fallback.run.output();
@@ -290,11 +293,14 @@ test(
         expect(keys.filter((key) => key.startsWith(evidenceRoot)), 'trust entries under the default root survived: ' + keys.join(', ')).toEqual([]);
       }
     } finally {
-      // In finally so a run that dirties the checkout fails this test too,
-      // not only the next one (bun:test expect failures do not abort).
-      expectNoNewEntries(statusBefore, spec.name + ' caller+default run');
-      rmSync(caller.scratch, { recursive: true, force: true });
-      rmSync(fallback.scratch, { recursive: true, force: true });
+      // In finally so a run that dirties the checkout fails this test too:
+      // expect throws and aborts the test, but the finally still runs, and
+      // removal must survive a failed check — hence the nested finally.
+      try {
+        expectNoNewEntries(statusBefore, spec.name + ' caller+default run');
+      } finally {
+        drainPending(pending);
+      }
     }
   },
   480000,
