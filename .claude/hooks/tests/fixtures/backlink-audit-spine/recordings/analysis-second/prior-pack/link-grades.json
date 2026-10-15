@@ -3,9 +3,9 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "4a8ba303938b07be292fbd6fdcfa367269c17706",
+      "host": "src-071.test",
       "grade": "low",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "default-low-no-affirmative-quality-marker",
@@ -34,14 +34,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "preserve"
+      "recommendation_seed": "preserve",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "4ee2e4e4d792ab4608f3c00edfa3623504614f21",
+      "host": "src-070.test",
       "grade": "low",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "default-low-no-affirmative-quality-marker",
@@ -70,14 +71,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "preserve"
+      "recommendation_seed": "preserve",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "0a368e181f6e480a8a79cfb8aa52844e9dc70bcd",
+      "host": "src-104.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -87,15 +89,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -118,14 +114,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "0af440f13c8a016ed6b22e493a873c764cba3295",
+      "host": "src-108.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -135,15 +132,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -166,14 +157,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "0ca73570748c1197f30bf38ea27d053cb80f7b73",
+      "host": "src-120.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -183,15 +175,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -214,14 +200,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "1f2d8284a9981e2125aff20b1e4182aaf53c08ba",
+      "host": "src-124.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -231,15 +218,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -262,14 +243,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "1fdffb4a271c360e346d633d25132bfd2c93e534",
+      "host": "src-100.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -279,15 +261,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -310,14 +286,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "2a3fd2d63fd1f89078876cfa3427d3f96eb2f86a",
+      "host": "src-097.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -327,15 +304,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 51,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -358,14 +329,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "2d5b17c07e888536d16cbf6ba25f118c14ef0b30",
+      "host": "src-110.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -375,15 +347,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 35,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -406,14 +372,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "2da0c6a1148fd553cc1bbc1e167af00db30bd7cc",
+      "host": "src-116.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -423,15 +390,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -454,14 +415,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "3884daf3667ff033bfd464accbc473ab1af6c0d4",
+      "host": "src-118.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -471,15 +433,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -502,14 +458,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "4d9092c9164c0a9ef8bd8abb8a9460337a9ee6ef",
+      "host": "src-109.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -519,15 +476,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -550,14 +501,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "579ace5cbcea14a185d856c404f5f8d158d3a527",
+      "host": "src-113.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -567,15 +519,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -598,14 +544,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "648e68fa4de00f4c6ceea04984b6232269f8bea0",
+      "host": "src-114.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -615,15 +562,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -646,14 +587,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "68a14b7820ffd18ca33ac4224e87b5ecbfccc45a",
+      "host": "src-121.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -663,15 +605,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -694,14 +630,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "68bce0324d275f9236bef837f38f5397160fc4de",
+      "host": "src-106.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -711,15 +648,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -742,14 +673,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "6efb8f0e0587dfc7783663d825df6d41fe1761db",
+      "host": "src-111.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -759,15 +691,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -790,14 +716,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "85b75748e7d1f4247ae5657668838cb0e093b922",
+      "host": "src-099.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -807,15 +734,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -838,14 +759,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "8ec343f616373434caa6955c2047bd64e33f29b8",
+      "host": "src-117.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -855,15 +777,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -886,14 +802,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "a584cfedd4c3740220ad29beb55a49551561b607",
+      "host": "src-102.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -903,15 +820,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -934,14 +845,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "a82e2a2f85f8167b32267a9281fa3496a2f03776",
+      "host": "src-107.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -951,15 +863,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -982,14 +888,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "a898c29923b054ab2ae34a0070d1ae86766434c0",
+      "host": "src-122.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -999,15 +906,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -1030,14 +931,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "a8c1163f2fb7cbd0e7606f8ed9cb14523f0d1d80",
+      "host": "src-103.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -1047,15 +949,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 51,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -1078,14 +974,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "aaf23032fbaca93fce0e516db72803875246610a",
+      "host": "src-101.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -1095,15 +992,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 51,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -1126,14 +1017,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "ab58d125687baab630eca50310f31b5ddb23af12",
+      "host": "src-098.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -1143,15 +1035,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -1174,14 +1060,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "b1c7b36d6171ef5cf2b57a06aff78ddc8a0c6af4",
+      "host": "src-105.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -1191,15 +1078,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -1222,14 +1103,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "bef7f961180534aa9e6ab7a091084d235893afed",
+      "host": "src-115.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -1239,15 +1121,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -1270,14 +1146,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "ce877bdfedf95affae962e1c16738ea3c3c7b73f",
+      "host": "src-123.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -1287,15 +1164,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -1318,14 +1189,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "d7437ef6e2a382bd98f912e37570b1d33a2f8e9c",
+      "host": "src-119.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -1335,15 +1207,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 50,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -1366,14 +1232,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "e735ddc0f5cf6ce7a09f01e958d310e8cabf5575",
+      "host": "src-112.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -1383,15 +1250,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 52,
             "domain_rating_source": 95,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 0
           }
         }
       ],
@@ -1414,14 +1275,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "7873b6082c9864747639b98e5eeb4379c2210758",
+      "host": "src-201.test",
       "grade": "clean",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-two-test",
       "rule_hits": [
         {
           "rule_id": "clean-editorial-supported",
@@ -1433,13 +1295,7 @@
           "matched_signals": {
             "is_spam": false,
             "domain_rating_source": 34,
-            "url_rating_source": 18,
-            "traffic": 120,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 120
           }
         }
       ],
@@ -1452,7 +1308,7 @@
           "domain_rating_source": 34,
           "url_rating_source": 18,
           "traffic": 120,
-          "traffic_domain": null,
+          "traffic_domain": 120,
           "link_type": "text",
           "rel_attributes": {
             "nofollow": false,
@@ -1462,14 +1318,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "preserve"
+      "recommendation_seed": "preserve",
+      "competitor_slug": "fixture-rival-two-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "ae86a6938fb8b7ca5e14455d6436f95d54f3a36b",
+      "host": "src-203.test",
       "grade": "critical",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-two-test",
       "rule_hits": [
         {
           "rule_id": "critical-is-spam-corroborated",
@@ -1496,7 +1353,7 @@
           "domain_rating_source": 12,
           "url_rating_source": 4,
           "traffic": 8,
-          "traffic_domain": null,
+          "traffic_domain": 8,
           "link_type": "text",
           "rel_attributes": {
             "nofollow": true,
@@ -1506,14 +1363,15 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "disavow-candidate"
+      "recommendation_seed": "disavow-candidate",
+      "competitor_slug": "fixture-rival-two-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "b328685a5f90e86b61be43fa575e24a5072dac83",
+      "host": "src-202.test",
       "grade": "medium",
       "scope": "competitor",
-      "competitor_slug": "fixture-rival-two-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -1523,15 +1381,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 9,
             "domain_rating_source": 21,
-            "traffic": 45,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 45
           }
         }
       ],
@@ -1544,7 +1396,7 @@
           "domain_rating_source": 21,
           "url_rating_source": 9,
           "traffic": 45,
-          "traffic_domain": null,
+          "traffic_domain": 45,
           "link_type": "text",
           "rel_attributes": {
             "nofollow": false,
@@ -1554,11 +1406,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "competitor_slug": "fixture-rival-two-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "78aa4ebbb442e134c4c5355251790db74d0d42d0",
+      "host": "src-064.test",
       "grade": "clean",
       "scope": "target",
       "rule_hits": [
@@ -1572,13 +1426,7 @@
           "matched_signals": {
             "is_spam": false,
             "domain_rating_source": 43,
-            "url_rating_source": 16,
-            "traffic": 2860,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 2860
           }
         }
       ],
@@ -1606,6 +1454,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "7d6e09b7bef8daf86b7822af720756bb10f353e6",
+      "host": "src-064.test",
       "grade": "clean",
       "scope": "target",
       "rule_hits": [
@@ -1619,13 +1468,7 @@
           "matched_signals": {
             "is_spam": false,
             "domain_rating_source": 43,
-            "url_rating_source": 16,
-            "traffic": 2860,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 2860
           }
         }
       ],
@@ -1653,6 +1496,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "2bec438e8131d975aaf5449870c6a1785601c536",
+      "host": "spam-src-100.test",
       "grade": "critical",
       "scope": "target",
       "rule_hits": [
@@ -1681,7 +1525,7 @@
           "domain_rating_source": 1.1,
           "url_rating_source": 0.3,
           "traffic": 0,
-          "traffic_domain": null,
+          "traffic_domain": 0,
           "link_type": "text",
           "rel_attributes": {
             "nofollow": false,
@@ -1696,6 +1540,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "457b93ea20a0a13f8486ec65f91e4bdc59f673ba",
+      "host": "src-073.test",
       "grade": "high",
       "scope": "target",
       "rule_hits": [
@@ -1708,7 +1553,6 @@
             "ahrefs-link-attributes"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 8,
             "traffic": 13,
@@ -1744,6 +1588,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "97dbf98993e0c3611882e28759267b63a2092e82",
+      "host": "src-073.test",
       "grade": "high",
       "scope": "target",
       "rule_hits": [
@@ -1756,7 +1601,6 @@
             "ahrefs-link-attributes"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 6,
             "domain_rating_source": 8,
             "traffic": 13,
@@ -1792,6 +1636,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "f988367c5ea5ee430605f9ca3ea77b5abe25500d",
+      "host": "src-073.test",
       "grade": "high",
       "scope": "target",
       "rule_hits": [
@@ -1804,7 +1649,6 @@
             "ahrefs-link-attributes"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 6,
             "domain_rating_source": 8,
             "traffic": 13,
@@ -1840,6 +1684,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "1430bb683f08da114ec1ea0c7a4e64bb82a8f5b4",
+      "host": "src-070.test",
       "grade": "low",
       "scope": "target",
       "rule_hits": [
@@ -1875,6 +1720,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "5ceef5726b7f0356a31d1ac444554674e0f0a445",
+      "host": "src-068.test",
       "grade": "low",
       "scope": "target",
       "rule_hits": [
@@ -1910,6 +1756,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "d54a8b76a5032a1175e8d3d774f121a905a23a6c",
+      "host": "src-065.test",
       "grade": "low",
       "scope": "target",
       "rule_hits": [
@@ -1920,7 +1767,6 @@
             "ahrefs-url-rating"
           ],
           "matched_signals": {
-            "is_spam": false,
             "domain_rating_source": 28,
             "url_rating_source": 16
           }
@@ -1950,6 +1796,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "d7da94f4c1588c5eb80ce19de37d6360fce63f69",
+      "host": "src-071.test",
       "grade": "low",
       "scope": "target",
       "rule_hits": [
@@ -1985,6 +1832,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "006d3b7a5c6c1ca7bbc05fdb30fc4a9c825d94f8",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -1996,15 +1844,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 12,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 12
           }
         }
       ],
@@ -2032,6 +1874,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "0d6789122c1996bdcdc1664e31f485c79892b30f",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -2043,15 +1886,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 10,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -2079,6 +1916,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "15063cde6c9fa647a68b80f57e156e4bf462fcb2",
+      "host": "src-064.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -2090,15 +1928,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0.4,
             "domain_rating_source": 43,
-            "traffic": 58,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 58
           }
         }
       ],
@@ -2126,6 +1958,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "165a5072c2a5be4a39c846d120012f46077da695",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -2137,15 +1970,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 36,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 36
           }
         }
       ],
@@ -2173,6 +2000,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "1e972958ed55d2addea405844b461ce6cb51e179",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -2184,15 +2012,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -2220,6 +2042,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "268ddbfe1d6867f2ca34031a18fdb13d9a9efa90",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -2231,15 +2054,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -2267,6 +2084,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "2a2104ad511eeb0d0aa9e19b24906aedb3716170",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -2278,15 +2096,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 7,
             "domain_rating_source": 28,
-            "traffic": 12,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 12
           }
         }
       ],
@@ -2314,6 +2126,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "2db8c74f4c64c833743f4e761af39ec48ad4478a",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -2325,15 +2138,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 36,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 36
           }
         }
       ],
@@ -2361,6 +2168,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "3069c697ff8615270ece1b65fede90b132c9f6bd",
+      "host": "src-066.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -2372,15 +2180,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 8,
             "domain_rating_source": 29,
-            "traffic": 74,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 74
           }
         }
       ],
@@ -2408,6 +2210,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "336dbd5957b5a0138c6b1f1ac0c257eb145fbcad",
+      "host": "src-064.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -2419,15 +2222,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0.4,
             "domain_rating_source": 43,
-            "traffic": 58,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 58
           }
         }
       ],
@@ -2455,6 +2252,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "366079c10d5825fa7be5d08779c9410ce521ca93",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -2466,15 +2264,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -2502,6 +2294,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "3fdb73af6587699a05d5e6555248ce9eeea56aed",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -2513,15 +2306,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 870,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 870
           }
         }
       ],
@@ -2549,6 +2336,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "48ac17e9bbb9adde9f826de80c7961139660fdc5",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -2560,15 +2348,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -2596,6 +2378,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "501e202a1a75a0b0d1db749dfea828b666da0426",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -2607,15 +2390,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 32,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 32
           }
         }
       ],
@@ -2643,6 +2420,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "52b2c4e1bbc5300954bb7b38ee6e958a45ad9de0",
+      "host": "src-069.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -2654,15 +2432,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 4.7,
             "domain_rating_source": 66,
-            "traffic": 23,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 23
           }
         }
       ],
@@ -2690,6 +2462,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "53308c10ca66730667cde59ecc270a28c9d56266",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -2701,15 +2474,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 5,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -2737,6 +2504,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "5383a84e574267a91c21f99914bc7a686e43209a",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -2748,15 +2516,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 5,
             "domain_rating_source": 28,
-            "traffic": 12,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 12
           }
         }
       ],
@@ -2784,6 +2546,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "57df93fec0b2999f33d1ff036af2c113133d0a69",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -2795,15 +2558,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 1.1,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -2831,6 +2588,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "59edc6d7933f4933ef63e22dc991e9c8a192b25f",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -2842,15 +2600,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 870,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 870
           }
         }
       ],
@@ -2878,6 +2630,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "5fb391b143ba36848622e452685f00484e4b772f",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -2889,15 +2642,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 36,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 36
           }
         }
       ],
@@ -2925,6 +2672,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "64e281c05c8d99c5986798057fb8c4313b1534f8",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -2936,15 +2684,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 12,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 12
           }
         }
       ],
@@ -2972,6 +2714,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "6c0686d2d312c866da4154b78ec50eb6c814a1d2",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -2983,15 +2726,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 1.1,
             "domain_rating_source": 28,
-            "traffic": 11,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 11
           }
         }
       ],
@@ -3019,6 +2756,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "6c5e44bad352c17800d26bcd1a5781a022acefde",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -3030,15 +2768,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -3066,6 +2798,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "6e1d0d380bfb5030c99e545d4ee5c98af0124e97",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -3077,15 +2810,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 2.7,
             "domain_rating_source": 28,
-            "traffic": 12,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 12
           }
         }
       ],
@@ -3113,6 +2840,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "70f30cd743a91cceaed7ba12501515e577833aba",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -3124,15 +2852,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 870,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 870
           }
         }
       ],
@@ -3160,6 +2882,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "73e5b8f0d3e98a230e4b7d998ea5eb6d9b0162d9",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -3171,15 +2894,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 32,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 32
           }
         }
       ],
@@ -3207,6 +2924,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "76a1a5c5f3aa4c39f85c70d2bf9133f05c579efc",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -3218,15 +2936,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 2.3,
             "domain_rating_source": 28,
-            "traffic": 32,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 32
           }
         }
       ],
@@ -3254,6 +2966,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "80410ef883da170277d628cee27e44e8352679df",
+      "host": "src-072.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -3265,15 +2978,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 21,
-            "traffic": 18,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 18
           }
         }
       ],
@@ -3301,6 +3008,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "827d634bfd9651dd3b608769bcc8735e2e81abe9",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -3312,15 +3020,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 32,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 32
           }
         }
       ],
@@ -3348,6 +3050,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "87834b4970971c35fc40b0c30d69250470c9a654",
+      "host": "src-067.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -3359,15 +3062,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 4.4,
             "domain_rating_source": 31,
-            "traffic": 43,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 43
           }
         }
       ],
@@ -3395,6 +3092,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "885d15ac9c70983feb24013137f9107e45084148",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -3406,15 +3104,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 10,
             "domain_rating_source": 28,
-            "traffic": 870,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 870
           }
         }
       ],
@@ -3442,6 +3134,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "89577ff417ceb92265595c282053ec042cb1b568",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -3453,15 +3146,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 11,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 11
           }
         }
       ],
@@ -3489,6 +3176,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "8f99147d0a3b5ca0f49cea6fad6a38b3aed41b58",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -3500,15 +3188,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 4.5,
             "domain_rating_source": 28,
-            "traffic": 32,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 32
           }
         }
       ],
@@ -3536,6 +3218,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "95b03f42c5def09514f21b8cc88ca7f3d29713b2",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -3547,15 +3230,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 15,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 15
           }
         }
       ],
@@ -3583,6 +3260,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "97e80901ebdb0285fa3eb7044cf475273cb4808c",
+      "host": "src-067.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -3594,15 +3272,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 4.4,
             "domain_rating_source": 31,
-            "traffic": 43,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 43
           }
         }
       ],
@@ -3630,6 +3302,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "9ac7d618d5ce44be23a2ff1d236c5de2c7c3aa59",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -3641,15 +3314,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 15,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 15
           }
         }
       ],
@@ -3677,6 +3344,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "a3b8494aa60e567d9b7d2b58a8b827c51132b983",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -3688,15 +3356,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 11,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 11
           }
         }
       ],
@@ -3724,6 +3386,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "a4fea2852a73dc8c478025fa53e992549505739e",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -3735,15 +3398,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -3771,6 +3428,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "a82aa92ee935b81d0d22c2882cb49771ea3cd02b",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -3782,15 +3440,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 2.2,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -3818,6 +3470,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "af5d83cafb9264111fa82d4ea4afbd7c8bb1cca4",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -3829,15 +3482,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 11,
             "domain_rating_source": 28,
-            "traffic": 870,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 870
           }
         }
       ],
@@ -3865,6 +3512,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "bbbec2497df655caf85aa65e9b7953cfe8f7c99f",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -3876,15 +3524,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 11,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 11
           }
         }
       ],
@@ -3912,6 +3554,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "bdb8973132e3332201d9ca42c82caf0ebadbe727",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -3923,15 +3566,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 1.9,
             "domain_rating_source": 28,
-            "traffic": 11,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 11
           }
         }
       ],
@@ -3959,6 +3596,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "c06b342e01b8a6700cb25d4025a1ba3694bc2205",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -3970,15 +3608,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 32,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 32
           }
         }
       ],
@@ -4006,6 +3638,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "cb40a72ca43d86534eab5b8ba57cab3564ef9424",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -4017,15 +3650,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 36,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 36
           }
         }
       ],
@@ -4053,6 +3680,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "cc299a8e21d41b52ede027e1de82827d0886887a",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -4064,15 +3692,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -4100,6 +3722,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "cecae8b7f15cd4298890c2f0021a18f3a0c31d87",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -4111,15 +3734,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 15,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 15
           }
         }
       ],
@@ -4147,6 +3764,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "ed68df4fb18d7eb41dc62c975d4e92f153ec08e4",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -4158,15 +3776,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 15,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 15
           }
         }
       ],
@@ -4194,6 +3806,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "ee46d9f40d3804230ba9e9fb48d3a328b4296eb6",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -4205,15 +3818,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -4241,6 +3848,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "f0cb47001f93cb869adb04e5221166c883fa3225",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -4252,15 +3860,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 12,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 12
           }
         }
       ],
@@ -4288,6 +3890,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "fd9fd1f3c4be47dca359b3f9dcb20ca73e36e21d",
+      "host": "src-065.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -4299,15 +3902,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 28,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 10
           }
         }
       ],
@@ -4335,6 +3932,7 @@
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "fe7d11fa9a4169b7d5d06c3d4f546c7078457d4b",
+      "host": "src-072.test",
       "grade": "medium",
       "scope": "target",
       "rule_hits": [
@@ -4346,15 +3944,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
             "url_rating_source": 0,
             "domain_rating_source": 21,
-            "traffic": 18,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 18
           }
         }
       ],
@@ -4381,6 +3973,98 @@
     }
   ],
   "summaries": [
+    {
+      "scope": "competitor",
+      "total_links": 30,
+      "by_grade": {
+        "clean": 0,
+        "low": 2,
+        "medium": 28,
+        "high": 0,
+        "critical": 0,
+        "ungraded": 0
+      },
+      "by_link_type": {
+        "dofollow": 28,
+        "nofollow": 2,
+        "ugc": 0,
+        "sponsored": 0,
+        "redirect": 0
+      },
+      "is_spam_distribution": {
+        "true_count": 0,
+        "false_count": 30,
+        "null_count": 0
+      },
+      "url_rating_buckets": {
+        "bucket_0_10": 7,
+        "bucket_10_30": 1,
+        "bucket_30_50": 1,
+        "bucket_50_70": 21,
+        "bucket_70_100": 0,
+        "null_count": 0
+      },
+      "domain_rating_buckets": {
+        "bucket_0_10": 0,
+        "bucket_10_30": 0,
+        "bucket_30_50": 0,
+        "bucket_50_70": 0,
+        "bucket_70_100": 30,
+        "null_count": 0
+      },
+      "surface_observations": [
+        "0 of 30 links carry is_spam=true",
+        "0 critical and 0 high grades",
+        "2 nofollow, 0 sponsored, 0 ugc links"
+      ],
+      "competitor_slug": "fixture-rival-test"
+    },
+    {
+      "scope": "competitor",
+      "total_links": 3,
+      "by_grade": {
+        "clean": 1,
+        "low": 0,
+        "medium": 1,
+        "high": 0,
+        "critical": 1,
+        "ungraded": 0
+      },
+      "by_link_type": {
+        "dofollow": 2,
+        "nofollow": 1,
+        "ugc": 0,
+        "sponsored": 0,
+        "redirect": 0
+      },
+      "is_spam_distribution": {
+        "true_count": 1,
+        "false_count": 2,
+        "null_count": 0
+      },
+      "url_rating_buckets": {
+        "bucket_0_10": 2,
+        "bucket_10_30": 1,
+        "bucket_30_50": 0,
+        "bucket_50_70": 0,
+        "bucket_70_100": 0,
+        "null_count": 0
+      },
+      "domain_rating_buckets": {
+        "bucket_0_10": 0,
+        "bucket_10_30": 2,
+        "bucket_30_50": 1,
+        "bucket_50_70": 0,
+        "bucket_70_100": 0,
+        "null_count": 0
+      },
+      "surface_observations": [
+        "1 of 3 links carry is_spam=true",
+        "1 critical and 0 high grades",
+        "1 nofollow, 0 sponsored, 0 ugc links"
+      ],
+      "competitor_slug": "fixture-rival-two-test"
+    },
     {
       "scope": "target",
       "total_links": 61,
@@ -4421,98 +4105,9 @@
         "null_count": 0
       },
       "surface_observations": [
-        "4 of 61 target links graded high or critical",
-        "1 of 61 target links carry is_spam=true"
-      ]
-    },
-    {
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
-      "total_links": 30,
-      "by_grade": {
-        "clean": 0,
-        "low": 2,
-        "medium": 28,
-        "high": 0,
-        "critical": 0,
-        "ungraded": 0
-      },
-      "by_link_type": {
-        "dofollow": 28,
-        "nofollow": 2,
-        "ugc": 0,
-        "sponsored": 0,
-        "redirect": 0
-      },
-      "is_spam_distribution": {
-        "true_count": 0,
-        "false_count": 30,
-        "null_count": 0
-      },
-      "url_rating_buckets": {
-        "bucket_0_10": 7,
-        "bucket_10_30": 1,
-        "bucket_30_50": 1,
-        "bucket_50_70": 21,
-        "bucket_70_100": 0,
-        "null_count": 0
-      },
-      "domain_rating_buckets": {
-        "bucket_0_10": 0,
-        "bucket_10_30": 0,
-        "bucket_30_50": 0,
-        "bucket_50_70": 0,
-        "bucket_70_100": 30,
-        "null_count": 0
-      },
-      "surface_observations": [
-        "0 of 30 fixture-rival-test links graded high or critical",
-        "0 of 30 fixture-rival-test links carry is_spam=true"
-      ]
-    },
-    {
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-two-test",
-      "total_links": 3,
-      "by_grade": {
-        "clean": 1,
-        "low": 0,
-        "medium": 1,
-        "high": 0,
-        "critical": 1,
-        "ungraded": 0
-      },
-      "by_link_type": {
-        "dofollow": 2,
-        "nofollow": 1,
-        "ugc": 0,
-        "sponsored": 0,
-        "redirect": 0
-      },
-      "is_spam_distribution": {
-        "true_count": 1,
-        "false_count": 2,
-        "null_count": 0
-      },
-      "url_rating_buckets": {
-        "bucket_0_10": 2,
-        "bucket_10_30": 1,
-        "bucket_30_50": 0,
-        "bucket_50_70": 0,
-        "bucket_70_100": 0,
-        "null_count": 0
-      },
-      "domain_rating_buckets": {
-        "bucket_0_10": 0,
-        "bucket_10_30": 2,
-        "bucket_30_50": 1,
-        "bucket_50_70": 0,
-        "bucket_70_100": 0,
-        "null_count": 0
-      },
-      "surface_observations": [
-        "1 of 3 fixture-rival-two-test links graded high or critical",
-        "1 of 3 fixture-rival-two-test links carry is_spam=true"
+        "1 of 61 links carry is_spam=true",
+        "1 critical and 3 high grades",
+        "3 nofollow, 0 sponsored, 0 ugc links"
       ]
     }
   ]

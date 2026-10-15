@@ -81,6 +81,7 @@
     {
       "observation_id": "branded_share_vs_competitor_median",
       "facts": {
+        "metric": "branded_share",
         "target": 0.16666666666666666,
         "competitor_median": 0.2746880570409982,
         "delta": -0.10802139037433153
@@ -93,6 +94,7 @@
     {
       "observation_id": "naked_url_share_vs_competitor_median",
       "facts": {
+        "metric": "naked_url_share",
         "target": 0.37777777777777777,
         "competitor_median": 0.13636363636363635,
         "delta": 0.24141414141414141
@@ -105,6 +107,7 @@
     {
       "observation_id": "exact_match_share_vs_competitor_median",
       "facts": {
+        "metric": "exact_match_share",
         "target": 0.25555555555555554,
         "competitor_median": 0.029411764705882353,
         "delta": 0.22614379084967318
@@ -128,7 +131,7 @@
       "observation_id": "target_only_clusters",
       "facts": {
         "count": 4,
-        "clusters": "AC Repair; Ductless Mini-Split; HVAC Maintenance; Heat Pump"
+        "clusters": "AC Repair|Ductless Mini-Split|HVAC Maintenance|Heat Pump"
       },
       "applicable_reports": [
         "team",
