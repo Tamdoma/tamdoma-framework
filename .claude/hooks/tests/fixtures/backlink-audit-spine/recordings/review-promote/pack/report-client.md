@@ -3,100 +3,110 @@
 ## Report Header
 
 Site: fixture-heating.test
-
 Run: 2026-10-13T00-00-00Z
+Prior run: none (baseline)
 
 ## Executive Summary
 
-This first review sets the baseline for future runs. We found one burst of new links in July 2022 [us-8407231] and one link with anchor text that sells backlinks, which two separate checks flagged [toxicity-tier-3]. That one site is the only line in the disavow file prepared for your review [disavow-justification-stance]. We could not check service-page coverage because no technical audit pack is linked to this run.
+This first audit of fixture-heating.test sets the baseline for later runs. We found one burst of new links in July 2022 [us-8407231]. We also found one spam host with two independent signals, now listed for disavow review [toxicity-tier-3] [disavow-justification-stance].
 
 ## What We Reviewed
 
-We reviewed 61 backlinks and 45 anchor texts pulled for fixture-heating.test, plus backlink data for two competitors: fixture-rival.test and fixture-rival-two.test.
+We reviewed 61 backlinks and the anchor text pointing at fixture-heating.test. We compared them with 2 competitors named in the run setup and checked each link against Ahrefs signals and the toxicity rules [ahrefs-is-spam-field] [toxicity-tier-3].
 
 ## Diff vs Prior Run
 
-Baseline run: no prior canonical pack was available for comparison. Run-over-run deltas start with the next run.
+Baseline run: no prior canonical pack was available for comparison, so no per-dimension deltas are reported.
 
 ## Portfolio Health Snapshot
 
-| signal | summary |
-|---|---|
-| anchor mix | 10 of 37 legitimate anchor texts use the brand name [us-6285999] |
-| link quality | 2 clean, 4 low, 51 medium, 3 high, 1 critical [ahrefs-url-rating] |
-| recent toxic links | 1 link first seen in the last 90 days, in Tier 3 [toxicity-tier-3] |
-| disavow file | 1 upload line this run [disavow-justification-stance] |
+| signal | this run | citation |
+|---|---|---|
+| Branded anchor share (referring domains) | 18.0% | [us-6285999] |
+| Links graded high or critical by vendor signals | 4 | [ahrefs-is-spam-field] |
+| Links in the toxic tail (Tier 1 to Tier 3) | 1 | [toxicity-tier-3] |
+| Disavow upload lines | 1 | [disavow-justification-stance] |
 
 ### Finding 1
 
-One site, spam-src-100.test, links to you with the anchor "buy backlinks cheap seo links". Ahrefs flags the link as spam, the site has DR 1.1 and the page has no traffic [ahrefs-is-spam-field]. The link anchor matches known link vendor wording [spam-signal-vendor-tokens]. Both checks agree, so this site is the one line in your disavow file [disavow-justification-stance].
+A burst of 18 new links appeared between 2022-07-04 and 2022-07-17, after a quiet period with a median of 0 new links per day. Timing alone does not show the links are bad, so the burst is recorded for context [us-8407231] [us-8577893].
 
 ### Finding 2
 
-Between 2022-07-04 and 2022-07-17, 18 new links appeared, against a usual rate of near zero. A burst like this deserves a look, but the patent behind this check does not treat every spike as harmful [us-8407231].
+spam-src-100.test links to the site with the anchor "buy backlinks cheap seo links". Ahrefs flags it as spam with weak source metrics, and the toxicity rules place it in Tier 3. It is the one new line in the disavow file [toxicity-tier-3] [spam-signal-vendor-tokens] [ahrefs-is-spam-field].
 
 ### Finding 3
 
-Three links from src-073.test are graded high. They are sponsor logo images on a site with DR 8 and very little traffic. Only one check flagged them, so they stay off the disavow file [ahrefs-domain-rating].
+Branded anchors account for 18.0% of referring domains, against a competitor median of 27.5%. This is a comparison only, and the patent behind it sets no anchor mix [us-6285999].
 
 ### Finding 4
 
-Brand-name anchors cover 18.0% of your referring domains. The middle value across the two competitors is 27.5%. We report this as context. The source patent sets no target mix [us-6285999].
+Exact-match anchors account for 23.6% of referring domains and bare URL anchors for 38.2%. The competitor medians are 3.0% and 13.6% [us-6285999].
 
 ### Finding 5
 
-Five of your service clusters have links only to your site and none to either competitor: AC repair, ductless mini split, generator, HVAC maintenance and heat pump. Heating repair is the reverse. One competitor has links for it and you have none [us-6285999].
+Three links from src-073.test, a sponsor page naming Fixture Heat, score high on weak source metrics alone. No second detector agrees, so they stay off the disavow file [ahrefs-url-rating] [ahrefs-domain-rating].
 
 ## Link Quality and Toxicity
 
-Link quality reference frame: 61 graded links, 2 clean, 4 low, 51 medium, 3 high, 1 critical and 0 ungraded [ahrefs-url-rating].
+Link quality reference frame: 61 links graded, 2 clean, 4 low, 51 medium, 3 high, 1 critical and 0 ungraded [ahrefs-is-spam-field] [ahrefs-domain-rating] [ahrefs-url-rating] [ahrefs-traffic].
 
-Toxic-link tiers: 1 link was first seen inside the 90 day review window. It is in Tier 3. Tiers 0, 1 and 2 hold 0 links [toxicity-tier-3].
+The toxicity rules count links in the last 90 days separately. 1 link sits in Tier 3 and none in Tier 1 or Tier 2 [toxicity-tier-1] [toxicity-tier-2] [toxicity-tier-3].
 
 ## Pages Needing Support
 
-We could not evaluate service-page coverage this run. The Limitations section lists each affected service cluster and the reason.
+No page support finding is reported this run. Page coverage could not be checked because no technical SEO pack was linked to this audit. The Limitations section lists each affected cluster.
 
 ## Disavow Review
 
 Upload advice: recommended
 
-The disavow file holds 1 line: domain:spam-src-100.test. Nothing is uploaded automatically. The advice is recommended because this run records a manual action [disavow-justification-stance].
+Nothing is uploaded automatically. The disavow file holds 1 new line, domain:spam-src-100.test. The cumulative file adds it to the 1 line already submitted on 2026-10-01 [disavow-justification-stance].
 
 ## Recommended Actions
 
-Review domain:spam-src-100.test in disavow.txt and decide whether to upload it to Google Search Console [disavow-justification-stance].
+1. Review domain:spam-src-100.test in disavow-cumulative.txt and upload the file if the review agrees. The advice is recommended because a manual action is on record [disavow-justification-stance] [toxicity-tier-3].
 
-Check the src-073.test sponsor pages by hand before any disavow decision about them [ahrefs-domain-rating].
+2. Keep the src-073.test sponsor links and look at them again next run. Vendor signals alone do not justify disavow [ahrefs-url-rating] [ahrefs-domain-rating].
 
 ## Limitations
 
-Service-page coverage is unavailable for these clusters:
+This is a baseline run, so no change from a prior run is reported. Page coverage is unavailable for each cluster below:
 
-- unavailable: heat pump: shared-pack-none: no technical_pack recorded; no pack consulted
-- unavailable: generator: shared-pack-none: no technical_pack recorded; no pack consulted
-- unavailable: ductless mini split: shared-pack-none: no technical_pack recorded; no pack consulted
-- unavailable: ac repair: shared-pack-none: no technical_pack recorded; no pack consulted
-- unavailable: hvac maintenance: shared-pack-none: no technical_pack recorded; no pack consulted
-- unavailable: cooling: shared-pack-none: no technical_pack recorded; no pack consulted
-- unavailable: plumbing: shared-pack-none: no technical_pack recorded; no pack consulted
+- heat pump: unavailable, shared-pack-none: no technical_pack recorded; no pack consulted
+- generator: unavailable, shared-pack-none: no technical_pack recorded; no pack consulted
+- ductless mini split: unavailable, shared-pack-none: no technical_pack recorded; no pack consulted
+- ac repair: unavailable, shared-pack-none: no technical_pack recorded; no pack consulted
+- hvac maintenance: unavailable, shared-pack-none: no technical_pack recorded; no pack consulted
+- cooling: unavailable, shared-pack-none: no technical_pack recorded; no pack consulted
+- plumbing: unavailable, shared-pack-none: no technical_pack recorded; no pack consulted
 
-This is a baseline run, so it has no trend data. Competitor pulls reuse your service and location vocabulary, so competitor cluster counts are approximate.
+Few links in this pull carry surrounding text, so the context and topicality checks found nothing to report [us-8577893] [us-7603345].
 
 ## Sources
 
-[us-8407231] US 8,407,231 B2 — Document scoring based on link-based criteria
+- [us-6285999] US 6,285,999 B1 — Method for node ranking in a linked database (patent-reference)
 
-[us-6285999] US 6,285,999 B1 — Method for node ranking in a linked database
+- [us-7603345] US 7,603,345 B2 — Detecting spam documents in a phrase based information retrieval system (patent-reference)
 
-[ahrefs-url-rating] Ahrefs, URL Rating, retrieved 2026-05-04
+- [us-8407231] US 8,407,231 B2 — Document scoring based on link-based criteria (patent-reference)
 
-[ahrefs-is-spam-field] Ahrefs, All backlinks API is_spam field, retrieved 2026-05-04
+- [us-8577893] US 8,577,893 B1 — Ranking based on reference contexts (patent-reference)
 
-[ahrefs-domain-rating] Ahrefs, Domain Rating, retrieved 2026-05-04
+- [ahrefs-domain-rating] Ahrefs, Domain Rating, retrieved 2026-05-04 (ahrefs-signal-reference)
 
-[toxicity-tier-3] Toxicity Rules, Tier 3 direct spam review, backlink audit tiering contract
+- [ahrefs-is-spam-field] Ahrefs, All backlinks API is_spam field, retrieved 2026-05-04 (ahrefs-signal-reference)
 
-[spam-signal-vendor-tokens] Spam Signals, vendor-token denylist, backlink audit tiering contract
+- [ahrefs-traffic] Ahrefs, Organic traffic metrics, retrieved 2026-05-04 (ahrefs-signal-reference)
 
-[disavow-justification-stance] Google Search Console Help, Disavow links to your site, retrieved 2026-05-03
+- [ahrefs-url-rating] Ahrefs, URL Rating, retrieved 2026-05-04 (ahrefs-signal-reference)
+
+- [toxicity-tier-1] Toxicity Rules, Tier 1 exact-match keyword review, backlink audit tiering contract (toxicity-rules)
+
+- [toxicity-tier-2] Toxicity Rules, Tier 2 programmatic concatenation review, backlink audit tiering contract (toxicity-rules)
+
+- [toxicity-tier-3] Toxicity Rules, Tier 3 direct spam review, backlink audit tiering contract (toxicity-rules)
+
+- [spam-signal-vendor-tokens] Spam Signals, vendor-token denylist, backlink audit tiering contract (spam-signals)
+
+- [disavow-justification-stance] Google Search Console Help, Disavow links to your site, retrieved 2026-05-03 (disavow-rules)

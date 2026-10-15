@@ -1,12 +1,8 @@
 DONE
-Log: <consumer>/.temp/backlink-spine-capture/review-promote.log.md
+Log: `<consumer>/.temp/backlink-spine-capture/review-promote.log.md`
 
-The review scope ran `phases/whole-skill-review`, which called `finalize/promote-deliverable`. Approval came from the handoff (`user_confirmation.proceed: true`). The promotion script exited 0 with no HALT and returned this summary:
+The review route ran and the promotion worked. `promote-deliverable.ts` exited 0 and copied all 9 artifacts to `<consumer>/.spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test`. I listed the folder afterwards. It holds exactly the 9 report, findings, CSV and JSON files, with no disavow files, notes, manifest, `raw/` or `analysis/`.
 
-```json
-{"site_slug":"fixture-heating.test","run_id":"2026-10-13T00-00-00Z","target_path":".../.spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test","artifact_count":9,"verified_at":"2026-10-15T00:47:23.990Z"}
-```
-
-I listed the target folder `<consumer>/.spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-heating.test/`. It holds exactly the nine mapped artifacts. None of the excluded files are there: no disavow files, `raw/` or `analysis/` folders, pass-2 notes, or `manifest.json`.
-
-The log's frontmatter records `result: DONE` and `coverage: complete`, with both subroutines marked done.
+- **Approval:** taken from the handoff's `user_confirmation.proceed: true`.
+- **Disavow upload record (step 3) was skipped.** That step needs the operator to confirm they uploaded `disavow-cumulative.txt`. The handoff has no such confirmation and I can't ask the operator from here. So `seo/fixture-heating.test/disavow/` doesn't exist and nothing was written there. If the operator confirms the upload, run `bun .claude/skills/test-audit-backlink-portfolio/scripts/record-prior-upload.ts --manifest seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json`.
+- **Log:** marked `result: DONE`, `coverage: complete`. It records the target path, the artifact count of 9, the timestamp `2026-10-15T01:25:17.045Z`, and the skipped upload step.
