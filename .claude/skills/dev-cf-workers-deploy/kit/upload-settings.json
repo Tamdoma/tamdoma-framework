@@ -1,0 +1,22 @@
+{
+  "uploadPath": "/_uploads",
+  "downloadPrefix": "/_uploads/",
+  "r2Binding": "UPLOADS",
+  "rateLimits": {
+    "uploadIp": { "binding": "UPLOAD_IP_LIMIT", "namespaceId": "911101", "limit": 10, "period": 60 },
+    "uploadSite": { "binding": "UPLOAD_SITE_LIMIT", "namespaceId": "911102", "limit": 30, "period": 60 },
+    "downloadIp": { "binding": "DOWNLOAD_IP_LIMIT", "namespaceId": "911103", "limit": 120, "period": 60 }
+  },
+  "types": {
+    "pdf": "application/pdf",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "png": "image/png",
+    "webp": "image/webp",
+    "dwg": "application/acad",
+    "dxf": "application/dxf"
+  },
+  "maxFileBytes": 15728640,
+  "maxFiles": 5,
+  "retentionDays": 30
+}
