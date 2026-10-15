@@ -181,11 +181,36 @@ function skillPin(consumerRoot: string): { model: string; effort: string } {
 const runRel = (runId: string): string => path.join("seo", SITE, "backlink-pulls", runId);
 const priorPlaceDir = (consumerRoot: string): string => path.join(consumerRoot, "seo", SITE, "disavow");
 
+interface TechPackSeed {
+  pack_root: string;
+  findings_sha256: string;
+}
+
+// Materialize the slice-host technical pack inside the consumer via the
+// one-shot writer committed under this fixture dir (plan D9 second note):
+// the recorded Robert export host-rewritten to fixture-heating.test and run
+// through the real build-page-inventory.ts mapper. Runs the consumer's own
+// copy so the pack proves the committed scripts.
+function seedTechPack(consumer: ReplayConsumer): TechPackSeed {
+  const build = spawnSync(
+    "bun",
+    [
+      path.join(consumer.root, ".claude", "hooks", "tests", "fixtures", "backlink-audit-spine", "scripts", "build-slice-technical-pack.ts"),
+      consumer.root,
+    ],
+    { cwd: consumer.root, env: scriptEnv(consumer), encoding: "utf8" },
+  );
+  if (build.status !== 0) {
+    fail("build-slice-technical-pack.ts failed: " + build.stderr.trim());
+  }
+  return JSON.parse(build.stdout.trim()) as TechPackSeed;
+}
+
 // The pull-slice manifest predates the setup-bound keys analysis stages read;
 // add the same pair the coverage-guard seed added so the phase runs end to end.
 // withPrior=false leaves the fixed per-site disavow place absent so the
 // recorded analysis exercises the ask-once branch (prior-disavow-lookup F1).
-function seedRun(consumerRoot: string, runId: string, withPrior: boolean): { runDir: string; siteDir: string } {
+function seedRun(consumerRoot: string, runId: string, withPrior: boolean, techPack: TechPackSeed): { runDir: string; siteDir: string } {
   const runDir = path.join(consumerRoot, runRel(runId));
   fs.rmSync(runDir, { recursive: true, force: true });
   fs.cpSync(path.join(SLICE, "raw"), path.join(runDir, "raw"), { recursive: true });
@@ -200,6 +225,24 @@ function seedRun(consumerRoot: string, runId: string, withPrior: boolean): { run
     actor: "capture",
     rationale: "fixture seed",
   };
+  manifest.technical_pack = {
+    root: techPack.pack_root,
+    findings_sha256: techPack.findings_sha256,
+    target_host: SITE,
+  };
+  // cluster_taxonomy_source must only claim "analyst" over a mapping the
+  // coverage entry can resolve; pull-slice ships one covering the slice's
+  // clusters. A slice missing it gets a minimal token-grouped mapping so the
+  // flag stays honest.
+  const tokens = (manifest.target_site_tokens ?? {}) as Record<string, unknown>;
+  const taxonomy = tokens.cluster_taxonomy;
+  if (typeof taxonomy !== "object" || taxonomy === null || Array.isArray(taxonomy)) {
+    const services = (Array.isArray(tokens.service_tokens) ? tokens.service_tokens : [])
+      .filter((t): t is string => typeof t === "string");
+    tokens.cluster_taxonomy = Object.fromEntries(services.map((t) => [t, [t]]));
+    manifest.target_site_tokens = tokens;
+  }
+  manifest.cluster_taxonomy_source = "analyst";
   // competitor-brand-names (plan D9/D10): every slice site/ file lands under
   // seo/<site>/ next to the run tree. The seeded manifest's competitor_brands
   // is the import of THIS case's vocabulary, the state target-resolution
@@ -215,8 +258,7 @@ function seedRun(consumerRoot: string, runId: string, withPrior: boolean): { run
   // A pull's manifest exists only after target-resolution filled identity;
   // seed the timestamp it stamps so the analysis re-dispatch rewrites the
   // same key rather than adding one.
-  manifest.target_resolved_at = manifest.pulled_at;
-  writeJson(path.join(runDir, "manifest.json"), manifest);
+  manifest.target_resolved_at = manifest.pulled_at;  writeJson(path.join(runDir, "manifest.json"), manifest);
   if (withPrior) {
     // prior-disavow-lookup: the fixed per-site place, seeded pre-session so the
     // recorded analysis resolves a prior list (constants shared with replay).
@@ -434,8 +476,8 @@ const SESSION_TOKENS = [
   "check-analysis-completion.ts",
 ] as const;
 
-async function captureSession(consumer: ReplayConsumer, spec: SessionSpec): Promise<SessionOutcome> {
-  const { runDir, siteDir } = seedRun(consumer.root, spec.runId, spec.withPrior);
+async function captureSession(consumer: ReplayConsumer, spec: SessionSpec, techPack: TechPackSeed): Promise<SessionOutcome> {
+  const { runDir, siteDir } = seedRun(consumer.root, spec.runId, spec.withPrior, techPack);
   seedOrchestratorState(consumer.root);
   if (spec.seedSupplied) {
     if (fs.existsSync(priorPlaceDir(consumer.root))) {
@@ -476,9 +518,10 @@ async function captureSession(consumer: ReplayConsumer, spec: SessionSpec): Prom
       run_id: spec.runId,
       scope: "analysis",
     },
-    // The seeded manifest records no technical_pack: the analysis orchestrator
-    // omits shared_pack_root for it, so the recorded handoff must too. The
-    // coverage entry then reports shared-pack-none, never a folder guess.
+    // The seeded manifest binds the seeded technical pack, so the analysis
+    // orchestrator passes shared_pack_root and coverage runs the counting
+    // rule for real. Handoff inputs stay unchanged: the stage doc derives
+    // shared_pack_root from manifest.technical_pack, not handoff inputs.
     verified_inputs: ["manifest_path", "site_slug", "run_id", "scope"],
     outputs: {
       log_path: path.join(".temp", "backlink-spine-capture", name + ".log.md"),
@@ -530,7 +573,19 @@ async function captureSession(consumer: ReplayConsumer, spec: SessionSpec): Prom
   for (const token of spec.absentInvokedTokens) {
     if (countExecutions(transcriptText, token) > 0) fail("transcript executes forbidden token " + token);
   }
-  for (const rel of ["report-team.md", "report-client.md", "pass-2-note-team.md", "pass-2-note-client.md", "findings.json", "analysis/diff.json", "analysis/surge-findings.json"]) {
+  for (const rel of [
+    "report-team.md",
+    "report-client.md",
+    "pass-2-note-team.md",
+    "pass-2-note-client.md",
+    "findings.json",
+    "analysis/diff.json",
+    "analysis/surge-findings.json",
+    // The rewritten stage doc instructs always writing the marks file (the
+    // bare [] array when nothing is unclear), so the recording always
+    // carries it and replay overlays it unconditionally.
+    "analysis/coverage-unclear-marks.json",
+  ]) {
     if (!fs.existsSync(path.join(runDir, rel))) fail("session did not write " + path.join(runRel(spec.runId), rel));
   }
   // The recorded run must pass the real completion gate before it ships.
@@ -542,6 +597,14 @@ async function captureSession(consumer: ReplayConsumer, spec: SessionSpec): Prom
   if (completion.status !== 0) fail("recorded run fails the completion gate: " + completion.stderr);
 
   recordRun(consumer.root, spec.runId, snapshot, spec.recDir, siteDir, siteSnapshot);
+  // The seeded pack's findings.json is recorded tokenized like run-tree
+  // files: its page_inventory.crawl_root embeds the consumer-absolute path,
+  // so bytes differ per workspace (plan D9 second note).
+  copyTokenized(
+    path.join(consumer.root, techPack.pack_root, "findings.json"),
+    path.join(spec.recDir, "tech-pack", "findings.json"),
+    consumer.root,
+  );
   recordSession(consumer, session, wallMs, spec.recDir);
   return { session, wallMs, expected };
 }
@@ -560,6 +623,10 @@ function metaBase(consumer: ReplayConsumer, expected: { model: string; effort: s
 }
 
 async function capture(consumer: ReplayConsumer): Promise<void> {
+  if (CASE === "analysis-second") promotePriorRun(consumer);
+  // coverage-page-inventory: one pack per consumer, bound into every seeded
+  // manifest and recorded per session dir for the replay's seedTechPack.
+  const techPack = seedTechPack(consumer);
   if (CASE !== "analysis-prior-ask") {
     if (CASE === "analysis-second") promotePriorRun(consumer);
     if (CASE === "analysis-v1-prior") promotePriorRun(consumer, 1);
@@ -573,7 +640,7 @@ async function capture(consumer: ReplayConsumer): Promise<void> {
       requiredTokens: SESSION_TOKENS,
       invokedTokens: [],
       absentInvokedTokens: [],
-    });
+    }, techPack);
     writeJson(path.join(RECORDING_DIR, "meta.json"), {
       case: CASE,
       ...metaBase(consumer, outcome.expected),
@@ -602,7 +669,7 @@ async function capture(consumer: ReplayConsumer): Promise<void> {
     requiredTokens: SESSION_TOKENS,
     invokedTokens: ["record-prior-list.ts"],
     absentInvokedTokens: [],
-  });
+  }, techPack);
 
   // Snapshot the recorded fixed place and the supplied list verbatim (the
   // replay re-seeds the workspace from these, not from the PRIOR_* seed).
@@ -630,7 +697,7 @@ async function capture(consumer: ReplayConsumer): Promise<void> {
     requiredTokens: SESSION_TOKENS,
     invokedTokens: [],
     absentInvokedTokens: ["record-prior-list.ts"],
-  });
+  }, techPack);
 
   // Post-reuse snapshot: the replay asserts byte-identity against
   // prior-place/ as the proof run 2 left the recorded place untouched.

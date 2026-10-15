@@ -1,0 +1,7 @@
+{
+  "source": "live claude -p session, skill dispatch test-audit-backlink-portfolio route target-resolution",
+  "revision_hint": "57c2c632234521518b727efb62f7f2ac697a0c41",
+  "captured_at": "2026-10-15T01:30:39.783Z",
+  "command": "bun .claude/skills/test-audit-backlink-portfolio/kit/fixtures/recordings/coverage-page-inventory/capture.ts --stage target-resolution",
+  "consumer_root": "/var/tmp/akr-1000/6855/6320426a/page-inventory-capture-T7GXbf/consumer"
+}

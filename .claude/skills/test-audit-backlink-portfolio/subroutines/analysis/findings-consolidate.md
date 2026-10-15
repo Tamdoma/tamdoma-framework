@@ -118,4 +118,5 @@ After completion, verify:
 - [ ] Top-level `schema_version: 2`, `run_id`, and `site_slug` are present.
 - [ ] Anchor classification rows, anchor cluster rows, patent findings, coverage findings, link-grade findings, toxicity summary, competitor benchmark, and run diff are represented without transformation.
 - [ ] `toxicity_summary.flagged_hosts` passes through to `findings.json` unchanged; the prior-pack diff reads it from there.
+- [ ] `coverage_findings` pass through verbatim including `crawl_date`, `not_live_pages`, `unresolved_pages`, and `unclear_pages`.
 - [ ] No report renderer writes `findings.json` as a side artifact.

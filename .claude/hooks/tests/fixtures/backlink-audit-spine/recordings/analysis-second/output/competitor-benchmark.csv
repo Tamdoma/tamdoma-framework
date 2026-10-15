@@ -1,4 +1,6 @@
 metric,target,competitor_median
-branded_share,0.16666666666666666,0.2746880570409982
-naked_url_share,0.37777777777777777,0.13636363636363635
-exact_match_share,0.25555555555555554,0.029411764705882353
+branded_share_vs_competitor_median,0.16666666666666666,0.2746880570409982
+naked_url_share_vs_competitor_median,0.37777777777777777,0.13636363636363635
+exact_match_share_vs_competitor_median,0.25555555555555554,0.029411764705882353
+zero_coverage_clusters,0,0
+target_only_clusters,4,0

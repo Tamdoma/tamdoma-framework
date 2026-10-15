@@ -2500,7 +2500,7 @@
           "first_seen_row_count": 25,
           "window_days": 14,
           "median_lookback_days": 90,
-          "surge_ratio": 160.71428571428572,
+          "surge_ratio": "Infinity",
           "window_link_count": 25,
           "lookback_median_daily_count": 0
         }
@@ -2545,7 +2545,7 @@
           "first_seen_row_count": 1,
           "window_days": 14,
           "median_lookback_days": 90,
-          "surge_ratio": 6.428571428571428,
+          "surge_ratio": "Infinity",
           "window_link_count": 1,
           "lookback_median_daily_count": 0
         }
@@ -3071,7 +3071,7 @@
           "first_seen_row_count": 18,
           "window_days": 14,
           "median_lookback_days": 90,
-          "surge_ratio": 115.71428571428572,
+          "surge_ratio": "Infinity",
           "window_link_count": 18,
           "lookback_median_daily_count": 0
         }
@@ -3472,33 +3472,100 @@
       "cluster_id": "heat pump",
       "cluster_signature": "01013a7f9a9d412629aa441648c2e4f756e4ad3e",
       "cluster_anchor_count": 4,
-      "coverage_status": "unavailable",
-      "service_page_count": 0,
-      "service_page_urls": [],
-      "source_used": "unavailable",
-      "unavailable_reason": "shared-pack-none: no technical_pack recorded; no pack consulted"
+      "coverage_status": "covered",
+      "service_page_count": 3,
+      "service_page_urls": [
+        "https://fixture-heating.test/hvac/heat-pumps/",
+        "https://fixture-heating.test/hvac/heat-pumps/installation/",
+        "https://fixture-heating.test/hvac/heat-pumps/repair/"
+      ],
+      "source_used": "technical-seo-audit",
+      "crawl_date": "2026-04-20T11-40-45Z",
+      "not_live_pages": [
+        {
+          "url": "https://fixture-heating.test/how-do-i-know-if-my-heat-pump-is-working-properly/",
+          "status_code": 301,
+          "indexability": "Non-Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/Heat-Pump-XL18i-259x300-2.png",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/Pros-and-Cons-of-Ductless-Mini-Split-Heat-Pumps-1024x748-1.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        }
+      ],
+      "unresolved_pages": [],
+      "unclear_pages": []
     },
     {
       "detector_id": "service-page-coverage",
       "cluster_id": "generator",
       "cluster_signature": "043c0ba4bf9f90b40e703fad85f9ba8c1be2803b",
       "cluster_anchor_count": 1,
-      "coverage_status": "unavailable",
+      "coverage_status": "zero",
       "service_page_count": 0,
       "service_page_urls": [],
-      "source_used": "unavailable",
-      "unavailable_reason": "shared-pack-none: no technical_pack recorded; no pack consulted"
+      "source_used": "technical-seo-audit",
+      "crawl_date": "2026-04-20T11-40-45Z",
+      "not_live_pages": [],
+      "unresolved_pages": [],
+      "unclear_pages": [],
+      "recommendation_seed": "add-service-page-small-cluster",
+      "severity": "low"
     },
     {
       "detector_id": "service-page-coverage",
       "cluster_id": "ductless mini split",
       "cluster_signature": "437acec60aba16e8d888e35d9397ecd527156489",
       "cluster_anchor_count": 1,
-      "coverage_status": "unavailable",
-      "service_page_count": 0,
-      "service_page_urls": [],
-      "source_used": "unavailable",
-      "unavailable_reason": "shared-pack-none: no technical_pack recorded; no pack consulted"
+      "coverage_status": "one",
+      "service_page_count": 1,
+      "service_page_urls": [
+        "https://fixture-heating.test/air-conditioning/ductless-mini-splits/"
+      ],
+      "source_used": "technical-seo-audit",
+      "crawl_date": "2026-04-20T11-40-45Z",
+      "not_live_pages": [
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/ductless-hvac-and-indoor-air-quality-1024x683-3.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/ductless-hvac-installation-costs-1024x683-3.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/ductless-hvac-zoning-1024x683-3.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/Maintenance-Tips-for-Prolonging-the-Lifespan-of-Your-Ductless-HVAC-System-1.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/Pros-and-Cons-of-Ductless-Mini-Split-Heat-Pumps-1024x748-1.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        }
+      ],
+      "unresolved_pages": [],
+      "unclear_pages": []
     },
     {
       "detector_id": "service-page-coverage",
@@ -3508,41 +3575,366 @@
       "coverage_status": "unavailable",
       "service_page_count": 0,
       "service_page_urls": [],
-      "source_used": "unavailable",
-      "unavailable_reason": "shared-pack-none: no technical_pack recorded; no pack consulted"
+      "source_used": "technical-seo-audit",
+      "crawl_date": "2026-04-20T11-40-45Z",
+      "not_live_pages": [
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/garrisonville-heating-air-conditioning-repair-300x200-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/hartwood-heating-air-conditioning-repair-300x200-1.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/hartwood-heating-air-conditioning-repair-300x200-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/heating-ac-repair-service-bowling-green-va-300x199-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/heating-ac-repair-service-in-corbinva-200x300-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/heating-ac-repair-service-in-locust-grove-222x300-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/heating-ac-repair-service-in-ruther-glenva-225x300-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/heating-ac-repair-service-in-staffordva-300x200-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/port-royal-heating-air-conditioning-repair-300x240-1.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/rappahannock-academy-heating-air-conditioning-repair-300x200-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/richardsville-heating-air-conditioning-repair-1.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/sealston-heating-air-conditioning-repair-300x161-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/spotsylvania-heating-air-conditioning-repair-1.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/sumerduck-heating-air-conditioning-repair-300x199-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/woodford-heating-air-conditioning-repair-300x232-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        }
+      ],
+      "unresolved_pages": [],
+      "unclear_pages": [
+        {
+          "url": "https://fixture-heating.test/air-conditioning/repair/",
+          "cluster_id": "ac repair"
+        }
+      ],
+      "unavailable_reason": "unclear-mark:https://fixture-heating.test/air-conditioning/repair/"
     },
     {
       "detector_id": "service-page-coverage",
       "cluster_id": "hvac maintenance",
       "cluster_signature": "86cf21b46dc4f7b1f2a58cc9875befa08317b1f5",
       "cluster_anchor_count": 6,
-      "coverage_status": "unavailable",
-      "service_page_count": 0,
-      "service_page_urls": [],
-      "source_used": "unavailable",
-      "unavailable_reason": "shared-pack-none: no technical_pack recorded; no pack consulted"
+      "coverage_status": "covered",
+      "service_page_count": 3,
+      "service_page_urls": [
+        "https://fixture-heating.test/air-conditioning/maintenance/",
+        "https://fixture-heating.test/heating/maintenance/",
+        "https://fixture-heating.test/hvac/maintenance-program/"
+      ],
+      "source_used": "technical-seo-audit",
+      "crawl_date": "2026-04-20T11-40-45Z",
+      "not_live_pages": [
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/heater-maintenance-fredericksburg-va-300x200-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/hvac-maintenance-programs-fredericksburg-va-300x203-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/Maintenance-Tips-for-Prolonging-the-Lifespan-of-Your-Ductless-HVAC-System-1.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/the-benefits-of-regular-air-conditioning-maintenance-1024x683-1.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2025/11/Maintenance-check-on-an-HVAC-unit.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        }
+      ],
+      "unresolved_pages": [],
+      "unclear_pages": []
     },
     {
       "detector_id": "service-page-coverage",
       "cluster_id": "cooling",
       "cluster_signature": "d0e7967c903fbae17866768093d659b015c55e56",
       "cluster_anchor_count": 5,
-      "coverage_status": "unavailable",
-      "service_page_count": 0,
-      "service_page_urls": [],
-      "source_used": "unavailable",
-      "unavailable_reason": "shared-pack-none: no technical_pack recorded; no pack consulted"
+      "coverage_status": "covered",
+      "service_page_count": 7,
+      "service_page_urls": [
+        "https://fixture-heating.test/air-conditioning/",
+        "https://fixture-heating.test/air-conditioning/air-handler-repair/",
+        "https://fixture-heating.test/air-conditioning/ductless-mini-splits/",
+        "https://fixture-heating.test/air-conditioning/emergency/",
+        "https://fixture-heating.test/air-conditioning/installation/",
+        "https://fixture-heating.test/air-conditioning/maintenance/",
+        "https://fixture-heating.test/air-conditioning/repair/"
+      ],
+      "source_used": "technical-seo-audit",
+      "crawl_date": "2026-04-20T11-40-45Z",
+      "not_live_pages": [
+        {
+          "url": "https://fixture-heating.test/air-conditioners/",
+          "status_code": 301,
+          "indexability": "Non-Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/air-conditioners/installation/",
+          "status_code": 301,
+          "indexability": "Non-Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/hvac-services/geothermal-heating-cooling/",
+          "status_code": 301,
+          "indexability": "Non-Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/smush-webp/2024/04/Mitsubishi-Heating-and-Cooling-1-300x128.png.webp",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/1_6-basic-air-conditioning-components-you-should-know-1024x684-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/4-types-of-air-conditioning-systems-1024x925-1.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/6-Best-Commercial-Grade-Air-Conditioner-1024x703-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/air-conditioning-makes-clicking-1024x732-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/Do-Air-Conditioners-Dehumidify-1024x683-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/energy-saving-tips-for-your-air-conditioning-system-1024x768-3.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/garrisonville-heating-air-conditioning-repair-300x200-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/hartwood-heating-air-conditioning-repair-300x200-1.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/hartwood-heating-air-conditioning-repair-300x200-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/how-to-choose-the-right-size-air-conditioner-for-your-home-1024x808-1.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/how-to-lower-the-cooling-bills-for-your-business-1024x683-1.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/port-royal-heating-air-conditioning-repair-300x240-1.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/rappahannock-academy-heating-air-conditioning-repair-300x200-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/richardsville-heating-air-conditioning-repair-1.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/sealston-heating-air-conditioning-repair-300x161-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/spotsylvania-heating-air-conditioning-repair-1.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/sumerduck-heating-air-conditioning-repair-300x199-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/the-benefits-of-regular-air-conditioning-maintenance-1024x683-1.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/what-causes-an-air-conditioner-to-freeze-up.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/what-factors-affect-air-conditioning-efficiency-300x201-1.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/woodford-heating-air-conditioning-repair-300x232-2.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/xl16i-air-conditioners-lg-1.png",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        },
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2025/10/Tools-on-an-air-conditioner-for-repair.jpg",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        }
+      ],
+      "unresolved_pages": [],
+      "unclear_pages": []
     },
     {
       "detector_id": "service-page-coverage",
       "cluster_id": "plumbing",
       "cluster_signature": "fd3ffa88d18f0b7d1f7eca6eb8a84b6882bee0fb",
       "cluster_anchor_count": 1,
-      "coverage_status": "unavailable",
-      "service_page_count": 0,
-      "service_page_urls": [],
-      "source_used": "unavailable",
-      "unavailable_reason": "shared-pack-none: no technical_pack recorded; no pack consulted"
+      "coverage_status": "covered",
+      "service_page_count": 2,
+      "service_page_urls": [
+        "https://fixture-heating.test/water-heaters/",
+        "https://fixture-heating.test/water-heaters/repair/"
+      ],
+      "source_used": "technical-seo-audit",
+      "crawl_date": "2026-04-20T11-40-45Z",
+      "not_live_pages": [
+        {
+          "url": "https://fixture-heating.test/wp-content/uploads/2024/04/State-Water-Heater-300x84-2.png",
+          "status_code": 200,
+          "indexability": "Indexable",
+          "seed": "fix-this-page"
+        }
+      ],
+      "unresolved_pages": [],
+      "unclear_pages": []
     }
   ],
   "link_grade_findings": [
@@ -3550,15 +3942,23 @@
       "detector_id": "ahrefs-spam-signals",
       "link_id": "4a8ba303938b07be292fbd6fdcfa367269c17706",
       "grade": "low",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "default-low-no-affirmative-quality-marker",
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {}
+          "matched_signals": {
+            "is_spam": false,
+            "domain_rating_source": 81,
+            "url_rating_source": 0.5,
+            "traffic": 3,
+            "rel_attributes": {
+              "nofollow": true,
+              "ugc": false,
+              "sponsored": false
+            }
+          }
         }
       ],
       "link_summary": {
@@ -3580,21 +3980,31 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "preserve"
+      "recommendation_seed": "preserve",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "4ee2e4e4d792ab4608f3c00edfa3623504614f21",
       "grade": "low",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "default-low-no-affirmative-quality-marker",
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {}
+          "matched_signals": {
+            "is_spam": false,
+            "domain_rating_source": 93,
+            "url_rating_source": 11,
+            "traffic": 1,
+            "rel_attributes": {
+              "nofollow": true,
+              "ugc": false,
+              "sponsored": false
+            }
+          }
         }
       ],
       "link_summary": {
@@ -3616,14 +4026,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "preserve"
+      "recommendation_seed": "preserve",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "0a368e181f6e480a8a79cfb8aa52844e9dc70bcd",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -3633,9 +4043,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 50,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 50,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3658,14 +4074,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "0af440f13c8a016ed6b22e493a873c764cba3295",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -3675,9 +4091,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 50,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 50,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3700,14 +4122,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "0ca73570748c1197f30bf38ea27d053cb80f7b73",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -3717,9 +4139,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 50,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 50,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3742,14 +4170,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "1f2d8284a9981e2125aff20b1e4182aaf53c08ba",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -3759,9 +4187,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 50,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 50,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3784,14 +4218,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "1fdffb4a271c360e346d633d25132bfd2c93e534",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -3801,9 +4235,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 0,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3826,14 +4266,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "2a3fd2d63fd1f89078876cfa3427d3f96eb2f86a",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -3843,9 +4283,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 51,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 51,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3868,14 +4314,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "2d5b17c07e888536d16cbf6ba25f118c14ef0b30",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -3885,9 +4331,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 35,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 35,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3910,14 +4362,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "2da0c6a1148fd553cc1bbc1e167af00db30bd7cc",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -3927,9 +4379,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 50,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 50,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3952,14 +4410,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "3884daf3667ff033bfd464accbc473ab1af6c0d4",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -3969,9 +4427,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 50,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 50,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -3994,14 +4458,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "4d9092c9164c0a9ef8bd8abb8a9460337a9ee6ef",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -4011,9 +4475,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 50,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 50,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4036,14 +4506,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "579ace5cbcea14a185d856c404f5f8d158d3a527",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -4053,9 +4523,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 50,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 50,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4078,14 +4554,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "648e68fa4de00f4c6ceea04984b6232269f8bea0",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -4095,9 +4571,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 0,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4120,14 +4602,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "68a14b7820ffd18ca33ac4224e87b5ecbfccc45a",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -4137,9 +4619,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 50,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 50,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4162,14 +4650,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "68bce0324d275f9236bef837f38f5397160fc4de",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -4179,9 +4667,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 50,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 50,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4204,14 +4698,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "6efb8f0e0587dfc7783663d825df6d41fe1761db",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -4221,9 +4715,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 0,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4246,14 +4746,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "85b75748e7d1f4247ae5657668838cb0e093b922",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -4263,9 +4763,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 0,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4288,14 +4794,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "8ec343f616373434caa6955c2047bd64e33f29b8",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -4305,9 +4811,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 50,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 50,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4330,14 +4842,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "a584cfedd4c3740220ad29beb55a49551561b607",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -4347,9 +4859,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 50,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 50,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4372,14 +4890,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "a82e2a2f85f8167b32267a9281fa3496a2f03776",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -4389,9 +4907,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 0,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4414,14 +4938,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "a898c29923b054ab2ae34a0070d1ae86766434c0",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -4431,9 +4955,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 50,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 50,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4456,14 +4986,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "a8c1163f2fb7cbd0e7606f8ed9cb14523f0d1d80",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -4473,9 +5003,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 51,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 51,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4498,14 +5034,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "aaf23032fbaca93fce0e516db72803875246610a",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -4515,9 +5051,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 51,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 51,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4540,14 +5082,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "ab58d125687baab630eca50310f31b5ddb23af12",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -4557,9 +5099,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 50,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 50,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4582,14 +5130,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "b1c7b36d6171ef5cf2b57a06aff78ddc8a0c6af4",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -4599,9 +5147,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 50,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 50,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4624,14 +5178,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "bef7f961180534aa9e6ab7a091084d235893afed",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -4641,9 +5195,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 50,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 50,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4666,14 +5226,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "ce877bdfedf95affae962e1c16738ea3c3c7b73f",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -4683,9 +5243,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 0,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4708,14 +5274,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "d7437ef6e2a382bd98f912e37570b1d33a2f8e9c",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -4725,9 +5291,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 50,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 50,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4750,14 +5322,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "e735ddc0f5cf6ce7a09f01e958d310e8cabf5575",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -4767,9 +5339,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 52,
+            "is_spam": false,
             "domain_rating_source": 95,
-            "traffic": 0
+            "url_rating_source": 52,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4792,14 +5370,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "7873b6082c9864747639b98e5eeb4379c2210758",
       "grade": "clean",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-two-test",
       "rule_hits": [
         {
           "rule_id": "clean-editorial-supported",
@@ -4811,7 +5389,13 @@
           "matched_signals": {
             "is_spam": false,
             "domain_rating_source": 34,
-            "traffic": 120
+            "url_rating_source": 18,
+            "traffic": 120,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4834,14 +5418,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "preserve"
+      "recommendation_seed": "preserve",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-two-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "ae86a6938fb8b7ca5e14455d6436f95d54f3a36b",
       "grade": "critical",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-two-test",
       "rule_hits": [
         {
           "rule_id": "critical-is-spam-corroborated",
@@ -4853,9 +5437,14 @@
           ],
           "matched_signals": {
             "is_spam": true,
-            "url_rating_source": 4,
             "domain_rating_source": 12,
-            "traffic": 8
+            "url_rating_source": 4,
+            "traffic": 8,
+            "rel_attributes": {
+              "nofollow": true,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4878,14 +5467,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "disavow-candidate"
+      "recommendation_seed": "disavow-candidate",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-two-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "b328685a5f90e86b61be43fa575e24a5072dac83",
       "grade": "medium",
-      "scope": "competitor",
-      "competitor_slug": "fixture-rival-two-test",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -4895,9 +5484,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 9,
+            "is_spam": false,
             "domain_rating_source": 21,
-            "traffic": 45
+            "url_rating_source": 9,
+            "traffic": 45,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4920,13 +5515,14 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-two-test"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "78aa4ebbb442e134c4c5355251790db74d0d42d0",
       "grade": "clean",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "clean-editorial-supported",
@@ -4938,7 +5534,13 @@
           "matched_signals": {
             "is_spam": false,
             "domain_rating_source": 43,
-            "traffic": 2860
+            "url_rating_source": 16,
+            "traffic": 2860,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -4961,13 +5563,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "preserve"
+      "recommendation_seed": "preserve",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "7d6e09b7bef8daf86b7822af720756bb10f353e6",
       "grade": "clean",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "clean-editorial-supported",
@@ -4979,7 +5581,13 @@
           "matched_signals": {
             "is_spam": false,
             "domain_rating_source": 43,
-            "traffic": 2860
+            "url_rating_source": 16,
+            "traffic": 2860,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -5002,13 +5610,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "preserve"
+      "recommendation_seed": "preserve",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "2bec438e8131d975aaf5449870c6a1785601c536",
       "grade": "critical",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "critical-is-spam-corroborated",
@@ -5020,9 +5628,14 @@
           ],
           "matched_signals": {
             "is_spam": true,
-            "url_rating_source": 0.3,
             "domain_rating_source": 1.1,
-            "traffic": 0
+            "url_rating_source": 0.3,
+            "traffic": 0,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -5045,13 +5658,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "disavow-candidate"
+      "recommendation_seed": "disavow-candidate",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "457b93ea20a0a13f8486ec65f91e4bdc59f673ba",
       "grade": "high",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "high-multi-weak-source-followed",
@@ -5062,10 +5675,10 @@
             "ahrefs-link-attributes"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 8,
+            "url_rating_source": 0,
             "traffic": 13,
-            "link_type": "image",
             "rel_attributes": {
               "nofollow": false,
               "ugc": false,
@@ -5093,13 +5706,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "consider-disavow"
+      "recommendation_seed": "consider-disavow",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "97dbf98993e0c3611882e28759267b63a2092e82",
       "grade": "high",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "high-multi-weak-source-followed",
@@ -5110,10 +5723,10 @@
             "ahrefs-link-attributes"
           ],
           "matched_signals": {
-            "url_rating_source": 6,
+            "is_spam": false,
             "domain_rating_source": 8,
+            "url_rating_source": 6,
             "traffic": 13,
-            "link_type": "image",
             "rel_attributes": {
               "nofollow": false,
               "ugc": false,
@@ -5141,13 +5754,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "consider-disavow"
+      "recommendation_seed": "consider-disavow",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "f988367c5ea5ee430605f9ca3ea77b5abe25500d",
       "grade": "high",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "high-multi-weak-source-followed",
@@ -5158,10 +5771,10 @@
             "ahrefs-link-attributes"
           ],
           "matched_signals": {
-            "url_rating_source": 6,
+            "is_spam": false,
             "domain_rating_source": 8,
+            "url_rating_source": 6,
             "traffic": 13,
-            "link_type": "image",
             "rel_attributes": {
               "nofollow": false,
               "ugc": false,
@@ -5189,20 +5802,30 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "consider-disavow"
+      "recommendation_seed": "consider-disavow",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "1430bb683f08da114ec1ea0c7a4e64bb82a8f5b4",
       "grade": "low",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "default-low-no-affirmative-quality-marker",
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {}
+          "matched_signals": {
+            "is_spam": false,
+            "domain_rating_source": 93,
+            "url_rating_source": 4.6,
+            "traffic": 23,
+            "rel_attributes": {
+              "nofollow": true,
+              "ugc": false,
+              "sponsored": false
+            }
+          }
         }
       ],
       "link_summary": {
@@ -5224,20 +5847,30 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "preserve"
+      "recommendation_seed": "preserve",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "5ceef5726b7f0356a31d1ac444554674e0f0a445",
       "grade": "low",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "default-low-no-affirmative-quality-marker",
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {}
+          "matched_signals": {
+            "is_spam": false,
+            "domain_rating_source": 90,
+            "url_rating_source": 0,
+            "traffic": 25,
+            "rel_attributes": {
+              "nofollow": true,
+              "ugc": false,
+              "sponsored": false
+            }
+          }
         }
       ],
       "link_summary": {
@@ -5259,13 +5892,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "preserve"
+      "recommendation_seed": "preserve",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "d54a8b76a5032a1175e8d3d774f121a905a23a6c",
       "grade": "low",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "low-modest-authority",
@@ -5274,8 +5907,15 @@
             "ahrefs-url-rating"
           ],
           "matched_signals": {
+            "is_spam": false,
             "domain_rating_source": 28,
-            "url_rating_source": 16
+            "url_rating_source": 16,
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -5298,20 +5938,30 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "preserve"
+      "recommendation_seed": "preserve",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "d7da94f4c1588c5eb80ce19de37d6360fce63f69",
       "grade": "low",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "default-low-no-affirmative-quality-marker",
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {}
+          "matched_signals": {
+            "is_spam": false,
+            "domain_rating_source": 81,
+            "url_rating_source": 1.6,
+            "traffic": 19,
+            "rel_attributes": {
+              "nofollow": true,
+              "ugc": false,
+              "sponsored": false
+            }
+          }
         }
       ],
       "link_summary": {
@@ -5333,13 +5983,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "preserve"
+      "recommendation_seed": "preserve",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "006d3b7a5c6c1ca7bbc05fdb30fc4a9c825d94f8",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -5349,9 +5999,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 12
+            "url_rating_source": 0,
+            "traffic": 12,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -5374,13 +6030,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "0d6789122c1996bdcdc1664e31f485c79892b30f",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -5390,9 +6046,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 10,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 10
+            "url_rating_source": 10,
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -5415,13 +6077,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "15063cde6c9fa647a68b80f57e156e4bf462fcb2",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -5431,9 +6093,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0.4,
+            "is_spam": false,
             "domain_rating_source": 43,
-            "traffic": 58
+            "url_rating_source": 0.4,
+            "traffic": 58,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -5456,13 +6124,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "165a5072c2a5be4a39c846d120012f46077da695",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -5472,9 +6140,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 36
+            "url_rating_source": 0,
+            "traffic": 36,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -5497,13 +6171,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "1e972958ed55d2addea405844b461ce6cb51e179",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -5513,9 +6187,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 10
+            "url_rating_source": 0,
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -5538,13 +6218,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "268ddbfe1d6867f2ca34031a18fdb13d9a9efa90",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -5554,9 +6234,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 10
+            "url_rating_source": 0,
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -5579,13 +6265,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "2a2104ad511eeb0d0aa9e19b24906aedb3716170",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -5595,9 +6281,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 7,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 12
+            "url_rating_source": 7,
+            "traffic": 12,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -5620,13 +6312,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "2db8c74f4c64c833743f4e761af39ec48ad4478a",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -5636,9 +6328,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 36
+            "url_rating_source": 0,
+            "traffic": 36,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -5661,13 +6359,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "3069c697ff8615270ece1b65fede90b132c9f6bd",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -5677,9 +6375,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 8,
+            "is_spam": false,
             "domain_rating_source": 29,
-            "traffic": 74
+            "url_rating_source": 8,
+            "traffic": 74,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -5702,13 +6406,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "336dbd5957b5a0138c6b1f1ac0c257eb145fbcad",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -5718,9 +6422,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0.4,
+            "is_spam": false,
             "domain_rating_source": 43,
-            "traffic": 58
+            "url_rating_source": 0.4,
+            "traffic": 58,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -5743,13 +6453,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "366079c10d5825fa7be5d08779c9410ce521ca93",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -5759,9 +6469,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 10
+            "url_rating_source": 0,
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -5784,13 +6500,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "3fdb73af6587699a05d5e6555248ce9eeea56aed",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -5800,9 +6516,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 870
+            "url_rating_source": 0,
+            "traffic": 870,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -5825,13 +6547,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "48ac17e9bbb9adde9f826de80c7961139660fdc5",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -5841,9 +6563,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 10
+            "url_rating_source": 0,
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -5866,13 +6594,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "501e202a1a75a0b0d1db749dfea828b666da0426",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -5882,9 +6610,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 32
+            "url_rating_source": 0,
+            "traffic": 32,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -5907,13 +6641,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "52b2c4e1bbc5300954bb7b38ee6e958a45ad9de0",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -5923,9 +6657,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 4.7,
+            "is_spam": false,
             "domain_rating_source": 66,
-            "traffic": 23
+            "url_rating_source": 4.7,
+            "traffic": 23,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -5948,13 +6688,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "53308c10ca66730667cde59ecc270a28c9d56266",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -5964,9 +6704,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 5,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 10
+            "url_rating_source": 5,
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -5989,13 +6735,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "5383a84e574267a91c21f99914bc7a686e43209a",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6005,9 +6751,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 5,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 12
+            "url_rating_source": 5,
+            "traffic": 12,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6030,13 +6782,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "57df93fec0b2999f33d1ff036af2c113133d0a69",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6046,9 +6798,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 1.1,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 10
+            "url_rating_source": 1.1,
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6071,13 +6829,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "59edc6d7933f4933ef63e22dc991e9c8a192b25f",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6087,9 +6845,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 870
+            "url_rating_source": 0,
+            "traffic": 870,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6112,13 +6876,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "5fb391b143ba36848622e452685f00484e4b772f",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6128,9 +6892,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 36
+            "url_rating_source": 0,
+            "traffic": 36,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6153,13 +6923,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "64e281c05c8d99c5986798057fb8c4313b1534f8",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6169,9 +6939,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 12
+            "url_rating_source": 0,
+            "traffic": 12,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6194,13 +6970,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "6c0686d2d312c866da4154b78ec50eb6c814a1d2",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6210,9 +6986,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 1.1,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 11
+            "url_rating_source": 1.1,
+            "traffic": 11,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6235,13 +7017,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "6c5e44bad352c17800d26bcd1a5781a022acefde",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6251,9 +7033,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 10
+            "url_rating_source": 0,
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6276,13 +7064,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "6e1d0d380bfb5030c99e545d4ee5c98af0124e97",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6292,9 +7080,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 2.7,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 12
+            "url_rating_source": 2.7,
+            "traffic": 12,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6317,13 +7111,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "70f30cd743a91cceaed7ba12501515e577833aba",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6333,9 +7127,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 870
+            "url_rating_source": 0,
+            "traffic": 870,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6358,13 +7158,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "73e5b8f0d3e98a230e4b7d998ea5eb6d9b0162d9",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6374,9 +7174,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 32
+            "url_rating_source": 0,
+            "traffic": 32,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6399,13 +7205,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "76a1a5c5f3aa4c39f85c70d2bf9133f05c579efc",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6415,9 +7221,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 2.3,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 32
+            "url_rating_source": 2.3,
+            "traffic": 32,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6440,13 +7252,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "80410ef883da170277d628cee27e44e8352679df",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6456,9 +7268,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 21,
-            "traffic": 18
+            "url_rating_source": 0,
+            "traffic": 18,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6481,13 +7299,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "827d634bfd9651dd3b608769bcc8735e2e81abe9",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6497,9 +7315,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 32
+            "url_rating_source": 0,
+            "traffic": 32,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6522,13 +7346,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "87834b4970971c35fc40b0c30d69250470c9a654",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6538,9 +7362,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 4.4,
+            "is_spam": false,
             "domain_rating_source": 31,
-            "traffic": 43
+            "url_rating_source": 4.4,
+            "traffic": 43,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6563,13 +7393,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "885d15ac9c70983feb24013137f9107e45084148",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6579,9 +7409,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 10,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 870
+            "url_rating_source": 10,
+            "traffic": 870,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6604,13 +7440,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "89577ff417ceb92265595c282053ec042cb1b568",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6620,9 +7456,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 11
+            "url_rating_source": 0,
+            "traffic": 11,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6645,13 +7487,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "8f99147d0a3b5ca0f49cea6fad6a38b3aed41b58",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6661,9 +7503,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 4.5,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 32
+            "url_rating_source": 4.5,
+            "traffic": 32,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6686,13 +7534,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "95b03f42c5def09514f21b8cc88ca7f3d29713b2",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6702,9 +7550,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 15
+            "url_rating_source": 0,
+            "traffic": 15,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6727,13 +7581,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "97e80901ebdb0285fa3eb7044cf475273cb4808c",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6743,9 +7597,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 4.4,
+            "is_spam": false,
             "domain_rating_source": 31,
-            "traffic": 43
+            "url_rating_source": 4.4,
+            "traffic": 43,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6768,13 +7628,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "9ac7d618d5ce44be23a2ff1d236c5de2c7c3aa59",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6784,9 +7644,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 15
+            "url_rating_source": 0,
+            "traffic": 15,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6809,13 +7675,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "a3b8494aa60e567d9b7d2b58a8b827c51132b983",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6825,9 +7691,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 11
+            "url_rating_source": 0,
+            "traffic": 11,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6850,13 +7722,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "a4fea2852a73dc8c478025fa53e992549505739e",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6866,9 +7738,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 10
+            "url_rating_source": 0,
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6891,13 +7769,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "a82aa92ee935b81d0d22c2882cb49771ea3cd02b",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6907,9 +7785,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 2.2,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 10
+            "url_rating_source": 2.2,
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6932,13 +7816,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "af5d83cafb9264111fa82d4ea4afbd7c8bb1cca4",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6948,9 +7832,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 11,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 870
+            "url_rating_source": 11,
+            "traffic": 870,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -6973,13 +7863,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "bbbec2497df655caf85aa65e9b7953cfe8f7c99f",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -6989,9 +7879,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 11
+            "url_rating_source": 0,
+            "traffic": 11,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -7014,13 +7910,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "bdb8973132e3332201d9ca42c82caf0ebadbe727",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -7030,9 +7926,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 1.9,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 11
+            "url_rating_source": 1.9,
+            "traffic": 11,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -7055,13 +7957,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "c06b342e01b8a6700cb25d4025a1ba3694bc2205",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -7071,9 +7973,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 32
+            "url_rating_source": 0,
+            "traffic": 32,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -7096,13 +8004,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "cb40a72ca43d86534eab5b8ba57cab3564ef9424",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -7112,9 +8020,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 36
+            "url_rating_source": 0,
+            "traffic": 36,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -7137,13 +8051,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "cc299a8e21d41b52ede027e1de82827d0886887a",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -7153,9 +8067,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 10
+            "url_rating_source": 0,
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -7178,13 +8098,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "cecae8b7f15cd4298890c2f0021a18f3a0c31d87",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -7194,9 +8114,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 15
+            "url_rating_source": 0,
+            "traffic": 15,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -7219,13 +8145,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "ed68df4fb18d7eb41dc62c975d4e92f153ec08e4",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -7235,9 +8161,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 15
+            "url_rating_source": 0,
+            "traffic": 15,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -7260,13 +8192,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "ee46d9f40d3804230ba9e9fb48d3a328b4296eb6",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -7276,9 +8208,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 10
+            "url_rating_source": 0,
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -7301,13 +8239,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "f0cb47001f93cb869adb04e5221166c883fa3225",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -7317,9 +8255,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 12
+            "url_rating_source": 0,
+            "traffic": 12,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -7342,13 +8286,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "fd9fd1f3c4be47dca359b3f9dcb20ca73e36e21d",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -7358,9 +8302,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 28,
-            "traffic": 10
+            "url_rating_source": 0,
+            "traffic": 10,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -7383,13 +8333,13 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     },
     {
       "detector_id": "ahrefs-spam-signals",
       "link_id": "fe7d11fa9a4169b7d5d06c3d4f546c7078457d4b",
       "grade": "medium",
-      "scope": "target",
       "rule_hits": [
         {
           "rule_id": "medium-weak-source-followed",
@@ -7399,9 +8349,15 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "url_rating_source": 0,
+            "is_spam": false,
             "domain_rating_source": 21,
-            "traffic": 18
+            "url_rating_source": 0,
+            "traffic": 18,
+            "rel_attributes": {
+              "nofollow": false,
+              "ugc": false,
+              "sponsored": false
+            }
           }
         }
       ],
@@ -7424,7 +8380,8 @@
           "is_redirect": false
         }
       },
-      "recommendation_seed": "monitor"
+      "recommendation_seed": "monitor",
+      "scope": "target"
     }
   ],
   "toxicity_summary": {
@@ -7448,29 +8405,29 @@
   "competitor_benchmark": {
     "target_slug": "fixture-heating.test",
     "target": {
-      "branded": 10,
-      "naked_url": 5,
-      "exact_match": 15,
-      "generic": 7,
+      "branded": 16,
+      "naked_url": 34,
+      "exact_match": 21,
+      "generic": 10,
       "other_spam": 8,
-      "total": 45
+      "total": 89
     },
     "competitors": {
       "fixture-rival-test": {
         "branded": 1,
         "naked_url": 0,
-        "exact_match": 7,
-        "generic": 2,
-        "other_spam": 21,
-        "total": 31
+        "exact_match": 15,
+        "generic": 3,
+        "other_spam": 228,
+        "total": 247
       },
       "fixture-rival-two-test": {
-        "branded": 2,
-        "naked_url": 1,
+        "branded": 6,
+        "naked_url": 3,
         "exact_match": 0,
-        "generic": 1,
+        "generic": 2,
         "other_spam": 0,
-        "total": 4
+        "total": 11
       }
     },
     "cluster_shape": {
@@ -7482,9 +8439,9 @@
         }
       },
       "Cooling": {
-        "target_count": 4,
+        "target_count": 5,
         "competitor_counts": {
-          "fixture-rival-test": 2,
+          "fixture-rival-test": 4,
           "fixture-rival-two-test": 0
         }
       },
@@ -7503,14 +8460,14 @@
         }
       },
       "HVAC Maintenance": {
-        "target_count": 3,
+        "target_count": 6,
         "competitor_counts": {
           "fixture-rival-test": 0,
           "fixture-rival-two-test": 0
         }
       },
       "Heat Pump": {
-        "target_count": 2,
+        "target_count": 4,
         "competitor_counts": {
           "fixture-rival-test": 0,
           "fixture-rival-two-test": 0
@@ -7526,7 +8483,7 @@
       "Plumbing": {
         "target_count": 1,
         "competitor_counts": {
-          "fixture-rival-test": 1,
+          "fixture-rival-test": 2,
           "fixture-rival-two-test": 0
         }
       }
@@ -7536,9 +8493,7 @@
         "observation_id": "branded_share_vs_competitor_median",
         "facts": {
           "target": 0.1797752808988764,
-          "competitor_median": 0.27475156422524843,
-          "competitor:fixture-rival-test": 0.004048582995951417,
-          "competitor:fixture-rival-two-test": 0.5454545454545454
+          "competitor_median": 0.27475156422524843
         },
         "applicable_reports": [
           "team",
@@ -7549,9 +8504,7 @@
         "observation_id": "naked_url_share_vs_competitor_median",
         "facts": {
           "target": 0.38202247191011235,
-          "competitor_median": 0.13636363636363635,
-          "competitor:fixture-rival-test": 0,
-          "competitor:fixture-rival-two-test": 0.2727272727272727
+          "competitor_median": 0.13636363636363635
         },
         "applicable_reports": [
           "team",
@@ -7562,9 +8515,7 @@
         "observation_id": "exact_match_share_vs_competitor_median",
         "facts": {
           "target": 0.23595505617977527,
-          "competitor_median": 0.030364372469635626,
-          "competitor:fixture-rival-test": 0.06072874493927125,
-          "competitor:fixture-rival-two-test": 0
+          "competitor_median": 0.030364372469635626
         },
         "applicable_reports": [
           "team",

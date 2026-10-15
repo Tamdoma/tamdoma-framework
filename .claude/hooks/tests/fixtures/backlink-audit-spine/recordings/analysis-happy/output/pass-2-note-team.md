@@ -1,12 +1,12 @@
 ---
-report_sha256: 63ea3cbf3e788001cee942b00304c5af1dece7d0846ece4fd4ac74092ed56848
+report_sha256: bd3714946ef39e6f6aa53914a2e24a7716540c211bfd4a4c7fa2019ef76f3449
 ---
 
-# Pass 2 note: report-team.md
+# Pass-2 review note: report-team.md
 
-No medium or high concerns. The prose is short and tied to run data. Entity names (target, competitor slugs, spam-src-100.test, src-073.test) are reused plainly. There are no trailing -ing phrases, no significance inflation and no assistant residue.
+Severity overall: low. Nothing here makes the report read as machine-written to an analyst.
 
-Low-severity concerns:
+1. Several sections close with the same "X, so Y" sentence shape (Context Fingerprint Findings, Link Surge Findings, Analyst Notes paragraph 2). Severity: low. Suggested rewrite for Link Surge Findings: "Each 90-day lookback median is 0, which leaves surge_ratio unbounded. The patent sets no velocity threshold for manipulation [us-8407231]. Treat both surges as review signals."
+2. Competitor Benchmark closing paragraph: "so its median share figures are pulled down by spam rows" states a cause without a number. Severity: low. Suggested rewrite: "fixture-rival-test has 228 of 247 referring domains on anchors in the other spam bucket, which lowers its share in every other bucket."
 
-1. Executive Summary, first paragraph: "89 referring-domain anchor counts across 45 anchor rows" is hard to parse. Reason: it mixes two units in one phrase. Suggested rewrite: "45 distinct anchors, which together account for 89 referring domains."
-2. Link Surge Findings, opening paragraph: "a prompt for review, not a penalty finding" uses a not-X-but-Y shape. Reason: it is mild, but it is the only contrast sentence of that shape in the report. Suggested rewrite: "The patent sets no velocity threshold for manipulation, so the grade marks a window for review."
+No elegant variation, trailing -ing phrases, significance inflation, or assistant residue found.

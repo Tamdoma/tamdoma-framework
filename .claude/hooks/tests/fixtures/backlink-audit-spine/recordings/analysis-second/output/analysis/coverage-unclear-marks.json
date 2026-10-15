@@ -1,0 +1,5 @@
+[
+  {"page": "https://fixture-heating.test/air-conditioning/repair/", "cluster_id": "ac repair"},
+  {"page": "https://fixture-heating.test/heating/repair/", "cluster_id": "heating repair"},
+  {"page": "https://fixture-heating.test/heating/furnaces/repair/", "cluster_id": "heating repair"}
+]

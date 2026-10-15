@@ -1,0 +1,58 @@
+# Recorded Robert taxonomy for coverage-page-inventory.
+# Source (read-only, never edited): /home/ivan/Work/mutual/United Comfort Group/Robert B Payne/seo/robertbpayne-com/target-vocabulary.yaml
+# Copied verbatim: service_tokens and cluster_taxonomy blocks.
+# Date written: 2026-10-15, leaf coverage-page-inventory.
+
+service_tokens:
+  - "hvac"
+  - "air conditioning"
+  - "ac repair"
+  - "ac installation"
+  - "ac maintenance"
+  - "air conditioner"
+  - "ductless mini-split"
+  - "mini split"
+  - "air handler"
+  - "heating"
+  - "furnace"
+  - "furnace installation"
+  - "heat pump"
+  - "water heater"
+  - "oil delivery"
+  - "heating oil"
+  - "air ducts"
+  - "duct sealing"
+  - "duct repair"
+  - "thermostat"
+  - "indoor air quality"
+  - "air quality"
+  - "emergency hvac"
+  - "hvac financing"
+
+cluster_taxonomy:
+  air-conditioning:
+    - "air conditioning"
+    - "ac repair"
+    - "ac installation"
+    - "ac maintenance"
+    - "air conditioner"
+    - "ductless mini-split"
+    - "mini split"
+    - "air handler"
+  heating:
+    - "heating"
+    - "furnace"
+    - "furnace installation"
+    - "heat pump"
+  water-heaters:
+    - "water heater"
+  oil-delivery:
+    - "oil delivery"
+    - "heating oil"
+  indoor-air-quality:
+    - "indoor air quality"
+    - "air quality"
+    - "air ducts"
+    - "duct sealing"
+    - "duct repair"
+    - "thermostat"

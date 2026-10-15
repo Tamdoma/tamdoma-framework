@@ -19,7 +19,7 @@
  */
 import { afterEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,6 +49,8 @@ import {
   seedRun,
   seedRunAt,
   seedSiteTree,
+  seedTechPack,
+  seedUnclearMarks,
   session,
   siteInputFiles,
   siteOutputFiles,
@@ -396,6 +398,36 @@ describe("backlink-audit-spine known-good replay", () => {
     const recordedCumulative = readFileSync(join(reuseRoot, "output", "disavow-cumulative.txt"), "utf8");
     expect(cumulative).toBe(recordedCumulative);
   });
+
+  // coverage-page-inventory criterion 8: the spine seeds the slice-host
+  // technical pack (produced by the real inventory mapper on the recorded
+  // export rewritten to the slice host) and replays the recorded
+  // unclear-marks file before the coverage stage runs.
+  test("coverage stage runs for real on the recorded pack and replayed unclear marks", () => {
+    const { root, runRoot, coverage } = spineThroughDisavow();
+    expect(`${coverage.status}: ${coverage.stderr.trim()}`).toBe("0: ");
+    const manifest = readJson(join(runRoot, "manifest.json"));
+    expect(typeof (manifest.technical_pack as { root?: unknown })?.root).toBe("string");
+    const findings = JSON.parse(readFileSync(join(runRoot, "analysis", "coverage-findings.json"), "utf8")) as Array<Record<string, unknown>>;
+    expect(findings.length).toBeGreaterThan(0);
+    // The seeded pack carries a real page_inventory: coverage emits counted
+    // states and the crawl date, not the no-pack unavailable reason.
+    for (const finding of findings) {
+      expect(finding.source_used).toBe("technical-seo-audit");
+      expect(typeof finding.crawl_date).toBe("string");
+      expect(`${finding.unavailable_reason ?? ""}`).not.toContain("shared-pack");
+    }
+    expect(findings.some((f) => (f.service_page_count as number) > 0)).toBe(true);
+    // The recorded session's unclear-marks file is replayed input: it must
+    // exist in the recording and the fresh output must equal the recorded
+    // bytes (marks-aware second pass).
+    const marks = join(runRoot, "analysis", "coverage-unclear-marks.json");
+    expect(existsSync(marks)).toBe(true);
+    const recorded = readFileSync(join(RECORDING_ROOT, "output", "analysis", "coverage-findings.json"), "utf8")
+      .split("<consumer>").join(root);
+    expect(readFileSync(join(runRoot, "analysis", "coverage-findings.json"), "utf8")).toBe(recorded);
+
+  });
 });
 
 describe("backlink-audit-spine deliberate breaks", () => {
@@ -541,6 +573,8 @@ const seedRun2 = (workspaceRoot: string, recordingRoot: string = REC2): { runRoo
     mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(dest, recText(recordingRoot, join("input", rel), workspaceRoot));
   }
+  seedTechPack(workspaceRoot, RUN_ID_2);
+  seedUnclearMarks(runRoot, workspaceRoot, recordingRoot);
   return { runRoot, manifestPath: join(runRoot, "manifest.json") };
 };
 
@@ -786,8 +820,10 @@ describe("backlink-audit-spine promotion stage", () => {
     const promote = runPromote(manifestPath);
     expect(promote.status).toBe(1);
     expect(promote.stderr).toContain("MANIFEST_IDENTITY_MISMATCH");
+    // The derived technical pack lives under .spec since review-B F3 made
+    // replay build it for real; the promotion destination check above is the
+    // unchanged-destination proof.
     expect(existsSync(packDir(root))).toBe(false);
-    expect(existsSync(join(root, ".spec"))).toBe(false);
   });
 });
 
@@ -1032,6 +1068,37 @@ describe("backlink-audit-spine diff refusals", () => {
     expect(diff.stderr).toContain("shares.json");
   });
 
+  // coverage-page-inventory criterion 6: a prior pack whose coverage entries
+  // lack crawl_date is pre-inventory evidence; the diff marks this run the
+  // coverage baseline instead of diffing stale states, and a cluster absent
+  // from the prior side stays unavailable, never zero.
+  test("a prior pack without crawl_date marks the run the coverage baseline", () => {
+    const { root, runRoot, manifestPath } = rec2ThroughDiff();
+    const priorPath = join(packDir(root), "findings.json");
+    const prior = JSON.parse(readFileSync(priorPath, "utf8")) as {
+      coverage_findings?: Array<Record<string, unknown>>;
+    };
+    expect((prior.coverage_findings ?? []).length).toBeGreaterThan(0);
+    for (const entry of prior.coverage_findings ?? []) delete entry.crawl_date;
+    writeFileSync(priorPath, JSON.stringify(prior, null, 2) + "\n", "utf8");
+    const diff = runDiff(manifestPath);
+    expect(`${diff.status}: ${diff.stderr.trim()}`).toBe("0: ");
+    const parsed = JSON.parse(diff.stdout) as {
+      baseline: boolean;
+      coverage_baseline?: { reason: string };
+      service_page_coverage: Record<string, { current_state: string; prior_state: string; changed: boolean }>;
+    };
+    expect(parsed.coverage_baseline).toBeDefined();
+    expect(typeof parsed.coverage_baseline!.reason).toBe("string");
+    for (const [, row] of Object.entries(parsed.service_page_coverage)) {
+      expect(row.prior_state).toBe("unavailable");
+      expect(row.changed).toBe(false);
+    }
+    // Other dimensions still diff normally: not a full-run baseline.
+    expect(parsed.baseline).toBe(false);
+    void runRoot;
+  });
+
   test("a coverage state outside the contract refuses naming the file and cluster", () => {
     const { root, runRoot, manifestPath } = rec2ThroughDiff();
     const covPath = join(runRoot, "analysis", "coverage-findings.json");
@@ -1268,5 +1335,112 @@ describe("backlink-audit-spine diff boundary deletions", () => {
   test("the fixture-only verifier and its fixture tree are deleted", () => {
     expect(existsSync(VERIFY_DIFF_FIXTURE)).toBe(false);
     expect(existsSync(DIFF_FIXTURE_DIR)).toBe(false);
+  });
+});
+
+// coverage-page-inventory, review-B F5 (re-check): blocking evidence that
+// the recorded stage output's cluster_taxonomy_source flag reaches the
+// coverage entry. The positive arm preserves the recorded manifest field
+// verbatim and asserts it is the analyst value; the negative arm is kept
+// separate and supplies a non-analyst flag. The manifest is the real output manifest written by the recorded
+// target-resolution dispatch; cluster rows come from the real rebuild entry
+// over the spine pull slice, and the pack is bound through the real
+// build-page-inventory mapper. The recorded taxonomy covers heating and
+// hvac in the slice, so water-heaters is the zero cluster.
+describe("backlink-audit-spine analyst-taxonomy seed gate (recorded)", () => {
+  const TR_RECORDING = join(
+    repoRoot,
+    ".claude", "skills", SKILL, "kit", "fixtures", "recordings", "coverage-page-inventory", "target-resolution",
+  );
+  const BUILD_INVENTORY = join(
+    repoRoot, ".claude", "skills", "test-audit-technical-seo", "scripts", "build-page-inventory.ts",
+  );
+  const SPARSE_COLUMNS = [
+    "Address", "Content Type", "Status Code", "Status", "Indexability",
+    "Indexability Status", "Title 1", "H1-1", "Canonical Link Element 1",
+    "Canonical Link Element 2",
+  ];
+  const sparseRow = (relPath: string): string[] =>
+    [`https://${SITE}${relPath}`, "text/html; charset=UTF-8", "200", "OK", "Indexable", "", "t", "h", "", ""];
+  const sparseCsv = (): string =>
+    `${SPARSE_COLUMNS.join(",")}\n` +
+    [sparseRow("/heating/furnace-repair/"), sparseRow("/hvac/")]
+      .map((row) => row.map((cell) => `"${cell}"`).join(","))
+      .join("\n") +
+    "\n";
+
+  const runRecordedCoverage = (
+    flag?: string,
+  ): { findings: Record<string, unknown>[]; recordedSource: unknown } => {
+    const root = makeWorkspace();
+    const runRoot = join(root, "seo", SITE, "backlink-pulls", RUN_ID);
+    mkdirSync(join(runRoot, "raw"), { recursive: true });
+    cpSync(join(RECORDING_ROOT, "input", "raw"), join(runRoot, "raw"), { recursive: true });
+    const manifest = JSON.parse(
+      restoreConsumerPaths(
+        readFileSync(join(TR_RECORDING, "output", "backlink-pulls", RUN_ID, "manifest.json"), "utf8"),
+        root,
+      ),
+    ) as Record<string, unknown>;
+    const recordedSource = manifest.cluster_taxonomy_source;
+    if (flag !== undefined) manifest.cluster_taxonomy_source = flag;
+    const crawlDir = join(root, ".temp", "tr-coverage-crawl");
+    mkdirSync(join(crawlDir, "raw"), { recursive: true });
+    writeFileSync(join(crawlDir, "raw", "internal_all.csv"), sparseCsv(), "utf8");
+    writeFileSync(
+      join(crawlDir, "manifest.json"),
+      `${JSON.stringify({
+        site: `https://${SITE}/`,
+        site_slug: SITE,
+        crawl_start: "2026-05-01T00-00-00Z",
+        crawl_end: "2026-05-01T00-10-00Z",
+        status: "complete",
+        files: [{ name: "internal_all.csv", type: "export-tab", source: "internal all", rows: 2 }],
+        url_count: 2,
+        error_count: 0,
+      }, null, 2)}\n`,
+      "utf8",
+    );
+    const packRel = `.spec/shared/deliverables/seo/technical-seo-audit/${SITE}`;
+    const packDir = join(root, packRel);
+    mkdirSync(packDir, { recursive: true });
+    const findingsPath = join(packDir, "findings.json");
+    writeFileSync(
+      findingsPath,
+      `${JSON.stringify({ findings: [], provenance: { target_host: SITE } }, null, 2)}\n`,
+      "utf8",
+    );
+    const mapped = runScript([
+      BUILD_INVENTORY, "--manifest-path", join(crawlDir, "manifest.json"), "--findings-path", findingsPath,
+    ]);
+    expect(`${mapped.status}: ${mapped.stderr.trim()}`).toBe("0: ");
+    manifest.technical_pack = {
+      root: packRel,
+      findings_sha256: createHash("sha256").update(readFileSync(findingsPath)).digest("hex"),
+      target_host: SITE,
+    };
+    const manifestPath = join(runRoot, "manifest.json");
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+    const rebuilt = runRebuild(manifestPath);
+    expect(`${rebuilt.status}: ${rebuilt.stderr.trim()}`).toBe("0: ");
+    const coverage = runCoverage(manifestPath);
+    expect(`${coverage.status}: ${coverage.stderr.trim()}`).toBe("0: ");
+    const findings = JSON.parse(readFileSync(join(runRoot, "analysis", "coverage-findings.json"), "utf8")) as Record<string, unknown>[];
+    return { findings, recordedSource };
+  };
+
+  test("analyst taxonomy seeds the zero cluster; a non-analyst flag never does", () => {
+    const seeded = runRecordedCoverage();
+    expect(seeded.recordedSource).toBe("analyst");
+    const waterHeater = seeded.findings.find((f) => f.cluster_id === "water heaters")!;
+    expect(waterHeater).toBeDefined();
+    expect(waterHeater.coverage_status).toBe("zero");
+    expect(waterHeater.recommendation_seed).toBeDefined();
+    // The break arm: the same recorded manifest with a non-analyst flag
+    // produces identical cluster rows and no seed.
+    const blocked = runRecordedCoverage("default");
+    const noSeed = blocked.findings.find((f) => f.cluster_id === "water heaters")!;
+    expect(noSeed.coverage_status).toBe("zero");
+    expect("recommendation_seed" in noSeed).toBe(false);
   });
 });

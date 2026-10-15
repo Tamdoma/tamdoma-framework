@@ -102,7 +102,6 @@
           "This patent does not say that repeated surrounding text is always spam, and it does not define a universal suspicious-count threshold. It supports context identifiers and distribution analysis. USPTO-resolved metadata for the consultant conflict is: inventors Anna Patterson and Paul Haahr, filed 2004-03-15. That rejects the alternate consultant example naming Simon Tong and a 2009-12-04 filing date. USPTO PatentCenter and the USPTO PDF direct link were treated as authoritative records; Google Patents text was used as an accessible mirror for claim text because unauthenticated USPTO text retrieval returned unauthorized during implementation."
         ],
         "severity": "critical",
-        "scope": "target",
         "pattern_name": "inbound link surge",
         "evidence": {
           "anchor_rows": [
@@ -610,11 +609,12 @@
             "first_seen_row_count": 18,
             "window_days": 14,
             "median_lookback_days": 90,
-            "surge_ratio": 115.71428571428572,
+            "surge_ratio": "Infinity",
             "window_link_count": 18,
             "lookback_median_daily_count": 0
           }
-        }
+        },
+        "scope": "target"
       },
       {
         "finding_id": "f62c65af4b258f6633cbf9f8a744a588203aaea1",
@@ -628,8 +628,6 @@
           "This patent does not say that repeated surrounding text is always spam, and it does not define a universal suspicious-count threshold. It supports context identifiers and distribution analysis. USPTO-resolved metadata for the consultant conflict is: inventors Anna Patterson and Paul Haahr, filed 2004-03-15. That rejects the alternate consultant example naming Simon Tong and a 2009-12-04 filing date. USPTO PatentCenter and the USPTO PDF direct link were treated as authoritative records; Google Patents text was used as an accessible mirror for claim text because unauthenticated USPTO text retrieval returned unauthorized during implementation."
         ],
         "severity": "critical",
-        "scope": "competitor",
-        "competitor_slug": "fixture-rival-test",
         "pattern_name": "inbound link surge",
         "evidence": {
           "anchor_rows": [],
@@ -1334,11 +1332,13 @@
             "first_seen_row_count": 25,
             "window_days": 14,
             "median_lookback_days": 90,
-            "surge_ratio": 160.71428571428572,
+            "surge_ratio": "Infinity",
             "window_link_count": 25,
             "lookback_median_daily_count": 0
           }
-        }
+        },
+        "scope": "competitor",
+        "competitor_slug": "fixture-rival-test"
       }
     ]
   },
@@ -1358,13 +1358,13 @@
   },
   "service_page_coverage": {
     "01013a7f9a9d412629aa441648c2e4f756e4ad3e": {
-      "current_state": "unavailable",
-      "prior_state": "unavailable",
+      "current_state": "covered",
+      "prior_state": "covered",
       "changed": false
     },
     "043c0ba4bf9f90b40e703fad85f9ba8c1be2803b": {
       "current_state": "unavailable",
-      "prior_state": "unavailable",
+      "prior_state": "zero",
       "changed": false
     },
     "395b5768aaa2efe0eb50ebd77f0f7bb66f5fbb4e": {
@@ -1373,8 +1373,8 @@
       "changed": false
     },
     "437acec60aba16e8d888e35d9397ecd527156489": {
-      "current_state": "unavailable",
-      "prior_state": "unavailable",
+      "current_state": "one",
+      "prior_state": "one",
       "changed": false
     },
     "49462a6dd10ede7ac970fe2b206a51ff46b1cc02": {
@@ -1388,23 +1388,23 @@
       "changed": false
     },
     "86cf21b46dc4f7b1f2a58cc9875befa08317b1f5": {
-      "current_state": "unavailable",
-      "prior_state": "unavailable",
+      "current_state": "covered",
+      "prior_state": "covered",
       "changed": false
     },
     "d0e7967c903fbae17866768093d659b015c55e56": {
-      "current_state": "unavailable",
-      "prior_state": "unavailable",
+      "current_state": "covered",
+      "prior_state": "covered",
       "changed": false
     },
     "fd3ffa88d18f0b7d1f7eca6eb8a84b6882bee0fb": {
-      "current_state": "unavailable",
-      "prior_state": "unavailable",
+      "current_state": "covered",
+      "prior_state": "covered",
       "changed": false
     }
   },
   "competitor_benchmark": {
-    "branded_share": {
+    "branded_share_vs_competitor_median": {
       "target": {
         "current": 0.16666666666666666,
         "prior": 0.1797752808988764,
@@ -1416,7 +1416,7 @@
         "delta": -0.00006350718425024438
       }
     },
-    "exact_match_share": {
+    "exact_match_share_vs_competitor_median": {
       "target": {
         "current": 0.25555555555555554,
         "prior": 0.23595505617977527,
@@ -1428,7 +1428,7 @@
         "delta": -0.0009526077637532736
       }
     },
-    "naked_url_share": {
+    "naked_url_share_vs_competitor_median": {
       "target": {
         "current": 0.37777777777777777,
         "prior": 0.38202247191011235,
@@ -1438,6 +1438,30 @@
         "current": 0.13636363636363635,
         "prior": 0.13636363636363635,
         "delta": 0
+      }
+    },
+    "target_only_clusters": {
+      "target": {
+        "current": 4,
+        "prior": 5,
+        "delta": -1
+      },
+      "competitor_median": {
+        "current": 0,
+        "prior": 0.5,
+        "delta": -0.5
+      }
+    },
+    "zero_coverage_clusters": {
+      "target": {
+        "current": 0,
+        "prior": 1,
+        "delta": -1
+      },
+      "competitor_median": {
+        "current": 0,
+        "prior": 0.5,
+        "delta": -0.5
       }
     }
   }

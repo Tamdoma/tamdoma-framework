@@ -14,6 +14,9 @@ interface RunDiff {
   migration_baseline?: {
     reason: string;
   };
+  coverage_baseline?: {
+    reason: string;
+  };
   bucket_distribution: {
     target: { current: BucketDistribution; prior: BucketDistribution; delta: BucketDelta };
   };
@@ -105,7 +108,7 @@ Prior pack, from `.spec/shared/deliverables/seo/backlink-portfolio-audit/[site_s
 - `brand_share`: each side is `branded / total` from its own `classification.csv`. The prior pack has no `shares.json`; both sides compute identically from CSV. The current `analysis/shares.json` is read for validation, and a disagreement with the CSV-derived share refuses `INVALID_INPUT` naming `shares.json`. When the prior pack reports `schema_version: 1`, `brand_share` also carries `counting_changed: true` and `counting_note`, a short factual note that brand-share counting rules changed across that boundary; both fields are absent on version-2 priors and on every baseline or migration sentinel. The disclosure never describes the delta as links gained or lost.
 - `toxic_tail`: current flagged hosts come from `raw/toxic-links-summary.json.flagged_hosts`; prior flagged hosts come from `findings.json.toxicity_summary.flagged_hosts`. An absent or non-array `flagged_hosts` on either side refuses naming file and field. `no_longer_flagged` means the host was not seen in this window; it is never evidence the host is clean. All three lists are sorted.
 - `surge_clusters`: current surges come from `analysis/surge-findings.json`, prior surges from `findings.json.patent_findings`, both filtered to `detector_id === "patent-surge-detection"`. Clean traces with `pattern_name === "no surge detected"` are excluded on both sides before surge identity is computed. `new_surges` and `persisting_surges` hold current-side findings, `resolved_surges` holds prior-side findings, each sorted by surge signature.
-- `service_page_coverage`: current states from `analysis/coverage-findings.json`, prior states from `findings.json.coverage_findings`, keyed on the union of cluster signatures on either side. Every `coverage_status` must be `zero`, `one`, `covered`, or `unavailable`; any other value refuses naming the file and cluster signature. A missing entry on a side reports `unavailable`, never a defaulted state; `changed` is `false` whenever either side is `unavailable`.
+- `service_page_coverage`: current states from `analysis/coverage-findings.json`, prior states from `findings.json.coverage_findings`, keyed on the union of cluster signatures on either side. Every `coverage_status` must be `zero`, `one`, `covered`, or `unavailable`; any other value refuses naming the file and cluster signature. A missing entry on a side reports `unavailable`, never a defaulted state; `changed` is `false` whenever either side is `unavailable`. When the run is a coverage baseline (see below), every row reports `prior_state: "unavailable"` and `changed` is never true.
 - `competitor_benchmark`: row key is `metric`, or `cluster_id|metric` when the CSV leads with a `cluster_id` column. Each cell is `{current, prior, delta}` with `number | null` values; a side absent for a row key reports `null`, and `delta` is `null` whenever either side is absent. A non-numeric `target` or `competitor_median` cell refuses naming the file. The baseline sentinel leaves this dimension `{}`.
 
 ## Cluster Identity
@@ -150,6 +153,10 @@ Renderers check `baseline` before rendering per-dimension detail.
 When the current run carries segmented `competitor-benchmark.csv` rows (leading `cluster_id`) and the prior pack carries the old blended CSV shape, return a baseline sentinel with `migration_baseline.reason = "prior competitor-benchmark.csv is blended and current run is segmented"`. This check runs after prior-pack presence is known and before schema-version hard-fails, so the first segmented run against an old blended pack does not half-parse incompatible benchmark rows.
 
 Segmented-to-segmented competitor benchmark comparisons key rows on `cluster_id|metric`. Legacy-to-legacy comparisons keep `metric` as the row key.
+
+## Coverage Baseline
+
+When every prior `findings.json.coverage_findings` entry lacks a `crawl_date` string — pre-inventory evidence, and the empty array counts — the run is a coverage baseline: `coverage_baseline.reason` is set, every `service_page_coverage` row reports `prior_state: "unavailable"`, and `changed` is never true. Current states render verbatim. The check runs after prior schema-version validation, inside the ready arm, so schema mismatch and missing-artifact refusals still win. It never replaces `baseline` or `migration_baseline`, and other dimensions diff normally.
 
 ## Hard-fail Conditions
 

@@ -168,6 +168,12 @@
     "actor": "capture",
     "rationale": "fixture seed"
   },
+  "technical_pack": {
+    "root": ".spec/shared/deliverables/seo/technical-seo-audit/fixture-heating.test",
+    "findings_sha256": "54864a21d149ab52b545891d1571892f4db565547378f57b0d226f1e316228e0",
+    "target_host": "fixture-heating.test"
+  },
+  "cluster_taxonomy_source": "analyst",
   "competitor_brands": {
     "fixture-rival-two.test": {
       "brands": [
@@ -179,10 +185,10 @@
       "brands": [
         "Fixture Rival"
       ],
-      "source": "derived from host fixture-rival.test and anchors.csv anchor 'Fixture Rival heating service'"
+      "source": "anchors.csv text 'Fixture Rival heating service' and asset name 'fixture-rival-Heating-and-Air-icon' match host fixture-rival.test"
     }
   },
-  "target_resolved_at": "2026-10-15T02:12:58Z",
+  "target_resolved_at": "2026-10-15T04:06:00Z",
   "protected_domains": [
     {
       "host": "fixture-heating.test",

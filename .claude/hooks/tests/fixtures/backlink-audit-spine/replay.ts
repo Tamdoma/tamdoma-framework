@@ -11,7 +11,7 @@
  */
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { SessionRecord, TranscriptEntry } from "../../../workflow/scripts/lib/session-trace";
+import type { SessionRecord, TranscriptEntry } from "../../../../workflow/scripts/lib/session-trace";
 
 export const RECORDING_ROOT: string = path.join(import.meta.dir, "recordings", "analysis-happy");
 export const CASE_NAME = "analysis-happy";
@@ -185,6 +185,85 @@ export function overlayExtraction(runRoot: string, workspaceRoot: string, record
   fs.writeFileSync(manifestPath, JSON.stringify(seeded, null, 2) + "\n");
 }
 
+const UNCLEAR_MARKS = path.join("analysis", "coverage-unclear-marks.json");
+
+/** Restore the recorded slice-host technical pack into the workspace and
+ *  rebind the seeded manifest's technical_pack.findings_sha256 to the
+ *  restored bytes: page_inventory.crawl_root embeds the capture-consumer
+ *  path, so pack bytes (and sha) differ per workspace (plan D9 note). The
+ *  recorded sha is asserted only as a sha256-shaped value. No-op for
+ *  recordings captured before the tech pack was seeded. */
+const SPINE_SCRIPTS: string = path.join(import.meta.dir, "scripts");
+const PORTFOLIO_SCRIPTS: string = path.join(
+  import.meta.dir, "..", "..", "..", "..", "skills", "test-audit-backlink-portfolio", "scripts",
+);
+
+const runBun = (args: string[]): { status: number; stdout: string; stderr: string } => {
+  const result = Bun.spawnSync(["bun", "--preload", path.join(SPINE_SCRIPTS, "no-network.ts"), ...args], {
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  return { status: result.exitCode, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
+};
+
+/** Rebuild the workspace's tech pack for real during replay: the recorded
+ *  manifest decides a pack binds, then the mapper and the selection entry
+ *  run against the replayed upstream output. The pack is never restored from
+ *  recorded bytes — only derived, selected and sha-verified. */
+export function seedTechPack(
+  workspaceRoot: string,
+  runId: string = RUN_ID,
+): void {
+  const manifestPath = path.join(workspaceRoot, "seo", SITE, "backlink-pulls", runId, "manifest.json");
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as {
+    technical_pack?: { root?: unknown; findings_sha256?: unknown };
+  };
+  if (manifest.technical_pack === undefined) return;
+  const pack = manifest.technical_pack;
+  if (typeof pack.root !== "string" || typeof pack.findings_sha256 !== "string") {
+    throw new Error("replay: seeded manifest has a malformed technical_pack entry");
+  }
+  const built = runBun([path.join(SPINE_SCRIPTS, "build-slice-technical-pack.ts"), workspaceRoot]);
+  if (built.status !== 0) {
+    throw new Error(`replay: build-slice-technical-pack failed: ${built.stderr.trim()}`);
+  }
+  const summary = JSON.parse(built.stdout.trim()) as { pack_root: string; findings_sha256: string };
+  const packRootParent = path.join(workspaceRoot, ".spec", "shared", "deliverables", "seo", "technical-seo-audit");
+  const selected = runBun([
+    path.join(PORTFOLIO_SCRIPTS, "select-technical-pack.ts"), "select",
+    "--pack-root", packRootParent, "--target-host", SITE,
+  ]);
+  const selection = JSON.parse(selected.stdout.trim()) as { status: string; pack_root?: string; findings_sha256?: string };
+  if (selected.status !== 0 || selection.status !== "selected" || selection.pack_root === undefined) {
+    throw new Error(`replay: pack selection failed: ${selected.stdout.trim()} ${selected.stderr.trim()}`);
+  }
+  const verified = runBun([
+    path.join(PORTFOLIO_SCRIPTS, "select-technical-pack.ts"), "verify",
+    "--pack", selection.pack_root, "--target-host", SITE,
+    "--expect-sha256", selection.findings_sha256 ?? "",
+  ]);
+  if (verified.status !== 0) {
+    throw new Error(`replay: pack verification failed: ${verified.stderr.trim()}`);
+  }
+  pack.root = summary.pack_root;
+  pack.findings_sha256 = summary.findings_sha256;
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n", "utf8");
+}
+
+/** Overlay the recorded agent-written unclear-marks file into the run root.
+ *  It is stage input consumed mid-stage by the coverage entry, so it must
+ *  land before runCoverage — seeded in seedRunAt like BUILDER_INPUTS precede
+ *  buildDisavow. No-op when the recording predates the marks contract. */
+export function seedUnclearMarks(
+  runRoot: string,
+  workspaceRoot: string,
+  recordingRoot: string = RECORDING_ROOT,
+): void {
+  const src = path.join(recordingRoot, "output", UNCLEAR_MARKS);
+  if (!fs.existsSync(src)) return;
+  overlayOutput(runRoot, UNCLEAR_MARKS, workspaceRoot, recordingRoot);
+}
+
 /** Copy the recorded seeded run tree into `runRoot` under a temp workspace.
  *  The capture seeds the fixed per-site prior place before launch, so the
  *  replay workspace seeds it too — the place sits outside the recorded run
@@ -204,6 +283,8 @@ export function seedRunAt(
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, restoreConsumerPaths(fs.readFileSync(src, "utf8"), workspaceRoot));
   }
+  seedTechPack(workspaceRoot, runId);
+  seedUnclearMarks(runRoot, workspaceRoot, recordingRoot);
   return { runRoot, manifestPath: path.join(runRoot, "manifest.json") };
 }
 

@@ -256,7 +256,7 @@ const SPAM_PHRASES = [
 ];
 
 // Default fallback taxonomy verbatim from anchor-cluster-keywords.md.
-const DEFAULT_CLUSTER_TAXONOMY: Record<string, string[]> = {
+export const DEFAULT_CLUSTER_TAXONOMY: Record<string, string[]> = {
   Repair: ["repair"],
   "Installation Service": ["installation service", "installation", "install service"],
   Inspection: ["inspection service", "inspection provider", "inspections", "inspection"],
@@ -284,7 +284,7 @@ const escapeRegExp = (value: string): string => value.replace(/[.*+?^$\{\}()|[\]
 
 // run-diff-contract.md normalization: lowercase, punctuation to space,
 // whitespace collapsed.
-const normalizeLabel = (label: string): string =>
+export const normalizeLabel = (label: string): string =>
   label.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
 
 export const readJsonFile = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;

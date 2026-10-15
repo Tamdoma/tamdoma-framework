@@ -1,11 +1,12 @@
 ---
-report_sha256: d1f940b6d87dd29b8e9b6326fc8c8c19e8890d551c25d38793cd2176cf23b7a9
+report_sha256: 26f0852b44768d96763bfae3dd7a4c1a0353d1f89a26201edd18a24aafe64f5c
 ---
 
-# Pass-2 review: report-client.md
+# Pass-2 review note: report-client.md
 
-No medium or high concerns. Sentences are short and concrete, entity names are reused plainly, and each finding ties to a rendered number and a citation. No assistant residue or promotional framing was found.
+Severity overall: low. The report reads as plain analyst writing.
 
-Low-severity concern (advisory):
+1. Finding 5 uses the stock line "No additional material finding identified for this slot." Severity: low. It is the contract filler for an empty slot, so no rewrite is needed.
+2. Brand share appears as a decimal (0.1667) in three places. Severity: low. Suggested rewrite: keep the decimal once in Diff vs Prior Run and refer back to it in Finding 4.
 
-1. Diff vs Prior Run, line 24, and Limitations, line 92. Both say that a host no longer flagged is not proven clean. The repeat is harmless but could be cut from one place. Suggested rewrite for line 24: "spam-src-100.test was not seen in this run's window [toxicity-tier-3]."
+No promotional tone, hedging stacks, vague attribution, or assistant residue found.
