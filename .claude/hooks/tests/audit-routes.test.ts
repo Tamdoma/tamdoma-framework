@@ -10,11 +10,13 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { test, expect } from 'bun:test';
+import { afterAll, test, expect } from 'bun:test';
 
 const repoRoot = path.resolve(__dirname, '../../..');
 const script = path.join(repoRoot, '.claude/skills/_shared/scripts/inject-context.ts');
 const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-routes-spec-'));
+
+afterAll(() => fs.rmSync(specRoot, { recursive: true, force: true }));
 
 function writeHandoff(body: Record<string, unknown>): string {
   const file = path.join(specRoot, `handoff-${Math.random().toString(36).slice(2)}.json`);

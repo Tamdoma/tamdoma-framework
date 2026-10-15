@@ -16,7 +16,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { expect, test } from 'bun:test';
+import { afterAll, expect, test } from 'bun:test';
 import { rootSpecDir } from '../infrastructure/paths';
 import type { HandoffObject, InputManifest } from '../types/contracts';
 import {
@@ -34,6 +34,8 @@ const script = path.join(repoRoot, '.claude/skills/_shared/scripts/inject-contex
 const fixtureRoot = path.join(repoRoot, '.claude/hooks/tests/fixtures/apply-change-routes');
 const recordingsRoot = path.join(fixtureRoot, 'recordings');
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'apply-change-routes-'));
+
+afterAll(() => fs.rmSync(tmpRoot, { recursive: true, force: true }));
 
 interface RunResult { code: number; stdout: string; stderr: string }
 
