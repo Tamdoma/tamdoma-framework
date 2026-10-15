@@ -29,7 +29,10 @@ import {
   BUILDER_INPUTS,
   DETERMINISTIC_OWNED,
   PRE_OVERLAY_OWNED,
+  PRIOR_ASK_ROOT,
   RECORDING_ROOT,
+  RUN_ID_REUSE,
+  SITE,
   TIME_VARYING_OWNED,
   SKILL,
   agentOutputs,
@@ -41,9 +44,10 @@ import {
   overlayOutput,
   restoreConsumerPaths,
   RUN_ID,
+  seedPriorPlace,
   seedRun,
+  seedRunAt,
   session,
-  SITE,
 } from "./fixtures/backlink-audit-spine/replay";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -112,14 +116,19 @@ const runCompletion = (runRoot: string): SpawnResult =>
   runScript([COMPLETION, "--run-root", runRoot]);
 
 /** Seed → rebuild (asserted green) → coverage (asserted green) → overlay. */
-const spineThroughOverlay = (): SpineRun => {
+const spineThroughOverlay = (
+  recordingRoot: string = RECORDING_ROOT,
+  runId?: string,
+): SpineRun => {
   const root = makeWorkspace();
-  const { runRoot, manifestPath } = seedRun(root);
+  const { runRoot, manifestPath } = runId === undefined
+    ? seedRun(root)
+    : seedRunAt(root, recordingRoot, SITE, runId);
   const rebuild = runRebuild(manifestPath);
   expect(rebuild.status).toBe(0);
   const coverage = runCoverage(manifestPath);
   expect(coverage.status).toBe(0);
-  overlayAll(runRoot, root);
+  overlayAll(runRoot, root, recordingRoot);
   return { root, runRoot, manifestPath, rebuild, coverage, completion: null };
 };
 
@@ -285,6 +294,92 @@ describe("backlink-audit-spine known-good replay", () => {
     const completion = runCompletion(runRoot);
     expect(`${completion.status}: ${completion.stderr.trim()}`).toBe("0: ");
     void rebuild;
+  });
+
+  // prior-disavow-lookup criterion 4: the real builder reads the prior list
+  // from the fixed per-site place seo/<site>/disavow/ only. A decoy sibling
+  // run folder with a newer timestamp name must be ignored — the discovery
+  // code path is deleted, not bypassed.
+  test("prior-list: cumulative carries the fixed-place prior and ignores run folders", () => {
+    const { root, runRoot, manifestPath } = spineThroughOverlay();
+    seedPriorPlace(root);
+    const decoy = join(root, "seo", "fixture-heating.test", "backlink-pulls", "2027-01-01T00-00-00Z");
+    mkdirSync(decoy, { recursive: true });
+    writeFileSync(join(decoy, "disavow.txt"), "domain:decoy-newer.test\n", "utf8");
+
+    const disavow = runBuildDisavow(manifestPath);
+    expect(`${disavow.status}: ${disavow.stderr.trim()}`).toBe("0: ");
+    const cumulative = readFileSync(join(runRoot, "disavow-cumulative.txt"), "utf8");
+    expect(cumulative).toContain("domain:spine-prior.test");
+    expect(cumulative).toContain("# prior status: uploaded");
+    expect(cumulative).toContain("# prior source: google-search-console");
+    expect(cumulative).not.toContain("decoy-newer.test");
+
+    const manifest = readJson(manifestPath);
+    const summary = manifest.disavow_summary as Record<string, unknown>;
+    expect(summary.prior_status).toBe("uploaded");
+
+    // The recorded analysis session must have run the resolve stage.
+    const transcript = readFileSync(join(RECORDING_ROOT, "transcript-child.jsonl"), "utf8");
+    expect(transcript).toContain("resolve-prior-disavow.ts");
+  });
+
+  // prior-disavow-lookup F1: criterion 2's ask-once contract. The
+  // analysis-prior-ask recording starts with an absent fixed place, the
+  // scripted operator answer (supplied list + status) is recorded through
+  // record-prior-list.ts, and a later run reuses the recorded place without
+  // asking again.
+  test("prior-ask: absent place asks once, records the supplied list, and a later run reuses it", () => {
+    // Zero EXECUTIONS of the token script: children narrate skips in Write
+    // tool inputs ("record-prior-list.ts was not run"), so only Bash
+    // tool_use commands executing it count.
+    const transcriptExecutions = (transcriptPath: string, token: string): number =>
+      readFileSync(transcriptPath, "utf8")
+        .split("\n")
+        .filter((line) => line.trim() !== "")
+        .map((line) => JSON.parse(line) as { message?: { content?: Array<{ type?: string; name?: string; input?: { command?: string } }> } })
+        .flatMap((entry) => entry.message?.content ?? [])
+        .filter((block) => block.type === "tool_use" && block.name === "Bash")
+        .filter((block) => (block.input?.command ?? "").includes(token)).length;
+
+    const askTranscript = readFileSync(join(PRIOR_ASK_ROOT, "ask", "transcript-child.jsonl"), "utf8");
+    expect(askTranscript).toContain("resolve-prior-disavow.ts");
+    expect(transcriptExecutions(join(PRIOR_ASK_ROOT, "ask", "transcript-child.jsonl"), "record-prior-list.ts")).toBeGreaterThan(0);
+
+    const recordedPlace = join(PRIOR_ASK_ROOT, "prior-place");
+    expect(readFileSync(join(recordedPlace, "prior.yaml"), "utf8")).toContain("status: uploaded");
+    const supplied = readFileSync(join(PRIOR_ASK_ROOT, "supplied-prior.txt"), "utf8");
+    expect(readFileSync(join(recordedPlace, "prior.txt"), "utf8")).toBe(supplied);
+
+    const reuseTranscript = readFileSync(join(PRIOR_ASK_ROOT, "reuse", "transcript-child.jsonl"), "utf8");
+    expect(reuseTranscript).toContain("resolve-prior-disavow.ts");
+    expect(transcriptExecutions(join(PRIOR_ASK_ROOT, "reuse", "transcript-child.jsonl"), "record-prior-list.ts")).toBe(0);
+    // The real proof the later run left the recorded place untouched: the
+    // post-reuse snapshot is byte-identical to the post-ask snapshot.
+    for (const name of ["prior.txt", "prior.yaml"]) {
+      const asked = readFileSync(join(PRIOR_ASK_ROOT, "prior-place", name));
+      const reused = readFileSync(join(PRIOR_ASK_ROOT, "reuse", "prior-place", name));
+      expect(reused.equals(asked), `reuse changed prior-place/${name}`).toBe(true);
+    }
+
+    // The later run replays on the recorded place (not the seeded PRIOR_*)
+    // and its real builder output carries the recorded status.
+    const reuseRoot = join(PRIOR_ASK_ROOT, "reuse");
+    const { runRoot, manifestPath } = (() => {
+      const spine = spineThroughOverlay(reuseRoot, RUN_ID_REUSE);
+      const placeDir = join(spine.root, "seo", SITE, "disavow");
+      rmSync(placeDir, { recursive: true, force: true });
+      mkdirSync(placeDir, { recursive: true });
+      writeFileSync(join(placeDir, "prior.txt"), readFileSync(join(recordedPlace, "prior.txt")));
+      writeFileSync(join(placeDir, "prior.yaml"), readFileSync(join(recordedPlace, "prior.yaml")));
+      return spine;
+    })();
+    const disavow = runBuildDisavow(manifestPath);
+    expect(`${disavow.status}: ${disavow.stderr.trim()}`).toBe("0: ");
+    const cumulative = readFileSync(join(runRoot, "disavow-cumulative.txt"), "utf8");
+    expect(cumulative).toContain("# prior status: uploaded");
+    const recordedCumulative = readFileSync(join(reuseRoot, "output", "disavow-cumulative.txt"), "utf8");
+    expect(cumulative).toBe(recordedCumulative);
   });
 });
 

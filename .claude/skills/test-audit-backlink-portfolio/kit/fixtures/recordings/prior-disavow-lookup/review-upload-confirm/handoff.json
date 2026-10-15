@@ -1,0 +1,29 @@
+{
+  "$schema": "handoff-v1",
+  "id": "prior-disavow-review-upload-confirm",
+  "skill": "test-audit-backlink-portfolio",
+  "mode": "direct",
+  "route": "review",
+  "objective": "Execute the resolved route review for the seeded approved run: read subroutines/phases/whole-skill-review.md, verify the recorded review approval (handoff user_confirmation.proceed: true), treat inputs.disavow_upload_confirmed=true as the recorded operator answer confirming this run's disavow-cumulative.txt was uploaded, run record-prior-upload.ts, then dispatch finalize/promote-deliverable and log DONE or propagate a refusal/HALT.",
+  "inputs": {
+    "scope": "review",
+    "manifest_path": "seo/fixture-serviceco.test/backlink-pulls/2026-04-29T12-00-00Z/manifest.json",
+    "site_slug": "fixture-serviceco.test",
+    "run_id": "2026-04-29T12-00-00Z",
+    "disavow_upload_confirmed": true
+  },
+  "verified_inputs": [
+    "scope",
+    "manifest_path",
+    "site_slug",
+    "run_id",
+    "disavow_upload_confirmed"
+  ],
+  "outputs": {
+    "log_path": ".temp/prior-disavow-capture/review-upload-confirm.log.md",
+    "deliverable_dir": ".spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-serviceco.test"
+  },
+  "user_confirmation": {
+    "proceed": true
+  }
+}

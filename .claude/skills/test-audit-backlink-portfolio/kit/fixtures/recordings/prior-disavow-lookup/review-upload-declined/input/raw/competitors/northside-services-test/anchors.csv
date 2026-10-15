@@ -1,0 +1,4 @@
+anchor,links_to_target,refdomains,refpages,dofollow_links,top_domain_rating,first_seen,last_seen,is_spam,source_cluster
+Northside Services,6,6,6,6,40,2025-10-01T09:00:00Z,2026-04-22T09:00:00Z,false,branded-baseline
+inspection service,4,4,4,4,35,2025-11-03T09:00:00Z,2026-04-22T09:00:00Z,false,exact-match
+click here,2,2,2,1,22,2025-12-03T09:00:00Z,2026-04-22T09:00:00Z,false,generic

@@ -1,0 +1,18 @@
+{
+  "session_id": "1d3dd84e-e673-45fa-b787-6c85cb44be79",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-bf25c65e-prior-disavow-capture-OCn8uq-consumer/1d3dd84e-e673-45fa-b787-6c85cb44be79.jsonl",
+  "cwd": "/var/tmp/akr-1000/6855/bf25c65e/prior-disavow-capture-OCn8uq/consumer",
+  "prompt_id": "21466d52-76c2-47c0-aab1-8dbe0ed3a218",
+  "permission_mode": "auto",
+  "agent_id": "a265f0c4b292988e2",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-bf25c65e-prior-disavow-capture-OCn8uq-consumer/1d3dd84e-e673-45fa-b787-6c85cb44be79/subagents/agent-a265f0c4b292988e2.jsonl",
+  "last_assistant_message": "DONE\nLog: /var/tmp/akr-1000/6855/bf25c65e/prior-disavow-capture-OCn8uq/consumer/.temp/prior-disavow-capture/review-upload-confirm.log.md\n\nThe review step ran to the end with no HALT.\n\n1. **Approval:** the handoff records `user_confirmation.proceed: true`.\n2. **Disavow upload record:** I took `inputs.disavow_upload_confirmed: true` as the operator's answer and ran `record-prior-upload.ts`, which exited 0. It wrote `seo/fixture-serviceco.test/disavow/prior.txt`, an exact copy of this run's `disavow-cumulative.txt`. It also wrote `prior.yaml` with `status: uploaded`, `source: backlink-pulls/2026-04-29T12-00-00Z` and `date: 2026-10-14`.\n3. **Promotion:** I followed the `finalize/promote-deliverable` steps directly with shell commands, since the skill has no script for this step. All 9 allowed files are now in `.spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-serviceco.test/` and each matches its source exactly.\n4. **Checks:** there was no earlier pack at the target to replace. None of the excluded files (disavow files, pass-2 notes, `manifest.json`, `raw/`, `analysis/`) were copied over. No unknown top-level files were found in the run folder, and the `.staging` folders were removed. Promotion was verified at 2026-10-14T20:43:00Z.\n\nThe log is marked `result: DONE` and `coverage: complete`.",
+  "background_tasks": [],
+  "session_crons": []
+}

@@ -1044,6 +1044,8 @@
       }
     ],
     "tld_review": [],
+    "prior_status": "absent",
+    "prior_source": "none recorded",
     "prior_file": null,
     "prior_lines": 0,
     "cumulative_count": 4,

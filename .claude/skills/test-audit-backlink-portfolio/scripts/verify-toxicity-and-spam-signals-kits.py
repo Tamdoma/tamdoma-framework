@@ -319,7 +319,16 @@ def assert_builder_reproduces_fixture() -> None:
     """The deterministic builder must reproduce the committed canonical
     fixture outputs byte-for-byte (modulo generated_at)."""
     with tempfile.TemporaryDirectory(prefix="toxicity-builder-") as tmp:
-        dest = Path(tmp) / "run"
+        # The builder derives seo/<slug>/disavow/ from the manifest path, so
+        # the fixture must sit at the real run shape seo/<slug>/backlink-pulls/<run>/.
+        manifest_stub = json.loads((FIXTURE_ROOT / "manifest.json").read_text(encoding="utf-8"))
+        dest = (
+            Path(tmp)
+            / "seo"
+            / manifest_stub["site_slug"]
+            / "backlink-pulls"
+            / manifest_stub["run_id"]
+        )
         shutil.copytree(FIXTURE_ROOT, dest, ignore=shutil.ignore_patterns("expected-normalised.json", "toxicity-tiering-fixtures.json", "INDEX.md", "serp-mocks"))
         proc = subprocess.run(
             ["bun", str(BUILDER), "--manifest", str(dest / "manifest.json")],

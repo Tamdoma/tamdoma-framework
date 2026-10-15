@@ -1,0 +1,33 @@
+anchor,links_to_target,refdomains,refpages,dofollow_links,top_domain_rating,first_seen,last_seen,is_spam,source_cluster
+Fixture ServiceCo,20,20,20,20,50,2025-10-04T09:00:00Z,2026-04-22T09:00:00Z,false,branded-baseline
+ServiceCo,20,20,20,20,50,2025-10-01T09:00:00Z,2026-04-22T09:00:00Z,false,branded-baseline
+ServiceCo,20,20,20,20,50,2025-10-02T09:00:00Z,2026-04-22T09:00:00Z,false,branded-baseline
+ServiceCo core service,20,20,20,20,50,2025-10-03T09:00:00Z,2026-04-22T09:00:00Z,false,branded-baseline
+affordable service provider,12,12,12,12,23,2026-03-18T09:00:00Z,2026-04-22T09:00:00Z,false,surge
+repair service,7,7,7,7,43,2025-11-03T09:00:00Z,2026-04-22T09:00:00Z,false,exact-match
+buy backlinks now,4,4,4,4,10,2026-03-15T09:00:00Z,2026-04-20T09:00:00Z,true,explicit-toxic
+cheap essay writing,5,5,5,5,12,2026-02-03T09:00:00Z,2026-04-22T09:00:00Z,false,off-topic
+click here,5,5,5,0,31,2026-01-01T09:00:00Z,2026-04-22T09:00:00Z,false,generic
+community service provider advice,2,2,2,2,29,2026-01-02T09:00:00Z,2026-04-22T09:00:00Z,false,ugc
+crypto trading signals,5,5,5,5,14,2026-02-02T09:00:00Z,2026-04-22T09:00:00Z,false,off-topic
+service provider,8,8,8,8,43,2025-11-02T09:00:00Z,2026-04-22T09:00:00Z,false,exact-match
+fixture-serviceco.test,8,8,8,8,40,2025-12-03T09:00:00Z,2026-04-22T09:00:00Z,false,naked-url
+forum core service tip,3,3,3,3,30,2026-01-01T09:00:00Z,2026-04-22T09:00:00Z,false,ugc
+https://fixture-serviceco.test/,8,8,8,8,41,2025-12-02T09:00:00Z,2026-04-22T09:00:00Z,false,naked-url
+local service pro,13,13,13,13,23,2026-03-16T09:00:00Z,2026-04-22T09:00:00Z,false,surge
+new york core service services reliable,10,10,10,10,26,2026-02-03T09:00:00Z,2026-04-22T09:00:00Z,false,context-fingerprint
+online casino bonus,5,5,5,5,13,2026-02-01T09:00:00Z,2026-04-22T09:00:00Z,false,off-topic
+partner service article,2,2,2,2,40,2026-01-02T09:00:00Z,2026-04-22T09:00:00Z,false,sponsored
+core service,8,8,8,8,42,2025-11-01T09:00:00Z,2026-04-22T09:00:00Z,false,exact-match
+core service services new york city reliable,10,10,10,10,27,2026-02-01T09:00:00Z,2026-04-22T09:00:00Z,false,context-fingerprint
+service services,12,12,12,12,23,2026-03-17T09:00:00Z,2026-04-22T09:00:00Z,false,surge
+serviceco.test,9,9,9,9,41,2025-12-01T09:00:00Z,2026-04-22T09:00:00Z,false,naked-url
+rank fast seo links,3,3,3,3,8,2026-03-16T09:00:00Z,2026-04-22T09:00:00Z,true,explicit-toxic
+read more,5,5,5,0,32,2026-01-02T09:00:00Z,2026-04-22T09:00:00Z,false,generic
+reliable core service services nyc,10,10,10,10,27,2026-02-02T09:00:00Z,2026-04-22T09:00:00Z,false,context-fingerprint
+maintenance service,7,7,7,7,41,2025-11-04T09:00:00Z,2026-04-22T09:00:00Z,false,exact-match
+spam directory listing,3,3,3,3,9,2026-03-15T09:00:00Z,2026-04-22T09:00:00Z,true,explicit-toxic
+sponsored core service guide,3,3,3,3,41,2026-01-01T09:00:00Z,2026-04-22T09:00:00Z,false,sponsored
+this article,5,5,5,0,33,2026-01-03T09:00:00Z,2026-04-22T09:00:00Z,false,generic
+trusted core service,13,13,13,13,23,2026-03-15T09:00:00Z,2026-04-22T09:00:00Z,false,surge
+website,5,5,5,0,31,2026-01-04T09:00:00Z,2026-04-22T09:00:00Z,false,generic

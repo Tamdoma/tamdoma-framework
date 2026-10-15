@@ -1,0 +1,679 @@
+[
+  {
+    "anchor": "Fixture ServiceCo",
+    "links_to_target": 20,
+    "refdomains": 20,
+    "refpages": 20,
+    "dofollow_links": 20,
+    "top_domain_rating": 50,
+    "first_seen": "2025-10-04T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "branded-baseline"
+    },
+    "bucket": "branded",
+    "confidence": "high",
+    "evidence": "bucket=branded;rule=brand-token;matched=Fixture ServiceCo;residual=",
+    "free_text_residual": "",
+    "strip_evidence": [
+      {
+        "kind": "brand",
+        "token": "Fixture ServiceCo",
+        "matched_text": "Fixture ServiceCo"
+      }
+    ]
+  },
+  {
+    "anchor": "ServiceCo",
+    "links_to_target": 20,
+    "refdomains": 20,
+    "refpages": 20,
+    "dofollow_links": 20,
+    "top_domain_rating": 50,
+    "first_seen": "2025-10-01T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "branded-baseline"
+    },
+    "bucket": "branded",
+    "confidence": "high",
+    "evidence": "bucket=branded;rule=brand-token;matched=ServiceCo;residual=",
+    "free_text_residual": "",
+    "strip_evidence": [
+      {
+        "kind": "brand",
+        "token": "ServiceCo",
+        "matched_text": "ServiceCo"
+      }
+    ]
+  },
+  {
+    "anchor": "ServiceCo",
+    "links_to_target": 20,
+    "refdomains": 20,
+    "refpages": 20,
+    "dofollow_links": 20,
+    "top_domain_rating": 50,
+    "first_seen": "2025-10-02T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "branded-baseline"
+    },
+    "bucket": "branded",
+    "confidence": "high",
+    "evidence": "bucket=branded;rule=brand-token;matched=ServiceCo;residual=",
+    "free_text_residual": "",
+    "strip_evidence": [
+      {
+        "kind": "brand",
+        "token": "ServiceCo",
+        "matched_text": "ServiceCo"
+      }
+    ]
+  },
+  {
+    "anchor": "ServiceCo core service",
+    "links_to_target": 20,
+    "refdomains": 20,
+    "refpages": 20,
+    "dofollow_links": 20,
+    "top_domain_rating": 50,
+    "first_seen": "2025-10-03T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "branded-baseline"
+    },
+    "bucket": "branded",
+    "confidence": "high",
+    "evidence": "bucket=branded;rule=brand-token;matched=ServiceCo;residual=core service",
+    "free_text_residual": "core service",
+    "strip_evidence": [
+      {
+        "kind": "brand",
+        "token": "ServiceCo",
+        "matched_text": "ServiceCo"
+      }
+    ]
+  },
+  {
+    "anchor": "affordable service provider",
+    "links_to_target": 12,
+    "refdomains": 12,
+    "refpages": 12,
+    "dofollow_links": 12,
+    "top_domain_rating": 23,
+    "first_seen": "2026-03-18T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "surge"
+    },
+    "bucket": "exact-match",
+    "confidence": "high",
+    "evidence": "bucket=exact-match;rule=service-token;matched=service provider;residual=affordable service provider",
+    "free_text_residual": "affordable service provider",
+    "strip_evidence": [],
+    "cluster_id": "Service Provider (general)"
+  },
+  {
+    "anchor": "repair service",
+    "links_to_target": 7,
+    "refdomains": 7,
+    "refpages": 7,
+    "dofollow_links": 7,
+    "top_domain_rating": 43,
+    "first_seen": "2025-11-03T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "exact-match"
+    },
+    "bucket": "exact-match",
+    "confidence": "high",
+    "evidence": "bucket=exact-match;rule=service-token;matched=repair;residual=repair service",
+    "free_text_residual": "repair service",
+    "strip_evidence": [],
+    "cluster_id": "Repair"
+  },
+  {
+    "anchor": "buy backlinks now",
+    "links_to_target": 4,
+    "refdomains": 4,
+    "refpages": 4,
+    "dofollow_links": 4,
+    "top_domain_rating": 10,
+    "first_seen": "2026-03-15T09:00:00Z",
+    "last_seen": "2026-04-20T09:00:00Z",
+    "is_spam": true,
+    "extra": {
+      "source_cluster": "explicit-toxic"
+    },
+    "bucket": "other-spam",
+    "confidence": "high",
+    "evidence": "bucket=other-spam;rule=spam-signal;matched=is_spam;residual=buy backlinks now",
+    "free_text_residual": "buy backlinks now",
+    "strip_evidence": [],
+    "other_spam_kind": "spam"
+  },
+  {
+    "anchor": "cheap essay writing",
+    "links_to_target": 5,
+    "refdomains": 5,
+    "refpages": 5,
+    "dofollow_links": 5,
+    "top_domain_rating": 12,
+    "first_seen": "2026-02-03T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "off-topic"
+    },
+    "bucket": "other-spam",
+    "confidence": "high",
+    "evidence": "bucket=other-spam;rule=spam-signal;matched=essay writing;residual=cheap essay writing",
+    "free_text_residual": "cheap essay writing",
+    "strip_evidence": [],
+    "other_spam_kind": "spam"
+  },
+  {
+    "anchor": "click here",
+    "links_to_target": 5,
+    "refdomains": 5,
+    "refpages": 5,
+    "dofollow_links": 0,
+    "top_domain_rating": 31,
+    "first_seen": "2026-01-01T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "generic"
+    },
+    "bucket": "generic",
+    "confidence": "high",
+    "evidence": "bucket=generic;rule=generic-phrase;matched=click here;residual=click here",
+    "free_text_residual": "click here",
+    "strip_evidence": []
+  },
+  {
+    "anchor": "community service provider advice",
+    "links_to_target": 2,
+    "refdomains": 2,
+    "refpages": 2,
+    "dofollow_links": 2,
+    "top_domain_rating": 29,
+    "first_seen": "2026-01-02T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "ugc"
+    },
+    "bucket": "exact-match",
+    "confidence": "high",
+    "evidence": "bucket=exact-match;rule=service-token;matched=service provider;residual=community service provider advice",
+    "free_text_residual": "community service provider advice",
+    "strip_evidence": [],
+    "cluster_id": "Service Provider (general)"
+  },
+  {
+    "anchor": "crypto trading signals",
+    "links_to_target": 5,
+    "refdomains": 5,
+    "refpages": 5,
+    "dofollow_links": 5,
+    "top_domain_rating": 14,
+    "first_seen": "2026-02-02T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "off-topic"
+    },
+    "bucket": "other-spam",
+    "confidence": "high",
+    "evidence": "bucket=other-spam;rule=spam-signal;matched=crypto trading signals;residual=crypto trading signals",
+    "free_text_residual": "crypto trading signals",
+    "strip_evidence": [],
+    "other_spam_kind": "spam"
+  },
+  {
+    "anchor": "service provider",
+    "links_to_target": 8,
+    "refdomains": 8,
+    "refpages": 8,
+    "dofollow_links": 8,
+    "top_domain_rating": 43,
+    "first_seen": "2025-11-02T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "exact-match"
+    },
+    "bucket": "exact-match",
+    "confidence": "high",
+    "evidence": "bucket=exact-match;rule=service-token;matched=service provider;residual=service provider",
+    "free_text_residual": "service provider",
+    "strip_evidence": [],
+    "cluster_id": "Service Provider (general)"
+  },
+  {
+    "anchor": "fixture-serviceco.test",
+    "links_to_target": 8,
+    "refdomains": 8,
+    "refpages": 8,
+    "dofollow_links": 8,
+    "top_domain_rating": 40,
+    "first_seen": "2025-12-03T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "naked-url"
+    },
+    "bucket": "naked-url",
+    "confidence": "high",
+    "evidence": "bucket=naked-url;rule=naked-url;matched=fixture-serviceco.test;residual=",
+    "free_text_residual": "",
+    "strip_evidence": [
+      {
+        "kind": "domain",
+        "token": "fixture-serviceco.test",
+        "matched_text": "fixture-serviceco.test"
+      }
+    ]
+  },
+  {
+    "anchor": "forum core service tip",
+    "links_to_target": 3,
+    "refdomains": 3,
+    "refpages": 3,
+    "dofollow_links": 3,
+    "top_domain_rating": 30,
+    "first_seen": "2026-01-01T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "ugc"
+    },
+    "bucket": "exact-match",
+    "confidence": "high",
+    "evidence": "bucket=exact-match;rule=service-token;matched=core service;residual=forum core service tip",
+    "free_text_residual": "forum core service tip",
+    "strip_evidence": [],
+    "cluster_id": "Core Service (general)"
+  },
+  {
+    "anchor": "https://fixture-serviceco.test/",
+    "links_to_target": 8,
+    "refdomains": 8,
+    "refpages": 8,
+    "dofollow_links": 8,
+    "top_domain_rating": 41,
+    "first_seen": "2025-12-02T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "naked-url"
+    },
+    "bucket": "naked-url",
+    "confidence": "high",
+    "evidence": "bucket=naked-url;rule=naked-url;matched=https://fixture-serviceco.test/;residual=",
+    "free_text_residual": "",
+    "strip_evidence": [
+      {
+        "kind": "url",
+        "token": "fixture-serviceco.test",
+        "matched_text": "https://fixture-serviceco.test/"
+      }
+    ]
+  },
+  {
+    "anchor": "local service pro",
+    "links_to_target": 13,
+    "refdomains": 13,
+    "refpages": 13,
+    "dofollow_links": 13,
+    "top_domain_rating": 23,
+    "first_seen": "2026-03-16T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "surge"
+    },
+    "bucket": "other-spam",
+    "confidence": "low",
+    "evidence": "bucket=other-spam;rule=fallthrough-other;matched=;residual=local",
+    "free_text_residual": "local",
+    "strip_evidence": [
+      {
+        "kind": "domain",
+        "token": "service pro",
+        "matched_text": "service pro"
+      }
+    ],
+    "other_spam_kind": "other"
+  },
+  {
+    "anchor": "new york core service services reliable",
+    "links_to_target": 10,
+    "refdomains": 10,
+    "refpages": 10,
+    "dofollow_links": 10,
+    "top_domain_rating": 26,
+    "first_seen": "2026-02-03T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "context-fingerprint"
+    },
+    "bucket": "exact-match",
+    "confidence": "high",
+    "evidence": "bucket=exact-match;rule=service-token;matched=core service;residual=new york core service services reliable",
+    "free_text_residual": "new york core service services reliable",
+    "strip_evidence": [],
+    "cluster_id": "Core Service (general)"
+  },
+  {
+    "anchor": "online casino bonus",
+    "links_to_target": 5,
+    "refdomains": 5,
+    "refpages": 5,
+    "dofollow_links": 5,
+    "top_domain_rating": 13,
+    "first_seen": "2026-02-01T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "off-topic"
+    },
+    "bucket": "other-spam",
+    "confidence": "high",
+    "evidence": "bucket=other-spam;rule=spam-signal;matched=casino;residual=online casino bonus",
+    "free_text_residual": "online casino bonus",
+    "strip_evidence": [],
+    "other_spam_kind": "spam"
+  },
+  {
+    "anchor": "partner service article",
+    "links_to_target": 2,
+    "refdomains": 2,
+    "refpages": 2,
+    "dofollow_links": 2,
+    "top_domain_rating": 40,
+    "first_seen": "2026-01-02T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "sponsored"
+    },
+    "bucket": "other-spam",
+    "confidence": "low",
+    "evidence": "bucket=other-spam;rule=fallthrough-other;matched=;residual=partner service article",
+    "free_text_residual": "partner service article",
+    "strip_evidence": [],
+    "other_spam_kind": "other"
+  },
+  {
+    "anchor": "core service",
+    "links_to_target": 8,
+    "refdomains": 8,
+    "refpages": 8,
+    "dofollow_links": 8,
+    "top_domain_rating": 42,
+    "first_seen": "2025-11-01T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "exact-match"
+    },
+    "bucket": "exact-match",
+    "confidence": "high",
+    "evidence": "bucket=exact-match;rule=service-token;matched=core service;residual=core service",
+    "free_text_residual": "core service",
+    "strip_evidence": [],
+    "cluster_id": "Core Service (general)"
+  },
+  {
+    "anchor": "core service services new york city reliable",
+    "links_to_target": 10,
+    "refdomains": 10,
+    "refpages": 10,
+    "dofollow_links": 10,
+    "top_domain_rating": 27,
+    "first_seen": "2026-02-01T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "context-fingerprint"
+    },
+    "bucket": "exact-match",
+    "confidence": "high",
+    "evidence": "bucket=exact-match;rule=service-token;matched=core service;residual=core service services new york city reliable",
+    "free_text_residual": "core service services new york city reliable",
+    "strip_evidence": [],
+    "cluster_id": "Core Service (general)"
+  },
+  {
+    "anchor": "service services",
+    "links_to_target": 12,
+    "refdomains": 12,
+    "refpages": 12,
+    "dofollow_links": 12,
+    "top_domain_rating": 23,
+    "first_seen": "2026-03-17T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "surge"
+    },
+    "bucket": "other-spam",
+    "confidence": "low",
+    "evidence": "bucket=other-spam;rule=fallthrough-other;matched=;residual=service services",
+    "free_text_residual": "service services",
+    "strip_evidence": [],
+    "other_spam_kind": "other"
+  },
+  {
+    "anchor": "serviceco.test",
+    "links_to_target": 9,
+    "refdomains": 9,
+    "refpages": 9,
+    "dofollow_links": 9,
+    "top_domain_rating": 41,
+    "first_seen": "2025-12-01T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "naked-url"
+    },
+    "bucket": "naked-url",
+    "confidence": "high",
+    "evidence": "bucket=naked-url;rule=naked-url;matched=serviceco.test;residual=",
+    "free_text_residual": "",
+    "strip_evidence": [
+      {
+        "kind": "domain",
+        "token": "serviceco.test",
+        "matched_text": "serviceco.test"
+      }
+    ]
+  },
+  {
+    "anchor": "rank fast seo links",
+    "links_to_target": 3,
+    "refdomains": 3,
+    "refpages": 3,
+    "dofollow_links": 3,
+    "top_domain_rating": 8,
+    "first_seen": "2026-03-16T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": true,
+    "extra": {
+      "source_cluster": "explicit-toxic"
+    },
+    "bucket": "other-spam",
+    "confidence": "high",
+    "evidence": "bucket=other-spam;rule=spam-signal;matched=is_spam;residual=rank fast seo links",
+    "free_text_residual": "rank fast seo links",
+    "strip_evidence": [],
+    "other_spam_kind": "spam"
+  },
+  {
+    "anchor": "read more",
+    "links_to_target": 5,
+    "refdomains": 5,
+    "refpages": 5,
+    "dofollow_links": 0,
+    "top_domain_rating": 32,
+    "first_seen": "2026-01-02T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "generic"
+    },
+    "bucket": "generic",
+    "confidence": "high",
+    "evidence": "bucket=generic;rule=generic-phrase;matched=read more;residual=read more",
+    "free_text_residual": "read more",
+    "strip_evidence": []
+  },
+  {
+    "anchor": "reliable core service services nyc",
+    "links_to_target": 10,
+    "refdomains": 10,
+    "refpages": 10,
+    "dofollow_links": 10,
+    "top_domain_rating": 27,
+    "first_seen": "2026-02-02T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "context-fingerprint"
+    },
+    "bucket": "exact-match",
+    "confidence": "high",
+    "evidence": "bucket=exact-match;rule=service-token;matched=core service;residual=reliable core service services nyc",
+    "free_text_residual": "reliable core service services nyc",
+    "strip_evidence": [],
+    "cluster_id": "Core Service (general)"
+  },
+  {
+    "anchor": "maintenance service",
+    "links_to_target": 7,
+    "refdomains": 7,
+    "refpages": 7,
+    "dofollow_links": 7,
+    "top_domain_rating": 41,
+    "first_seen": "2025-11-04T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "exact-match"
+    },
+    "bucket": "exact-match",
+    "confidence": "high",
+    "evidence": "bucket=exact-match;rule=service-token;matched=maintenance;residual=maintenance service",
+    "free_text_residual": "maintenance service",
+    "strip_evidence": [],
+    "cluster_id": "Maintenance"
+  },
+  {
+    "anchor": "spam directory listing",
+    "links_to_target": 3,
+    "refdomains": 3,
+    "refpages": 3,
+    "dofollow_links": 3,
+    "top_domain_rating": 9,
+    "first_seen": "2026-03-15T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": true,
+    "extra": {
+      "source_cluster": "explicit-toxic"
+    },
+    "bucket": "other-spam",
+    "confidence": "high",
+    "evidence": "bucket=other-spam;rule=spam-signal;matched=is_spam;residual=spam directory listing",
+    "free_text_residual": "spam directory listing",
+    "strip_evidence": [],
+    "other_spam_kind": "spam"
+  },
+  {
+    "anchor": "sponsored core service guide",
+    "links_to_target": 3,
+    "refdomains": 3,
+    "refpages": 3,
+    "dofollow_links": 3,
+    "top_domain_rating": 41,
+    "first_seen": "2026-01-01T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "sponsored"
+    },
+    "bucket": "exact-match",
+    "confidence": "high",
+    "evidence": "bucket=exact-match;rule=service-token;matched=core service;residual=sponsored core service guide",
+    "free_text_residual": "sponsored core service guide",
+    "strip_evidence": [],
+    "cluster_id": "Core Service (general)"
+  },
+  {
+    "anchor": "this article",
+    "links_to_target": 5,
+    "refdomains": 5,
+    "refpages": 5,
+    "dofollow_links": 0,
+    "top_domain_rating": 33,
+    "first_seen": "2026-01-03T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "generic"
+    },
+    "bucket": "generic",
+    "confidence": "high",
+    "evidence": "bucket=generic;rule=generic-phrase;matched=this article;residual=this article",
+    "free_text_residual": "this article",
+    "strip_evidence": []
+  },
+  {
+    "anchor": "trusted core service",
+    "links_to_target": 13,
+    "refdomains": 13,
+    "refpages": 13,
+    "dofollow_links": 13,
+    "top_domain_rating": 23,
+    "first_seen": "2026-03-15T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "surge"
+    },
+    "bucket": "exact-match",
+    "confidence": "high",
+    "evidence": "bucket=exact-match;rule=service-token;matched=core service;residual=trusted core service",
+    "free_text_residual": "trusted core service",
+    "strip_evidence": [],
+    "cluster_id": "Core Service (general)"
+  },
+  {
+    "anchor": "website",
+    "links_to_target": 5,
+    "refdomains": 5,
+    "refpages": 5,
+    "dofollow_links": 0,
+    "top_domain_rating": 31,
+    "first_seen": "2026-01-04T09:00:00Z",
+    "last_seen": "2026-04-22T09:00:00Z",
+    "is_spam": false,
+    "extra": {
+      "source_cluster": "generic"
+    },
+    "bucket": "generic",
+    "confidence": "high",
+    "evidence": "bucket=generic;rule=generic-phrase;matched=website;residual=website",
+    "free_text_residual": "website",
+    "strip_evidence": []
+  }
+]

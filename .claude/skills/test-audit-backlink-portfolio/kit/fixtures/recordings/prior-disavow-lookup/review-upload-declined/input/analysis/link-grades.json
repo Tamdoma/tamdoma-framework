@@ -1,0 +1,77 @@
+{
+  "findings": [
+    {
+      "detector_id": "ahrefs-spam-signals",
+      "link_id": "lg-1",
+      "host": "exact-tier1.ref.test",
+      "grade": "high",
+      "scope": "target",
+      "rule_hits": [
+        {
+          "rule_id": "high-fixture",
+          "citation_chain": [
+            "ahrefs-is-spam-field"
+          ],
+          "matched_signals": {
+            "is_spam": false
+          }
+        }
+      ],
+      "link_summary": {
+        "source_url": "https://exact-tier1.ref.test/repair",
+        "target_url": "https://fixture-serviceco.test/services/repair",
+        "anchor_text": "repair service provider",
+        "link_type": "dofollow"
+      }
+    },
+    {
+      "detector_id": "ahrefs-spam-signals",
+      "link_id": "lg-2",
+      "host": "telegram-tier3.ref.test",
+      "grade": "critical",
+      "scope": "target",
+      "rule_hits": [
+        {
+          "rule_id": "critical-fixture",
+          "citation_chain": [
+            "ahrefs-is-spam-field"
+          ],
+          "matched_signals": {
+            "is_spam": true
+          }
+        }
+      ],
+      "link_summary": {
+        "source_url": "https://telegram-tier3.ref.test/links",
+        "target_url": "https://fixture-serviceco.test/",
+        "anchor_text": "casino backlinks telegram",
+        "link_type": "dofollow"
+      }
+    },
+    {
+      "detector_id": "ahrefs-spam-signals",
+      "link_id": "lg-3",
+      "host": "competitor-token-tier3.ref.test",
+      "grade": "high",
+      "scope": "target",
+      "rule_hits": [
+        {
+          "rule_id": "high-fixture",
+          "citation_chain": [
+            "ahrefs-is-spam-field"
+          ],
+          "matched_signals": {
+            "is_spam": true
+          }
+        }
+      ],
+      "link_summary": {
+        "source_url": "https://competitor-token-tier3.ref.test/coupons",
+        "target_url": "https://fixture-serviceco.test/",
+        "anchor_text": "competitor-a.test coupons",
+        "link_type": "dofollow"
+      }
+    }
+  ],
+  "summaries": []
+}

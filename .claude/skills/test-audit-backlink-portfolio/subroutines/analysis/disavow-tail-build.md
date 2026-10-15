@@ -22,10 +22,6 @@ inputs:
     - key: "patent_findings"
       type: "PatentFinding[]"
       description: "Detector [08] target-scope findings from analysis/patent-source-topicality."
-  optional:
-    - key: "prior_disavow"
-      type: "path"
-      description: "Explicit prior disavow file resolved by the prior-list lookup; passed to the builder as --prior-file."
 outputs_written:
   - path: "seo/[site_slug]/backlink-pulls/[run_id]/analysis/source-topicality-findings.json"
     description: "PatentFinding[] written verbatim from detector [08]."
@@ -36,7 +32,9 @@ outputs_written:
   - path: "seo/[site_slug]/backlink-pulls/[run_id]/disavow-tld-aggressive.txt"
     description: "Reviewer-only TLD collapse comments."
   - path: "seo/[site_slug]/backlink-pulls/[run_id]/disavow-cumulative.txt"
-    description: "Prior lines plus new candidates, deduped."
+    description: "Prior lines plus new candidates, deduped; header names prior status and source."
+  - path: "seo/[site_slug]/disavow/"
+    description: "Fixed per-site prior place (prior.txt + prior.yaml) written only via record-prior-list.ts after the operator's once-asked answer."
   - path: "[manifest_path]"
     description: "Manifest updated with toxicity_summary and disavow_summary."
 outputs:
@@ -61,12 +59,6 @@ All three disavow artifacts stay in `seo/[site_slug]/backlink-pulls/[run_id]/`. 
 | `manifest_path` | path | Run manifest containing `site_slug`, `timestamp`, `disavow_justification` and `protected_domains`. |
 | `link_grade_findings` | `LinkGradeFinding[]` | Detector [15] normalized findings, already persisted by `analysis/ahrefs-spam-signals` at `analysis/link-grades.json`. |
 | `patent_findings` | `PatentFinding[]` | Detector [08] findings from `analysis/patent-source-topicality`. |
-
-Optional input:
-
-| Input | Type | Description |
-|---|---|---|
-| `prior_disavow` | path | Explicit prior list resolved by the prior-disavow lookup stage (fixed per-site location or operator answer); passed through as `--prior-file`. |
 
 ## Stage Inputs Written by the Agent
 
@@ -96,9 +88,12 @@ The builder reads `.claude/skills/test-audit-backlink-portfolio/kit/disavow-rule
 1. Validate `run_root` and `manifest_path`; otherwise HALT `MISSING_INPUT`.
 2. Write `analysis/source-topicality-findings.json` from the [08] findings.
 3. Write `analysis/disavow-legit-marks.json` when marks apply, per the shape above.
-4. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/build-disavow.ts --manifest <manifest_path>`, plus `--prior-file <path>` when `prior_disavow` resolved a file.
-5. A non-zero exit propagates the builder's `HALT:`/refusal line unchanged; do not retry by editing run files.
-6. Read back `manifest.disavow_summary` as this subroutine's return value.
+4. Resolve the fixed prior place: run `bun .claude/skills/test-audit-backlink-portfolio/scripts/resolve-prior-disavow.ts --manifest <manifest_path>` and read its stdout JSON. The builder reads the prior list only from the derived place `seo/[site_slug]/disavow/`; there is no caller-supplied prior path.
+   - `absent`: ask the operator ONCE — last uploaded list, last reviewed draft, or "none" — then record the answer with `bun .claude/skills/test-audit-backlink-portfolio/scripts/record-prior-list.ts --manifest <manifest_path> --status uploaded|draft-not-submitted|none [--file <path>] --source <s> --date <iso>`. An uploaded or draft answer supplies `--file` pointing at that list.
+   - `present` or `none`: no question; the recorded answer stands.
+5. Invoke `bun .claude/skills/test-audit-backlink-portfolio/scripts/build-disavow.ts --manifest <manifest_path>`.
+6. A non-zero exit propagates the builder's `HALT:`/refusal line unchanged; do not retry by editing run files.
+7. Read back `manifest.disavow_summary` as this subroutine's return value.
 
 ## What the Builder Owns
 
@@ -108,6 +103,8 @@ The builder — never the agent — performs: toxicity tiering and `anchor-conte
 
 - `HALT: rules-not-found`
 - `HALT: rules-yaml-malformed`
+- `HALT: prior-place-unresolvable`
+- `HALT: prior-meta-malformed`
 - `HALT: prior-disavow-malformed`
 - `HALT: protected-prior-conflict`
 - `HALT: legit-marks-malformed`
@@ -125,6 +122,7 @@ After completion, verify:
 - [ ] `disavow.txt`, `disavow-tld-aggressive.txt`, and `disavow-cumulative.txt` exist under `seo/[site_slug]/backlink-pulls/[run_id]/` after a green builder exit.
 - [ ] Marked qualifying hosts appear as `# review:` comments only; unmarked qualifying hosts render labelled `domain:` lines.
 - [ ] Every rendered upload line names its exact source host.
+- [ ] `disavow-cumulative.txt` header carries `# prior status:` and `# prior source:` lines matching the fixed place (or the explicit absent/none baseline).
 - [ ] TLD review entries are comments only; neither `disavow.txt` nor the cumulative file contains them.
 - [ ] `manifest.disavow_summary.upload_advice` is `recommended` only for manual-action or bought-link history, else `optional`.
 - [ ] `manifest.toxicity_summary.flagged_hosts` lists the in-window Tier 1–3 exact hosts.

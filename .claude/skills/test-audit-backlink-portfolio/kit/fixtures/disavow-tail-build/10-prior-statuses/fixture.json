@@ -1,0 +1,105 @@
+{
+  "case_id": "10-prior-statuses",
+  "purpose": "Prior status plumbing: a draft stays labelled not-submitted in the header, a recorded none gives an explicit baseline, and place/meta inconsistencies halt prior-meta-malformed.",
+  "subcases": [
+    {
+      "run": {
+        "links": [],
+        "prior_place": {
+          "meta": {
+            "status": "draft-not-submitted",
+            "source": "draft of 2026-08-15",
+            "date": "2026-08-15"
+          },
+          "lines": [
+            "domain:draft-spam.test"
+          ]
+        }
+      },
+      "expected": {
+        "contains": {
+          "disavow_cumulative": [
+            "domain:draft-spam.test",
+            "# prior status: draft-not-submitted",
+            "# prior source: draft of 2026-08-15"
+          ]
+        },
+        "manifest_equals": {
+          "disavow_summary.prior_status": "draft-not-submitted"
+        }
+      }
+    },
+    {
+      "run": {
+        "links": [],
+        "prior_place": {
+          "meta": {
+            "status": "none",
+            "source": "operator answer",
+            "date": "2026-10-01"
+          },
+          "lines": null
+        }
+      },
+      "expected": {
+        "contains": {
+          "disavow_cumulative": [
+            "# prior status: none"
+          ]
+        },
+        "manifest_equals": {
+          "disavow_summary.prior_status": "none",
+          "disavow_summary.prior_lines": 0
+        }
+      }
+    },
+    {
+      "run": {
+        "links": [],
+        "prior_place": {
+          "meta_raw": "status: [unclosed\nsource: }{ nope",
+          "lines": [
+            "domain:x.test"
+          ]
+        }
+      },
+      "expected": {
+        "halt": "prior-meta-malformed"
+      }
+    },
+    {
+      "run": {
+        "links": [],
+        "prior_place": {
+          "meta": {
+            "status": "uploaded",
+            "source": "google-search-console",
+            "date": "2026-09-01"
+          },
+          "lines": null
+        }
+      },
+      "expected": {
+        "halt": "prior-meta-malformed"
+      }
+    },
+    {
+      "run": {
+        "links": [],
+        "prior_place": {
+          "meta": {
+            "status": "none",
+            "source": "operator answer",
+            "date": "2026-10-01"
+          },
+          "lines": [
+            "domain:leftover.test"
+          ]
+        }
+      },
+      "expected": {
+        "halt": "prior-meta-malformed"
+      }
+    }
+  ]
+}

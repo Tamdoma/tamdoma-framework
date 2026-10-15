@@ -1,28 +1,37 @@
 {
   "case_id": "04-prior-override",
-  "purpose": "Explicit prior file is validated line-by-line: a malformed line halts, a clean file is recorded in the manifest, and a prior entry covering a protected host halts for operator correction.",
+  "purpose": "The fixed-place prior list is validated line-by-line: a malformed line halts, a clean list is recorded in the manifest, and a prior entry covering a protected host halts for operator correction.",
   "subcases": [
     {
       "run": {
         "links": [],
-        "prior": ["not a valid line at all!!"]
+        "prior_place": {
+          "meta": {"status": "uploaded", "source": "legacy upload", "date": "2026-05-01"},
+          "lines": ["not a valid line at all!!"]
+        }
       },
       "expected": {"halt": "prior-disavow-malformed"}
     },
     {
       "run": {
         "links": [],
-        "prior": ["domain:legacy-spam.test"]
+        "prior_place": {
+          "meta": {"status": "uploaded", "source": "legacy upload", "date": "2026-05-01"},
+          "lines": ["domain:legacy-spam.test"]
+        }
       },
       "expected": {
         "contains": {"disavow_cumulative": ["domain:legacy-spam.test"]},
-        "manifest_contains": {"disavow_summary": ["prior-disavow.txt"]}
+        "manifest_contains": {"disavow_summary": ["prior.txt"]}
       }
     },
     {
       "run": {
         "links": [],
-        "prior": ["domain:legacy-good.test"],
+        "prior_place": {
+          "meta": {"status": "uploaded", "source": "legacy upload", "date": "2026-05-01"},
+          "lines": ["domain:legacy-good.test"]
+        },
         "protected_domains": [
           {"host": "legacy-good.test", "scope": "host", "reason": "operator-marked good"}
         ]

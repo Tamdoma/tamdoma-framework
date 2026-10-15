@@ -1,0 +1,18 @@
+{
+  "session_id": "ca92dfd7-49da-442e-ba67-55586b21d9ac",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-bf25c65e-prior-disavow-capture-AJ7Z5R-consumer/ca92dfd7-49da-442e-ba67-55586b21d9ac.jsonl",
+  "cwd": "/var/tmp/akr-1000/6855/bf25c65e/prior-disavow-capture-AJ7Z5R/consumer",
+  "prompt_id": "e5cbd794-42cb-4b8c-9cf6-4273c8609705",
+  "permission_mode": "auto",
+  "agent_id": "a8c8a2f60e0093e19",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-bf25c65e-prior-disavow-capture-AJ7Z5R-consumer/ca92dfd7-49da-442e-ba67-55586b21d9ac/subagents/agent-a8c8a2f60e0093e19.jsonl",
+  "last_assistant_message": "DONE\nLog: `/var/tmp/akr-1000/6855/bf25c65e/prior-disavow-capture-AJ7Z5R/consumer/.temp/prior-disavow-capture/review-upload-declined.log.md`\n\nReview route for `fixture-serviceco.test` run `2026-04-29T12-00-00Z` finished with no HALT.\n\n1. **Approval:** taken from the handoff (`user_confirmation.proceed: true`).\n2. **Disavow upload:** the operator's recorded answer was no (`disavow_upload_confirmed: false`), so I did not run `record-prior-upload.ts`. The existing `prior.txt` and `prior.yaml` in `seo/fixture-serviceco.test/disavow/` were not touched. Their sha256 hashes matched before and after.\n3. **Promotion:** `finalize/promote-deliverable` was the only step dispatched. It copied the nine pack files into `/var/tmp/akr-1000/6855/bf25c65e/prior-disavow-capture-AJ7Z5R/consumer/.spec/shared/deliverables/seo/backlink-portfolio-audit/fixture-serviceco.test/`, which was empty before.\n4. **Checks:**\n   - Each of the nine copies matches its source file byte for byte.\n   - None of the excluded files reached the target: no disavow files, pass-2 notes, `manifest.json`, `raw/` or `analysis/`.\n   - No unknown files at the top of the run folder.\n   - The temporary `.staging/` folders were removed.\n5. **Summary:** artifact_count is 9 and verified_at is 2026-10-14T23:36:38Z.\n\nThe skill has no promotion script (`smoke-promotion.ts` is a test harness), so I ran the promotion steps myself as a shell script that follows `promote-deliverable.md`.",
+  "background_tasks": [],
+  "session_crons": []
+}

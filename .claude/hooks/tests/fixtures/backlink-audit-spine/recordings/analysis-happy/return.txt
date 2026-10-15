@@ -1,14 +1,100 @@
-The analysis run finished with result DONE. The final completion check passed, and it never had to stop and hand back a refusal.
+The analysis run itself worked, but I could not write the log file. The platform blocks subagents from writing `.md` report files, so `.temp/backlink-spine-capture/analysis-happy.log.md` does not exist yet. I did not try to get around the block. The full log text is at the end of this message for you to write as-is.
 
-1. **Data:** fixture-heating.test has 61 links from 61 referring domains, with 45 anchors. The competitor fixture-rival-test has 30 links.
-2. **Link surges:** both sites have one rated critical. The target's ran from 2022-07-04 to 2022-07-17 (18 links). The competitor's ran from 2022-12-16 to 2022-12-29 (25 links).
-3. **Disavow:** `disavow.txt` lists one domain, spam-src-100.test, and the advice is to upload it. src-073.test was flagged by only one check, so it is listed as a candidate and not disavowed.
-4. **Service-page coverage:** all 7 results are "unavailable" because the run has no technical pack.
-5. **Change since last run:** none to compare. There is no earlier run, so this one is the baseline.
-6. **Reports:** I wrote `report-team.md` and `report-client.md`. Both pass the citation and first writing check with 0 issues. The second-pass review notes for each report raise only small wording suggestions.
+The final gate, `check-analysis-completion.ts`, exited 0. Every scripted step also exited 0, and no leaf stopped the run. All outputs are in `seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/`.
 
-The skill's detection steps are written as instructions, not code, so I ran them through temporary scripts and deleted those afterwards. Two of those checks (repeated anchor context and source topic) found nothing, because the test data has almost no page text around the links.
+**What the run found:**
+1. **Inputs:** the target has 61 links, 61 referring domains and 45 anchor rows. The competitor fixture-rival-test has 30 of each.
+2. **Link surges:** both target and competitor are graded critical. The surge ratio is stored as the string `"Infinity"` because the 90-day lookback median is 0.
+3. **Other patent checks:** context-fingerprint and source-topicality found nothing. Branded share gave one info finding per scope.
+4. **Link grades:** the target has 2 clean, 4 low, 51 medium, 3 high and 1 critical link.
+5. **Service-page coverage:** all 7 clusters are unavailable because the manifest names no technical pack.
+6. **Disavow:** one Tier 3 host, spam-src-100.test, is the single upload line. src-073.test was flagged by only one detector, so it was held back. The prior uploaded list was already on record, so no operator question was needed. Upload advice is `recommended`.
+7. **Diff:** this is a baseline run because there is no prior pack.
+8. **Reports and checks:** both reports were written and every citation resolved. The citation check and the AI-wording check passed for both. The two review notes have low-severity items only.
 
-All run files are in `seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/`.
+**Points to know:**
+- The detector steps (benchmark, the four patent checks, link grades, the timing check), `findings.json` and the report rendering have no script of their own. I did them with temporary scripts that followed each subroutine doc, then deleted the scripts.
+- The disavow builder labels its detectors `"15"` and `"16"`, not by name. I treated them as ahrefs-spam-signals and toxicity-tiering, which still meets the two-detector rule.
+- The competitor's surge window starts on its first recorded link. It mostly shows where its link history begins, not a real spike.
 
-Log: `<consumer>/.temp/backlink-spine-capture/analysis-happy.log.md`
+**Log to write to `.temp/backlink-spine-capture/analysis-happy.log.md`:**
+```markdown
+---
+skill: test-audit-backlink-portfolio
+result: DONE
+status: success
+coverage: complete
+local_plans:
+  - phases/whole-skill-analysis
+  - analysis/competitor-benchmark
+  - analysis/patent-surge-detection
+  - analysis/patent-context-fingerprint
+  - analysis/patent-source-topicality
+  - analysis/patent-branded-share
+  - analysis/ahrefs-spam-signals
+  - analysis/service-page-coverage
+  - validation/temporal-distribution-sanity
+  - analysis/disavow-tail-build
+  - analysis/diff-vs-prior-run
+  - analysis/findings-consolidate
+  - report/render-team-report
+  - report/render-client-report
+  - validation/source-citation-check
+  - validation/anti-ai-smell
+inventory:
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/classification.csv
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/cluster.csv
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/shares.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/clustered-anchors.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/competitor-benchmark.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/competitor-benchmark.csv
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/surge-findings.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/source-topicality-findings.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/link-grades.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/coverage-findings.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/raw/toxic-links.csv
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/raw/toxic-links-summary.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/disavow.txt
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/disavow-tld-aggressive.txt
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/disavow-cumulative.txt
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/diff.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/findings.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/report-team.md
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/report-client.md
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/source-citation-team.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/source-citation-client.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/validation-pass-1-team.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/analysis/validation-pass-1-client.json
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/pass-2-note-team.md
+  - seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/pass-2-note-client.md
+---
+
+# Analysis checkpoint: backlink-spine-analysis-happy
+
+Scope: analysis. Route: phases/whole-skill-analysis, steps 1-20 in order.
+Manifest: seo/fixture-heating.test/backlink-pulls/2026-10-13T00-00-00Z/manifest.json (site_slug and run_id consumed verbatim).
+
+## Counts
+- Rebuild exit 0: target 61 links, 61 referring domains, 45 anchor rows. Competitor fixture-rival-test 30/30/30.
+- Competitor benchmark: legacy shape, competitor_count 1, 5 observations.
+- Patent findings: 4. Surge critical for target (2022-07-04 to 2022-07-17, 18 links) and competitor (2022-12-16 to 2022-12-29, 25 links). Branded share info per scope. Context fingerprint 0. Source topicality 0.
+- Link grades target: 2 clean, 4 low, 51 medium, 3 high, 1 critical. Competitor: 2 low, 28 medium.
+- Coverage: 7 findings, all unavailable (shared-pack-none).
+- temporal-distribution-sanity: SANITY_OK.
+- Disavow builder exit 0: 1 Tier 3 row, flagged_hosts [spam-src-100.test], 1 upload line, src-073.test withheld as single-detector. Prior place present (uploaded). No legit-marks file. upload_advice recommended.
+- Diff exit 0: baseline sentinel.
+
+## Reports and validators
+- report-team.md and report-client.md written. All citations resolved. No caveat banner (status justified).
+- source-citation-check: pass for both. anti-ai-smell pass 1: pass for both. Pass-2 notes written, low-severity advisories only.
+- check-analysis-completion.ts: exit 0.
+
+## Promotion readiness
+Ready for review scope.
+
+## Handoff Notes
+- Both surge windows have a lookback median of 0, so surge_ratio is the string "Infinity". The competitor window starts at its earliest link.
+- The builder labels disavow detectors "15" and "16". The citation check read them as ahrefs-spam-signals and toxicity-tiering.
+```
+
+Return: DONE. Log: `.temp/backlink-spine-capture/analysis-happy.log.md`, once you write it.

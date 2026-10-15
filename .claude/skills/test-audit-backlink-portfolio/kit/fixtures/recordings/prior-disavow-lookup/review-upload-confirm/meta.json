@@ -1,0 +1,7 @@
+{
+  "source": "live claude -p session, skill dispatch test-audit-backlink-portfolio route review",
+  "revision_hint": "2c247d555d4b5a95f5ce00ae88b7b24d472df4fb",
+  "captured_at": "2026-10-14T20:43:18.413Z",
+  "command": "bun .claude/skills/test-audit-backlink-portfolio/kit/fixtures/recordings/prior-disavow-lookup/capture.ts",
+  "consumer_root": "/var/tmp/akr-1000/6855/bf25c65e/prior-disavow-capture-OCn8uq/consumer"
+}

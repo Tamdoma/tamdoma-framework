@@ -17,6 +17,14 @@ export const RECORDING_ROOT: string = path.join(import.meta.dir, "recordings", "
 export const CASE_NAME = "analysis-happy";
 export const SITE = "fixture-heating.test";
 export const RUN_ID = "2026-10-13T00-00-00Z";
+
+/** prior-disavow-lookup F1: second recorded case. `ask/` holds the first
+ *  session (absent place, scripted operator answer recorded through
+ *  record-prior-list.ts); `reuse/` holds a later run reusing the recorded
+ *  place without asking; `prior-place/` snapshots the recorded place. */
+export const PRIOR_ASK_ROOT: string = path.join(import.meta.dir, "recordings", "analysis-prior-ask");
+export const RUN_ID_ASK = "2026-10-13T00-00-00Z";
+export const RUN_ID_REUSE = "2026-10-14T00-00-00Z";
 export const SKILL = "test-audit-backlink-portfolio";
 
 export const CONSUMER_TOKEN = "<consumer>";
@@ -104,20 +112,47 @@ export const BUILDER_INPUTS: readonly string[] = [
   "analysis/disavow-legit-marks.json",
 ];
 
-export const inputFiles = (): string[] => listTree(path.join(RECORDING_ROOT, "input"), "", []);
-export const outputFiles = (): string[] =>
-  listTree(path.join(RECORDING_ROOT, "output"), "", []).filter(
+/** prior-disavow-lookup: the fixed per-site place the capture seed and the
+ *  replay prior-list case both write. Kept as constants so capture and
+ *  replay can never drift apart. */
+export const PRIOR_TXT: string = "# submitted 2026-10-01\ndomain:spine-prior.test\n";
+export const PRIOR_YAML: string =
+  'status: uploaded\nsource: "google-search-console"\ndate: "2026-10-01"\n';
+export const PRIOR_PLACE_REL: string = path.join("seo", SITE, "disavow");
+
+/** Seed the fixed per-site disavow place under a workspace root. */
+export function seedPriorPlace(workspaceRoot: string): string {
+  const place = path.join(workspaceRoot, PRIOR_PLACE_REL);
+  fs.mkdirSync(place, { recursive: true });
+  fs.writeFileSync(path.join(place, "prior.txt"), PRIOR_TXT);
+  fs.writeFileSync(path.join(place, "prior.yaml"), PRIOR_YAML);
+  return place;
+}
+
+export const inputFiles = (recordingRoot: string = RECORDING_ROOT): string[] =>
+  listTree(path.join(recordingRoot, "input"), "", []);
+export const outputFiles = (recordingRoot: string = RECORDING_ROOT): string[] =>
+  listTree(path.join(recordingRoot, "output"), "", []).filter(
     (rel) => !LEDGER_FILES.some((re) => re.test(rel)),
   );
-export const agentOutputs = (): string[] =>
-  outputFiles().filter((rel) => !DETERMINISTIC_OWNED.includes(rel));
+export const agentOutputs = (recordingRoot: string = RECORDING_ROOT): string[] =>
+  outputFiles(recordingRoot).filter((rel) => !DETERMINISTIC_OWNED.includes(rel));
 
-/** Copy the recorded seeded run tree into `runRoot` under a temp workspace. */
-export function seedRun(workspaceRoot: string): { runRoot: string; manifestPath: string } {
-  const runRoot = path.join(workspaceRoot, "seo", SITE, "backlink-pulls", RUN_ID);
+/** Copy the recorded seeded run tree into `runRoot` under a temp workspace.
+ *  The capture seeds the fixed per-site prior place before launch, so the
+ *  replay workspace seeds it too — the place sits outside the recorded run
+ *  tree and cannot come from `input/`. */
+export function seedRunAt(
+  workspaceRoot: string,
+  recordingRoot: string,
+  site: string,
+  runId: string,
+): { runRoot: string; manifestPath: string } {
+  const runRoot = path.join(workspaceRoot, "seo", site, "backlink-pulls", runId);
   fs.mkdirSync(runRoot, { recursive: true });
-  for (const rel of inputFiles()) {
-    const src = path.join(RECORDING_ROOT, "input", rel);
+  seedPriorPlace(workspaceRoot);
+  for (const rel of inputFiles(recordingRoot)) {
+    const src = path.join(recordingRoot, "input", rel);
     const dest = path.join(runRoot, rel);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, restoreConsumerPaths(fs.readFileSync(src, "utf8"), workspaceRoot));
@@ -125,15 +160,24 @@ export function seedRun(workspaceRoot: string): { runRoot: string; manifestPath:
   return { runRoot, manifestPath: path.join(runRoot, "manifest.json") };
 }
 
+export function seedRun(workspaceRoot: string): { runRoot: string; manifestPath: string } {
+  return seedRunAt(workspaceRoot, RECORDING_ROOT, SITE, RUN_ID);
+}
+
 /** Overlay one recorded agent-written output into the live run root. */
-export function overlayOutput(runRoot: string, rel: string, workspaceRoot: string): void {
-  const src = path.join(RECORDING_ROOT, "output", rel);
+export function overlayOutput(
+  runRoot: string,
+  rel: string,
+  workspaceRoot: string,
+  recordingRoot: string = RECORDING_ROOT,
+): void {
+  const src = path.join(recordingRoot, "output", rel);
   const dest = path.join(runRoot, rel);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.writeFileSync(dest, restoreConsumerPaths(fs.readFileSync(src, "utf8"), workspaceRoot));
 }
 
 /** Overlay every recorded agent-written output (never the deterministic set). */
-export function overlayAll(runRoot: string, workspaceRoot: string): void {
-  for (const rel of agentOutputs()) overlayOutput(runRoot, rel, workspaceRoot);
+export function overlayAll(runRoot: string, workspaceRoot: string, recordingRoot: string = RECORDING_ROOT): void {
+  for (const rel of agentOutputs(recordingRoot)) overlayOutput(runRoot, rel, workspaceRoot, recordingRoot);
 }
