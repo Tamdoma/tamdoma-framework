@@ -7,7 +7,7 @@
 // browserEnvTags()/launchOptionsEnv(), never ambient on process.env.
 import { spawn } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { appendFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, unlinkSync } from 'node:fs';
+import { appendFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -134,7 +134,7 @@ export function mintBrowserRuntime(prefix) {
     } catch (error) {
       if (error.code !== 'ENOENT') continue;
     }
-    unlinkSync(entryPath);
+    rmSync(entryPath, { force: true });
   }
   const dir = mkdtempSync(join(tmpdir(), prefix));
   // Short suffix by design (browser-socket-runtime pm-XXXXXX): the link is
