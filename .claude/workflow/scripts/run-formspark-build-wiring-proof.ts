@@ -232,7 +232,7 @@ export function parseProvisionHalt(text: string): ProvisionOutcome {
   return result;
 }
 
-export interface FormKeyExpect { key: string; form_id: string; routes: string[] }
+export interface FormKeyExpect { key: string; form_id: string; routes: string[]; file_upload_field?: string }
 
 export interface FormKeysCheck {
   pass: boolean;
@@ -278,6 +278,9 @@ export function verifyFormKeys(text: string, expected: FormKeyExpect[]): FormKey
     const routes = Array.isArray(entry.routes) ? entry.routes : [];
     for (const route of expect.routes) {
       if (!routes.includes(route)) failures.push('route-missing: ' + expect.key + ' ' + route);
+    }
+    if (expect.file_upload_field !== undefined && entry.file_upload_field !== expect.file_upload_field) {
+      failures.push('upload-field-mismatch: ' + expect.key + ' expected ' + expect.file_upload_field + ', got ' + String(entry.file_upload_field));
     }
   }
   return { pass: failures.length === 0, failures, forms };

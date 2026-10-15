@@ -217,6 +217,23 @@ test('verifyFormKeys fails on schema mismatch and unparseable text', () => {
   expect(verifyFormKeys('[]\n', []).failures).toContain('form-keys-not-an-object');
 });
 
+const FORM_KEYS_YAML_UPLOAD = FORM_KEYS_YAML.replace('    routes: [/contact/]', '    file_upload_field: crtezi\n    routes: [/contact/]');
+
+test('verifyFormKeys passes a row carrying the expected file_upload_field', () => {
+  const check = verifyFormKeys(FORM_KEYS_YAML_UPLOAD, [{ key: 'site/contact', form_id: 'DflCxYxDi', routes: ['/contact/'], file_upload_field: 'crtezi' }]);
+  expect(check.failures).toEqual([]);
+  expect(check.pass).toBe(true);
+});
+
+test('verifyFormKeys fails when the expected file_upload_field is absent or different', () => {
+  const missing = verifyFormKeys(FORM_KEYS_YAML, [{ key: 'site/contact', form_id: 'DflCxYxDi', routes: ['/contact/'], file_upload_field: 'crtezi' }]);
+  expect(missing.pass).toBe(false);
+  expect(missing.failures).toContain('upload-field-mismatch: site/contact expected crtezi, got undefined');
+  const different = verifyFormKeys(FORM_KEYS_YAML_UPLOAD, [{ key: 'site/contact', form_id: 'DflCxYxDi', routes: ['/contact/'], file_upload_field: 'prilozi' }]);
+  expect(different.pass).toBe(false);
+  expect(different.failures).toContain('upload-field-mismatch: site/contact expected prilozi, got crtezi');
+});
+
 // ---------------------------------------------------------------------------
 // verdictCase + buildReport
 // ---------------------------------------------------------------------------
