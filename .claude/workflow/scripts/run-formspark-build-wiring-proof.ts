@@ -566,6 +566,26 @@ const CASES: ProofCase[] = [
     receipt_entries: ['site/contact', 'offer/offer-c/lead'],
   }, { calls: 'get-only', expect_forms: [{ key: 'offer/offer-c/lead', form_id: FIXTURES.offerCLead.form_id, routes: ['/offer-c/'] }], expect_halt: null, expect_warn_min: 0, rerun_of: null }),
 
+  // Retained ready fixture DflCxYxDi as site/quote: conversion.md declares
+  // 'attachment field: crtezi', so provision writes file_upload_field on the
+  // form-keys.yaml row and stays inside the get-only budget (upload-form-declaration).
+  caseSpec('upload-ready', {
+    client: 'Proof Plumbing Co', offer_name: '', offer_slug: null, route: '/quote/',
+    composition_kind: 'custom',
+    intents: [{ purpose: 'quote', what: 'Quote Request; attachment field: crtezi', recipients: FIXTURE_RECIPIENTS }],
+    receipt_entries: ['site/quote'],
+  }, { calls: 'get-only', expect_forms: [{ key: 'site/quote', form_id: FIXTURES.siteContact.form_id, routes: ['/quote/'], file_upload_field: 'crtezi' }], expect_halt: null, expect_warn_min: 0, rerun_of: null }),
+
+  // Unclear attachment declaration: the bare 'attachment field:' token names
+  // no field, so provision collects it into one FORMSPARK_INPUT_PROBLEMS halt
+  // before any Formspark call — the call log stays empty.
+  caseSpec('upload-unclear', {
+    client: 'Proof Plumbing Co', offer_name: '', offer_slug: null, route: '/quote/',
+    composition_kind: 'custom',
+    intents: [{ purpose: 'quote', what: 'Quote Request; attachment field:', recipients: FIXTURE_RECIPIENTS }],
+    receipt_entries: ['site/quote'],
+  }, { calls: 'zero', expect_forms: 'absent', expect_halt: 'FORMSPARK_INPUT_PROBLEMS', expect_warn_min: 0, rerun_of: null }),
+
   // A recorded pending entry that reaches ready through PATCH+GET must log a
   // WARN per recipients_confirmation_unknown entry and never halt.
   caseSpec('recipients-warn', {
@@ -578,6 +598,9 @@ const CASES: ProofCase[] = [
 
 const FORM_ID_BY_KEY: Record<string, { form_id: string; name: string }> = {
   'site/contact': FIXTURES.siteContact,
+  // The upload cases reuse the same retained form under a quote key: no
+  // provision mutation ever targets it (get-only), so one fixture covers both.
+  'site/quote': FIXTURES.siteContact,
   'offer/offer-b/lead': FIXTURES.offerBLead,
   'offer/offer-c/lead': FIXTURES.offerCLead,
   'offer/offer-d/lead': FIXTURES.offerDLead,

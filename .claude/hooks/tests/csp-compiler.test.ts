@@ -468,6 +468,34 @@ describe('write-policy CLI', () => {
     expect(result.stderr).toContain('forms.yaml');
   });
 
+  test('forms entry carrying file_upload_field contributes connect-src self', () => {
+    const dir = tmpdir();
+    const forms = FORMS_YAML.replace(
+      'spam_protection: botpoison',
+      'spam_protection: botpoison\n    file_upload_field: crtezi',
+    );
+    const result = runWritePolicy(dir, { '--forms': ['forms.yaml'] }, { 'forms.yaml': forms });
+    expect(result.status).toBe(0);
+    const csp = cspLine(result.headersText);
+    expect(csp).toContain("connect-src 'self' https://unpkg.com");
+    const uploads = result.policy.contributions.filter(
+      (c) => c.directive === 'connect-src' && c.source === "'self'",
+    );
+    expect(uploads.length).toBe(1);
+  });
+
+  test('forms entry with an unknown field still exits 1 as schema violation', () => {
+    const dir = tmpdir();
+    const forms = FORMS_YAML.replace(
+      'spam_protection: botpoison',
+      'spam_protection: botpoison\n    upload_field: crtezi',
+    );
+    const result = runWritePolicy(dir, { '--forms': ['forms.yaml'] }, { 'forms.yaml': forms });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('forms.yaml');
+    expect(result.stderr).toContain('upload_field');
+  });
+
   test('zero inputs compiles the baseline only', () => {
     const dir = tmpdir();
     const result = runWritePolicy(dir, {}, {});

@@ -52,9 +52,14 @@ const SOURCE_FIELD_NAMES = [
 ] as const;
 
 const DOC_CONTRACTS: Record<string, string[]> = {
-  '../_shared/subroutines/forms/formspark.md': ['source-fields', ...SOURCE_FIELD_NAMES],
-  '../_shared/libraries/formspark/INDEX.md': ['source-fields', ...SOURCE_FIELD_NAMES],
-  '../_shared/subroutines/validation/form-integration.md': ['SOURCE_FIELDS_MISSING', ...SOURCE_FIELD_NAMES],
+  '../_shared/subroutines/forms/formspark.md': ['source-fields', ...SOURCE_FIELD_NAMES, 'file_upload_field', 'upload-field', '_email.template.title', 'kit/upload-settings.json'],
+  '../_shared/libraries/formspark/INDEX.md': ['source-fields', ...SOURCE_FIELD_NAMES, 'upload-field', 'file_upload_field', '_email.template.title', '_email.template.footer', 'upload-field.html'],
+  '../_shared/subroutines/validation/form-integration.md': ['SOURCE_FIELDS_MISSING', ...SOURCE_FIELD_NAMES, 'file_upload_field', 'unnamed-input', 'named-file-input', 'field-name', 'template-title', '_email.template.title'],
+  '../_shared/schemas/forms-config.md': ['file_upload_field', 'connect-src'],
+  '../dev-cf-workers-deploy/kit/upload-settings.json': ['uploadPath', 'maxFileBytes', 'maxFiles', 'retentionDays'],
+  '../_shared/libraries/formspark/upload-field.html': ['type="file"', '%%UPLOAD_FIELD%%', '%%UPLOAD_PATH%%', '%%UPLOAD_ACCEPT%%', '%%UPLOAD_MAX_BYTES%%', '%%UPLOAD_MAX_FILES%%', '%%UPLOAD_RETENTION_DAYS%%', '_email.template.title', 'x-file-name', 'fetch', 'disabled'],
+  'subroutines/prep/forms-provision.md': ['file_upload_field', 'attachment field', 'FORMSPARK_INPUT_PROBLEMS'],
+  'subroutines/prep/compute-batch-assignments.md': ['file_upload_field'],
   'subroutines/phases/page-assembly.md': [
     'offer_slug',
     'src/pages/<slug>/index.astro',
@@ -82,12 +87,21 @@ interface OfferLeg {
   variants: string[];
   formName: string;
   reservedAt: string;
+  fileUploadField?: string;
+}
+
+interface UploadCheck {
+  name: string;
+  markup: string;
+  field: string | null;
+  expect: string[];
 }
 
 interface Fixture {
   seeds?: Record<string, string>;
   offers?: OfferLeg[];
   missingReceipt?: string;
+  uploadChecks?: UploadCheck[];
 }
 
 interface FormEntry {
@@ -102,6 +116,7 @@ interface FormEntry {
   thank_you_path?: string;
   spam_protection?: string;
   key_env?: string;
+  file_upload_field?: string;
 }
 
 interface ReceiptEntry {
@@ -157,6 +172,60 @@ function dropReceiptEntry(root: string, key: string): void {
   writeReceipt(root, receipt);
 }
 
+// Library rule `upload-field`: the canonical snippet file
+// `_shared/libraries/formspark/upload-field.html` is the only definition of
+// the upload markup. The model reads it and substitutes the declared field
+// name plus the framework settings constants read from
+// dev-cf-workers-deploy/kit/upload-settings.json — the single home the real
+// emitter and the worker share.
+const UPLOAD_SETTINGS = JSON.parse(
+  readFileSync(join(SKILL_ROOT, '../dev-cf-workers-deploy/kit/upload-settings.json'), 'utf8')
+) as { uploadPath: string; types: Record<string, string>; maxFileBytes: number; maxFiles: number; retentionDays: number };
+
+function uploadMarkup(field: string): string {
+  const snippet = readFileSync(
+    join(SKILL_ROOT, '../_shared/libraries/formspark/upload-field.html'),
+    'utf8'
+  );
+  return snippet
+    .replaceAll('%%UPLOAD_FIELD%%', field)
+    .replaceAll('%%UPLOAD_PATH%%', UPLOAD_SETTINGS.uploadPath)
+    .replaceAll('%%UPLOAD_ACCEPT%%', Object.keys(UPLOAD_SETTINGS.types).map((t) => '.' + t).join(','))
+    .replaceAll('%%UPLOAD_MAX_BYTES%%', String(UPLOAD_SETTINGS.maxFileBytes))
+    .replaceAll('%%UPLOAD_MAX_FILES%%', String(UPLOAD_SETTINGS.maxFiles))
+    .replaceAll('%%UPLOAD_RETENTION_DAYS%%', String(UPLOAD_SETTINGS.retentionDays));
+}
+
+// Executable form of the validation/form-integration upload rules: rendered
+// markup on a page whose forms.yaml entry declares `field` must carry exactly
+// one unnamed input[type=file] paired with a hidden input named `field` and
+// one _email.template.title input; a page with no declaration carries neither.
+// Returns the violated rule labels, [] on pass.
+function validateUploadPage(markup: string, field: string | null): string[] {
+  const fails = new Set<string>();
+  const inputs = [...markup.matchAll(/<input\b[^>]*>/g)].map((m) => m[0]);
+  const attr = (tag: string, name: string): string | null => {
+    const m = new RegExp('\\b' + name + '="([^"]*)"').exec(tag);
+    return m === null ? null : m[1];
+  };
+  const fileInputs = inputs.filter((tag) => attr(tag, 'type') === 'file');
+  const namedInputs = inputs.map((tag) => attr(tag, 'name')).filter((n) => n !== null);
+  if (fileInputs.some((tag) => attr(tag, 'name') !== null)) fails.add('named-file-input');
+  if (inputs.some((tag) => attr(tag, 'name') === null && attr(tag, 'type') !== 'file')) fails.add('unnamed-input');
+  if (field !== null) {
+    if (fileInputs.length !== 1 || fileInputs.some((tag) => attr(tag, 'name') !== null)) fails.add('unnamed-input');
+    if (!inputs.some((tag) => attr(tag, 'name') === field && attr(tag, 'type') === 'hidden')) fails.add('field-name');
+    if (field.startsWith('_')) fails.add('field-name');
+    if (inputs.some((tag) => attr(tag, 'name') === field && attr(tag, 'type') !== 'hidden')) fails.add('field-name');
+    const titles = inputs.filter((tag) => attr(tag, 'name') === '_email.template.title');
+    if (titles.length !== 1) fails.add('template-title');
+  } else {
+    if (fileInputs.length > 0) fails.add('unnamed-input');
+    if (inputs.some((tag) => attr(tag, 'name') === '_email.template.title')) fails.add('template-title');
+  }
+  return [...fails];
+}
+
 /**
  * Minimal executable model of one offer's page-assembly form wiring plus the
  * forms-declaration merge for that offer. Returns the emitted page files and
@@ -195,6 +264,9 @@ function wireOfferForms(
       join(SKILL_ROOT, '../_shared/libraries/formspark/source-fields.html'),
       'utf8'
     ).replaceAll('%%PAGE_URL%%', `${siteUrl}${route}`);
+    // A declared file_upload_field appends the canonical upload-field
+    // snippet inside the form and lands on the returned entry; a form
+    // without it emits zero upload markup, byte-identical to today.
     pages[rel] = [
       '---',
       'export const prerender = true;',
@@ -205,6 +277,7 @@ function wireOfferForms(
       `  <input type="hidden" name="_append" value="false">`,
       ...snippet.split('\n').filter((line) => line.trim() !== ''),
       `  <input name="email">`,
+      ...(leg.fileUploadField !== undefined ? uploadMarkup(leg.fileUploadField).split('\n').filter((line) => line.trim() !== '') : []),
       '</form>',
       '',
     ].join('\n');
@@ -219,6 +292,7 @@ function wireOfferForms(
       source_ref: RECEIPT_ABS,
       thank_you_path: thankYouPath,
       spam_protection: 'botpoison',
+      ...(leg.fileUploadField !== undefined ? { file_upload_field: leg.fileUploadField } : {}),
     });
   }
   // Archetype pages the offer namespace owns.
@@ -269,7 +343,14 @@ function wireOfferForms(
 
 let docFailures = 0;
 for (const [doc, literals] of Object.entries(DOC_CONTRACTS)) {
-  const body = readFileSync(join(SKILL_ROOT, doc), 'utf8');
+  let body: string;
+  try {
+    body = readFileSync(join(SKILL_ROOT, doc), 'utf8');
+  } catch {
+    docFailures += 1;
+    console.error(`[FAIL] doc-contract ${doc} unreadable`);
+    continue;
+  }
   const missing = literals.filter((lit) => !body.includes(lit));
   if (missing.length > 0) {
     docFailures += 1;
@@ -353,7 +434,35 @@ function runCase(name: string, fixture: Fixture, root: string): void {
           `${name}: ${rel} missing source-fields fill script`
         );
       }
+      if (!rel.endsWith('disclaimer.astro') && !rel.endsWith('thank-you.astro')) {
+        // Upload markup passes the validation rules and is emitted only when
+        // the leg declares the field: the same emit call without the field
+        // must reproduce the page minus the substituted snippet verbatim.
+        const field = leg.fileUploadField ?? null;
+        const pageFails = validateUploadPage(content, field);
+        assert(pageFails.length === 0, `${name}: ${rel} upload rules violated: ${pageFails.join(', ')}`);
+        if (field !== null) {
+          const baseline = wireOfferForms(root, workspaceRoot, projectRoot, { ...leg, fileUploadField: undefined });
+          assert(baseline.ok === true, `${name}: baseline re-emit failed`);
+          const without = baseline.pages[rel];
+          const upload = uploadMarkup(field).split('\n').filter((line) => line.trim() !== '');
+          const marker = upload[0];
+          assert(content.includes(marker), `${name}: ${rel} missing upload snippet`);
+          assert(
+            content.replace(upload.join('\n') + '\n', '') === without,
+            `${name}: ${rel} without upload markup is not byte-identical to today's emit`
+          );
+        }
+      }
     }
+  }
+
+  for (const check of fixture.uploadChecks ?? []) {
+    const fails = validateUploadPage(check.markup, check.field);
+    assert(
+      fails.length === check.expect.length && check.expect.every((e) => fails.includes(e)),
+      `${name}: upload-check ${check.name} expected [${check.expect.join(', ')}] got [${fails.join(', ')}]`
+    );
   }
 
   if ((fixture.offers ?? []).length > 0 && !fixture.missingReceipt) {
@@ -368,6 +477,10 @@ function runCase(name: string, fixture: Fixture, root: string): void {
         assert(e.action === `https://submit-form.com/${formId}`, `${name}: ${leg.slug} entry action ${e.action} wrong`);
         assert(e.form_key === formKey, `${name}: ${leg.slug} entry form_key ${e.form_key} !== ${formKey}`);
         assert(e.key_env === formsKeyEnvFor(leg.slug), `${name}: ${leg.slug} entry key_env ${e.key_env} wrong`);
+        assert(
+          (e.file_upload_field ?? undefined) === leg.fileUploadField,
+          `${name}: ${leg.slug} entry file_upload_field ${e.file_upload_field} !== ${leg.fileUploadField}`
+        );
         assert(e.thank_you_path === `/${leg.slug}/thank-you`, `${name}: ${leg.slug} entry thank_you_path wrong`);
         assert(
           existsSync(specPath(root, e.source_ref)),
