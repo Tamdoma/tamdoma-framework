@@ -150,6 +150,17 @@ describe("done-criterion 2: refusals", () => {
     expect(res.status).toBeLessThan(500);
   });
 
+  test("inherited type-map properties are refused without writing to R2", async (): Promise<void> => {
+    const { env, r2 } = makeEnv();
+    const statuses: number[] = [];
+    for (const name of ["drawing.constructor", "drawing.__proto__"]) {
+      const response: Response = await fetch_(uploadReq({ name }), env);
+      statuses.push(response.status);
+    }
+    expect(statuses).toEqual([415, 415]);
+    expect(r2.objects.size).toBe(0);
+  });
+
   test("body over the byte cap refused by received bytes, without content-length", async () => {
     const over = settings.maxFileBytes + 1;
     let sent = 0;
