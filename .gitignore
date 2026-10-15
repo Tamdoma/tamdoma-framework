@@ -52,3 +52,6 @@ issues/seeds/
 !.claude/hooks/tests/fixtures/unit-outcome/**/.spec
 !.claude/hooks/tests/fixtures/unit-outcome/**/.temp
 # <<< tamdoma-framework <<<
+issues/open/**/*.log
+issues/parked/**/*.log
+issues/chart/*/direct/**/*.log
