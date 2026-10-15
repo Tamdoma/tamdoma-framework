@@ -649,6 +649,29 @@ describe('stage 6: emdash worker responses carry the compiled CSP', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Scratch lifetime (scratch-lifetime leaf): a prep that throws after creating
+// its scratch repo must leave no csp-spine-* root under os.tmpdir(). The throw
+// is forced at the real boundary: loadBuiltHeaders readFile on a _headers that
+// is a directory raises EISDIR inside the real runPrep.
+// ---------------------------------------------------------------------------
+describe('scratch lifetime', () => {
+  test('a throwing spine prep leaves no csp-spine-* scratch under os.tmpdir()', async () => {
+    const before = new Set(fs.readdirSync(os.tmpdir()));
+    const bogusDist = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'spine-dist-')), 'dist');
+    fs.mkdirSync(path.join(bogusDist, '_headers'), { recursive: true });
+    try {
+      await expect(runSpinePrep(bogusDist)).rejects.toThrow();
+    } finally {
+      fs.rmSync(path.dirname(bogusDist), { recursive: true, force: true });
+    }
+    const leaked = fs.readdirSync(os.tmpdir()).filter(
+      (entry) => entry.startsWith('csp-spine-') && !before.has(entry),
+    );
+    expect(leaked).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // Red case: a contribution dropped from the shipped deploy headers must turn
 // stage 5's byte-equality check red. Simulated drift must be caught, not pass.
 // ---------------------------------------------------------------------------

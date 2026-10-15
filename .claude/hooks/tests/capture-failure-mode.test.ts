@@ -186,6 +186,71 @@ const expectKeptFailure = (spec: CaptureSpec, evidenceRoot: string, output: stri
   }
 };
 
+// ---------------------------------------------------------------------------
+// Scratch lifetime (scratch-lifetime leaf, criterion 3): prepared roots are
+// registered for removal as soon as they exist, and a failed expectNoNewEntries
+// still removes them — the check runs first, removal runs in a nested finally.
+// ---------------------------------------------------------------------------
+
+// Registration + drain shared by the lifetime proofs and the main test: every
+// prepared root lands in pending the moment prepareRun creates it, and the
+// caller's finally drains pending so removal cannot be skipped by a throwing
+// setup or a failing check.
+const drainPending = (pending: string[]): void => {
+  for (const root of pending.splice(0)) rmSync(root, { recursive: true, force: true });
+};
+
+const prepareAndRegister = (
+  variant: 'caller' | 'default',
+  spec: CaptureSpec,
+  pending: string[],
+  preSpawn?: () => void,
+): PreparedRun => prepareRun(variant, spec, pending, preSpawn);
+
+test('a failing second prepareRun still removes the first scratch root', () => {
+  const spec: CaptureSpec = VERIFY_CAPTURE;
+  const pending: string[] = [];
+  try {
+    prepareAndRegister('default', spec, pending);
+    expect(
+      () => prepareAndRegister('default', spec, pending, () => {
+        throw new Error('forced second-setup failure');
+      }),
+    ).toThrow('forced second-setup failure');
+  } finally {
+    drainPending(pending);
+  }
+  const leaked: string[] = readdirSync(process.env.TMPDIR ?? '/tmp').filter((entry) => entry.startsWith('cfm-'));
+  expect(leaked, 'cfm-* roots left under TMPDIR: ' + leaked.join(', ')).toEqual([]);
+});
+
+test('a failed new-entries check still removes prepared roots', async () => {
+  const spec: CaptureSpec = VERIFY_CAPTURE;
+  const pending: string[] = [];
+  const statusBefore: string = gitStatus();
+  const marker: string = join(repoRoot, 'cfm-proof-marker.txt');
+  try {
+    const caller: PreparedRun = prepareAndRegister('caller', spec, pending);
+    const fallback: PreparedRun = prepareAndRegister('default', spec, pending);
+    await Promise.all([caller.run.exit, fallback.run.exit]);
+    writeFileSync(marker, 'scratch-lifetime proof: a new checkout entry after the snapshot\n');
+    let checkError: unknown = null;
+    try {
+      expectNoNewEntries(statusBefore, spec.name + ' forced new-entries failure');
+    } catch (error) {
+      checkError = error;
+    } finally {
+      drainPending(pending);
+    }
+    expect(checkError instanceof Error, 'the marker must make the new-entries check fail').toBe(true);
+  } finally {
+    rmSync(marker, { force: true });
+    drainPending(pending);
+  }
+  const leaked: string[] = readdirSync(process.env.TMPDIR ?? '/tmp').filter((entry) => entry.startsWith('cfm-'));
+  expect(leaked, 'cfm-* roots left under TMPDIR: ' + leaked.join(', ')).toEqual([]);
+});
+
 test(
   VERIFY_CAPTURE.name + ' keeps failure evidence at caller and default holders',
   async () => {
