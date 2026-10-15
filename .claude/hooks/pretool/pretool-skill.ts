@@ -13,7 +13,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { emit, readRequiredHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
 import { classifyBrowserSkillName } from '../infrastructure/browser-policy';
-import { getSkillByName, getSkillEffortPin } from '../infrastructure/skill-registry';
+import { getSkillByName, getSkillEffortPin, isInlineSkill } from '../infrastructure/skill-registry';
 import { normalizeRepoRelative, repoRoot, resolveRepoPathField, specPath } from '../infrastructure/paths';
 import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
 import { captureHookStdin } from '../posttool/dispatch-costs';
@@ -162,6 +162,7 @@ interface GuardContext {
   workerName: string | null;
   expectedPin: EffortPin | null;
   slotPin: EffortPin | null;
+  pinRequired: boolean;
 }
 
 // The guard needs an attributable call: session_id and tool_use_id. Without
@@ -179,13 +180,17 @@ function buildGuardContext(
   const slotPin = getSkillEffortPin(skillName);
   let workerName: string | null = null;
   let expectedPin = slotPin;
+  // Inline skills run under the session's settings and need no pin; a slot
+  // always hands its worker a pin, whatever the worker's own context.
+  let pinRequired = !isInlineSkill(skillName);
   if (isSlotSkillName(skillName) && invocation.handoff) {
     workerName = typeof invocation.handoff.skill === 'string' && invocation.handoff.skill !== ''
       ? invocation.handoff.skill
       : null;
     expectedPin = workerName !== null ? getSkillEffortPin(workerName) : null;
+    pinRequired = true;
   }
-  return { sessionId, toolUseId, workerName, expectedPin, slotPin };
+  return { sessionId, toolUseId, workerName, expectedPin, slotPin, pinRequired };
 }
 
 function storeExpectedPin(windowKey: string, pin: EffortPin): void {
@@ -227,6 +232,7 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
     const settings = readEffortSettings(repoRoot());
     const decision = evaluateDispatch({
       pin: guard.expectedPin,
+      pinRequired: guard.pinRequired,
       slotPin: guard.workerName !== null ? guard.slotPin : null,
       envOverride: settings.envOverride,
       caps: settings.caps,

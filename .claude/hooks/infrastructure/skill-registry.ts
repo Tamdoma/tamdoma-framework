@@ -448,15 +448,23 @@ function readLibrarySet(value: unknown): string[] {
     : [];
 }
 
+// Only a fork skill runs under its own model/effort; an effort on an inline
+// skill is ignored, so it yields no pin.
 export function getSkillEffortPin(skillName: string): { model: string; effort: string } | null {
   const skillFrontmatter = readSkillFrontmatter(skillName);
-  if (!skillFrontmatter) return null;
+  if (!skillFrontmatter || skillFrontmatter.frontmatter.context !== 'fork') return null;
   const model = skillFrontmatter.frontmatter.model;
   const effort = skillFrontmatter.frontmatter.effort;
   if (typeof model !== 'string' || model === '' || typeof effort !== 'string' || effort === '') {
     return null;
   }
   return { model, effort };
+}
+
+// Unreadable frontmatter is not inline, so the effort guard still refuses it.
+export function isInlineSkill(skillName: string): boolean {
+  const skillFrontmatter = readSkillFrontmatter(skillName);
+  return skillFrontmatter !== null && skillFrontmatter.frontmatter.context !== 'fork';
 }
 
 export function getSkillContextLoadingContract(skillName: string): SkillContextLoadingContract | null {
