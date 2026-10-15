@@ -395,6 +395,8 @@ describe("backlink-audit-spine known-good replay", () => {
     expect(cumulative).toContain("# prior status: uploaded");
     const recordedCumulative = readFileSync(join(reuseRoot, "output", "disavow-cumulative.txt"), "utf8");
     expect(cumulative).toBe(recordedCumulative);
+  });
+
   // coverage-page-inventory criterion 8: the spine seeds the slice-host
   // technical pack (produced by the real inventory mapper on the recorded
   // export rewritten to the slice host) and replays the recorded
