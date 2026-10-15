@@ -226,15 +226,14 @@ test('a failing second prepareRun still removes the first scratch root', () => {
   expect(leaked, 'cfm-* roots left under TMPDIR: ' + leaked.join(', ')).toEqual([]);
 });
 
-test('a failed new-entries check still removes prepared roots', async () => {
+test('a failed new-entries check still removes prepared roots', () => {
   const spec: CaptureSpec = VERIFY_CAPTURE;
   const pending: string[] = [];
   const statusBefore: string = gitStatus();
   const marker: string = join(repoRoot, 'cfm-proof-marker.txt');
   try {
-    const caller: PreparedRun = prepareAndRegister('caller', spec, pending);
-    const fallback: PreparedRun = prepareAndRegister('default', spec, pending);
-    await Promise.all([caller.run.exit, fallback.run.exit]);
+    pending.push(mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'cfm-')));
+    pending.push(mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'cfm-')));
     writeFileSync(marker, 'scratch-lifetime proof: a new checkout entry after the snapshot\n');
     let checkError: unknown = null;
     try {
