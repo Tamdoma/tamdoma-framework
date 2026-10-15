@@ -48,7 +48,10 @@ const makeLimiter = (allowed: number) => {
   };
 };
 
-const makeEnv = (r2 = makeR2(), limiter = makeLimiter(1000)) => {
+const makeEnv = (r2 = makeR2(), limiters?: { uploadIp?: ReturnType<typeof makeLimiter>; uploadSite?: ReturnType<typeof makeLimiter>; downloadIp?: ReturnType<typeof makeLimiter> }) => {
+  const uploadIp = limiters?.uploadIp ?? makeLimiter(1000);
+  const uploadSite = limiters?.uploadSite ?? makeLimiter(1000);
+  const downloadIp = limiters?.downloadIp ?? makeLimiter(1000);
   const assetsCalls: string[] = [];
   const env: Record<string, unknown> = {
     ASSETS: {
@@ -59,10 +62,10 @@ const makeEnv = (r2 = makeR2(), limiter = makeLimiter(1000)) => {
     },
   };
   env[settings.r2Binding] = r2;
-  env[settings.rateLimits.uploadIp.binding] = limiter;
-  env[settings.rateLimits.uploadSite.binding] = limiter;
-  env[settings.rateLimits.downloadIp.binding] = limiter;
-  return { env: env as never, r2, limiter, assetsCalls };
+  env[settings.rateLimits.uploadIp.binding] = uploadIp;
+  env[settings.rateLimits.uploadSite.binding] = uploadSite;
+  env[settings.rateLimits.downloadIp.binding] = downloadIp;
+  return { env: env as never, r2, limiters: { uploadIp, uploadSite, downloadIp }, assetsCalls };
 };
 
 const uploadReq = (overrides: { name?: string | null; origin?: string | null; body?: BodyInit; headers?: Record<string, string>; method?: string } = {}) => {
@@ -227,18 +230,17 @@ describe("done-criterion 2: refusals", () => {
 
 describe("done-criterion 3: rate limits", () => {
   test("sequential uploads from one key reach 429 once the limiter reports the limit; limiter keys include the host", async () => {
-    const { env, limiter } = makeEnv();
+    const uploadIp = makeLimiter(1000);
+    const { env } = makeEnv(makeR2(), { uploadIp });
     const statuses: number[] = [];
     for (let i = 0; i < 5; i++) {
       statuses.push((await fetch_(uploadReq(), env)).status);
     }
-    limiter.setAllowed(0);
+    uploadIp.setAllowed(0);
     statuses.push((await fetch_(uploadReq(), env)).status);
     expect(statuses.slice(0, 5)).toEqual([200, 200, 200, 200, 200]);
     expect(statuses[5]).toBe(429);
-    const uploadIpKeys = limiter.keys.slice(0, 6);
-    expect(uploadIpKeys.every((k) => k.includes("site.example"))).toBe(true);
-    expect(uploadIpKeys.every((k) => k.includes(IP))).toBe(true);
+    expect(uploadIp.keys.slice(0, 6).every((k) => k === `site.example:${IP}`)).toBe(true);
   });
 
   test("site-wide limit uses a host-only key and download limit 429s once reported", async () => {
