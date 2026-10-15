@@ -129,8 +129,8 @@ describe("done-criterion 1: upload then download round-trip", () => {
 
     const stored = r2.objects.get(key);
     expect(stored).toBeDefined();
-    expect(stored!.httpMetadata.contentType).toBe("application/pdf");
-    expect(stored!.customMetadata.name).toBe("tajna-nacrt.pdf");
+    expect(stored?.httpMetadata.contentType).toBe("application/pdf");
+    expect(stored?.customMetadata.name).toBe("tajna-nacrt.pdf");
 
     const get = await fetch_(new Request(url, { headers: { "cf-connecting-ip": IP } }), env);
     expect(get.status).toBe(200);
@@ -283,7 +283,7 @@ describe("done-criterion 4: retention refusal", () => {
 
 describe("done-criterion 5: keys and contents never logged", () => {
   const spies: ReturnType<typeof spyOn>[] = [];
-  afterEach(() => { spies.splice(0).forEach((s) => s.mockRestore()); });
+  afterEach(() => { spies.splice(0).forEach((s) => { s.mockRestore(); }); });
 
   test("no console line contains an object key or file content across upload, download and refusals", async () => {
     for (const method of ["log", "info", "warn", "error", "debug"] as const) {
