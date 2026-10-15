@@ -18,7 +18,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { test, expect } from 'bun:test';
+import { afterAll, test, expect } from 'bun:test';
 import {
   PAGE_COUNT,
   PAGE_SIZE,
@@ -33,6 +33,8 @@ import {
 const repoRoot = path.resolve(__dirname, '../../..');
 const script = path.join(repoRoot, '.claude/skills/_shared/scripts/inject-context.ts');
 const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'context-pages-spec-'));
+
+afterAll(() => fs.rmSync(specRoot, { recursive: true, force: true }));
 
 interface RunResult { code: number; stdout: string; stderr: string }
 

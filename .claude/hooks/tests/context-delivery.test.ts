@@ -24,11 +24,13 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { test, expect } from 'bun:test';
+import { afterAll, test, expect } from 'bun:test';
 import { checkContextDelivery, classifyDelivery, DELIVERY_REASONS } from '../infrastructure/context-delivery';
 import { paginate } from '../../skills/_shared/scripts/context-pages';
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'context-delivery-'));
+
+afterAll(() => fs.rmSync(TMP, { recursive: true, force: true }));
 const AGENT = 'agent-delivery-1';
 let counter = 0;
 

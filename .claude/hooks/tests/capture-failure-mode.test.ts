@@ -107,8 +107,9 @@ interface PreparedRun {
 // Private TMPDIR + private HOME + stub claude (exit 1). The bun install
 // cache is shared read-only through BUN_INSTALL_CACHE_DIR so the consumer
 // build can run 'bun install --frozen-lockfile' offline.
-const prepareRun = (variant: 'caller' | 'default', spec: CaptureSpec): PreparedRun => {
+const prepareRun = (variant: 'caller' | 'default', spec: CaptureSpec, pending?: string[], preSpawn?: () => void): PreparedRun => {
   const scratch: string = mkdtempSync(join(process.env.TMPDIR ?? '/tmp', 'cfm-'));
+  pending?.push(scratch);
   const home: string = join(scratch, 'home');
   mkdirSync(home, { recursive: true });
   const bin: string = join(scratch, 'bin');
@@ -133,6 +134,7 @@ const prepareRun = (variant: 'caller' | 'default', spec: CaptureSpec): PreparedR
     ...(cache === '' ? {} : { BUN_INSTALL_CACHE_DIR: cache }),
   };
   const runArgs: readonly string[] = variant === 'caller' ? [...spec.args, '--evidence-root', evidenceRoot] : spec.args;
+  preSpawn?.();
   const run: ChildRun = spawnChild([spec.script, ...runArgs], env);
   return { scratch, home, evidenceRoot, run };
 };
@@ -186,15 +188,109 @@ const expectKeptFailure = (spec: CaptureSpec, evidenceRoot: string, output: stri
   }
 };
 
+// ---------------------------------------------------------------------------
+// Scratch lifetime (scratch-lifetime leaf, criterion 3): prepared roots are
+// registered for removal as soon as they exist, and a failed expectNoNewEntries
+// still removes them — the check runs first, removal runs in a nested finally.
+// ---------------------------------------------------------------------------
+
+// Registration + drain shared by the lifetime proofs and the main test: every
+// prepared root lands in pending the moment prepareRun creates it, and the
+// caller's finally drains pending so removal cannot be skipped by a throwing
+// setup or a failing check.
+const drainPending = (pending: string[]): void => {
+  for (const root of pending.splice(0)) rmSync(root, { recursive: true, force: true });
+};
+
+const prepareAndRegister = (
+  variant: 'caller' | 'default',
+  spec: CaptureSpec,
+  pending: string[],
+  preSpawn?: () => void,
+): PreparedRun => prepareRun(variant, spec, pending, preSpawn);
+
+// The main invocation's cleanup path, shared with the lifetime proofs below:
+// both prepareAndRegister calls run inside try with every root in pending the
+// moment it exists; finally runs expectNoNewEntries first, then drains pending
+// in a nested finally so a failed check still removes roots. Spawned children
+// are awaited in an outer finally before drain, so no child outlives its root.
+// preSpawnSecond forces the second setup to throw after the first prepared.
+// options.statusBefore overrides the baseline the finally's check diffs
+// against, letting the failed-check proof name a real new status entry
+// without writing inside the checkout.
+const runCapturePair = async (
+  spec: CaptureSpec,
+  assertions: (runs: { caller: PreparedRun; fallback: PreparedRun }, dirty: boolean) => Promise<void> | void,
+  options?: { preSpawnSecond?: () => void; statusBefore?: string },
+): Promise<void> => {
+  const pending: string[] = [];
+  const awaited: PreparedRun[] = [];
+  const statusBefore: string = options?.statusBefore ?? gitStatus();
+  const dirty: boolean = worktreeDirty();
+  try {
+    const caller: PreparedRun = prepareAndRegister('caller', spec, pending);
+    awaited.push(caller);
+    const fallback: PreparedRun = prepareAndRegister('default', spec, pending, options?.preSpawnSecond);
+    awaited.push(fallback);
+    await assertions({ caller, fallback }, dirty);
+  } finally {
+    await Promise.all(awaited.map((prepared) => prepared.run.exit));
+    // In finally so a run that dirties the checkout fails this test too:
+    // expect throws and aborts the test, but the finally still runs, and
+    // removal must survive a failed check — hence the nested finally.
+    try {
+      expectNoNewEntries(statusBefore, spec.name + ' caller+default run');
+    } finally {
+      drainPending(pending);
+    }
+  }
+};
+
+test('a failing second prepareRun still removes the first scratch root', async () => {
+  const spec: CaptureSpec = VERIFY_CAPTURE;
+  const before: ReadonlySet<string> = new Set(readdirSync(process.env.TMPDIR ?? '/tmp'));
+  await expect(
+    runCapturePair(spec, () => {}, {
+      preSpawnSecond: () => {
+        throw new Error('forced second-setup failure');
+      },
+    }),
+  ).rejects.toThrow('forced second-setup failure');
+  const leaked: string[] = readdirSync(process.env.TMPDIR ?? '/tmp').filter(
+    (entry) => entry.startsWith('cfm-') && !before.has(entry),
+  );
+  expect(leaked, 'cfm-* roots left under TMPDIR: ' + leaked.join(', ')).toEqual([]);
+}, 120000);
+
+test('a failed new-entries check still removes prepared roots', async () => {
+  const spec: CaptureSpec = VERIFY_CAPTURE;
+  const before: ReadonlySet<string> = new Set(readdirSync(process.env.TMPDIR ?? '/tmp'));
+  // Every test checkout carries '!! node_modules/' in `git status --ignored`,
+  // so a baseline missing that line makes the real check observe one new
+  // entry after the assertions run — check-before-removal ordering — with no
+  // write inside the checkout (scratch-root-inventory forbids it).
+  const statusBefore: string = gitStatus().replace(/^!! node_modules\/\n/gm, '');
+  expect(statusBefore, 'checkout must report ignored node_modules for this baseline trick').not.toContain('!! node_modules/');
+  let checkError: unknown = null;
+  try {
+    await runCapturePair(spec, async ({ caller, fallback }) => {
+      await Promise.all([caller.run.exit, fallback.run.exit]);
+    }, { statusBefore });
+  } catch (error) {
+    checkError = error;
+  }
+  expect(checkError instanceof Error, 'the new-entries check must fail on the gained node_modules entry').toBe(true);
+  const leaked: string[] = readdirSync(process.env.TMPDIR ?? '/tmp').filter(
+    (entry) => entry.startsWith('cfm-') && !before.has(entry),
+  );
+  expect(leaked, 'cfm-* roots left under TMPDIR: ' + leaked.join(', ')).toEqual([]);
+}, 120000);
+
 test(
   VERIFY_CAPTURE.name + ' keeps failure evidence at caller and default holders',
   async () => {
     const spec: CaptureSpec = VERIFY_CAPTURE;
-    const statusBefore: string = gitStatus();
-    const dirty: boolean = worktreeDirty();
-    const caller: PreparedRun = prepareRun('caller', spec);
-    const fallback: PreparedRun = prepareRun('default', spec);
-    try {
+    await runCapturePair(spec, async ({ caller, fallback }, dirty) => {
       const [callerCode, defaultCode]: Array<number | null> = await Promise.all([caller.run.exit, fallback.run.exit]);
       const callerOutput: string = caller.run.output();
       const defaultOutput: string = fallback.run.output();
@@ -224,13 +320,7 @@ test(
         const keys: string[] = trustKeys(fallback.home);
         expect(keys.filter((key) => key.startsWith(evidenceRoot)), 'trust entries under the default root survived: ' + keys.join(', ')).toEqual([]);
       }
-    } finally {
-      // In finally so a run that dirties the checkout fails this test too,
-      // not only the next one (bun:test expect failures do not abort).
-      expectNoNewEntries(statusBefore, spec.name + ' caller+default run');
-      rmSync(caller.scratch, { recursive: true, force: true });
-      rmSync(fallback.scratch, { recursive: true, force: true });
-    }
+    });
   },
   480000,
 );

@@ -16,7 +16,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { test, expect } from 'bun:test';
+import { afterAll, test, expect } from 'bun:test';
 import { load } from 'js-yaml';
 import { validateParallelExecution } from '../validation/validate-parallel-execution';
 import { resolveHandoffRouteEntries } from '../infrastructure/handoff-route';
@@ -27,6 +27,8 @@ const fixtureRoot = path.join(repoRoot, '.claude/skills/design-create-mockup/tes
 const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'direct-variant-route-'));
 const handoffDir = path.join(specRoot, 'handoffs');
 fs.mkdirSync(handoffDir, { recursive: true });
+
+afterAll(() => fs.rmSync(specRoot, { recursive: true, force: true }));
 
 interface RunResult { code: number; stdout: string; stderr: string }
 
