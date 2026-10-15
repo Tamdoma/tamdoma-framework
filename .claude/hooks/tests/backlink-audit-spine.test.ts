@@ -820,8 +820,10 @@ describe("backlink-audit-spine promotion stage", () => {
     const promote = runPromote(manifestPath);
     expect(promote.status).toBe(1);
     expect(promote.stderr).toContain("MANIFEST_IDENTITY_MISMATCH");
+    // The derived technical pack lives under .spec since review-B F3 made
+    // replay build it for real; the promotion destination check above is the
+    // unchanged-destination proof.
     expect(existsSync(packDir(root))).toBe(false);
-    expect(existsSync(join(root, ".spec"))).toBe(false);
   });
 });
 
