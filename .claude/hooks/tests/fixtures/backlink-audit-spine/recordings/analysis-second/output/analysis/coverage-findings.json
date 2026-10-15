@@ -199,7 +199,7 @@
     "cluster_id": "heating repair",
     "cluster_signature": "49462a6dd10ede7ac970fe2b206a51ff46b1cc02",
     "cluster_anchor_count": 2,
-    "coverage_status": "zero",
+    "coverage_status": "unavailable",
     "service_page_count": 0,
     "service_page_urls": [],
     "source_used": "technical-seo-audit",
@@ -213,7 +213,17 @@
       }
     ],
     "unresolved_pages": [],
-    "unclear_pages": []
+    "unclear_pages": [
+      {
+        "url": "https://fixture-heating.test/heating/furnaces/repair/",
+        "cluster_id": "heating repair"
+      },
+      {
+        "url": "https://fixture-heating.test/heating/repair/",
+        "cluster_id": "heating repair"
+      }
+    ],
+    "unavailable_reason": "unclear-mark:https://fixture-heating.test/heating/furnaces/repair/;unclear-mark:https://fixture-heating.test/heating/repair/"
   },
   {
     "detector_id": "service-page-coverage",
