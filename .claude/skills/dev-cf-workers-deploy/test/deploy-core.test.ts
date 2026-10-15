@@ -5626,6 +5626,33 @@ describe("emdash bring_up", () => {
     });
     expect(validateWithSchema(deployLogSchema, secondEvidence)).toBe(true);
   });
+
+  test("upload scope: emdash bring_up halts UPLOAD_SCOPE_UNSUPPORTED on a recorded bucket before any allocation or deploy", async () => {
+    const fixture = await createFixture("scope-emdash-bring-up");
+    await prepareEmdashBringUpFixture(fixture);
+    setEmdashEnv();
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    (config.worker as { uploads?: { bucket_name: string } }).uploads = { bucket_name: "fixture-site-uploads" };
+    await writeYaml(fixture.projectConfigPath, config);
+    const configBefore = await readFile(fixture.projectConfigPath, "utf8");
+    const calls: EmdashSpawnCall[] = [];
+    await installEmdashSpawnStub({ d1Created: false, kvCreated: false, r2Created: false }, calls);
+    const gitCalls: string[] = [];
+
+    const error = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), emdashBringUpDeps(emdashBringUpClient({ d1Created: false, kvCreated: false, r2Created: false }, []), gitCalls)).then(
+      () => { throw new Error("expected upload scope halt"); },
+      (reason) => reason as DeployHalt,
+    );
+
+    expect(error).toBeInstanceOf(DeployHalt);
+    expect(error.code).toBe("UPLOAD_SCOPE_UNSUPPORTED");
+    expect(error.context.mode).toBe("emdash");
+    expect(error.context.bucket_name).toBe("fixture-site-uploads");
+    expect(calls).toEqual([]);
+    expect(gitCalls).toEqual([]);
+    expect(await readFile(fixture.projectConfigPath, "utf8")).toBe(configBefore);
+    expect(existsSync(path.join(fixture.logsDir, "workers-bring-up.json"))).toBe(false);
+  });
 });
 
 describe("emdash go-live", () => {
@@ -8560,36 +8587,36 @@ test("two contexts on the shared browser cannot see each other's cookies, storag
   }
 }, 300000);
 
+const uploadFormsYamlPathFor = (fixture: Fixture): string =>
+  path.join(fixture.root, ".spec", "workspaces", "website", "deliverables", "development", "forms", "forms.yaml");
+
+const writeFormsYaml = async (fixture: Fixture, entries: Array<Record<string, unknown>>): Promise<void> => {
+  await writeYaml(uploadFormsYamlPathFor(fixture), {
+    $schema: "forms-config-v1",
+    generated: "2026-10-16",
+    forms: entries,
+  });
+};
+
+const uploadFormsEntry = { provider: "formspark", form_id: "Up1a2b3c", form_key: "site/contact", name: "Lead capture", owner: "site", action: "https://submit-form.com/Up1a2b3c", source: "/", source_ref: "/.spec/shared/business/integrations/formspark.yaml", file_upload_field: "crtezi" };
+const plainFormsEntry = { provider: "formspark", form_id: "Pl1a2b3c", form_key: "site/contact", name: "Lead capture", owner: "site", action: "https://submit-form.com/Pl1a2b3c", source: "/", source_ref: "/.spec/shared/business/integrations/formspark.yaml" };
+
+const seedDeployConfig = async (fixture: Fixture, options: { uploads?: { bucket_name: string } } = {}): Promise<void> => {
+  const baseline = load(await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "static-baseline", "deploy.yaml"), "utf8")) as ProjectDeployConfig;
+  const seeded: ProjectDeployConfig = {
+    ...baseline,
+    worker: {
+      ...baseline.worker,
+      ...(options.uploads === undefined ? {} : { uploads: options.uploads }),
+    },
+  };
+  await writeYaml(fixture.projectConfigPath, seeded);
+};
+
 describe("uploads record and kit", () => {
   const KIT_FILES = ["upload-worker.mjs", "upload-settings.json"] as const;
   const kitFileBytes = async (name: string): Promise<Buffer> =>
     readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "kit", name));
-
-  const formsYamlPathFor = (fixture: Fixture): string =>
-    path.join(fixture.root, ".spec", "workspaces", "website", "deliverables", "development", "forms", "forms.yaml");
-
-  const writeFormsYaml = async (fixture: Fixture, entries: Array<Record<string, unknown>>): Promise<void> => {
-    await writeYaml(formsYamlPathFor(fixture), {
-      $schema: "forms-config-v1",
-      generated: "2026-10-16",
-      forms: entries,
-    });
-  };
-
-  const uploadFormsEntry = { provider: "formspark", form_id: "Up1a2b3c", form_key: "site/contact", name: "Lead capture", owner: "site", action: "https://submit-form.com/Up1a2b3c", source: "/", source_ref: "/.spec/shared/business/integrations/formspark.yaml", file_upload_field: "crtezi" };
-  const plainFormsEntry = { provider: "formspark", form_id: "Pl1a2b3c", form_key: "site/contact", name: "Lead capture", owner: "site", action: "https://submit-form.com/Pl1a2b3c", source: "/", source_ref: "/.spec/shared/business/integrations/formspark.yaml" };
-
-  const seedDeployConfig = async (fixture: Fixture, options: { uploads?: { bucket_name: string } } = {}): Promise<void> => {
-    const baseline = load(await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "static-baseline", "deploy.yaml"), "utf8")) as ProjectDeployConfig;
-    const seeded: ProjectDeployConfig = {
-      ...baseline,
-      worker: {
-        ...baseline.worker,
-        ...(options.uploads === undefined ? {} : { uploads: options.uploads }),
-      },
-    };
-    await writeYaml(fixture.projectConfigPath, seeded);
-  };
 
   const seedUploadedProject = async (fixture: Fixture): Promise<void> => {
     await writeFormsYaml(fixture, [uploadFormsEntry]);
@@ -8932,3 +8959,113 @@ const initProjectGit = async (fixture: Fixture): Promise<void> => {
   await gitInProject(fixture.projectRoot, ["config", "user.email", "fixture@example.test"]);
   await gitInProject(fixture.projectRoot, ["config", "user.name", "fixture"]);
 };
+
+describe("upload scope guards", () => {
+  test("upload scope: emdash prep with an upload declaration halts UPLOAD_SCOPE_UNSUPPORTED before any write", async () => {
+    const fixture = await createFixture("scope-emdash-declared");
+    await writeEmdashPrepHandoff(fixture);
+    await writeEmdashWorkerEntry(fixture.projectRoot);
+    await writeFormsYaml(fixture, [uploadFormsEntry]);
+    const distRoot = path.join(fixture.root, "published-dist");
+    await mkdir(distRoot, { recursive: true });
+    await writeFile(path.join(distRoot, "_headers"), "/* fresh-headers\n");
+    await mkdir(path.join(fixture.projectRoot, "public"), { recursive: true });
+    await writeFile(path.join(fixture.projectRoot, "public", "_headers"), "/* kept-headers\n");
+    const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { dist_root?: string } };
+    handoff.inputs.dist_root = repoRelativePath(distRoot);
+    await writeJson(fixture.prepHandoffPath, handoff);
+
+    const error = await runPrep(repoRelativePath(fixture.prepHandoffPath)).then(
+      () => { throw new Error("expected upload scope halt"); },
+      (reason) => reason as DeployHalt,
+    );
+
+    expect(error).toBeInstanceOf(DeployHalt);
+    expect(error.code).toBe("UPLOAD_SCOPE_UNSUPPORTED");
+    expect(error.context.mode).toBe("emdash");
+    expect(error.message).toContain("launch-preflight");
+    expect(error.message).toContain("locally");
+    expect(await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8")).toBe("/* kept-headers\n");
+    expect(existsSync(fixture.projectConfigPath)).toBe(false);
+    expect(existsSync(path.join(fixture.projectRoot, "wrangler.jsonc"))).toBe(false);
+    const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as { error_code: string; context?: Record<string, unknown> };
+    expect(deployError.error_code).toBe("UPLOAD_SCOPE_UNSUPPORTED");
+    expect(deployError.context?.mode).toBe("emdash");
+  });
+
+  test("upload scope: emdash prep with a recorded bucket halts UPLOAD_SCOPE_UNSUPPORTED before the stale-record halt", async () => {
+    const fixture = await createFixture("scope-emdash-recorded");
+    await writeEmdashPrepHandoff(fixture);
+    await writeEmdashWorkerEntry(fixture.projectRoot);
+    await seedDeployConfig(fixture, { uploads: { bucket_name: "fixture-site-uploads" } });
+    const distRoot = path.join(fixture.root, "published-dist");
+    await mkdir(distRoot, { recursive: true });
+    await writeFile(path.join(distRoot, "_headers"), "/* fresh-headers\n");
+    await mkdir(path.join(fixture.projectRoot, "public"), { recursive: true });
+    await writeFile(path.join(fixture.projectRoot, "public", "_headers"), "/* kept-headers\n");
+    const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { dist_root?: string } };
+    handoff.inputs.dist_root = repoRelativePath(distRoot);
+    await writeJson(fixture.prepHandoffPath, handoff);
+    const configBefore = await readFile(fixture.projectConfigPath, "utf8");
+
+    const error = await runPrep(repoRelativePath(fixture.prepHandoffPath)).then(
+      () => { throw new Error("expected upload scope halt"); },
+      (reason) => reason as DeployHalt,
+    );
+
+    expect(error).toBeInstanceOf(DeployHalt);
+    expect(error.code).toBe("UPLOAD_SCOPE_UNSUPPORTED");
+    expect(error.context.mode).toBe("emdash");
+    expect(error.context.bucket_name).toBe("fixture-site-uploads");
+    expect(error.message).toContain("launch-preflight");
+    expect(await readFile(fixture.projectConfigPath, "utf8")).toBe(configBefore);
+    expect(await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8")).toBe("/* kept-headers\n");
+    expect(existsSync(path.join(fixture.projectRoot, "wrangler.jsonc"))).toBe(false);
+    const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as { error_code: string };
+    expect(deployError.error_code).toBe("UPLOAD_SCOPE_UNSUPPORTED");
+  });
+
+  test("upload scope: join prep halts UPLOAD_SCOPE_UNSUPPORTED naming the offer when its forms declare uploads", async () => {
+    const fixture = await createFixture("scope-join-declared");
+    await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    (config.worker as { uploads?: { bucket_name: string } }).uploads = { bucket_name: "fixture-site-uploads" };
+    await writeYaml(fixture.projectConfigPath, config);
+    await writeFile(path.join(fixture.projectRoot, "upload-worker.mjs"), "// drifted\n");
+    await writeFormsYaml(fixture, [uploadFormsEntry]);
+    installJoinFetch();
+
+    const error = await runPrep(repoRelativePath(fixture.prepHandoffPath)).then(
+      () => { throw new Error("expected upload scope halt"); },
+      (reason) => reason as DeployHalt,
+    );
+
+    expect(error).toBeInstanceOf(DeployHalt);
+    expect(error.code).toBe("UPLOAD_SCOPE_UNSUPPORTED");
+    expect(error.context.mode).toBe("join");
+    expect(error.context.offer_slug).toBe("offer-b");
+    expect(error.context.bucket_name).toBe("fixture-site-uploads");
+    const persisted = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    expect(persisted.live_commit_sha).toBe("a".repeat(40));
+    expect(existsSync(path.join(fixture.logsDir, "unchanged-output.json"))).toBe(false);
+    expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(false);
+  });
+
+  test("upload scope: static create with an upload declaration and offer_slug but no recorded hub succeeds", async () => {
+    const fixture = await createFixture("scope-create-declared");
+    await writeFormsYaml(fixture, [uploadFormsEntry]);
+    const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: Record<string, unknown> };
+    handoff.inputs.offer_slug = "offer-b";
+    await writeJson(fixture.prepHandoffPath, handoff);
+
+    const evidence = await runPrep(repoRelativePath(fixture.prepHandoffPath));
+
+    expect(evidence.deploy_action).toBe("prep");
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    expect((config.worker as { uploads?: { bucket_name: string } }).uploads).toEqual({ bucket_name: "fixture-site-uploads" });
+    expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(true);
+    for (const name of ["upload-worker.mjs", "upload-settings.json"]) {
+      expect(existsSync(path.join(fixture.projectRoot, name))).toBe(true);
+    }
+  });
+});
