@@ -311,6 +311,40 @@ test('failed filenames remain visible when a later file succeeds', async ({ page
   expect(fields.get(FIELD)).toBe(link);
 });
 
+test('overlapping selections reserve queued files before accepting another batch', async ({ page, uploadServer }) => {
+  const captured: Captured = { submits: [] };
+  await installRoutes(page, captured);
+  const { promise: gate, resolve: release } = Promise.withResolvers<void>();
+  let requests: number = 0;
+  await page.route('**/_uploads', async (route) => {
+    requests += 1;
+    await gate;
+    await route.fulfill({ response: await route.fetch() });
+  });
+  await openUploadPage(page, uploadServer);
+  const files: Array<{ name: string; mimeType: string; buffer: Buffer }> = Array.from({ length: 6 }, (_, i) => ({
+    name: `drawing-${i}.dxf`, mimeType: 'application/dxf', buffer: Buffer.from('drawing'),
+  }));
+  try {
+    await page.setInputFiles('input[type="file"]', files.slice(0, 3));
+    await expect.poll(() => requests).toBe(1);
+    await expect(page.locator('button[type="submit"]')).toBeDisabled();
+    await page.setInputFiles('input[type="file"]', files.slice(3));
+    await expect(page.locator('[data-upload-status]')).toContainText('at most 5 files');
+    expect(requests).toBe(1);
+  } finally {
+    release();
+  }
+  await expect(page.locator('button[type="submit"]')).toBeEnabled();
+  expect(requests).toBe(3);
+  const links: string = await page.locator(`input[name="${FIELD}"]`).inputValue();
+  expect(links.split(' ')).toHaveLength(3);
+  await expectZeroCspViolations(page);
+  await fillAndSubmit(page);
+  const fields: URLSearchParams = new URLSearchParams(captured.submits[0].postData() as string);
+  expect(fields.get(FIELD)).toBe(links);
+});
+
 test('over-cap and over-count files are refused before any upload', async ({ page, uploadServer }) => {
   const captured: Captured = { submits: [] };
   await installRoutes(page, captured);
