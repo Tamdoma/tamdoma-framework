@@ -21,6 +21,7 @@ covered by official documentation; re-verify them empirically, not by doc diff.
 | no-raw-formdata | wiring | hard-fail | /troubleshooting/common-issues; observed-behavior |
 | control-fields | wiring | optional | /customization/redirection; /customization/notification-email |
 | source-fields | wiring | required | internal-contract |
+| upload-field | wiring | optional | internal-contract |
 | botpoison | spam-protection | optional | /setup/spam-protection; /examples/ajax |
 | status-header | delivery-evidence | evidence | observed-behavior |
 
@@ -37,6 +38,8 @@ markup.
 Every `input`, `select`, and `textarea` inside the form must carry a `name`
 attribute; unnamed fields deliver no data. Names starting with an underscore
 are reserved control fields, hidden from the dashboard and notification emails.
+The one permitted exception is the unnamed `input[type=file]` emitted by
+the `upload-field` snippet; see `upload-field`.
 Per official troubleshooting guidance, empty submissions are ignored by
 Formspark — a form whose fields all lack names submits successfully and
 delivers nothing.
@@ -127,6 +130,34 @@ Fill happens once at page load, never on submit:
   to `location.origin`, preserving pathname, query, and fragment, so the
   emitted `<site_url>` absolute values post to the host actually serving
   the page. Absent or unparseable fields are skipped without throwing.
+
+## upload-field
+
+An entry declaring `file_upload_field` (forms-config-v1) emits the canonical
+snippet `upload-field.html` inside the form, substituting `%%UPLOAD_FIELD%%`
+with the declared name and `%%UPLOAD_PATH%%`, `%%UPLOAD_ACCEPT%%`,
+`%%UPLOAD_MAX_BYTES%%`, `%%UPLOAD_MAX_FILES%%`, and
+`%%UPLOAD_RETENTION_DAYS%%` from `dev-cf-workers-deploy/kit/upload-settings.json`.
+The snippet carries:
+
+- One unnamed `input[type=file]` — the single `named-inputs` exception,
+  allowed only when paired with the hidden carrier below. A file picker
+  must never carry a `name`: file bytes are not form fields, and a named
+  file input posts a useless filename string.
+- One hidden input named by `file_upload_field`; the script writes the
+  uploaded file links space-joined into it, so Formspark receives links,
+  not files.
+- One hidden `_email.template.title` input set to "New submission.
+  Attached files are deleted after <retention> days." The snippet emits no
+  `_email.template.footer` input: the retention notice is a show/hide
+  detail and that control field takes no text here, so it is not emitted.
+- An inline script that uploads each picked file to the same-origin
+  `uploadPath` endpoint (`POST` raw file body, `x-file-name` header
+  carrying the URI-encoded name), collects each `{"url"}` reply, and
+  refuses over-count or over-size picks before any request. The form's
+  submit control stays `disabled` only while an upload is pending; the
+  script never intercepts the form post — the Botpoison SDK remains the
+  sole submitter (`botpoison`).
 
 ## botpoison
 

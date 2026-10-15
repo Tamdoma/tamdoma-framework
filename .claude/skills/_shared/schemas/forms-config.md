@@ -1,7 +1,7 @@
 ---
 name: forms-config-v1
 type: schema
-version: "2.1.0"
+version: "2.2.0"
 description: |
   YAML schema for the per-project form declaration file. Declares every
   provider-backed form a built project renders, with provenance back to the
@@ -45,6 +45,7 @@ as the middle link of its provenance chain: rendered action URL + route →
 | `spam_protection` | string | No | Must be `botpoison` when present. Absence means no declared spam protection. |
 | `thank_you_path` | string | No | Route path for a per-form thank-you page; `_redirect` uses it instead of `/thank-you/`. |
 | `key_env` | string | No | Declared environment-variable name for the provider key, matching `^[A-Z][A-Z0-9_]*$` (e.g., `FORM_ACCESS_KEY_OFFER_B`). Declared name only — nothing reads the env value at build or request time. |
+| `file_upload_field` | string | No | Name of the hidden input carrying space-joined uploaded-file links. Must not start with `_` and must be unique among the form's inputs, source fields included. Its presence contributes `connect-src 'self'` to the generated CSP for the same-origin upload endpoint. |
 
 ## Example
 
@@ -83,6 +84,9 @@ Consumed by `validation/form-integration` on provider-form-bearing projects:
    reported as `UNKNOWN_FIELD: <name>`.
 6. When `key_env` is present, it must match `^[A-Z][A-Z0-9_]*$`; any other
    value is a schema violation.
+7. When `file_upload_field` is present, it must not start with `_` and
+   must not equal another input name on its form, source fields included;
+   any violation is a schema violation.
 
 ## Single-Writer Rule
 

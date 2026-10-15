@@ -30,6 +30,7 @@ emit Formspark form wiring.
 | `field_mapping` | path | No | `field-mapping.md` deliverable for field names and labels |
 | `thank_you_path` | string | No | Route path for a per-form thank-you page (e.g., `/thank-you/contact/`). `_redirect` uses it instead of `/thank-you/` when supplied. |
 | `variant` | string | No | Offer page variant id (e.g., `a`, `main`). When supplied, `_redirect` gains `&variant=<variant>`; when absent, the `_redirect` output is unchanged. |
+| `file_upload_field` | string | No | Name for the uploaded-links carrier input on this form. When supplied, the Step 3 upload markup is emitted and the returned entry carries `file_upload_field`. |
 
 ## Process
 
@@ -72,7 +73,17 @@ substituting the build-time `%%PAGE_URL%%` value per the snippet, and emit
 the snippet's load-time fill script once on every page (the shared layout
 in Astro, end of `<body>`; offer pages and other fixtures emit it with the
 form markup on that page) so first-URL capture also runs on pages without a
-Formspark form. Emit the static hidden inputs below.
+Formspark form. Emit the static hidden inputs below. When `file_upload_field` is
+supplied, apply library rule `upload-field`: emit the canonical
+`upload-field.html` snippet inside the form, substituting
+`%%UPLOAD_FIELD%%` with the declared name and `%%UPLOAD_PATH%%`,
+`%%UPLOAD_ACCEPT%%`, `%%UPLOAD_MAX_BYTES%%`, `%%UPLOAD_MAX_FILES%%`, and
+`%%UPLOAD_RETENTION_DAYS%%` from
+`dev-cf-workers-deploy/kit/upload-settings.json` (`uploadPath`,
+`types` keys joined as `.ext` accept values, `maxFileBytes`,
+`maxFiles`, `retentionDays`). The snippet carries the unnamed file
+picker, the named hidden carrier, one `_email.template.title` input, and
+the upload script; emit no other upload markup.
 
 Static hidden inputs (both declared and undeclared): `site_url` is required —
 `HALT: MISSING_INPUT` when absent. Emit hidden inputs `_redirect` =
@@ -103,6 +114,7 @@ source: "<caller page/route identifier>"
 source_ref: "<source_ref>"
 thank_you_path: "<thank_you_path>" # Include only when `thank_you_path` was supplied.
 spam_protection: botpoison
+file_upload_field: "<file_upload_field>" # Include only when `file_upload_field` was supplied.
 ```
 
 **Single-writer contract:** this subroutine returns the entry to its caller;

@@ -66,6 +66,24 @@ Formspark form (action satisfying library rule `endpoint-shape`) lacks the
 report the file and form. The fill script also rewrites the origin of any
 present `_redirect`/`_error` inputs to `location.origin` at load.
 
+Per library rule `upload-field`: the checks below are always-on static
+inspections of the rendered form markup — no browser, no consent. Match the
+rendered form to its forms.yaml entry (Step 4) and **FAIL** reporting the
+reason label:
+
+- `unnamed-input` — any `input`, `select`, or `textarea` without a
+  `name`, other than the one unnamed `input[type=file]` paired with a
+  declared `file_upload_field`; also a file-picker count other than
+  one on a declared form, or any file picker when the matched entry
+  declares no `file_upload_field`.
+- `named-file-input` — any `input[type=file]` carrying a `name`.
+- `field-name` — the declared `file_upload_field` starts with `_`,
+  equals another input name on the same form (source fields included),
+  or has no hidden input carrying its name.
+- `template-title` — not exactly one `_email.template.title` input on a
+  form declaring `file_upload_field`, or any `_email.template.title`
+  input on a form without it.
+
 This gate needs no browser and no consent; it runs identically in browser and
 fallback modes.
 
