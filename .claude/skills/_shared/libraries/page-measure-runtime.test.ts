@@ -71,8 +71,11 @@ test('long TMPDIR launches headless Chromium whose sockets bind under the pm- li
       assert.ok(sockets.some((s) => s.includes('SingletonSocket')), 'no chromium SingletonSocket under the link: ' + JSON.stringify(sockets));
       // blepsis binds its browser-core-<target>.sock when a daemon first
       // attaches to a resolved target, not at pin, so it is observed after
-      // a real navigate through the link.
-      await openPage(browser, 'about:blank');
+      // a real navigate through the link (blepsis rejects about:blank).
+      const srv = (await import('node:http')).createServer((req, res) => { res.end('<!doctype html><p>x</p>'); });
+      await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+      const target = await openPage(browser, 'http://127.0.0.1:' + srv.address().port + '/');
+      await srv.close();
       sockets.length = 0;
       walk(link, 0);
       assert.ok(sockets.some((s) => s.includes('browser-core-')), 'no blepsis socket under the link after a tab op: ' + JSON.stringify(sockets));
