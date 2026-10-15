@@ -326,6 +326,39 @@ const readProjectDeployOwnedProjection = async (configPath: string): Promise<Pro
   return Object.fromEntries(projectedEntries) as ProjectDeployOwnedProjection;
 };
 
+const formsYamlPathFor = (handoff: PrepHandoff): string =>
+  path.join(
+    specRootForConfig(handoff.inputs.project_config_path),
+    "workspaces", handoff.inputs.workspace, "deliverables", "development", "forms", "forms.yaml",
+  );
+
+const readUploadDeclaration = async (handoff: PrepHandoff): Promise<boolean> => {
+  const formsPath = formsYamlPathFor(handoff);
+  let artifact: unknown;
+  try {
+    artifact = load(await readFile(formsPath, "utf8"));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+    if (error instanceof YAMLException) {
+      halt("INVALID_CONFIG", `forms.yaml is not valid YAML: ${error.message}`, "validation/preflight", {
+        forms_path: formsPath,
+      });
+    }
+    throw error;
+  }
+  const forms = (artifact as { forms?: unknown } | null)?.forms;
+  if (forms === undefined || forms === null) return false;
+  if (!Array.isArray(forms)) {
+    halt("INVALID_CONFIG", "forms.yaml `forms` is not a list", "validation/preflight", {
+      forms_path: formsPath,
+    });
+  }
+  return forms.some((entry) =>
+    typeof entry === "object" && entry !== null
+    && typeof (entry as { file_upload_field?: unknown }).file_upload_field === "string"
+    && ((entry as { file_upload_field: string }).file_upload_field.length > 0));
+};
+
 const normalizeRepoSubdirectory = (value: string | undefined): string => {
   if (value === undefined || value === "." || value === "/") return "/";
   const stripped = value.replace(/^\.\//, "").replace(/\/+$/, "");
@@ -354,7 +387,11 @@ const projectConfigFromPrep = async (
   handoff: PrepHandoff,
   preserved: ProjectDeployOwnedProjection,
   allNoindex: boolean,
+  uploadsDeclared: boolean,
 ): Promise<ProjectDeployConfig> => {
+  const uploads = preserved.uploads ?? (uploadsDeclared
+    ? { bucket_name: `${handoff.inputs.worker_name}-uploads` }
+    : undefined);
   const emdash: EmdashConfig | undefined = handoff.inputs.runtime === "emdash"
     ? {
       d1_database_name: `${handoff.inputs.worker_name}-emdash`,
@@ -404,6 +441,7 @@ const projectConfigFromPrep = async (
       workers_dev_post_go_live: "disable_after_config_sync",
       ...(handoff.inputs.build_poll_budget_seconds === undefined ? {} : { build_poll_budget_seconds: handoff.inputs.build_poll_budget_seconds }),
       ...(emdash === undefined ? {} : { runtime: "emdash" as const, emdash }),
+      ...(uploads === undefined ? {} : { uploads }),
     },
     builds: preserved.builds ?? {},
     go_live: {
@@ -457,6 +495,53 @@ const installReviewWrapper = async (projectRoot: string): Promise<string> => {
   ]);
   await assertReviewWrapperMatchesKit(wrapperPath);
   return wrapperPath;
+};
+
+const UPLOAD_KIT_FILES = ["upload-worker.mjs", "upload-settings.json"] as const;
+
+const uploadInstalledFiles = (projectRoot: string): string[] => [...UPLOAD_KIT_FILES];
+
+const projectHasUploads = (config: ProjectDeployConfig): boolean =>
+  config.worker.uploads !== undefined && (config.worker.runtime ?? "static") === "static";
+
+const uploadKitMismatch = (file: string, state: string, phase: string): never =>
+  halt("UPLOAD_KIT_MISMATCH", `upload kit file ${file} differs from its owned source (${state})`, phase, {
+    file,
+    state,
+  });
+
+export const assertUploadKitWorkingBytes = async (projectRoot: string, phase: string): Promise<void> => {
+  for (const name of UPLOAD_KIT_FILES) {
+    const kitBytes = await readFile(new URL(`../kit/${name}`, import.meta.url));
+    let projectBytes: Buffer;
+    try {
+      projectBytes = await readFile(path.join(projectRoot, name));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") uploadKitMismatch(name, "working_differs", phase);
+      throw error;
+    }
+    if (!kitBytes.equals(projectBytes)) uploadKitMismatch(name, "working_differs", phase);
+  }
+};
+
+export const assertUploadKitHeadBytes = async (projectRoot: string, phase: string): Promise<void> => {
+  for (const name of UPLOAD_KIT_FILES) {
+    const proc = Bun.spawn(["git", "show", `HEAD:./${name}`], { cwd: projectRoot, stdout: "pipe", stderr: "pipe" });
+    const [exitCode, stdout] = await Promise.all([
+      proc.exited,
+      new Response(proc.stdout).arrayBuffer(),
+      new Response(proc.stderr).text(),
+    ]);
+    if (exitCode !== 0) uploadKitMismatch(name, "uncommitted", phase);
+    const kitBytes = await readFile(new URL(`../kit/${name}`, import.meta.url));
+    if (!kitBytes.equals(Buffer.from(stdout))) uploadKitMismatch(name, "head_differs", phase);
+  }
+};
+
+const installUploadKit = async (projectRoot: string, phase: string): Promise<void> => {
+  await Promise.all(UPLOAD_KIT_FILES.map((name) =>
+    copyFile(new URL(`../kit/${name}`, import.meta.url), path.join(projectRoot, name))));
+  await assertUploadKitWorkingBytes(projectRoot, phase);
 };
 
 const buildCommandMatch = /^((?:bun|npm)) run ([A-Za-z0-9:_-]+)$/;
@@ -1568,6 +1653,9 @@ export const runJoinPrep = async (
   offerSlug: string,
   join: JoinContext,
 ): Promise<JoinPrepEvidence> => {
+  if (projectHasUploads(join.config)) {
+    await assertUploadKitWorkingBytes(handoff.inputs.project_root, "validation/upload-kit");
+  }
   const evidenceDir = path.dirname(handoff.outputs.log_path);
   const hubCheckPath = path.join(evidenceDir, HUB_CHECK_FILE_NAME);
   const offers = await readJoinOffersFile(handoff.inputs.project_config_path);
@@ -1760,6 +1848,9 @@ export const runJoinBringUp = async (
   if (joinStage === "draft" && join.config.worker.runtime !== "emdash") {
     halt("INVALID_HANDOFF", "join_stage draft requires an emdash worker runtime", "validation/join-bring-up", {});
   }
+  if (projectHasUploads(join.config)) {
+    await assertUploadKitHeadBytes(handoff.inputs.project_root, "validation/upload-kit");
+  }
   const dryRun = handoff.inputs.dry_run === true;
   const evidenceDir = path.dirname(handoff.outputs.log_path);
   const { candidate_sha: candidateSha, prep_at: prepAt, emitted_optional_routes: emittedOptional } = await readJoinPrepEvidence(evidenceDir);
@@ -1883,6 +1974,14 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence | JoinP
       assertSitemapFinalizerPair(handoff);
     }
     await assertAstroBuildScript(handoff);
+    const uploadsDeclared = await readUploadDeclaration(handoff);
+    const preserved = await readProjectDeployOwnedProjection(handoff.inputs.project_config_path);
+    if (!emdash && preserved.uploads !== undefined && !uploadsDeclared) {
+      halt("UPLOAD_DECLARATION_MISSING", `recorded worker.uploads bucket ${preserved.uploads.bucket_name} has no file_upload_field declaration: the field was removed, or forms.yaml is missing or stale; clear worker.uploads in the project deploy config to confirm removal`, "validation/preflight", {
+        bucket_name: preserved.uploads.bucket_name,
+        causes: "field_removed,forms_missing_or_stale",
+      });
+    }
     if (handoff.inputs.dist_root !== undefined) {
       const headers = await loadBuiltHeaders(handoff.inputs.dist_root);
       if (headers === null) {
@@ -1895,14 +1994,14 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence | JoinP
         await writeFile(path.join(handoff.inputs.project_root, "public", "_headers"), headers);
       }
     }
-    const preserved = await readProjectDeployOwnedProjection(handoff.inputs.project_config_path);
-    const projectConfig = await projectConfigFromPrep(handoff, preserved, noindex.allNoindex || emdash);
+    const projectConfig = await projectConfigFromPrep(handoff, preserved, noindex.allNoindex || emdash, uploadsDeclared);
     let wranglerConfigPath: string | undefined;
     let forbiddenKeys: string[] = [];
     if (emdash) {
       assertValidSchema(projectDeploySchema, projectConfig, handoff.inputs.project_config_path);
     } else {
       await installReviewWrapper(handoff.inputs.project_root);
+      if (projectHasUploads(projectConfig)) await installUploadKit(handoff.inputs.project_root, "prep/emit-deploy-config");
       const wranglerConfig = wranglerConfigFromProject(projectConfig);
       assertValidSchema(projectDeploySchema, projectConfig, handoff.inputs.project_config_path);
       forbiddenKeys = forbiddenRoutingKeys(wranglerConfig);
@@ -2115,6 +2214,7 @@ const expectedReviewCommit = async ({
   const exactFiles = [
     WRANGLER_CONFIG_NAME,
     ...reviewInstalledFiles(handoff.inputs.project_root),
+    ...(projectHasUploads(config) ? uploadInstalledFiles(handoff.inputs.project_root) : []),
     ...handoff.inputs.affected_files,
   ];
   const commitSha = await (dependencies.commitExactFiles ?? commitExactFiles)({
@@ -2123,6 +2223,9 @@ const expectedReviewCommit = async ({
     message: "chore(deploy): refresh Lens site review",
     dry_run: dryRun,
   });
+  if (projectHasUploads(config)) {
+    await assertUploadKitHeadBytes(handoff.inputs.project_root, "validation/upload-kit");
+  }
   await (dependencies.pushProductionBranch ?? pushProductionBranch)({
     project_root: handoff.inputs.project_root,
     production_branch: config.worker.production_branch,
@@ -2159,6 +2262,9 @@ export const runReviewDeploy = async (
     const dryRun = handoff.inputs.dry_run === true;
     const wrapperPath = reviewWrapperPath(handoff.inputs.project_root);
     await assertReviewWrapperMatchesKit(wrapperPath);
+    if (projectHasUploads(config)) {
+      await assertUploadKitWorkingBytes(handoff.inputs.project_root, "validation/upload-kit");
+    }
     const evidencePath = path.join(path.dirname(handoff.outputs.log_path), REVIEW_DEPLOY_EVIDENCE_NAME);
     const reviewOnConfig: ProjectDeployConfig = {
       ...config,
@@ -2624,6 +2730,10 @@ export const runBringUp = async (
       return await runEmdashBringUp({ runId, handoff, config, registry, account, dryRun, wranglerVersion, deps, recovery });
     }
     if (!dryRun) await assertWranglerVersion(wranglerVersion, handoff.inputs.project_root);
+    if (projectHasUploads(config)) {
+      await assertUploadKitWorkingBytes(handoff.inputs.project_root, "validation/upload-kit");
+      await assertUploadKitHeadBytes(handoff.inputs.project_root, "validation/upload-kit");
+    }
     const wrangler = createWranglerRunner(account, dryRun, handoff.inputs.project_root);
     await wrangler.text(["deploy", "--config", path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME)], "connectors/worker-establish", "WRANGLER_DEPLOY_FAILED");
     const client = (deps.createCfRestClient ?? createCfRestClient)(account, dryRun);
@@ -2785,10 +2895,13 @@ const persistReviewOffSource = async ({
   await writeFile(wranglerConfigPath, `${JSON.stringify(staticConfig, null, 2)}\n`);
   const commitSha = await (dependencies.commitExactFiles ?? commitExactFiles)({
     project_root: handoff.inputs.project_root,
-    files: [WRANGLER_CONFIG_NAME],
+    files: [WRANGLER_CONFIG_NAME, ...(projectHasUploads(config) ? uploadInstalledFiles(handoff.inputs.project_root) : [])],
     message: "chore(deploy): disable Lens site review",
     dry_run: false,
   });
+  if (projectHasUploads(config)) {
+    await assertUploadKitHeadBytes(handoff.inputs.project_root, "validation/upload-kit");
+  }
   await (dependencies.pushProductionBranch ?? pushProductionBranch)({
     project_root: handoff.inputs.project_root,
     production_branch: config.worker.production_branch,
@@ -3140,6 +3253,9 @@ export const runGoLive = async (
         { skipped: true, reason: dryRun ? "dry_run" : "cutover_not_confirmed" },
         [],
       );
+    }
+    if (projectHasUploads(config)) {
+      await assertUploadKitWorkingBytes(handoff.inputs.project_root, "validation/upload-kit");
     }
     const reviewOff = await turnReviewModeOff({ runId, handoff, config, account, client, evidenceDir, dependencies });
     config = reviewOff.config;

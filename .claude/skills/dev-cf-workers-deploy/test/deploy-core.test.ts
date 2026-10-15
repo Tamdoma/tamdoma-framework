@@ -13,7 +13,7 @@ import deployLogSchema from "../data/deploy-log.schema.json";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
 import precutoverSnapshotSchema from "../data/precutover-snapshot.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
-import { assertReviewConfig, assertReviewWrapperMatchesKit, assertStaticReviewOffConfig, checkLiveness, createGoLiveReadinessDependencies, declaredAdditionsFor, detectAllNoindexDist, emittedOptionalRoutes, probeReviewWidget, readJoinOffersFile, resolveProjectDeploySchemaFragment, type JoinBringUpEvidence, type JoinGoLiveEvidence, type JoinPrepEvidence, type OfferEntry, type ReviewDeployDependencies, runBringUp, runGoLive, runJoinBringUp, runJoinGoLive, runPrep, runReviewDeploy, verifyDeployedSitemap, type WranglerReviewConfigCandidate, wranglerReviewConfigFromProject } from "../scripts/deploy-core";
+import { assertUploadKitHeadBytes, assertReviewConfig, assertReviewWrapperMatchesKit, assertStaticReviewOffConfig, checkLiveness, createGoLiveReadinessDependencies, declaredAdditionsFor, detectAllNoindexDist, emittedOptionalRoutes, probeReviewWidget, readJoinOffersFile, resolveProjectDeploySchemaFragment, type JoinBringUpEvidence, type JoinGoLiveEvidence, type JoinPrepEvidence, type OfferEntry, type ReviewDeployDependencies, runBringUp, runGoLive, runJoinBringUp, runJoinGoLive, runPrep, runReviewDeploy, verifyDeployedSitemap, type WranglerReviewConfigCandidate, wranglerReviewConfigFromProject } from "../scripts/deploy-core";
 import https from "node:https";
 import http from "node:http";
 import { createHash } from "node:crypto";
@@ -1180,6 +1180,12 @@ test("owned-region manifest matches lifecycle ownership and resolves every schem
       presence: "optional",
       owner: "bring_up",
       writers: ["bring_up"],
+    },
+    uploads: {
+      path: ["worker", "uploads"],
+      presence: "optional",
+      owner: "prep",
+      writers: ["prep"],
     },
   });
   for (const definition of Object.values(PROJECT_DEPLOY_OWNED_REGIONS)) {
@@ -8553,3 +8559,376 @@ test("two contexts on the shared browser cannot see each other's cookies, storag
     await served.close();
   }
 }, 300000);
+
+describe("uploads record and kit", () => {
+  const KIT_FILES = ["upload-worker.mjs", "upload-settings.json"] as const;
+  const kitFileBytes = async (name: string): Promise<Buffer> =>
+    readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "kit", name));
+
+  const formsYamlPathFor = (fixture: Fixture): string =>
+    path.join(fixture.root, ".spec", "workspaces", "website", "deliverables", "development", "forms", "forms.yaml");
+
+  const writeFormsYaml = async (fixture: Fixture, entries: Array<Record<string, unknown>>): Promise<void> => {
+    await writeYaml(formsYamlPathFor(fixture), {
+      $schema: "forms-config-v1",
+      generated: "2026-10-16",
+      forms: entries,
+    });
+  };
+
+  const uploadFormsEntry = { provider: "formspark", form_id: "Up1a2b3c", form_key: "site/contact", name: "Lead capture", owner: "site", action: "https://submit-form.com/Up1a2b3c", source: "/", source_ref: "/.spec/shared/business/integrations/formspark.yaml", file_upload_field: "crtezi" };
+  const plainFormsEntry = { provider: "formspark", form_id: "Pl1a2b3c", form_key: "site/contact", name: "Lead capture", owner: "site", action: "https://submit-form.com/Pl1a2b3c", source: "/", source_ref: "/.spec/shared/business/integrations/formspark.yaml" };
+
+  const seedDeployConfig = async (fixture: Fixture, options: { uploads?: { bucket_name: string } } = {}): Promise<void> => {
+    const baseline = load(await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "static-baseline", "deploy.yaml"), "utf8")) as ProjectDeployConfig;
+    const seeded: ProjectDeployConfig = {
+      ...baseline,
+      worker: {
+        ...baseline.worker,
+        ...(options.uploads === undefined ? {} : { uploads: options.uploads }),
+      },
+    };
+    await writeYaml(fixture.projectConfigPath, seeded);
+  };
+
+  const seedUploadedProject = async (fixture: Fixture): Promise<void> => {
+    await writeFormsYaml(fixture, [uploadFormsEntry]);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  };
+
+  const installUploadSpawnStub = async (spawnedCmds: string[][] = []): Promise<void> => {
+    const wranglerVersion = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-version.txt"), "utf8")).trim();
+    Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0], options?: unknown) => {
+      const cmd = (Array.isArray(input) ? input : (input as { cmd: Array<string | number> }).cmd).map(String);
+      spawnedCmds.push(cmd);
+      if (cmd.includes("git")) {
+        return realSpawn(input as string[], options as Parameters<typeof realSpawn>[1]);
+      }
+      const isVersion = cmd.includes("--version");
+      return {
+        stdout: streamFrom(isVersion ? `${wranglerVersion}\n` : "{}"),
+        stderr: streamFrom(""),
+        exited: Promise.resolve(0),
+      } as ReturnType<typeof Bun.spawn>;
+    }) as typeof Bun.spawn;
+  };
+
+  test("upload HEAD checks use the nested project copy instead of repository-root files", async () => {
+    const repoRoot: string = await mkdtemp(path.join(tmpdir(), "upload-nested-head-"));
+    const projectRoot: string = path.join(repoRoot, "website");
+    try {
+      await mkdir(projectRoot);
+      await gitInProject(repoRoot, ["init", "-q"]);
+      await gitInProject(repoRoot, ["config", "user.email", "fixture@example.test"]);
+      await gitInProject(repoRoot, ["config", "user.name", "fixture"]);
+      for (const name of KIT_FILES) {
+        await writeFile(path.join(projectRoot, name), await kitFileBytes(name));
+      }
+      await gitInProject(repoRoot, ["add", "website"]);
+      await gitInProject(repoRoot, ["commit", "-qm", "nested upload kit"]);
+
+      await expect(assertUploadKitHeadBytes(projectRoot, "validation/upload-kit")).resolves.toBeUndefined();
+
+      for (const name of KIT_FILES) {
+        await writeFile(path.join(repoRoot, name), await kitFileBytes(name));
+      }
+      await writeFile(path.join(projectRoot, "upload-settings.json"), "{}\n");
+      await gitInProject(repoRoot, ["add", "-A"]);
+      await gitInProject(repoRoot, ["commit", "-qm", "nested drift with correct root copies"]);
+      await writeFile(path.join(projectRoot, "upload-settings.json"), await kitFileBytes("upload-settings.json"));
+
+      await expect(assertUploadKitHeadBytes(projectRoot, "validation/upload-kit")).rejects.toMatchObject({
+        code: "UPLOAD_KIT_MISMATCH",
+        context: { file: "upload-settings.json", state: "head_differs" },
+      });
+    } finally {
+      await rm(repoRoot, { recursive: true, force: true });
+    }
+  });
+
+  test("prep records worker.uploads and copies the kit files byte-identical, then preserves the recorded bucket", async () => {
+    const fixture = await createFixture("upload-prep-records");
+    await writeFormsYaml(fixture, [uploadFormsEntry]);
+
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    expect((config.worker as { uploads?: { bucket_name: string } }).uploads).toEqual({ bucket_name: "fixture-site-uploads" });
+    for (const name of KIT_FILES) {
+      expect(await readFile(path.join(fixture.projectRoot, name))).toEqual(await kitFileBytes(name));
+    }
+
+    const custom = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    (custom.worker as { uploads?: { bucket_name: string } }).uploads = { bucket_name: "custom-bucket-9" };
+    await writeYaml(fixture.projectConfigPath, custom);
+
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+
+    const rerun = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    expect((rerun.worker as { uploads?: { bucket_name: string } }).uploads).toEqual({ bucket_name: "custom-bucket-9" });
+    expect(await readFile(fixture.projectConfigPath, "utf8")).toContain("custom-bucket-9");
+  });
+
+  for (const variant of ["field-removed", "forms-absent"] as const) {
+    test(`prep halts UPLOAD_DECLARATION_MISSING before any write on a stale record (${variant})`, async () => {
+      const fixture = await createFixture(`upload-stale-${variant}`);
+      if (variant === "field-removed") {
+        await writeFormsYaml(fixture, [plainFormsEntry]);
+      }
+      await seedDeployConfig(fixture, { uploads: { bucket_name: "fixture-site-uploads" } });
+      const distRoot = path.join(fixture.root, "published-dist");
+      await mkdir(distRoot, { recursive: true });
+      await writeFile(path.join(distRoot, "_headers"), "/* fresh-headers\n");
+      await mkdir(path.join(fixture.projectRoot, "public"), { recursive: true });
+      await writeFile(path.join(fixture.projectRoot, "public", "_headers"), "/* kept-headers\n");
+      const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { dist_root?: string } };
+      handoff.inputs.dist_root = repoRelativePath(distRoot);
+      await writeJson(fixture.prepHandoffPath, handoff);
+      const configBefore = await readFile(fixture.projectConfigPath, "utf8");
+
+      const error = await runPrep(repoRelativePath(fixture.prepHandoffPath)).then(
+        () => { throw new Error("expected stale-record halt"); },
+        (reason) => reason as DeployHalt,
+      );
+
+      expect(error).toBeInstanceOf(DeployHalt);
+      expect(error.code).toBe("UPLOAD_DECLARATION_MISSING");
+      expect(error.message).toContain("fixture-site-uploads");
+      expect(error.message).toContain("removed");
+      expect(error.message).toContain("missing or stale");
+      expect(await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8")).toBe("/* kept-headers\n");
+      expect(await readFile(fixture.projectConfigPath, "utf8")).toBe(configBefore);
+      expect(existsSync(path.join(fixture.projectRoot, "wrangler.jsonc"))).toBe(false);
+      for (const name of KIT_FILES) {
+        expect(existsSync(path.join(fixture.projectRoot, name))).toBe(false);
+      }
+      const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as { error_code: string };
+      expect(deployError.error_code).toBe("UPLOAD_DECLARATION_MISSING");
+    });
+  }
+
+  test("prep passes without worker.uploads after the stale record is cleared", async () => {
+    const fixture = await createFixture("upload-record-cleared");
+    await seedDeployConfig(fixture);
+    await writeFormsYaml(fixture, [plainFormsEntry]);
+
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    expect("uploads" in config.worker).toBe(false);
+    expect(await readFile(fixture.projectConfigPath, "utf8"))
+      .toBe(await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "static-baseline", "deploy.yaml"), "utf8"));
+    for (const name of KIT_FILES) {
+      expect(existsSync(path.join(fixture.projectRoot, name))).toBe(false);
+    }
+  });
+
+  test("prep repairs a drifted kit file to the framework original", async () => {
+    const fixture = await createFixture("upload-prep-repair");
+    await seedUploadedProject(fixture);
+    await writeFile(path.join(fixture.projectRoot, "upload-worker.mjs"), "// drifted\n");
+
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+
+    expect(await readFile(path.join(fixture.projectRoot, "upload-worker.mjs"))).toEqual(await kitFileBytes("upload-worker.mjs"));
+  });
+
+  test("bring_up halts UPLOAD_KIT_MISMATCH on a changed working kit file before the local deploy", async () => {
+    const fixture = await createFixture("upload-bring-up-working-drift");
+    await seedUploadedProject(fixture);
+    await writeFile(path.join(fixture.projectRoot, "upload-settings.json"), "{}\n");
+    const spawnedCmds: string[][] = [];
+    await installUploadSpawnStub(spawnedCmds);
+
+    await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toMatchObject({
+      code: "UPLOAD_KIT_MISMATCH",
+    });
+
+    expect(spawnedCmds.every((cmd) => !cmd.includes("wrangler"))).toBe(true);
+    expect(existsSync(path.join(fixture.logsDir, "workers-bring-up.json"))).toBe(false);
+  });
+
+  test("bring_up halts UPLOAD_KIT_MISMATCH naming an uncommitted kit file before its first deploy", async () => {
+    const fixture = await createFixture("upload-bring-up-uncommitted");
+    await seedUploadedProject(fixture);
+    await gitInProject(fixture.projectRoot, ["init", "-q"]);
+    await gitInProject(fixture.projectRoot, ["config", "user.email", "fixture@example.test"]);
+    await gitInProject(fixture.projectRoot, ["config", "user.name", "fixture"]);
+    await gitInProject(fixture.projectRoot, ["add", "-A"]);
+    await gitInProject(fixture.projectRoot, ["reset", "-q", "upload-settings.json"]);
+    await gitInProject(fixture.projectRoot, ["commit", "-qm", "site without kit"]);
+    const spawnedCmds: string[][] = [];
+    await installUploadSpawnStub(spawnedCmds);
+
+    const error = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath)).then(
+      () => { throw new Error("expected uncommitted kit halt"); },
+      (reason) => reason as DeployHalt,
+    );
+
+    expect(error.code).toBe("UPLOAD_KIT_MISMATCH");
+    expect(error.message).toContain("upload-settings.json");
+    expect(spawnedCmds.every((cmd) => !cmd.includes("wrangler"))).toBe(true);
+  });
+
+  test("review_deploy halts UPLOAD_KIT_MISMATCH on a changed working kit file before any write", async () => {
+    const fixture = await createFixture("upload-review-working-drift");
+    await prepareUploadReviewFixture(fixture);
+    await writeFile(path.join(fixture.projectRoot, "upload-worker.mjs"), "// drifted\n");
+    const events: string[] = [];
+
+    await expect(runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), successfulReviewDependencies(events))).rejects.toMatchObject({
+      code: "UPLOAD_KIT_MISMATCH",
+    });
+
+    expect(events).toEqual([]);
+    expect(existsSync(path.join(fixture.logsDir, "workers-review-deploy.json"))).toBe(false);
+  });
+
+  test("review_deploy commit list carries both kit files and halts on committed drift before the push", async () => {
+    const fixture = await createFixture("upload-review-commit-list");
+    await prepareUploadReviewFixture(fixture);
+    await initProjectGit(fixture);
+    await gitInProject(fixture.projectRoot, ["add", "-A"]);
+    await gitInProject(fixture.projectRoot, ["commit", "-qm", "site"]);
+    await writeFile(path.join(fixture.projectRoot, "upload-settings.json"), "{}\n");
+    await gitInProject(fixture.projectRoot, ["add", "upload-settings.json"]);
+    await gitInProject(fixture.projectRoot, ["commit", "-qm", "drifted kit"]);
+    await writeFile(path.join(fixture.projectRoot, "upload-settings.json"), await kitFileBytes("upload-settings.json"));
+    const events: string[] = [];
+
+    await expect(runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), successfulReviewDependencies(events))).rejects.toMatchObject({
+      code: "UPLOAD_KIT_MISMATCH",
+    });
+
+    const commitLine = events.find((event) => event.startsWith("commit:"));
+    expect(commitLine).toBeDefined();
+    const committedFiles = (commitLine ?? "").slice("commit:".length).split(",");
+    expect(committedFiles).toContain("upload-worker.mjs");
+    expect(committedFiles).toContain("upload-settings.json");
+    expect(events).not.toContain("push");
+  });
+
+  test("go_live halts UPLOAD_KIT_MISMATCH on a changed working kit file before DNS mutation", async () => {
+    const fixture = await createFixture("upload-go-live-working-drift");
+    await writeFormsYaml(fixture, [uploadFormsEntry]);
+    await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+    await writeFile(path.join(fixture.projectRoot, "upload-worker.mjs"), "// drifted\n");
+    const deletedRecordIds: string[] = [];
+    const client = createRollbackClient([], deletedRecordIds, [], "active");
+
+    await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+      createCfRestClient: () => client,
+      commitExactFiles: async () => "review-off-commit",
+      pushProductionBranch: async () => { throw new Error("push reached"); },
+      verifyRemoteProductionCommit: async () => true,
+    })).rejects.toMatchObject({ code: "UPLOAD_KIT_MISMATCH" });
+
+    expect(deletedRecordIds).toEqual([]);
+  });
+
+  test("review-off commit list carries both kit files and halts on committed drift before the push", async () => {
+    const fixture = await createFixture("upload-review-off-commit-list");
+    await writeFormsYaml(fixture, [uploadFormsEntry]);
+    await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+    await initProjectGit(fixture);
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    config.builds.production_trigger_uuid = "production-trigger-1";
+    config.review = { mode: "on", wrapper_path: "lens-review-worker.mjs" };
+    await writeYaml(fixture.projectConfigPath, config);
+    await gitInProject(fixture.projectRoot, ["add", "-A"]);
+    await gitInProject(fixture.projectRoot, ["commit", "-qm", "site"]);
+    await writeFile(path.join(fixture.projectRoot, "upload-worker.mjs"), "// drifted\n");
+    await gitInProject(fixture.projectRoot, ["add", "upload-worker.mjs"]);
+    await gitInProject(fixture.projectRoot, ["commit", "-qm", "drifted kit"]);
+    await writeFile(path.join(fixture.projectRoot, "upload-worker.mjs"), await kitFileBytes("upload-worker.mjs"));
+    const commitFiles: string[][] = [];
+    const events: string[] = [];
+
+    await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+      createCfRestClient: () => ({
+        ...createRollbackClient([], [], [], "active"),
+        triggerBuild: async () => "review-off-build",
+        buildStatus: async () => "success",
+      }),
+      resolveTransportRemote: async () => ({ mode: "configured", name: "origin" }),
+      commitExactFiles: async (input) => {
+        commitFiles.push(input.files);
+        events.push(`commit:${input.files.join(",")}`);
+        return "review-off-commit";
+      },
+      pushProductionBranch: async () => {
+        events.push("push");
+        return true;
+      },
+      verifyRemoteProductionCommit: async () => true,
+    })).rejects.toMatchObject({ code: "UPLOAD_KIT_MISMATCH" });
+
+    expect(commitFiles).toHaveLength(1);
+    expect(commitFiles[0]).toContain("upload-worker.mjs");
+    expect(commitFiles[0]).toContain("upload-settings.json");
+    expect(events).not.toContain("push");
+  });
+
+  test("join prep halts UPLOAD_KIT_MISMATCH on a changed working kit file for an upload hub", async () => {
+    const fixture = await createFixture("upload-join-prep-working-drift");
+    await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    (config.worker as { uploads?: { bucket_name: string } }).uploads = { bucket_name: "fixture-site-uploads" };
+    await writeYaml(fixture.projectConfigPath, config);
+    for (const name of KIT_FILES) {
+      await writeFile(path.join(fixture.projectRoot, name), await kitFileBytes(name));
+    }
+    await writeFile(path.join(fixture.projectRoot, "upload-worker.mjs"), "// drifted\n");
+    installJoinFetch();
+
+    await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toMatchObject({
+      code: "UPLOAD_KIT_MISMATCH",
+    });
+
+    expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(false);
+    const persisted = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    expect(persisted.live_commit_sha).toBe("a".repeat(40));
+  });
+
+  test("join bring_up halts UPLOAD_KIT_MISMATCH on committed kit drift at its entry", async () => {
+    const fixture = await createFixture("upload-join-bring-up-head-drift");
+    const { candidateSha } = await materializeJoinRepo(fixture.projectRoot);
+    await writeJoinFixture(fixture, { live_commit_sha: "a".repeat(40) });
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    (config.worker as { uploads?: { bucket_name: string } }).uploads = { bucket_name: "fixture-site-uploads" };
+    await writeYaml(fixture.projectConfigPath, config);
+    for (const name of KIT_FILES) {
+      await writeFile(path.join(fixture.projectRoot, name), await kitFileBytes(name));
+    }
+    await gitInProject(fixture.projectRoot, ["add", "-A"]);
+    await gitInProject(fixture.projectRoot, ["commit", "-qm", "kit files"]);
+    await writeFile(path.join(fixture.projectRoot, "upload-settings.json"), "{}\n");
+    await gitInProject(fixture.projectRoot, ["add", "upload-settings.json"]);
+    await gitInProject(fixture.projectRoot, ["commit", "-qm", "drifted kit"]);
+    await writeFile(path.join(fixture.projectRoot, "upload-settings.json"), await kitFileBytes("upload-settings.json"));
+    installJoinFetch({ branchHead: candidateSha });
+    Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+
+    await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toMatchObject({
+      code: "UPLOAD_KIT_MISMATCH",
+    });
+
+    expect(existsSync(path.join(fixture.logsDir, "workers-bring-up.json"))).toBe(false);
+  });
+});
+
+const prepareUploadReviewFixture = async (fixture: Fixture): Promise<void> => {
+  const formsPath = path.join(fixture.root, ".spec", "workspaces", "website", "deliverables", "development", "forms", "forms.yaml");
+  await writeYaml(formsPath, {
+    $schema: "forms-config-v1",
+    generated: "2026-10-16",
+    forms: [{ provider: "formspark", form_id: "Up1a2b3c", form_key: "site/contact", name: "Lead capture", owner: "site", action: "https://submit-form.com/Up1a2b3c", source: "/", source_ref: "/.spec/shared/business/integrations/formspark.yaml", file_upload_field: "crtezi" }],
+  });
+  await prepareReviewDeployFixture(fixture);
+};
+
+const initProjectGit = async (fixture: Fixture): Promise<void> => {
+  await gitInProject(fixture.projectRoot, ["init", "-q"]);
+  await gitInProject(fixture.projectRoot, ["config", "user.email", "fixture@example.test"]);
+  await gitInProject(fixture.projectRoot, ["config", "user.name", "fixture"]);
+};

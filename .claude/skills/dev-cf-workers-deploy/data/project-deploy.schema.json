@@ -43,6 +43,14 @@
         "workers_dev_post_go_live": { "enum": ["keep_enabled", "disable_after_config_sync"] },
         "build_poll_budget_seconds": { "type": "integer", "minimum": 15 },
         "runtime": { "enum": ["static", "emdash"] },
+        "uploads": {
+          "type": "object",
+          "required": ["bucket_name"],
+          "properties": {
+            "bucket_name": { "type": "string", "minLength": 1 }
+          },
+          "additionalProperties": false
+        },
         "emdash": {
           "type": "object",
           "required": ["d1_database_name", "media_bucket_name", "session_kv_title", "placement", "site_url", "bun_version", "alert_inbox"],
