@@ -44,6 +44,12 @@
       "expect": ["field-name"]
     },
     {
+      "name": "field-collides-with-hidden-source-field",
+      "field": "page_url",
+      "markup": "<input type=\"file\"><input type=\"hidden\" name=\"page_url\" value=\"https://x.example/\"><input type=\"hidden\" name=\"page_url\" value=\"\"><input type=\"hidden\" name=\"utm_source\" value=\"\"><input type=\"hidden\" name=\"_email.template.title\" value=\"t\">",
+      "expect": ["field-name"]
+    },
+    {
       "name": "second-template-title",
       "field": "crtezi",
       "markup": "<input type=\"file\"><input type=\"hidden\" name=\"crtezi\"><input type=\"hidden\" name=\"_email.template.title\" value=\"t\"><input type=\"hidden\" name=\"_email.template.title\" value=\"u\">",

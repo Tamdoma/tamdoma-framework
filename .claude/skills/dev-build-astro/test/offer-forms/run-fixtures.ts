@@ -79,6 +79,7 @@ const DOC_CONTRACTS: Record<string, string[]> = {
     'form_key',
     'form_entries',
     'offers.yaml',
+    'file_upload_field',
   ],
 };
 
@@ -216,7 +217,10 @@ function validateUploadPage(markup: string, field: string | null): string[] {
     if (fileInputs.length !== 1 || fileInputs.some((tag) => attr(tag, 'name') !== null)) fails.add('unnamed-input');
     if (!inputs.some((tag) => attr(tag, 'name') === field && attr(tag, 'type') === 'hidden')) fails.add('field-name');
     if (field.startsWith('_')) fails.add('field-name');
-    if (inputs.some((tag) => attr(tag, 'name') === field && attr(tag, 'type') !== 'hidden')) fails.add('field-name');
+    // The declared name must belong to the single hidden carrier; any other
+    // same-name input — a text field or a hidden source field like page_url —
+    // is a collision, which duplicates the submitted value.
+    if (inputs.filter((tag) => attr(tag, 'name') === field).length !== 1) fails.add('field-name');
     const titles = inputs.filter((tag) => attr(tag, 'name') === '_email.template.title');
     if (titles.length !== 1) fails.add('template-title');
   } else {
