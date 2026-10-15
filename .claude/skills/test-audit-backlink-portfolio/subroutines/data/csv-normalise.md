@@ -177,14 +177,14 @@ For each competitor `BacklinkPull`, populate `manifest.target_site_tokens` field
 | Field | Source for competitor `BacklinkPull` |
 |---|---|
 | `domain_tokens` | Derived from the competitor host using `libraries/url-normalisation.md`, including apex and `www.` variant. |
-| `brand_tokens` | API mode: registrable-domain second-level label plus first salient noun phrase from SERP title when enabled. CSV mode: optional `raw/competitors/[slug]/manifest.json.brand_tokens`, fallback to the registrable-domain second-level label. |
+| `brand_tokens` | `manifest.competitor_brands[apex].brands`, imported from the site vocabulary's `competitor_brands` section by `prep/target-resolution` (filled by the analysis-phase extraction step; operator edits win). An absent entry produces `[]`; the registrable-domain label is never used as a brand. |
 | `location_tokens` | Inherit from audit target `target_site_tokens.location_tokens`. |
 | `service_tokens` | Inherit from audit target `target_site_tokens.service_tokens`. |
 | `competitor_domain_tokens` | Empty `[]`. |
 | `body_scrape_sentinels` | Inherit from audit target `target_site_tokens.body_scrape_sentinels`. |
 | `cluster_taxonomy` | Inherit from audit target `target_site_tokens.cluster_taxonomy`. |
 
-Never reuse the audit target's `brand_tokens` for a competitor.
+Never reuse the audit target's `brand_tokens` for a competitor. The competitor side `manifest.json` no longer carries `brand_tokens`, and no second-level domain-label fallback exists.
 
 The competitor host resolves in this order: `manifest.competitors[].host` keyed by `competitor_slug`, else `raw/competitors/[slug]/manifest.json.target_url` host, else refusal `MISSING_COMPETITOR_HOST: [slug]`. Folder slugs are never de-hyphenated into hosts.
 

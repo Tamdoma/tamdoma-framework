@@ -18,6 +18,7 @@ const VOCABULARY_TEMPLATE = [
   "body_scrape_sentinels: []",
   "location_tokens: []",
   "competitor_domain_tokens: []",
+  "competitor_brands: {}",
   "cluster_taxonomy:",
   "  Repair:",
   "    - repair",

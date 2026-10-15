@@ -1,23 +1,24 @@
-I ran all 20 analysis steps for run 2026-10-14T00-00-00Z and wrote every declared output. The completion gate (`check-analysis-completion.ts`) exits 0.
+DONE
 
-**Findings**
-- F1. **Surges:** there are 2 critical link surges, one on the target and one on the competitor. Both also appeared in the prior run.
-- F2. **Link grades:** spam-src-101.test is graded critical and src-073.test has 3 links graded high. The competitor has no high or critical links.
-- F3. **Disavow:** disavow.txt has one line, `domain:spam-src-101.test`, and uploading it is recommended. src-073.test was flagged by only one check, so it stays out of disavow.txt.
-- F4. **Change since 2026-10-13:** brand-name anchors went down by 1 and exact-match anchors went up by 2. Brand share fell from 0.1798 to 0.1667. spam-src-101.test is newly flagged and spam-src-100.test is no longer flagged.
-- F5. **Coverage:** all 7 rows are "unavailable" because no technical pack is recorded for this run.
-- F6. **Source topicality:** 0 findings, because the pulls have no source text to check.
+Log: .temp/backlink-spine-capture/analysis-second.log.md
 
-**Checks**
-- The citation and style checks passed on both reports.
-- The second-pass review notes raise only low-severity, optional wording points.
-- No audit data was made up. Every value comes from the seeded pulls and the prior run.
-- The temp files in `/tmp/bl-analysis/` and `/tmp/rebuild-2nd.json` are deleted.
+The analysis phase for fixture-heating.test, run 2026-10-14T00-00-00Z, finished all 21 steps. The completion gate (`check-analysis-completion.ts`) exited 0.
 
-**Files**
-- Run outputs: `<consumer>/seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/`
-- Reports: `report-team.md` and `report-client.md` in that folder.
+**Validators**
+- The link-timing sanity check passed.
+- The citation check passed on both reports, and the disavow safety checks passed.
+- Pass 1 of the AI-writing check passed on both reports, with every density count well under its cap. The pass-2 notes list only minor wording points.
+- The six result files are tied to the current sha256 of each report.
 
-No prior disavow file was supplied. Because of that, `disavow-cumulative.txt` leaves out spam-src-100.test. If the cumulative file needs it, rerun the disavow builder with `--prior-file`.
+**Report changes to pass the citation check**
+- I added `[toxicity-tier-3]` to the client report's Limitations sentence that says an unflagged host is not proven clean.
+- I added `[disavow-justification-stance]` to the team report's sentence about the cumulative disavow file.
+- The citation check is a temporary script I wrote, because the skill has no script for it. My first draft flagged plain count table rows and label lines. The contract exempts those, so I narrowed the script to match. The prior run's identical lines also passed.
 
-DONE. Log: `<consumer>/.temp/backlink-spine-capture/analysis-second.log.md`
+**Key results**
+- **Link surge:** the critical target surge from 2022-07-04 to 2022-07-17 (18 links) is still present.
+- **Disavow:** the only new disavow line is the Tier 3 host spam-src-101.test. The cumulative file has 2 lines. src-073.test was held back because only one detector flagged it.
+- **Branded share:** 16.7%, against a competitor median of 27.5%.
+- **Service pages:** coverage could not be checked for any of the 7 clusters, because the run has no technical SEO crawl.
+
+The run is ready for the review phase. All outputs are in `seo/fixture-heating.test/backlink-pulls/2026-10-14T00-00-00Z/`. I deleted the temp files in /tmp.

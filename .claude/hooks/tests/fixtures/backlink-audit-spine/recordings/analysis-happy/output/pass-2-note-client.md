@@ -1,13 +1,12 @@
 ---
-report_sha256: 076ad4732ad6028faccd853c50bcf057a4bbb045d161749bfb0fdd35ebc73d97
+report_sha256: 68f6505c20d11f57c2d00d31914e3eb845939705dbc7f9df35fa7cabf9949187
 ---
 
-# Pass-2 review note: report-client.md
+# Pass 2 note: report-client.md
 
-Advisory only. Pass 1 cleared this report.
+No medium or high concerns. Each finding states one fact with its number and source, and the sentence rhythm varies between findings. "Referring domains" is reused plainly across Findings 3 and 4 rather than renamed, which is correct.
 
-1. Location: Finding 4, first sentence. Severity: low. Reason: "look very different" is a generic opener that the following numbers already show. Suggested rewrite: start with the numbers. "16 of your 89 referring domains link with your brand name. For fixture-rival-test, 228 of 246 referring domains use anchors our classifier files as spam."
+Low-severity concerns:
 
-2. Location: Finding 3 and Recommended Actions. Severity: low. Reason: "three weak links from a single site" and "the three src-073.test pages" refer to the same three links with slightly different nouns. Suggested rewrite: use "the three src-073.test links" in both places.
-
-No medium or high concerns. The report states evidence plainly and keeps link-quality grades, toxic tiers and disavow lines separate.
+1. Link Quality and Toxicity, second paragraph: "Tier 0 0, Tier 1 0, Tier 2 0 and Tier 3 1" reads as a run of digits. Reason: tier labels and counts collide. Suggested rewrite: "One link is in Tier 3. Tiers 0, 1 and 2 hold no links in this window."
+2. Finding 1: "Fast link growth can be normal, for example after press coverage" is a general statement. Reason: it is a reasonable caution but has no run evidence behind it. Suggested rewrite: "The patent does not treat every spike as a problem, so we list this window for review [us-8407231]."

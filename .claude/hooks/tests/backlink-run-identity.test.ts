@@ -146,7 +146,10 @@ test('analysis handoff carrying resolver resume output is admitted', () => {
   assertAdmitted(
     'analysis',
     { scope: 'analysis', manifest_path: FIXTURE_MANIFEST_REL, backlink_pull_result: {}, ...identity },
-    `seo/${identity.site_slug}/backlink-pulls/${identity.run_id}/`
+    // competitor-brand-names: the extraction step writes
+    // seo/[site_slug]/target-vocabulary.yaml, so the analysis deliverable dir
+    // widens from the run dir to the site dir.
+    `seo/${identity.site_slug}/`
   );
 });
 

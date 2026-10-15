@@ -1,0 +1,20 @@
+{
+  "case": "analysis-v1-prior",
+  "capture_command": "bun .claude/hooks/tests/fixtures/backlink-audit-spine/scripts/capture-audit.ts --case analysis-v1-prior",
+  "source": "live claude -p session, skill dispatch test-audit-backlink-portfolio route analysis over the pull-slice run",
+  "revision": "480637b2057170ef6845e851b19c4d5074ed7953",
+  "recorded_at": "2026-10-15T02:46:49.948Z",
+  "claude_version": "2.1.299 (Claude Code)",
+  "launch": {
+    "model": "claude-sonnet-5-5",
+    "effort": "medium",
+    "skipPermissions": false
+  },
+  "expected_child": {
+    "model": "claude-opus-5-5",
+    "effort": "medium"
+  },
+  "consumer_root": "<consumer>",
+  "session_id": "bcf3d3ed-7774-489b-9803-c71ed4e77f46",
+  "wall_ms": 644630
+}

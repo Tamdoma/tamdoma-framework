@@ -11,10 +11,16 @@
       "host": "fixture-rival.test",
       "registrable_domain": "fixture-rival.test",
       "source_clusters": []
+    },
+    {
+      "competitor_slug": "fixture-rival-two-test",
+      "host": "fixture-rival-two.test",
+      "registrable_domain": "fixture-rival-two.test",
+      "source_clusters": []
     }
   ],
   "discovery": {
-    "realised_count": 1,
+    "realised_count": 2,
     "discovery_cap": 15,
     "competitor_pull_cap": 3,
     "country": "us",
@@ -141,6 +147,18 @@
     {
       "endpoint": "data/ahrefs-backlinks-pull@competitor:fixture-rival-test",
       "cost": null
+    },
+    {
+      "endpoint": "data/ahrefs-anchors-pull@competitor:fixture-rival-two-test",
+      "cost": null
+    },
+    {
+      "endpoint": "data/ahrefs-referring-domains-pull@competitor:fixture-rival-two-test",
+      "cost": null
+    },
+    {
+      "endpoint": "data/ahrefs-backlinks-pull@competitor:fixture-rival-two-test",
+      "cost": null
     }
   ],
   "toxicity_window_days": 90,
@@ -149,5 +167,14 @@
     "evidence": "manual-action",
     "actor": "capture",
     "rationale": "fixture seed"
-  }
+  },
+  "competitor_brands": {
+    "fixture-rival-two.test": {
+      "brands": [
+        "Fixture Rival Two"
+      ],
+      "source": "operator"
+    }
+  },
+  "target_resolved_at": "2026-10-13T00:00:00Z"
 }

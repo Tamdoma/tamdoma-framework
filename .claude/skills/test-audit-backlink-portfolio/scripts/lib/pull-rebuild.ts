@@ -38,6 +38,7 @@ export interface PullManifest {
   input_source: "ahrefs-api" | "user-csv";
   quota_cost: number | null;
   competitor_slug?: string;
+  competitor_brands?: Record<string, { brands: string[]; source: string }>;
   target_site_tokens?: TargetSiteTokens;
   unknown_headers: {
     anchors: string[];
@@ -495,6 +496,11 @@ const buildBacklinkRows = (table: ResolvedTable): BacklinkRow[] =>
 // then brand tokens, whitespace collapse, lowercase.
 const URL_FORM = /(?:https?:\/\/|\/\/)[^\s"'<>]+|www\.[^\s"'<>]+/gi;
 
+// "&" reads as "and": normalized on anchor text after URL forms strip (so a
+// foreign URL's query ampersands never reach token matching) and on token
+// patterns before regex construction.
+const normalizeAmpersand = (value: string): string => value.replace(/\s*&\s*/g, " and ");
+
 export interface StripEvidence {
   kind: "url" | "domain" | "brand";
   token: string;
@@ -528,11 +534,13 @@ export const stripFreeText = (anchor: string, domainTokens: string[], brandToken
     evidence.push({ kind: "url", token: owner, matched_text: match });
     return " ";
   });
+  text = normalizeAmpersand(text);
   const stripTokens = (tokens: string[], kind: "domain" | "brand"): void => {
     const boundary = kind === "domain" ? "(?<![a-z0-9])" : "(?<![a-z0-9.])";
     for (const token of [...tokens].sort((a, b) => b.length - a.length)) {
-      if (token === "") continue;
-      const pattern = new RegExp(`${boundary}${escapeRegExp(token)}(?![a-z0-9.])`, "gi");
+      const patternText = normalizeAmpersand(token);
+      if (patternText === "") continue;
+      const pattern = new RegExp(`${boundary}${escapeRegExp(patternText)}(?![a-z0-9.])`, "gi");
       text = text.replace(pattern, (match) => {
         evidence.push({ kind, token, matched_text: match });
         return " ";
@@ -731,6 +739,9 @@ const resolveCompetitorHost = (slug: string, dir: string, manifest: ManifestReco
   throw new RebuildRefusal("MISSING_COMPETITOR_HOST", slug);
 };
 
+// plan D3: competitor brand tokens come only from manifest.competitor_brands
+// (imported from the site vocabulary by prep/target-resolution); the
+// second-level domain label never substitutes for a real brand name.
 const competitorTokens = (
   slug: string,
   dir: string,
@@ -739,15 +750,13 @@ const competitorTokens = (
 ): TargetSiteTokens => {
   const host = resolveCompetitorHost(slug, dir, manifest);
   const apex = host.replace(/^www\./, "");
-  const sideManifestPath = join(dir, "manifest.json");
-  const side = existsSync(sideManifestPath) ? readJsonFile<ManifestRecord>(sideManifestPath) : {};
-  const declaredBrands = Array.isArray(side.brand_tokens)
-    ? side.brand_tokens.filter((token): token is string => typeof token === "string")
+  const imported = (manifest.competitor_brands as Record<string, { brands?: unknown }> | undefined)?.[apex];
+  const brands = Array.isArray(imported?.brands)
+    ? imported.brands.filter((token): token is string => typeof token === "string" && token !== "")
     : [];
-  const secondLevel = apex.split(".").slice(-2)[0] ?? apex;
   return {
     domain_tokens: [apex, `www.${apex}`],
-    brand_tokens: declaredBrands.length > 0 ? declaredBrands : [secondLevel],
+    brand_tokens: brands,
     location_tokens: [...(targetTokens?.location_tokens ?? [])],
     service_tokens: [...(targetTokens?.service_tokens ?? [])],
     competitor_domain_tokens: [],

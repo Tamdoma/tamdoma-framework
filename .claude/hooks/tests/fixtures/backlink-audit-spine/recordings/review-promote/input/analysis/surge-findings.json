@@ -717,8 +717,53 @@
         "first_seen_row_count": 25,
         "window_days": 14,
         "median_lookback_days": 90,
-        "surge_ratio": "Infinity",
+        "surge_ratio": 160.71428571428572,
         "window_link_count": 25,
+        "lookback_median_daily_count": 0
+      }
+    }
+  },
+  {
+    "finding_id": "f05bbbe5fa4efa72807d7d0f9ae715735359a813",
+    "detector_id": "patent-surge-detection",
+    "citation_keys": [
+      "us-8407231",
+      "us-8577893"
+    ],
+    "caveats": [],
+    "severity": "info",
+    "scope": "competitor",
+    "competitor_slug": "fixture-rival-two-test",
+    "pattern_name": "no surge detected",
+    "evidence": {
+      "anchor_rows": [],
+      "referring_domain_rows": [],
+      "backlink_rows": [],
+      "metrics": {
+        "window_start": "2024-11-05",
+        "window_end": "2024-11-18",
+        "daily_counts": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "input_row_count": 3,
+        "first_seen_row_count": 1,
+        "window_days": 14,
+        "median_lookback_days": 90,
+        "surge_ratio": 6.428571428571428,
+        "window_link_count": 1,
         "lookback_median_daily_count": 0
       }
     }
@@ -1243,7 +1288,7 @@
         "first_seen_row_count": 18,
         "window_days": 14,
         "median_lookback_days": 90,
-        "surge_ratio": "Infinity",
+        "surge_ratio": 115.71428571428572,
         "window_link_count": 18,
         "lookback_median_daily_count": 0
       }

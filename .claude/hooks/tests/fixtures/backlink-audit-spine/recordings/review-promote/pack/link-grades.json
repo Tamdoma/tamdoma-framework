@@ -12,12 +12,7 @@
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 81,
-            "url_rating_source": 0.5,
-            "traffic": 3
-          }
+          "matched_signals": {}
         }
       ],
       "link_summary": {
@@ -53,12 +48,7 @@
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 93,
-            "url_rating_source": 11,
-            "traffic": 1
-          }
+          "matched_signals": {}
         }
       ],
       "link_summary": {
@@ -97,15 +87,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -145,15 +129,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -193,15 +171,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -241,15 +213,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -289,15 +255,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 0,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -337,15 +297,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 51,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -385,15 +339,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 35,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -433,15 +381,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -481,15 +423,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -529,15 +465,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -577,15 +507,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -625,15 +549,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 0,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -673,15 +591,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -721,15 +633,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -769,15 +675,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 0,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -817,15 +717,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 0,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -865,15 +759,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -913,15 +801,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -961,15 +843,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 0,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -1009,15 +885,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -1057,15 +927,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 51,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -1105,15 +969,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 51,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -1153,15 +1011,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -1201,15 +1053,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -1249,15 +1095,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -1297,15 +1137,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 0,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -1345,15 +1179,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 50,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -1393,15 +1221,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 95,
             "url_rating_source": 52,
-            "traffic": 0,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 95,
+            "traffic": 0
           }
         }
       ],
@@ -1415,6 +1237,134 @@
           "url_rating_source": 52,
           "traffic": 0,
           "traffic_domain": null,
+          "link_type": "text",
+          "rel_attributes": {
+            "nofollow": false,
+            "ugc": false,
+            "sponsored": false
+          },
+          "is_redirect": false
+        }
+      },
+      "recommendation_seed": "monitor"
+    },
+    {
+      "detector_id": "ahrefs-spam-signals",
+      "link_id": "7873b6082c9864747639b98e5eeb4379c2210758",
+      "grade": "clean",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-two-test",
+      "rule_hits": [
+        {
+          "rule_id": "clean-editorial-supported",
+          "citation_chain": [
+            "ahrefs-is-spam-field",
+            "ahrefs-domain-rating",
+            "ahrefs-traffic"
+          ],
+          "matched_signals": {
+            "is_spam": false,
+            "domain_rating_source": 34,
+            "traffic": 120
+          }
+        }
+      ],
+      "link_summary": {
+        "source_url": "https://src-201.test/reviews/local-hvac",
+        "target_url": "https://fixture-rival-two.test/",
+        "anchor_text": "Fixture Rival Two",
+        "ahrefs_signals": {
+          "is_spam": false,
+          "domain_rating_source": 34,
+          "url_rating_source": 18,
+          "traffic": 120,
+          "traffic_domain": 120,
+          "link_type": "text",
+          "rel_attributes": {
+            "nofollow": false,
+            "ugc": false,
+            "sponsored": false
+          },
+          "is_redirect": false
+        }
+      },
+      "recommendation_seed": "preserve"
+    },
+    {
+      "detector_id": "ahrefs-spam-signals",
+      "link_id": "ae86a6938fb8b7ca5e14455d6436f95d54f3a36b",
+      "grade": "critical",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-two-test",
+      "rule_hits": [
+        {
+          "rule_id": "critical-is-spam-corroborated",
+          "citation_chain": [
+            "ahrefs-is-spam-field",
+            "ahrefs-url-rating",
+            "ahrefs-domain-rating",
+            "ahrefs-traffic"
+          ],
+          "matched_signals": {
+            "is_spam": true,
+            "url_rating_source": 4,
+            "domain_rating_source": 12,
+            "traffic": 8
+          }
+        }
+      ],
+      "link_summary": {
+        "source_url": "https://src-203.test/links",
+        "target_url": "https://fixture-rival-two.test/",
+        "anchor_text": "click here",
+        "ahrefs_signals": {
+          "is_spam": true,
+          "domain_rating_source": 12,
+          "url_rating_source": 4,
+          "traffic": 8,
+          "traffic_domain": 8,
+          "link_type": "text",
+          "rel_attributes": {
+            "nofollow": true,
+            "ugc": false,
+            "sponsored": false
+          },
+          "is_redirect": false
+        }
+      },
+      "recommendation_seed": "disavow-candidate"
+    },
+    {
+      "detector_id": "ahrefs-spam-signals",
+      "link_id": "b328685a5f90e86b61be43fa575e24a5072dac83",
+      "grade": "medium",
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-two-test",
+      "rule_hits": [
+        {
+          "rule_id": "medium-weak-source-followed",
+          "citation_chain": [
+            "ahrefs-url-rating",
+            "ahrefs-domain-rating",
+            "ahrefs-traffic"
+          ],
+          "matched_signals": {
+            "url_rating_source": 9,
+            "domain_rating_source": 21,
+            "traffic": 45
+          }
+        }
+      ],
+      "link_summary": {
+        "source_url": "https://src-202.test/guides/furnace-install",
+        "target_url": "https://fixture-rival-two.test/install",
+        "anchor_text": "Fixture Rival Two furnace installation",
+        "ahrefs_signals": {
+          "is_spam": false,
+          "domain_rating_source": 21,
+          "url_rating_source": 9,
+          "traffic": 45,
+          "traffic_domain": 45,
           "link_type": "text",
           "rel_attributes": {
             "nofollow": false,
@@ -1442,13 +1392,7 @@
           "matched_signals": {
             "is_spam": false,
             "domain_rating_source": 43,
-            "url_rating_source": 16,
-            "traffic": 2860,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 2860
           }
         }
       ],
@@ -1489,13 +1433,7 @@
           "matched_signals": {
             "is_spam": false,
             "domain_rating_source": 43,
-            "url_rating_source": 16,
-            "traffic": 2860,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "traffic": 2860
           }
         }
       ],
@@ -1536,8 +1474,8 @@
           ],
           "matched_signals": {
             "is_spam": true,
-            "domain_rating_source": 1.1,
             "url_rating_source": 0.3,
+            "domain_rating_source": 1.1,
             "traffic": 0
           }
         }
@@ -1551,7 +1489,7 @@
           "domain_rating_source": 1.1,
           "url_rating_source": 0.3,
           "traffic": 0,
-          "traffic_domain": null,
+          "traffic_domain": 0,
           "link_type": "text",
           "rel_attributes": {
             "nofollow": false,
@@ -1578,10 +1516,10 @@
             "ahrefs-link-attributes"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 8,
             "url_rating_source": 0,
+            "domain_rating_source": 8,
             "traffic": 13,
+            "link_type": "image",
             "rel_attributes": {
               "nofollow": false,
               "ugc": false,
@@ -1626,10 +1564,10 @@
             "ahrefs-link-attributes"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 8,
             "url_rating_source": 6,
+            "domain_rating_source": 8,
             "traffic": 13,
+            "link_type": "image",
             "rel_attributes": {
               "nofollow": false,
               "ugc": false,
@@ -1674,10 +1612,10 @@
             "ahrefs-link-attributes"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 8,
             "url_rating_source": 6,
+            "domain_rating_source": 8,
             "traffic": 13,
+            "link_type": "image",
             "rel_attributes": {
               "nofollow": false,
               "ugc": false,
@@ -1718,12 +1656,7 @@
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 93,
-            "url_rating_source": 4.6,
-            "traffic": 23
-          }
+          "matched_signals": {}
         }
       ],
       "link_summary": {
@@ -1758,12 +1691,7 @@
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 90,
-            "url_rating_source": 0,
-            "traffic": 25
-          }
+          "matched_signals": {}
         }
       ],
       "link_summary": {
@@ -1837,12 +1765,7 @@
           "citation_chain": [
             "ahrefs-no-spam-score-note"
           ],
-          "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 81,
-            "url_rating_source": 1.6,
-            "traffic": 19
-          }
+          "matched_signals": {}
         }
       ],
       "link_summary": {
@@ -1880,15 +1803,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 12,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 12
           }
         }
       ],
@@ -1927,15 +1844,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 10,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 10
           }
         }
       ],
@@ -1974,15 +1885,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 43,
             "url_rating_source": 0.4,
-            "traffic": 58,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 43,
+            "traffic": 58
           }
         }
       ],
@@ -2021,15 +1926,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 36,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 36
           }
         }
       ],
@@ -2068,15 +1967,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 10
           }
         }
       ],
@@ -2115,15 +2008,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 10
           }
         }
       ],
@@ -2162,15 +2049,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 7,
-            "traffic": 12,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 12
           }
         }
       ],
@@ -2209,15 +2090,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 36,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 36
           }
         }
       ],
@@ -2256,15 +2131,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 29,
             "url_rating_source": 8,
-            "traffic": 74,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 29,
+            "traffic": 74
           }
         }
       ],
@@ -2303,15 +2172,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 43,
             "url_rating_source": 0.4,
-            "traffic": 58,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 43,
+            "traffic": 58
           }
         }
       ],
@@ -2350,15 +2213,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 10
           }
         }
       ],
@@ -2397,15 +2254,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 870,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 870
           }
         }
       ],
@@ -2444,15 +2295,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 10
           }
         }
       ],
@@ -2491,15 +2336,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 32,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 32
           }
         }
       ],
@@ -2538,15 +2377,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 66,
             "url_rating_source": 4.7,
-            "traffic": 23,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 66,
+            "traffic": 23
           }
         }
       ],
@@ -2585,15 +2418,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 5,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 10
           }
         }
       ],
@@ -2632,15 +2459,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 5,
-            "traffic": 12,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 12
           }
         }
       ],
@@ -2679,15 +2500,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 1.1,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 10
           }
         }
       ],
@@ -2726,15 +2541,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 870,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 870
           }
         }
       ],
@@ -2773,15 +2582,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 36,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 36
           }
         }
       ],
@@ -2820,15 +2623,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 12,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 12
           }
         }
       ],
@@ -2867,15 +2664,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 1.1,
-            "traffic": 11,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 11
           }
         }
       ],
@@ -2914,15 +2705,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 10
           }
         }
       ],
@@ -2961,15 +2746,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 2.7,
-            "traffic": 12,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 12
           }
         }
       ],
@@ -3008,15 +2787,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 870,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 870
           }
         }
       ],
@@ -3055,15 +2828,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 32,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 32
           }
         }
       ],
@@ -3102,15 +2869,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 2.3,
-            "traffic": 32,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 32
           }
         }
       ],
@@ -3149,15 +2910,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 21,
             "url_rating_source": 0,
-            "traffic": 18,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 21,
+            "traffic": 18
           }
         }
       ],
@@ -3196,15 +2951,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 32,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 32
           }
         }
       ],
@@ -3243,15 +2992,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 31,
             "url_rating_source": 4.4,
-            "traffic": 43,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 31,
+            "traffic": 43
           }
         }
       ],
@@ -3290,15 +3033,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 10,
-            "traffic": 870,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 870
           }
         }
       ],
@@ -3337,15 +3074,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 11,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 11
           }
         }
       ],
@@ -3384,15 +3115,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 4.5,
-            "traffic": 32,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 32
           }
         }
       ],
@@ -3431,15 +3156,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 15,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 15
           }
         }
       ],
@@ -3478,15 +3197,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 31,
             "url_rating_source": 4.4,
-            "traffic": 43,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 31,
+            "traffic": 43
           }
         }
       ],
@@ -3525,15 +3238,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 15,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 15
           }
         }
       ],
@@ -3572,15 +3279,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 11,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 11
           }
         }
       ],
@@ -3619,15 +3320,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 10
           }
         }
       ],
@@ -3666,15 +3361,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 2.2,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 10
           }
         }
       ],
@@ -3713,15 +3402,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 11,
-            "traffic": 870,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 870
           }
         }
       ],
@@ -3760,15 +3443,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 11,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 11
           }
         }
       ],
@@ -3807,15 +3484,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 1.9,
-            "traffic": 11,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 11
           }
         }
       ],
@@ -3854,15 +3525,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 32,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 32
           }
         }
       ],
@@ -3901,15 +3566,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 36,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 36
           }
         }
       ],
@@ -3948,15 +3607,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 10
           }
         }
       ],
@@ -3995,15 +3648,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 15,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 15
           }
         }
       ],
@@ -4042,15 +3689,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 15,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 15
           }
         }
       ],
@@ -4089,15 +3730,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 10
           }
         }
       ],
@@ -4136,15 +3771,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 12,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 12
           }
         }
       ],
@@ -4183,15 +3812,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 28,
             "url_rating_source": 0,
-            "traffic": 10,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 28,
+            "traffic": 10
           }
         }
       ],
@@ -4230,15 +3853,9 @@
             "ahrefs-traffic"
           ],
           "matched_signals": {
-            "is_spam": false,
-            "domain_rating_source": 21,
             "url_rating_source": 0,
-            "traffic": 18,
-            "rel_attributes": {
-              "nofollow": false,
-              "ugc": false,
-              "sponsored": false
-            }
+            "domain_rating_source": 21,
+            "traffic": 18
           }
         }
       ],
@@ -4305,8 +3922,8 @@
         "null_count": 0
       },
       "surface_observations": [
-        "4 of 61 target links graded high or critical",
-        "1 of 61 target links carry is_spam=true"
+        "1 of 61 links carry Ahrefs is_spam=true",
+        "1 critical and 3 high grades"
       ]
     },
     {
@@ -4350,8 +3967,53 @@
         "null_count": 0
       },
       "surface_observations": [
-        "0 of 30 competitor fixture-rival-test links graded high or critical",
-        "0 of 30 competitor fixture-rival-test links carry is_spam=true"
+        "0 of 30 links carry Ahrefs is_spam=true",
+        "0 critical and 0 high grades"
+      ]
+    },
+    {
+      "scope": "competitor",
+      "competitor_slug": "fixture-rival-two-test",
+      "total_links": 3,
+      "by_grade": {
+        "clean": 1,
+        "low": 0,
+        "medium": 1,
+        "high": 0,
+        "critical": 1,
+        "ungraded": 0
+      },
+      "by_link_type": {
+        "dofollow": 2,
+        "nofollow": 1,
+        "ugc": 0,
+        "sponsored": 0,
+        "redirect": 0
+      },
+      "is_spam_distribution": {
+        "true_count": 1,
+        "false_count": 2,
+        "null_count": 0
+      },
+      "url_rating_buckets": {
+        "bucket_0_10": 2,
+        "bucket_10_30": 1,
+        "bucket_30_50": 0,
+        "bucket_50_70": 0,
+        "bucket_70_100": 0,
+        "null_count": 0
+      },
+      "domain_rating_buckets": {
+        "bucket_0_10": 0,
+        "bucket_10_30": 2,
+        "bucket_30_50": 1,
+        "bucket_50_70": 0,
+        "bucket_70_100": 0,
+        "null_count": 0
+      },
+      "surface_observations": [
+        "1 of 3 links carry Ahrefs is_spam=true",
+        "1 critical and 0 high grades"
       ]
     }
   ]

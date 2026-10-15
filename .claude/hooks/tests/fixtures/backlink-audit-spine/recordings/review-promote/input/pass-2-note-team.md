@@ -1,13 +1,12 @@
 ---
-report_sha256: 3ee19db57cd7888dcc8dfe9021d827e6ba73e95581cee9443aa31db91f949a8b
+report_sha256: 63ea3cbf3e788001cee942b00304c5af1dece7d0846ece4fd4ac74092ed56848
 ---
 
-# Pass-2 review note: report-team.md
+# Pass 2 note: report-team.md
 
-Advisory only. Pass 1 cleared this report.
+No medium or high concerns. The prose is short and tied to run data. Entity names (target, competitor slugs, spam-src-100.test, src-073.test) are reused plainly. There are no trailing -ing phrases, no significance inflation and no assistant residue.
 
-1. Location: Executive Summary, fourth and fifth sentences. Severity: low. Reason: two consecutive sentences open with a count and close with a bracketed citation, which gives the summary a slightly templated rhythm. Suggested rewrite: "Separately, the surge detector found 18 new target links between 2022-07-04 and 2022-07-17 [us-8407231], and src-073.test supplies three high-grade links that the builder withheld because only the vendor-signal pass flagged them [ahrefs-domain-rating]."
+Low-severity concerns:
 
-2. Location: Link Surge Findings and Analyst Notes. Severity: low. Reason: the zero-median caveat is stated twice, once per surge paragraph and again in Analyst Notes. Suggested rewrite: keep the Analyst Notes sentence and drop "so surge_ratio is unbounded" from the target paragraph, or the reverse.
-
-No medium or high concerns. The report names entities plainly, uses stable audit terms, and ties each judgment to run data or a cited source.
+1. Executive Summary, first paragraph: "89 referring-domain anchor counts across 45 anchor rows" is hard to parse. Reason: it mixes two units in one phrase. Suggested rewrite: "45 distinct anchors, which together account for 89 referring domains."
+2. Link Surge Findings, opening paragraph: "a prompt for review, not a penalty finding" uses a not-X-but-Y shape. Reason: it is mild, but it is the only contrast sentence of that shape in the report. Suggested rewrite: "The patent sets no velocity threshold for manipulation, so the grade marks a window for review."

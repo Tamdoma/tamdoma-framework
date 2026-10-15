@@ -1,10 +1,11 @@
 ---
-report_sha256: ed60c22bd239a0997c759cb6776a4b0c19901b881ecc237e5621f94fc4fed02e
+report_sha256: d1f940b6d87dd29b8e9b6326fc8c8c19e8890d551c25d38793cd2176cf23b7a9
 ---
 
-# Pass 2 note: report-client.md
+# Pass-2 review: report-client.md
 
-Advisory only. No medium or high concerns. The client voice is plain, names each host directly, and keeps grades, tiers and disavow counts apart.
+No medium or high concerns. Sentences are short and concrete, entity names are reused plainly, and each finding ties to a rendered number and a citation. No assistant residue or promotional framing was found.
 
-1. Severity low. Location: Finding 4 and Finding 5. Reason: both use the sentence "We report this as context." followed by a source caveat, giving the two findings the same rhythm. Suggested rewrite for Finding 5: "Anchors using the brand name make up 9 of 37 legitimate anchor texts, down from 10 of 37. The source patent sets no target mix, so this is a trend to watch and not a gap to close [us-6285999]."
-2. Severity low. Location: Executive Summary. Reason: four consecutive sentences end with a bracketed citation, which reads a little list-like. Suggested rewrite: merge the two toxic-tail sentences into one: "A new spam link on spam-src-101.test replaced the one on spam-src-100.test, which is now outside the 90-day window [toxicity-tier-3]."
+Low-severity concern (advisory):
+
+1. Diff vs Prior Run, line 24, and Limitations, line 92. Both say that a host no longer flagged is not proven clean. The repeat is harmless but could be cut from one place. Suggested rewrite for line 24: "spam-src-100.test was not seen in this run's window [toxicity-tier-3]."

@@ -37,6 +37,8 @@ interface RunDiff {
     current: number;
     prior: number;
     delta: number;
+    counting_changed?: true;
+    counting_note?: string;
   };
   toxic_tail: {
     new_flagged_domains: string[];
@@ -100,7 +102,7 @@ Prior pack, from `.spec/shared/deliverables/seo/backlink-portfolio-audit/[site_s
 
 - `bucket_distribution.target`: counts from each side's `classification.csv`; `delta` is per-bucket current minus prior.
 - `cluster_shape.per_cluster[sig]`: counts from each side's `cluster.csv` `link_count`. A side absent for a signature reports `null`, never `0`, and `delta` is `null` whenever either side is absent. `added_clusters` and `removed_clusters` are sorted signature lists; `per_cluster` keys are sorted.
-- `brand_share`: each side is `branded / total` from its own `classification.csv`. The prior pack has no `shares.json`; both sides compute identically from CSV. The current `analysis/shares.json` is read for validation, and a disagreement with the CSV-derived share refuses `INVALID_INPUT` naming `shares.json`.
+- `brand_share`: each side is `branded / total` from its own `classification.csv`. The prior pack has no `shares.json`; both sides compute identically from CSV. The current `analysis/shares.json` is read for validation, and a disagreement with the CSV-derived share refuses `INVALID_INPUT` naming `shares.json`. When the prior pack reports `schema_version: 1`, `brand_share` also carries `counting_changed: true` and `counting_note`, a short factual note that brand-share counting rules changed across that boundary; both fields are absent on version-2 priors and on every baseline or migration sentinel. The disclosure never describes the delta as links gained or lost.
 - `toxic_tail`: current flagged hosts come from `raw/toxic-links-summary.json.flagged_hosts`; prior flagged hosts come from `findings.json.toxicity_summary.flagged_hosts`. An absent or non-array `flagged_hosts` on either side refuses naming file and field. `no_longer_flagged` means the host was not seen in this window; it is never evidence the host is clean. All three lists are sorted.
 - `surge_clusters`: current surges come from `analysis/surge-findings.json`, prior surges from `findings.json.patent_findings`, both filtered to `detector_id === "patent-surge-detection"`. Clean traces with `pattern_name === "no surge detected"` are excluded on both sides before surge identity is computed. `new_surges` and `persisting_surges` hold current-side findings, `resolved_surges` holds prior-side findings, each sorted by surge signature.
 - `service_page_coverage`: current states from `analysis/coverage-findings.json`, prior states from `findings.json.coverage_findings`, keyed on the union of cluster signatures on either side. Every `coverage_status` must be `zero`, `one`, `covered`, or `unavailable`; any other value refuses naming the file and cluster signature. A missing entry on a side reports `unavailable`, never a defaulted state; `changed` is `false` whenever either side is `unavailable`.
@@ -161,9 +163,9 @@ Every refusal exits 1 with `CODE: <detail>` on stderr.
 6. `INVALID_PRIOR_ARTIFACT` — a prior pack artifact is unparseable, structurally wrong, or violates a column or value contract; detail names the file.
 7. `MISSING_PRIOR_FLAGGED_HOSTS` — prior `findings.json.toxicity_summary.flagged_hosts` is absent or not a string array; detail names file and field.
 8. `MISSING_CURRENT_FLAGGED_HOSTS` — current `raw/toxic-links-summary.json.flagged_hosts` is absent or not a string array; detail names file and field.
-9. `PRIOR_SCHEMA_VERSION` — prior `findings.json schema_version=<v>, expected 1`.
+9. `PRIOR_SCHEMA_VERSION` — prior `findings.json schema_version=<v>, expected 1 or 2`.
 10. `UNKNOWN_COVERAGE_STATE` — a `coverage_status` outside `zero|one|covered|unavailable` on either side; detail names the file and cluster signature.
 
 ## Schema Version Semantics
 
-Prior `findings.json` without `schema_version` is treated as `schema_version=0`. The current diff reader expects `schema_version=1`. The first second-run after introducing this field deliberately surfaces mismatches instead of smoothing them.
+Prior `findings.json` without `schema_version` is treated as `schema_version=0`. The current diff reader accepts `schema_version` 1 or 2; any other value refuses `PRIOR_SCHEMA_VERSION`. A version-1 prior packs findings written before the brand-share counting rules changed, so the diff emits the `brand_share.counting_changed` disclosure rather than refusing; a version-2 prior counts identically to the current run and carries no disclosure.

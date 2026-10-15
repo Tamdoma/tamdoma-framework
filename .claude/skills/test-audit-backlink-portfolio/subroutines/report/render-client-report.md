@@ -82,7 +82,7 @@ Render the client-facing markdown audit report. This subroutine composes already
 3. Resolve every citation key referenced by report sections, findings, action text, and the caveat banner through the shared citation resolver.
 4. Render exactly five `### Finding N` headings. If fewer than five substantive findings exist, render the fixed non-finding line under remaining slots: `No additional material finding identified for this slot.`
 5. If `manifest.disavow_justification.status != "justified"`, render the caveat banner immediately above `## Recommended Actions`.
-6. Render the Diff vs Prior Run section from `run_diff`. When `run_diff.baseline == true`, render the explicit baseline notice instead of per-dimension deltas.
+6. Render the Diff vs Prior Run section from `run_diff`. When `run_diff.baseline == true`, render the explicit baseline notice instead of per-dimension deltas. When `run_diff.brand_share.counting_changed` is present, render the counting-changed notice with both the current and prior brand-share numbers and never describe it as links gained or lost.
 7. Render the 16 client sections in this exact order:
    1. Report Header
    2. Executive Summary

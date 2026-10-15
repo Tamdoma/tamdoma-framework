@@ -226,14 +226,40 @@ def competitor_slug(host, override=None):
     return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", registrable_domain(host, override))).strip("-")
 
 
-def domain_tokens(slug):
-    host = slug.replace("-", ".")
-    return [host, f"www.{host}"]
+def host_from_url(value):
+    host = value.split("://", 1)[-1].split("/", 1)[0].split(":", 1)[0]
+    return host.lower().removeprefix("www.").rstrip(".")
 
 
-def second_level_label(slug):
-    domain = slug.replace("-", ".")
-    return domain.split(".")[0].replace("-", " ")
+def competitor_host(slug, raw_root, manifest):
+    # Mirrors resolveCompetitorHost in scripts/lib/pull-rebuild.ts:
+    # manifest.competitors[].host keyed by slug, else the competitor side
+    # manifest.json target_url; folder slugs are never de-hyphenated.
+    records = manifest.get("competitors") or []
+    for record in records:
+        if isinstance(record, dict) and record.get("competitor_slug") == slug:
+            host = record.get("host")
+            if isinstance(host, str) and host:
+                return host_from_url(host)
+    sidecar = raw_root / "manifest.json"
+    if sidecar.exists():
+        side = json.loads(sidecar.read_text(encoding="utf-8"))
+        target_url = side.get("target_url")
+        if isinstance(target_url, str) and target_url:
+            return host_from_url(target_url)
+    raise ValueError(f"HALT: MISSING_COMPETITOR_HOST: [{slug}]")
+
+
+def competitor_brand_tokens(apex, manifest):
+    # Mirrors plan D3: brand tokens come only from manifest.competitor_brands
+    # keyed by apex host; an absent entry yields [].
+    imported = (manifest.get("competitor_brands") or {}).get(apex)
+    if not isinstance(imported, dict):
+        return []
+    brands = imported.get("brands")
+    if not isinstance(brands, list):
+        return []
+    return [token for token in brands if isinstance(token, str) and token]
 
 
 def normalise_pull(raw_root, manifest, competitor_slug_value=None, csv_overrides=None):
@@ -242,12 +268,11 @@ def normalise_pull(raw_root, manifest, competitor_slug_value=None, csv_overrides
     manifest.pop("filter_overrides", None)
     if competitor_slug_value:
         manifest["competitor_slug"] = competitor_slug_value
-        sidecar = raw_root / "manifest.json"
+        apex = competitor_host(competitor_slug_value, raw_root, manifest)
         target_tokens = manifest["target_site_tokens"]
-        sidecar_tokens = json.loads(sidecar.read_text(encoding="utf-8")).get("brand_tokens") if sidecar.exists() else None
         manifest["target_site_tokens"] = {
-            "domain_tokens": domain_tokens(competitor_slug_value),
-            "brand_tokens": sidecar_tokens or [second_level_label(competitor_slug_value)],
+            "domain_tokens": [apex, f"www.{apex}"],
+            "brand_tokens": competitor_brand_tokens(apex, manifest),
             "location_tokens": target_tokens["location_tokens"],
             "service_tokens": target_tokens["service_tokens"],
             "competitor_domain_tokens": [],
@@ -419,9 +444,9 @@ def assert_backlink_pull_result():
     acme_tokens = result["competitors"]["acme-services-test"]["manifest"]["target_site_tokens"]
     northside_tokens = result["competitors"]["northside-services-test"]["manifest"]["target_site_tokens"]
     if acme_tokens["brand_tokens"] != ["Acme Services", "Acme"]:
-        fail("competitor sidecar brand_tokens were not applied")
-    if northside_tokens["brand_tokens"] != ["northside"]:
-        fail(f"competitor fallback brand_tokens wrong: {northside_tokens['brand_tokens']}")
+        fail("competitor_brands manifest import was not applied")
+    if northside_tokens["brand_tokens"] != ["Northside Services"]:
+        fail(f"competitor_brands manifest import wrong: {northside_tokens['brand_tokens']}")
     if acme_tokens["competitor_domain_tokens"] != []:
         fail("competitor_domain_tokens must be empty for competitor pulls")
     if acme_tokens["cluster_taxonomy"] != result["target"]["manifest"]["target_site_tokens"]["cluster_taxonomy"]:
@@ -753,7 +778,9 @@ def assert_trimmed_competitor_fields_are_empty():
     overrides = {
         "backlinks.csv": "url_from,url_to,anchor,link_type,domain_rating_source,url_rating_source,first_seen_link,last_visited,is_dofollow,url_from_domain,is_nofollow,is_ugc,is_sponsored,is_redirect,is_spam,traffic,last_seen,link_status,snippet_left,snippet_right\nhttps://lean.ref.test/a,https://fixture-serviceco.test/,lean,text,33,22,2026-01-01T00:00:00Z,2026-02-01T00:00:00Z,true,lean.ref.test,false,false,false,false,false,,2026-02-01T00:00:00Z,live,,\n",
     }
-    link = normalise_pull(RAW_ROOT, json.loads((FIXTURE_ROOT / "manifest.json").read_text(encoding="utf-8")), "lean-ref-test", overrides)["links"][0]
+    lean_manifest = json.loads((FIXTURE_ROOT / "manifest.json").read_text(encoding="utf-8"))
+    lean_manifest["competitors"] = [{"competitor_slug": "lean-ref-test", "host": "lean-ref.test"}]
+    link = normalise_pull(RAW_ROOT, lean_manifest, "lean-ref-test", overrides)["links"][0]
     if link["traffic"] is not None or link["snippet_left"] != "" or link["snippet_right"] != "":
         fail("trimmed competitor backlink fields did not normalise to empty/unavailable values")
 

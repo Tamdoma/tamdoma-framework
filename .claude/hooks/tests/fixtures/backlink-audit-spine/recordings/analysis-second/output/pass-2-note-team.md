@@ -1,10 +1,12 @@
 ---
-report_sha256: 812b04372939678b843520302733814287bd729be891fca674318e49e2530793
+report_sha256: 4b5060b219ffe3889143d31f71a99ce17cae5a5586514668b2958b74d1f09558
 ---
 
-# Pass 2 note: report-team.md
+# Pass-2 review: report-team.md
 
-Advisory only. No medium or high concerns. The report reuses stable entity names (spam-src-101.test, spam-src-100.test, src-073.test, fixture-rival-test), ties each claim to run data or a citation key, and has no assistant residue or significance inflation.
+No medium or high concerns. The prose is plain audit language bound to run artifacts and citation keys. It has no assistant residue, no significance inflation, and no trailing -ing padding.
 
-1. Severity low. Location: Diff vs Prior Run, toxic tail paragraph. Reason: "No longer flagged" and "Persistent" are list labels run into prose, which reads a little mechanical. Suggested rewrite: "spam-src-101.test is newly flagged, spam-src-100.test is no longer flagged, and no host persists across both runs."
-2. Severity low. Location: Diff vs Prior Run and Competitor Benchmark closing sentences. Reason: both end on a "context only" or "reference point" disclaimer with the same citation, so the two sections sound alike. Suggested rewrite for the Diff paragraph: "With one competitor pulled, these deltas describe that competitor and not the market [ahrefs-anchor-study-2020-04-03]."
+Low-severity concerns (advisory):
+
+1. Diff vs Prior Run, line 58. "Added cluster signatures: ac repair ... Removed cluster signatures: generator, ac repair" names ac repair on both sides, which can read as a contradiction at first glance. The next sentence explains it. Suggested rewrite: "Added: ac repair (new member set) and heating repair. Removed: generator and the old ac repair signature."
+2. Diff vs Prior Run, line 62. "that is no evidence the host is clean" is slightly stiff. Suggested rewrite: "Its absence does not show the host is clean."

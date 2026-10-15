@@ -138,6 +138,53 @@ export const outputFiles = (recordingRoot: string = RECORDING_ROOT): string[] =>
 export const agentOutputs = (recordingRoot: string = RECORDING_ROOT): string[] =>
   outputFiles(recordingRoot).filter((rel) => !DETERMINISTIC_OWNED.includes(rel));
 
+// competitor-brand-names leaf: extraction's site-level IO. The analysis
+// session writes competitor_brands into seo/<site>/target-vocabulary.yaml,
+// which lives outside the run tree; recordings mirror it under site-input/
+// and site-output/ (files relative to seo/<site>/).
+const siteRoot = (runRoot: string): string => path.join(runRoot, "..", "..");
+
+const siteTree = (recordingRoot: string, sub: "site-input" | "site-output"): string[] =>
+  listTree(path.join(recordingRoot, sub), "", []);
+
+export const siteInputFiles = (recordingRoot = RECORDING_ROOT): string[] =>
+  siteTree(recordingRoot, "site-input");
+export const siteOutputFiles = (recordingRoot = RECORDING_ROOT): string[] =>
+  siteTree(recordingRoot, "site-output");
+
+const siteText = (recordingRoot: string, sub: "site-input" | "site-output", rel: string, workspaceRoot: string): string =>
+  restoreConsumerPaths(fs.readFileSync(path.join(recordingRoot, sub, rel), "utf8"), workspaceRoot);
+
+/** Seed the recorded site-level files (vocabulary) next to the run tree. */
+export function seedSiteTree(runRoot: string, workspaceRoot: string, recordingRoot = RECORDING_ROOT): void {
+  for (const rel of siteInputFiles(recordingRoot)) {
+    const dest = path.join(siteRoot(runRoot), rel);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, siteText(recordingRoot, "site-input", rel, workspaceRoot));
+  }
+}
+
+/** Replay the extraction stage's writes before the rebuild stage: overlay the
+ *  recorded site-output files and merge the recorded manifest's
+ *  competitor_brands block into the seeded manifest. Absent trees or an
+ *  absent field mean the recorded session reused saved brands — a no-op. */
+export function overlayExtraction(runRoot: string, workspaceRoot: string, recordingRoot = RECORDING_ROOT): void {
+  for (const rel of siteOutputFiles(recordingRoot)) {
+    const dest = path.join(siteRoot(runRoot), rel);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, siteText(recordingRoot, "site-output", rel, workspaceRoot));
+  }
+  const recordedManifest = path.join(recordingRoot, "output", "manifest.json");
+  if (!fs.existsSync(recordedManifest)) return;
+  const brands = (JSON.parse(fs.readFileSync(recordedManifest, "utf8")) as { competitor_brands?: unknown })
+    .competitor_brands;
+  if (brands === undefined) return;
+  const manifestPath = path.join(runRoot, "manifest.json");
+  const seeded = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as Record<string, unknown>;
+  seeded.competitor_brands = brands;
+  fs.writeFileSync(manifestPath, JSON.stringify(seeded, null, 2) + "\n");
+}
+
 /** Copy the recorded seeded run tree into `runRoot` under a temp workspace.
  *  The capture seeds the fixed per-site prior place before launch, so the
  *  replay workspace seeds it too — the place sits outside the recorded run

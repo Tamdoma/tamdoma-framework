@@ -1,0 +1,17 @@
+{
+  "session_id": "d162adad-ff96-43a5-95b1-4155b2f903ea",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-e4d8a857-backlink-spine-capture-5Vm4OJ-consumer/d162adad-ff96-43a5-95b1-4155b2f903ea.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "f3abbb3f-64ea-42c1-b648-05a93aab9933",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "test-audit-backlink-portfolio",
+    "args": ".temp/backlink-spine-capture/analysis-second-handoff.json"
+  },
+  "tool_use_id": "toolu_01GKj33FW2dCUzokMXCS6Wav"
+}

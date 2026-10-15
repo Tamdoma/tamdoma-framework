@@ -26,7 +26,11 @@ out of the pull entirely, so the run-2 diff sees it as no_longer_flagged.
 
 Limits: proves normalize, classify, and cluster on real provider column
 shapes only. It does not prove the current Ahrefs request or response
-profile, and it carries target rows plus one competitor folder.
+profile, and it carries target rows plus one scrubbed competitor folder.
+The second competitor folder `raw/competitors/fixture-rival-two-test/` and
+the `site/target-vocabulary.yaml` seeds are hand-maintained additions
+(competitor-brand-names unit W1a); this writer only emits the manifest
+records for them.
 
 Never re-run blindly: the writer asserts the scrub is complete before
 writing and refuses to emit a file that still contains a real value.
@@ -54,6 +58,8 @@ TARGET_URL = f"https://{TARGET_SLUG}/"
 COMP_SLUG = "fixture-rival-test"
 COMP_HOST = "fixture-rival.test"
 COMP_SOURCE_DIR = "allamerican-nc-com"
+COMP2_SLUG = "fixture-rival-two-test"
+COMP2_HOST = "fixture-rival-two.test"
 
 ROW_CAP = 60
 COMP_ROW_CAP = 30
@@ -275,10 +281,16 @@ def build_manifest(run: str) -> dict:
                 "host": COMP_HOST,
                 "registrable_domain": COMP_HOST,
                 "source_clusters": [],
-            }
+            },
+            {
+                "competitor_slug": COMP2_SLUG,
+                "host": COMP2_HOST,
+                "registrable_domain": COMP2_HOST,
+                "source_clusters": [],
+            },
         ],
         "discovery": {
-            "realised_count": 1,
+            "realised_count": 2,
             "discovery_cap": 15,
             "competitor_pull_cap": 3,
             "country": "us",
@@ -322,6 +334,9 @@ def build_manifest(run: str) -> dict:
             {"endpoint": "data/ahrefs-anchors-pull@competitor:fixture-rival-test", "cost": None},
             {"endpoint": "data/ahrefs-referring-domains-pull@competitor:fixture-rival-test", "cost": None},
             {"endpoint": "data/ahrefs-backlinks-pull@competitor:fixture-rival-test", "cost": None},
+            {"endpoint": "data/ahrefs-anchors-pull@competitor:fixture-rival-two-test", "cost": None},
+            {"endpoint": "data/ahrefs-referring-domains-pull@competitor:fixture-rival-two-test", "cost": None},
+            {"endpoint": "data/ahrefs-backlinks-pull@competitor:fixture-rival-two-test", "cost": None},
         ],
     }
 
@@ -472,6 +487,20 @@ def main() -> None:
         assert_clean(headers, rows, name)
         write_csv(out / "raw" / name, headers, rows)
 
+    # competitor-brand-names: one branded anchor row so the recorded
+    # extraction's saved name produces a branded row on rebuild.
+    tables["competitor/anchors.csv"][1].append({
+        "anchor": "Fixture Rival heating service",
+        "links_to_target": "1",
+        "refdomains": "1",
+        "refpages": "1",
+        "dofollow_links": "1",
+        "top_domain_rating": "48",
+        "first_seen": "2026-09-15T10:00:00Z",
+        "last_seen": "2026-10-08T12:00:00Z",
+        "is_spam": "false",
+    })
+
     comp_dir = out / "raw" / "competitors" / COMP_SLUG
     for name in ("anchors.csv", "referring-domains.csv", "backlinks.csv"):
         headers, rows = tables[f"competitor/{name}"]
@@ -479,7 +508,6 @@ def main() -> None:
         write_csv(comp_dir / name, headers, rows)
 
     comp_manifest = {
-        "brand_tokens": ["Fixture Rival", "fixture rival", "fixturerival"],
         "target_url": f"https://{COMP_HOST}/",
     }
     (comp_dir / "manifest.json").write_text(json.dumps(comp_manifest, indent=2) + "\n", encoding="utf-8")

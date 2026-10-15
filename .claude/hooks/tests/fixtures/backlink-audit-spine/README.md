@@ -8,7 +8,10 @@ inside a `createReplayConsumer` built from the committed HEAD.
 
 `recordings/analysis-happy/` (default case, pull-slice run
 2026-10-13T00-00-00Z) holds `input/` (seeded run tree), `output/` (run-tree
-diff after the session), `session.json`, `transcript-child.jsonl`,
+diff after the session), `site-input/`/`site-output/` (seeded and
+session-changed files under `seo/<site>/`, relative to the site dir —
+the `target-vocabulary.yaml` the analysis extraction step rewrites),
+`session.json`, `transcript-child.jsonl`,
 `handoff.json`, `captures/`, `meta.json`.
 
 `recordings/analysis-second/` (`--case analysis-second`, pull-slice-second

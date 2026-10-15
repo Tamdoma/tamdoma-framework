@@ -23,6 +23,8 @@
  * Recording layout (replay: ../../backlink-audit-spine.test.ts):
  *   recordings/<case>/[session/]input/     seeded run tree before the session
  *   recordings/<case>/[session/]output/    run-tree diff after the session
+ *   recordings/<case>/[session/]site-input/  seeded site files (seo/<site>/ relative) before the session
+ *   recordings/<case>/[session/]site-output/ changed site files after the session
  *   session.json, transcript-child.jsonl, handoff.json, captures/, meta.json
  *   (per-session for the two-session case; prior-ask adds prior-place/,
  *   supplied-prior.txt and a case-level meta.json)
@@ -50,6 +52,7 @@ import {
   type ReplayConsumer,
 } from "../../../../../workflow/scripts/lib/satellite-replay-consumer";
 import { extractFrontmatter } from "../../../../../hooks/infrastructure/frontmatter-utils";
+import * as yaml from "js-yaml";
 import { PRIOR_TXT, PRIOR_YAML } from "../replay";
 
 const ROOT = path.resolve(import.meta.dir, "..", "..", "..", "..", "..", "..");
@@ -62,7 +65,7 @@ const RECORDINGS_ROOT = path.join(FIXTURE_ROOT, "recordings");
 const SITE = "fixture-heating.test";
 const RUN_ID = "2026-10-13T00-00-00Z";
 const RUN_ID_REUSE = "2026-10-14T00-00-00Z";
-const CASES = ["analysis-happy", "analysis-second", "analysis-prior-ask"] as const;
+const CASES = ["analysis-happy", "analysis-second", "analysis-v1-prior", "analysis-prior-ask"] as const;
 type CaseName = (typeof CASES)[number];
 
 const argv = process.argv.slice(2);
@@ -76,7 +79,10 @@ if (argv.length === 2 && argv[0] === "--case") {
   throw new Error("capture-audit: usage: capture-audit.ts [--case " + CASES.join("|") + "]");
 }
 
-const SLICE = path.join(SKILL_DIR, "kit", "fixtures", CASE === "analysis-second" ? "pull-slice-second" : "pull-slice");
+// Second-audit cases run the next day over the second slice; everything else
+// is the first audit on pull-slice.
+const SECOND_AUDIT = CASE === "analysis-second" || CASE === "analysis-v1-prior";
+const SLICE = path.join(SKILL_DIR, "kit", "fixtures", SECOND_AUDIT ? "pull-slice-second" : "pull-slice");
 const PRIOR_RECORDING = path.join(RECORDINGS_ROOT, "analysis-happy");
 const PRIOR_RUN_REL = path.join("seo", SITE, "backlink-pulls", RUN_ID);
 const RECORDING_DIR = path.join(RECORDINGS_ROOT, CASE);
@@ -179,7 +185,7 @@ const priorPlaceDir = (consumerRoot: string): string => path.join(consumerRoot, 
 // add the same pair the coverage-guard seed added so the phase runs end to end.
 // withPrior=false leaves the fixed per-site disavow place absent so the
 // recorded analysis exercises the ask-once branch (prior-disavow-lookup F1).
-function seedRun(consumerRoot: string, runId: string, withPrior: boolean): string {
+function seedRun(consumerRoot: string, runId: string, withPrior: boolean): { runDir: string; siteDir: string } {
   const runDir = path.join(consumerRoot, runRel(runId));
   fs.rmSync(runDir, { recursive: true, force: true });
   fs.cpSync(path.join(SLICE, "raw"), path.join(runDir, "raw"), { recursive: true });
@@ -194,6 +200,22 @@ function seedRun(consumerRoot: string, runId: string, withPrior: boolean): strin
     actor: "capture",
     rationale: "fixture seed",
   };
+  // competitor-brand-names (plan D9/D10): every slice site/ file lands under
+  // seo/<site>/ next to the run tree. The seeded manifest's competitor_brands
+  // is the import of THIS case's vocabulary, the state target-resolution
+  // produces at setup: run 1 (pull-slice) carries only the operator entry and
+  // the session's extraction + re-import adds fixture-rival.test; second-audit
+  // cases (pull-slice-second) already hold both, so extraction writes nothing.
+  const siteDir = path.join(consumerRoot, "seo", SITE);
+  fs.cpSync(path.join(SLICE, "site"), siteDir, { recursive: true });
+  const vocabulary = yaml.load(
+    fs.readFileSync(path.join(SLICE, "site", "target-vocabulary.yaml"), "utf8"),
+  ) as { competitor_brands?: Record<string, { brands: string[]; source: string }> };
+  manifest.competitor_brands = vocabulary.competitor_brands ?? {};
+  // A pull's manifest exists only after target-resolution filled identity;
+  // seed the timestamp it stamps so the analysis re-dispatch rewrites the
+  // same key rather than adding one.
+  manifest.target_resolved_at = manifest.pulled_at;
   writeJson(path.join(runDir, "manifest.json"), manifest);
   if (withPrior) {
     // prior-disavow-lookup: the fixed per-site place, seeded pre-session so the
@@ -203,7 +225,7 @@ function seedRun(consumerRoot: string, runId: string, withPrior: boolean): strin
     fs.writeFileSync(path.join(place, "prior.txt"), PRIOR_TXT);
     fs.writeFileSync(path.join(place, "prior.yaml"), PRIOR_YAML);
   }
-  return runDir;
+  return { runDir, siteDir };
 }
 
 function seedOrchestratorState(consumerRoot: string): void {
@@ -243,7 +265,7 @@ function seedPriorRun(consumerRoot: string): string {
 // script, then snapshot it into recordings/analysis-second/prior-pack/ for
 // the replay's prior-state restore. Runs before the session launches so the
 // run-2 diff reads it for real.
-function promotePriorRun(consumer: ReplayConsumer): void {
+function promotePriorRun(consumer: ReplayConsumer, priorSchemaVersion: number = 2): void {
   const runDir = seedPriorRun(consumer.root);
   const promote = spawnSync(
     "bun",
@@ -256,6 +278,16 @@ function promotePriorRun(consumer: ReplayConsumer): void {
   const packDir = packAbs(consumer.root);
   const packFiles = collectFiles(packDir, "", []);
   if (packFiles.length === 0) fail("promote produced no prior pack at " + packDir);
+  if (priorSchemaVersion !== 2) {
+    // analysis-v1-prior only: stamp the promoted pack's findings.json back to
+    // schema_version 1 so the recorded second audit exercises the v1-prior
+    // counting_changed disclosure path through the real diff and renderers.
+    // findings.json is the only pack file the version gate reads.
+    const findingsPath = path.join(packDir, "findings.json");
+    const findings = JSON.parse(fs.readFileSync(findingsPath, "utf8")) as Record<string, unknown>;
+    findings.schema_version = priorSchemaVersion;
+    fs.writeFileSync(findingsPath, JSON.stringify(findings, null, 2) + "\n");
+  }
   for (const rel of packFiles) {
     copyTokenized(path.join(packDir, rel), path.join(RECORDING_DIR, "prior-pack", rel), consumer.root);
   }
@@ -288,16 +320,37 @@ function lastAssistantText(transcriptPath: string): string {
   return (last?.message?.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("\n");
 }
 
-function recordRun(consumerRoot: string, runId: string, snapshot: Map<string, Buffer>, recDir: string): void {
+function recordRun(
+  consumerRoot: string,
+  runId: string,
+  snapshot: Map<string, Buffer>,
+  recDir: string,
+  siteDir: string,
+  siteSnapshot: Map<string, Buffer>,
+): void {
   const runDir = path.join(consumerRoot, runRel(runId));
   for (const [rel, buf] of snapshot) {
     writeTokenized(buf, path.join(recDir, "input", rel), consumerRoot);
+  }
+  // competitor-brand-names: seeded site files are mirrored under site-input/;
+  // site files changed by the session go under site-output/ (rel paths stay
+  // relative to seo/<site>/).
+  for (const [rel, buf] of siteSnapshot) {
+    writeTokenized(buf, path.join(recDir, "site-input", rel), consumerRoot);
   }
   for (const rel of collectFiles(runDir, "", [])) {
     const live = fs.readFileSync(path.join(runDir, rel));
     const seeded = snapshot.get(rel);
     if (seeded !== undefined && live.equals(seeded)) continue;
     copyTokenized(path.join(runDir, rel), path.join(recDir, "output", rel), consumerRoot);
+  }
+  for (const rel of collectFiles(siteDir, "", [])) {
+    const top = rel.split(path.sep)[0];
+    if (top === "backlink-pulls" || top === "disavow") continue;
+    const live = fs.readFileSync(path.join(siteDir, rel));
+    const seeded = siteSnapshot.get(rel);
+    if (seeded !== undefined && live.equals(seeded)) continue;
+    copyTokenized(path.join(siteDir, rel), path.join(recDir, "site-output", rel), consumerRoot);
   }
 }
 
@@ -382,7 +435,7 @@ const SESSION_TOKENS = [
 ] as const;
 
 async function captureSession(consumer: ReplayConsumer, spec: SessionSpec): Promise<SessionOutcome> {
-  const runDir = seedRun(consumer.root, spec.runId, spec.withPrior);
+  const { runDir, siteDir } = seedRun(consumer.root, spec.runId, spec.withPrior);
   seedOrchestratorState(consumer.root);
   if (spec.seedSupplied) {
     if (fs.existsSync(priorPlaceDir(consumer.root))) {
@@ -394,9 +447,20 @@ async function captureSession(consumer: ReplayConsumer, spec: SessionSpec): Prom
   const seedFiles = collectFiles(runDir, "", []);
   // Snapshot seed bytes before launch: the session itself writes back into
   // seeded files (manifest toxicity/disavow summaries), so the pre-session
-  // boundary must come from this map, not the post-session tree.
+  // boundary must come from this map, not the post-session tree. The same
+  // holds for the site files: the extraction step rewrites the seeded
+  // vocabulary.
   const snapshot = new Map<string, Buffer>();
   for (const rel of seedFiles) snapshot.set(rel, fs.readFileSync(path.join(runDir, rel)));
+  const siteSnapshot = new Map<string, Buffer>();
+  for (const rel of collectFiles(siteDir, "", [])) {
+    // backlink-pulls/ is the run tree's own lane; disavow/ is the fixed prior
+    // place, recorded under prior-place/ by the prior-ask case and seeded from
+    // shared constants everywhere else. Neither belongs to site-input.
+    const top = rel.split(path.sep)[0];
+    if (top === "backlink-pulls" || top === "disavow") continue;
+    siteSnapshot.set(rel, fs.readFileSync(path.join(siteDir, rel)));
+  }
 
   const name = spec.label === "" ? CASE : CASE + "-" + spec.label;
   const handoff = {
@@ -418,7 +482,10 @@ async function captureSession(consumer: ReplayConsumer, spec: SessionSpec): Prom
     verified_inputs: ["manifest_path", "site_slug", "run_id", "scope"],
     outputs: {
       log_path: path.join(".temp", "backlink-spine-capture", name + ".log.md"),
-      deliverable_dir: runRel(spec.runId),
+      // competitor-brand-names: the extraction step writes
+      // seo/<site>/target-vocabulary.yaml, which lives outside the run dir, so
+      // the deliverable dir widens to the site folder.
+      deliverable_dir: path.join("seo", SITE),
     },
     user_confirmation: { proceed: true },
   };
@@ -474,7 +541,7 @@ async function captureSession(consumer: ReplayConsumer, spec: SessionSpec): Prom
   );
   if (completion.status !== 0) fail("recorded run fails the completion gate: " + completion.stderr);
 
-  recordRun(consumer.root, spec.runId, snapshot, spec.recDir);
+  recordRun(consumer.root, spec.runId, snapshot, spec.recDir, siteDir, siteSnapshot);
   recordSession(consumer, session, wallMs, spec.recDir);
   return { session, wallMs, expected };
 }
@@ -495,9 +562,10 @@ function metaBase(consumer: ReplayConsumer, expected: { model: string; effort: s
 async function capture(consumer: ReplayConsumer): Promise<void> {
   if (CASE !== "analysis-prior-ask") {
     if (CASE === "analysis-second") promotePriorRun(consumer);
+    if (CASE === "analysis-v1-prior") promotePriorRun(consumer, 1);
     const outcome = await captureSession(consumer, {
       label: "",
-      runId: CASE === "analysis-second" ? RUN_ID_REUSE : RUN_ID,
+      runId: SECOND_AUDIT ? RUN_ID_REUSE : RUN_ID,
       withPrior: true,
       seedSupplied: false,
       objective: BASE_OBJECTIVE,

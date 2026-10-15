@@ -27,7 +27,7 @@ outputs:
 
 ## Purpose
 
-Produce a deterministic run-over-run diff for bucket distribution, cluster shape, surge clusters, brand share, toxic tail, and service-page coverage. The promoted deliverables tree is the only prior-state store; workspace run folders are excluded.
+Produce a deterministic run-over-run diff for bucket distribution, cluster shape, surge clusters, brand share, toxic tail, and service-page coverage. When the prior pack reports `schema_version: 1`, `run_diff.brand_share` carries the `counting_changed` disclosure (see the RunDiff contract). The promoted deliverables tree is the only prior-state store; workspace run folders are excluded.
 
 All comparison logic lives in `scripts/diff-vs-prior-run.ts`; this subroutine invokes the script and propagates its result. The agent performs no comparison of its own.
 
