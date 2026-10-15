@@ -156,7 +156,7 @@ test('a throw between runtime mint and browser return cleans both link and runti
   const preload: string = join(root, 'reject-list.mjs');
   writeFileSync(preload, `
     const realFetch = globalThis.fetch;
-    globalThis.fetch = (url, init) => String(url).includes('/json/list')
+    globalThis.fetch = (url, init) => globalThis.rejectList && String(url).includes('/json/list')
       ? Promise.reject(new Error('injected /json/list failure'))
       : realFetch(url, init);
   `);
@@ -164,10 +164,12 @@ test('a throw between runtime mint and browser return cleans both link and runti
     import assert from 'node:assert/strict';
     import { existsSync, readdirSync, readFileSync } from 'node:fs';
     import { join } from 'node:path';
-    import { launchIsolatedBrowser } from ${JSON.stringify(modulePath)};
+    import { launchIsolatedBrowser, closeBrowser } from ${JSON.stringify(modulePath)};
 
     const xdg = ${JSON.stringify(xdg)};
     const tmp = ${JSON.stringify(tmp)};
+    const other = await launchIsolatedBrowser();
+    globalThis.rejectList = true;
     const tmpEntries = (root) => readdirSync(root).filter((n) => n.startsWith('page-measure-')).map((n) => join(root, n));
     const before = new Set([...tmpEntries(tmp), ...tmpEntries('/tmp')]);
     const killProfiles = (dirs) => {
@@ -190,13 +192,18 @@ test('a throw between runtime mint and browser return cleans both link and runti
       threw = true;
     }
     assert.equal(threw, true, 'injected fetch failure did not propagate');
-    const links = readdirSync(xdg).filter((n) => n.startsWith('pm-'));
     const leaked = [...tmpEntries(tmp), ...tmpEntries('/tmp')].filter((d) => !before.has(d));
     // The injected throw leaves the browser running whether or not the files
     // leaked; kill it by its exact --user-data-dir argument (the reaper rule)
     // so this child exits instead of holding the event loop open.
     killProfiles(leaked);
     killProfiles([...tmpEntries(tmp), ...tmpEntries('/tmp')]);
+    try {
+      assert.equal((await fetch('http://127.0.0.1:' + other.port + '/json/version')).ok, true, 'another browser was killed by failure-test cleanup');
+    } finally {
+      await closeBrowser(other);
+    }
+    const links = readdirSync(xdg).filter((n) => n.startsWith('pm-'));
     assert.deepEqual(links, [], 'pm- links survive a post-mint throw: ' + JSON.stringify(links));
     assert.deepEqual(leaked, [], 'runtime dirs survive a post-mint throw: ' + JSON.stringify(leaked));
     process.exit(0);
