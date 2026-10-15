@@ -332,7 +332,8 @@ function recordRun(
     copyTokenized(path.join(runDir, rel), path.join(recDir, "output", rel), consumerRoot);
   }
   for (const rel of collectFiles(siteDir, "", [])) {
-    if (rel.split(path.sep)[0] === "backlink-pulls") continue;
+    const top = rel.split(path.sep)[0];
+    if (top === "backlink-pulls" || top === "disavow") continue;
     const live = fs.readFileSync(path.join(siteDir, rel));
     const seeded = siteSnapshot.get(rel);
     if (seeded !== undefined && live.equals(seeded)) continue;
@@ -440,7 +441,11 @@ async function captureSession(consumer: ReplayConsumer, spec: SessionSpec): Prom
   for (const rel of seedFiles) snapshot.set(rel, fs.readFileSync(path.join(runDir, rel)));
   const siteSnapshot = new Map<string, Buffer>();
   for (const rel of collectFiles(siteDir, "", [])) {
-    if (rel.split(path.sep)[0] === "backlink-pulls") continue;
+    // backlink-pulls/ is the run tree's own lane; disavow/ is the fixed prior
+    // place, recorded under prior-place/ by the prior-ask case and seeded from
+    // shared constants everywhere else. Neither belongs to site-input.
+    const top = rel.split(path.sep)[0];
+    if (top === "backlink-pulls" || top === "disavow") continue;
     siteSnapshot.set(rel, fs.readFileSync(path.join(siteDir, rel)));
   }
 

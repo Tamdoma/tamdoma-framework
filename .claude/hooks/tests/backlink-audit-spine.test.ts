@@ -234,16 +234,17 @@ describe("backlink-audit-spine recording provenance", () => {
   // disavow-tail-build write summaries into it). The recording must keep the
   // pre-session bytes in input/ and the session-written manifest in output/.
   test("input manifest is the pre-session seed and output holds the session-written manifest", () => {
-    const seeded = readJson(join(RECORDING_ROOT, "input", "manifest.json"));
+    const seeded = readJson(join(RECORDING_ROOT, "input", "manifest.json")) as Record<string, unknown>;
     expect("toxicity_summary" in seeded).toBe(false);
     expect("disavow_summary" in seeded).toBe(false);
     const outputs = outputFiles();
     expect(outputs).toContain("manifest.json");
     const written = readJson(join(RECORDING_ROOT, "output", "manifest.json"));
-    const { toxicity_summary, disavow_summary, protected_domains, ...rest } = written as Record<
-      string,
-      unknown
-    >;
+    // target_resolved_at is re-stamped at wall-clock time by the recorded
+    // session's target-resolution re-dispatch, so it can never equal the seed.
+    delete seeded.target_resolved_at;
+    const { toxicity_summary, disavow_summary, protected_domains, target_resolved_at, ...rest } =
+      written as Record<string, unknown>;
     expect(rest).toEqual(seeded);
     expect(typeof toxicity_summary).toBe("object");
     expect(typeof disavow_summary).toBe("object");
