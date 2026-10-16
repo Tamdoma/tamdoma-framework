@@ -31,6 +31,8 @@ import {
 import { collectSkillContracts, generateYaml, type ExistingDeps } from './generate-skill-deps';
 import { renderLogFactsContract } from '../../hooks/infrastructure/log-facts';
 import { defaultRoot } from './shared-utils';
+import { appendLedgerLine, type LedgerEntry } from '../../hooks/infrastructure/block-ledger';
+import { spawnSync } from 'child_process';
 
 export type EnforcedBy =
   | 'handoff-schema'
@@ -1160,25 +1162,37 @@ export function checkLogFactsContractFreshness(docPath: string): { stale: boolea
   return { stale, firstDiffLine: stale ? firstDiffLine(committed, expected) : null };
 }
 
-export function verifyContracts(
-  repoRoot: string = defaultRoot(),
-  overrides?: { effortOracle?: Record<string, ExpectedAssignment>; operatorList?: Record<string, Effort>; operator29List?: Record<string, { model: ExpectedModel; effort: Effort }>; operator1007List?: Record<string, { model: ExpectedModel; effort: Effort }> }
-): ContractsReport {
+type VerifyOverrides = { effortOracle?: Record<string, ExpectedAssignment>; operatorList?: Record<string, Effort>; operator29List?: Record<string, { model: ExpectedModel; effort: Effort }>; operator1007List?: Record<string, { model: ExpectedModel; effort: Effort }> };
+
+type SkillFrontmatterGroups = { 'skill-frontmatter': string[]; 'verification-gate': string[]; 'effort-oracle': string[] };
+
+type DetailedContractsReport = { report: ContractsReport; skillFrontmatterGroups: SkillFrontmatterGroups };
+
+export function verifyContracts(repoRoot: string = defaultRoot(), overrides?: VerifyOverrides): ContractsReport {
+  return verifyContractsDetailed(repoRoot, overrides).report;
+}
+
+function verifyContractsDetailed(repoRoot: string, overrides?: VerifyOverrides): DetailedContractsReport {
   const root = path.resolve(repoRoot);
   const depsPath = path.join(root, '.claude', 'workflow', 'skill-dependencies.yaml');
   const logFactsDocPath = path.join(root, '.claude', 'skills', '_shared', 'log-facts-contract.md');
   const logFactsContract = checkLogFactsContractFreshness(logFactsDocPath);
   const coverageFindings = runBlueprintCoverageChecks(root);
-  const skillFrontmatter = [
-    ...collectSkillFrontmatterFindings(root),
-    ...collectVerificationGateFindings(root),
-    ...collectEffortOracleFindings(root, overrides?.effortOracle, overrides?.operatorList, overrides?.operator29List, overrides?.operator1007List)
+  const skillFrontmatterGroups: SkillFrontmatterGroups = {
+    'skill-frontmatter': collectSkillFrontmatterFindings(root),
+    'verification-gate': collectVerificationGateFindings(root),
+    'effort-oracle': collectEffortOracleFindings(root, overrides?.effortOracle, overrides?.operatorList, overrides?.operator29List, overrides?.operator1007List)
+  };
+  const skillFrontmatter: string[] = [
+    ...skillFrontmatterGroups['skill-frontmatter'],
+    ...skillFrontmatterGroups['verification-gate'],
+    ...skillFrontmatterGroups['effort-oracle']
   ];
 
   const handoffInputDeclarations = collectHandoffInputDeclarations(root);
 
   if (!fs.existsSync(depsPath)) {
-    return {
+    return { skillFrontmatterGroups, report: {
       skillDependencies: { skipped: true, stale: false, firstDiffLine: null },
       logFactsContract,
       subroutineWarnings: [],
@@ -1186,7 +1200,7 @@ export function verifyContracts(
       singularReferenceHits: [],
       skillFrontmatter,
       coverageFindings
-    };
+    } };
   }
 
   const committedContent = fs.readFileSync(depsPath, 'utf8');
@@ -1197,7 +1211,7 @@ export function verifyContracts(
   const normalizedExpected = normalizeForComparison(expectedYaml);
   const stale = normalizedCommitted !== normalizedExpected;
 
-  return {
+  return { skillFrontmatterGroups, report: {
     skillDependencies: {
       skipped: false,
       stale,
@@ -1209,7 +1223,7 @@ export function verifyContracts(
     singularReferenceHits: collectLiveSingularSubroutineReferences(root),
     skillFrontmatter,
     coverageFindings
-  };
+  } };
 }
 
 export function toExitCode(report: ContractsReport): number {
@@ -1226,9 +1240,58 @@ export function renderCoverageFinding(finding: CoverageFinding): string {
   return ` - ${finding.path}${finding.line === null ? '' : `:${finding.line}`} [${finding.kind}] ${finding.message}`;
 }
 
+type FindingRef = { kind: string; file: string | null };
+
+function fileBeforeColon(finding: string): string | null {
+  const index: number = finding.indexOf(': ');
+  return index === -1 ? null : finding.slice(0, index);
+}
+
+function findingRefs({ report, skillFrontmatterGroups }: DetailedContractsReport): FindingRef[] {
+  const tagged = (kind: string, findings: string[]): FindingRef[] => findings.map((finding) => ({ kind, file: fileBeforeColon(finding) }));
+  return [
+    ...report.coverageFindings.map((finding) => ({ kind: finding.kind, file: finding.path })),
+    ...Object.entries(skillFrontmatterGroups).flatMap(([kind, findings]) => tagged(kind, findings)),
+    ...tagged('handoff-input-declaration', report.handoffInputDeclarations),
+    ...tagged('singular-subroutine-reference', report.singularReferenceHits),
+    ...(report.skillDependencies.stale ? [{ kind: 'skill-dependencies-stale', file: '.claude/workflow/skill-dependencies.yaml' }] : []),
+    ...(report.logFactsContract.stale ? [{ kind: 'log-facts-contract-stale', file: '.claude/skills/_shared/log-facts-contract.md' }] : [])
+  ];
+}
+
+function printLedgerFailure(ledgerPath: string | null, error: string): void {
+  console.error(`contracts: ledger write failed path=${ledgerPath ?? 'unresolved'} error=${error}`);
+}
+
+function appendFindingLines(root: string, refs: FindingRef[]): void {
+  if (refs.length === 0) return;
+  const head = spawnSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8' });
+  if (head.error || head.status !== 0) {
+    printLedgerFailure(null, head.error?.message ?? `git rev-parse HEAD exited ${head.status}: ${head.stderr.trim()}`);
+    return;
+  }
+  const sha: string = head.stdout.trim();
+  for (const ref of refs) {
+    const entry: LedgerEntry = { source: 'contracts-verify', kind: ref.kind, file: ref.file, sha };
+    const write = appendLedgerLine(root, entry);
+    if (!write.ok) printLedgerFailure(write.path, write.error);
+  }
+}
+
+function readRootArg(argv: string[]): string {
+  const index: number = argv.indexOf('--root');
+  if (index === -1) return defaultRoot();
+  const value: string | undefined = argv[index + 1];
+  if (value === undefined) throw new Error('contracts: --root requires a directory argument');
+  return path.resolve(value);
+}
+
 function runCli(): void {
-  const report = verifyContracts();
+  const root: string = readRootArg(process.argv);
+  const detailed = verifyContractsDetailed(root);
+  const report = detailed.report;
   const exitCode = toExitCode(report);
+  appendFindingLines(root, findingRefs(detailed));
 
   if (report.skillDependencies.skipped && exitCode === 0) {
     console.log('contracts: verify skipped (skill-dependencies.yaml not found)');
