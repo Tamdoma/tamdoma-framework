@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -12,6 +12,7 @@ import { postGraphql } from "../scripts/libraries/health-graphql";
 import { healthSite, readHealthRecord } from "../scripts/health-site";
 import { D1_LIMIT_BYTES } from "../scripts/libraries/health-rules";
 import { fakeRunner, replay } from "./helpers/fake-runner";
+import * as recordings from "../../_shared/scripts/recording-replay";
 
 const FIXTURES = path.join(import.meta.dir, "fixtures/health");
 const fixture = (name: string) => JSON.parse(readFileSync(path.join(FIXTURES, name), "utf8"));
@@ -395,9 +396,15 @@ describe("usage (criterion 9)", () => {
   test("a broken r2 read maps to unknown", async () => {
     useFetch(d1Fetch(1024));
     const runner = fakeRunner({ respond: () => { throw new DeployHalt("EMDASH_RESOURCE_CREATE_FAILED", "r2 bucket info refused", "test"); } });
-    const result = await checkUsage(deps({ runner, io: io({ graphql: async () => fixture("graphql-images.json").data }) }));
-    expect(result.status).toBe("unknown");
-    expect(result.raw_status).toBe("EMDASH_RESOURCE_CREATE_FAILED");
+    const lookups = spyOn(recordings, "replayRecording");
+    try {
+      const result = await checkUsage(deps({ runner, io: io({ graphql: async () => fixture("graphql-images.json").data }) }));
+      expect(result.status).toBe("unknown");
+      expect(result.raw_status).toBe("EMDASH_RESOURCE_CREATE_FAILED");
+      expect(lookups).toHaveBeenCalledTimes(1);
+    } finally {
+      lookups.mockRestore();
+    }
   });
 });
 
