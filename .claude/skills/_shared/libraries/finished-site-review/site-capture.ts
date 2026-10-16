@@ -2,7 +2,8 @@
 // D2/D3). Every route in <dist_root>/.build-origin.json's routes[] is served
 // as-is (transform: null; the probe fields are the script's own evals) and
 // captured at SITE_REVIEW_WIDTHS: <slug>-<width>.png plus a measured JSON that
-// adds action_inventory and section_surfaces to capturePage's measured fields.
+// adds storefront evidence in the screenshot visit, plus action_inventory
+// and section_surfaces measured in a second tab.
 // The caller decides the browser: a live IsolatedBrowser from page-measure, or
 // null under SITE_REVIEW_CAPTURE_STUB for deterministic test captures.
 // assertSiteDistRoot is a verbatim TS port of
@@ -159,8 +160,8 @@ const sha256Bytes = (bytes: Buffer): string =>
 
 // ---------------------------------------------------------------------------
 // Review-evidence evals (same style as page-measure.mjs in-page expressions:
-// each returns a JSON string parsed by evalOnPage). These run on a second tab
-// at the same width; capturePage cannot take extra evals.
+// each returns a JSON string parsed by evalOnPage). Action inventory and
+// section surfaces run on a second tab at the same width.
 // ---------------------------------------------------------------------------
 
 // Every rendered a[href]/button with its visible label and resolved href.
