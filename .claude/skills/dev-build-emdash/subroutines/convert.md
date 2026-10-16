@@ -47,7 +47,7 @@ Resolve the evidence dir once before running the scripts:
 
 `<repo_root>` is the repository root, resolved by running `git rev-parse --show-toplevel` in the checkout holding `.spec`. Pass that absolute path as `--evidence-dir <evidence_dir>` to fill-local and export; the import route passes it to import.
 
-1. Write the EmDash profile. The verified static project must contain the build owner’s compiled `csp-policy.json`. Conversion copies it byte-equal to `src/emdash/csp-policy.json` for the Worker, and the export inventory includes that file:
+1. Write the EmDash profile. The verified static project must contain the build owner’s compiled `csp-policy.json`. Conversion copies it byte-equal to `src/emdash/csp-policy.json` for the Worker, and the export inventory includes that file. It also writes `src/emdash/security-headers.json` as the merged map of the baseline security headers plus the analytics `security.headers` overrides, and `src/emdash/canonical-host.json` from the deploy config’s `worker.canonical_host`. The Worker response wrapper applies the merged security headers, the compiled CSP, and `noindex` on non-canonical hosts; the middleware no longer merges security headers:
 
 ```bash
 bun .claude/skills/dev-build-emdash/scripts/write-profile.ts \
