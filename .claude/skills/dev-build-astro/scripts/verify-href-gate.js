@@ -26,7 +26,7 @@ const EXAMPLE_LIMIT = 3;
 const EXTERNAL_TARGET = /^(?:[a-z][a-z0-9+.-]*:)?\/\//i;
 const HREF_SCHEME = /^([a-z][a-z0-9+.-]*):/i;
 const HTTP_SCHEME = /^https?$/i;
-const PRERENDER_TRUE = /export\s+const\s+prerender\s*=\s*true/;
+const PRERENDER = /export\s+const\s+prerender\s*=\s*(true|false)\b/;
 
 function basePathname(policy) {
   const trimmed = String(policy.base).trim();
@@ -160,11 +160,12 @@ function routeFromPageFile(rel) {
   return route === '' ? '/' : route;
 }
 
-function frontmatterPrerendered(filePath) {
+function frontmatterPrerendered(filePath, defaultPrerender) {
   const source = fs.readFileSync(filePath, 'utf8');
-  if (!source.startsWith('---')) return false;
-  const end = source.indexOf('---', 3);
-  return end >= 0 && PRERENDER_TRUE.test(source.slice(3, end));
+  const end = source.startsWith('---') ? source.indexOf('---', 3) : -1;
+  const code = end >= 0 ? source.slice(3, end) : source;
+  const match = code.match(PRERENDER);
+  return match === null ? defaultPrerender : match[1] === 'true';
 }
 
 function walkPageFiles(dir, out) {
@@ -217,11 +218,7 @@ function readServerPatterns(projectPath) {
   for (const pageFile of pageFiles) {
     const rel = path.relative(pagesRoot, pageFile).split(path.sep).join('/');
     const route = routeFromPageFile(rel);
-    if (route.includes('[')) {
-      if (!frontmatterPrerendered(pageFile)) add(routePattern(route));
-    } else if (output === 'server') {
-      add(routePattern(route));
-    }
+    if (!frontmatterPrerendered(pageFile, output !== 'server')) add(routePattern(route));
   }
 
   if (/emdash\s*\(/.test(config)) {
