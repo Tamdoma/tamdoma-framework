@@ -814,9 +814,18 @@ async function runSession(prompt: string, recordingDir: string, expectedSkill: s
 // not as a top-level field.
 interface Finding { items?: string[]; judgment?: string; producer?: string }
 
+// The Step 4 epilogue resolves the run dir as run_dir from the handoff, else
+// <deliverable_dir>/_variant-review (gate-repairs.ts run-dir). The handoff
+// declares deliverable_dir = RUN_REL, so findings may sit at
+// <run>/_variant-review/findings.json.
+function runFile(runDir: string, name: string): string {
+  const plain = path.join(runDir, name);
+  return fs.existsSync(plain) ? plain : path.join(runDir, '_variant-review', name);
+}
+
 function reportSeeded(): void {
   const runDir = path.join(CONSUMER, RUN_REL);
-  const findingsPath = path.join(runDir, 'findings.json');
+  const findingsPath = runFile(runDir, 'findings.json');
   const siteReviewPath = path.join(runDir, 'site-review', 'site-review.json');
   const findings = fs.existsSync(findingsPath)
     ? (((readJson(findingsPath) as { findings?: Finding[] }).findings) ?? [])
@@ -860,11 +869,12 @@ async function main(): Promise<void> {
     if (fs.existsSync(logPath)) copyFile(logPath, path.join(recDir, 'log.md'));
     else console.error('capture: gate log missing at ' + logPath);
     copyDir(runDir, path.join(recDir, 'output'));
-    if (!fs.existsSync(path.join(recDir, 'output', 'findings.json'))) {
-      console.error('capture: findings.json missing under ' + path.join(recDir, 'output'));
+    const outDir = path.join(recDir, 'output');
+    if (!fs.existsSync(runFile(outDir, 'findings.json'))) {
+      console.error('capture: findings.json missing under ' + outDir);
     }
-    if (!fs.existsSync(path.join(recDir, 'output', 'repairs.json'))) {
-      console.error('capture: repairs.json missing under ' + path.join(recDir, 'output'));
+    if (!fs.existsSync(runFile(outDir, 'repairs.json'))) {
+      console.error('capture: repairs.json missing under ' + outDir);
     }
 
     writeJson(path.join(recDir, 'meta.json'), {

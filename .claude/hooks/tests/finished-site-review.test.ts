@@ -183,9 +183,26 @@ function describeRecording(recDir: string): void {
   });
 }
 
+// The epilogue writes findings.json under the resolved run dir: run_dir from
+// the handoff when set, else <deliverable_dir>/_variant-review. Older
+// recordings write at output/ root; recordings resolved through
+// _variant-review carry it one level down.
+function recordedFindings(recDir: string): FindingsDoc {
+  const plain = path.join(recDir, 'output', 'findings.json');
+  const nested = path.join(recDir, 'output', '_variant-review', 'findings.json');
+  const target = fs.existsSync(plain) ? plain : nested;
+  return readJson(target) as FindingsDoc;
+}
+
+function recordedRepairsPath(recDir: string): string {
+  const plain = path.join(recDir, 'output', 'repairs.json');
+  const nested = path.join(recDir, 'output', '_variant-review', 'repairs.json');
+  return fs.existsSync(plain) ? plain : nested;
+}
+
 describe('review-unacceptable recording', () => {
   describeRecording(REC);
-  const findings = readJson(path.join(REC, 'output', 'findings.json')) as FindingsDoc;
+  const findings = recordedFindings(REC);
   const siteReview = readJson(path.join(REC, 'output', 'site-review', 'site-review.json')) as SiteReviewDoc;
 
   test('recorded findings carry the seeded defects with route and producer', () => {
@@ -370,7 +387,8 @@ function materializeRecordedPaths(tmp: string, recDir: string, entries: RepairEn
 
 function runEmit(tmp: string, recDir: string): any {
   fs.mkdirSync(path.join(tmp, 'run'), { recursive: true });
-  fs.copyFileSync(path.join(recDir, 'output', 'findings.json'), path.join(tmp, 'run', 'findings.json'));
+  const plain = path.join(recDir, 'output', 'findings.json');
+  fs.copyFileSync(fs.existsSync(plain) ? plain : path.join(recDir, 'output', '_variant-review', 'findings.json'), path.join(tmp, 'run', 'findings.json'));
   const emit = spawnSync('bun', [path.join(SCRIPTS, 'gate-repairs.ts'), 'emit', 'run/findings.json', 'run/repairs.json'], {
     cwd: tmp,
     encoding: 'utf8',
@@ -403,7 +421,7 @@ function stageGateHandoff(tmp: string, recDir: string, findings: FindingsDoc): s
 }
 
 describe('replay: unacceptable findings -> emit -> per-producer repair', () => {
-  const findings = readJson(path.join(REC, 'output', 'findings.json')) as FindingsDoc;
+  const findings = recordedFindings(REC);
 
   test('emit replays the recorded findings into grouped rendered_review repairs plus operator dispositions', () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fsr-emit-'));
@@ -413,7 +431,7 @@ describe('replay: unacceptable findings -> emit -> per-producer repair', () => {
       // The recorded run's own emit output is byte-reproducible from the
       // recorded findings.
       expect(fs.readFileSync(path.join(tmp, 'run', 'repairs.json'), 'utf8'))
-        .toBe(fs.readFileSync(path.join(REC, 'output', 'repairs.json'), 'utf8'));
+        .toBe(fs.readFileSync(recordedRepairsPath(REC), 'utf8'));
       expect(envelope.gate_handoff_id).toBe(findings.gate_handoff_id);
       const batch = envelope.repairs as RepairEntry[];
       const dispositions = (envelope.operator_dispositions ?? []) as RepairEntry[];
