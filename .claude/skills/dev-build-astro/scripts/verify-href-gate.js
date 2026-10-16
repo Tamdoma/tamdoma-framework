@@ -12,11 +12,264 @@
 
 const fs = require('fs');
 const path = require('path');
+const { parse } = require('node-html-parser');
 const {
   walkHtmlFiles,
   MetaSliceDistError
 } = require('../../_shared/libraries/meta-slice');
+const { fileUrl, readUrlPolicy } = require('../../_shared/libraries/file-route');
+const { normalizePathname } = require('./sitemap-slice');
 const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
+
+const REDIRECT_HOP_LIMIT = 32;
+const EXAMPLE_LIMIT = 3;
+const EXTERNAL_TARGET = /^(?:[a-z][a-z0-9+.-]*:)?\/\//i;
+const HREF_SCHEME = /^([a-z][a-z0-9+.-]*):/i;
+const HTTP_SCHEME = /^https?$/i;
+const PRERENDER_TRUE = /export\s+const\s+prerender\s*=\s*true/;
+
+function basePathname(policy) {
+  const trimmed = String(policy.base).trim();
+  if (trimmed === '' || trimmed === '/') return '/';
+  const prefixed = trimmed.startsWith('/') ? trimmed : '/' + trimmed;
+  return prefixed.endsWith('/') ? prefixed.slice(0, -1) : prefixed;
+}
+
+function stripBase(pathname, base) {
+  if (base === '/') return pathname;
+  if (pathname === base) return '/';
+  return pathname.startsWith(base + '/') ? pathname.slice(base.length) : pathname;
+}
+
+// Comparison key for a pathname: shape-normalized, base-relative, lowercased.
+function routeKey(pathname, base) {
+  return stripBase(normalizePathname(pathname), base).toLowerCase();
+}
+
+function builtRouteKeys(distRoot, policy, htmlFiles, base) {
+  const keys = new Set();
+  for (const htmlFile of htmlFiles) {
+    const rel = path.relative(distRoot, htmlFile).split(path.sep).join('/');
+    keys.add(routeKey(new URL(fileUrl(rel, policy)).pathname, base));
+  }
+  return keys;
+}
+
+function distFilePath(distRoot, pathname) {
+  const resolved = path.resolve(distRoot, '.' + pathname);
+  if (resolved !== distRoot && !resolved.startsWith(distRoot + path.sep)) return null;
+  return resolved;
+}
+
+function distFileExists(distRoot, pathname) {
+  const resolved = distFilePath(distRoot, pathname);
+  return resolved !== null && fs.existsSync(resolved) && fs.statSync(resolved).isFile();
+}
+
+function findTarget(pathname, context) {
+  const key = routeKey(pathname, context.base);
+  if (context.builtRoutes.has(key)) return { key, found: true };
+  const decoded = stripBase(normalizePathname(decodeURIComponent(pathname)), context.base);
+  return { key, found: distFileExists(context.distRoot, decoded) };
+}
+
+function readRedirectRules(distRoot, policy, base) {
+  const filePath = path.join(distRoot, '_redirects');
+  if (!fs.existsSync(filePath)) return new Map();
+  const rules = new Map();
+  for (const rawLine of fs.readFileSync(filePath, 'utf8').split('\n')) {
+    const line = rawLine.trim();
+    if (line === '' || line.startsWith('#')) continue;
+    const fields = line.split(/\s+/);
+    if (fields.length < 2) continue;
+    const source = fields[0].startsWith('/') ? fields[0] : '/' + fields[0];
+    const key = routeKey(source, base);
+    if (rules.has(key)) continue;
+    const external = EXTERNAL_TARGET.test(fields[1]);
+    rules.set(key, {
+      status: fields[2] === undefined ? '' : fields[2],
+      external,
+      targetPathname: external ? null : new URL(fields[1], policy.site).pathname
+    });
+  }
+  return rules;
+}
+
+// Follows _redirects from startPathname; returns null when the pathname has no
+// rule, so the caller keeps applying the tiers below it.
+function followRedirect(startPathname, context) {
+  const visited = new Set();
+  let pathname = startPathname;
+  let followed = false;
+  for (let hop = 0; hop <= REDIRECT_HOP_LIMIT; hop++) {
+    const key = routeKey(pathname, context.base);
+    const rule = context.redirects.get(key);
+    if (rule === undefined) {
+      if (!followed) return null;
+      const pattern = matchPattern(key, context.patterns);
+      if (pattern !== null) return { status: 'unproven', pattern };
+      return { status: 'missing', detail: 'redirect-terminal-missing' };
+    }
+    if (visited.has(key)) return { status: 'missing', detail: 'redirect-loop' };
+    visited.add(key);
+    if (rule.status === '404' || rule.status === '410') {
+      return { status: 'missing', detail: 'redirect-terminal-missing' };
+    }
+    followed = true;
+    if (rule.external) return { status: 'ok' };
+    if (findTarget(rule.targetPathname, context).found) return { status: 'ok' };
+    pathname = rule.targetPathname;
+  }
+  return { status: 'missing', detail: 'redirect-loop' };
+}
+
+function routePattern(route) {
+  const source = route
+    .split('/')
+    .map((segment) => (segment.startsWith('[') ? '.+' : segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+    .join('/');
+  return {
+    label: route,
+    regexp: new RegExp('^' + source + '$'),
+    specificity: route.replace(/\[[^\]]*\]/g, '').length
+  };
+}
+
+function prefixPattern(prefix) {
+  const normalized = normalizePathname(prefix.startsWith('/') ? prefix : '/' + prefix);
+  return { label: prefix, prefix: normalized.toLowerCase(), specificity: normalized.length };
+}
+
+// Longest static prefix wins so an integration media path is reported as its
+// own pattern rather than the broader prefix that also covers it.
+function matchPattern(key, patterns) {
+  let best = null;
+  for (const pattern of patterns) {
+    if (pattern.prefix === undefined) {
+      if (!pattern.regexp.test(key)) continue;
+    } else if (key !== pattern.prefix && !key.startsWith(pattern.prefix + '/')) {
+      continue;
+    }
+    if (best === null || pattern.specificity > best.specificity) best = pattern;
+  }
+  return best === null ? null : best.label;
+}
+
+function routeFromPageFile(rel) {
+  const route = ('/' + rel).replace(/\.(astro|ts)$/, '').replace(/\/index$/, '');
+  return route === '' ? '/' : route;
+}
+
+function frontmatterPrerendered(filePath) {
+  const source = fs.readFileSync(filePath, 'utf8');
+  if (!source.startsWith('---')) return false;
+  const end = source.indexOf('---', 3);
+  return end >= 0 && PRERENDER_TRUE.test(source.slice(3, end));
+}
+
+function walkPageFiles(dir, out) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walkPageFiles(full, out);
+    else if (entry.isFile() && (full.endsWith('.astro') || full.endsWith('.ts'))) out.push(full);
+  }
+  return out;
+}
+
+function readMediaPathPrefixes(projectPath) {
+  const filePath = path.join(projectPath, 'src', 'middleware.ts');
+  if (!fs.existsSync(filePath)) return [];
+  const source = fs.readFileSync(filePath, 'utf8');
+  const declared = source.indexOf('MEDIA_PATH_PREFIXES');
+  if (declared < 0) return [];
+  const open = source.indexOf('[', declared);
+  const close = open < 0 ? -1 : source.indexOf(']', open);
+  if (open < 0 || close < 0) return [];
+  return Array.from(
+    source.slice(open + 1, close).matchAll(/["'`]([^"'`]+)["'`]/g),
+    (match) => match[1]
+  );
+}
+
+function workerOwnsEmdash(projectPath) {
+  const filePath = path.join(projectPath, 'src', 'worker.ts');
+  if (!fs.existsSync(filePath)) return false;
+  const source = fs.readFileSync(filePath, 'utf8');
+  return source.includes('"/_emdash"') || source.includes("'/_emdash'");
+}
+
+// Server-rendered routes that no built file can prove: dynamic src/pages
+// routes without prerender, every src/pages route under output 'server', and
+// the integration paths the kit injects.
+function readServerPatterns(projectPath) {
+  const byLabel = new Map();
+  const add = (pattern) => {
+    if (!byLabel.has(pattern.label)) byLabel.set(pattern.label, pattern);
+  };
+
+  const configPath = path.join(projectPath, 'astro.config.mjs');
+  const config = fs.existsSync(configPath) ? fs.readFileSync(configPath, 'utf8') : '';
+  const outputMatch = config.match(/output\s*:\s*['"]([^'"]+)['"]/);
+  const output = outputMatch === null ? '' : outputMatch[1];
+
+  const pagesRoot = path.join(projectPath, 'src', 'pages');
+  const pageFiles = fs.existsSync(pagesRoot) ? walkPageFiles(pagesRoot, []) : [];
+  for (const pageFile of pageFiles) {
+    const rel = path.relative(pagesRoot, pageFile).split(path.sep).join('/');
+    const route = routeFromPageFile(rel);
+    if (route.includes('[')) {
+      if (!frontmatterPrerendered(pageFile)) add(routePattern(route));
+    } else if (output === 'server') {
+      add(routePattern(route));
+    }
+  }
+
+  if (/emdash\s*\(/.test(config)) {
+    for (const prefix of readMediaPathPrefixes(projectPath)) add(prefixPattern(prefix));
+    if (workerOwnsEmdash(projectPath)) add(prefixPattern('/_emdash'));
+  }
+  if (output === 'server') add(prefixPattern('/_image'));
+
+  return Array.from(byLabel.values());
+}
+
+function pageAnchors(htmlFile) {
+  const root = parse(fs.readFileSync(htmlFile, 'utf8'));
+  return root
+    .querySelectorAll('a')
+    .map((node) => node.getAttribute('href'))
+    .filter((href) => typeof href === 'string');
+}
+
+// null for hrefs the check does not resolve: fragments, non-http schemes and
+// other hosts (nothing is fetched).
+function hrefTarget(href, pageUrl, host) {
+  const trimmed = href.trim();
+  if (trimmed === '' || trimmed.startsWith('#')) return null;
+  const scheme = trimmed.match(HREF_SCHEME);
+  if (scheme !== null && !HTTP_SCHEME.test(scheme[1])) return null;
+  const url = new URL(trimmed, pageUrl);
+  if (!HTTP_SCHEME.test(url.protocol.slice(0, -1))) return null;
+  if (url.host !== host) return null;
+  return url.pathname;
+}
+
+function resolveHref(pathname, context) {
+  const target = findTarget(pathname, context);
+  if (target.found) return { status: 'ok' };
+  const redirect = followRedirect(pathname, context);
+  if (redirect !== null) return redirect;
+  const pattern = matchPattern(target.key, context.patterns);
+  if (pattern !== null) return { status: 'unproven', pattern };
+  return { status: 'missing', detail: 'no-built-file' };
+}
+
+function recordUnproven(unproven, label, href) {
+  const entry = unproven.get(label) || { count: 0, examples: [] };
+  entry.count += 1;
+  if (entry.examples.length < EXAMPLE_LIMIT) entry.examples.push(href);
+  unproven.set(label, entry);
+}
 
 // verifyProject(projectPath, distRoot) -> exit code 0|1.
 // Prints HREF_TARGET_MISSING:<page>:<href>:<detail> and
@@ -28,8 +281,9 @@ function verifyProject(projectPath, distPath) {
     return 1;
   }
 
+  let htmlFiles;
   try {
-    walkHtmlFiles(dist.distRoot);
+    htmlFiles = walkHtmlFiles(dist.distRoot);
   } catch (error) {
     if (error instanceof MetaSliceDistError) {
       console.error(error.message);
@@ -38,9 +292,52 @@ function verifyProject(projectPath, distPath) {
     throw error;
   }
 
-  // Resolution not implemented.
-  console.log('href-gate: ok');
-  return 0;
+  const policyResult = readUrlPolicy(dist.distRoot);
+  if (policyResult.error) {
+    console.error(`${policyResult.error.code}:${policyResult.error.detail}`);
+    return 1;
+  }
+  const policy = policyResult.policy;
+  const base = basePathname(policy);
+  const context = {
+    base,
+    distRoot: dist.distRoot,
+    builtRoutes: builtRouteKeys(dist.distRoot, policy, htmlFiles, base),
+    redirects: readRedirectRules(dist.distRoot, policy, base),
+    patterns: readServerPatterns(projectPath)
+  };
+
+  const missing = [];
+  const unproven = new Map();
+  for (const htmlFile of htmlFiles) {
+    const rel = path.relative(dist.distRoot, htmlFile).split(path.sep).join('/');
+    const pageUrl = fileUrl(rel, policy);
+    const pageRoute = routeKey(new URL(pageUrl).pathname, base);
+    for (const href of pageAnchors(htmlFile)) {
+      const pathname = hrefTarget(href, pageUrl, new URL(policy.site).host);
+      if (pathname === null) continue;
+      const outcome = resolveHref(pathname, context);
+      if (outcome.status === 'ok') continue;
+      if (outcome.status === 'unproven') {
+        recordUnproven(unproven, outcome.pattern, href);
+        continue;
+      }
+      missing.push(`HREF_TARGET_MISSING:${pageRoute}:${href}:${outcome.detail}`);
+    }
+  }
+
+  for (const line of missing) console.error(line);
+  const patterns = Array.from(unproven.entries()).sort((left, right) => (left[0] < right[0] ? -1 : 1));
+  for (const [label, entry] of patterns) {
+    console.error(`HREF_TARGET_UNPROVEN:${label}:${entry.count}:${entry.examples.join(',')}`);
+  }
+
+  if (missing.length === 0 && patterns.length === 0) {
+    console.log('href-gate: ok');
+    return 0;
+  }
+  console.log(`href-gate: ${missing.length} missing, ${patterns.length} unproven patterns`);
+  return missing.length === 0 ? 0 : 1;
 }
 
 function captureRun(projectPath, distPath) {
