@@ -396,6 +396,17 @@ test("repair B-F3 resolves paths aliases in a JSONC tsconfig", async () => {
   expect(result.out).toContain("@data/pages/home.json");
 }, 60000);
 
+test("repair B-F4 refuses an integration entry it cannot identify", async () => {
+  const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const configPath: string = path.join(projectDir, "astro.config.mjs");
+  await writeFile(configPath, 'const extraIntegration = { name: "custom-site-integration", hooks: {} };\n'
+    + readFileSync(configPath, "utf8").replace("integrations: [", "integrations: [\n    extraIntegration,"));
+  const result: RunResult = runWriteProfile(baseArgs(projectDir));
+  expect(result.exitCode).toBe(1);
+  expect(result.out).toContain("ASTRO_CONFIG_UNREADABLE");
+  expect(result.out).toContain("extraIntegration");
+}, 60000);
+
 test("env names come from the registry, never the label", async () => {
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const { exitCode } = runWriteProfile(baseArgs(projectDir));
