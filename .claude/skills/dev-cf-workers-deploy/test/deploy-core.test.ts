@@ -60,6 +60,7 @@ import { REVIEW_CSP_CASES } from "./review-csp-cases";
 import { REVIEW_EVIDENCE_TYPE_ASSERTIONS } from "./review-evidence-types";
 import { redact, registerSecret } from "../../_shared/libraries/secret-env";
 import { reserveOffer } from "../../dev-build-astro/scripts/reserve-offer";
+import { wranglerAnswer, wranglerProc, type CaseSelector, type Inject } from "./wrangler-replay";
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
@@ -72,6 +73,8 @@ const fixtureFetch = (implementation: (input: FetchInput, init?: FetchInit) => P
 const originalSpawn = Bun.spawn;
 const realSpawn = Bun.spawn;
 const originalSleep = Bun.sleep;
+const WRANGLER_STD_PIN = ".claude/skills/dev-cf-workers-deploy/data/wrangler-version.txt";
+const WRANGLER_EMDASH_PIN = ".claude/skills/dev-cf-workers-deploy/data/wrangler-emdash-version.txt";
 
 type Fixture = {
   root: string;
@@ -487,27 +490,20 @@ const prepareConfirmedGoLiveConfig = async (fixture: Fixture, durabilityModel: "
 };
 
 const installWranglerDeployFailure = async (): Promise<void> => {
-  const wranglerVersion = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-version.txt"), "utf8")).trim();
   Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0]): ReturnType<typeof Bun.spawn> => {
-    const cmd = Array.isArray(input) ? input : input.cmd;
-    const isVersion = cmd.includes("--version");
-    return {
-      stdout: streamFrom(isVersion ? `${wranglerVersion}\n` : ""),
-      stderr: streamFrom(isVersion ? "" : "attach rejected"),
-      exited: Promise.resolve(isVersion ? 0 : 1),
-    } as ReturnType<typeof Bun.spawn>;
+    const cmd = (Array.isArray(input) ? input : input.cmd).map(String);
+    return wranglerProc(wranglerAnswer({ cmd }, WRANGLER_STD_PIN, undefined, (recorded, spec) =>
+      path.basename(spec.cmd.at(-1) ?? "").startsWith("wrangler.go-live.")
+        ? { exit_code: 1, stdout: "", stderr: "attach rejected" }
+        : recorded,
+    ));
   }) as typeof Bun.spawn;
 };
 
-const installWranglerDeploySuccess = async (): Promise<void> => {
-  const wranglerVersion = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-version.txt"), "utf8")).trim();
+const installWranglerReplayStub = async (): Promise<void> => {
   Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0]): ReturnType<typeof Bun.spawn> => {
-    const cmd = Array.isArray(input) ? input : input.cmd;
-    return {
-      stdout: streamFrom(cmd.includes("--version") ? `${wranglerVersion}\n` : "{}"),
-      stderr: streamFrom(""),
-      exited: Promise.resolve(0),
-    } as ReturnType<typeof Bun.spawn>;
+    const cmd = (Array.isArray(input) ? input : input.cmd).map(String);
+    return wranglerProc(wranglerAnswer({ cmd }, WRANGLER_STD_PIN));
   }) as typeof Bun.spawn;
 };
 
@@ -633,17 +629,16 @@ const installLiveBringUpStubs = async (
   r2BucketNames: string[] = [],
   buildOptions: { recordedCommit?: string; onFirstBuildGet?: () => Promise<void> | void } = {},
 ): Promise<CloudflareRequest[]> => {
-  const wranglerVersion = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-version.txt"), "utf8")).trim();
   const requests: CloudflareRequest[] = [];
   let triggerCreations = 0;
   let pinnedCommit: string | undefined;
   let buildGets = 0;
   Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
   Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0]): ReturnType<typeof Bun.spawn> => {
-    const cmd = Array.isArray(input) ? input : input.cmd;
-    const stdout = cmd.includes("--version") ? `${wranglerVersion}\n` : "{}";
+    const cmd = (Array.isArray(input) ? input : input.cmd).map(String);
+    if ((cmd[0] ?? "").endsWith("wrangler")) return wranglerProc(wranglerAnswer({ cmd }, WRANGLER_STD_PIN));
     return {
-      stdout: streamFrom(stdout),
+      stdout: streamFrom("{}"), // unrecorded: non-wrangler argv (bun, git) keeps the typed answer
       stderr: streamFrom(""),
       exited: Promise.resolve(0),
     } as ReturnType<typeof Bun.spawn>;
@@ -3291,7 +3286,7 @@ test("prep bring_up and greenfield go_live complete without hand-authored config
   await installUploadSpawnStub();
   const remote = await bareRemoteFor(fixture);
   await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
-  await installWranglerDeploySuccess();
+  await installWranglerReplayStub();
   const goLiveHandoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete goLiveHandoff.inputs.dry_run;
   await writeJson(fixture.goLiveHandoffPath, goLiveHandoff);
@@ -3570,7 +3565,7 @@ test("go_live config-declared failure after DNS deletion restores exact occupied
 test("go_live config-declared success persists durable go-live wrangler config after temp deploy", async () => {
   const fixture = await createFixture("go-live-config-declared-success");
   await prepareConfirmedGoLiveConfig(fixture, "config_declared");
-  await installWranglerDeploySuccess();
+  await installWranglerReplayStub();
   const deletedRecordIds: string[] = [];
   const restoredRecords: DnsRecord[] = [];
   const client = createRollbackClient([], deletedRecordIds, restoredRecords, "active");
@@ -3603,7 +3598,7 @@ test("go_live config-declared success persists durable go-live wrangler config a
 test("go_live config-declared readiness failure retains the deploy invocation", async () => {
   const fixture = await createFixture("go-live-config-declared-readiness-failure");
   await prepareConfirmedGoLiveConfig(fixture, "config_declared");
-  await installWranglerDeploySuccess();
+  await installWranglerReplayStub();
   const client = createRollbackClient([], [], [], "active");
 
   await expect(runGoLive(
@@ -5751,7 +5746,9 @@ const installEmdashSpawnStub = async (
   state: EmdashFakeState,
   calls: EmdashSpawnCall[],
   onCall?: (call: EmdashSpawnCall) => void,
+  options?: { select?: CaseSelector; inject?: Inject },
 ): Promise<void> => {
+  const select = options?.select ?? { default: "p3-kv-create", byPattern: { deploy: "p3-deploy" } };
   const wranglerVersion = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-emdash-version.txt"), "utf8")).trim();
   Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0]): ReturnType<typeof Bun.spawn> => {
     const cmd = Array.isArray(input) ? [...input] : [...input.cmd];
@@ -5764,13 +5761,12 @@ const installEmdashSpawnStub = async (
     if (isWrangler && args === "d1 create fixture-site-emdash") state.d1Created = true;
     if (isWrangler && args === "kv namespace create fixture-site-emdash-session") state.kvCreated = true;
     if (isWrangler && args === "r2 bucket create fixture-site-emdash-media") state.r2Created = true;
-    const stdout = cmd.includes("--version")
-      ? wranglerVersion + "\n"
-      : cmd.includes("--dry-run")
-        ? "Total Upload: 6144.00 KiB / gzip: 4087.16 KiB\n"
-        : "{}";
+    if (isWrangler) {
+      const spec = { cmd, stdin: Array.isArray(input) ? undefined : input.stdin };
+      return wranglerProc(wranglerAnswer(spec, WRANGLER_EMDASH_PIN, select, options?.inject));
+    }
     return {
-      stdout: streamFrom(stdout),
+      stdout: streamFrom(cmd.includes("--version") ? `${wranglerVersion}\n` : "{}"), // unrecorded: bun version and build argv keep the typed answers
       stderr: streamFrom(""),
       exited: Promise.resolve(0),
     } as ReturnType<typeof Bun.spawn>;
@@ -5838,11 +5834,11 @@ describe("emdash prep", () => {
   });
 
   const installPrepVersionSpawnStub = async (): Promise<void> => {
-    const wranglerPin = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-emdash-version.txt"), "utf8")).trim();
     Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0]): ReturnType<typeof Bun.spawn> => {
-      const cmd = Array.isArray(input) ? input : input.cmd;
+      const cmd = (Array.isArray(input) ? input : input.cmd).map(String);
+      if ((cmd[0] ?? "").endsWith("wrangler")) return wranglerProc(wranglerAnswer({ cmd }, WRANGLER_EMDASH_PIN));
       return {
-        stdout: streamFrom(cmd[0] === "bun" ? "0.0.0\n" : wranglerPin + "\n"),
+        stdout: streamFrom("0.0.0\n"), // unrecorded: bun version fake
         stderr: streamFrom(""),
         exited: Promise.resolve(0),
       } as ReturnType<typeof Bun.spawn>;
@@ -6511,29 +6507,20 @@ const bringUpRemoteDeps = (remote: string): BringUpDependencies => ({
   resolveTransportRemote: async () => ({ mode: "configured", name: remote }),
 });
 
-const lifecycleRuleText = (name: string, days: number): string =>
-  `name:     ${name}\nenabled:  Yes\nprefix:   (all prefixes)\naction:   Expire objects after ${days} days`;
-
 const installUploadSpawnStub = async (spawnedCmds: string[][] = []): Promise<void> => {
-  const wranglerVersion = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-version.txt"), "utf8")).trim();
   Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0], options?: unknown) => {
     const cmd = (Array.isArray(input) ? input : (input as { cmd: Array<string | number> }).cmd).map(String);
     spawnedCmds.push(cmd);
     if (cmd.includes("git")) {
       return realSpawn(input as string[], options as Parameters<typeof realSpawn>[1]);
     }
-    const isVersion = cmd.includes("--version");
-    return {
-      stdout: streamFrom(isVersion ? `${wranglerVersion}\n` : "{}"),
-      stderr: streamFrom(""),
-      exited: Promise.resolve(0),
-    } as ReturnType<typeof Bun.spawn>;
+    return wranglerProc(wranglerAnswer({ cmd }, WRANGLER_STD_PIN));
   }) as typeof Bun.spawn;
 };
 
 const installUploadBringUpStubs = async (
   spawnedCmds: string[][],
-  lifecycleLists: string[],
+  lifecycleCaseNames: string[],
   r2BucketNames: string[] = [],
 ): Promise<CloudflareRequest[]> => {
   const requests = await installLiveBringUpStubs(
@@ -6541,21 +6528,16 @@ const installUploadBringUpStubs = async (
     () => new Response("", { status: 404 }),
     r2BucketNames,
   );
-  const wranglerVersion = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-version.txt"), "utf8")).trim();
-  const answers = [...lifecycleLists];
+  const select = {
+    queues: { "r2 bucket lifecycle list {bucket}": lifecycleCaseNames.map((name) => `p2-r2-lifecycle-list-${name}`) },
+  };
   Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0], options?: unknown): ReturnType<typeof Bun.spawn> => {
     const cmd = (Array.isArray(input) ? input : (input as { cmd: Array<string | number> }).cmd).map(String);
     spawnedCmds.push(cmd);
     if (cmd.includes("git")) {
       return realSpawn(input as string[], options as Parameters<typeof realSpawn>[1]);
     }
-    const isVersion = cmd.includes("--version");
-    const isLifecycleList = cmd.includes("lifecycle") && cmd.includes("list");
-    return {
-      stdout: streamFrom(isVersion ? `${wranglerVersion}\n` : isLifecycleList ? (answers.shift() ?? "") : "{}"),
-      stderr: streamFrom(""),
-      exited: Promise.resolve(0),
-    } as ReturnType<typeof Bun.spawn>;
+    return wranglerProc(wranglerAnswer({ cmd }, WRANGLER_STD_PIN, select));
   }) as typeof Bun.spawn;
   return requests;
 };
@@ -9730,7 +9712,7 @@ describe("upload deploy config", () => {
     await seedUploadedProject(fixture);
     await commitFixtureProject(fixture, "upload site");
     await prepareConfirmedGoLiveConfig(fixture, "config_declared");
-    await installWranglerDeploySuccess();
+    await installWranglerReplayStub();
     const requests: CloudflareRequest[] = [];
     installUploadProbeFetch(requests);
     const events: string[] = [];
@@ -9835,7 +9817,7 @@ describe("upload deploy config", () => {
     delete handoff.inputs.dry_run;
     await writeJson(fixture.bringUpHandoffPath, handoff);
     const spawnedCmds: string[][] = [];
-    await installUploadBringUpStubs(spawnedCmds, ["", lifecycleRuleText("expire-30d", 30)]);
+    await installUploadBringUpStubs(spawnedCmds, ["empty", "configured"]);
     const remote = await bareRemoteFor(fixture);
 
     await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
@@ -9892,7 +9874,7 @@ describe("upload deploy config", () => {
     delete handoff.inputs.dry_run;
     await writeJson(fixture.bringUpHandoffPath, handoff);
     const spawnedCmds: string[][] = [];
-    await installUploadBringUpStubs(spawnedCmds, [lifecycleRuleText("expire-30d", 30)], ["fixture-site-uploads"]);
+    await installUploadBringUpStubs(spawnedCmds, ["configured"], ["fixture-site-uploads"]);
     const remote = await bareRemoteFor(fixture);
 
     await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
@@ -9913,7 +9895,7 @@ describe("upload deploy config", () => {
     delete handoff.inputs.dry_run;
     await writeJson(fixture.bringUpHandoffPath, handoff);
     const spawnedCmds: string[][] = [];
-    await installUploadBringUpStubs(spawnedCmds, ["", ""]);
+    await installUploadBringUpStubs(spawnedCmds, ["empty", "empty"]);
     const remote = await bareRemoteFor(fixture);
 
     await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote))).rejects.toMatchObject({
@@ -9928,19 +9910,7 @@ describe("upload deploy config", () => {
     await seedUploadedProject(fixture);
     await commitFixtureProject(fixture, "upload site");
     const spawnedCmds: string[][] = [];
-    const wranglerVersion = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-version.txt"), "utf8")).trim();
-    Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0], options?: unknown): ReturnType<typeof Bun.spawn> => {
-      const cmd = (Array.isArray(input) ? input : (input as { cmd: Array<string | number> }).cmd).map(String);
-      spawnedCmds.push(cmd);
-      if (cmd.includes("git")) {
-        return realSpawn(input as string[], options as Parameters<typeof realSpawn>[1]);
-      }
-      return {
-        stdout: streamFrom(cmd.includes("--version") ? `${wranglerVersion}\n` : "{}"),
-        stderr: streamFrom(""),
-        exited: Promise.resolve(0),
-      } as ReturnType<typeof Bun.spawn>;
-    }) as typeof Bun.spawn;
+    await installUploadSpawnStub(spawnedCmds);
 
     const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
 
@@ -10396,7 +10366,7 @@ describe("bring-up source proof", () => {
     await gitInProject(fixture.projectRoot, ["commit", "-qm", "source ahead of remote"]);
     await nonDryBringUpHandoff(fixture);
     const spawnedCmds: string[][] = [];
-    const requests = await installUploadBringUpStubs(spawnedCmds, [lifecycleRuleText("expire-30d", 30)], ["fixture-site-uploads"]);
+    const requests = await installUploadBringUpStubs(spawnedCmds, ["configured"], ["fixture-site-uploads"]);
     let requestsAtVerify = -1;
 
     await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), {
