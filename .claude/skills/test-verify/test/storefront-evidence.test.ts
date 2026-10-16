@@ -192,25 +192,26 @@ test("card measurement records hit-test ownership with no clicks or navigation",
     expect(cards.page_state_before.body_text_hash).toBe(cards.page_state_after.body_text_hash);
     expect(cards.page_state_before.body_child_count).toBe(cards.page_state_after.body_child_count);
 
-    const byName = (variant: string) =>
-      cards.items.find((c: any) => c.variant === variant);
-    const smallCta = byName("small-cta");
+    // Each variant carries a unique card link; the structural signature is
+    // asserted present, while the stable identity for lookup is the link.
+    const byLink = (href: string) =>
+      cards.items.find((c: any) => c.link === href);
+    const smallCta = byLink("/products/alpha");
     expect(smallCta, "small-cta card not measured").toBeTruthy();
-    expect(smallCta.link).toBe("/products/alpha");
     expect(smallCta.photo_point.owning_anchor).toBeNull();
     expect(smallCta.title_point.owning_anchor).toBeNull();
 
-    const stretched = byName("stretched-title");
+    const stretched = byLink("/products/beta");
     expect(stretched, "stretched-title card not measured").toBeTruthy();
     expect(stretched.photo_point.owning_anchor).toBe("/products/beta");
     expect(stretched.title_point.owning_anchor).toBe("/products/beta");
 
-    const wholeAnchor = byName("whole-anchor");
+    const wholeAnchor = byLink("/products/gamma");
     expect(wholeAnchor, "whole-anchor card not measured").toBeTruthy();
     expect(wholeAnchor.photo_point.owning_anchor).toBe("/products/gamma");
     expect(wholeAnchor.title_point.owning_anchor).toBe("/products/gamma");
 
-    const siblingCart = byName("sibling-cart");
+    const siblingCart = byLink("/products/delta");
     expect(siblingCart, "sibling-cart card not measured").toBeTruthy();
     expect(siblingCart.photo_point.owning_anchor).toBe("/products/delta");
     expect(siblingCart.title_point.owning_anchor).toBe("/products/delta");
@@ -218,9 +219,14 @@ test("card measurement records hit-test ownership with no clicks or navigation",
       siblingCart.other_controls.some((c: any) => c.label === "Add to basket"),
     ).toBe(true);
 
-    const belowFold = byName("below-fold");
+    const belowFold = byLink("/products/epsilon");
     expect(belowFold, "below-fold card not measured").toBeTruthy();
     expect(belowFold.scrolled_into_view).toBe(true);
+
+    for (const card of cards.items) {
+      expect(typeof card.signature).toBe("string");
+      expect(card.signature.length).toBeGreaterThan(0);
+    }
 
     for (const card of cards.items) {
       expect(Array.isArray(card.states_not_exercised)).toBe(true);
