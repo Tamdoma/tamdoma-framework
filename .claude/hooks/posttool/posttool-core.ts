@@ -34,6 +34,7 @@ export interface VerificationEvalResult {
   blueprintPhases?: ParsedPhase[];
   phaseResolution?: EffectivePhasesResult;
   verification?: DeliverableVerificationResult;
+  blockedReason?: string;
 }
 
 export interface ProgressionLeaseScope {
@@ -166,14 +167,14 @@ function resolveVerificationPhaseContext(params: VerificationEvalParams): Verifi
       declaredBlueprint,
       resolvedBlueprint: phaseResolution.status === 'resolved' ? phaseResolution.blueprint : null
     });
-    return { status: 'blocked', result: { disposition: 'blocked', phaseResolution } };
+    return { status: 'blocked', result: { disposition: 'blocked', phaseResolution, blockedReason: 'handoff-blueprint-mismatch: ' + mismatch } };
   }
   if (phaseResolution.status === 'invalid-selection') {
     emit('BLOCK', 'extension-selection-invalid', formatInvalidSelection(phaseResolution), {
       blueprint: phaseResolution.blueprint,
       failures: phaseResolution.failures
     });
-    return { status: 'blocked', result: { disposition: 'blocked', phaseResolution } };
+    return { status: 'blocked', result: { disposition: 'blocked', phaseResolution, blockedReason: 'extension-selection-invalid: ' + formatInvalidSelection(phaseResolution) } };
   }
   return { status: 'ready', phaseResolution, blueprintPhases, matchedPhase };
 }
@@ -246,7 +247,7 @@ export function evaluateVerificationDisposition(params: VerificationEvalParams):
         skill: skillName,
         logPath: params.logPath
       });
-      return { disposition: 'blocked', blueprintPhases, phaseResolution };
+      return { disposition: 'blocked', blueprintPhases, phaseResolution, blockedReason: 'shared-promotion-missing-handoff: Shared output promotion requires a handoff path' };
     }
 
     const promotionResult = promoteSharedDeliverableForHandoff(params.handoffPath, params.logPath ?? undefined);
@@ -265,7 +266,7 @@ export function evaluateVerificationDisposition(params: VerificationEvalParams):
         skill: skillName,
         logPath: params.logPath
       });
-      return { disposition: 'blocked', blueprintPhases, phaseResolution };
+      return { disposition: 'blocked', blueprintPhases, phaseResolution, blockedReason: `shared-promotion-failed: ${promotionResult.error || 'Shared promotion failed'} Recheck: ${recheckCommand}` };
     }
 
     return { disposition: 'finalize-ready', blueprintPhases, phaseResolution };

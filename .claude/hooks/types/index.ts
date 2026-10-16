@@ -10,7 +10,7 @@
 // ============================================================================
 
 export type LogLevel = 'NOTICE' | 'WARN' | 'BLOCK' | 'INFO' | 'ERROR';
-export type HookEventName = 'PreToolUse' | 'PostToolUse' | 'UserPromptSubmit';
+export type HookEventName = 'PreToolUse' | 'PostToolUse' | 'PostToolUseFailure' | 'UserPromptSubmit';
 
 export interface HookStdinData {
   toolName: string;

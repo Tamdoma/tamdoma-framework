@@ -497,6 +497,33 @@ export function finalizeDispatch(
   });
 }
 
+// Takes every pending completion notice of one session, oldest first:
+// clears notice_pending and sets notice_emitted under the lock, so each
+// line is delivered once across all channels.
+export function takeCompletionNotices(sessionId: string): string[] {
+  const dispatches: Record<string, SkillDispatch> = readHookState(true).skill_dispatches || {};
+  const pending = Object.entries(dispatches)
+    .filter(([, dispatch]) => dispatch.session_id === sessionId && dispatch.notice_pending && typeof dispatch.notice_line === 'string' && dispatch.notice_line !== '')
+    .sort((a, b) => (a[1].completed_at ?? a[1].opened_at) - (b[1].completed_at ?? b[1].opened_at));
+  const lines: string[] = [];
+  for (const [key] of pending) {
+    const taken = mutateHookStateStrict((state): string | null => {
+      const record = state.skill_dispatches?.[key];
+      if (!record || !record.notice_pending) {
+        return null;
+      }
+      const line = record.notice_line ?? null;
+      delete record.notice_pending;
+      record.notice_emitted = true;
+      return line;
+    });
+    if (taken) {
+      lines.push(taken);
+    }
+  }
+  return lines;
+}
+
 export function recordDispatchFailure(windowKey: string, evidence: string, now: number = Date.now(), hardBreak = true): void {
   mutateHookStateStrict((state) => {
     const dispatch = state.skill_dispatches?.[windowKey];

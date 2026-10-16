@@ -10,8 +10,8 @@
  * Order: (1) claim the dispatch record (already claimed -> return); (2) close
  * the declared-output window; (3) terminal logic (log resolve, killed-run
  * clearing, pending-log record, residue/HALT/failed veto, verification
- * gates, verified completion, HALT record); (4) finalize completed_at, plus
- * a queued operator notice for background (agent-bound) completions.
+ * gates, verified completion, HALT record); (4) finalize completed_at and
+ * queue one result notice line on the record, returned to the caller.
  */
 
 import * as crypto from 'crypto';
@@ -155,12 +155,41 @@ interface EffortCompletionEvidence {
   guarded: boolean;
 }
 
-export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDispatchContext, held?: HeldLease | null): void {
+export type CompletionFailureCode =
+  | 'CONTEXT_DELIVERY_FAILED' | 'SKILL_FAILURE' | 'NO_LOG' | 'LOG_RESULT_FAILED'
+  | 'LOG_RESIDUE' | 'LOG_FACTS_UNRESOLVED' | 'HALT' | 'STATUS_FAILED'
+  | 'GATE_FAILED' | 'VERIFICATION_FAILED' | 'PROGRESSION_BLOCKED' | 'EFFORT_UNVERIFIED';
+
+export type CompletionResult =
+  | { outcome: 'passed'; skill: string; log: string }
+  | { outcome: 'blocked'; skill: string; code: CompletionFailureCode; file: string | null; field: string | null; detail: string; log: string | null };
+
+function blockedResult(skill: string, code: CompletionFailureCode, file: string | null, field: string | null, detail: string, log: string | null): CompletionResult {
+  return { outcome: 'blocked', skill, code, file, field, detail, log };
+}
+
+// A blocked line never says complete or passed, so detail drops those words.
+export function formatCompletionNotice(result: CompletionResult): string {
+  if (result.outcome === 'passed') {
+    return `Skill ${result.skill} passed \u2014 log: ${result.log}`;
+  }
+  const detail = result.detail.replace(/\s*\b(?:complete|passed)\b/gi, '');
+  return `Skill ${result.skill} blocked: ${result.code} \u2014 file: ${result.file ?? 'none'}, field: ${result.field ?? 'none'} \u2014 ${detail}. Log: ${result.log ?? 'none'}`;
+}
+
+interface LogFailure {
+  code: 'LOG_RESULT_FAILED' | 'LOG_RESIDUE' | 'LOG_FACTS_UNRESOLVED';
+  field: string;
+  evidence: string;
+  detail: string;
+}
+
+export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDispatchContext, held?: HeldLease | null): string | null {
   if (dispatch) {
     // The recheck path re-enters only a claimed record; every other caller
     // must win the claim.
     if (ctx.recheck === true ? dispatch.claimed_at === undefined : !claimDispatch(dispatch.window_key)) {
-      return;
+      return null;
     }
   }
 
@@ -224,11 +253,13 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
       recordDispatchSkillFailure(dispatch, 'unit-outcomes eval error: ' + (error instanceof Error ? error.message : String(error)), true);
     }
   }
-  if (!logPath && (resolvedLogPath || typeof handoff?.outputs?.log_path === 'string')) {
+  const declaredLogPath = typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : null;
+  if (!logPath && (resolvedLogPath || declaredLogPath !== null)) {
     // Terminal return with no log on disk: the worker was killed. Clear any
     // stale pending entries for both candidate paths and skip gates and
     // progression — there is nothing to verify or advance.
-    recordDispatchSkillFailure(dispatch, deliveryEvidence ?? ctx.skillFailure ?? `killed run: no log on disk (resolved ${resolvedLogPath ?? 'none'}, declared ${typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : 'none'})`, deliveryEvidence === null);
+    const killedEvidence = `killed run: no log on disk (resolved ${resolvedLogPath ?? 'none'}, declared ${declaredLogPath ?? 'none'})`;
+    recordDispatchSkillFailure(dispatch, deliveryEvidence ?? ctx.skillFailure ?? killedEvidence, deliveryEvidence === null);
     if (skill) {
       try {
         recordSkippedUnknowns(skill, skillName, handoff, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode', dispatch?.window_key ?? null, 'killed run: no log on disk');
@@ -237,8 +268,11 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
       }
     }
     clearKilledSkillRun(resolvedLogPath, handoff);
-    finalizeDispatchRecord(dispatch, null, skillName, null, 'blocked');
-    return;
+    return finalizeDispatchRecord(dispatch, skillName, deliveryEvidence !== null
+      ? blockedResult(skillName, 'CONTEXT_DELIVERY_FAILED', null, null, deliveryEvidence, null)
+      : ctx.skillFailure !== undefined
+        ? blockedResult(skillName, 'SKILL_FAILURE', null, null, ctx.skillFailure, null)
+        : blockedResult(skillName, 'NO_LOG', declaredLogPath ?? resolvedLogPath, 'outputs.log_path', killedEvidence, null));
   }
 
   recordSkillLog(logPath, skillName);
@@ -247,14 +281,14 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
   // route; an unresolved-facts read, a HALT, or a status: failed signal means
   // the same. Verification gates run only when neither veto fired, then a
   // failed gate records the third failure class.
-  let logFailureEvidence: string | null = null;
+  let logFailure: LogFailure | null = null;
   if (logPath !== null) {
     try {
       const facts = readLogFacts(logPath, handoff ? contextFromHandoff(handoff, skillName) : null);
-      logFailureEvidence = facts.outcome === 'FAILED'
-        ? 'FAILED result in log: ' + logPath
+      logFailure = facts.outcome === 'FAILED'
+        ? { code: 'LOG_RESULT_FAILED', field: 'result', evidence: 'FAILED result in log: ' + logPath, detail: 'FAILED result in log: ' + logPath }
         : facts.coverage.kind === 'residue'
-          ? 'residue coverage in log: ' + logPath
+          ? { code: 'LOG_RESIDUE', field: 'coverage', evidence: 'residue coverage in log: ' + logPath, detail: 'residue coverage in log: ' + logPath + ': ' + facts.coverage.obligations.join(', ') }
           : null;
       try {
         recordLeftoverProblems(logPath, facts, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode', { dispatchKey: dispatch?.window_key ?? null, handoff, handoffPath: argsPath });
@@ -265,9 +299,10 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
       if (!(e instanceof UnresolvedLogFacts)) {
         throw e;
       }
-      logFailureEvidence = 'log-facts unresolved: ' + e.repair;
+      logFailure = { code: 'LOG_FACTS_UNRESOLVED', field: e.fact, evidence: 'log-facts unresolved: ' + e.repair, detail: 'log-facts unresolved: ' + e.repair };
     }
   }
+  const logFailureEvidence = logFailure?.evidence ?? null;
   const haltOrFailedMatch = typeof evidence === 'string' ? evidence.match(/HALT:[^\n]*|status:\s*failed/i) : null;
   const gateSkipReason = deliveryEvidence !== null ? `failed context delivery: ${deliveryEvidence}`
     : ctx.skillFailure !== undefined ? `skill failure: ${ctx.skillFailure}`
@@ -285,7 +320,8 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
       emit('WARN', 'triage-record', `Skipped-check triage record failed: ${(error as Error).message}`, { skill: skillName });
     }
   }
-  const failedGateId = verificationGatesFailed ? getPendingVerificationGate()?.gateId ?? 'unknown' : null;
+  const failedGate = verificationGatesFailed ? getPendingVerificationGate() : null;
+  const failedGateId = verificationGatesFailed ? failedGate?.gateId ?? 'unknown' : null;
   const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? logFailureEvidence ?? (haltOrFailedMatch !== null
     ? haltOrFailedMatch[0]
     : failedGateId !== null
@@ -298,7 +334,7 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
   }
   const effortEligible = effort === null || !effort.guarded || effort.status === 'verified' || effort.status === 'no-model-request';
 
-  let completion: { verification: DeliverableVerificationResult | null; disposition: VerificationDisposition } | null = null;
+  let completion: VerifiedCompletion | null = null;
   if (logPath && failureEvidence === null) {
     if (effortEligible) {
       const leaseScope: ProgressionLeaseScope | undefined = dispatch
@@ -308,17 +344,49 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
     }
   }
 
-  recordSkillHalt(typeof evidence === 'string' ? evidence : undefined, skillName, originCtx);
+  const haltMissingInputs = recordSkillHalt(typeof evidence === 'string' ? evidence : undefined, skillName, originCtx);
 
-  const verificationResult = completion?.verification ?? null;
-  const verificationFailure = verificationResult !== null && !verificationResult.passed
-    ? {
-        phase: typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode',
-        skill: skillName,
-        verification: verificationResult
-      }
-    : null;
-  finalizeDispatchRecord(dispatch, logPath, skillName, verificationFailure, completion?.disposition === 'blocked' || completion === null ? 'blocked' : 'passed');
+  const result: CompletionResult = deliveryEvidence !== null ? blockedResult(skillName, 'CONTEXT_DELIVERY_FAILED', null, null, deliveryEvidence, logPath)
+    : ctx.skillFailure !== undefined ? blockedResult(skillName, 'SKILL_FAILURE', null, null, ctx.skillFailure, logPath)
+    : logFailure !== null ? blockedResult(skillName, logFailure.code, logPath, logFailure.field, logFailure.detail, logPath)
+    : haltOrFailedMatch !== null && /^HALT:/i.test(haltOrFailedMatch[0])
+      ? blockedResult(skillName, 'HALT', haltMissingInputs === null || argsPath === '' ? null : argsPath, haltMissingInputs === null ? null : haltMissingInputs.join(', '), haltOrFailedMatch[0], logPath)
+    : haltOrFailedMatch !== null ? blockedResult(skillName, 'STATUS_FAILED', null, null, haltOrFailedMatch[0], logPath)
+    : failedGateId !== null ? blockedResult(skillName, 'GATE_FAILED', failedGate?.script ?? null, null, 'verification gate failed: ' + failedGateId, logPath)
+    : logPath === null ? blockedResult(skillName, 'NO_LOG', null, 'outputs.log_path', 'skill output and handoff name no log path', null)
+    : completion === null ? blockedResult(skillName, 'EFFORT_UNVERIFIED', logPath, null, 'effort evidence unverified; progression deferred', logPath)
+    : completion.verification !== null && !completion.verification.passed
+      ? verificationFailedResult(skillName, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode', completion.verification, logPath)
+    : completion.disposition === 'blocked'
+      ? blockedResult(skillName, 'PROGRESSION_BLOCKED', null, completion.blockedReason?.startsWith('handoff-blueprint-mismatch') ? 'handoff.blueprint' : null, completion.blockedReason ?? 'progression blocked', logPath)
+    : { outcome: 'passed', skill: skillName, log: logPath };
+  return finalizeDispatchRecord(dispatch, skillName, result);
+}
+
+interface VerifiedCompletion {
+  verification: DeliverableVerificationResult | null;
+  disposition: VerificationDisposition;
+  blockedReason: string | null;
+}
+
+function verificationFailedResult(skillName: string, phase: string, verification: DeliverableVerificationResult, logPath: string): CompletionResult {
+  const names = [
+    ...verification.failed.map((item) => item.path),
+    ...verification.unknown.map((item) => item.reason)
+  ];
+  const failedChecks = verification.checks.filter((check) => !check.passed);
+  if (names.length === 0) {
+    names.push(...failedChecks.map((check) => `${check.name}: ${check.detail}`));
+  }
+  const failedPaths = verification.failed.map((item) => item.path);
+  return blockedResult(
+    skillName,
+    'VERIFICATION_FAILED',
+    failedPaths.length === 0 ? null : failedPaths.join(', '),
+    failedChecks.length === 0 ? null : failedChecks.map((check) => check.name).join(', '),
+    `verification failed in phase ${phase} skill ${skillName}: ${names.join('; ')}`,
+    logPath
+  );
 }
 
 interface CommitPosition {
@@ -776,40 +844,15 @@ function recordEffortEvidence(dispatch: SkillDispatch, ctx: CompleteDispatchCont
   return { status: record.status, dispatchId, handoffPath, guarded };
 }
 
-interface VerificationFailureNotice {
-  phase: string;
-  skill: string;
-  verification: DeliverableVerificationResult;
-}
-
-function finalizeDispatchRecord(dispatch: SkillDispatch | null, logPath: string | null, skillName: string, verificationFailure: VerificationFailureNotice | null = null, outcome?: 'passed' | 'blocked'): void {
-  if (!dispatch) {
-    return;
+function finalizeDispatchRecord(dispatch: SkillDispatch | null, skillName: string, result: CompletionResult): string {
+  const line = formatCompletionNotice(result);
+  if (dispatch) {
+    finalizeDispatch(dispatch.window_key, { notice_line: line }, Date.now(), result.outcome);
+    if (isSlotSkillName(dispatch.skill)) {
+      releaseSlotDispatch(dispatch.session_id, dispatch.skill);
+    }
   }
-  if (dispatch.agent_id) {
-    const noticePath = logPath ?? (dispatch.log_path !== '' ? dispatch.log_path : null);
-    finalizeDispatch(dispatch.window_key, { notice_line: formatBackgroundNoticeLine(skillName, noticePath, verificationFailure) }, Date.now(), outcome);
-  } else {
-    finalizeDispatch(dispatch.window_key, undefined, Date.now(), outcome);
-  }
-  if (isSlotSkillName(dispatch.skill)) {
-    releaseSlotDispatch(dispatch.session_id, dispatch.skill);
-  }
-}
-
-function formatBackgroundNoticeLine(skillName: string, logPath: string | null, verificationFailure: VerificationFailureNotice | null = null): string {
-  const label = logPath ? logPath.replace(/\\/g, '/').split('/').pop()!.replace(/\.md$/i, '') : skillName;
-  if (verificationFailure === null) {
-    return logPath ? `Batch ${label} complete \u2014 log: ${logPath}` : `Batch ${skillName} complete`;
-  }
-  const names = [
-    ...verificationFailure.verification.failed.map((item) => item.path),
-    ...verificationFailure.verification.unknown.map((item) => item.reason)
-  ];
-  if (names.length === 0) {
-    names.push(...verificationFailure.verification.checks.filter((check) => !check.passed).map((check) => `${check.name}: ${check.detail}`));
-  }
-  return `Batch ${label} verification failed \u2014 phase ${verificationFailure.phase} skill ${verificationFailure.skill}: ${names.join('; ')}. Evidence: ${logPath ?? 'none'}`;
+  return line;
 }
 
 function resolveSkillLogPath(handoff: ParsedHandoff | null, toolOutput: string | undefined): string | null {
@@ -846,7 +889,7 @@ interface SkillCompletionInput {
   commitArgsPath: string;
 }
 
-function processDirectSkillCompletion(input: SkillCompletionInput, leaseScope?: ProgressionLeaseScope): { verification: DeliverableVerificationResult | null; disposition: VerificationDisposition } {
+function processDirectSkillCompletion(input: SkillCompletionInput, leaseScope?: ProgressionLeaseScope): VerifiedCompletion {
   const verificationResult = evaluateVerificationDisposition({
     skillName: input.skillName.toLowerCase(),
     logPath: input.logPath,
@@ -873,10 +916,10 @@ function processDirectSkillCompletion(input: SkillCompletionInput, leaseScope?: 
     opened_at: input.opened_at,
     verificationDisposition: verificationResult.disposition
   }, leaseScope);
-  return { verification: verificationResult.verification ?? null, disposition: verificationResult.disposition };
+  return { verification: verificationResult.verification ?? null, disposition: verificationResult.disposition, blockedReason: verificationResult.blockedReason ?? null };
 }
 
-function processVerifiedSkillCompletion(input: SkillCompletionInput, leaseScope?: ProgressionLeaseScope): { verification: DeliverableVerificationResult | null; disposition: VerificationDisposition } {
+function processVerifiedSkillCompletion(input: SkillCompletionInput, leaseScope?: ProgressionLeaseScope): VerifiedCompletion {
   if (input.handoff?.mode !== 'blueprint') {
     return processDirectSkillCompletion(input, leaseScope);
   }
@@ -889,7 +932,7 @@ function processVerifiedSkillCompletion(input: SkillCompletionInput, leaseScope?
     phaseResolution: phaseRead.resolution
   });
   if (phaseRead.kind === 'missing-state' || phaseRead.resolution.status !== 'resolved') {
-    return { verification: verificationResult.verification ?? null, disposition: verificationResult.disposition };
+    return { verification: verificationResult.verification ?? null, disposition: verificationResult.disposition, blockedReason: verificationResult.blockedReason ?? null };
   }
   // F1: a blocked disposition commits nothing and leaves the key unmarked;
   // position resolves from the same snapshot inside the fail-open boundary.
@@ -915,7 +958,7 @@ function processVerifiedSkillCompletion(input: SkillCompletionInput, leaseScope?
     verificationDisposition: verificationResult.disposition,
     verificationFailed: verificationResult.verification !== undefined && !verificationResult.verification.passed
   }, leaseScope);
-  return { verification: verificationResult.verification ?? null, disposition: verificationResult.disposition };
+  return { verification: verificationResult.verification ?? null, disposition: verificationResult.disposition, blockedReason: verificationResult.blockedReason ?? null };
 }
 
 function blueprintCommitPosition(handoff: ParsedHandoff | null, resolution: EffectivePhasesResult): CommitPosition | null {
@@ -934,13 +977,15 @@ function blueprintCommitPosition(handoff: ParsedHandoff | null, resolution: Effe
   return { blueprint: resolution.blueprint, step: matchedPhase.name, index: matchedIdx + 1, total: resolution.phases.length };
 }
 
-function recordSkillHalt(toolOutput: string | undefined, skillName: string, originCtx?: SignalOriginContext): void {
+// Records a HALT: MISSING_INPUT signal and returns its missing input names,
+// or null when the output carries none.
+function recordSkillHalt(toolOutput: string | undefined, skillName: string, originCtx?: SignalOriginContext): string[] | null {
   if (!toolOutput) {
-    return;
+    return null;
   }
   const analysis = analyzeToolOutput(toolOutput, skillName);
   if (!analysis.halt) {
-    return;
+    return null;
   }
   setPendingHalt({
     skill: analysis.halt.skill,
@@ -949,6 +994,7 @@ function recordSkillHalt(toolOutput: string | undefined, skillName: string, orig
     origin: originCtx?.origin ?? null,
     isRetired: originCtx?.isRetired
   });
+  return analysis.halt.missingInputs;
 }
 
 /**

@@ -301,29 +301,7 @@ export function drainCompletionNotices(sessionId: string | null, controls: HookS
   if (!sessionId) {
     return false;
   }
-  const dispatches = controls.readHookState(true).skill_dispatches || {};
-  const pending = Object.entries(dispatches)
-    .filter(([, dispatch]) => dispatch.session_id === sessionId && dispatch.notice_pending && typeof dispatch.notice_line === 'string' && dispatch.notice_line !== '')
-    .sort((a, b) => (a[1].completed_at ?? a[1].opened_at) - (b[1].completed_at ?? b[1].opened_at));
-  if (pending.length === 0) {
-    return false;
-  }
-  const lines: string[] = [];
-  for (const [key] of pending) {
-    const cleared = controls.mutateHookStateStrict((state) => {
-      const record = state.skill_dispatches?.[key];
-      if (!record || !record.notice_pending) {
-        return null;
-      }
-      const line = record.notice_line ?? null;
-      delete record.notice_pending;
-      record.notice_emitted = true;
-      return line;
-    });
-    if (cleared) {
-      lines.push(cleared);
-    }
-  }
+  const lines = controls.takeCompletionNotices(sessionId);
   if (lines.length === 0) {
     return false;
   }
@@ -337,37 +315,53 @@ function normalizeNoticeLogPath(value: string): string {
   return value.replace(/\\/g, '/').replace(/^\/+/, '');
 }
 
-function clearPendingNoticeForLog(logPath: string, controls: HookStateControls): 'cleared' | 'drained' | 'none' {
+type LogNoticeMatch =
+  | { kind: 'pending'; lines: string[] }
+  | { kind: 'drained' }
+  | { kind: 'none' };
+
+// Takes the pending notice lines of the records written to one log path; a
+// record already drained reports 'drained' so the notification is suppressed.
+function takePendingNoticeForLog(logPath: string, controls: HookStateControls): LogNoticeMatch {
   const dispatches = controls.readHookState(true).skill_dispatches || {};
   const target = normalizeNoticeLogPath(logPath);
   const matches = Object.entries(dispatches).filter(([, dispatch]) => dispatch.log_path !== '' && normalizeNoticeLogPath(dispatch.log_path) === target);
   if (matches.length === 0) {
-    return 'none';
+    return { kind: 'none' };
   }
   if (matches.some(([, dispatch]) => dispatch.notice_pending)) {
+    const lines: string[] = [];
     for (const [key] of matches) {
-      controls.mutateHookStateStrict((state) => {
+      const taken = controls.mutateHookStateStrict((state): string | null => {
         const record = state.skill_dispatches?.[key];
-        if (record?.notice_pending) {
-          delete record.notice_pending;
+        if (!record?.notice_pending) {
+          return null;
         }
+        delete record.notice_pending;
+        record.notice_emitted = true;
+        return record.notice_line ?? null;
       });
+      if (taken) {
+        lines.push(taken);
+      }
     }
-    return 'cleared';
+    return { kind: 'pending', lines };
   }
-  return matches.some(([, dispatch]) => dispatch.notice_emitted === true) ? 'drained' : 'none';
+  return matches.some(([, dispatch]) => dispatch.notice_emitted === true) ? { kind: 'drained' } : { kind: 'none' };
 }
 
 function handleTaskNotification(prompt: string, controls: HookStateControls): boolean {
-  const line = batchCompletionLine(prompt);
-  if (!line) {
+  const generic = batchCompletionLine(prompt);
+  if (!generic) {
     return false;
   }
-  const logPath = line.match(/log:\s*(\S+)/i)?.[1];
-  if (logPath && clearPendingNoticeForLog(logPath, controls) === 'drained') {
+  const logPath = generic.match(/log:\s*(\S+)/i)?.[1];
+  const match: LogNoticeMatch = logPath ? takePendingNoticeForLog(logPath, controls) : { kind: 'none' };
+  if (match.kind === 'drained') {
     emit('INFO', 'batch-complete-dedup', 'Task notification suppressed; queued notice already drained', { log: logPath });
     return true;
   }
+  const line = match.kind === 'pending' && match.lines.length > 0 ? match.lines.join('\n') : generic;
   emit('INFO', 'batch-complete', line);
   writeHookSpecificOutput('UserPromptSubmit', { additionalContext: line });
   return true;

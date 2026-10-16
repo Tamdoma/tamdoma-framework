@@ -11,11 +11,11 @@
  * Always exits 0: a failure hook never blocks the pipeline.
  */
 
-import { exitAllow, readHookStdinJson } from '../infrastructure/hook-logger';
+import { exitAllow, readHookStdinJson, writeHookSpecificOutput } from '../infrastructure/hook-logger';
 import { captureHookStdin } from './dispatch-costs';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import { normalizeRepoRelative } from '../infrastructure/paths';
-import { recordDispatchFailure, resolveDispatchByToolUse, resolveDispatchByWindowKey } from '../infrastructure/hook-state';
+import { recordDispatchFailure, resolveDispatchByToolUse, resolveDispatchByWindowKey, takeCompletionNotices } from '../infrastructure/hook-state';
 import { completeDispatch } from './skill-completion';
 import { leaseNow, refreshLease } from '../infrastructure/session-lease';
 
@@ -95,6 +95,10 @@ async function main(): Promise<void> {
       terminalEvidence: evidence,
       skillFailure: evidence
     });
+    const lines = takeCompletionNotices(hookData.sessionId ?? dispatch.session_id);
+    if (lines.length > 0) {
+      writeHookSpecificOutput('PostToolUseFailure', { additionalContext: lines.join('\n') });
+    }
   } catch (error) {
     console.log(`[posttool-failure-skill] Completion warning: ${(error as Error).message}`);
   }

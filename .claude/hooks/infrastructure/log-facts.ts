@@ -38,10 +38,12 @@ type UnitResult = (typeof UNIT_RESULT_VALUES)[number];
 
 export class UnresolvedLogFacts extends Error {
   name = 'UnresolvedLogFacts';
+  fact: string;
   repair: string;
 
-  constructor(repair: string) {
+  constructor(fact: string, repair: string) {
     super('log-facts-unresolved: ' + repair);
+    this.fact = fact;
     this.repair = repair;
   }
 }
@@ -74,7 +76,7 @@ export interface LogFacts {
 }
 
 function unresolved(fact: string, repair: string): never {
-  throw new UnresolvedLogFacts(fact + ' ' + repair);
+  throw new UnresolvedLogFacts(fact, fact + ' ' + repair);
 }
 
 function parseOutcomeField(value: unknown): Outcome {

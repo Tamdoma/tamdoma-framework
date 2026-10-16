@@ -98,6 +98,7 @@ export {
   bindDispatchAgent,
   claimDispatch,
   finalizeDispatch,
+  takeCompletionNotices,
   preserveAttemptRecord,
   recordDispatchFailure,
   resolveDispatchByWindowKey,
