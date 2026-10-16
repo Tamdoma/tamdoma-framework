@@ -1,0 +1,28 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "topic_hub",
+  "route_key": "methodical_diagnostician",
+  "slugs": [
+    "checking-for-leaks",
+    "leak-detection-and-flow-monitoring-devices",
+    "toilet-leaks",
+    "faucet-leaks",
+    "showerhead-leaks",
+    "outdoor-leaks",
+    "find-and-repair-leaks",
+    "water-by-the-numbers",
+    "plumbing-systems",
+    "water-treatment",
+    "sump-pumps",
+    "systems",
+    "water-filtration"
+  ],
+  "sources": [
+    "https://www.epa.gov/watersense/fix-leak-week",
+    "https://www.abcwua.org/conservation-rebates-rebates/",
+    "https://www.finehomebuilding.com/project-guides/plumbing",
+    "https://www.pmmag.com/topics/2650-plumbing-news",
+    "https://www.familyhandyman.com/skills/plumbing/pipes/"
+  ]
+}

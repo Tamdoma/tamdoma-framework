@@ -1,0 +1,18 @@
+{
+  "notices": {
+    "pending-log": {
+      "last": 1792162830147,
+      "count": 1
+    }
+  },
+  "attempt_records": {
+    ".spec/workspaces/seo/orchestrator/handoffs/live-network-research-1.json:1792162774092": {
+      "dispatch_id": ".spec/workspaces/seo/orchestrator/handoffs/live-network-research-1.json",
+      "handoff_path": ".spec/workspaces/seo/orchestrator/handoffs/live-network-research-1.json",
+      "units": [],
+      "opened_at": 1792162774092,
+      "termination": null,
+      "preserved_at": 1792162830153
+    }
+  }
+}

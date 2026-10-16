@@ -1,0 +1,39 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "service_city",
+  "route_key": "master_practitioner",
+  "slugs": [
+    "gas-line-installation-and-repair-tucson",
+    "gas-line-repair-and-install-tucson",
+    "gas-lines-repair-and-replacement-tucson",
+    "repipe-tucson",
+    "repiping-tucson",
+    "new-construction-plumbing-tucson",
+    "main-water-service-replacement-tucson",
+    "pressure-reducing-valve-installation-tucson",
+    "backflow-prevention-tucson",
+    "gas-piping-albuquerque",
+    "re-piping-albuquerque",
+    "medical-gas-installation-and-repair-albuquerque",
+    "boiler-installation-and-repair-albuquerque",
+    "gas-fitter-albuquerque",
+    "commercial-backflow-services-albuquerque",
+    "gas-line-installation-and-maintenance-albuquerque"
+  ],
+  "sources": [
+    "https://tucsonplumbing.com/",
+    "https://alcoronadoplumbing.com/",
+    "https://curtisplumbing.net/",
+    "https://cummingsplumbingtucsonaz.com/",
+    "https://www.economyplumbingservicellc.com/",
+    "https://plumberoftucson.com/",
+    "https://calsplumbing.com/slab-leak-repair-detection-services-tucson/",
+    "https://www.number1plumber.com/albuquerque-plumbing",
+    "https://www.stewardsplumbing.com/plumbing/backflow-services-and-testing/",
+    "https://danielshvacnm.com/slab-leak-repair/",
+    "https://jandjplumbingllc.com/tankless-water-heater-albuquerque/",
+    "https://www.abqplumb.com/albuquerque-plumbing/",
+    "https://www.rotorooter.com/albuquerquenm/"
+  ]
+}

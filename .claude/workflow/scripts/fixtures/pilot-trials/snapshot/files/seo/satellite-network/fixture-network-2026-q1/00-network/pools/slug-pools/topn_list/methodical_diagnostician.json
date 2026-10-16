@@ -1,0 +1,32 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "topn_list",
+  "route_key": "methodical_diagnostician",
+  "slugs": [
+    "best-sewer-camera-for-plumbers",
+    "best-sewer-inspection-cameras-for-plumbing-contractors",
+    "best-pipe-and-sewer-inspection-cameras",
+    "best-water-leak-detectors",
+    "best-water-leak-sensors",
+    "best-whole-house-automatic-water-shutoff-valves",
+    "best-reverse-osmosis-systems",
+    "best-water-filtration-system",
+    "best-whole-house-water-filter-systems",
+    "best-sump-pump-backup-systems",
+    "best-water-softener-for-well-water"
+  ],
+  "sources": [
+    "https://teslong.com/blogs/news/best-sewer-camera-for-plumbers",
+    "https://www.wexfordins.com/post/best-sewer-inspection-cameras-for-plumbing-contractors",
+    "https://www.forbestusa.com/blogs/resources/best-pipe-and-sewer-inspection-cameras-in-2025",
+    "https://www.security.org/home-security-systems/water-leak-detector/best/",
+    "https://www.safewise.com/resources/water-leak-sensors/",
+    "https://sprucebath.com/best-whole-house-automatic-water-shutoff-valves/",
+    "https://waterfilterguru.com/best-reverse-osmosis-system-reviews/",
+    "https://filtergearlab.com/best/best-water-filtration-system/",
+    "https://waterfilterguru.com/best-whole-house-water-filter-reviews/",
+    "https://www.consumerreports.org/home-garden/sump-pumps/best-sump-pump-backup-systems-of-the-year-a4309816655/",
+    "https://midatlanticwater.net/blogs/faqs/best-water-softener-for-well-water"
+  ]
+}

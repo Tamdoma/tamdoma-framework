@@ -1,0 +1,29 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "service",
+  "route_key": "master_practitioner",
+  "slugs": [
+    "gas-line-services",
+    "gas-line-installation-and-inspection",
+    "gas-line-repair",
+    "gas-fitter-services",
+    "medical-gas-piping",
+    "compliance-assurance",
+    "ada-compliant-upgrades",
+    "repiping-projects",
+    "pipe-and-plumbing-line-installation-or-repiping",
+    "backflow-prevention-testing-and-certification",
+    "pex-and-copper-piping-installation",
+    "drain-vent-and-supply-line-upgrades",
+    "mechanical-plumbing",
+    "fire-sprinkler-service"
+  ],
+  "sources": [
+    "https://www.servicefusion.com/blog/plumbing-services-list",
+    "https://www.housecallpro.com/resources/plumbing-services-list/",
+    "https://serviceagent.ai/blogs/plumbing-services-list/",
+    "https://www.tsplumbing.com/high-end-plumbing-fixtures/",
+    "https://www.plumberjacks.net/remodel-or-addition"
+  ]
+}

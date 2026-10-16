@@ -1,0 +1,33 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "service_city",
+  "route_key": "luxury",
+  "slugs": [
+    "kitchen-and-bath-renovation-tucson",
+    "instant-hots-tucson",
+    "fixture-upgrades-tucson",
+    "installations-and-remodels-tucson",
+    "expedited-hot-water-delivery-systems-tucson",
+    "kitchen-renovation-plumbing-tucson",
+    "bathroom-renovation-plumbing-tucson",
+    "home-renovations-tucson",
+    "bidets-tucson",
+    "bathroom-remodeling-albuquerque",
+    "remodels-albuquerque",
+    "hot-tub-installation-albuquerque",
+    "urinals-and-bidets-albuquerque",
+    "showers-and-tubs-albuquerque",
+    "kitchen-faucets-albuquerque"
+  ],
+  "sources": [
+    "https://www.parkerandsons.com/tucson/plumbing",
+    "https://tucsonplumbing.com/",
+    "https://expertplumbingaz.com/our-services/high-water-bills-and-slab-leaks/",
+    "https://calsplumbing.com/fixture-installation/",
+    "https://danielshvacnm.com/slab-leak-repair/",
+    "https://iconplumbingsolutions.com/",
+    "https://www.wagnermechanical.com/reverse-osmosis-systems",
+    "https://www.number1plumber.com/albuquerque-plumbing"
+  ]
+}

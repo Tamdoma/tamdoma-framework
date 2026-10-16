@@ -1,0 +1,28 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "service",
+  "route_key": "patient_teacher",
+  "slugs": [
+    "plumbing-maintenance-services",
+    "annual-plumbing-inspections",
+    "water-heater-tune-ups",
+    "drain-cleaning-maintenance",
+    "sump-pump-testing",
+    "water-heater-maintenance-and-flushing",
+    "spring-plumbing-inspections-and-leak-checks",
+    "fall-plumbing-system-winterization",
+    "new-homeowner-plumbing-assessments",
+    "vacation-or-vacant-property-plumbing-checks",
+    "winter-pipe-insulation-and-freeze-prevention",
+    "plumbing-inspection",
+    "water-heater-flush-for-tank-and-tankless-systems",
+    "seasonal-pipe-insulation"
+  ],
+  "sources": [
+    "https://www.servicefusion.com/blog/plumbing-services-list",
+    "https://serviceagent.ai/blogs/plumbing-services-list/",
+    "https://www.housecallpro.com/resources/plumbing-services-list/",
+    "https://coolcarehvac.com/plumbing-maintenance/"
+  ]
+}

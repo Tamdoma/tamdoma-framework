@@ -1,0 +1,34 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "comparison",
+  "route_key": "editorial",
+  "slugs": [
+    "tankless-water-heaters-vs-storage-tank-water-heaters",
+    "pex-vs-copper",
+    "abs-vs-pvc",
+    "one-piece-vs-two-piece-toilets",
+    "gas-vs-electric-water-heaters",
+    "wall-hung-vs-floor-mounted-toilet",
+    "elongated-vs-round-toilet",
+    "trenchless-vs-traditional-sewer-repair",
+    "salt-vs-salt-free-water-softener",
+    "heat-pump-vs-tankless-water-heater",
+    "moen-vs-delta-vs-kohler",
+    "galvanized-vs-copper-pipes"
+  ],
+  "sources": [
+    "https://www.consumerreports.org/appliances/water-heaters/tankless-water-heaters-vs-storage-tank-water-heaters-a5291982593/",
+    "https://www.bobvila.com/articles/pex-vs-copper/",
+    "https://www.familyhandyman.com/article/abs-vs-pvc-which-pipes-are-better/",
+    "https://www.familyhandyman.com/article/one-piece-vs-two-piece-toilet/",
+    "https://www.angi.com/articles/gas-vs-electric-water-heaters.htm",
+    "https://www.fixr.com/comparisons/wall-hung-vs-floor-mounted-toilet",
+    "https://www.fixr.com/comparisons/one-piece-vs-two-piece-toilet",
+    "https://www.zplumberz.com/southwest-denver/trenchless-vs-traditional-sewer-repair/",
+    "https://www.ecowater.com/resource/salt-vs-salt-free-water-softener/",
+    "https://www.hotwater.com/info-center/heat-pump-vs-tankless-water-heater.html",
+    "https://magnoliahomeremodeling.com/blog/articles/moen-vs-delta-vs-kohler-which-is-the-best-for-you/",
+    "https://www.balkanplumbing.com/galvanized-pipes-vs-copper-pipes/"
+  ]
+}
