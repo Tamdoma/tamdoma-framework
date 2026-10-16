@@ -21,6 +21,7 @@ import {
   orchestratorArgv,
   restoreSnapshot,
   trialEnv,
+  trialStopReason,
 } from '../../workflow/scripts/lib/satellite-trial';
 
 const repoRoot = path.resolve(import.meta.dir, '..', '..', '..');
@@ -162,6 +163,15 @@ test('a session that exits with no result before the content-verify exit ends as
   expect(end.end).toBe('no-result');
   expect(end.cost).toEqual({ total_cost_usd: null, complete: false });
 }, 20_000);
+
+test('a session that returns before the segment ends, with no probe decided, is a trial stop', () => {
+  expect(trialStopReason({ end: 'returned', finalPhase: 'content-writing', probeDecided: false })).toBe('returned-before-segment-end');
+  expect(trialStopReason({ end: 'returned', finalPhase: 'network-photo-gate', probeDecided: false })).toBeNull();
+  expect(trialStopReason({ end: 'returned', finalPhase: 'content-verify', probeDecided: true })).toBeNull();
+  expect(trialStopReason({ end: 'grace-kill', finalPhase: 'content-verify', probeDecided: true })).toBeNull();
+  expect(trialStopReason({ end: 'time-limit', finalPhase: 'content-prep', probeDecided: false })).toBe('time-limit');
+  expect(trialStopReason({ end: 'no-result', finalPhase: 'content-writing', probeDecided: false })).toBe('no-result');
+});
 
 function runGuard(statePath: string, guardLog: string, skill: string): number {
   const result = Bun.spawnSync(['bun', GUARD], {
