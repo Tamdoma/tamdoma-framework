@@ -262,20 +262,26 @@ test("documented convert and import routes forward gate inputs and land evidence
     expect(result.exitCode).toBe(0);
   }
 
-  // F5 control: the pre-fix gate invocation (project only, no handoff
-  // inputs) fails consent with CONSENT_MISSING_CONFIG on the same project.
-  const bare = run([process.execPath, RUN_GATES, "--project", projectDir]);
+  // F5 control: run-gates against the built dist without the handoff
+  // analytics input fails consent with CONSENT_MISSING_CONFIG on the same
+  // project. (--dist-root is required today: without it every dist-scoped
+  // gate halts DIST_ROOT_MISSING before consent is evaluated.)
+  const builtRoot = (JSON.parse(readFileSync(path.join(projectDir, ".build-published.json"), "utf8")) as { built_root: string }).built_root;
+  const bare = run([process.execPath, RUN_GATES, "--project", projectDir, "--dist-root", builtRoot]);
   expect(bare.exitCode).toBe(1);
   expect(bare.out).toContain("CONSENT_MISSING_CONFIG");
 
   // F5: with the forwarded analytics input the script-execution gate is a
-  // real run, not the noop path.
+  // real run, not the noop path. It needs the same --dist-root the run-gates
+  // loop passes; without it the inner verify halts DIST_ROOT_MISSING.
   const scriptExec = await runWithBrowserRetry([
     process.execPath,
     GATE_SCRIPT_EXECUTION,
     projectDir,
     "--analytics-config-path",
     inputs("analytics-config.yaml"),
+    "--dist-root",
+    builtRoot,
   ], browser);
   expect(scriptExec.exitCode).toBe(0);
   expect(scriptExec.out).toContain("script-execution: ok");
