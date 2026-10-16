@@ -461,6 +461,7 @@ const SELF_TEST_CASES = [
   { name: 'emdash-media', status: 0, unproven: ['HREF_TARGET_UNPROVEN:/_emdash@1', 'HREF_TARGET_UNPROVEN:/_emdash/api/media/file/@1', 'HREF_TARGET_UNPROVEN:/_image@1'] },
   { name: 'zero-pages', status: 1, errorPrefix: 'EMPTY_DIST' },
   { name: 'missing-input', status: 1, errorPrefix: 'DIST_ROOT_NOT_FOUND' },
+  { name: 'malformed-targets', status: 1, missing: ['HREF_TARGET_MISSING:/:/docs/100%-off.pdf:invalid-pathname', 'HREF_TARGET_MISSING:/:http://[:invalid-url', 'HREF_TARGET_MISSING:/:/bad-redirect:no-built-file', 'HREF_TARGET_MISSING:/:/gone:no-built-file'], errorPrefix: 'HREF_REDIRECT_INVALID:1:' },
   { name: 'no-links', status: 0 },
   { name: 'dangling-target', projectRel: '../nav-closure/dangling-target/project', status: 1, missing: ['HREF_TARGET_MISSING:/:/missing:no-built-file'] },
   { name: 'url-form-agreement', agreement: true }
