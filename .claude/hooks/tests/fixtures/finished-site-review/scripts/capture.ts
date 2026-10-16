@@ -830,8 +830,12 @@ function reportSeeded(): void {
   const findings = fs.existsSync(findingsPath)
     ? (((readJson(findingsPath) as { findings?: Finding[] }).findings) ?? [])
     : [];
+  // findings.json entries carry the route inside items[]: current runs write
+  // it bare at index 1 (items[0] is the judgment); older recordings used a
+  // 'route: <path>' prefix. Accept both (same rule as the replay test).
   const routeOf = (f: Finding): string =>
-    (f.items ?? []).find((i) => i.startsWith('route: '))?.slice(7).trim() ?? '';
+    (f.items ?? []).find((i) => i.startsWith('route: '))?.slice(7).trim()
+    ?? f.items?.[1]?.trim() ?? '';
   const missing = SEEDED[CASE].filter((s) =>
     !findings.some((f) => f.judgment === s.judgment && (s.routes as readonly string[]).includes(routeOf(f))));
   for (const m of missing) {
