@@ -59,6 +59,8 @@ bun .claude/skills/dev-build-emdash/scripts/write-profile.ts \
 
 write-profile runs the same read-only fit check launch-preflight runs, because this route can run without preflight. Any finding prints one `CONVERT_UNFIT` error listing every finding and exits 1 before any write and before the step records reset.
 
+Block types come from the kit block map plus a site-owned rows file `<composition_maps_path>/block-map.project.json` when present. A project row uses the kit `BlockMapRow` shape and adds a block type the kit does not carry; the same file refusals apply everywhere the map is read (`write-profile`, `build-seed`, `add-offer`). Sections whose `content_source` key does not exist in the page data are skipped silently at seed time, so the key must exist.
+
 | Finding code | What trips it | Fix |
 | --- | --- | --- |
 | `SITETITLE_MISSING` | the base layout has no literal `siteTitle` const | add the literal `siteTitle` const to BaseLayout |
@@ -72,7 +74,9 @@ write-profile runs the same read-only fit check launch-preflight runs, because t
 | `ASTRO_CONFIG_UNREADABLE` | `integrations` is not an inline array literal | write `integrations` as an inline array literal |
 | `REPLACED_FILE_EXTRA` | a file the kit replaces imports something the replacement drops | move the component or behaviour off that file |
 | `CHROME_DATA_OUTSIDE_REWRITE` | a component other than Header, MobileNav, Footer reads `src/data/shared` | move the read into those files or pass the value as a prop |
-| `ROLE_UNMAPPED` | a section role has no row in the kit block map | add a block-map row or rename the composition shape |
+| `ROLE_UNMAPPED` | a section role has no row in the kit block map or the project rows file | add a row to `block-map.project.json` (or the kit map for framework-wide roles) or rename the composition shape |
+| `BLOCK_MAP_INVALID` | `block-map.project.json` reuses a kit role, duplicates a project role, collides with another block slug after `toSchemaSlug`, holds a row with a null `blockType`, or is malformed | fix the project rows file; project rows add block types only |
+| `ROLE_COMPONENT_FORK` | two different components draw the same registry key (one role, or the `hero` key for two hero designs) | see the stop-and-ask rule below |
 | `BLOCK_RENDERER_MISSING` | a mapped section has no `src/components/<name>.astro` | add the component file |
 | `FORMS_DECLARED` | the project declares forms | remove them; EmDash has no forms until #269, stay static |
 | `FORMS_YAML_INVALID` | the forms declaration is unreadable or not a list | fix or remove the declaration |
@@ -80,6 +84,17 @@ write-profile runs the same read-only fit check launch-preflight runs, because t
 | `DEPLOY_CONFIG_INVALID` | the deploy config is missing or unreadable | fix the deploy config |
 | `GENERATED_FILE_CHANGED` | a file write-profile generated changed or vanished since the conversion | restore it, or delete it and re-run clean |
 | `COMPOSITION_INVALID` | a composition map is unreadable or lacks its required shape | fix the composition file |
+
+On `ROLE_COMPONENT_FORK` stop and show the finding to the operator before continuing. The finding names the registry key, the role and every component; conversion would keep only the first. The operator chooses:
+
+- Use one design for both sections: drop the losing `component` from the composition sections so every section under the key names one component, then rerun the whole route from step 1.
+- Build the second design as its own site block (not offered for `hero`, which must use one design):
+  1. Add a role and row for the second design to `<composition_maps_path>/block-map.project.json`.
+  2. In the site's own composition files, switch the sections that use the second design to the new role and set their `content_source` to the original content key so their seed data stays bound.
+  3. Reuse the second design's component when it already accepts the props the row's adapter produces; otherwise adjust it under the component-build contract in `dev-build-astro/subroutines/phases/component-build.md`.
+  4. Rerun the whole conversion from step 1, including seed content and crawl-compare.
+
+A section inside the grouped offer collection gets an offer-prefixed registry key, so a role drawn by one component on pages and another inside the offer is not a fork; each renders its own component. The same project block type therefore appears once per offer collection that uses it.
 
 2. Build the setup and fill seeds:
 

@@ -44,6 +44,8 @@ Run:
 bun .claude/skills/dev-build-emdash/scripts/add-offer.ts schema --project <project_path> --workspace <workspace> --offer <offer_slug> --site-url <site_url> --evidence-dir <evidence_dir> --deploy-evidence-dir <deploy_evidence_dir> --composition-maps <composition_maps>
 ```
 
+The run reads the kit block map plus `<composition_maps>/block-map.project.json` when present; project roles the offer composition names resolve to their project rows. An invalid project rows file halts with `BLOCK_MAP_INVALID`.
+
 The run writes `add-offer-receipt.json` in the evidence dir and resumes from its last verified step. Resume codes: `RECEIPT_DRIFT`, `ENTRY_ID_CONFLICT`. Halt on non-zero with its code and detail. Never print env values, tokens, or header values; names only in errors.
 
 `EMDASH_TOKEN` supplies this run's admin token. A different `EMDASH_TOKEN` already exported in the shell wins over the client env file; unset it for this run (`env -u EMDASH_TOKEN`) when the env file holds the right token.
