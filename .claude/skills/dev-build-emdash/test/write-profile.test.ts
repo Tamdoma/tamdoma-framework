@@ -873,3 +873,26 @@ test("route-families repair A-F2 reruns an adapted kept static route", async () 
   expect(changed.exitCode).toBe(1);
   expect(changed.out).toContain("GENERATED_FILE_CHANGED");
 }, 120000);
+
+
+test("route-families repair B-F2 refuses route-local cart components before writes", async () => {
+  for (const rel of ["src/pages/[slug].astro", "src/pages/locations/[slug].astro"]) {
+    const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+    await cp(
+      path.join(NEG, "REPLACED_FILE_EXTRA", "files", "src", "components", "CartDrawer.astro"),
+      path.join(projectDir, "src", "components", "CartDrawer.astro"),
+    );
+    const file: string = path.join(projectDir, rel);
+    const componentImport: string = path.relative(path.dirname(file), path.join(projectDir, "src", "components", "CartDrawer.astro"));
+    const original: string = existsSync(file)
+      ? readFileSync(file, "utf8")
+      : readFileSync(path.join(projectDir, "src", "pages", "about.astro"), "utf8");
+    await writeFile(file, original.replace("---", "---\nimport CartDrawer from " + JSON.stringify(componentImport) + ";") + "\n<CartDrawer />\n");
+    const before: Map<string, string> = await hashTree(projectDir);
+    const result: RunResult = runWriteProfile(baseArgs(projectDir));
+    expect(result.exitCode).toBe(1);
+    expect(result.out).toContain("REPLACED_FILE_EXTRA " + rel);
+    expect(result.out).toContain("CartDrawer.astro");
+    expect(treeEqual(before, await hashTree(projectDir))).toBe(true);
+  }
+}, 120000);
