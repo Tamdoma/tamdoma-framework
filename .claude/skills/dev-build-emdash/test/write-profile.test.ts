@@ -116,6 +116,9 @@ test("happy path converts the fixture", async () => {
   ]) {
     expect(existsSync(path.join(projectDir, rel))).toBe(true);
   }
+  // headers-single-writer criterion 5: the fixture analytics config declares
+  // no security.headers, so the converted map is {}.
+  expect(readFileSync(path.join(projectDir, "src", "emdash", "security-headers.json"), "utf8")).toBe("{}\n");
   expect(existsSync(path.join(projectDir, "src", "pages", "about.astro"))).toBe(false);
   const slugRoute = readFileSync(path.join(projectDir, "src", "pages", "[slug].astro"), "utf8");
   expect(slugRoute).toContain('getEmDashEntry("pages"');
@@ -323,6 +326,28 @@ test("kit layout ships no tracking; converted layout preserves approved markup (
   expect(layout).toContain("googletagmanager.com/ns.html?id=GTM-FIXT01");
   // external_cmp carries no banner controls; the banner slot stays empty.
   expect(layout).toContain('const ANALYTICS_BANNER: string = ""');
+}, 120000);
+
+// headers-single-writer criterion 5: EmDash writes the security.headers map
+// it is given, unchanged — write-policy's reserved-name refusal must not leak
+// into the EmDash path through the moved parser.
+test("security.headers entries pass through to security-headers.json unchanged, including x-robots-tag", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const analyticsPath = path.join(projectDir, "inputs", "analytics-config.yaml");
+  await writeFile(analyticsPath, readFileSync(analyticsPath, "utf8") + "  headers:\n    x-frame-options: SAMEORIGIN\n    x-robots-tag: noindex\n");
+  const { exitCode, stderr } = runStdout(baseArgs(projectDir));
+  expect(exitCode, stderr).toBe(0);
+  const written = JSON.parse(readFileSync(path.join(projectDir, "src", "emdash", "security-headers.json"), "utf8")) as Record<string, string>;
+  expect(written).toEqual({ "x-frame-options": "SAMEORIGIN", "x-robots-tag": "noindex" });
+}, 120000);
+
+test("a malformed security.headers map halts INVALID_CONFIG", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const analyticsPath = path.join(projectDir, "inputs", "analytics-config.yaml");
+  await writeFile(analyticsPath, readFileSync(analyticsPath, "utf8") + "  headers:\n    - x-frame-options\n");
+  const { exitCode, stderr } = runStdout(baseArgs(projectDir));
+  expect(exitCode, stderr).toBe(1);
+  expect(stderr).toContain("INVALID_CONFIG");
 }, 120000);
 
 test("conversion materializes the compiled Worker policy and exports its path", async () => {

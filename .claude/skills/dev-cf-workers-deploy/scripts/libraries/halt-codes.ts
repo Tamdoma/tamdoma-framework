@@ -70,6 +70,7 @@ export const HALT_CODES = [
   "GO_LIVE_CSP_IDENTITY_MISSING",
   "UPLOAD_BUCKET_SETUP_FAILED",
   "UPLOAD_PROBE_FAILED",
+  "HEADERS_STALE",
 ] as const;
 
 export type HaltCode = (typeof HALT_CODES)[number];

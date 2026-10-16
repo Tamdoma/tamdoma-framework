@@ -57,6 +57,28 @@ const BUILD_ORIGIN = path.join(
   'kit',
   'pattern-build-origin.cjs',
 );
+const POST_GATE_MD = path.join(
+  ROOT,
+  'skills',
+  'dev-build-astro',
+  'subroutines',
+  'phases',
+  'post-build-gate.md',
+);
+const DEPLOY_SKILL_MD = path.join(
+  ROOT,
+  'skills',
+  'dev-cf-workers-deploy',
+  'SKILL.md',
+);
+const EMIT_MD = path.join(
+  ROOT,
+  'skills',
+  'dev-cf-workers-deploy',
+  'subroutines',
+  'prep',
+  'emit-deploy-config.md',
+);
 
 interface BuildOriginIntegration {
   name: string;
@@ -212,5 +234,33 @@ describe('csp-security-guide.md contribution model', () => {
     expect(doc).not.toContain('csp_hints');
     expect(doc).not.toContain('lens.tamdoma.ai');
     expect(doc).not.toContain('Relaxed for Third-Party Services');
+  });
+});
+
+// headers-single-writer criterion 6: the docs name the new behavior — the
+// writer owns the whole _headers, the gate checks it whole, and prep
+// verifies the shipped copy instead of writing it.
+describe('headers single-writer docs', () => {
+  test('setup.md runs write-policy on every static build', () => {
+    const doc = fs.readFileSync(SETUP_MD, 'utf8');
+    expect(doc).toContain('write-policy.ts');
+  });
+  test('post-build-gate.md documents the whole-file check and HEADERS_STALE remediation', () => {
+    const doc = fs.readFileSync(POST_GATE_MD, 'utf8');
+    expect(doc).toContain('HEADERS_STALE');
+  });
+  test('csp-security-guide.md documents the baseline headers and workers.dev noindex rule', () => {
+    const doc = fs.readFileSync(GUIDE_MD, 'utf8');
+    expect(doc).toContain('X-Robots-Tag');
+    expect(doc).toContain('workers.dev');
+    expect(doc).toContain('security.headers');
+  });
+  test('deploy docs describe dist_root as the static byte-equality check', () => {
+    const skillDoc = fs.readFileSync(DEPLOY_SKILL_MD, 'utf8');
+    const emitDoc = fs.readFileSync(EMIT_MD, 'utf8');
+    expect(skillDoc).toContain('HEADERS_STALE');
+    expect(emitDoc).toContain('HEADERS_STALE');
+    expect(skillDoc).not.toContain('csp_headers_absent');
+    expect(emitDoc).not.toContain('csp_headers_absent');
   });
 });

@@ -3,17 +3,22 @@
  * write-policy.ts (csp-contribution-compiler brief-1, plan D4)
  *
  * Reads a project's collected CSP inputs, prepends the build-owner baseline,
- * compiles the policy and writes both materializations:
+ * compiles the policy and writes both materializations. It is the single author
+ * of the whole _headers file: the "/*" block carries the compiled CSP line plus
+ * the three baseline security headers (X-Content-Type-Options, Referrer-Policy,
+ * X-Frame-Options), a separate workers.dev version rule carries
+ * "X-Robots-Tag: noindex", and analytics security.headers values override the
+ * baseline names case-insensitively (reserved names are refused).
  *
  *   bun write-policy.ts --project <root>
  *     [--analytics <path>] [--forms <path>] [--font-delivery <path>]
  *     [--embed <path>]...
  *     --out-headers <path> --out-policy <path>
  *
- * --out-headers receives a _headers file ("/*" block, CSP line); --out-policy
- * receives csp-policy.json = { contributions, contributions_sha256, header }.
- * Missing optional inputs are skipped; malformed input exits 1 naming the
- * file and the parse error.
+ * --out-headers receives that whole _headers file; --out-policy receives
+ * csp-policy.json = { contributions, contributions_sha256, header }.
+ * An absent optional flag is skipped; a flag naming a missing or malformed
+ * file exits 1 naming the file and the error.
  */
 
 import * as fs from 'fs';
@@ -27,6 +32,7 @@ import {
   type CspDirective,
   type RequestKind,
 } from '../directive-model';
+import { parseSecurityHeaders } from '../security-headers';
 import {
   CSP_ORIGINS,
   compileCsp,
@@ -44,6 +50,22 @@ const BASELINE: readonly CspContribution[] = [
   { producer: 'build-owner-baseline', origin: 'baseline', directive: 'object-src', source: 'none', request_kind: 'none', applicability: 'production' },
   { producer: 'build-owner-baseline', origin: 'baseline', directive: 'base-uri', source: 'self', request_kind: 'none', applicability: 'production' },
 ];
+
+// The three non-CSP headers written in the "/*" block, in file order.
+const BASELINE_HEADERS: ReadonlyArray<readonly [string, string]> = [
+  ['X-Content-Type-Options', 'nosniff'],
+  ['Referrer-Policy', 'strict-origin-when-cross-origin'],
+  ['X-Frame-Options', 'DENY'],
+];
+
+// Written by the compiler or the workers.dev rule; security.headers may not set them.
+const RESERVED_HEADERS: ReadonlySet<string> = new Set<string>([
+  'content-security-policy',
+  'content-security-policy-report-only',
+  'x-robots-tag',
+]);
+
+const WORKERS_DEV_RULE = 'https://:version.:subdomain.workers.dev/*';
 
 const BOTPOISON_SDK_ORIGIN = 'https://unpkg.com';
 export const BOTPOISON_API_ORIGIN = 'https://api.botpoison.com';
@@ -99,6 +121,13 @@ function analyticsContributions(filePath: string): CspContribution[] {
       applicability,
     };
   });
+}
+
+// analytics-config.yaml -> security.headers, via the shared parser.
+export function parseSecurityHeadersFromYaml(filePath: string): Record<string, string> | null {
+  const parsed = parseSecurityHeaders(loadYaml(fs.readFileSync(filePath, 'utf8'), { filename: filePath }));
+  if (!parsed.ok) fail(filePath, parsed.detail);
+  return parsed.headers;
 }
 
 // forms.yaml -> per-entry action origin (form-action) plus botpoison origins.
@@ -371,6 +400,39 @@ export function toPolicyFile(contributions: CspContribution[]): CspPolicyFile {
   };
 }
 
+// The whole _headers file: the "/*" block (CSP line, baseline headers, then
+// security.headers overrides and additions) and the workers.dev noindex rule.
+export function renderHeaders(
+  policy: CspPolicyFile,
+  securityHeaders: Record<string, string> | null,
+  analyticsPath: string | null,
+): string {
+  const overrides = new Map<string, string>();
+  const additions: Array<readonly [string, string]> = [];
+  for (const [key, value] of Object.entries(securityHeaders ?? {})) {
+    const name = key.toLowerCase();
+    if (RESERVED_HEADERS.has(name)) {
+      fail(analyticsPath ?? 'security.headers', 'security.headers key ' + key + ' is reserved (write-policy.ts authors it)');
+    }
+    if (BASELINE_HEADERS.some(([baseline]) => baseline.toLowerCase() === name)) {
+      overrides.set(name, value);
+    } else {
+      additions.push([key, value]);
+    }
+  }
+  additions.sort((a, b) => compareText(a[0], b[0]));
+  return [
+    '/*',
+    '  Content-Security-Policy: ' + policy.header,
+    ...BASELINE_HEADERS.map(([name, value]) => '  ' + name + ': ' + (overrides.get(name.toLowerCase()) ?? value)),
+    ...additions.map(([key, value]) => '  ' + key + ': ' + value),
+    '',
+    WORKERS_DEV_RULE,
+    '  X-Robots-Tag: noindex',
+    '',
+  ].join('\n');
+}
+
 function run(argv: string[]): number {
   let args: Args;
   try {
@@ -383,6 +445,7 @@ function run(argv: string[]): number {
   const resolveOutput = (output: string): string =>
     path.isAbsolute(output) ? output : path.resolve(project, output);
 
+  let headersText: string;
   let policy: CspPolicyFile;
   try {
     policy = toPolicyFile(collectContributions({
@@ -392,6 +455,9 @@ function run(argv: string[]): number {
       fontDelivery: args.fontDelivery,
       embeds: args.embeds,
     }));
+    const analyticsPath = args.analytics !== null ? path.resolve(project, args.analytics) : null;
+    const securityHeaders = analyticsPath !== null ? parseSecurityHeadersFromYaml(analyticsPath) : null;
+    headersText = renderHeaders(policy, securityHeaders, analyticsPath);
   } catch (error) {
     console.error('write-policy: ' + (error as Error).message);
     return 1;
@@ -401,7 +467,7 @@ function run(argv: string[]): number {
   const policyPath = resolveOutput(args.outPolicy as string);
   fs.mkdirSync(path.dirname(headersPath), { recursive: true });
   fs.mkdirSync(path.dirname(policyPath), { recursive: true });
-  fs.writeFileSync(headersPath, '/*\n  Content-Security-Policy: ' + policy.header + '\n');
+  fs.writeFileSync(headersPath, headersText);
   fs.writeFileSync(policyPath, JSON.stringify(policy, null, 2) + '\n');
   return 0;
 }

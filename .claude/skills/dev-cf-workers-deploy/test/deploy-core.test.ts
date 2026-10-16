@@ -2230,11 +2230,16 @@ test("prep defaults an omitted repo_subdirectory to the repo root", async () => 
   expect(config.worker.repo_subdirectory).toBe("/");
 });
 
-test("prep ships the built dist_root _headers block into public/_headers byte-equal", async () => {
+// headers-single-writer criterion 4: prep never writes public/_headers. It
+// checks <dist_root>/_headers equals <project_root>/public/_headers byte for
+// byte and halts HEADERS_STALE naming both paths on a miss; equal files pass.
+test("prep with dist_root and a byte-equal public/_headers succeeds without writing it", async () => {
   const fixture = await createFixture("prep-headers");
   const distRoot = path.join(fixture.root, "published-dist");
   await cp(path.join(checkoutRoot, ".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "published-dist"), distRoot, { recursive: true });
   const built = await readFile(path.join(distRoot, "_headers"), "utf8");
+  await mkdir(path.join(fixture.projectRoot, "public"), { recursive: true });
+  await writeFile(path.join(fixture.projectRoot, "public", "_headers"), built);
   const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { dist_root?: string } };
   handoff.inputs.dist_root = repoRelativePath(distRoot);
   await writeJson(fixture.prepHandoffPath, handoff);
@@ -2243,30 +2248,58 @@ test("prep ships the built dist_root _headers block into public/_headers byte-eq
   expect(headers).toBe(built);
 });
 
-test("prep replaces source headers with the published _headers file", async () => {
+test("prep halts HEADERS_STALE naming both paths when public/_headers diverges from the built file", async () => {
   const fixture = await createFixture("prep-headers-merge");
-  await mkdir(path.join(fixture.projectRoot, "public"), { recursive: true });
-  await writeFile(path.join(fixture.projectRoot, "public", "_headers"), [
+  const divergent = [
     "/*",
     "  Content-Security-Policy: default-src 'none'",
     "",
     "/static/*",
     "  Cache-Control: public, max-age=31536000",
     "",
-  ].join("\n"));
-  const built = await readFile(path.join(checkoutRoot, ".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "published-dist", "_headers"), "utf8");
+  ].join("\n");
+  await mkdir(path.join(fixture.projectRoot, "public"), { recursive: true });
+  await writeFile(path.join(fixture.projectRoot, "public", "_headers"), divergent);
   const distRoot = path.join(fixture.root, "published-dist");
   await cp(path.join(checkoutRoot, ".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "published-dist"), distRoot, { recursive: true });
   const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { dist_root?: string } };
   handoff.inputs.dist_root = repoRelativePath(distRoot);
   await writeJson(fixture.prepHandoffPath, handoff);
-  await runPrep(repoRelativePath(fixture.prepHandoffPath));
-  const headers = await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8");
-  expect(headers).toBe(built);
-  expect(headers.match(/Content-Security-Policy:/g)).toHaveLength(1);
+
+  const error = await runPrep(repoRelativePath(fixture.prepHandoffPath)).then(
+    () => { throw new Error("expected HEADERS_STALE halt"); },
+    (reason) => reason as DeployHalt,
+  );
+  expect(error).toBeInstanceOf(DeployHalt);
+  expect(error.code).toBe("HEADERS_STALE");
+  expect(error.phase).toBe("prep/emit-deploy-config");
+  expect(JSON.stringify(error.context)).toContain("published-dist");
+  expect(JSON.stringify(error.context)).toContain("_headers");
+  expect(await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8")).toBe(divergent);
+  const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as { error_code: string };
+  expect(deployError.error_code).toBe("HEADERS_STALE");
 });
 
-test("prep without dist_root writes no _headers file and logs no csp_headers_absent", async () => {
+test("prep halts HEADERS_STALE naming both paths when public/_headers is missing but dist_root has one", async () => {
+  const fixture = await createFixture("prep-headers-missing-source");
+  const distRoot = path.join(fixture.root, "published-dist");
+  await cp(path.join(checkoutRoot, ".claude", "skills", "dev-cf-workers-deploy", "test", "fixtures", "published-dist"), distRoot, { recursive: true });
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { dist_root?: string } };
+  handoff.inputs.dist_root = repoRelativePath(distRoot);
+  await writeJson(fixture.prepHandoffPath, handoff);
+
+  const error = await runPrep(repoRelativePath(fixture.prepHandoffPath)).then(
+    () => { throw new Error("expected HEADERS_STALE halt"); },
+    (reason) => reason as DeployHalt,
+  );
+  expect(error.code).toBe("HEADERS_STALE");
+  expect(error.phase).toBe("prep/emit-deploy-config");
+  expect(JSON.stringify(error.context)).toContain("published-dist");
+  expect(JSON.stringify(error.context)).toContain("_headers");
+  expect(existsSync(path.join(fixture.projectRoot, "public", "_headers"))).toBe(false);
+});
+
+test("prep without dist_root writes no _headers file and runs no headers check", async () => {
   const fixture = await createFixture("prep-headers-absent");
   const warn = spyOn(console, "warn").mockImplementation(() => {});
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
@@ -2274,17 +2307,23 @@ test("prep without dist_root writes no _headers file and logs no csp_headers_abs
   expect(warn.mock.calls.flat().filter((arg) => typeof arg === "string" && arg.includes("csp_headers_absent"))).toHaveLength(0);
 });
 
-test("prep with dist_root but no built _headers logs csp_headers_absent and writes nothing", async () => {
+test("prep with dist_root but no built _headers halts HEADERS_STALE naming both paths", async () => {
   const fixture = await createFixture("prep-headers-empty-dist");
-  const warn = spyOn(console, "warn").mockImplementation(() => {});
   const distRoot = path.join(fixture.root, "published");
   await mkdir(distRoot, { recursive: true });
   const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { dist_root?: string } };
   handoff.inputs.dist_root = repoRelativePath(distRoot);
   await writeJson(fixture.prepHandoffPath, handoff);
-  await runPrep(repoRelativePath(fixture.prepHandoffPath));
+
+  const error = await runPrep(repoRelativePath(fixture.prepHandoffPath)).then(
+    () => { throw new Error("expected HEADERS_STALE halt"); },
+    (reason) => reason as DeployHalt,
+  );
+  expect(error.code).toBe("HEADERS_STALE");
+  expect(error.phase).toBe("prep/emit-deploy-config");
+  expect(JSON.stringify(error.context)).toContain("published");
+  expect(JSON.stringify(error.context)).toContain("_headers");
   expect(existsSync(path.join(fixture.projectRoot, "public", "_headers"))).toBe(false);
-  expect(warn.mock.calls.flat().filter((arg) => typeof arg === "string" && arg.includes("csp_headers_absent"))).toHaveLength(1);
 });
 
 test("liveness defaults to root route for workers.dev and canonical host origins", async () => {
@@ -8624,26 +8663,47 @@ test("gate wiring: buildAtCommit builds each recorded commit in its own worktree
   }
 }, 300000);
 
-for (const runtime of ["static", "emdash"] as const) {
-  test(`prep copies all published header bytes over divergent source headers (${runtime})`, async () => {
-    const fixture: Fixture = await createFixture("prep-built-header-copy-" + runtime);
-    if (runtime === "emdash") {
-      await writeEmdashPrepHandoff(fixture);
-      await writeEmdashWorkerEntry(fixture.projectRoot);
-    }
-    const distRoot: string = path.join(fixture.root, "published-dist");
-    const built: string = "# published policy\r\n/*\r\n\tContent-Security-Policy: default-src 'self'\r\n\r\n/private/*\r\n  Cache-Control: no-store\r\n";
-    await mkdir(distRoot, { recursive: true });
-    await writeFile(path.join(distRoot, "_headers"), built);
-    await mkdir(path.join(fixture.projectRoot, "public"), { recursive: true });
-    await writeFile(path.join(fixture.projectRoot, "public", "_headers"), "/new/*\n  Content-Security-Policy: default-src 'none'\n");
-    const handoff: { inputs: { dist_root?: string } } = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8"));
-    handoff.inputs.dist_root = repoRelativePath(distRoot);
-    await writeJson(fixture.prepHandoffPath, handoff);
-    await runPrep(repoRelativePath(fixture.prepHandoffPath));
-    expect(await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8")).toBe(built);
-  });
-}
+// headers-single-writer criterion 4: the byte-compare is a static-runtime
+// check. Divergent bytes halt static prep HEADERS_STALE leaving the source
+// untouched; emdash prep skips the block entirely (no write, no halt).
+test("prep halts HEADERS_STALE on divergent header bytes instead of copying (static)", async () => {
+  const fixture: Fixture = await createFixture("prep-built-header-copy-static");
+  const source = "/new/*\n  Content-Security-Policy: default-src 'none'\n";
+  const distRoot: string = path.join(fixture.root, "published-dist");
+  const built: string = "# published policy\r\n/*\r\n\tContent-Security-Policy: default-src 'self'\r\n\r\n/private/*\r\n  Cache-Control: no-store\r\n";
+  await mkdir(distRoot, { recursive: true });
+  await writeFile(path.join(distRoot, "_headers"), built);
+  await mkdir(path.join(fixture.projectRoot, "public"), { recursive: true });
+  await writeFile(path.join(fixture.projectRoot, "public", "_headers"), source);
+  const handoff: { inputs: { dist_root?: string } } = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8"));
+  handoff.inputs.dist_root = repoRelativePath(distRoot);
+  await writeJson(fixture.prepHandoffPath, handoff);
+
+  const error = await runPrep(repoRelativePath(fixture.prepHandoffPath)).then(
+    () => { throw new Error("expected HEADERS_STALE halt"); },
+    (reason) => reason as DeployHalt,
+  );
+  expect(error.code).toBe("HEADERS_STALE");
+  expect(await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8")).toBe(source);
+});
+
+test("emdash prep skips the headers check entirely, leaving divergent source bytes", async () => {
+  const fixture: Fixture = await createFixture("prep-built-header-copy-emdash");
+  await writeEmdashPrepHandoff(fixture);
+  await writeEmdashWorkerEntry(fixture.projectRoot);
+  const source = "/new/*\n  Content-Security-Policy: default-src 'none'\n";
+  const distRoot: string = path.join(fixture.root, "published-dist");
+  const built: string = "# published policy\r\n/*\r\n\tContent-Security-Policy: default-src 'self'\r\n\r\n/private/*\r\n  Cache-Control: no-store\r\n";
+  await mkdir(distRoot, { recursive: true });
+  await writeFile(path.join(distRoot, "_headers"), built);
+  await mkdir(path.join(fixture.projectRoot, "public"), { recursive: true });
+  await writeFile(path.join(fixture.projectRoot, "public", "_headers"), source);
+  const handoff: { inputs: { dist_root?: string } } = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8"));
+  handoff.inputs.dist_root = repoRelativePath(distRoot);
+  await writeJson(fixture.prepHandoffPath, handoff);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  expect(await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8")).toBe(source);
+});
 
 // Chromium keeps %2F-joined dot segments in the request URL ("/%2E%2E%2F"
 // arrives verbatim), so resolveDistFile sees "/../secret.txt" after the

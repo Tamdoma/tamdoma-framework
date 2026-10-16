@@ -75,7 +75,8 @@
         "GO_LIVE_CSP_MISMATCH",
         "GO_LIVE_CSP_IDENTITY_MISSING",
         "UPLOAD_BUCKET_SETUP_FAILED",
-        "UPLOAD_PROBE_FAILED"
+        "UPLOAD_PROBE_FAILED",
+        "HEADERS_STALE"
       ]
     },
     "error_message": { "type": "string" },

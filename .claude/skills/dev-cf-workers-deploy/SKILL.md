@@ -131,7 +131,7 @@ inputs:
       description: "Prep-only routes that must return HTML 200 for bring-up and go-live; defaults to `/`."
     - key: dist_root
       type: path
-      description: "Published build root whose `_headers` file ships verbatim into `public/_headers`; absent writes nothing."
+      description: "Published build root whose `_headers` must equal `project_root/public/_headers` byte for byte on static prep; a miss halts `HEADERS_STALE` naming both paths; prep writes nothing."
     - key: runtime
       type: enum
       values: [static, emdash]
@@ -280,7 +280,7 @@ Targeted subroutine invocations use the matching `subroutines/<partition>/<name>
 - Workers Builds API calls use a user-scoped API token; build-token UUID resolution is separate.
 - GitHub REST calls and repository provisioning use the env var named by `github_token_env`; token values are never written to registry, handoffs, evidence, or logs.
 - Token values registered during env resolution are redacted from captured stdout, stderr, and REST error bodies.
-- `runtime: emdash` changes `prep`: `emdash_placement` and `emdash_alert_inbox` become required (`INVALID_CONFIG` names the missing key), prep requires `src/worker.ts`, skips the finalizer pair, the `public/_headers` write, and the review wrapper, and renders no config.
+- `runtime: emdash` changes `prep`: `emdash_placement` and `emdash_alert_inbox` become required (`INVALID_CONFIG` names the missing key), prep requires `src/worker.ts`, skips the finalizer pair, the `_headers` check, and the review wrapper, and renders no config.
 - `runtime: emdash` changes `bring_up`: it audits Builds triggers and deletes previews instead of creating them, may gain `wrangler.jsonc` at the project root mid-run, and skips the served-sitemap check. Wrangler pins are per profile: `static` asserts `data/wrangler-version.txt`, `emdash` asserts `data/wrangler-emdash-version.txt` (both currently 4.143.1), and the binary is project-local `node_modules/.bin/wrangler`. Emdash profile halts are `EMDASH_ENTRY_PROOF_FAILED`, `EMDASH_PLAN_MISSING`, `EMDASH_TOKEN_PERMISSION_MISSING`, `EMDASH_SENDER_DOMAIN_INVALID`, `EMDASH_SECRET_ENV_MISSING`, `EMDASH_RESOURCE_CREATE_FAILED`, `EMDASH_BUILD_FAILED`, `EMDASH_SITE_URL_MISMATCH`, and `WRANGLER_NOT_INSTALLED`.
 
 ## Access gate
