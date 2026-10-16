@@ -12,6 +12,7 @@
 - `.claude/hooks/index.ts` is the hook entrypoint.
 - `.claude/hooks/infrastructure/enforcement/engine.ts` is the priority-ordered PreToolUse rule engine.
 - `.claude/hooks/infrastructure/enforcement/rules/` holds one file per rule.
+- `.claude/hooks/infrastructure/block-ledger.ts` is the common-dir block ledger that `exitBlock` appends one line to per refusal.
 - `.claude/hooks/infrastructure/hook-state-core.ts` persists hook state under `.spec/`.
 - `.claude/hooks/infrastructure/context-delivery.ts` checks a forked run's delivered context (ten fingerprint pages) from the child transcript inside `completeDispatch`.
 - `.claude/hooks/infrastructure/paths.ts` and `.claude/hooks/infrastructure/path-security.ts` define repository and workspace path rules.

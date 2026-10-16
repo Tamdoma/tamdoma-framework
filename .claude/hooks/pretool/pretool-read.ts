@@ -22,7 +22,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { resolveInRepo } from '../infrastructure/paths';
 import { businessReadDecision, updateToolCallCount, shouldEmitNotice } from '../infrastructure/hook-state';
-import { emit, readHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
+import { blockLine, emit, readHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
 import { leaseNow, refreshLease } from '../infrastructure/session-lease';
 import { resolveBusinessRealPath } from '../validation/business-write-gate';
 import type { BusinessRealPathResult } from '../validation/business-write-gate';
@@ -55,6 +55,7 @@ async function main(): Promise<void> {
   }
 
   const { toolName, toolInput } = hookData;
+  const attempt: string | null = typeof hookData.raw.tool_use_id === 'string' ? hookData.raw.tool_use_id : null;
 
   if (toolName !== 'Read') {
     exitAllow();
@@ -72,8 +73,17 @@ async function main(): Promise<void> {
     const businessPath: BusinessRealPathResult = resolveBusinessRealPath(filePath);
     if (businessPath.status !== 'outside-root' && businessReadDecision(businessPath.normalized) === 'undeclared') {
       // The path rides in the message because kv() truncates meta values at 80 chars.
-      emit('BLOCK', 'business-read-undeclared', 'Subagent business read is outside the declared source_paths path=' + filePath);
-      exitBlock();
+      const message: string = 'Subagent business read is outside the declared source_paths path=' + filePath;
+      emit('BLOCK', 'business-read-undeclared', message);
+      exitBlock({
+        rule: 'business-read-guard',
+        code: 'business-read-undeclared',
+        skill: null,
+        session: hookData.sessionId,
+        attempt,
+        file: filePath,
+        diagnostic: blockLine('business-read-undeclared', message)
+      });
     }
   }
 
@@ -115,8 +125,18 @@ async function main(): Promise<void> {
     if (fileSize > MAX_ARTIFACT_BYTES) {
       emit('WARN', 'artifact-size', `Large deliverable (${fileSize} bytes); prefer log/QA`, { path: filePath, size: fileSize });
       if (BLOCK_LARGE_READS) {
-        emit('BLOCK', 'artifact-size', `Blocked large artifact read (${fileSize} > ${MAX_ARTIFACT_BYTES} bytes)`, { path: filePath });
-        exitBlock();
+        const message: string = `Blocked large artifact read (${fileSize} > ${MAX_ARTIFACT_BYTES} bytes)`;
+        const meta: Record<string, unknown> = { path: filePath };
+        emit('BLOCK', 'artifact-size', message, meta);
+        exitBlock({
+          rule: 'artifact-read-guard',
+          code: 'artifact-size',
+          skill: null,
+          session: hookData.sessionId,
+          attempt,
+          file: filePath,
+          diagnostic: blockLine('artifact-size', message, meta)
+        });
       }
     }
 

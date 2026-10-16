@@ -18,8 +18,18 @@ async function main(): Promise<void> {
     try { refreshLease(hookData.sessionId, leaseNow()); } catch {}
   }
 
-  if (hookData.agentId && /select-mockup\.ts/.test(hookData.toolInput.command as string)) {
-    exitBlock('[tamdoma][BLOCK][selection-writer] select-mockup.ts refuses forked callers (agent_id present)');
+  const command: string = hookData.toolInput.command as string;
+  if (hookData.agentId && /select-mockup\.ts/.test(command)) {
+    const message: string = '[tamdoma][BLOCK][selection-writer] select-mockup.ts refuses forked callers (agent_id present)';
+    exitBlock({
+      rule: 'bash-lease',
+      code: 'selection-writer',
+      skill: null,
+      session: hookData.sessionId,
+      attempt: typeof hookData.raw.tool_use_id === 'string' ? hookData.raw.tool_use_id : null,
+      file: null,
+      diagnostic: message + ' command=' + command
+    }, message);
   }
 
   exitAllow();

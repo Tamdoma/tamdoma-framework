@@ -11,7 +11,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { emit, readRequiredHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
+import { blockLine, emit, readRequiredHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
 import { classifyBrowserSkillName } from '../infrastructure/browser-policy';
 import { getSkillByName, getSkillEffortPin, isInlineSkill } from '../infrastructure/skill-registry';
 import { normalizeRepoRelative, repoRoot, resolveRepoPathField, specPath } from '../infrastructure/paths';
@@ -56,6 +56,18 @@ interface GuardDecisionRecord {
   reason: GuardReason | null;
   detail: string;
   slot_claimed: boolean;
+}
+
+function guardBlock(rule: string, record: GuardDecisionRecord, reason: GuardReason, file: string | null): AdmissionOutcome {
+  appendGuardDecision(record);
+  return {
+    decision: 'block',
+    message: '[tamdoma][BLOCK][' + reason + '] ' + record.detail + ' \u2014 ' + GUARD_FIX_LINES[reason],
+    rule,
+    code: reason,
+    file,
+    diagnostic: path.resolve(specPath('orchestrator', 'effort-guard-decisions.jsonl')) + '#recorded_at=' + record.recorded_at + '&tool_use_id=' + record.tool_use_id
+  };
 }
 
 function appendGuardDecision(record: GuardDecisionRecord): void {
@@ -240,7 +252,7 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
       availableModels: settings.availableModels
     });
     if (!decision.allow) {
-      appendGuardDecision({
+      return guardBlock('effort-guard', {
         schema: 'effort-guard-decision/v1',
         recorded_at: new Date().toISOString(),
         session_id: guard.sessionId,
@@ -251,8 +263,7 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
         reason: decision.reason,
         detail: decision.detail,
         slot_claimed: false
-      });
-      return { decision: 'block', message: '[tamdoma][BLOCK][' + decision.reason + '] ' + decision.detail + ' \u2014 ' + GUARD_FIX_LINES[decision.reason] };
+      }, decision.reason, invocation.handoffPath);
     }
   }
 
@@ -266,7 +277,7 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
   if (transcriptPath !== null) {
     const decision = evaluateHostVersion(latestVersionStamp(transcriptPath), transcriptPath);
     if (!decision.allow) {
-      appendGuardDecision({
+      return guardBlock('host-version', {
         schema: 'effort-guard-decision/v1',
         recorded_at: new Date().toISOString(),
         session_id: typeof raw.session_id === 'string' ? raw.session_id : null,
@@ -277,21 +288,22 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
         reason: decision.reason,
         detail: decision.detail,
         slot_claimed: false
-      });
-      return { decision: 'block', message: '[tamdoma][BLOCK][' + decision.reason + '] ' + decision.detail + ' \u2014 ' + GUARD_FIX_LINES[decision.reason] };
+      }, decision.reason, invocation.handoffPath);
     }
   }
 
   const { validateResumeDispatch } = require('../validation/validate-orchestrator-work');
   const resumeDispatchResult = validateResumeDispatch(invocation.handoffPath, skillName);
   if (!resumeDispatchResult.allowed) {
-    return { decision: 'block', message: resumeDispatchResult.message || '[tamdoma][BLOCK][resume-dispatch] Skill dispatch blocked by Workspace Resume State freshness gate' };
+    const message: string = resumeDispatchResult.message || '[tamdoma][BLOCK][resume-dispatch] Skill dispatch blocked by Workspace Resume State freshness gate';
+    return { decision: 'block', message, rule: 'resume-dispatch', code: 'resume-dispatch', file: invocation.handoffPath, diagnostic: message };
   }
 
   const { validateRetiredDispatch } = require('../validation/validate-orchestrator-work');
   const retiredDispatchResult = validateRetiredDispatch(invocation.handoffPath, invocation.handoff);
   if (!retiredDispatchResult.allowed) {
-    return { decision: 'block', message: retiredDispatchResult.message || '[tamdoma][BLOCK][retired-dispatch] Skill dispatch blocked: writes a retired design' };
+    const message: string = retiredDispatchResult.message || '[tamdoma][BLOCK][retired-dispatch] Skill dispatch blocked: writes a retired design';
+    return { decision: 'block', message, rule: 'retired-dispatch', code: 'retired-dispatch', file: invocation.handoffPath, diagnostic: message };
   }
 
   // Reject dispatch when the declared log path already holds a DONE log.
@@ -308,7 +320,14 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
           script: 'pretool-skill.ts',
           path: declaredLogPath
         });
-        return { decision: 'block', message: '' };
+        return {
+          decision: 'block',
+          message: '',
+          rule: 'log-collision',
+          code: 'log-collision',
+          file: declaredLogPath,
+          diagnostic: 'pretool-skill.ts runAdmission log-collision: declared log path already holds a DONE log path=' + declaredLogPath
+        };
       }
     }
   }
@@ -349,7 +368,15 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
       if (claimedSlot && sessionId !== null) {
         releaseSlotDispatch(sessionId, skillName);
       }
-      return { decision: 'block', message: formatResult(result) };
+      const message: string = formatResult(result);
+      return {
+        decision: 'block',
+        message,
+        rule: result.blockedBy ?? 'enforcement',
+        code: result.blocks[0].code,
+        file: invocation.handoffPath,
+        diagnostic: message
+      };
     }
 
     // Forked skill workers write declared outputs directly; grant the Skill lane its declared-output window.
@@ -397,18 +424,31 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
     }
     // Enforcement errors (including state write failures) fail closed
     console.error(`[pretool-skill] Enforcement error, blocking: ${(enforcementErr as Error).message}`);
-    return { decision: 'block', message: '' };
+    return {
+      decision: 'block',
+      message: '',
+      rule: 'fail-closed',
+      code: 'enforcement-error',
+      file: invocation.handoffPath,
+      diagnostic: 'pretool-skill.ts runAdmission enforcement-error: ' + (enforcementErr as Error).message
+    };
   }
 }
 
 async function main(): Promise<void> {
   const stdinResult = await readRequiredHookStdinJson();
   if (!stdinResult.ok) {
-    emit('BLOCK', 'hook-input-invalid', 'Skill enforcement hook received invalid stdin JSON', {
-      script: 'pretool-skill.ts',
-      error: stdinResult.error.message
+    const meta: Record<string, unknown> = { script: 'pretool-skill.ts', error: stdinResult.error.message };
+    emit('BLOCK', 'hook-input-invalid', 'Skill enforcement hook received invalid stdin JSON', meta);
+    exitBlock({
+      rule: 'hook-input',
+      code: 'hook-input-invalid',
+      skill: null,
+      session: null,
+      attempt: null,
+      file: null,
+      diagnostic: blockLine('hook-input-invalid', 'Skill enforcement hook received invalid stdin JSON', meta)
     });
-    exitBlock();
   }
 
   try {
@@ -456,15 +496,31 @@ async function main(): Promise<void> {
       ? await leaseAdmission(sessionId, input)
       : await runAdmission(input, null);
     if (outcome.decision === 'block') {
-      exitBlock(outcome.message);
+      const rawToolUseId = stdinResult.data.raw.tool_use_id;
+      exitBlock({
+        rule: outcome.rule,
+        code: outcome.code,
+        skill: skillName,
+        session: sessionId,
+        attempt: typeof rawToolUseId === 'string' ? rawToolUseId : null,
+        file: outcome.file,
+        diagnostic: outcome.diagnostic
+      }, outcome.message);
     }
     exitAllow();
   } catch (error) {
-    emit('BLOCK', 'pretool-skill-error', 'Skill pre-enforcement error, blocking', {
-      script: 'pretool-skill.ts',
-      error: (error as Error).message
+    const meta: Record<string, unknown> = { script: 'pretool-skill.ts', error: (error as Error).message };
+    emit('BLOCK', 'pretool-skill-error', 'Skill pre-enforcement error, blocking', meta);
+    const rawToolUseId = stdinResult.data.raw.tool_use_id;
+    exitBlock({
+      rule: 'fail-closed',
+      code: 'pretool-skill-error',
+      skill: null,
+      session: stdinResult.data.sessionId,
+      attempt: typeof rawToolUseId === 'string' ? rawToolUseId : null,
+      file: null,
+      diagnostic: blockLine('pretool-skill-error', 'Skill pre-enforcement error, blocking', meta)
     });
-    exitBlock();
   }
 }
 
@@ -474,12 +530,11 @@ async function leaseAdmission(sessionId: string, input: AdmissionInput): Promise
     return result.value;
   }
   if (result.reason === 'owned-by-other') {
-    return {
-      decision: 'block',
-      message: `[tamdoma][BLOCK][session-lease] Session ${result.owner} holds the orchestration lease (last seen ${new Date(result.last_seen).toISOString()}); run bun .claude/workflow/scripts/release-session-lease.ts to release it`
-    };
+    const message: string = `[tamdoma][BLOCK][session-lease] Session ${result.owner} holds the orchestration lease (last seen ${new Date(result.last_seen).toISOString()}); run bun .claude/workflow/scripts/release-session-lease.ts to release it`;
+    return { decision: 'block', message, rule: 'session-lease', code: 'owned-by-other', file: input.invocation.handoffPath, diagnostic: message };
   }
-  return { decision: 'block', message: '[tamdoma][BLOCK][session-lease] No session owns the orchestration lease' };
+  const message: string = '[tamdoma][BLOCK][session-lease] No session owns the orchestration lease';
+  return { decision: 'block', message, rule: 'session-lease', code: 'no-owner', file: input.invocation.handoffPath, diagnostic: message };
 }
 
 main();

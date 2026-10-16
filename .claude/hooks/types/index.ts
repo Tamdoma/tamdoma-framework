@@ -59,6 +59,7 @@ export interface EnforcementResult {
   warnings: DiagnosticEntry[];
   notices: DiagnosticEntry[];
   updatedInput: Record<string, unknown> | null;
+  blockedBy: string | null;
 }
 
 export interface RuleAppliesTo {

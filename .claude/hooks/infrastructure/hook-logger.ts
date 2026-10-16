@@ -11,6 +11,8 @@
  */
 
 import type { LogLevel, HookEventName, HookStdinData, RuleResult, DiagnosticEntry, HookOutput } from '../types';
+import { appendLedgerLine } from './block-ledger';
+import type { HookBlockRecord } from './block-ledger';
 
 export const MAX_CHARS: number = Number(process.env.TAMDOMA_HOOK_MAX_CHARS ?? 260);
 export const VERBOSE: boolean = process.env.TAMDOMA_HOOKS_VERBOSE === '1';
@@ -32,6 +34,13 @@ export function kv(meta: Record<string, unknown> | undefined | null): string {
     .filter(([, v]) => v !== undefined && v !== null && v !== '')
     .map(([k, v]) => `${k}=${trunc(v, 80)}`)
     .join(' ');
+}
+
+/**
+ * Untruncated BLOCK line for a ledger diagnostic.
+ */
+export function blockLine(code: string, message: string, meta?: Record<string, unknown>): string {
+  return `[tamdoma][BLOCK][${code}] ${message}${meta ? ' ' + JSON.stringify(meta) : ''}`;
 }
 
 /**
@@ -249,9 +258,11 @@ export function exitAllow(): never {
 }
 
 /**
- * Exit hook blocking the operation.
+ * Exit hook blocking the operation after appending its block-ledger line.
  */
-export function exitBlock(message?: string): never {
+export function exitBlock(record: HookBlockRecord, message?: string): never {
+  const write = appendLedgerLine(process.env.CLAUDE_PROJECT_DIR ?? process.cwd(), { source: 'hook', ...record });
+  if (!write.ok) console.error(`[tamdoma][ERROR][block-ledger-write-failed] path=${write.path ?? 'unresolved'} error=${write.error}`);
   if (message) console.error(message);
   process.exit(2);
 }
