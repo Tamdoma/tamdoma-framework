@@ -35,7 +35,7 @@
   "gates": [],
   "extension": {
     "fixture": "stem-sampling",
-    "source_skill_tree": "d53990476e18e01d8cf5a20e2d07e856cb14e95d",
+    "source_skill_tree": "a682a6361cb88de253db79e6c1a866714f20d00c",
     "capture_command": [
       "claude",
       "-p",
