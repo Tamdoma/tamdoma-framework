@@ -1116,6 +1116,130 @@ output-type: log
     expect(fs.readFileSync(evidencePath, 'utf8'), 'effort-evidence.jsonl unchanged').toBe(evidenceBefore);
   });
 
+  describe('declared output directories after admission', () => {
+    const OUT_HANDOFF_REL = '.spec/workspaces/website/orchestrator/handoffs/output-dirs.json';
+    const OUT_ROOT = '.spec/workspaces/website/output-dirs';
+    const OUT_DELIVERABLE = OUT_ROOT + '/deliverables/run';
+    const OUT_LOG_DIR = OUT_ROOT + '/logs';
+    const OUT_LOG = OUT_LOG_DIR + '/run.md';
+
+    interface OutputHookState {
+      slot_dispatches?: Record<string, unknown>;
+      active_declared_output_windows?: Record<string, { directory_roots: string[]; exact_paths: string[] }>;
+      skill_dispatches?: Record<string, unknown>;
+    }
+
+    function writeOutputDirsHandoff(skill: string, outputs: Record<string, string>, overrides: Record<string, unknown> = {}): void {
+      writeFile(OUT_HANDOFF_REL, JSON.stringify({
+        $schema: 'handoff-v1',
+        id: 'output-dirs',
+        mode: 'direct',
+        skill,
+        inputs: {},
+        outputs,
+        user_confirmation: { proceed: true },
+        ...overrides
+      }, null, 2) + '\n');
+    }
+
+    function readOutputHookState(): OutputHookState {
+      const statePath = path.join(tempRoot, WORKSPACE_STATE_DIR, '.hook-state.json');
+      return fs.existsSync(statePath) ? JSON.parse(fs.readFileSync(statePath, 'utf8')) as OutputHookState : {};
+    }
+
+    function exists(relativePath: string): boolean {
+      return fs.existsSync(path.join(tempRoot, relativePath));
+    }
+
+    function guardedRun(skill: string, tag: string, env: Record<string, string> = {}): SpawnSyncReturns<string> {
+      const sessionId = 'sess-out-' + tag;
+      const toolUseId = 'tu-out-' + tag;
+      const transcript = '.temp/transcripts/out-' + tag + '.jsonl';
+      writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+      return runGuardedSkill(skill, OUT_HANDOFF_REL, {
+        sessionId,
+        toolUseId,
+        transcriptPath: path.join(tempRoot, transcript),
+        env
+      });
+    }
+
+    test('an enforcement-blocked dispatch creates no output directory and keeps an existing one', () => {
+      writeWorkspaceState('ready');
+      writeFile(OUT_LOG_DIR + '/kept.txt', 'kept\n');
+      writeOutputDirsHandoff('test-resume-gate', { deliverable_dir: OUT_DELIVERABLE, log_path: OUT_LOG }, { id: undefined });
+      const result = runSkill('test-resume-gate', OUT_HANDOFF_REL);
+      expect(result.status, `expected exit 2, got ${result.status} stderr=${result.stderr}`).toBe(2);
+      expect(result.stderr).toContain('[tamdoma][BLOCK]');
+      expect(exists(OUT_DELIVERABLE), 'enforcement-blocked dispatch must not create the deliverable directory').toBe(false);
+      expect(exists(OUT_LOG_DIR + '/kept.txt'), 'existing log parent keeps its contents').toBe(true);
+    });
+
+    test('an effort-guard-blocked dispatch creates no output directory', () => {
+      writeWorkspaceState('ready');
+      writeOutputDirsHandoff('test-resume-gate', { deliverable_dir: OUT_DELIVERABLE, log_path: OUT_LOG });
+      const result = guardedRun('test-resume-gate', 'guard', { CLAUDE_CODE_EFFORT_LEVEL: 'high' });
+      expect(result.status, `expected exit 2, got ${result.status} stderr=${result.stderr}`).toBe(2);
+      expect(result.stderr).toContain('[tamdoma][BLOCK][effort-override-mismatch]');
+      expect(exists(OUT_DELIVERABLE), 'guard-blocked dispatch must not create the deliverable directory').toBe(false);
+      expect(exists(OUT_LOG_DIR), 'guard-blocked dispatch must not create the log parent').toBe(false);
+    });
+
+    test('an admitted dispatch has its output directories inside the open window and keeps existing contents', () => {
+      writeWorkspaceState('ready');
+      writeFile(OUT_DELIVERABLE + '/kept.txt', 'kept\n');
+      writeOutputDirsHandoff('test-resume-gate', { deliverable_dir: OUT_DELIVERABLE, log_path: OUT_LOG });
+      const result = runSkill('test-resume-gate', OUT_HANDOFF_REL);
+      expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
+      expect(exists(OUT_LOG_DIR), 'log parent present when the hook allows').toBe(true);
+      expect(exists(OUT_DELIVERABLE + '/kept.txt'), 'existing deliverable directory keeps its contents').toBe(true);
+      const windows = Object.values(readOutputHookState().active_declared_output_windows ?? {});
+      expect(windows.length, 'one declared-output window is open').toBe(1);
+      expect(windows[0].directory_roots).toContain(OUT_DELIVERABLE);
+      expect(windows[0].exact_paths).toContain(OUT_LOG);
+    });
+
+    test('a directory that cannot be created refuses the dispatch and releases its slot claim and window', () => {
+      writeWorkspaceState('ready');
+      writeFile(OUT_ROOT + '/blocker', 'a file where a directory is declared\n');
+      writeOutputDirsHandoff('test-resume-gate', { deliverable_dir: OUT_ROOT + '/blocker/run', log_path: OUT_LOG });
+      const refused = guardedRun(SLOT_SKILL, 'mkdir-fail');
+      expect(refused.status, `expected exit 2, got ${refused.status} stderr=${refused.stderr}`).toBe(2);
+      expect(refused.stderr).toContain(OUT_ROOT + '/blocker/run');
+      expect(refused.stderr).toContain('ENOTDIR');
+      const state = readOutputHookState();
+      expect(Object.keys(state.slot_dispatches ?? {}), 'failed attempt leaves no slot claim').toEqual([]);
+      expect(Object.keys(state.active_declared_output_windows ?? {}), 'failed attempt leaves no declared-output window').toEqual([]);
+      expect(Object.keys(state.skill_dispatches ?? {}), 'failed attempt leaves no dispatch record').toEqual([]);
+      expect(exists(OUT_ROOT + '/blocker'), 'existing path survives the failed dispatch').toBe(true);
+
+      fs.rmSync(path.join(tempRoot, OUT_ROOT, 'blocker'));
+      const retryTranscript = '.temp/transcripts/out-mkdir-retry.jsonl';
+      writeTranscriptFixture(retryTranscript, 'sess-out-mkdir-fail', 'tu-out-mkdir-retry', '2.1.280');
+      const retried = runGuardedSkill(SLOT_SKILL, OUT_HANDOFF_REL, {
+        sessionId: 'sess-out-mkdir-fail',
+        toolUseId: 'tu-out-mkdir-retry',
+        transcriptPath: path.join(tempRoot, retryTranscript),
+        env: {}
+      });
+      expect(retried.status, `expected exit 0, got ${retried.status} stderr=${retried.stderr}`).toBe(0);
+      expect(exists(OUT_ROOT + '/blocker/run'), 'retry creates the deliverable directory').toBe(true);
+    });
+
+    test('an output directory outside the repository is never created', () => {
+      writeWorkspaceState('ready');
+      const outsideDir = tempRoot + '-outside';
+      writeOutputDirsHandoff('test-resume-gate', { deliverable_dir: outsideDir, log_path: OUT_LOG });
+      const result = runSkill('test-resume-gate', OUT_HANDOFF_REL);
+      expect(result.status, `expected exit 2, got ${result.status} stderr=${result.stderr}`).toBe(2);
+      expect(result.stderr).toContain('[tamdoma][BLOCK]');
+      const outsideCreated = fs.existsSync(outsideDir);
+      fs.rmSync(outsideDir, { recursive: true, force: true });
+      expect(outsideCreated, 'outside-repo directory is not created').toBe(false);
+      expect(exists(OUT_LOG_DIR), 'refused dispatch creates no in-repo log parent').toBe(false);
+    });
+  });
+
   afterAll(() => {
     fs.rmSync(tempRoot, { recursive: true, force: true });
   });

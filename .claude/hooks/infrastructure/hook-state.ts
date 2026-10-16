@@ -90,6 +90,7 @@ export {
   buildDeclaredOutputAuthority,
   openDeclaredOutputWindow,
   closeDeclaredOutputWindow,
+  abandonDeclaredOutputWindow,
   matchDeclaredOutputWindow,
   matchDeclaredBusinessOutput,
   businessReadDecision,

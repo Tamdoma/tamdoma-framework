@@ -18,6 +18,7 @@ import { normalizeRepoRelative, repoRoot, resolveRepoPathField, specPath } from 
 import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
 import { captureHookStdin } from '../posttool/dispatch-costs';
 import {
+  abandonDeclaredOutputWindow,
   buildSignalOrigin,
   claimSlotDispatch,
   isSlotSkillName,
@@ -312,33 +313,8 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
     }
   }
 
-  // Create declared output dirs before enforcement so skills can write into them.
-  if (invocation.handoff) {
-    const outputs = invocation.handoff.outputs;
-    for (const target of [outputs?.deliverable_dir, outputs?.log_path ? path.posix.dirname(outputs.log_path) : undefined]) {
-      if (typeof target !== 'string' || target.trim() === '') continue;
-      const resolved = resolveRepoPathField(target);
-      const relative = path.relative(repoRoot(), resolved);
-      if (relative.startsWith('..') || path.isAbsolute(relative)) {
-        emit('WARN', 'handoff-output-dir-escapes-repo', 'Declared output directory resolves outside the repo root; skipping creation', {
-          script: 'pretool-skill.ts',
-          path: target
-        });
-        continue;
-      }
-      try {
-        fs.mkdirSync(resolved, { recursive: true });
-      } catch (mkdirError) {
-        emit('WARN', 'handoff-output-dir-create-failed', 'Could not create declared output directory', {
-          script: 'pretool-skill.ts',
-          path: target,
-          error: (mkdirError as Error).message
-        });
-      }
-    }
-  }
-
   let claimedSlot = false;
+  let windowKey: string | null = null;
   try {
     const rawToolUseId = raw.tool_use_id;
     const toolUseId = typeof rawToolUseId === 'string' ? rawToolUseId : undefined;
@@ -384,8 +360,30 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
         skillName,
         toolUseId
       });
+      windowKey = normalizeRepoRelative(invocation.handoffPath);
+
+      // Create declared output dirs after admission and the declared-output window, so the worker can write into them.
+      const outputs = invocation.handoff.outputs;
+      for (const target of [outputs?.deliverable_dir, outputs?.log_path ? path.posix.dirname(outputs.log_path) : undefined]) {
+        if (typeof target !== 'string' || target.trim() === '') continue;
+        const resolved = resolveRepoPathField(target);
+        const relative = path.relative(repoRoot(), resolved);
+        if (relative.startsWith('..') || path.isAbsolute(relative)) {
+          emit('WARN', 'handoff-output-dir-escapes-repo', 'Declared output directory resolves outside the repo root; skipping creation', {
+            script: 'pretool-skill.ts',
+            path: target
+          });
+          continue;
+        }
+        try {
+          fs.mkdirSync(resolved, { recursive: true });
+        } catch (mkdirError) {
+          throw new Error(`Could not create declared output directory ${target}: ${(mkdirError as Error).message}`);
+        }
+      }
+
       if (guard !== null && guard.expectedPin !== null) {
-        storeExpectedPin(normalizeRepoRelative(invocation.handoffPath), guard.expectedPin);
+        storeExpectedPin(windowKey, guard.expectedPin);
       }
     }
 
@@ -393,6 +391,9 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
   } catch (enforcementErr) {
     if (claimedSlot && sessionId !== null) {
       releaseSlotDispatch(sessionId, skillName);
+    }
+    if (windowKey !== null) {
+      abandonDeclaredOutputWindow(windowKey);
     }
     // Enforcement errors (including state write failures) fail closed
     console.error(`[pretool-skill] Enforcement error, blocking: ${(enforcementErr as Error).message}`);

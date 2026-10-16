@@ -5553,44 +5553,6 @@ test('removed rules are absent from the engine registry and rules directory', ()
   expect(ruleIds.includes('subroutine-output-posture'), 'subroutine-output-posture must not be registered').toBe(false);
 });
 
-test('pretool-skill creates declared output directories before enforcement', () => {
-  const { spawnSync } = require('child_process');
-  const handoffPath = '.spec/_test-pretool-skill-dirs/handoff.json';
-  fs.mkdirSync(path.join(tempRoot, '.spec', '_test-pretool-skill-dirs'), { recursive: true });
-  fs.writeFileSync(path.join(tempRoot, handoffPath), JSON.stringify({
-    $schema: 'handoff-v1',
-    id: 'pretool-skill-dir-creation',
-    skill: 'test-verify',
-    mode: 'direct',
-    inputs: { phase_handoff_path: handoffPath },
-    outputs: {
-      deliverable_dir: '.spec/_test-pretool-skill-dirs/deliverables/',
-      log_path: '.spec/_test-pretool-skill-dirs/logs/run.md'
-    },
-    verified_inputs: ['phase_handoff_path'],
-    user_confirmation: { proceed: true }
-  }), 'utf8');
-
-  const result = spawnSync('bun', [path.join(sourceRoot, '.claude', 'hooks', 'pretool', 'pretool-skill.ts')], {
-    cwd: tempRoot,
-    input: JSON.stringify({
-      tool_name: 'Skill',
-      tool_input: { skill: 'test-verify', args: handoffPath }
-    }),
-    encoding: 'utf8',
-    timeout: 15000,
-    env: {
-      ...process.env,
-      CLAUDE_PROJECT_DIR: tempRoot,
-      TAMDOMA_TEST_SPEC_ROOT: path.join(tempRoot, '.spec'),
-      TAMDOMA_TEST_MODE: 'true'
-    }
-  });
-
-  expect(fs.existsSync(path.join(tempRoot, '.spec', '_test-pretool-skill-dirs', 'deliverables')), `deliverable_dir must be created by pretool-skill: ${result.stderr}`).toBe(true);
-  expect(fs.existsSync(path.join(tempRoot, '.spec', '_test-pretool-skill-dirs', 'logs')), 'log_path parent must be created by pretool-skill').toBe(true);
-}, { timeout: 120000 });
-
 console.log('');
 console.log('Unit spec business bindings (write-content):');
 

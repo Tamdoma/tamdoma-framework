@@ -979,6 +979,23 @@ export function closeDeclaredOutputWindow(normalizedHandoffPath: string): void {
   });
 }
 
+export function abandonDeclaredOutputWindow(normalizedHandoffPath: string): void {
+  mutateHookStateStrict((state) => {
+    if (state.active_declared_output_windows) {
+      delete state.active_declared_output_windows[normalizedHandoffPath];
+      if (Object.keys(state.active_declared_output_windows).length === 0) {
+        delete state.active_declared_output_windows;
+      }
+    }
+    if (state.skill_dispatches) {
+      delete state.skill_dispatches[normalizedHandoffPath];
+      if (Object.keys(state.skill_dispatches).length === 0) {
+        delete state.skill_dispatches;
+      }
+    }
+  });
+}
+
 export function pruneExpiredDeclaredOutputWindows(observedKeys: string[], now: number): void {
   mutateHookStateStrict((state) => {
     if (!state.active_declared_output_windows) return;
