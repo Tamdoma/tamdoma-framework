@@ -29,6 +29,8 @@ import {
   openDeclaredOutputWindow,
   readHookState
 } from '../infrastructure/hook-state';
+import { takeCompletionNotices } from '../infrastructure/hook-state';
+import { leasePath } from '../infrastructure/session-lease';
 import type { SkillDispatch } from '../infrastructure/hook-state';
 import { completeDispatch } from '../posttool/skill-completion';
 import type { ParsedHandoff } from '../types';
@@ -175,6 +177,29 @@ function writeLog(logPath: string, coverage: string, skill: string = SKILL): voi
 }
 
 describe('completeDispatch outcome evaluator', () => {
+  test('successful blueprint advancement delivers one notice after its dispatch retires', () => {
+    for (const background of [false, true]) {
+      resetHookState();
+      writeBlueprintState(0);
+      const dispatch: SkillDispatch = seedDispatch('blueprint-notice', {
+        expected_pin: undefined,
+        ...(background ? { agent_id: 'blueprint-notice-agent' } : {})
+      });
+      writeBlueprintHandoff(dispatch.handoff_path, 'phase-a');
+      const handoff: ParsedHandoff = JSON.parse(fs.readFileSync(path.join(project.root, dispatch.handoff_path), 'utf8'));
+      writeLog(handoff.outputs.log_path as string, 'complete');
+      fs.mkdirSync(path.dirname(leasePath()), { recursive: true });
+      fs.writeFileSync(leasePath(), JSON.stringify({ session_id: SESSION, last_seen: Date.now() }));
+
+      const line: string | null = completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+
+      expect(fs.readFileSync(specPath('orchestrator', 'state.md'), 'utf8')).toContain('phase: phase-b');
+      expect(dispatchOf(dispatch.window_key)).toBeUndefined();
+      expect(takeCompletionNotices(SESSION)).toEqual([line as string]);
+      expect(takeCompletionNotices(SESSION)).toEqual([]);
+    }
+  });
+
   test('killed run records failure_evidence and skips progression', () => {
     const dispatch = seedDispatch('killed');
     const handoff = handoffFor(dispatch.log_path);
