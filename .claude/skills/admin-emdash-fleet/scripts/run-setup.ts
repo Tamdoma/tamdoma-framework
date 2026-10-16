@@ -7,7 +7,8 @@ import { parseArgs } from "node:util";
 import { createCfRestClient, type CfRestClient } from "../../dev-cf-workers-deploy/scripts/libraries/cf-rest";
 import { DeployHalt, halt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
 import { ensureR2Rule, parseLockRules, parseLifecycleRules, type R2Rule } from "../../dev-cf-workers-deploy/scripts/libraries/r2-lifecycle";
-import { createWranglerRunner, type WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
+import type { WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
+import { createFleetRunner } from "./libraries/fleet-runner";
 import type { SiteContext } from "./libraries/contracts";
 import { siteContext } from "./libraries/fleet";
 
@@ -109,7 +110,7 @@ const main = async (): Promise<void> => {
   const repoRoot = values.repo ?? halt("INVALID_CONFIG", "--repo is required", PHASE);
   const workspace = values.workspace ?? halt("INVALID_CONFIG", "--workspace is required", PHASE);
   const ctx = siteContext({ repo_root: repoRoot, workspace });
-  const record = await runSetup(createWranglerRunner(ctx.account, false, repoRoot), createCfRestClient(ctx.account, false), ctx, new Date());
+  const record = await runSetup(createFleetRunner(ctx.account, false, repoRoot), createCfRestClient(ctx.account, false), ctx, new Date());
   const recordDir = path.join(repoRoot, ".spec", "workspaces", workspace, "infrastructure");
   const recordPath = path.join(recordDir, `fleet-setup-${record.ts}.json`);
   await mkdir(recordDir, { recursive: true });

@@ -2,7 +2,7 @@
 
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { createWranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
+import { createFleetRunner } from "./libraries/fleet-runner";
 import { halt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
 import { writeHeartbeat } from "./libraries/backup-store";
 import type { FleetHeartbeat, SiteResult } from "./libraries/contracts";
@@ -27,7 +27,7 @@ const main = async (): Promise<void> => {
   const input = JSON.parse(readFileSync(resultsPath, "utf8")) as HeartbeatInput;
   const repoRoot = process.cwd();
   const ctx = resolveSite({ repo_root: repoRoot, workspace });
-  await writeHeartbeat(createWranglerRunner(ctx.account, false, repoRoot), ctx.bucket, toHeartbeat(input));
+  await writeHeartbeat(createFleetRunner(ctx.account, false, repoRoot), ctx.bucket, toHeartbeat(input));
   console.log(`heartbeat ok: ${input.sites.length} site(s) in account ${ctx.account.label}`);
 };
 

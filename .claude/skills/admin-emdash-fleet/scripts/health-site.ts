@@ -7,7 +7,8 @@ import { parseArgs, stripVTControlCharacters } from "node:util";
 import { DeployHalt, halt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
 import { assertValidSchema } from "../../dev-cf-workers-deploy/scripts/libraries/json-schema";
 import type { ResolvedCloudflareAccount } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
-import { createWranglerRunner, type WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
+import type { WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
+import { createFleetRunner } from "./libraries/fleet-runner";
 import { resolveSecret } from "../../_shared/libraries/secret-env";
 import healthRecordSchema from "../data/health-record.schema.json";
 import { compactTimestamp } from "./backup-site";
@@ -133,7 +134,7 @@ const main = async (): Promise<void> => {
   const result = await healthSite({
     ctx,
     account: site.account,
-    runner: createWranglerRunner(site.account, false, repoRoot),
+    runner: createFleetRunner(site.account, false, repoRoot),
     emdashToken: resolveSecret("EMDASH_TOKEN"),
     runChecks,
     now: () => new Date(),

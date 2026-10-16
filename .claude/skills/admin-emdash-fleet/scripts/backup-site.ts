@@ -7,7 +7,8 @@ import path from "node:path";
 import { parseArgs, stripVTControlCharacters } from "node:util";
 import { DeployHalt, halt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
 import { assertValidSchema } from "../../dev-cf-workers-deploy/scripts/libraries/json-schema";
-import { createWranglerRunner, type WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
+import type { WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
+import { createFleetRunner } from "./libraries/fleet-runner";
 import manifestSchema from "../data/backup-manifest.schema.json";
 import { readRunRecord, uploadBackupObject, writeAlert, writeRunRecord } from "./libraries/backup-store";
 import { listBuilds, listDeployments } from "./libraries/cf-builds";
@@ -246,7 +247,7 @@ export const backupSite = async (deps: BackupSiteDeps): Promise<SiteResult> => {
 // A registered site that is no longer an emdash runtime still gets its failed run record, alert and result.
 // The alert inbox comes from the config, else from the site's own prior run record. With neither the refusal propagates.
 const refuseSite = async (site: SiteContext, refusal: FleetHalt, now: Date): Promise<SiteResult> => {
-  const runner = createWranglerRunner(site.account, false, site.site.repo_root);
+  const runner = createFleetRunner(site.account, false, site.site.repo_root);
   const alertInbox = site.config.worker.emdash?.alert_inbox ?? (await readRunRecord(runner, site.bucket, site.workerName))?.alert_inbox;
   if (alertInbox === undefined) throw refusal;
   const identity: SiteIdentity = { bucket: site.bucket, workerName: site.workerName, accountLabel: site.account.label, alertInbox };
@@ -257,7 +258,7 @@ const runBackupSite = (site: SiteContext, repoRoot: string): Promise<SiteResult>
   const ctx = backupContext(site);
   return backupSite({
     ctx,
-    runner: createWranglerRunner(site.account, false, repoRoot),
+    runner: createFleetRunner(site.account, false, repoRoot),
     readBuilds: () => listBuilds(site.account, ctx.workerTag),
     readDeployments: () => listDeployments(site.account, ctx.workerName),
     localTipAt: gitLocalTipAt(repoRoot),

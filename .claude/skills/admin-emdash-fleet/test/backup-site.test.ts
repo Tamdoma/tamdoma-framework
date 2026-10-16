@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { DeployHalt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
 import { assertValidSchema } from "../../dev-cf-workers-deploy/scripts/libraries/json-schema";
 import manifestSchema from "../data/backup-manifest.schema.json";
 import { backupSite, gitLocalTipAt, type BackupSiteContext, type BackupSiteDeps } from "../scripts/backup-site";
@@ -11,7 +10,7 @@ import { parseBuilds, parseDeployments } from "../scripts/libraries/cf-builds";
 import type { BackupManifest, BackupRunRecord } from "../scripts/libraries/contracts";
 import { resolveDeployedCommit, servingVersionId, type Build, type Deployment, type LocalTipAt } from "../scripts/libraries/deployed-commit";
 import { FleetHalt } from "../scripts/libraries/halt";
-import { fakeRunner, type FakeRunner } from "./helpers/fake-runner";
+import { fakeRunner, replay, type FakeRunner } from "./helpers/fake-runner";
 
 const SCRIPTS = path.join(import.meta.dir, "..", "scripts");
 const BACKUP = "fleet-backups";
@@ -62,22 +61,22 @@ type Store = Map<string, Buffer>;
 // Whitelist: only the calls a backup is allowed to make. Any other wrangler call throws.
 const bucketRunner = (store: Store, body: string): FakeRunner =>
   fakeRunner({
-    exportBody: body,
     respond: (args) => {
-      if (args[0] === "d1" && args[1] === "time-travel" && args[2] === "info") return JSON.stringify({ bookmark: "00000003-aaaa" });
-      if (args[0] === "d1" && args[1] === "export") return LEAKY_EXPORT_STDOUT;
+      if (args[0] === "d1" && args[1] === "time-travel" && args[2] === "info") return replay(args);
+      if (args[0] === "d1" && args[1] === "export") {
+        return replay(args, { case: "p3-d1-export", fileContents: { "files/export.sql": body }, mutate: (r) => ({ ...r, stdout: LEAKY_EXPORT_STDOUT }) });
+      }
       if (!(args[0] === "r2" && args[1] === "object" && (args[2] === "put" || args[2] === "get"))) {
         throw new Error("forbidden backup command: " + args.join(" "));
       }
       const file = args[args.indexOf("--file") + 1];
       if (args[2] === "put") {
         store.set(args[3], readFileSync(file));
-        return "";
+        return replay(args);
       }
       const object = store.get(args[3]);
-      if (object === undefined) throw new DeployHalt("WORKER_ESTABLISH_FAILED", "The specified key does not exist", "test");
-      writeFileSync(file, object);
-      return "";
+      if (object === undefined) return replay(args, { case: "p3-r2-object-get-absent" });
+      return replay(args, { case: "p3-r2-object-get", fileContents: { "files/object": object.toString() } });
     },
   });
 
@@ -286,7 +285,7 @@ describe("backupSite", () => {
     expect(manifest.lockfile_sha256).toBe(sha("sha256", "lock-v1\n"));
     expect(manifest.active_worker_version).toBe("version-newest");
     expect(manifest.active_worker_version).not.toBe("deployment-newest");
-    expect(manifest.time_travel_bookmark).toBe("00000003-aaaa");
+    expect(manifest.time_travel_bookmark).toBe("00000000-0000000c-00005106-b147a60fb1808596d3f1658db38619a0");
     expect(manifest.export_key).toBe(`${PREFIX}d1.sql`);
     expect(manifest.export_sha256).toBe(sha("sha256", GOOD_EXPORT));
     expect(manifest.media).toEqual([{ storage_key: "ab/logo.png", sha1: sha("sha1", LOGO) }]);

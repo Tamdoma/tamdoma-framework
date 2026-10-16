@@ -3,7 +3,7 @@
 import { parseArgs } from "node:util";
 import { createCfRestClient } from "../../dev-cf-workers-deploy/scripts/libraries/cf-rest";
 import { DeployHalt, halt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
-import { createWranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
+import { createFleetRunner } from "./libraries/fleet-runner";
 import { compactTimestamp } from "./backup-site";
 import { NOT_FOUND, readBackupObject, writeAlert } from "./libraries/backup-store";
 import type { Alert } from "./libraries/contracts";
@@ -85,7 +85,7 @@ const main = async (): Promise<void> => {
   const workspace = values.workspace ?? halt("INVALID_CONFIG", "--workspace is required", PHASE);
   const repoRoot = process.cwd();
   const ctx = siteContext({ repo_root: repoRoot, workspace });
-  const runner = createWranglerRunner(ctx.account, false, repoRoot);
+  const runner = createFleetRunner(ctx.account, false, repoRoot);
   const client = createCfRestClient(ctx.account, false);
   const alert = await alertTest(
     {
