@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { existsSync } from "fs";
+import { existsSync, rmSync } from "fs";
 import { chmod, cp, mkdir, mkdtemp, readFile, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import path from "path";
@@ -27,6 +27,7 @@ import type {
   ResolvedCloudflareAccount,
   ResolvedEmdashAccount,
 } from "../scripts/libraries/contracts";
+import { wranglerAnswer, wranglerProc, type CaseSelector, type Inject } from "./wrangler-replay";
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
@@ -117,11 +118,10 @@ type SpawnCall = {
   envKeys: string[];
 };
 
-const streamFrom = (value: string): ReadableStream<Uint8Array> => new Blob([value]).stream();
-
 const installSpawnStub = (
   calls: SpawnCall[],
-  handler: (cmd: string[]) => { stdout: string; stderr?: string; exitCode?: number },
+  select?: CaseSelector,
+  inject?: Inject,
 ): void => {
   Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0]): ReturnType<typeof Bun.spawn> => {
     const options = Array.isArray(input)
@@ -134,12 +134,9 @@ const installSpawnStub = (
       envKeys: options.env === undefined ? [] : Object.keys(options.env),
     };
     calls.push(call);
-    const canned = handler(call.cmd);
-    return {
-      stdout: streamFrom(canned.stdout),
-      stderr: streamFrom(canned.stderr ?? ""),
-      exited: Promise.resolve(canned.exitCode ?? 0),
-    } as ReturnType<typeof Bun.spawn>;
+    return wranglerProc(
+      wranglerAnswer({ cmd: call.cmd, stdin: options.stdin }, EMDASH_WRANGLER_PIN_PATH, select, inject),
+    );
   }) as typeof Bun.spawn;
 };
 
@@ -521,8 +518,7 @@ test("emdash preflight strips a subdomain sender to its parent zone", async () =
   });
   const projectRoot = await copyFixtureTree("preflight-subdomain-sender");
   const wranglerBin = await installWranglerShim(projectRoot);
-  const pin = (await readFile(EMDASH_WRANGLER_PIN_PATH, "utf8")).trim();
-  installSpawnStub([], () => ({ stdout: `${pin}\n` }));
+  installSpawnStub([]);
   const evidence = await runEmdashPreflight(client, preflightAccount(), projectRoot);
   expect(evidence.sender_domain).toBe(SENDER_DOMAIN);
   expect(zoneCalls).toEqual([SENDER_DOMAIN, "emdash-fixture.test"]);
@@ -562,7 +558,7 @@ test("emdash preflight halts EMDASH_SECRET_ENV_MISSING on an empty secret value"
 test("emdash preflight halts WRANGLER_VERSION_MISMATCH on the wrong project-local version", async () => {
   const projectRoot = await copyFixtureTree("preflight-wrong-version");
   await installWranglerShim(projectRoot);
-  installSpawnStub([], () => ({ stdout: "wrangler 0.0.1\n" }));
+  installSpawnStub([], undefined, (recorded) => ({ ...recorded, stdout: "wrangler 0.0.1\n" }));
   const halt = await captureHalt(() => runEmdashPreflight(happyPreflightClient(), preflightAccount(), projectRoot));
   expect(halt.code).toBe("WRANGLER_VERSION_MISMATCH");
   expect(halt.context.expected).toBe((await readFile(EMDASH_WRANGLER_PIN_PATH, "utf8")).trim());
@@ -573,7 +569,7 @@ test("emdash preflight passes with paid plans, enabled sender, secrets and the p
   const wranglerBin = await installWranglerShim(projectRoot);
   const spawnCalls: SpawnCall[] = [];
   const pin = (await readFile(EMDASH_WRANGLER_PIN_PATH, "utf8")).trim();
-  installSpawnStub(spawnCalls, () => ({ stdout: `${pin}\n` }));
+  installSpawnStub(spawnCalls);
   const evidence = await runEmdashPreflight(happyPreflightClient(), preflightAccount(), projectRoot);
   expect(evidence).toEqual({
     workers_paid: true,
@@ -592,10 +588,15 @@ test("wrangler runner spawns the project-local binary with cwd at the project ro
   const projectRoot = await copyFixtureTree("runner-spawn");
   const wranglerBin = await installWranglerShim(projectRoot);
   const spawnCalls: SpawnCall[] = [];
-  installSpawnStub(spawnCalls, () => ({ stdout: "{\"ok\":true}" }));
+  installSpawnStub(spawnCalls, { default: "p3-deploy" });
+  const recordedStdout = await readFile(
+    path.join(SKILL_DIR, "data", "recordings", "wrangler-4.143.1", "emdash", "p3-deploy", "stdout.txt"),
+    "utf8",
+  );
   const runner = createWranglerRunner(REST_ACCOUNT, false, projectRoot);
-  const result = await runner.json<{ ok: boolean }>(["deploy"], "validation/test");
-  expect(result).toEqual({ ok: true });
+  const result = await runner.text(["deploy"], "validation/test");
+  expect(result).toBe(recordedStdout);
+  expect(runner.invocations[0].stdout).toBe(recordedStdout);
   expect(spawnCalls).toHaveLength(1);
   expect(spawnCalls[0].cmd).toEqual([wranglerBin, "deploy"]);
   expect(spawnCalls[0].cwd).toBe(projectRoot);
@@ -605,7 +606,7 @@ test("wrangler runner spawns the project-local binary with cwd at the project ro
 test("wrangler runner halts WRANGLER_NOT_INSTALLED before spawn when the binary is missing", async () => {
   const projectRoot = await copyFixtureTree("runner-no-bin");
   const spawnCalls: SpawnCall[] = [];
-  installSpawnStub(spawnCalls, () => ({ stdout: "{}" }));
+  installSpawnStub(spawnCalls);
   const runner = createWranglerRunner(REST_ACCOUNT, false, projectRoot);
   const halt = await captureHalt(() => runner.json(["deploy"], "validation/test"));
   expect(halt.code).toBe("WRANGLER_NOT_INSTALLED");
@@ -618,7 +619,11 @@ test("wrangler runner secretPut pipes the secret on stdin and redacts it from ou
   await installWranglerShim(projectRoot);
   process.env[SECRET_ENV] = "super-secret-piped-value";
   const spawnCalls: SpawnCall[] = [];
-  installSpawnStub(spawnCalls, () => ({ stdout: "setting super-secret-piped-value done", stderr: "super-secret-piped-value" }));
+  installSpawnStub(spawnCalls, undefined, async (recorded, spec) => ({
+    ...recorded,
+    stdout: `echo ${await (spec.stdin as Blob).text()}`,
+    stderr: await (spec.stdin as Blob).text(),
+  }));
   const runner = createWranglerRunner(REST_ACCOUNT, false, projectRoot);
   await runner.secretPut("GITHUB_CLIENT_SECRET", SECRET_ENV);
   expect(spawnCalls).toHaveLength(1);
@@ -665,10 +670,15 @@ test("wrangler runner exportToFile leaves the wrangler-written file intact and r
 test("wrangler runner exportToFile halts EMDASH_RESOURCE_CREATE_FAILED when no output file appears", async () => {
   const projectRoot = await copyFixtureTree("runner-export-missing");
   await installWranglerShim(projectRoot);
-  installSpawnStub([], () => ({ stdout: "export ran without writing the file\n" }));
+  installSpawnStub([], { default: "p3-d1-export" }, (recorded, spec) => {
+    rmSync(spec.cmd[spec.cmd.indexOf("--output") + 1], { force: true });
+    return { ...recorded, stdout: "export ran without writing the file\n" };
+  });
   const runner = createWranglerRunner(REST_ACCOUNT, false, projectRoot);
   const outputPath = path.join(projectRoot, "export.sql");
-  const haltErr = await captureHalt(() => runner.exportToFile(["d1", "export", "emdash-fixture-emdash", "--output", outputPath], outputPath));
+  const haltErr = await captureHalt(
+    () => runner.exportToFile(["d1", "export", "emdash-fixture-emdash", "--remote", "--output", outputPath], outputPath),
+  );
   expect(haltErr.code).toBe("EMDASH_RESOURCE_CREATE_FAILED");
   expect(existsSync(outputPath)).toBe(false);
   expect(runner.invocations).toHaveLength(1);
