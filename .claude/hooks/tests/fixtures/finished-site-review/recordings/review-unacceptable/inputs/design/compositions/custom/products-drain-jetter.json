@@ -1,0 +1,40 @@
+{
+  "$schema": "template-composition-v1",
+  "page": "/products/drain-jetter",
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-product-detail",
+        "content_mapping": "product",
+        "surface": "light"
+      },
+      {
+        "order": 2,
+        "component": "comp-section-list",
+        "content_mapping": "specifications",
+        "surface": "light",
+        "shape": "list"
+      },
+      {
+        "order": 3,
+        "component": "comp-section-cta",
+        "content_mapping": "purchase",
+        "surface": "light",
+        "actions": [
+          {
+            "label": "Add to basket",
+            "href": "/thank-you"
+          }
+        ]
+      },
+      {
+        "order": 4,
+        "component": "comp-card-product",
+        "content_mapping": "related",
+        "surface": "light",
+        "shape": "grid"
+      }
+    ]
+  }
+}

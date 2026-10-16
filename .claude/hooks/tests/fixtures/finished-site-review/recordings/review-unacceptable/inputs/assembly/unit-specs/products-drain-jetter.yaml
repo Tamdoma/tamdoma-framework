@@ -1,0 +1,6 @@
+unit_id: products-drain-jetter
+unit_type: page
+route: /products/drain-jetter
+title: products-drain-jetter page
+inputs:
+  path: src/pages/products-drain-jetter.astro

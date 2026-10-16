@@ -1,7 +1,7 @@
 {
   "_schema_version": "1.0.0",
   "dist_root": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-site-review/.claude/skills/test-verify/kit/fixtures/finished-site-review/unacceptable/dist",
-  "build_id": "f9766821815f3799d347c220b9a17f78c157412f1b6589aecb68bf5bde09cbd6",
+  "build_id": "c53eca0ff53eeb53336a1566c06df2b9ab7779e5aa2b2c6f07b626134211a14d",
   "routes": [
     {
       "url_path": "/",
@@ -37,6 +37,25 @@
           "png": "404-1440.png",
           "measured_json": "404-1440.json",
           "png_sha256": "3801e8e741f4f918f76e458da22e81a48f1728f3554dba57dfee29aa35f30c34",
+          "width": 1440
+        }
+      ]
+    },
+    {
+      "url_path": "/products/drain-jetter",
+      "captures": [
+        {
+          "url_path": "/products/drain-jetter",
+          "png": "products-drain-jetter-360.png",
+          "measured_json": "products-drain-jetter-360.json",
+          "png_sha256": "e0b3e43445eeb99eff456775a27d44af63232b536f35b125d4637a12df16353d",
+          "width": 360
+        },
+        {
+          "url_path": "/products/drain-jetter",
+          "png": "products-drain-jetter-1440.png",
+          "measured_json": "products-drain-jetter-1440.json",
+          "png_sha256": "1b2b33077e48fbba6f22a1234655d82811d0bba6a90a032319727fb87f468ebe",
           "width": 1440
         }
       ]

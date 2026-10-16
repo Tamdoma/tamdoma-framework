@@ -30,6 +30,15 @@ units:
     tokens_path: /.temp/proof-34b/site-review-acceptable/design/tokens.yaml
     wireframe_path: null
     status: complete
-total_units: 3
+  - unit_id: products-drain-jetter
+    unit_type: page
+    path: src/pages/products-drain-jetter.astro
+    spec_path: /.temp/proof-34b/site-review-acceptable/assembly/unit-specs/products-drain-jetter.yaml
+    content_files: [/.temp/proof-34b/site-review-acceptable/content/product-pages/drain-jetter.md]
+    component_map_path: /.temp/proof-34b/site-review-acceptable/design/component-map/_component-map.json
+    tokens_path: /.temp/proof-34b/site-review-acceptable/design/tokens.yaml
+    wireframe_path: null
+    status: complete
+total_units: 4
 total_batches: 1
 units_per_batch: 8

@@ -10,7 +10,7 @@ import {
 
 const cliPath = join(__dirname, "..", "scripts", "run-site-capture.ts");
 const fixturesRoot = join(__dirname, "..", "kit", "fixtures", "finished-site-review");
-const ACCEPTABLE_ROUTES = ["/", "/404.html", "/services/drain-clearing", "/services/water-main-repair", "/thank-you"];
+const ACCEPTABLE_ROUTES = ["/", "/404.html", "/products/drain-jetter", "/services/drain-clearing", "/services/water-main-repair", "/thank-you"];
 
 const writeHandoff = (dir: string, inputs: Record<string, string>): string => {
   const handoffPath = join(dir, "handoff.json");
@@ -41,7 +41,7 @@ test("stub capture writes the manifest and one PNG plus JSON per route per width
     const result = runCli(handoffPath, outDir);
 
     expect(result.status).toBe(0);
-    expect(result.stdout.trim()).toBe("CAPTURED " + resolve(outDir) + "/capture-manifest.json 5");
+    expect(result.stdout.trim()).toBe("CAPTURED " + resolve(outDir) + "/capture-manifest.json 6");
 
     const manifest = JSON.parse(
       readFileSync(join(outDir, "capture-manifest.json"), "utf8"),

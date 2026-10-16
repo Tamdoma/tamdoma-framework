@@ -55,6 +55,8 @@ The component library must cover every section specified across all pages in the
 - All content-originated components have `source: content` in the gap table and component map
 - Missing content coverage is a **HALT** condition -- the skill must not complete with gaps
 
+Card navigation (one native link per destination, the stretched title link as the taught default) is a construction rule specified by `subroutines/build/component-construction.md` § Card Navigation Rule.
+
 ### Navigation Coverage Contract
 
 When `_navigation-spec.json` (from `composition_maps_path`) or `ia_path/navigation.md` specifies navigation items with dropdown or mega-menu hierarchy, the component library must include standalone navigation components for each pattern:

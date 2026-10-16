@@ -197,6 +197,34 @@ Scan the generated `_component-library.html` for styling. Components must be sty
 
 This gate prevents unstyled component libraries from passing into the dev-build-astro pipeline where they would create dual-source-of-truth drift.
 
+## Card Navigation Rule
+
+A card with one destination has one native link whose name is concise — the card's title. The card's photo, its title and its plain surface all reach that link. Photo and title get no links of their own. A visible CTA is plain text styled as an affordance, not a second link. Nothing interactive sits inside an anchor. The link is reachable at rest with no hover and keeps a visible focus ring.
+
+**Taught default: the stretched title link.** The card carries `relative`; the title's link is stretched over the whole card with Tailwind utilities (`after:absolute after:inset-0`):
+
+```html
+<article class="relative ...">
+  <img src="..." alt="..." />
+  <h3><a href="/products/widget" class="after:absolute after:inset-0">Widget</a></h3>
+</article>
+```
+
+The stretched link uses utilities because the Tailwind rule bars an empty-content scoped `::after` (`libraries/tailwind-rule.md`).
+
+Valid variations:
+
+| Variation | Detail |
+|-----------|--------|
+| Whole-card anchor | An `<a>` wrapping the whole card, when nothing interactive sits inside it and the link name stays concise |
+| Second control (Add to Cart, wishlist, swatch) — anchor region | A photo-and-title anchor region with the control as its sibling |
+| Second control (Add to Cart, wishlist, swatch) — stretched link | The stretched link with the control raised above it (`relative z-10`) |
+| Selectable description text | Kept outside the navigation surface. A selectable description never justifies a dead destination photo |
+
+The two second-control forms both pass when the two actions stay independent.
+
+Cards with a second destination are not redesigned. Informational cards and cart line items are out of scope by purpose.
+
 ## Output
 
 | File | Description |

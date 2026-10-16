@@ -2,7 +2,7 @@
   "overflow_x_px": 0,
   "console_errors": [],
   "request_hosts": [
-    "127.0.0.1:36793"
+    "127.0.0.1:34637"
   ],
   "failed_requests": [],
   "fonts_rendered": {
@@ -112,31 +112,141 @@
       }
     ]
   },
+  "first_screen": {
+    "status": "complete",
+    "scroll_y": 0,
+    "vw": 360,
+    "vh": 800,
+    "actions": [
+      {
+        "tag": "a",
+        "label": "Home",
+        "href": "/",
+        "bounds": {
+          "top": 12,
+          "left": 20,
+          "right": 63,
+          "bottom": 29,
+          "width": 43,
+          "height": 17
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Drain clearing",
+        "href": "/services/drain-clearing",
+        "bounds": {
+          "top": 12,
+          "left": 83,
+          "right": 182,
+          "bottom": 29,
+          "width": 99,
+          "height": 17
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Contact",
+        "href": "/thank-you",
+        "bounds": {
+          "top": 12,
+          "left": 202,
+          "right": 257,
+          "bottom": 29,
+          "width": 55,
+          "height": 17
+        },
+        "positioning": "static"
+      },
+      {
+        "tag": "a",
+        "label": "Drain clearing",
+        "href": "/services/drain-clearing",
+        "bounds": {
+          "top": 206,
+          "left": 20,
+          "right": 163,
+          "bottom": 244,
+          "width": 143,
+          "height": 38
+        },
+        "positioning": "static"
+      }
+    ],
+    "price_candidates": []
+  },
+  "consent": {
+    "status": "complete",
+    "overlay": {
+      "found": false
+    },
+    "covered_actions": [],
+    "measurements": {
+      "first_visit": {
+        "status": "complete",
+        "covered_actions": [],
+        "overlay": {
+          "found": false
+        }
+      },
+      "dismissed": null
+    },
+    "clicked": null,
+    "hidden_by_capture": false
+  },
+  "images": {
+    "status": "complete",
+    "items": []
+  },
+  "image_flags": [],
+  "cards": {
+    "status": "complete",
+    "clicks_sent": [],
+    "page_state_before": {
+      "location_href": "http://127.0.0.1:34637/404.html",
+      "scroll_y": 0,
+      "body_child_count": 3,
+      "body_text_hash": "hc3293ace"
+    },
+    "page_state_after": {
+      "location_href": "http://127.0.0.1:34637/404.html",
+      "scroll_y": 0,
+      "body_child_count": 3,
+      "body_text_hash": "hc3293ace"
+    },
+    "items": []
+  },
+  "timings": {
+    "core_ms": 1358,
+    "evidence_ms": 255
+  },
   "url_path": "/404.html",
   "width": 360,
   "action_inventory": [
     {
       "tag": "a",
       "label": "Home",
-      "href": "http://127.0.0.1:36793/",
+      "href": "http://127.0.0.1:34637/",
       "type": null
     },
     {
       "tag": "a",
       "label": "Drain clearing",
-      "href": "http://127.0.0.1:36793/services/drain-clearing",
+      "href": "http://127.0.0.1:34637/services/drain-clearing",
       "type": null
     },
     {
       "tag": "a",
       "label": "Contact",
-      "href": "http://127.0.0.1:36793/thank-you",
+      "href": "http://127.0.0.1:34637/thank-you",
       "type": null
     },
     {
       "tag": "a",
       "label": "Drain clearing",
-      "href": "http://127.0.0.1:36793/services/drain-clearing",
+      "href": "http://127.0.0.1:34637/services/drain-clearing",
       "type": null
     }
   ],
