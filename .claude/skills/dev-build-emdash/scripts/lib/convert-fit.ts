@@ -35,7 +35,7 @@ import {
   staticDistDir,
 } from "./convert-shared";
 import { CodedError, type CompositionSection, sectionRole } from "./offer-content";
-import { scanRouteFamilies } from "./route-families";
+import { scanRouteFamilies, type RouteFamilyScan } from "./route-families";
 
 const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname));
 const SKILLS_DIR = path.resolve(HERE, "..", "..", "..");
@@ -124,7 +124,7 @@ export function collectConvertFitFindings(input: ConvertFitInput): FitFinding[] 
     ...sorted(formsFindings(projectDir, input.deployConfigPath)),
     ...sorted(uploadFindings(projectDir, input.deployConfigPath)),
     ...(rerun ? [] : sorted(astroConfigFindings(projectDir))),
-    ...(rerun ? [] : sorted(replacedFileFindings(projectDir, compositions.homeComponents))),
+    ...(rerun ? [] : sorted(replacedFileFindings(projectDir, compositions.entryComponents, scan))),
     ...(rerun ? sorted(generatedFileFindings(projectDir)) : []),
   ];
 }
@@ -311,17 +311,17 @@ function readBlockMapRows(mapsDir: string): { rows: Map<string, BlockMapRow>; fi
  * group drawing more than one component loses all but the first at seed time,
  * so it is a ROLE_COMPONENT_FORK finding before any write.
  */
-function compositionFindings(projectDir: string, mapsDir: string, offerSlug: string | null): { findings: FitFinding[]; homeComponents: Set<string> } {
+function compositionFindings(projectDir: string, mapsDir: string, offerSlug: string | null): { findings: FitFinding[]; entryComponents: Map<string, Set<string>> } {
   const { rows, findings: mapFindings } = readBlockMapRows(mapsDir);
   const componentsDir = path.join(projectDir, "src", "components");
   const findings: FitFinding[] = [...mapFindings];
   const missingComponents = new Map<string, string>();
-  const homeComponents = new Set<string>();
+  const entryComponents: Map<string, Set<string>> = new Map<string, Set<string>>();
   const offerPage = offerSlug === null ? null : "/" + offerSlug;
   const offerPrefix = offerSlug === null ? null : toSchemaSlug(offerSlug);
   const byRegistryKey = new Map<string, { roles: Set<string>; components: Map<string, string> }>();
 
-  const visit = (label: string, compositionPath: string, sections: CompositionSection[], page: string | null): void => {
+  const visit = (label: string, compositionPath: string, sections: CompositionSection[], page: string | null, collection: string): void => {
     const isOffer = page !== null && offerPage !== null && page === offerPage;
     sections.forEach((section, index) => {
       const role = attempt(() => sectionRole(section, label));
@@ -363,7 +363,9 @@ function compositionFindings(projectDir: string, mapsDir: string, offerSlug: str
         if (row !== undefined && row.blockType === null) return;
       }
       if (typeof component !== "string" || component.length === 0) return;
-      if (page === "/") homeComponents.add(component + ".astro");
+      const components: Set<string> = entryComponents.get(collection) ?? new Set<string>();
+      components.add(component + ".astro");
+      entryComponents.set(collection, components);
       if (existsSync(path.join(componentsDir, component + ".astro"))) return;
       if (!missingComponents.has(component)) missingComponents.set(component, compositionPath);
     });
@@ -387,7 +389,7 @@ function compositionFindings(projectDir: string, mapsDir: string, offerSlug: str
           findings.push(compositionInvalidFinding(compositionPath, label + " " + comp.detail));
           continue;
         }
-        visit(label, compositionPath, comp.value.sections, comp.value.page);
+        visit(label, compositionPath, comp.value.sections, comp.value.page, comp.value.page === "/" ? "/" : "pages");
       } else {
         const template = attempt(() => parseTemplateComposition(label, source.value));
         if (!template.ok) {
@@ -395,7 +397,7 @@ function compositionFindings(projectDir: string, mapsDir: string, offerSlug: str
           continue;
         }
         if (template.value.templateType === "products" || template.value.templateType === "categories") continue;
-        visit(label, compositionPath, template.value.sections, null);
+        visit(label, compositionPath, template.value.sections, null, template.value.templateType);
       }
     }
   }
@@ -420,7 +422,7 @@ function compositionFindings(projectDir: string, mapsDir: string, offerSlug: str
       fix: "pick one component, or split the later designs into their own project block-map rows and composition roles",
     });
   }
-  return { findings, homeComponents };
+  return { findings, entryComponents };
 }
 
 interface TsconfigAlias {
@@ -837,10 +839,22 @@ function stripComments(source: string): string {
   return out;
 }
 
-function replacedFileFindings(projectDir: string, homeComponents: ReadonlySet<string>): FitFinding[] {
+function replacedFileFindings(projectDir: string, entryComponents: ReadonlyMap<string, ReadonlySet<string>>, scan: RouteFamilyScan): FitFinding[] {
   const dataDir = path.join(projectDir, "src", "data");
   const findings: FitFinding[] = [];
-  for (const { file, pattern } of REPLACEMENT_PATTERNS) {
+  const replacements: Array<{ file: string; pattern: string; collection: string | null }> = [
+    ...REPLACEMENT_PATTERNS.map((entry): { file: string; pattern: string; collection: string | null } => ({
+      ...entry,
+      collection: entry.file === "src/pages/index.astro" ? "/" : null,
+    })),
+    ...(scan.pagesRouteWritten ? [{ file: "src/pages/[slug].astro", pattern: "pattern-emdash-entry-route.astro", collection: "pages" }] : []),
+    ...scan.families.filter((family): boolean => family.kind === "collection").map((family): { file: string; pattern: string; collection: string } => ({
+      file: family.route,
+      pattern: "pattern-emdash-entry-route.astro",
+      collection: family.slug,
+    })),
+  ];
+  for (const { file, pattern, collection } of replacements) {
     const target = path.join(projectDir, file);
     if (!existsSync(target)) continue;
     const staticPattern: string | null = file === "src/layouts/BaseLayout.astro"
@@ -852,7 +866,7 @@ function replacedFileFindings(projectDir: string, homeComponents: ReadonlySet<st
       const base = basenameOf(spec);
       if (allowed.has(base)) continue;
       if (spec.startsWith(".") && isUnderDir(path.resolve(path.dirname(target), spec), dataDir)) continue;
-      if (file === "src/pages/index.astro" && homeComponents.has(base)) continue;
+      if (collection !== null && entryComponents.get(collection)?.has(base)) continue;
       if (REPLACEMENT_ALLOWED_BASENAMES.has(base)) continue;
       findings.push({
         code: "REPLACED_FILE_EXTRA",
