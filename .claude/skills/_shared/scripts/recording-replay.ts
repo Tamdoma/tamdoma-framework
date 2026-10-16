@@ -58,6 +58,7 @@ const listFiles = (dir: string, suffix: string): string[] => {
   const out: string[] = [];
   if (!fs.existsSync(dir)) return out;
   for (const entry of fs.readdirSync(dir, { recursive: true }) as string[]) {
+    if (entry.split(path.sep).some((segment) => segment.startsWith("."))) continue;
     const full = path.join(dir, entry);
     if (entry.endsWith(suffix) && fs.statSync(full).isFile()) out.push(full);
   }
