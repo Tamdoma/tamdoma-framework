@@ -23,7 +23,7 @@ interface Findings {
   verdict: string;
   findings: Finding[];
 }
-const recorded: Findings = JSON.parse(readFileSync(join(recording, 'output/findings.json'), 'utf8')) as Findings;
+const recorded: Findings = JSON.parse(readFileSync(join(recording, 'output/_variant-review/findings.json'), 'utf8')) as Findings;
 const operator: Finding = {
   unit_id: 'site-review:/404.html:status-page', kind: 'rendered_review', path: '/404.html',
   items: ['status-page', 'route: /404.html', 'Finalize-owned page needs design-owner disposition'],
