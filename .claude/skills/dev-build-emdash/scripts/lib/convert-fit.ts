@@ -103,6 +103,7 @@ export function collectConvertFitFindings(input: ConvertFitInput): FitFinding[] 
   const navigationPath = path.join(sharedDir, "navigation.json");
   const siteChromeRead = readJsonFile(siteChromePath);
   const navigationRead = readJsonFile(navigationPath);
+  const compositions = compositionFindings(projectDir, input.compositionMapsDir);
 
   return [
     ...sorted(middlewareFindings),
@@ -113,13 +114,13 @@ export function collectConvertFitFindings(input: ConvertFitInput): FitFinding[] 
     ]),
     ...sorted(brandFileFindings(projectDir, siteChromePath, siteChromeRead)),
     ...sorted(staticBuildFindings(projectDir)),
-    ...sorted(compositionFindings(projectDir, input.compositionMapsDir)),
+    ...sorted(compositions.findings),
     ...sorted(importFindings(projectDir, input.offerSlug)),
     ...sorted(chromeDataFindings(projectDir)),
     ...sorted(formsFindings(projectDir, input.deployConfigPath)),
     ...sorted(uploadFindings(projectDir, input.deployConfigPath)),
     ...(rerun ? [] : sorted(astroConfigFindings(projectDir))),
-    ...(rerun ? [] : sorted(replacedFileFindings(projectDir))),
+    ...(rerun ? [] : sorted(replacedFileFindings(projectDir, compositions.homeComponents))),
     ...(rerun ? sorted(generatedFileFindings(projectDir)) : []),
   ];
 }
@@ -282,13 +283,14 @@ function readBlockMapRows(): Map<string, BlockMapRow> {
  * carries a block type need their component file; a role with no block-map row
  * is unmapped and gets no component check.
  */
-function compositionFindings(projectDir: string, mapsDir: string): FitFinding[] {
+function compositionFindings(projectDir: string, mapsDir: string): { findings: FitFinding[]; homeComponents: Set<string> } {
   const rows = readBlockMapRows();
   const componentsDir = path.join(projectDir, "src", "components");
   const findings: FitFinding[] = [];
   const missingComponents = new Map<string, string>();
+  const homeComponents = new Set<string>();
 
-  const visit = (label: string, compositionPath: string, sections: CompositionSection[]): void => {
+  const visit = (label: string, compositionPath: string, sections: CompositionSection[], page: string | null): void => {
     sections.forEach((section, index) => {
       const role = attempt(() => sectionRole(section, label));
       if (!role.ok) {
@@ -310,6 +312,7 @@ function compositionFindings(projectDir: string, mapsDir: string): FitFinding[] 
       }
       const component = section.component;
       if (typeof component !== "string" || component.length === 0) return;
+      if (page === "/") homeComponents.add(component + ".astro");
       if (existsSync(path.join(componentsDir, component + ".astro"))) return;
       if (!missingComponents.has(component)) missingComponents.set(component, compositionPath);
     });
@@ -333,7 +336,7 @@ function compositionFindings(projectDir: string, mapsDir: string): FitFinding[] 
           findings.push(compositionInvalidFinding(compositionPath, label + " " + comp.detail));
           continue;
         }
-        visit(label, compositionPath, comp.value.sections);
+        visit(label, compositionPath, comp.value.sections, comp.value.page);
       } else {
         const template = attempt(() => parseTemplateComposition(label, source.value));
         if (!template.ok) {
@@ -341,7 +344,7 @@ function compositionFindings(projectDir: string, mapsDir: string): FitFinding[] 
           continue;
         }
         if (template.value.templateType === "products" || template.value.templateType === "categories") continue;
-        visit(label, compositionPath, template.value.sections);
+        visit(label, compositionPath, template.value.sections, null);
       }
     }
   }
@@ -354,7 +357,7 @@ function compositionFindings(projectDir: string, mapsDir: string): FitFinding[] 
       fix: "add src/components/" + component + ".astro; the conversion never generates block components",
     });
   }
-  return findings;
+  return { findings, homeComponents };
 }
 
 interface TsconfigAlias {
@@ -743,7 +746,7 @@ function stripComments(source: string): string {
   return out;
 }
 
-function replacedFileFindings(projectDir: string): FitFinding[] {
+function replacedFileFindings(projectDir: string, homeComponents: ReadonlySet<string>): FitFinding[] {
   const dataDir = path.join(projectDir, "src", "data");
   const findings: FitFinding[] = [];
   for (const { file, pattern } of REPLACEMENT_PATTERNS) {
@@ -754,7 +757,7 @@ function replacedFileFindings(projectDir: string): FitFinding[] {
       const base = basenameOf(spec);
       if (allowed.has(base)) continue;
       if (spec.startsWith(".") && isUnderDir(path.resolve(path.dirname(target), spec), dataDir)) continue;
-      if (base.startsWith("comp-") && base.endsWith(".astro")) continue;
+      if (file === "src/pages/index.astro" && homeComponents.has(base)) continue;
       if (REPLACEMENT_ALLOWED_BASENAMES.has(base)) continue;
       findings.push({
         code: "REPLACED_FILE_EXTRA",
