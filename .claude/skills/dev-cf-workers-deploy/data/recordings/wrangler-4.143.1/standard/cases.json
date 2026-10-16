@@ -13,7 +13,7 @@
       "absence": { "kind": "r2-bucket", "slot": "bucket" }
     },
     { "name": "p2-r2-lifecycle-list-empty", "argv": ["r2", "bucket", "lifecycle", "list", "{bucket}"], "runnable": false, "resources": [{ "slot": "bucket", "kind": "r2-bucket", "name": "probe-20261016-c1-std-uploads" }] },
-    { "name": "p2-r2-lifecycle-add", "argv": ["r2", "bucket", "lifecycle", "add", "{bucket}", "{rule}", "{prefix}", "--expire-days", "{days}", "--force"], "runnable": false, "resources": [{ "slot": "bucket", "kind": "r2-bucket", "name": "probe-20261016-c1-std-uploads" }] },
+    { "name": "p2-r2-lifecycle-add", "argv": ["r2", "bucket", "lifecycle", "add", "{bucket}", "{rule}", "--expire-days", "{days}", "--force"], "runnable": false, "resources": [{ "slot": "bucket", "kind": "r2-bucket", "name": "probe-20261016-c1-std-uploads" }] },
     { "name": "p2-r2-lifecycle-list-configured", "argv": ["r2", "bucket", "lifecycle", "list", "{bucket}"], "runnable": false, "resources": [{ "slot": "bucket", "kind": "r2-bucket", "name": "probe-20261016-c1-std-uploads" }] },
     { "name": "p2-deploy-config", "argv": ["deploy", "--config", "{config}"], "runnable": false }
   ]
