@@ -18,6 +18,7 @@ interface ControlPoint {
 interface MeasuredRoute {
   cards: { items: { link: string; other_controls: ControlPoint[] }[] };
   image_flags: { url: string }[];
+  first_screen: { price_candidates: { text: string; source: string }[] };
 }
 
 const fixtureHtml = (slug: string): string =>
@@ -74,5 +75,18 @@ test("bounded remote renditions and width-srcset fallbacks are not flagged", () 
   const measured: MeasuredRoute = captureRoute("product", html);
   expect(measured.image_flags.map((flag) => flag.url)).toEqual([
     "https://images.example-cdn.test/acme-wrench.png",
+  ]);
+}, 60000);
+
+test("a single sale-price text node records both price candidates", () => {
+  const html: string = fixtureHtml("product")
+    .replace('<p class="price">£49.00</p>', '<p class="price">Was £59.00, now £49.00</p>')
+    .replace('<p class="was"><s>Was £59.00</s></p>', '');
+  const measured: MeasuredRoute = captureRoute("product", html);
+  expect(measured.first_screen.price_candidates.map((candidate) => ({
+    text: candidate.text, source: candidate.source,
+  }))).toEqual([
+    { text: "£59.00", source: "currency-text" },
+    { text: "£49.00", source: "structured-data" },
   ]);
 }, 60000);
