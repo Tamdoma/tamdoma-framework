@@ -127,6 +127,26 @@ test('a refused call with no block line, or two, marks the evidence incomplete a
   ]);
 });
 
+test('the recorded grace-killed fork is admitted and cut off, while a missing refusal record stays incomplete', () => {
+  const s: Scratch = scratch();
+  const id: string = 'toolu_01F2yq2Tx8zYSLUEfpfRo5UP';
+  const session: string = '03dab68b-10ca-4239-8ffd-f1b3fc95164b';
+  const handoff: string = '.spec/workspaces/seo/orchestrator/handoffs/content-finalize-2.json';
+  writeHandoff(s, handoff, { id: 'content-finalize-2' });
+  pretool(s, id, 'write-satellite-content', handoff, 1792179938, session);
+  pretool(s, 'missing-block', 'write-satellite-content', handoff, 1792179939, session);
+  fs.writeFileSync(s.guardLogPath, JSON.stringify({ tool_use_id: id, session_id: session, skill: 'write-satellite-content', phase: 'content-verify', decision: 'allow' }) + '\n');
+  const transcript: string = path.join(s.root, 'session.jsonl');
+  fs.writeFileSync(transcript, JSON.stringify({ type: 'system', subtype: 'task_started', task_id: 'a1f0c152a3c28107d', tool_use_id: id, session_id: session }) + '\n');
+  const { attempts, incomplete } = collectAttempts({ consumerRoot: path.join(s.root, 'consumer'), captureDir: s.captureDir, blockLedgerPath: s.blockLedgerPath, guardLogPath: s.guardLogPath, sessionIds: [session], interruptedSessionJsonl: transcript });
+  expect(attempts[0]).toMatchObject({ admitted: true, outcome: 'cut-off', rule: null, code: null });
+  expect(incomplete).toEqual([{ tool_use_id: 'missing-block', reason: 'no-block-line' }]);
+  const after: Attempt = { ...attempts[0], tool_use_id: 'later', outcome: 'ok' };
+  const ledger = buildLedger([attempts[0], after], null);
+  expect(ledger[1].answers).toBeNull();
+  expect(countRounds(ledger)).toBe(0);
+});
+
 function attempt(id: string, over: Partial<Attempt> & { outcome: Attempt['outcome'] }): Attempt {
   return {
     tool_use_id: id, session: SESSION, skill: 'write-satellite-content', phase: 'content-verify', handoff_path: 'h/' + id + '.json',
