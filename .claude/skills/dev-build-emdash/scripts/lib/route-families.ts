@@ -391,12 +391,18 @@ function isUnderStorefrontDir(projectDir: string, file: string): boolean {
   return false;
 }
 
-/** Project-relative sources named by .page-map.json; a project without one maps no route. */
+/** Project-relative sources named by .page-map.json; a project without a valid one maps no route. */
 function readPageMapSources(projectDir: string): Set<string> {
   const sources = new Set<string>();
   if (!existsSync(path.join(projectDir, ".page-map.json"))) return sources;
-  for (const entry of readPageMap(projectDir)) {
-    for (const source of entry.sources) sources.add(source);
+  try {
+    for (const entry of readPageMap(projectDir)) {
+      for (const source of entry.sources) sources.add(source);
+    }
+  } catch {
+    // The fit collector never throws: STATIC_BUILD_EVIDENCE and friends own
+    // page-map validity, so an unreadable map maps no route.
+    return sources;
   }
   return sources;
 }
