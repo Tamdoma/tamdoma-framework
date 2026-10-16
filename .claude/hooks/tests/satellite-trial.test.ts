@@ -121,6 +121,20 @@ test('a snapshot file whose bytes differ from its manifest is a setup stop namin
   expect(fs.existsSync(path.join(consumer, '.spec', 'config.md'))).toBe(false);
 });
 
+test('the committed snapshot restores every recorded file from a fresh archive', () => {
+  const archived: string = tmp('trial-committed-snapshot-');
+  const snapshotRel: string = '.claude/workflow/scripts/fixtures/pilot-trials/snapshot';
+  const archive: string = path.join(archived, 'snapshot.tar');
+  const git = Bun.spawnSync(['git', 'archive', 'HEAD', snapshotRel, '-o', archive], { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe' });
+  expect(git.exitCode).toBe(0);
+  const tar = Bun.spawnSync(['tar', '-xf', archive, '-C', archived], { stdout: 'pipe', stderr: 'pipe' });
+  expect(tar.exitCode).toBe(0);
+  const consumer: string = tmp('trial-committed-restore-');
+  restoreSnapshot(consumer, path.join(archived, snapshotRel));
+  const manifest: { files: { path: string }[] } = JSON.parse(fs.readFileSync(path.join(archived, snapshotRel, 'manifest.json'), 'utf8'));
+  for (const entry of manifest.files) expect(fs.existsSync(path.join(consumer, entry.path))).toBe(true);
+});
+
 test('an unavailable Claude login is a setup stop naming claude-login', () => {
   const { consumerRoot, evidenceDir } = consumerWithState('network-plan');
   const bin = stubClaude('echo \'{"type":"result","subtype":"error","is_error":true,"result":"Not logged in"}\'\nexit 1');
