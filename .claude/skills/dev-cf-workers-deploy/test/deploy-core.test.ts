@@ -13,7 +13,7 @@ import deployLogSchema from "../data/deploy-log.schema.json";
 import deployHandoffSchema from "../data/deploy-handoff.schema.json";
 import precutoverSnapshotSchema from "../data/precutover-snapshot.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
-import { assertUploadKitHeadBytes, assertReviewConfig, assertReviewWrapperMatchesKit, assertStaticReviewOffConfig, checkLiveness, createGoLiveReadinessDependencies, declaredAdditionsFor, detectAllNoindexDist, emittedOptionalRoutes, probeReviewWidget, readJoinOffersFile, resolveProjectDeploySchemaFragment, type JoinBringUpEvidence, type JoinGoLiveEvidence, type JoinPrepEvidence, type OfferEntry, type ReviewDeployDependencies, runBringUp, runGoLive, runJoinBringUp, runJoinGoLive, runPrep, runReviewDeploy, verifyDeployedSitemap, type WranglerReviewConfigCandidate, wranglerReviewConfigFromProject } from "../scripts/deploy-core";
+import { assertUploadKitHeadBytes, assertReviewConfig, assertReviewWrapperMatchesKit, assertStaticReviewOffConfig, checkLiveness, createGoLiveReadinessDependencies, declaredAdditionsFor, detectAllNoindexDist, emittedOptionalRoutes, probeReviewWidget, readJoinOffersFile, resolveProjectDeploySchemaFragment, type BringUpDependencies, type JoinBringUpEvidence, type JoinGoLiveEvidence, type JoinPrepEvidence, type OfferEntry, type ReviewDeployDependencies, runBringUp, runGoLive, runJoinBringUp, runJoinGoLive, runPrep, runReviewDeploy, verifyDeployedSitemap, type WranglerReviewConfigCandidate, wranglerReviewConfigFromProject } from "../scripts/deploy-core";
 import https from "node:https";
 import http from "node:http";
 import { createHash } from "node:crypto";
@@ -2129,12 +2129,15 @@ test("bring_up wires both build triggers with worker.repo_subdirectory", async (
   prepHandoff.inputs.output_dir = "website/dist";
   await writeJson(fixture.prepHandoffPath, prepHandoff);
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  await commitFixtureProject(fixture, "site");
   const bringUpHandoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete bringUpHandoff.inputs.dry_run;
   await writeJson(fixture.bringUpHandoffPath, bringUpHandoff);
   const requests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
+  await installUploadSpawnStub();
+  const remote = await bareRemoteFor(fixture);
 
-  await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
+  await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
 
   const triggerPosts = requests.filter((request) => request.method === "POST" && request.url.endsWith("/builds/triggers"));
   expect(triggerPosts).toHaveLength(2);
@@ -2628,6 +2631,7 @@ test("bring_up skips the live sitemap check for an all-noindex dist", async () =
     "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
   });
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  await commitFixtureProject(fixture, "site");
   const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete handoff.inputs.dry_run;
   await writeJson(fixture.bringUpHandoffPath, handoff);
@@ -2635,8 +2639,10 @@ test("bring_up skips the live sitemap check for an all-noindex dist", async () =
     () => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }),
     () => new Response("", { status: 404 }),
   );
+  await installUploadSpawnStub();
+  const remote = await bareRemoteFor(fixture);
 
-  const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
+  const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
 
   expect(evidence.sitemap_verification).toEqual({ skipped: true, reason: "all_noindex" });
   expect(requests.filter((request) => request.url.includes("sitemap"))).toHaveLength(0);
@@ -2650,6 +2656,7 @@ test("bring_up keeps the live sitemap check when a built page stays indexable", 
     "about.html": "<html><head></head></html>",
   });
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  await commitFixtureProject(fixture, "site");
   const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete handoff.inputs.dry_run;
   await writeJson(fixture.bringUpHandoffPath, handoff);
@@ -2657,8 +2664,10 @@ test("bring_up keeps the live sitemap check when a built page stays indexable", 
     () => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }),
     () => new Response("", { status: 404 }),
   );
+  await installUploadSpawnStub();
+  const remote = await bareRemoteFor(fixture);
 
-  await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toThrow("SITEMAP_MISSING");
+  await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote))).rejects.toThrow("SITEMAP_MISSING");
 });
 
 test("bring_up dry run records the dry_run skip without reading the dist", async () => {
@@ -2831,11 +2840,14 @@ test("bring_up dry run writes build evidence with redacted wrangler invocation s
 test("bring_up records recovery resources when liveness fails after Builds wiring", async () => {
   const fixture = await createFixture("bring-up-liveness-failure");
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  await commitFixtureProject(fixture, "site");
   const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete handoff.inputs.dry_run;
   await writeJson(fixture.bringUpHandoffPath, handoff);
   const requests = await installLiveBringUpStubs(() => new Response("nope", { status: 500, headers: { "content-type": "text/html" } }));
-  await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toThrow("LIVENESS_HTTP_ERROR");
+  await installUploadSpawnStub();
+  const remote = await bareRemoteFor(fixture);
+  await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote))).rejects.toThrow("LIVENESS_HTTP_ERROR");
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { builds: ProjectDeployConfig["builds"] };
   const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
     error_code: string;
@@ -2902,6 +2914,7 @@ test("project config schema rejects provisioned builds missing every identifier"
 test("bring_up resumes partial builds and stamps provisioned completion", async () => {
   const fixture = await createFixture("bring-up-partial-provisioning");
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  await commitFixtureProject(fixture, "site");
   const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete handoff.inputs.dry_run;
   await writeJson(fixture.bringUpHandoffPath, handoff);
@@ -2911,8 +2924,10 @@ test("bring_up resumes partial builds and stamps provisioned completion", async 
     builds: { repo_connection_uuid: "repo-connection-1" },
   });
   const requests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
+  await installUploadSpawnStub();
+  const remote = await bareRemoteFor(fixture);
 
-  await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
+  await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
 
   const persisted = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   expect(persisted.builds).toEqual({
@@ -2940,9 +2955,12 @@ test("bring_up stamps a complete legacy build set without recreating resources",
     preview_trigger_uuid: "preview-trigger-1",
   };
   await writeYaml(fixture.projectConfigPath, { ...config, builds: legacyBuilds });
+  await commitFixtureProject(fixture, "site");
   const requests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
+  await installUploadSpawnStub();
+  const remote = await bareRemoteFor(fixture);
 
-  await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
+  await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
 
   const persisted = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   expect(persisted.builds).toEqual({ ...legacyBuilds, provisioned: true });
@@ -2974,10 +2992,13 @@ test("bring_up leaves an already-provisioned config byte-identical", async () =>
 test("bring_up persists provisioned completion before the first build trigger", async () => {
   const fixture = await createFixture("bring-up-marker-before-trigger");
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  await commitFixtureProject(fixture, "site");
   const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete handoff.inputs.dry_run;
   await writeJson(fixture.bringUpHandoffPath, handoff);
   await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
+  await installUploadSpawnStub();
+  const remote = await bareRemoteFor(fixture);
   const fetchStub = globalThis.fetch;
   let markerObservedAtTrigger = false;
   globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit) => {
@@ -2988,7 +3009,7 @@ test("bring_up persists provisioned completion before the first build trigger", 
     return await fetchStub(input, init);
   }) as typeof fetch;
 
-  await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
+  await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
 
   expect(markerObservedAtTrigger).toBe(true);
 });
@@ -2996,11 +3017,14 @@ test("bring_up persists provisioned completion before the first build trigger", 
 test("bring_up reuses recorded Builds resources without duplicate trigger POSTs", async () => {
   const fixture = await createFixture("bring-up-rerun");
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  await commitFixtureProject(fixture, "site");
   const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete handoff.inputs.dry_run;
   await writeJson(fixture.bringUpHandoffPath, handoff);
   const requests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
-  const firstEvidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
+  await installUploadSpawnStub();
+  const remote = await bareRemoteFor(fixture);
+  const firstEvidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
   const triggerPostCount = (): number =>
     requests.filter((request) => request.method === "POST" && request.url.endsWith("/builds/triggers")).length;
   const productionPatchRequests = (): CloudflareRequest[] =>
@@ -3009,7 +3033,7 @@ test("bring_up reuses recorded Builds resources without duplicate trigger POSTs"
   expect(firstEvidence.preview_trigger_uuid).toBe("preview-trigger-1");
   expect(triggerPostCount()).toBe(2);
   expect(productionPatchRequests()).toHaveLength(1);
-  const secondEvidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
+  const secondEvidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
   expect(secondEvidence.production_trigger_uuid).toBe("production-trigger-1");
   expect(secondEvidence.preview_trigger_uuid).toBe("preview-trigger-1");
   expect(triggerPostCount()).toBe(2);
@@ -3024,11 +3048,14 @@ test("bring_up reuses recorded Builds resources without duplicate trigger POSTs"
 test("bring_up live liveness produces config-sync smoke evidence", async () => {
   const fixture = await createFixture("bring-up-smoke");
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  await commitFixtureProject(fixture, "site");
   const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete handoff.inputs.dry_run;
   await writeJson(fixture.bringUpHandoffPath, handoff);
   await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
-  const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
+  await installUploadSpawnStub();
+  const remote = await bareRemoteFor(fixture);
+  const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as {
     go_live: {
       durability_model: string;
@@ -3064,11 +3091,14 @@ test("bring_up live liveness produces config-sync smoke evidence", async () => {
 test("prep bring_up and greenfield go_live complete without hand-authored config-sync fixture", async () => {
   const fixture = await createFixture("greenfield-no-smoke-fixture");
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  await commitFixtureProject(fixture, "site");
   const bringUpHandoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete bringUpHandoff.inputs.dry_run;
   await writeJson(fixture.bringUpHandoffPath, bringUpHandoff);
   await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
-  await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
+  await installUploadSpawnStub();
+  const remote = await bareRemoteFor(fixture);
+  await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
   await installWranglerDeploySuccess();
   const goLiveHandoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete goLiveHandoff.inputs.dry_run;
@@ -6093,6 +6123,73 @@ const gitInProject = async (projectRoot: string, args: string[]): Promise<string
   return stdout.trim();
 };
 
+const commitFixtureProject = async (fixture: Fixture, message: string): Promise<void> => {
+  await gitInProject(fixture.projectRoot, ["init", "-q"]);
+  await gitInProject(fixture.projectRoot, ["config", "user.email", "fixture@example.test"]);
+  await gitInProject(fixture.projectRoot, ["config", "user.name", "fixture"]);
+  await gitInProject(fixture.projectRoot, ["add", "-A"]);
+  await gitInProject(fixture.projectRoot, ["commit", "-qm", message]);
+};
+
+const bareRemoteFor = async (fixture: Fixture): Promise<string> => {
+  const remote = path.join(fixture.root, "remote.git");
+  await gitInProject(fixture.root, ["init", "-q", "--bare", remote]);
+  return remote;
+};
+
+const bringUpRemoteDeps = (remote: string): BringUpDependencies => ({
+  resolveTransportRemote: async () => ({ mode: "configured", name: remote }),
+});
+
+const lifecycleRuleText = (name: string, days: number): string =>
+  `name:     ${name}\nenabled:  Yes\nprefix:   (all prefixes)\naction:   Expire objects after ${days} days`;
+
+const installUploadSpawnStub = async (spawnedCmds: string[][] = []): Promise<void> => {
+  const wranglerVersion = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-version.txt"), "utf8")).trim();
+  Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0], options?: unknown) => {
+    const cmd = (Array.isArray(input) ? input : (input as { cmd: Array<string | number> }).cmd).map(String);
+    spawnedCmds.push(cmd);
+    if (cmd.includes("git")) {
+      return realSpawn(input as string[], options as Parameters<typeof realSpawn>[1]);
+    }
+    const isVersion = cmd.includes("--version");
+    return {
+      stdout: streamFrom(isVersion ? `${wranglerVersion}\n` : "{}"),
+      stderr: streamFrom(""),
+      exited: Promise.resolve(0),
+    } as ReturnType<typeof Bun.spawn>;
+  }) as typeof Bun.spawn;
+};
+
+const installUploadBringUpStubs = async (
+  spawnedCmds: string[][],
+  lifecycleLists: string[],
+  r2BucketNames: string[] = [],
+): Promise<CloudflareRequest[]> => {
+  const requests = await installLiveBringUpStubs(
+    () => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }),
+    () => new Response("", { status: 404 }),
+    r2BucketNames,
+  );
+  const wranglerVersion = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-version.txt"), "utf8")).trim();
+  const answers = [...lifecycleLists];
+  Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0], options?: unknown): ReturnType<typeof Bun.spawn> => {
+    const cmd = (Array.isArray(input) ? input : (input as { cmd: Array<string | number> }).cmd).map(String);
+    spawnedCmds.push(cmd);
+    if (cmd.includes("git")) {
+      return realSpawn(input as string[], options as Parameters<typeof realSpawn>[1]);
+    }
+    const isVersion = cmd.includes("--version");
+    const isLifecycleList = cmd.includes("lifecycle") && cmd.includes("list");
+    return {
+      stdout: streamFrom(isVersion ? `${wranglerVersion}\n` : isLifecycleList ? (answers.shift() ?? "") : "{}"),
+      stderr: streamFrom(""),
+      exited: Promise.resolve(0),
+    } as ReturnType<typeof Bun.spawn>;
+  }) as typeof Bun.spawn;
+  return requests;
+};
+
 // Candidate HEAD adds the offer-b routes and assets; the recorded live commit
 // holds the pre-offer tree. Both dist trees mirror unchanged-output fixture
 // 01-clean-added-offer so join prep runs the real gate on the real U3 pair.
@@ -8791,23 +8888,6 @@ describe("uploads record and kit", () => {
     await runPrep(repoRelativePath(fixture.prepHandoffPath));
   };
 
-  const installUploadSpawnStub = async (spawnedCmds: string[][] = []): Promise<void> => {
-    const wranglerVersion = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-version.txt"), "utf8")).trim();
-    Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0], options?: unknown) => {
-      const cmd = (Array.isArray(input) ? input : (input as { cmd: Array<string | number> }).cmd).map(String);
-      spawnedCmds.push(cmd);
-      if (cmd.includes("git")) {
-        return realSpawn(input as string[], options as Parameters<typeof realSpawn>[1]);
-      }
-      const isVersion = cmd.includes("--version");
-      return {
-        stdout: streamFrom(isVersion ? `${wranglerVersion}\n` : "{}"),
-        stderr: streamFrom(""),
-        exited: Promise.resolve(0),
-      } as ReturnType<typeof Bun.spawn>;
-    }) as typeof Bun.spawn;
-  };
-
   test("upload HEAD checks use the nested project copy instead of repository-root files", async () => {
     const repoRoot: string = await mkdtemp(path.join(tmpdir(), "upload-nested-head-"));
     const projectRoot: string = path.join(repoRoot, "website");
@@ -9141,46 +9221,6 @@ describe("upload deploy config", () => {
   const readWranglerConfig = async (fixture: Fixture): Promise<Record<string, unknown>> =>
     JSON.parse(await readFile(path.join(fixture.projectRoot, "wrangler.jsonc"), "utf8")) as Record<string, unknown>;
 
-  const commitFixtureProject = async (fixture: Fixture, message: string): Promise<void> => {
-    await gitInProject(fixture.projectRoot, ["init", "-q"]);
-    await gitInProject(fixture.projectRoot, ["config", "user.email", "fixture@example.test"]);
-    await gitInProject(fixture.projectRoot, ["config", "user.name", "fixture"]);
-    await gitInProject(fixture.projectRoot, ["add", "-A"]);
-    await gitInProject(fixture.projectRoot, ["commit", "-qm", message]);
-  };
-
-  const lifecycleRuleText = (name: string, days: number): string =>
-    `name:     ${name}\nenabled:  Yes\nprefix:   (all prefixes)\naction:   Expire objects after ${days} days`;
-
-  const installUploadBringUpStubs = async (
-    spawnedCmds: string[][],
-    lifecycleLists: string[],
-    r2BucketNames: string[] = [],
-  ): Promise<CloudflareRequest[]> => {
-    const requests = await installLiveBringUpStubs(
-      () => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }),
-      () => new Response("", { status: 404 }),
-      r2BucketNames,
-    );
-    const wranglerVersion = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-version.txt"), "utf8")).trim();
-    const answers = [...lifecycleLists];
-    Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0], options?: unknown): ReturnType<typeof Bun.spawn> => {
-      const cmd = (Array.isArray(input) ? input : (input as { cmd: Array<string | number> }).cmd).map(String);
-      spawnedCmds.push(cmd);
-      if (cmd.includes("git")) {
-        return realSpawn(input as string[], options as Parameters<typeof realSpawn>[1]);
-      }
-      const isVersion = cmd.includes("--version");
-      const isLifecycleList = cmd.includes("lifecycle") && cmd.includes("list");
-      return {
-        stdout: streamFrom(isVersion ? `${wranglerVersion}\n` : isLifecycleList ? (answers.shift() ?? "") : "{}"),
-        stderr: streamFrom(""),
-        exited: Promise.resolve(0),
-      } as ReturnType<typeof Bun.spawn>;
-    }) as typeof Bun.spawn;
-    return requests;
-  };
-
   const installUploadProbeFetch = (
     requests: CloudflareRequest[],
     overrides: { postStatus?: number; postBody?: string; getStatus?: number; getHeaders?: Record<string, string> } = {},
@@ -9398,8 +9438,9 @@ describe("upload deploy config", () => {
     await writeJson(fixture.bringUpHandoffPath, handoff);
     const spawnedCmds: string[][] = [];
     await installUploadBringUpStubs(spawnedCmds, ["", lifecycleRuleText("expire-30d", 30)]);
+    const remote = await bareRemoteFor(fixture);
 
-    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
+    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
 
     const bucketCreate = spawnedCmds.findIndex((cmd) => cmd.includes("r2") && cmd.includes("create"));
     const lifecycleAdd = spawnedCmds.findIndex((cmd) => cmd.includes("lifecycle") && cmd.includes("add"));
@@ -9427,8 +9468,9 @@ describe("upload deploy config", () => {
     await writeJson(fixture.bringUpHandoffPath, handoff);
     const spawnedCmds: string[][] = [];
     await installUploadBringUpStubs(spawnedCmds, [lifecycleRuleText("expire-30d", 30)], ["fixture-site-uploads"]);
+    const remote = await bareRemoteFor(fixture);
 
-    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
+    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
 
     expect(spawnedCmds.some((cmd) => cmd.includes("deploy"))).toBe(true);
     expect(spawnedCmds.filter((cmd) => cmd.includes("r2") && cmd.includes("create"))).toHaveLength(0);
@@ -9447,8 +9489,9 @@ describe("upload deploy config", () => {
     await writeJson(fixture.bringUpHandoffPath, handoff);
     const spawnedCmds: string[][] = [];
     await installUploadBringUpStubs(spawnedCmds, ["", ""]);
+    const remote = await bareRemoteFor(fixture);
 
-    await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toMatchObject({
+    await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote))).rejects.toMatchObject({
       code: "UPLOAD_BUCKET_SETUP_FAILED",
     });
 
@@ -9799,5 +9842,278 @@ describe("upload scope guards", () => {
     for (const name of ["upload-worker.mjs", "upload-settings.json"]) {
       expect(existsSync(path.join(fixture.projectRoot, name))).toBe(true);
     }
+  });
+});
+
+describe("bring-up source proof", () => {
+  const nonDryBringUpHandoff = async (fixture: Fixture): Promise<void> => {
+    const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+    delete handoff.inputs.dry_run;
+    await writeJson(fixture.bringUpHandoffPath, handoff);
+  };
+
+  const spawnedGit = (spawnedCmds: string[][], verb: string): string[][] =>
+    spawnedCmds.filter((cmd) => cmd.includes("git") && cmd.includes(verb));
+
+  test("bring_up pushes and proves the source commit before any Cloudflare call", async () => {
+    const fixture = await createFixture("source-proof-order");
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await commitFixtureProject(fixture, "site");
+    await nonDryBringUpHandoff(fixture);
+    const spawnedCmds: string[][] = [];
+    const requests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
+    await installUploadSpawnStub(spawnedCmds);
+    const remote = await bareRemoteFor(fixture);
+    let requestsAtVerify = -1;
+
+    const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), {
+      ...bringUpRemoteDeps(remote),
+      verifyRemoteProductionCommit: async (input) => {
+        requestsAtVerify = requests.length;
+        return await verifyRemoteProductionCommit(input);
+      },
+    });
+
+    const headSha = await gitInProject(fixture.projectRoot, ["rev-parse", "HEAD"]);
+    const remoteTip = await gitInProject(remote, ["rev-parse", "refs/heads/main"]);
+    expect(remoteTip).toBe(headSha);
+    expect(requestsAtVerify).toBe(0);
+    const verifyIndex = spawnedCmds.findIndex((cmd) => cmd.includes("git") && cmd.includes("ls-remote"));
+    expect(verifyIndex).toBeGreaterThanOrEqual(0);
+    expect(spawnedGit(spawnedCmds, "push")).toHaveLength(1);
+    const earlySurface = spawnedCmds.slice(0, verifyIndex).filter((cmd) => !cmd.includes("git") && !cmd.includes("--version"));
+    expect(earlySurface).toEqual([]);
+    expect(evidence.commit_sha).toBe(headSha);
+    expect(evidence.remote_commit_verified).toBe(true);
+    expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+  });
+
+  test("bring_up pushes and proves the source commit before the upload bucket setup", async () => {
+    const fixture = await createFixture("source-proof-uploads");
+    await writeDistPages(fixture.projectRoot, {
+      "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+    });
+    await writeFormsYaml(fixture, [uploadFormsEntry]);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await commitFixtureProject(fixture, "upload site");
+    await nonDryBringUpHandoff(fixture);
+    const spawnedCmds: string[][] = [];
+    const requests = await installUploadBringUpStubs(spawnedCmds, [lifecycleRuleText("expire-30d", 30)], ["fixture-site-uploads"]);
+    const remote = await bareRemoteFor(fixture);
+    let requestsAtVerify = -1;
+
+    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), {
+      ...bringUpRemoteDeps(remote),
+      verifyRemoteProductionCommit: async (input) => {
+        requestsAtVerify = requests.length;
+        return await verifyRemoteProductionCommit(input);
+      },
+    });
+
+    const pushIndex = spawnedCmds.findIndex((cmd) => cmd.includes("git") && cmd.includes("push"));
+    const deployIndex = spawnedCmds.findIndex((cmd) => cmd.includes("deploy") && !cmd.includes("git"));
+    expect(pushIndex).toBeGreaterThanOrEqual(0);
+    expect(deployIndex).toBeGreaterThan(pushIndex);
+    expect(requestsAtVerify).toBe(0);
+    const headSha = await gitInProject(fixture.projectRoot, ["rev-parse", "HEAD"]);
+    expect(await gitInProject(remote, ["rev-parse", "refs/heads/main"])).toBe(headSha);
+  });
+
+  test("bring_up halts GITHUB_PUSH_FAILED on a diverged remote without touching Cloudflare", async () => {
+    const fixture = await createFixture("source-proof-diverged");
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await commitFixtureProject(fixture, "site");
+    await nonDryBringUpHandoff(fixture);
+    const spawnedCmds: string[][] = [];
+    const requests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
+    await installUploadSpawnStub(spawnedCmds);
+    const remote = await bareRemoteFor(fixture);
+    const racing = path.join(fixture.root, "racing");
+    await gitInProject(fixture.root, ["clone", "-q", remote, racing]);
+    await gitInProject(racing, ["config", "user.email", "fixture@example.test"]);
+    await gitInProject(racing, ["config", "user.name", "fixture"]);
+    await writeFile(path.join(racing, "racing.txt"), "racing\n");
+    await gitInProject(racing, ["add", "-A"]);
+    await gitInProject(racing, ["commit", "-qm", "racing commit"]);
+    await gitInProject(racing, ["push", "-q", "origin", "HEAD:main"]);
+    const remoteTip = await gitInProject(remote, ["rev-parse", "refs/heads/main"]);
+
+    const error = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote)).then(
+      () => { throw new Error("expected diverged push halt"); },
+      (reason) => reason as DeployHalt,
+    );
+
+    expect(error.code).toBe("GITHUB_PUSH_FAILED");
+    expect(await gitInProject(remote, ["rev-parse", "refs/heads/main"])).toBe(remoteTip);
+    expect(requests).toHaveLength(0);
+    expect(spawnedGit(spawnedCmds, "push")).toHaveLength(0);
+  });
+
+  test("bring_up halts REMOTE_COMMIT_MISMATCH with neutral wording when the remote tip moves after push", async () => {
+    const fixture = await createFixture("source-proof-mismatch");
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await commitFixtureProject(fixture, "site");
+    await nonDryBringUpHandoff(fixture);
+    const requests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
+    await installUploadSpawnStub();
+    const remote = await bareRemoteFor(fixture);
+
+    const error = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), {
+      ...bringUpRemoteDeps(remote),
+      pushProductionBranch: async (input) => {
+        const pushed = await pushProductionBranch(input);
+        await gitInProject(fixture.projectRoot, ["commit", "--allow-empty", "-qm", "racing local commit"]);
+        await gitInProject(fixture.projectRoot, ["push", "-q", remote, "HEAD:main"]);
+        return pushed;
+      },
+    }).then(
+      () => { throw new Error("expected remote mismatch halt"); },
+      (reason) => reason as DeployHalt,
+    );
+
+    expect(error.code).toBe("REMOTE_COMMIT_MISMATCH");
+    expect(error.message).not.toContain("review commit");
+    expect(requests).toHaveLength(0);
+  });
+
+  test("bring_up halts SOURCE_COMMIT_FAILED on a dirty or missing source tree before any push", async () => {
+    for (const variant of ["tracked-edit", "untracked"] as const) {
+      const fixture = await createFixture(`source-proof-dirty-${variant}`);
+      await runPrep(repoRelativePath(fixture.prepHandoffPath));
+      await commitFixtureProject(fixture, "site");
+      if (variant === "tracked-edit") {
+        await writeFile(path.join(fixture.projectRoot, "wrangler.jsonc"), "// edited\n");
+      } else {
+        await writeFile(path.join(fixture.projectRoot, "scratch-note.txt"), "untracked\n");
+      }
+      await nonDryBringUpHandoff(fixture);
+      const spawnedCmds: string[][] = [];
+      const requests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
+      await installUploadSpawnStub(spawnedCmds);
+      const remote = await bareRemoteFor(fixture);
+
+      const error = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote)).then(
+        () => { throw new Error("expected dirty source halt"); },
+        (reason) => reason as DeployHalt,
+      );
+
+      expect(error.code).toBe("SOURCE_COMMIT_FAILED");
+      expect(error.context).toMatchObject({ reason: "dirty_source" });
+      expect(error.context.project_root).toBe(path.resolve(fixture.projectRoot));
+      expect(error.context.repo_subdirectory).toBe("/");
+      expect(requests).toHaveLength(0);
+      expect(spawnedGit(spawnedCmds, "push")).toHaveLength(0);
+      expect(spawnedGit(spawnedCmds, "ls-remote")).toHaveLength(0);
+    }
+  });
+
+  test("bring_up halts SOURCE_COMMIT_FAILED missing_tree when repo_subdirectory is absent from HEAD", async () => {
+    const fixture = await createFixture("source-proof-missing-tree");
+    const prepHandoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { repo_subdirectory?: string; output_dir: string } };
+    prepHandoff.inputs.repo_subdirectory = "project";
+    prepHandoff.inputs.output_dir = "project/dist";
+    await writeJson(fixture.prepHandoffPath, prepHandoff);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await writeFile(path.join(fixture.root, ".gitignore"), "project/\n");
+    await gitInProject(fixture.root, ["init", "-q"]);
+    await gitInProject(fixture.root, ["config", "user.email", "fixture@example.test"]);
+    await gitInProject(fixture.root, ["config", "user.name", "fixture"]);
+    await gitInProject(fixture.root, ["add", "-A"]);
+    await gitInProject(fixture.root, ["commit", "-qm", "repo without site tree"]);
+    await nonDryBringUpHandoff(fixture);
+    const requests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
+    await installUploadSpawnStub();
+    const remote = await bareRemoteFor(fixture);
+
+    const error = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote)).then(
+      () => { throw new Error("expected missing tree halt"); },
+      (reason) => reason as DeployHalt,
+    );
+
+    expect(error.code).toBe("SOURCE_COMMIT_FAILED");
+    expect(error.context).toMatchObject({ reason: "missing_tree", repo_subdirectory: "project" });
+    expect(requests).toHaveLength(0);
+  });
+
+  test("bring_up ignores dirty files outside repo_subdirectory", async () => {
+    const fixture = await createFixture("source-proof-outside-dirty");
+    const prepHandoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { repo_subdirectory?: string; output_dir: string } };
+    prepHandoff.inputs.repo_subdirectory = "project";
+    prepHandoff.inputs.output_dir = "project/dist";
+    await writeJson(fixture.prepHandoffPath, prepHandoff);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await gitInProject(fixture.root, ["init", "-q"]);
+    await gitInProject(fixture.root, ["config", "user.email", "fixture@example.test"]);
+    await gitInProject(fixture.root, ["config", "user.name", "fixture"]);
+    await gitInProject(fixture.root, ["add", "-A"]);
+    await gitInProject(fixture.root, ["commit", "-qm", "repo with site tree"]);
+    await writeFile(path.join(fixture.root, "outside.txt"), "dirty outside\n");
+    await nonDryBringUpHandoff(fixture);
+    const requests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
+    await installUploadSpawnStub();
+    const remote = await bareRemoteFor(fixture);
+
+    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
+
+    const headSha = await gitInProject(fixture.projectRoot, ["rev-parse", "HEAD"]);
+    expect(await gitInProject(remote, ["rev-parse", "refs/heads/main"])).toBe(headSha);
+    expect(requests.length).toBeGreaterThan(0);
+  });
+
+  test("bring_up rerun pushes nothing when the remote tip already equals HEAD", async () => {
+    const fixture = await createFixture("source-proof-rerun");
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await commitFixtureProject(fixture, "site");
+    await nonDryBringUpHandoff(fixture);
+    const spawnedCmds: string[][] = [];
+    await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
+    await installUploadSpawnStub(spawnedCmds);
+    const remote = await bareRemoteFor(fixture);
+
+    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
+    const pushesAfterFirstRun = spawnedCmds.length;
+    const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
+
+    expect(spawnedCmds.slice(pushesAfterFirstRun).filter((cmd) => cmd.includes("git") && cmd.includes("push"))).toHaveLength(0);
+    const headSha = await gitInProject(fixture.projectRoot, ["rev-parse", "HEAD"]);
+    expect(await gitInProject(remote, ["rev-parse", "refs/heads/main"])).toBe(headSha);
+    expect(evidence.commit_sha).toBe(headSha);
+  });
+
+  test("bring_up dry run runs no git command on a non-git project root and claims no proof", async () => {
+    const fixture = await createFixture("source-proof-dry-non-git");
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    const spawnedCmds: string[][] = [];
+    await installUploadSpawnStub(spawnedCmds);
+
+    const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
+
+    expect(evidence.dry_run).toBe(true);
+    expect("commit_sha" in evidence).toBe(false);
+    expect("remote_commit_verified" in evidence).toBe(false);
+    expect(spawnedCmds.filter((cmd) => cmd.includes("git"))).toHaveLength(0);
+    expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+  });
+
+  test("deploy docs stop telling the operator to push before bring-up", async () => {
+    const skillDocs = [
+      ".claude/skills/dev-cf-workers-deploy/SKILL.md",
+      ".claude/skills/dev-cf-workers-deploy/subroutines/connectors/builds-wiring.md",
+      ".claude/skills/dev-cf-workers-deploy/subroutines/prep/emit-deploy-config.md",
+      ".claude/skills/dev-cf-workers-deploy/subroutines/prep/resolve-deploy-target.md",
+      ".claude/skills/dev-cf-workers-deploy/subroutines/validation/preflight.md",
+    ];
+    for (const doc of skillDocs) {
+      const text = await readFile(doc, "utf8");
+      expect(text, doc).not.toContain("already pushed by the operator");
+      expect(text, doc).not.toContain("after the operator push");
+      expect(text, doc).not.toContain("the operator push");
+    }
+    const wiring = await readFile(".claude/skills/dev-cf-workers-deploy/subroutines/connectors/builds-wiring.md", "utf8");
+    expect(wiring).toContain("Do not create the repository");
+    const blueprint = await readFile(".claude/workspaces/website/blueprints/local-business-website.md", "utf8");
+    expect(blueprint).toContain("publish the prepared outputs to the production branch");
+    expect(blueprint).not.toContain("pushes the repository");
+    expect(blueprint).not.toContain("Push the prepared repository");
   });
 });
