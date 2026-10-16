@@ -25,8 +25,9 @@ inputs:
       defaults to `/`.
   - key: dist_root
     type: path
-    description: Published build root whose `_headers` file ships verbatim into
-      `public/_headers`; absent writes nothing.
+    description: Published build root whose `_headers` must equal
+      `project_root/public/_headers` byte for byte on static prep; a miss halts
+      `HEADERS_STALE` naming both paths; prep writes nothing.
   - key: runtime
     type: enum
     values:
@@ -106,7 +107,7 @@ Run `scripts/run-prep.ts` for production behavior.
 ## Procedure
 
 1. Prove that `project_root` (the workspace artifact root) contains the byte-exact sitemap finalizer/config pair and that `build_command` resolves to a package script invoking `astro build`. When every HTML page under the already-built `output_dir` carries a robots `noindex` meta, the finalizer-pair check is skipped with reason `all_noindex` (the `astro build` script check still runs). Prep does not build the site: without a local `output_dir` there is no skip and the pair check applies, so run the build before prep.
-2. When `dist_root` is supplied, copy its `_headers` file byte-equal to `public/_headers` under `project_root`, replacing the source file and creating `public/` when needed. This applies to static and EmDash profiles. A missing built `_headers` file logs `csp_headers_absent` and skips. An absent input writes nothing.
+2. For `runtime: static` with `dist_root`, require `<dist_root>/_headers` and `<project_root>/public/_headers` to both exist and be byte-equal; otherwise halt `HEADERS_STALE` naming both paths and which side is missing or different. Prep never writes `public/_headers`, and no `dist_root` means no check. Under `runtime: emdash` the check is skipped.
 3. Read the existing project deploy config. Treat only `ENOENT` as greenfield. For an existing artifact, require every manifest region whose presence policy is `required`, omit absent optional regions, and validate every present owned region against its schema fragment.
 4. Halt before installing the review wrapper when the existing YAML or any owned region is malformed.
 5. Merge the validated downstream-owned projection into a fresh producer baseline without mutating either input.
