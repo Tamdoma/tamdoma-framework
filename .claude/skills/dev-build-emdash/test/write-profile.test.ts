@@ -426,6 +426,16 @@ test("repair A-F1 scans a surviving about route when pages data exists", async (
   expect(result.out).toContain("src/pages/about.astro");
 }, 60000);
 
+test("repair A-F2 scans offer files the flat route writer preserves", async () => {
+  const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await mkdir(path.join(projectDir, "src/pages/campaign"), { recursive: true });
+  await writeFile(path.join(projectDir, "src/pages/campaign/index.astro"), '---\nimport home from "../../data/pages/home.json";\n---\n<span>{home.meta.title}</span>');
+  const result: RunResult = runWriteProfile([...baseArgs(projectDir), "--offer-slug", "campaign"]);
+  expect(result.exitCode).toBe(1);
+  expect(result.out).toContain("DATA_IMPORT_REMAINS");
+  expect(result.out).toContain("src/pages/campaign/index.astro");
+}, 60000);
+
 test("env names come from the registry, never the label", async () => {
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const { exitCode } = runWriteProfile(baseArgs(projectDir));
