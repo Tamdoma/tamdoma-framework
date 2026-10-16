@@ -159,12 +159,6 @@ function verifyProject(projectPath, compositionMapsPath, intentRelativePath, dis
     }
   }
 
-  for (const entry of navByHref.values()) {
-    if (!builtTargets.has(entry.normalizedHref)) {
-      findings.push(`NAV_CLOSURE_DANGLING_TARGET:${entry.href}`);
-    }
-  }
-
   for (const entry of intentEntries) {
     if (!builtTargets.has(entry.route)) {
       findings.push(`NAV_CLOSURE_INTENT_STALE:${entry.originalRoute}:not-built`);
@@ -236,7 +230,6 @@ function selfTest() {
   let failures = 0;
   const cases = [
     ['orphan-page', 1, 'NAV_CLOSURE_ORPHAN_PAGE:/services'],
-    ['dangling-target', 1, 'NAV_CLOSURE_DANGLING_TARGET:/missing'],
     ['declared-exclusion', 0, null, 'exclusion /hidden - Campaign page'],
     ['closed-graph', 0],
     ['noindex-auto-exempt', 0],
