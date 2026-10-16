@@ -1,0 +1,271 @@
+/**
+ * Completion result notice (outcome-delivery criterion 1).
+ *
+ * Every completion kind, on a background (agent-bound) record and a
+ * foreground record, queues one notice line stating the outcome; every
+ * non-success kind also names its failure code, the file and field where
+ * the failure names them, and the log path or that no log exists. No
+ * failure kind is reported as complete or passed. completeDispatch returns
+ * the same line, so a record-less completion still has a result to deliver.
+ */
+
+import * as fs from 'fs';
+import * as path from 'path';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
+import { resetHookState } from './harness/index';
+import { normalizeRepoRelative, resetWorkspaceCache, specPath } from '../infrastructure/paths';
+import { mutateHookStateStrict, readHookState } from '../infrastructure/hook-state';
+import type { SkillDispatch } from '../infrastructure/hook-state';
+import { completeDispatch } from '../posttool/skill-completion';
+import type { ParsedHandoff } from '../types';
+
+const SESSION = 'sess-result-notice';
+const SKILL = 'test-result-worker';
+const GATED_SKILL = 'test-result-gated';
+
+let project: TempProjectRoot;
+let previousCwd = '';
+
+beforeAll(() => {
+  project = createTempProjectRoot('completion-result-notice-');
+  resetWorkspaceCache();
+  previousCwd = process.cwd();
+  process.chdir(project.root);
+  for (const name of [SKILL, GATED_SKILL]) {
+    const skillDir = path.join(project.root, '.claude', 'skills', name);
+    fs.mkdirSync(skillDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(skillDir, 'SKILL.md'),
+      '---\nname: ' + name + '\nversion: "1.0.0"\ndescription: "Fixture skill"\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + name + '\n'
+    );
+  }
+  const gatedDir = path.join(project.root, '.claude', 'skills', GATED_SKILL);
+  fs.writeFileSync(path.join(gatedDir, 'gate-fail.ts'), 'process.exit(1);\n');
+  fs.writeFileSync(
+    path.join(gatedDir, 'verification-gates.json'),
+    JSON.stringify({ gates: [{ id: 'always-fail', type: 'script', script: 'gate-fail.ts', blocking: true }] })
+  );
+});
+
+afterAll(() => {
+  process.chdir(previousCwd);
+  project.cleanup();
+  resetWorkspaceCache();
+});
+
+beforeEach(() => {
+  resetHookState();
+  fs.rmSync(specPath('orchestrator', 'state.md'), { force: true });
+});
+
+type Channel = 'background' | 'foreground';
+
+interface Run {
+  logPath: string;
+  windowKey: string;
+  returned: string | null;
+}
+
+function writeRepoFile(rel: string, content: string): void {
+  const absolute = path.join(project.root, rel.replace(/^\/+/, ''));
+  fs.mkdirSync(path.dirname(absolute), { recursive: true });
+  fs.writeFileSync(absolute, content);
+}
+
+function factsLog(skill: string, result: string, coverage: string): string {
+  return '---\nskill: ' + skill + '\nresult: ' + result + '\n' + coverage + '\nunits: []\ninventory: []\n---\n\n# Execution Log\n';
+}
+
+const COMPLETE = 'coverage: complete';
+const RESIDUE = 'coverage:\n  residue: [header checks]';
+
+function seed(label: string, channel: Channel, skill: string): SkillDispatch {
+  const handoffPath = '.spec/orchestrator/handoffs/result-' + label + '-' + channel + '.json';
+  const dispatch: SkillDispatch = {
+    session_id: SESSION,
+    tool_use_id: 'tu-' + label + '-' + channel,
+    skill,
+    handoff_path: handoffPath,
+    log_path: '.spec/testing/logs/' + skill + '/result-' + label + '-' + channel + '.md',
+    window_key: normalizeRepoRelative(handoffPath),
+    opened_at: Date.now() - 1000,
+    ...(channel === 'background' ? { agent_id: 'agent-' + label } : {})
+  };
+  mutateHookStateStrict((state) => {
+    state.skill_dispatches = state.skill_dispatches || {};
+    state.skill_dispatches[dispatch.window_key] = dispatch;
+  });
+  return dispatch;
+}
+
+function handoffFor(logPath: string, extraOutputs: Record<string, string> = {}): ParsedHandoff {
+  return { id: 'handoff-' + logPath, skill: SKILL, mode: 'direct', inputs: {}, outputs: { log_path: logPath, ...extraOutputs } };
+}
+
+function noticeOf(run: Run): string {
+  return readHookState(true).skill_dispatches?.[run.windowKey]?.notice_line ?? '';
+}
+
+function expectDelivered(run: Run): string {
+  const notice = noticeOf(run);
+  expect(notice, 'one notice line is queued on the record').not.toBe('');
+  expect(run.returned, 'completeDispatch returns the queued line').toBe(notice);
+  return notice;
+}
+
+function expectBlocked(notice: string, code: string): void {
+  expect(notice).toContain('blocked');
+  expect(notice).toContain(code);
+  expect(notice).not.toMatch(/\bcomplete\b/);
+  expect(notice).not.toMatch(/\bpassed\b/);
+}
+
+const KINDS: Array<{ kind: string; run: (channel: Channel) => Run; check: (notice: string, run: Run) => void }> = [
+  {
+    kind: 'success',
+    run: (channel) => {
+      const dispatch = seed('success', channel, SKILL);
+      const deliverable = 'deliverables/success-' + channel + '.md';
+      writeRepoFile(deliverable, '# Ok\n');
+      writeRepoFile(dispatch.log_path, factsLog(SKILL, 'DONE', COMPLETE));
+      const returned = completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: handoffFor(dispatch.log_path, { deliverable_path: deliverable }) });
+      return { logPath: dispatch.log_path, windowKey: dispatch.window_key, returned: returned ?? null };
+    },
+    check: (notice, run) => {
+      expect(notice).toContain('passed');
+      expect(notice).toContain(run.logPath);
+      expect(notice).not.toContain('blocked');
+    }
+  },
+  {
+    kind: 'ordinary FAILED',
+    run: (channel) => {
+      const dispatch = seed('failed', channel, SKILL);
+      writeRepoFile(dispatch.log_path, factsLog(SKILL, 'FAILED', COMPLETE));
+      const returned = completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: handoffFor(dispatch.log_path) });
+      return { logPath: dispatch.log_path, windowKey: dispatch.window_key, returned: returned ?? null };
+    },
+    check: (notice, run) => {
+      expectBlocked(notice, 'LOG_RESULT_FAILED');
+      expect(notice).toContain(run.logPath);
+      expect(notice).toContain('result');
+    }
+  },
+  {
+    kind: 'FAILED with residue',
+    run: (channel) => {
+      const dispatch = seed('failed-residue', channel, SKILL);
+      writeRepoFile(dispatch.log_path, factsLog(SKILL, 'FAILED', RESIDUE));
+      const returned = completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: handoffFor(dispatch.log_path) });
+      return { logPath: dispatch.log_path, windowKey: dispatch.window_key, returned: returned ?? null };
+    },
+    check: (notice, run) => {
+      expectBlocked(notice, 'LOG_FACTS_UNRESOLVED');
+      expect(notice).toContain(run.logPath);
+      expect(notice).toContain('coverage');
+    }
+  },
+  {
+    kind: 'PARTIAL with residue',
+    run: (channel) => {
+      const dispatch = seed('partial', channel, SKILL);
+      writeRepoFile(dispatch.log_path, factsLog(SKILL, 'PARTIAL', RESIDUE));
+      const returned = completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: handoffFor(dispatch.log_path) });
+      return { logPath: dispatch.log_path, windowKey: dispatch.window_key, returned: returned ?? null };
+    },
+    check: (notice, run) => {
+      expectBlocked(notice, 'LOG_RESIDUE');
+      expect(notice).toContain(run.logPath);
+      expect(notice).toContain('coverage');
+      expect(notice).toContain('header checks');
+    }
+  },
+  {
+    kind: 'HALT',
+    run: (channel) => {
+      const dispatch = seed('halt', channel, SKILL);
+      writeRepoFile(dispatch.log_path, factsLog(SKILL, 'DONE', COMPLETE));
+      const returned = completeDispatch(dispatch, {
+        skillName: SKILL,
+        argsPath: dispatch.handoff_path,
+        handoff: handoffFor(dispatch.log_path),
+        terminalEvidence: 'HALT: MISSING_INPUT: [scope]'
+      });
+      return { logPath: dispatch.log_path, windowKey: dispatch.window_key, returned: returned ?? null };
+    },
+    check: (notice, run) => {
+      expectBlocked(notice, 'HALT');
+      expect(notice).toContain('MISSING_INPUT');
+      expect(notice).toContain('scope');
+      expect(notice).toContain(run.logPath);
+    }
+  },
+  {
+    kind: 'gate failure',
+    run: (channel) => {
+      const dispatch = seed('gate', channel, GATED_SKILL);
+      writeRepoFile(dispatch.log_path, factsLog(GATED_SKILL, 'DONE', COMPLETE));
+      const returned = completeDispatch(dispatch, { skillName: GATED_SKILL, argsPath: dispatch.handoff_path, handoff: handoffFor(dispatch.log_path) });
+      return { logPath: dispatch.log_path, windowKey: dispatch.window_key, returned: returned ?? null };
+    },
+    check: (notice, run) => {
+      expectBlocked(notice, 'GATE_FAILED');
+      expect(notice).toContain('always-fail');
+      expect(notice).toContain('gate-fail.ts');
+      expect(notice).toContain(run.logPath);
+    }
+  },
+  {
+    kind: 'deliverable verification failure',
+    run: (channel) => {
+      const dispatch = seed('verify', channel, SKILL);
+      writeRepoFile(dispatch.log_path, factsLog(SKILL, 'DONE', COMPLETE));
+      const returned = completeDispatch(dispatch, {
+        skillName: SKILL,
+        argsPath: dispatch.handoff_path,
+        handoff: handoffFor(dispatch.log_path, { deliverable_path: 'missing/verify-' + channel + '.md' })
+      });
+      return { logPath: dispatch.log_path, windowKey: dispatch.window_key, returned: returned ?? null };
+    },
+    check: (notice, run) => {
+      expectBlocked(notice, 'VERIFICATION_FAILED');
+      expect(notice).toContain('missing/verify-');
+      expect(notice).toContain(run.logPath);
+    }
+  },
+  {
+    kind: 'run without its log',
+    run: (channel) => {
+      const dispatch = seed('nolog', channel, SKILL);
+      const returned = completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: handoffFor(dispatch.log_path) });
+      return { logPath: dispatch.log_path, windowKey: dispatch.window_key, returned: returned ?? null };
+    },
+    check: (notice, run) => {
+      expectBlocked(notice, 'NO_LOG');
+      expect(notice).toContain(run.logPath);
+      expect(notice).toContain('outputs.log_path');
+      expect(notice).toMatch(/log: none/i);
+    }
+  }
+];
+
+describe('completion result notice', () => {
+  for (const channel of ['background', 'foreground'] as const) {
+    for (const entry of KINDS) {
+      test(entry.kind + ' on a ' + channel + ' dispatch states its result', () => {
+        const run = entry.run(channel);
+        entry.check(expectDelivered(run), run);
+      });
+    }
+  }
+
+  test('a record-less completion returns its result line', () => {
+    const logPath = '.spec/testing/logs/' + SKILL + '/result-recordless.md';
+    writeRepoFile(logPath, factsLog(SKILL, 'PARTIAL', RESIDUE));
+    const returned = completeDispatch(null, { skillName: SKILL, argsPath: '', handoff: handoffFor(logPath) });
+    const line = returned ?? '';
+    expectBlocked(line, 'LOG_RESIDUE');
+    expect(line).toContain(logPath);
+  });
+});

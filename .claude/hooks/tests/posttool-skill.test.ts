@@ -685,6 +685,175 @@ test('pretool close with the closing entry absent leaves pending; a later call c
   expect(dispatchRecord()?.completed_at, 'dispatch not completed twice').toBe(completedAt);
 });
 
+const PRETOOL_READ_PATH = path.join(SOURCE_ROOT, '.claude', 'hooks', 'pretool', 'pretool-read.ts');
+const POSTTOOL_READ_PATH = path.join(SOURCE_ROOT, '.claude', 'hooks', 'posttool', 'posttool-read.ts');
+
+function runReadHook(hookPath: string, relativePath: string): SpawnSyncReturns<string> {
+  return spawnSync('bun', [hookPath], {
+    cwd: TEMP_ROOT,
+    input: JSON.stringify({ tool_name: 'Read', tool_input: { file_path: path.join(TEMP_ROOT, relativePath) }, tool_response: {} }),
+    encoding: 'utf8',
+    timeout: 15000,
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: TEMP_ROOT,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(TEMP_ROOT, '.spec'),
+      TAMDOMA_TEST_MODE: 'true'
+    }
+  });
+}
+
+// The additionalContext a hook hands the model, from its hookSpecificOutput
+// JSON line; plain stdout lines are printed, not delivered.
+function deliveredContext(stdout: string, eventName: string): string {
+  return stdout
+    .split('\n')
+    .filter((line) => line.startsWith('{'))
+    .map((line) => JSON.parse(line) as { hookSpecificOutput?: { hookEventName?: string; additionalContext?: string } })
+    .filter((output) => output.hookSpecificOutput?.hookEventName === eventName)
+    .map((output) => output.hookSpecificOutput?.additionalContext ?? '')
+    .join('\n');
+}
+
+function writeFactsLog(relativePath: string, result: string, coverage: string): void {
+  writeFile(relativePath, `---
+skill: ${SKILL_NAME}
+result: ${result}
+${coverage}
+units: []
+inventory: []
+---
+
+# Execution Log
+`);
+}
+
+test('foreground completion delivers its result as PostToolUse additionalContext', () => {
+  writeFactsLog(LOG_REL, 'PARTIAL', 'coverage:\n  residue: [header checks]');
+  openWindow();
+
+  const result = runHook({}, { tool_output: `PARTIAL\nLog: /${LOG_REL}` });
+
+  expect(result.status, `foreground completion exit: ${result.stderr}`).toBe(0);
+  const context = deliveredContext(result.stdout, 'PostToolUse');
+  expect(context, 'result notice delivered: ' + result.stdout).toContain('blocked');
+  expect(context).toContain('LOG_RESIDUE');
+  expect(context).toContain(LOG_REL);
+});
+
+test('foreground killed run delivers a no-log result as PostToolUse additionalContext', () => {
+  openWindow();
+
+  const result = runHook({}, { tool_output: 'Worker terminated before writing its log.' });
+
+  expect(result.status, `killed run exit: ${result.stderr}`).toBe(0);
+  const context = deliveredContext(result.stdout, 'PostToolUse');
+  expect(context, 'result notice delivered: ' + result.stdout).toContain('NO_LOG');
+  expect(context).toMatch(/log: none/i);
+});
+
+test('deferred inline completion delivers its result on the next Skill PreToolUse', () => {
+  const sessionId = 'sess-inline-deliver';
+  const toolUseId = 'tu-inline-deliver-1';
+  const toolUseId2 = 'tu-inline-deliver-2';
+  const transcript = writeTranscript('inline-deliver', [
+    toolResultEntry(sessionId, toolUseId),
+    assistantEntry(sessionId),
+    skillCallEntry(sessionId, toolUseId2)
+  ]);
+  openPinnedWindow(sessionId, toolUseId);
+  const deferred = runHook({}, {
+    tool_output: 'DONE\nLog: /' + LOG_REL,
+    session_id: sessionId,
+    tool_use_id: toolUseId,
+    transcript_path: transcript
+  });
+  expect(deferred.status, `deferral exit: ${deferred.stderr}`).toBe(0);
+  writeFile(HANDOFF2_REL, `${JSON.stringify({
+    $schema: 'handoff-v1',
+    id: 'skill-run-2',
+    mode: 'direct',
+    skill: SKILL_NAME,
+    inputs: {},
+    outputs: { log_path: LOG2_REL },
+    user_confirmation: { proceed: true }
+  }, null, 2)}\n`);
+  writeFactsLog(LOG_REL, 'PARTIAL', 'coverage:\n  residue: [header checks]');
+
+  const next = runPretoolHook(sessionId, toolUseId2, transcript, HANDOFF2_REL);
+
+  expect(next.status, `next dispatch exit: ${next.stderr}`).toBe(0);
+  expect(dispatchRecord()?.completed_at !== undefined, 'deferred dispatch completed').toBe(true);
+  const context = deliveredContext(next.stdout, 'PreToolUse');
+  expect(context, 'result notice delivered: ' + next.stdout).toContain('LOG_RESIDUE');
+  expect(context).toContain(LOG_REL);
+});
+
+test('a completion writes no pending-log state and later Read and Skill calls are neither warned nor refused', () => {
+  writeFactsLog(LOG_REL, 'DONE', 'coverage: complete');
+  openWindow();
+  const completion = runHook({}, { tool_output: `DONE\nLog: /${LOG_REL}` });
+  expect(completion.status, `completion exit: ${completion.stderr}`).toBe(0);
+  invalidateCache();
+  const afterCompletion = readHookState(true) as Record<string, unknown>;
+  expect(afterCompletion.pending_log_reads ?? {}, 'no pending-log entry').toEqual({});
+
+  for (let call = 0; call < 6; call++) {
+    const read = runReadHook(PRETOOL_READ_PATH, '.spec/testing/notes-' + call + '.md');
+    expect(read.status, `read ${call} exit: ${read.stderr}`).toBe(0);
+  }
+  const logRead = runReadHook(POSTTOOL_READ_PATH, LOG_REL);
+  expect(logRead.status, `log read exit: ${logRead.stderr}`).toBe(0);
+  invalidateCache();
+  expect((readHookState(true) as Record<string, unknown>).read_acknowledgments ?? {}, 'no read acknowledgment').toEqual({});
+
+  const sessionId = 'sess-no-gate';
+  const transcript = writeTranscript('no-gate', [skillCallEntry(sessionId, 'tu-no-gate')]);
+  writeFile(HANDOFF2_REL, `${JSON.stringify({
+    $schema: 'handoff-v1',
+    id: 'skill-run-2',
+    mode: 'direct',
+    skill: SKILL_NAME,
+    inputs: {},
+    outputs: { log_path: LOG2_REL },
+    user_confirmation: { proceed: true }
+  }, null, 2)}\n`);
+  const next = runPretoolHook(sessionId, 'tu-no-gate', transcript, HANDOFF2_REL);
+  expect(next.status, `next Skill exit: ${next.stderr}`).toBe(0);
+  expect(next.stdout + next.stderr, 'no log-read warning or refusal').not.toContain('pending-log');
+});
+
+test('hook state holding legacy pending-log keys loads and the keys have no effect', () => {
+  writeFactsLog(LOG_REL, 'DONE', 'coverage: complete');
+  mutateHookStateStrict((state) => {
+    const legacy = state as Record<string, unknown>;
+    legacy.pending_log_reads = { ['/' + LOG_REL]: { path: '/' + LOG_REL, set_at: 1, tool_calls_since: 99 } };
+    legacy.pending_log_read = { path: '/' + LOG_REL, set_at: 1, tool_calls_since: 99 };
+    legacy.read_acknowledgments = { ['/' + LOG_REL]: 'deadbeef' };
+  });
+
+  const sessionId = 'sess-legacy';
+  const transcript = writeTranscript('legacy', [skillCallEntry(sessionId, 'tu-legacy')]);
+  writeFile(HANDOFF2_REL, `${JSON.stringify({
+    $schema: 'handoff-v1',
+    id: 'skill-run-2',
+    mode: 'direct',
+    skill: SKILL_NAME,
+    inputs: {},
+    outputs: { log_path: LOG2_REL },
+    user_confirmation: { proceed: true }
+  }, null, 2)}\n`);
+  const next = runPretoolHook(sessionId, 'tu-legacy', transcript, HANDOFF2_REL);
+
+  expect(next.status, `legacy-state Skill exit: ${next.stderr}`).toBe(0);
+  expect(next.stdout + next.stderr, 'legacy entries neither warn nor refuse').not.toContain('pending-log');
+  invalidateCache();
+  const loaded = readHookState(true) as Record<string, unknown>;
+  expect(loaded.pending_log_reads, 'legacy map has no effect after load').toBeUndefined();
+  expect(loaded.pending_log_read, 'legacy singular entry has no effect after load').toBeUndefined();
+  expect(loaded.read_acknowledgments, 'legacy acknowledgments have no effect after load').toBeUndefined();
+});
+
 afterAll(() => {
   project.cleanup();
 });
