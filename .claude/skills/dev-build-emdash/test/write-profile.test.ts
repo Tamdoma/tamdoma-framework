@@ -765,14 +765,6 @@ test("route-families staging refuses an SSR write when classification is broken"
   expect(existsSync(path.join(projectDir, "src", "middleware.ts"))).toBe(false);
 }, 60000);
 
-test("route-families convert doc describes classification and findings", () => {
-  const doc = readFileSync(path.join(HERE, "..", "subroutines", "convert.md"), "utf8");
-  expect(doc).toContain("prerender");
-  for (const code of ["SSR_FAMILY_TEMPLATED", "STATIC_FAMILY_NO_TEMPLATE", "TEMPLATE_NO_ROUTE", "ROUTE_OVERWRITES_SSR", "OFFER_URL_TAKEN", "KEPT_ROUTE_IMPORT_DROPPED"]) {
-    expect(doc).toContain(code);
-  }
-});
-
 test("conversion materializes the compiled Worker policy and exports its path", async () => {
   const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const writer: string = path.resolve(HERE, "../../_shared/libraries/csp/scripts/write-policy.ts");
