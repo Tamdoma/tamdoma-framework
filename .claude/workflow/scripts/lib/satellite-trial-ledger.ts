@@ -8,10 +8,11 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as yaml from 'js-yaml';
+import { readJsonlLines } from './satellite-trial';
 
 export interface Finding { unit_id: string; path: string; codes: string[] }
 export interface AttemptLinks { handoff_id: string | null; gate_handoff_id: string | null; repair_units: string[]; failed_units: string[]; findings: Finding[] }
-export interface Attempt { tool_use_id: string; session: string; skill: string; phase: string | null; handoff_path: string | null; at: string; admitted: boolean; outcome: 'ok' | 'failed' | 'refused' | 'loader-stop'; rule: string | null; code: string | null; file: string | null; diagnostic: string | null; links: AttemptLinks }
+export interface Attempt { tool_use_id: string; session: string; skill: string; phase: string | null; handoff_path: string | null; at: string; admitted: boolean; outcome: 'ok' | 'failed' | 'refused' | 'loader-stop' | 'cut-off'; rule: string | null; code: string | null; file: string | null; diagnostic: string | null; links: AttemptLinks }
 export interface LedgerLine { skill: string; phase: string | null; session: string; attempt: string; tool_use_id: string; admitted: boolean; rule: string | null; code: string | null; file: string | null; diagnostic: string | null; retries: number; kind: 'dispatch' | 'loader-stop' | 'setup-stop' | 'trial-stop'; outcome: Attempt['outcome'] | null; cause: null; answers: string | null; findings: Finding[] }
 export interface IncompleteEvidence { tool_use_id: string; reason: 'no-block-line' | 'multiple-block-lines' }
 
@@ -150,10 +151,12 @@ function admittedOutcome(consumerRoot: string, handoff: Json | null, links: Atte
   return /HALT:/i.test(log) || /status:\s*failed/i.test(log) ? 'failed' : 'ok';
 }
 
-export function collectAttempts(input: { consumerRoot: string; captureDir: string; blockLedgerPath: string; guardLogPath: string; sessionIds: string[] }): { attempts: Attempt[]; incomplete: IncompleteEvidence[] } {
+export function collectAttempts(input: { consumerRoot: string; captureDir: string; blockLedgerPath: string; guardLogPath: string; sessionIds: string[]; interruptedSessionJsonl?: string }): { attempts: Attempt[]; incomplete: IncompleteEvidence[] } {
   const sessions: Set<string> = new Set(input.sessionIds);
   const blockLines: Json[] = readJsonl(input.blockLedgerPath);
   const guardLines: Json[] = readJsonl(input.guardLogPath);
+  const started: Json[] = input.interruptedSessionJsonl === undefined ? [] : readJsonlLines(input.interruptedSessionJsonl)
+    .filter((line: Json) => line.type === 'system' && line.subtype === 'task_started');
   const captures = fs.readdirSync(input.captureDir)
     .filter((name: string) => /^pretool-.+\.json$/.test(name))
     .map((name: string) => {
@@ -186,6 +189,9 @@ export function collectAttempts(input: { consumerRoot: string; captureDir: strin
       ...guardForCall.filter((g: Json) => g.decision === 'deny')
         .map((g: Json): Refusal => ({ rule: GUARD_RULE, code: GUARD_CODE, file: handoffRel, diagnostic: 'segment guard denied ' + String(toolInput.skill) + ' in phase ' + String(g.phase) })),
     ];
+    if (sources.length === 0 && started.some((line: Json) => line.tool_use_id === id && line.session_id === session)) {
+      return { ...base, admitted: true, outcome: 'cut-off', rule: null, code: null, file: null, diagnostic: null };
+    }
     if (sources.length !== 1) incomplete.push({ tool_use_id: id, reason: sources.length === 0 ? 'no-block-line' : 'multiple-block-lines' });
     const refusal: Refusal = sources.length === 1 ? sources[0] : { rule: null, code: null, file: null, diagnostic: null };
     return { ...base, outcome: 'refused', ...refusal };
@@ -193,8 +199,10 @@ export function collectAttempts(input: { consumerRoot: string; captureDir: strin
   return { attempts, incomplete };
 }
 
+const failed = (outcome: Attempt['outcome'] | null): boolean => outcome === 'failed' || outcome === 'refused' || outcome === 'loader-stop';
+
 const answersAttempt = (b: Attempt, a: Attempt): boolean =>
-  a.outcome !== 'ok' && a.links.handoff_id !== null && (
+  failed(a.outcome) && a.links.handoff_id !== null && (
     b.links.handoff_id === a.links.handoff_id ||
     (b.links.gate_handoff_id === a.links.handoff_id && b.links.repair_units.length > 0 &&
       b.links.repair_units.every((unit: string) => a.links.failed_units.includes(unit)))
@@ -214,7 +222,7 @@ export function buildLedger(attempts: Attempt[], stop: { reason: 'time-limit' | 
     };
     return [...acc, line];
   }, []);
-  const unanswered: LedgerLine[] = lines.filter((l: LedgerLine) => l.outcome !== 'ok' && !lines.some((o: LedgerLine) => o.answers === l.tool_use_id));
+  const unanswered: LedgerLine[] = lines.filter((l: LedgerLine) => failed(l.outcome) && !lines.some((o: LedgerLine) => o.answers === l.tool_use_id));
   if (stop === null) return lines;
   const source: Pick<LedgerLine, 'skill' | 'phase' | 'session'> = unanswered.at(-1) ?? lines.at(-1) ?? { skill: 'trial', phase: null, session: '' };
   return [...lines, {
@@ -227,7 +235,7 @@ export function buildLedger(attempts: Attempt[], stop: { reason: 'time-limit' | 
 
 export function countRounds(lines: LedgerLine[]): number {
   const answered: number = lines.filter((l: LedgerLine) =>
-    (l.kind === 'dispatch' || l.kind === 'loader-stop') && l.outcome !== 'ok' && l.outcome !== null &&
+    (l.kind === 'dispatch' || l.kind === 'loader-stop') && failed(l.outcome) &&
     lines.some((o: LedgerLine) => o.answers === l.tool_use_id)).length;
   return answered + lines.filter((l: LedgerLine) => l.kind === 'trial-stop').length;
 }

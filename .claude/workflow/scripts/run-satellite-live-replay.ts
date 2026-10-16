@@ -1818,7 +1818,7 @@ async function runTrial(args: TrialArgs): Promise<void> {
   const captureDir = path.join(consumer.root, CAPTURE_DIR_REL);
   fs.mkdirSync(captureDir, { recursive: true });
   const blockLedgerPath = path.join(path.resolve(consumer.root, runGit(['rev-parse', '--git-common-dir'], consumer.root)), 'tamdoma-blocks.jsonl');
-  const collect = (): ReturnType<typeof collectAttempts> => collectAttempts({ consumerRoot: consumer.root, captureDir, blockLedgerPath, guardLogPath: guardLog, sessionIds: captureSessionIds(captureDir) });
+  const collect = (interruptedSessionJsonl?: string): ReturnType<typeof collectAttempts> => collectAttempts({ consumerRoot: consumer.root, captureDir, blockLedgerPath, guardLogPath: guardLog, sessionIds: captureSessionIds(captureDir), interruptedSessionJsonl });
   const probeDecided = (c: PlantCase): boolean => {
     if (!fs.existsSync(plantRecordPath)) return false;
     const phase = readStatePhase(paths.wsStatePath);
@@ -1859,7 +1859,7 @@ async function runTrial(args: TrialArgs): Promise<void> {
   });
   const endedAt = nowIso();
 
-  const { attempts, incomplete } = collect();
+  const { attempts, incomplete } = collect(end.end === 'grace-kill' || end.end === 'time-limit' ? path.join(evidenceDir, 'session.jsonl') : undefined);
   const finalPhase = readStatePhase(paths.wsStatePath);
   const probe = ((): JsonObject | null => {
     if (plantCase === null || plantRoot === null) return null;
