@@ -8,10 +8,12 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as yaml from 'js-yaml';
-import { readJsonlLines } from './satellite-trial';
+import { hashCanonicalContent } from '../../../hooks/infrastructure/hash-canonical';
+import { readJsonlLines, SEGMENT_PHASES } from './satellite-trial';
 
 export interface Finding { unit_id: string; path: string; codes: string[] }
-export interface AttemptLinks { handoff_id: string | null; gate_handoff_id: string | null; repair_units: string[]; failed_units: string[]; findings: Finding[] }
+interface RequestScope { key: string; phase: string; output_dir: string; unit_paths: string[] }
+export interface AttemptLinks { handoff_id: string | null; gate_handoff_id: string | null; repair_units: string[]; failed_units: string[]; findings: Finding[]; scope?: RequestScope }
 export interface Attempt { tool_use_id: string; session: string; skill: string; phase: string | null; handoff_path: string | null; at: string; admitted: boolean; outcome: 'ok' | 'failed' | 'refused' | 'loader-stop' | 'cut-off'; rule: string | null; code: string | null; file: string | null; diagnostic: string | null; links: AttemptLinks }
 export interface LedgerLine { skill: string; phase: string | null; session: string; attempt: string; tool_use_id: string; admitted: boolean; rule: string | null; code: string | null; file: string | null; diagnostic: string | null; retries: number; kind: 'dispatch' | 'loader-stop' | 'setup-stop' | 'trial-stop'; outcome: Attempt['outcome'] | null; cause: null; answers: string | null; findings: Finding[] }
 export interface IncompleteEvidence { tool_use_id: string; reason: 'no-block-line' | 'multiple-block-lines' }
@@ -80,12 +82,24 @@ function linksOf(consumerRoot: string, captureDir: string, handoff: Json | null)
     ? null
     : archivedCopyOf(path.join(runDir, 'repairs.json'), path.join(captureDir, 'gate-receipts', handoffId + '.repairs.json'), (doc: Json): boolean => str(doc.gate_handoff_id) === handoffId);
   const findings: Finding[] = receipt === null ? [] : findingsOf(receipt, parseJsonFile(receipt));
+  const phase: string | null = str(handoff.phase);
+  const outputDir: string | null = str(outputs.deliverable_dir);
+  const scope: RequestScope | undefined = phase === null || outputDir === null ? undefined : {
+    key: hashCanonicalContent(JSON.stringify({ skill: handoff.skill, phase, route: handoff.route ?? inputs.mode, inputs, work, outputs: { ...outputs, log_path: null, deliverable_dir: path.resolve(inConsumer(consumerRoot, outputDir)) } }), '.json'),
+    phase,
+    output_dir: path.resolve(inConsumer(consumerRoot, outputDir)),
+    unit_paths: items.flatMap((item: Json): string[] => {
+      const unitPath: string | null = str(item.path);
+      return unitPath === null ? [] : [path.resolve(inConsumer(consumerRoot, unitPath))];
+    }),
+  };
   return {
     handoff_id: handoffId,
     gate_handoff_id: envelope === null ? null : str(envelope.gate_handoff_id),
     repair_units: repairUnits,
     failed_units: [...new Set(findings.map((f: Finding) => f.unit_id))],
     findings,
+    ...(scope === undefined ? {} : { scope }),
   };
 }
 
@@ -150,7 +164,7 @@ function admittedOutcome(consumerRoot: string, handoff: Json | null, links: Atte
   const logAbs: string | null = logRel === null ? null : inConsumer(consumerRoot, logRel);
   if (logAbs === null || !fs.existsSync(logAbs)) return ordinary;
   const log: string = fs.readFileSync(logAbs, 'utf8');
-  const logFailed: boolean = /HALT:/i.test(log) || /^(?:status:\s*failed|result:\s*FAILED)\s*$/im.test(log);
+  const logFailed: boolean = /HALT:/i.test(log) || /^(?:status:\s*(?:failed|partial)|result:\s*(?:FAILED|PARTIAL))\s*$/im.test(log);
   const loader: RegExpMatchArray | null = logFailed ? log.match(/\b(PROVIDERS_SCHEMA_INVALID|CHROME_PLAN_INVALID): ([^\r\n]+)/) : null;
   if (loader !== null) {
     const inputs: Json = handoff !== null && isRecord(handoff.inputs) ? handoff.inputs : {};
@@ -215,11 +229,23 @@ export function collectAttempts(input: { consumerRoot: string; captureDir: strin
 
 const failed = (outcome: Attempt['outcome'] | null): boolean => outcome === 'failed' || outcome === 'refused' || outcome === 'loader-stop';
 
+function answersScope(b: Attempt, a: Attempt): boolean {
+  const from: RequestScope | undefined = a.links.scope;
+  const to: RequestScope | undefined = b.links.scope;
+  return from !== undefined && to !== undefined && (
+    from.key === to.key || (
+      from.unit_paths.length === 0 && a.links.failed_units.length === 0 && b.phase === a.phase &&
+      SEGMENT_PHASES.indexOf(to.phase) >= 0 && SEGMENT_PHASES.indexOf(to.phase) < SEGMENT_PHASES.indexOf(from.phase) &&
+      to.unit_paths.length > 0 && to.unit_paths.every((unitPath: string) => unitPath.startsWith(from.output_dir + path.sep))
+    )
+  );
+}
+
 const answersAttempt = (b: Attempt, a: Attempt): boolean =>
   failed(a.outcome) && a.links.handoff_id !== null && (
     b.links.handoff_id === a.links.handoff_id ||
     (b.links.gate_handoff_id === a.links.handoff_id && b.links.repair_units.length > 0 &&
-      b.links.repair_units.every((unit: string) => a.links.failed_units.includes(unit)))
+      b.links.repair_units.every((unit: string) => a.links.failed_units.includes(unit))) || answersScope(b, a)
   );
 
 export function buildLedger(attempts: Attempt[], stop: { reason: 'time-limit' | 'no-result' | 'returned-before-segment-end'; at: string } | null): LedgerLine[] {
