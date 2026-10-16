@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{TRIAL_GUARD_COMMAND}}",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
