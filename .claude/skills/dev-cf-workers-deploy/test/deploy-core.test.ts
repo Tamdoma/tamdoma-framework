@@ -9107,6 +9107,23 @@ describe("upload deploy config", () => {
     expect(uploadRender.assets.run_worker_first).toBe(true);
   });
 
+  test("plain review render preserves the base revision bytes", async (): Promise<void> => {
+    const fixture: Fixture = await createFixture("plain-review-render-base");
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    const config: ProjectDeployConfig = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    const baseRender: WranglerReviewConfigCandidate = {
+      name: "fixture-site",
+      compatibility_date: "2026-06-11",
+      assets: { directory: "./dist", not_found_handling: "404-page", binding: "ASSETS", run_worker_first: true },
+      main: "lens-review-worker.mjs",
+    };
+
+    expect(JSON.stringify(wranglerReviewConfigFromProject({
+      ...config,
+      review: { mode: "on", wrapper_path: "lens-review-worker.mjs" },
+    }), null, 2)).toBe(JSON.stringify(baseRender, null, 2));
+  });
+
   test("go-live committed wrangler.jsonc carries upload fields beside routes", async () => {
     const fixture = await createFixture("upload-go-live-render");
     await seedUploadedProject(fixture);
