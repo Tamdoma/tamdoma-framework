@@ -179,6 +179,13 @@ test('unanswered failures at a trial stop add exactly one trial-stop round', () 
   expect(countRounds(ledger)).toBe(1);
 });
 
+test('a trial stop with no unanswered attempt still adds exactly one trial-stop round', () => {
+  const a = attempt('ok1', { outcome: 'ok', phase: 'content-prep' });
+  const ledger = buildLedger([a], { reason: 'returned-before-segment-end', at: '2026-10-16T16:39:00.000Z' });
+  expect(ledger.filter((l) => l.kind === 'trial-stop').length).toBe(1);
+  expect(countRounds(ledger)).toBe(1);
+});
+
 test('a trial-setup stop is a line of its own kind and never a round', () => {
   const line = setupStopLine({ input: 'snapshot/.spec/workspaces/seo/orchestrator/state.md', code: 'SNAPSHOT_SHA_MISMATCH', diagnostic: 'sha differs' });
   expect(line).toMatchObject({ kind: 'setup-stop', admitted: false, code: 'SNAPSHOT_SHA_MISMATCH', file: 'snapshot/.spec/workspaces/seo/orchestrator/state.md', cause: null });
