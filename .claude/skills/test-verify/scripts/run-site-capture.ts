@@ -27,7 +27,7 @@ const fail = (code: string, message: string): never => {
   process.exit(1);
 };
 
-const parseArgs = (argv: string[]): { handoff: string; out: string } => {
+const parseArgs = (argv: string[]): { handoff: string; out: string; measureCards: boolean } => {
   if (argv.includes("--dist-dir")) {
     return fail(
       "DIST_ROOT_LEGACY_FLAG",
@@ -35,7 +35,12 @@ const parseArgs = (argv: string[]): { handoff: string; out: string } => {
     );
   }
   const values = new Map<string, string>();
+  let measureCards = true;
   for (let i = 0; i < argv.length; i += 1) {
+    if (argv[i] === "--no-card-measure") {
+      measureCards = false;
+      continue;
+    }
     if (argv[i] === "--handoff" || argv[i] === "--out") {
       const value = argv[i + 1];
       if (value === undefined || value.startsWith("--")) {
@@ -49,7 +54,7 @@ const parseArgs = (argv: string[]): { handoff: string; out: string } => {
   const out = values.get("--out");
   if (handoff === undefined) return fail("USAGE", "--handoff <path> is required");
   if (out === undefined) return fail("USAGE", "--out <dir> is required");
-  return { handoff, out };
+  return { handoff, out, measureCards };
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -132,6 +137,7 @@ const main = async (): Promise<void> => {
       projectPath,
       outDir,
       browser,
+      measureCards: args.measureCards,
     });
   } finally {
     if (browser !== null) await closeBrowser(browser);

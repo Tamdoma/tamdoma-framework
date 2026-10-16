@@ -7,3 +7,4 @@ export interface StaticServer {
 }
 export type HtmlTransform = (html: string) => string;
 export function serveStatic(root: string, transform: HtmlTransform | null): Promise<StaticServer>;
+export function resolveStaticFile(root: string, pathname: string): string | null;

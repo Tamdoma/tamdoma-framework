@@ -64,7 +64,7 @@ Run:
 bun .claude/skills/test-verify/scripts/run-site-capture.ts --handoff <test-verify-handoff-path> --out <log_dir>/site-review/capture
 ```
 
-Exit 0 writes `capture-manifest.json` shaped `{routes:[{url_path, captures:[{width, png, measured_json, png_sha256}]}]}` plus per-route `<slug>-<w>.png` and `<slug>-<w>.json` at widths 360 and 1440, covering exactly the routes in `<dist_root>/.build-origin.json`. Each measured JSON carries `section_surfaces` (per-section id, role, bounding boxes, computed background and text color pair) and `action_inventory` (rendered link/button labels with `href`).
+Exit 0 writes `capture-manifest.json` shaped `{routes:[{url_path, captures:[{width, png, measured_json, png_sha256}]}]}` plus per-route `<slug>-<w>.png` and `<slug>-<w>.json` at widths 360 and 1440, covering exactly the routes in `<dist_root>/.build-origin.json`. Each measured JSON carries `section_surfaces` (per-section id, role, bounding boxes, computed background and text color pair) and `action_inventory` (rendered link/button labels with `href`). Product routes may also carry storefront evidence: `first_screen` (scroll-0 action and price-candidate bounds), `consent` (covering-overlay state before/after identified dismissal), `images` plus `image_flags`, `cards` (per-variant hit-test ownership), and `timings`.
 
 A non-zero exit printing a `DIST_ROOT_*` code or `BROWSER_UNAVAILABLE` on stderr is a `HALT:` propagating that code verbatim. These are the only HALT paths; no review finding ever halts.
 
