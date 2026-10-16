@@ -513,10 +513,7 @@ const EXPR_CARDS = `JSON.stringify((() => {
     const interactive = 'button,[role="button"],input,select,textarea,a[href]';
     const other = [...card.querySelectorAll('button,[role="button"],input,select,textarea')]
       .filter((c) => c !== linkEl)
-      .map((c) => { const h = hitAt(c.getBoundingClientRect());
-        return { tag: c.tagName.toLowerCase(), label: label(c),
-          owning_anchor: h.hit ? owningAnchor(h.hit) : null };
-      });
+      .map((c) => ({ tag: c.tagName.toLowerCase(), label: label(c), ...pointOf(c) }));
     const anchorsNested = (card.tagName === 'A' ? [] : [...card.querySelectorAll('a[href]')])
       .filter((a) => a.querySelector('a[href],button,input,select,textarea,[role="button"]'))
       .map((a) => ({ href: owningAnchor(a), interactive_descendants: a.querySelectorAll('a[href],button,input,select,textarea,[role="button"]').length }));
