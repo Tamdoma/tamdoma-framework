@@ -8,11 +8,16 @@
  * contributions_sha256 and header against the `csp` block the build-origin
  * integration recorded in <dist-root>/.build-origin.json.
  *
+ * It then renders the whole _headers with the writer's own render and compares
+ * it byte-for-byte against <dist-root>/_headers, so drift outside the CSP line
+ * is caught too.
+ *
  * A mismatch means a contribution changed after the build: the built evidence
  * is stale and the site returns to the build owner. Exit 1 prints CSP_STALE
- * with recorded/current fingerprints. Exit 0 means the build still represents
- * the current inputs (or the site carries neither inputs nor a recorded CSP
- * block). Exit 2 is usage error; unreadable inputs exit 1 with the file named.
+ * with recorded/current fingerprints, or HEADERS_STALE when the shipped
+ * _headers is missing (reason=missing) or differs from the render
+ * (reason=drift). Exit 0 means the build still represents the current inputs.
+ * Exit 2 is usage error; unreadable inputs exit 1 with the file named.
  *
  * Usage:
  *   bun verify-csp-freshness.ts --project <root> --dist-root <dist> \
@@ -27,6 +32,8 @@ import * as path from 'node:path';
 import type { CspPolicyFile } from '../../_shared/libraries/csp/compile';
 import {
   collectContributions,
+  parseSecurityHeadersFromYaml,
+  renderHeaders,
   toPolicyFile,
   type ContributionInputs,
 } from '../../_shared/libraries/csp/scripts/write-policy';
@@ -112,6 +119,19 @@ function readRecordedCsp(distRoot: string): RecordedCsp {
   };
 }
 
+// ENOENT and ENOTDIR mean nothing was shipped; every other read error is real.
+function readShippedHeaders(headersPath: string): string | null {
+  try {
+    return fs.readFileSync(headersPath, 'utf8');
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT' || code === 'ENOTDIR') {
+      return null;
+    }
+    throw error;
+  }
+}
+
 function run(argv: string[]): number {
   let args: Args;
   try {
@@ -145,34 +165,54 @@ function run(argv: string[]): number {
     return 1;
   }
 
-  // No inputs and no recorded block: nothing was ever compiled — fresh.
-  if (!hasInputs && !recorded.present) {
-    return 0;
-  }
-  if (!recorded.present) {
+  // No inputs and no recorded block: nothing was ever compiled, so the record
+  // checks have nothing to compare — but the shipped _headers compare below
+  // still runs.
+  const hasCspRecord = hasInputs || recorded.present;
+  if (hasCspRecord && !recorded.present) {
     console.error('CSP_STALE reason=no_recorded_csp detail=inputs exist but ' +
       distRoot + '/.build-origin.json carries no csp block ' +
       'owner=build-owner action=return_to_build_owner');
     return 1;
   }
 
+  const headersPath = path.join(distRoot, '_headers');
   let policy: CspPolicyFile;
+  let expectedHeaders: string;
+  let shipped: string | null;
   try {
     policy = toPolicyFile(collectContributions(inputs));
+    const analyticsPath = args.analytics !== null ? path.resolve(project, args.analytics) : null;
+    const securityHeaders = analyticsPath !== null ? parseSecurityHeadersFromYaml(analyticsPath) : null;
+    expectedHeaders = renderHeaders(policy, securityHeaders, analyticsPath);
+    shipped = readShippedHeaders(headersPath);
   } catch (error) {
     console.error('verify-csp-freshness: ' + (error as Error).message);
     return 1;
   }
 
-  if (recorded.sha !== policy.contributions_sha256) {
-    console.error('CSP_STALE reason=contributions_changed ' +
-      'recorded=' + String(recorded.sha) + ' current=' + policy.contributions_sha256 +
+  if (hasCspRecord) {
+    if (recorded.sha !== policy.contributions_sha256) {
+      console.error('CSP_STALE reason=contributions_changed ' +
+        'recorded=' + String(recorded.sha) + ' current=' + policy.contributions_sha256 +
+        ' owner=build-owner action=return_to_build_owner');
+      return 1;
+    }
+    if (recorded.header !== null && recorded.header !== policy.header) {
+      console.error('CSP_STALE reason=header_drift recorded=' + JSON.stringify(recorded.header) +
+        ' current=' + JSON.stringify(policy.header) +
+        ' owner=build-owner action=return_to_build_owner');
+      return 1;
+    }
+  }
+
+  if (shipped === null) {
+    console.error('HEADERS_STALE reason=missing ship=' + headersPath +
       ' owner=build-owner action=return_to_build_owner');
     return 1;
   }
-  if (recorded.header !== null && recorded.header !== policy.header) {
-    console.error('CSP_STALE reason=header_drift recorded=' + JSON.stringify(recorded.header) +
-      ' current=' + JSON.stringify(policy.header) +
+  if (shipped !== expectedHeaders) {
+    console.error('HEADERS_STALE reason=drift ship=' + headersPath +
       ' owner=build-owner action=return_to_build_owner');
     return 1;
   }
