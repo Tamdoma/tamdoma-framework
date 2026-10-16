@@ -225,7 +225,7 @@ test('C1 reaches the collector as a loader stop and a caught probe with its real
 test('the recorded PARTIAL finalize, upstream unit repair and fresh finalize handoff form one round', () => {
   const s: Scratch = scratch();
   const consumer: string = path.join(s.root, 'consumer');
-  const recorded: { attempts: { pre: { session_id: string; tool_use_id: string; tool_input: { args: string } }; handoff: { outputs: { log_path: string } }; post: Record<string, unknown>; guard: Record<string, unknown>; log: string }[] } = JSON.parse(fs.readFileSync(path.join(import.meta.dir, 'fixtures/pilot-trials/partial-finalize-repair.json'), 'utf8'));
+  const recorded: { attempts: { pre: { session_id: string; tool_use_id: string; tool_input: { args: string } }; handoff: { outputs: { log_path: string } }; post: Record<string, unknown>; guard: Record<string, unknown>; log: string }[] } = JSON.parse(fs.readFileSync(path.resolve(import.meta.dir, '../../workflow/scripts/fixtures/pilot-trials/recordings/partial-finalize-repair.json'), 'utf8'));
   for (const [i, row] of recorded.attempts.entries()) {
     const handoff: string = path.join(consumer, row.pre.tool_input.args);
     const log: string = path.join(consumer, row.handoff.outputs.log_path);
