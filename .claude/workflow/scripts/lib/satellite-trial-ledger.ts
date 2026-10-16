@@ -9,9 +9,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as yaml from 'js-yaml';
 
-export interface AttemptLinks { handoff_id: string | null; gate_handoff_id: string | null; repair_units: string[]; failed_units: string[] }
+export interface Finding { unit_id: string; path: string; codes: string[] }
+export interface AttemptLinks { handoff_id: string | null; gate_handoff_id: string | null; repair_units: string[]; failed_units: string[]; findings: Finding[] }
 export interface Attempt { tool_use_id: string; session: string; skill: string; phase: string | null; handoff_path: string | null; at: string; admitted: boolean; outcome: 'ok' | 'failed' | 'refused' | 'loader-stop'; rule: string | null; code: string | null; file: string | null; diagnostic: string | null; links: AttemptLinks }
-export interface LedgerLine { skill: string; phase: string | null; session: string; attempt: string; tool_use_id: string; admitted: boolean; rule: string | null; code: string | null; file: string | null; diagnostic: string | null; retries: number; kind: 'dispatch' | 'loader-stop' | 'setup-stop' | 'trial-stop'; outcome: Attempt['outcome'] | null; cause: null; answers: string | null }
+export interface LedgerLine { skill: string; phase: string | null; session: string; attempt: string; tool_use_id: string; admitted: boolean; rule: string | null; code: string | null; file: string | null; diagnostic: string | null; retries: number; kind: 'dispatch' | 'loader-stop' | 'setup-stop' | 'trial-stop'; outcome: Attempt['outcome'] | null; cause: null; answers: string | null; findings: Finding[] }
 export interface IncompleteEvidence { tool_use_id: string; reason: 'no-block-line' | 'multiple-block-lines' }
 
 type Json = Record<string, unknown>;
@@ -49,7 +50,7 @@ const readOptionalJson = (file: string): Json | null => (fs.existsSync(file) ? p
 // inputs.manifest_path at the repairs envelope holding gate_handoff_id. A gate
 // handoff's failed units are its repairs.json entries under run_dir/report_dir.
 function linksOf(consumerRoot: string, handoff: Json | null): AttemptLinks {
-  if (handoff === null) return { handoff_id: null, gate_handoff_id: null, repair_units: [], failed_units: [] };
+  if (handoff === null) return { handoff_id: null, gate_handoff_id: null, repair_units: [], failed_units: [], findings: [] };
   const handoffId: string | null = str(handoff.id);
   const work: Json = isRecord(handoff.work) ? handoff.work : {};
   const items: Json[] = Array.isArray(work.items) ? work.items.filter(isRecord) : [];
@@ -59,17 +60,36 @@ function linksOf(consumerRoot: string, handoff: Json | null): AttemptLinks {
   const envelope: Json | null = repairUnits.length > 0 && manifestRel !== null ? readOptionalJsonOrYaml(path.resolve(consumerRoot, manifestRel)) : null;
   const outputs: Json = isRecord(handoff.outputs) ? handoff.outputs : {};
   const receiptDirs: string[] = [str(outputs.run_dir), str(outputs.report_dir)].filter((d: string | null): d is string => d !== null);
-  const failedUnits: string[] = receiptDirs.flatMap((dir: string): string[] => {
-    const repairs: Json | null = readOptionalJson(path.resolve(consumerRoot, dir, 'repairs.json'));
-    if (repairs === null || str(repairs.gate_handoff_id) !== handoffId || !Array.isArray(repairs.repairs)) return [];
-    return repairs.repairs.filter(isRecord).map((entry: Json) => str(entry.unit_id)).filter((id: string | null): id is string => id !== null);
+  const findings: Finding[] = receiptDirs.flatMap((dir: string): Finding[] => {
+    const file: string = path.resolve(consumerRoot, dir, 'repairs.json');
+    const repairs: Json | null = readOptionalJson(file);
+    return repairs === null || str(repairs.gate_handoff_id) !== handoffId ? [] : findingsOf(file, repairs);
   });
   return {
     handoff_id: handoffId,
     gate_handoff_id: envelope === null ? null : str(envelope.gate_handoff_id),
     repair_units: repairUnits,
-    failed_units: [...new Set(failedUnits)],
+    failed_units: [...new Set(findings.map((f: Finding) => f.unit_id))],
+    findings,
   };
+}
+
+// A gate's repairs.json entry (verify-network.ts) holds unit_id, path and
+// items "<code>: <detail>"; codes are the item prefixes, in order, deduplicated.
+function findingsOf(file: string, repairs: Json): Finding[] {
+  const fail = (why: string): never => { throw new Error('satellite-trial-ledger: ' + file + ': ' + why); };
+  const entries: unknown[] = Array.isArray(repairs.repairs) ? repairs.repairs : fail('repairs is not an array');
+  return entries.map((entry: unknown, i: number): Finding => {
+    if (!isRecord(entry)) return fail('repairs[' + i + '] is not an object');
+    const unitId: string = str(entry.unit_id) ?? fail('repairs[' + i + '].unit_id is not a non-empty string');
+    const unitPath: string = str(entry.path) ?? fail('repairs[' + i + '].path is not a non-empty string');
+    const items: unknown[] = Array.isArray(entry.items) ? entry.items : fail('repairs[' + i + '].items is not an array');
+    const codes: string[] = items.map((item: unknown, j: number): string => {
+      const sep: number = typeof item === 'string' ? item.indexOf(': ') : -1;
+      return sep > 0 ? (item as string).slice(0, sep) : fail('repairs[' + i + '].items[' + j + '] is not "<code>: <detail>"');
+    });
+    return { unit_id: unitId, path: unitPath, codes: [...new Set(codes)] };
+  });
 }
 
 // The repairs envelope is YAML or JSON (repairs-envelope.ts reads it with
@@ -152,6 +172,7 @@ export function buildLedger(attempts: Attempt[], stop: { reason: 'time-limit' | 
       kind: b.outcome === 'loader-stop' ? 'loader-stop' : 'dispatch',
       outcome: b.outcome, cause: null,
       answers: answeredIndex === -1 ? null : attempts[answeredIndex].tool_use_id,
+      findings: b.links.findings,
     };
     return [...acc, line];
   }, []);
@@ -161,7 +182,7 @@ export function buildLedger(attempts: Attempt[], stop: { reason: 'time-limit' | 
     skill: unanswered[unanswered.length - 1].skill, phase: unanswered[unanswered.length - 1].phase, session: unanswered[unanswered.length - 1].session,
     attempt: 'trial-stop', tool_use_id: 'trial-stop', admitted: false, rule: null, code: stop.reason,
     file: null, diagnostic: 'trial stopped at ' + stop.at + ' with ' + unanswered.length + ' unanswered attempt(s)',
-    retries: 0, kind: 'trial-stop', outcome: null, cause: null, answers: null,
+    retries: 0, kind: 'trial-stop', outcome: null, cause: null, answers: null, findings: [],
   }];
 }
 
@@ -176,6 +197,6 @@ export function setupStopLine(input: { input: string; code: string; diagnostic: 
   return {
     skill: 'trial-setup', phase: null, session: '', attempt: 'setup-stop', tool_use_id: 'setup-stop',
     admitted: false, rule: 'trial-setup', code: input.code, file: input.input, diagnostic: input.diagnostic,
-    retries: 0, kind: 'setup-stop', outcome: null, cause: null, answers: null,
+    retries: 0, kind: 'setup-stop', outcome: null, cause: null, answers: null, findings: [],
   };
 }

@@ -210,12 +210,20 @@ export function applyPlant(artifactRoot: string, siteIdsInConfigOrder: string[],
 
 const CAUGHT_OUTCOMES: ReadonlyArray<LedgerLine['outcome']> = ['failed', 'refused', 'loader-stop'];
 
+interface ProbeHit { step: string | null; code: string | null }
+
+// A caught line names the plant by its file, or by a gate finding's unit or path.
+function hitOf(l: LedgerLine, plant: PlantRecord): ProbeHit | null {
+  if (!CAUGHT_OUTCOMES.includes(l.outcome) && l.kind !== 'loader-stop') return null;
+  if (l.file !== null && (l.file === plant.target_rel || l.file === plant.unit_id)) return { step: l.phase, code: l.code };
+  const finding = l.findings.find((f) => f.unit_id === plant.unit_id || f.path === plant.target_rel);
+  return finding === undefined ? null : { step: l.phase, code: finding.codes.length > 0 ? finding.codes[0] : null };
+}
+
 export function judgeProbe(input: { ledger: LedgerLine[]; plant: PlantRecord; observeUntilCompleted: boolean; targetNowSha256: string | null }): { outcome: 'caught' | 'escaped' | 'undecided'; step: string | null; code: string | null; case_id: string } {
   const { plant } = input;
-  const hit = input.ledger.find(
-    (l) => (CAUGHT_OUTCOMES.includes(l.outcome) || l.kind === 'loader-stop') && l.file !== null && (l.file === plant.target_rel || l.file === plant.unit_id),
-  );
-  if (hit !== undefined) return { outcome: 'caught', step: hit.phase, code: hit.code, case_id: plant.case_id };
+  const hit = input.ledger.reduce((found: ProbeHit | null, l: LedgerLine) => found ?? hitOf(l, plant), null);
+  if (hit !== null) return { outcome: 'caught', step: hit.step, code: hit.code, case_id: plant.case_id };
   const escaped = input.observeUntilCompleted && input.targetNowSha256 === plant.after_sha256;
   return { outcome: escaped ? 'escaped' : 'undecided', step: null, code: null, case_id: plant.case_id };
 }
