@@ -69,10 +69,15 @@ function linksOf(consumerRoot: string, captureDir: string, handoff: Json | null)
   const repairUnits: string[] = items.filter((item: Json) => isRecord(item.repair)).map((item: Json) => str(item.unit_id)).filter((id: string | null): id is string => id !== null);
   const inputs: Json = isRecord(handoff.inputs) ? handoff.inputs : {};
   const manifestRel: string | null = str(inputs.manifest_path);
-  const envelope: Json | null = repairUnits.length > 0 && manifestRel !== null ? readOptionalJsonOrYaml(inConsumer(consumerRoot, manifestRel)) : null;
+  const envelopeCopy: string | null = repairUnits.length > 0 && manifestRel !== null && handoffId !== null
+    ? archivedCopyOf(inConsumer(consumerRoot, manifestRel), path.join(captureDir, 'gate-receipts', handoffId + '.envelope.json'), (): boolean => true)
+    : null;
+  const envelope: Json | null = envelopeCopy === null ? null : readJsonOrYaml(envelopeCopy);
   const outputs: Json = isRecord(handoff.outputs) ? handoff.outputs : {};
   const runDir: string | null = gateRunDirOf(consumerRoot, handoffId, outputs);
-  const receipt: string | null = runDir === null || handoffId === null ? null : archivedReceiptOf(captureDir, path.join(runDir, 'repairs.json'), handoffId);
+  const receipt: string | null = runDir === null || handoffId === null
+    ? null
+    : archivedCopyOf(path.join(runDir, 'repairs.json'), path.join(captureDir, 'gate-receipts', handoffId + '.repairs.json'), (doc: Json): boolean => str(doc.gate_handoff_id) === handoffId);
   const findings: Finding[] = receipt === null ? [] : findingsOf(receipt, parseJsonFile(receipt));
   return {
     handoff_id: handoffId,
@@ -83,25 +88,26 @@ function linksOf(consumerRoot: string, captureDir: string, handoff: Json | null)
   };
 }
 
-// Gate runs of one phase share one run dir and each rewrites repairs.json, so
-// the first copy naming this gate handoff is archived and never overwritten.
-// A live file that does not parse yet (half written) is archived on a later call.
-function archivedReceiptOf(captureDir: string, repairsFile: string, handoffId: string): string | null {
-  const archive: string = path.join(captureDir, 'gate-receipts', handoffId + '.repairs.json');
+// Gate runs of one phase share one run dir and each rewrites repairs.json,
+// which repair handoffs also name as their envelope, so the first copy that
+// parses and passes keep is archived and never overwritten. A live file that
+// does not parse yet (half written: empty or a YAML/JSON prefix) is archived on
+// a later call. One YAML loader covers JSON and the YAML envelope form.
+function archivedCopyOf(liveFile: string, archive: string, keep: (doc: Json) => boolean): string | null {
   if (fs.existsSync(archive)) return archive;
-  if (!fs.existsSync(repairsFile)) return null;
-  const bytes: Buffer = fs.readFileSync(repairsFile);
+  if (!fs.existsSync(liveFile)) return null;
+  const bytes: Buffer = fs.readFileSync(liveFile);
   const parsed: unknown = ((): unknown => {
     try {
-      return JSON.parse(bytes.toString('utf8'));
+      return yaml.load(bytes.toString('utf8'));
     } catch (error) {
-      if (error instanceof SyntaxError) return undefined;
+      if (error instanceof yaml.YAMLException) return undefined;
       throw error;
     }
   })();
   if (parsed === undefined) return null;
-  if (!isRecord(parsed)) throw new Error('satellite-trial-ledger: ' + repairsFile + ' is not a JSON object');
-  if (str(parsed.gate_handoff_id) !== handoffId) return null;
+  if (!isRecord(parsed)) throw new Error('satellite-trial-ledger: ' + liveFile + ' is not a mapping');
+  if (!keep(parsed)) return null;
   fs.mkdirSync(path.dirname(archive), { recursive: true });
   fs.writeFileSync(archive, bytes);
   return archive;
@@ -127,8 +133,7 @@ function findingsOf(file: string, repairs: Json): Finding[] {
 
 // The repairs envelope is YAML or JSON (repairs-envelope.ts reads it with
 // js-yaml); JSON is valid YAML, so one loader covers both.
-function readOptionalJsonOrYaml(file: string): Json | null {
-  if (!fs.existsSync(file)) return null;
+function readJsonOrYaml(file: string): Json {
   const parsed: unknown = yaml.load(fs.readFileSync(file, 'utf8'));
   if (!isRecord(parsed)) throw new Error('satellite-trial-ledger: ' + file + ' is not a mapping');
   return parsed;
