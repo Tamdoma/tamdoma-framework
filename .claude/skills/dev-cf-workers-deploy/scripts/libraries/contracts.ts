@@ -593,10 +593,17 @@ export type ReviewOffEvidence = {
   remote_commit_verified: true;
   build_uuid: string;
   build_status: "success";
-  static_config_proof: {
-    main_absent: true;
-    assets_binding_absent: true;
-  };
+  static_config_proof:
+    | {
+        main_absent: true;
+        assets_binding_absent: true;
+      }
+    | {
+        main: string;
+        run_worker_first: string[];
+        r2_binding: string;
+        ratelimit_bindings: string[];
+      };
   workers_dev_url: string;
   widget_probe: ReviewAbsentProbe;
   iso_timestamp: string;

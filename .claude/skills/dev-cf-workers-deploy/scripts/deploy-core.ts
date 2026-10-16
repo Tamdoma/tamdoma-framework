@@ -88,14 +88,24 @@ import {
 import { redact } from "../../_shared/libraries/secret-env";
 import registrySchema from "../data/deploy-accounts.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
+import uploadKitSettingsJson from "../kit/upload-settings.json";
 import { renderWorkersStaticAssetsConfig, WorkersStaticAssetsConfig } from "../../_shared/libraries/cf-workers-deploy";
 import { commitExactFiles, pushProductionBranch, resolveGithubToken, resolveTransportRemote, type TransportRemote, verifyRemoteProductionCommit } from "./libraries/repo-provision";
 import { createGithubRestClient, type GithubRestClient } from "./libraries/github-rest";
 import { deployModeFor, HUB_CHECK_FILE_NAME, runHubCheck, writeHubCheck, type HubCheckResult } from "./libraries/hub-check";
 import { buildAtCommit, captureSite, compareSites, discardBuildTree, normalizeRoute, type DeclaredAdditions, type GateResult, type SiteCapture } from "./libraries/unchanged-output";
 
-type WranglerStaticAssetsConfig = Omit<WorkersStaticAssetsConfig, "routes" | "workers_dev">;
-type WranglerGoLiveConfig = WorkersStaticAssetsConfig;
+export type WranglerUploadFields = {
+  main?: string;
+  assets?: {
+    binding?: string;
+    run_worker_first?: boolean | string[];
+  };
+  r2_buckets?: Array<{ binding: string; bucket_name: string }>;
+  ratelimits?: Array<{ name: string; namespace_id: string; simple: { limit: number; period: number } }>;
+};
+type WranglerStaticAssetsConfig = Omit<WorkersStaticAssetsConfig, "routes" | "workers_dev"> & WranglerUploadFields;
+type WranglerGoLiveConfig = WorkersStaticAssetsConfig & WranglerUploadFields;
 export type WranglerReviewConfigCandidate = WranglerStaticAssetsConfig & {
   main: string;
   assets: WranglerStaticAssetsConfig["assets"] & {
@@ -529,6 +539,32 @@ const uploadInstalledFiles = (projectRoot: string): string[] => [...UPLOAD_KIT_F
 const projectHasUploads = (config: ProjectDeployConfig): boolean =>
   config.worker.uploads !== undefined && (config.worker.runtime ?? "static") === "static";
 
+export type UploadKitSettings = typeof uploadKitSettingsJson;
+export const uploadKitSettings: UploadKitSettings = uploadKitSettingsJson;
+
+const uploadRatelimits = (): NonNullable<WranglerUploadFields["ratelimits"]> =>
+  Object.values(uploadKitSettings.rateLimits).map((limit) => ({
+    name: limit.binding,
+    namespace_id: limit.namespaceId,
+    simple: { limit: limit.limit, period: limit.period },
+  }));
+
+const uploadWranglerFields = (
+  config: ProjectDeployConfig,
+  assets: WorkersStaticAssetsConfig["assets"],
+): Omit<WranglerUploadFields, "assets"> & {
+  assets: WorkersStaticAssetsConfig["assets"] & { binding: "ASSETS"; run_worker_first: string[] };
+} => ({
+  main: UPLOAD_KIT_FILES[0],
+  assets: {
+    ...assets,
+    binding: "ASSETS",
+    run_worker_first: [uploadKitSettings.uploadPath, uploadKitSettings.downloadPrefix + "*"],
+  },
+  r2_buckets: [{ binding: uploadKitSettings.r2Binding, bucket_name: config.worker.uploads!.bucket_name }],
+  ratelimits: uploadRatelimits(),
+});
+
 const uploadKitMismatch = (file: string, state: string, phase: string): never =>
   halt("UPLOAD_KIT_MISMATCH", `upload kit file ${file} differs from its owned source (${state})`, phase, {
     file,
@@ -745,28 +781,40 @@ const wranglerConfigFromProject = (config: ProjectDeployConfig): WranglerStaticA
     name: rendered.name,
     compatibility_date: rendered.compatibility_date,
     assets: rendered.assets,
+    ...(projectHasUploads(config) ? uploadWranglerFields(config, rendered.assets) : {}),
   };
 };
 
-const wranglerGoLiveConfigFromProject = (config: ProjectDeployConfig): WranglerGoLiveConfig => ({
-  ...renderWorkersStaticAssetsConfig({
+const wranglerGoLiveConfigFromProject = (config: ProjectDeployConfig): WranglerGoLiveConfig => {
+  const rendered = renderWorkersStaticAssetsConfig({
     workerName: config.worker.name,
     compatibilityDate: config.worker.compatibility_date,
     assetsDirectory: assetsDirectoryFor(config.worker),
     customDomains: config.worker.custom_domains,
     workersDev: config.worker.workers_dev_post_go_live === "keep_enabled",
-  }),
-});
+  });
+  return {
+    ...rendered,
+    ...(projectHasUploads(config) ? uploadWranglerFields(config, rendered.assets) : {}),
+  };
+};
 
 export const wranglerReviewConfigFromProject = (config: ProjectDeployConfig): WranglerReviewConfig => {
   if (config.review?.mode !== "on") {
     halt("INVALID_CONFIG", "review_deploy requires project review mode on", "validation/preflight");
   }
-  const staticConfig = wranglerConfigFromProject(config);
+  const rendered = renderWorkersStaticAssetsConfig({
+    workerName: config.worker.name,
+    compatibilityDate: config.worker.compatibility_date,
+    assetsDirectory: assetsDirectoryFor(config.worker),
+    customDomains: [],
+    workersDev: false,
+  });
   return {
-    ...staticConfig,
+    name: rendered.name,
+    compatibility_date: rendered.compatibility_date,
     main: config.review.wrapper_path,
-    assets: { ...staticConfig.assets, binding: "ASSETS", run_worker_first: true },
+    assets: { ...rendered.assets, binding: "ASSETS", run_worker_first: true },
   };
 };
 
@@ -2912,9 +2960,35 @@ export const assertStaticReviewOffConfig = (candidate: WranglerStaticReviewOffCa
   }
 };
 
+export const assertStaticUploadReviewOffConfig = (candidate: WranglerStaticReviewOffCandidate): void => {
+  const reviewOffHalt = (member: string, observedValue: unknown): never =>
+    halt("REVIEW_MODE_ACTIVE", "upload review-off config lost or changed an upload worker field", "validation/review-off", {
+      review_mode_active: true,
+      member,
+      observed_value: observedValue === undefined ? null : JSON.stringify(observedValue),
+    });
+  const expectedRunWorkerFirst = [uploadKitSettings.uploadPath, uploadKitSettings.downloadPrefix + "*"];
+  if (candidate.main !== UPLOAD_KIT_FILES[0]) reviewOffHalt("main", candidate.main);
+  if (candidate.assets.binding !== "ASSETS") reviewOffHalt("assets.binding", candidate.assets.binding);
+  if (JSON.stringify(candidate.assets.run_worker_first) !== JSON.stringify(expectedRunWorkerFirst)) {
+    reviewOffHalt("assets.run_worker_first", candidate.assets.run_worker_first);
+  }
+  const r2Bindings = (candidate.r2_buckets ?? []).map((bucket) => bucket.binding);
+  if (!r2Bindings.includes(uploadKitSettings.r2Binding)) reviewOffHalt("r2_buckets", candidate.r2_buckets ?? null);
+  const ratelimitNames = (candidate.ratelimits ?? []).map((entry) => entry.name);
+  const expectedRatelimits = uploadRatelimits().map((entry) => entry.name);
+  if (!expectedRatelimits.every((name) => ratelimitNames.includes(name)) || ratelimitNames.length !== expectedRatelimits.length) {
+    reviewOffHalt("ratelimits", candidate.ratelimits ?? null);
+  }
+};
+
 const staticReviewOffConfig = (config: ProjectDeployConfig): WranglerStaticAssetsConfig => {
   const staticConfig = wranglerConfigFromProject(config);
-  assertStaticReviewOffConfig(staticConfig);
+  if (projectHasUploads(config)) {
+    assertStaticUploadReviewOffConfig(staticConfig);
+  } else {
+    assertStaticReviewOffConfig(staticConfig);
+  }
   return staticConfig;
 };
 
@@ -2997,7 +3071,14 @@ const proveReviewOffDeployment = async (
     remote_commit_verified: source.remoteCommitVerified,
     build_uuid: buildUuid,
     build_status: "success",
-    static_config_proof: { main_absent: true, assets_binding_absent: true },
+    static_config_proof: projectHasUploads(config)
+      ? {
+          main: UPLOAD_KIT_FILES[0],
+          run_worker_first: [uploadKitSettings.uploadPath, uploadKitSettings.downloadPrefix + "*"],
+          r2_binding: uploadKitSettings.r2Binding,
+          ratelimit_bindings: uploadRatelimits().map((entry) => entry.name),
+        }
+      : { main_absent: true, assets_binding_absent: true },
     workers_dev_url: config.worker.workers_dev_url,
     widget_probe: widgetProbe,
     iso_timestamp: new Date().toISOString(),
@@ -3312,7 +3393,7 @@ export const runGoLive = async (
         hostname,
         status: "declared_in_wrangler_config",
       }));
-    } else if (config.go_live.durability_model === "config_declared") {
+    } else if (config.go_live.durability_model === "config_declared" && reviewOff.commitSha === undefined) {
       const tempWranglerConfigPath = path.join(handoff.inputs.project_root, `wrangler.go-live.${runId}.jsonc`);
       const wrangler = createWranglerRunner(account, dryRun, handoff.inputs.project_root);
       try {
