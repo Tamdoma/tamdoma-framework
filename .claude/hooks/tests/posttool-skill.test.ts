@@ -729,6 +729,15 @@ test('foreground completion delivers its result as PostToolUse additionalContext
   expect(context).toContain(LOG_REL);
 });
 
+test('killed completion stdout contains only its result JSON', () => {
+  openWindow();
+  const result: SpawnSyncReturns<string> = runHook({}, { tool_output: 'Worker terminated before writing its log.' });
+  expect(result.status).toBe(0);
+  const output: { hookSpecificOutput: { hookEventName: string; additionalContext: string } } = JSON.parse(result.stdout);
+  expect(output.hookSpecificOutput.hookEventName).toBe('PostToolUse');
+  expect(output.hookSpecificOutput.additionalContext).toContain('NO_LOG');
+});
+
 test('foreground killed run delivers a no-log result as PostToolUse additionalContext', () => {
   openWindow();
 
