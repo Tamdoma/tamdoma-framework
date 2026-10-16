@@ -656,3 +656,16 @@ test("conversion materializes the compiled Worker policy and exports its path", 
   const hostRel: string = path.join("src", "emdash", "canonical-host.json").split(path.sep).join("/");
   expect(computeWrittenPaths(projectDir)).toContain(hostRel);
 }, 120000);
+
+test("two components under one registry key refuse conversion before any write", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "ROLE_COMPONENT_FORK");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("ROLE_COMPONENT_FORK");
+  expect(out).toContain("body-prose");
+  expect(out).toContain("comp-section-body");
+  expect(out).toContain("comp-split-body");
+  expect(existsSync(path.join(projectDir, "src", "middleware.ts"))).toBe(false);
+}, 60000);

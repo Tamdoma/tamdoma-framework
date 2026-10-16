@@ -5,7 +5,7 @@
     "sections": [
       {
         "order": 1,
-        "component": "comp-hero-location",
+        "component": "comp-hero",
         "shape": "hero",
         "content_mapping": "hero"
       },

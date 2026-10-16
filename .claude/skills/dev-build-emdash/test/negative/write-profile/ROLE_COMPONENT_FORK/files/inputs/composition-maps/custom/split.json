@@ -1,0 +1,14 @@
+{
+  "$schema": "composition-v1",
+  "page": "/split",
+  "pageType": "CUSTOM",
+  "title": "Split",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-split-body",
+      "shape": "body-prose",
+      "content_source": "story"
+    }
+  ]
+}

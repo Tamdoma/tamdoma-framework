@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { mapSectionsToSchema, type BlockMapRow, type LabelCatalog } from "../../scripts/lib/block-mapping";
+import { loadMergedBlockMap, mapSectionsToSchema, type BlockMapRow, type LabelCatalog } from "../../scripts/lib/block-mapping";
 
 const EN: LabelCatalog = {
   "body-prose": "Body prose",
@@ -154,4 +154,93 @@ test("real kit block map row maps without drift", function (): void {
     return f.slug === "blocks";
   })[0];
   expect(repeater?.type).toBe("repeater");
+});
+
+// ---- loadMergedBlockMap: kit rows plus <composition-maps>/block-map.project.json ----
+
+const KIT_ROWS: BlockMapRow[] = JSON.parse(
+  readFileSync(join(import.meta.dir, "..", "..", "..", "dev-build-astro", "kit", "emdash", "block-map.json"), "utf8"),
+) as BlockMapRow[];
+
+const PROMO_ROW: BlockMapRow = {
+  role: "promo-banner",
+  blockType: "promo-banner",
+  pageFields: null,
+  fields: [{ name: "heading", type: "text", required: true }],
+};
+
+async function mapsDir(rows: BlockMapRow[] | null): Promise<string> {
+  const { mkdtemp, writeFile } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const dir: string = await mkdtemp(join(tmpdir(), "block-maps-"));
+  if (rows !== null) await writeFile(join(dir, "block-map.project.json"), JSON.stringify(rows));
+  return dir;
+}
+
+async function loaderError(rows: BlockMapRow[] | Record<string, unknown>[]): Promise<{ code: string | null; detail: string }> {
+  const dir: string = await mapsDir(rows as BlockMapRow[]);
+  try {
+    loadMergedBlockMap(dir);
+  } catch (error: unknown) {
+    const err = error as { code?: string; message?: string };
+    const message = typeof err.message === "string" ? err.message : String(error);
+    return { code: typeof err.code === "string" ? err.code : null, detail: message };
+  }
+  return { code: null, detail: "no error" };
+}
+
+test("merged block map keeps kit rows and appends project rows", async function (): Promise<void> {
+  const dir: string = await mapsDir([PROMO_ROW]);
+  const merged: BlockMapRow[] = loadMergedBlockMap(dir);
+  expect(merged.length).toBe(KIT_ROWS.length + 1);
+  expect(merged.map(function (row: BlockMapRow): string { return row.role; })).toContain("promo-banner");
+  expect(merged.slice(0, KIT_ROWS.length)).toEqual(KIT_ROWS);
+});
+
+test("missing project rows file returns the kit rows", async function (): Promise<void> {
+  const merged: BlockMapRow[] = loadMergedBlockMap(await mapsDir(null));
+  expect(merged).toEqual(KIT_ROWS);
+});
+
+test("project row reusing a kit role is refused", async function (): Promise<void> {
+  const error = await loaderError([{ ...PROMO_ROW, role: "faq" }]);
+  expect(error.code).toBe("BLOCK_MAP_INVALID");
+  expect(error.detail).toContain("block-map.project.json");
+  expect(error.detail).toContain("faq");
+  expect(error.detail).toContain("block-map.json");
+});
+
+test("project block type colliding with a kit slug is refused", async function (): Promise<void> {
+  const error = await loaderError([{ ...PROMO_ROW, blockType: "Body_Prose" }]);
+  expect(error.code).toBe("BLOCK_MAP_INVALID");
+  expect(error.detail).toContain("block-map.project.json");
+  expect(error.detail).toContain("Body_Prose");
+});
+
+test("two project rows colliding after toSchemaSlug are refused", async function (): Promise<void> {
+  const error = await loaderError([
+    { ...PROMO_ROW, role: "promo-a", blockType: "promo-banner" },
+    { ...PROMO_ROW, role: "promo-b", blockType: "Promo Banner" },
+  ]);
+  expect(error.code).toBe("BLOCK_MAP_INVALID");
+  expect(error.detail).toContain("promo-a");
+  expect(error.detail).toContain("promo-b");
+});
+
+test("duplicate project roles are refused", async function (): Promise<void> {
+  const error = await loaderError([PROMO_ROW, { ...PROMO_ROW, blockType: "other-banner" }]);
+  expect(error.code).toBe("BLOCK_MAP_INVALID");
+  expect(error.detail).toContain("promo-banner");
+});
+
+test("a row missing the BlockMapRow shape is refused", async function (): Promise<void> {
+  const error = await loaderError([{ role: "promo-banner" } as Record<string, unknown>]);
+  expect(error.code).toBe("BLOCK_MAP_INVALID");
+  expect(error.detail).toContain("promo-banner");
+});
+
+test("a project row with a null blockType is refused", async function (): Promise<void> {
+  const error = await loaderError([{ ...PROMO_ROW, blockType: null }]);
+  expect(error.code).toBe("BLOCK_MAP_INVALID");
+  expect(error.detail).toContain("blockType");
 });
