@@ -350,17 +350,17 @@ Patterns and pure modules for EmDash-backed projects (EmDash on Cloudflare Worke
 
 ### emdash/pattern-emdash-worker.ts
 
-**Purpose:** Cloudflare Worker entry: kit redirect table checked before the EmDash handler (file-like sources, off-site targets, 410s), `PluginBridge` re-exported, `createScheduledHandler()` wired.
+**Purpose:** Cloudflare Worker entry: kit redirect table checked before the EmDash handler (file-like sources, off-site targets, 410s), `PluginBridge` re-exported, `createScheduledHandler()` wired; the response wrapper is the one owner of security headers and preview noindex, setting the merged map from `security-headers.json` on every path outside `/_emdash`, the compiled CSP, and `X-Robots-Tag: noindex` on non-canonical hosts.
 
-**Usage:** Copy byte-unchanged to `./src/worker.ts`; reads the conversion-written `./src/emdash/worker-redirects.json`.
+**Usage:** Copy byte-unchanged to `./src/worker.ts`; reads the conversion-written `./src/emdash/worker-redirects.json`, `./src/emdash/security-headers.json` and `./src/emdash/canonical-host.json`.
 
 **When to use:** EmDash conversion setup, once per project.
 
 ### emdash/pattern-emdash-middleware.ts
 
-**Purpose:** Response middleware: merges `security-headers.json` into responses that lack them and sets `Cache-Control: public, max-age=3600` on image responses under `/_emdash/api/media/file/` and `/_image`.
+**Purpose:** Response middleware: sets `Cache-Control: public, max-age=3600` on image responses under `/_emdash/api/media/file/` and `/_image`, and `Cache-Control: no-store` on 404s. It does not merge security headers; the Worker wrapper owns those.
 
-**Usage:** Copy byte-unchanged to `./src/middleware.ts`; reads the conversion-written `./src/emdash/security-headers.json`.
+**Usage:** Copy byte-unchanged to `./src/middleware.ts`.
 
 **When to use:** EmDash conversion setup, once per project.
 

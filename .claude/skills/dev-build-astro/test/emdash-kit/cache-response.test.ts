@@ -77,6 +77,31 @@ test("the real middleware and Astro cache preserve same-URL draft publication an
   expect(renders).toBe(2);
 });
 
+// emdash-header-parity criterion 5 + the middleware half of the ownership
+// move: media still gets one-hour cache, and the security-header merge no
+// longer runs here (the Worker wrapper owns it), so a public response must
+// not gain the merged map.
+test("media routes get one-hour cache and public responses are not merged here", async () => {
+  const provider: ReturnType<typeof memoryCache> = memoryCache({});
+
+  const mediaRequest: Request = new Request("https://cache.invalid/_emdash/api/media/file/img.png");
+  const mediaContext: APIContext = createContext({ request: mediaRequest, defaultLocale: "" });
+  mediaContext.cache = new AstroCache(provider);
+  const media: Response = await onRequest(mediaContext, async (): Promise<Response> =>
+    new Response("png", { headers: { "Content-Type": "image/png" } }));
+  expect(media.headers.get("Cache-Control")).toBe("public, max-age=3600");
+
+  const pageRequest: Request = new Request("https://cache.invalid/about");
+  const pageContext: APIContext = createContext({ request: pageRequest, defaultLocale: "" });
+  pageContext.cache = new AstroCache(provider);
+  const page: Response = await onRequest(pageContext, async (): Promise<Response> =>
+    new Response("page", { headers: { "Content-Type": "text/html; charset=utf-8" } }));
+  expect(page.headers.get("X-Frame-Options")).toBeNull();
+  expect(page.headers.get("X-Content-Type-Options")).toBeNull();
+  expect(page.headers.get("Referrer-Policy")).toBeNull();
+  expect(page.headers.get("Permissions-Policy")).toBeNull();
+});
+
 test("the installed Cloudflare provider emits edge cache headers only for the successful page", async () => {
   const { default: cloudflareCache } = await import(path.join(siteDir, "node_modules/@astrojs/cloudflare/dist/cache/provider.js")) as { default: () => ReturnType<typeof memoryCache> };
   const provider: ReturnType<typeof memoryCache> = cloudflareCache();

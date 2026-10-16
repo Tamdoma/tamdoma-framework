@@ -113,12 +113,22 @@ test("happy path converts the fixture", async () => {
     "src/pages/locations/[slug].astro", "src/pages/404.astro",
     "src/pages/sitemap.xml.ts", "src/pages/sitemap-[collection].xml.ts",
     "src/components/Sections.astro", "src/emdash/adapters.ts", "src/emdash/security-headers.json",
+    "src/emdash/canonical-host.json",
   ]) {
     expect(existsSync(path.join(projectDir, rel))).toBe(true);
   }
-  // headers-single-writer criterion 5: the fixture analytics config declares
-  // no security.headers, so the converted map is {}.
-  expect(readFileSync(path.join(projectDir, "src", "emdash", "security-headers.json"), "utf8")).toBe("{}\n");
+  // emdash-header-parity criteria 1+7: the fixture analytics config declares
+  // no security.headers, so the converted map is the csp baseline alone, and
+  // the canonical host is written from deploy.yaml worker.canonical_host.
+  const expectedBaseline = JSON.stringify({
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Frame-Options": "DENY",
+  }, null, 2) + "\n";
+  expect(readFileSync(path.join(projectDir, "src", "emdash", "security-headers.json"), "utf8")).toBe(expectedBaseline);
+  expect(JSON.parse(
+    readFileSync(path.join(projectDir, "src", "emdash", "canonical-host.json"), "utf8"),
+  )).toEqual({ host: "fixture-static.test" });
   expect(existsSync(path.join(projectDir, "src", "pages", "about.astro"))).toBe(false);
   const slugRoute = readFileSync(path.join(projectDir, "src", "pages", "[slug].astro"), "utf8");
   expect(slugRoute).toContain('getEmDashEntry("pages"');
@@ -328,17 +338,39 @@ test("kit layout ships no tracking; converted layout preserves approved markup (
   expect(layout).toContain('const ANALYTICS_BANNER: string = ""');
 }, 120000);
 
-// headers-single-writer criterion 5: EmDash writes the security.headers map
-// it is given, unchanged — write-policy's reserved-name refusal must not leak
-// into the EmDash path through the moved parser.
-test("security.headers entries pass through to security-headers.json unchanged, including x-robots-tag", async () => {
+// headers-single-writer criterion 5, widened by emdash-header-parity: the
+// EmDash map keeps accepting reserved names (the static render refuses them,
+// the Worker wrapper sets them after the map so they can never undo CSP or
+// preview noindex); baseline keys replace their baseline value, other keys
+// are added, and write-order matches the static _headers order.
+test("security.headers entries merge into the baseline map, including x-robots-tag", async () => {
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const analyticsPath = path.join(projectDir, "inputs", "analytics-config.yaml");
   await writeFile(analyticsPath, readFileSync(analyticsPath, "utf8") + "  headers:\n    x-frame-options: SAMEORIGIN\n    x-robots-tag: noindex\n");
   const { exitCode, stderr } = runStdout(baseArgs(projectDir));
   expect(exitCode, stderr).toBe(0);
   const written = JSON.parse(readFileSync(path.join(projectDir, "src", "emdash", "security-headers.json"), "utf8")) as Record<string, string>;
-  expect(written).toEqual({ "x-frame-options": "SAMEORIGIN", "x-robots-tag": "noindex" });
+  expect(written).toEqual({
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+    "X-Frame-Options": "SAMEORIGIN",
+    "x-robots-tag": "noindex",
+  });
+}, 120000);
+
+// emdash-header-parity design: deploy config worker.canonical_host is a
+// required non-empty string; a deploy config without it halts the run.
+test("a deploy config without worker.canonical_host halts INVALID_CONFIG", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const deployPath = path.join(projectDir, "inputs", "deploy.yaml");
+  await writeFile(
+    deployPath,
+    readFileSync(deployPath, "utf8").replace("  canonical_host: fixture-static.test\n", ""),
+  );
+  const { exitCode, stderr } = runStdout(baseArgs(projectDir));
+  expect(exitCode, stderr).toBe(1);
+  expect(stderr).toContain("INVALID_CONFIG");
+  expect(stderr).toContain("canonical_host");
 }, 120000);
 
 test("a malformed security.headers map halts INVALID_CONFIG", async () => {
@@ -364,4 +396,8 @@ test("conversion materializes the compiled Worker policy and exports its path", 
   expect(existsSync(path.join(projectDir, workerPolicy))).toBe(true);
   expect(readFileSync(path.join(projectDir, workerPolicy), "utf8")).toBe(policy);
   expect(computeWrittenPaths(projectDir)).toContain(workerPolicy.split(path.sep).join("/"));
+  // emdash-header-parity criterion 7: the written-files list and receipt
+  // carry the generated canonical host file beside security-headers.json.
+  const hostRel: string = path.join("src", "emdash", "canonical-host.json").split(path.sep).join("/");
+  expect(computeWrittenPaths(projectDir)).toContain(hostRel);
 }, 120000);

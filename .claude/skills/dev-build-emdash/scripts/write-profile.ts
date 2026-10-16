@@ -39,6 +39,7 @@ import type {
   DeployAccountsRegistry,
   ProjectDeployConfig,
 } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
+import { mergeSecurityHeaders } from "../../_shared/libraries/csp/scripts/write-policy";
 import { readSecret } from "../../_shared/libraries/secret-env";
 import { escapeJsString, offerRouteWrites, pinSiteUrl } from "./lib/offer-routes";
 import { recordStep, resetStepRecords, writeRemovedPaths } from "./lib/step-record";
@@ -387,11 +388,18 @@ async function main(): Promise<void> {
   }
   const rerun = existingMiddleware !== null;
 
-  const deployRaw = loadYaml(readFileSync(path.resolve(args.deployConfig), "utf8")) as { account_label?: unknown };
+  const deployRaw = loadYaml(readFileSync(path.resolve(args.deployConfig), "utf8")) as {
+    account_label?: unknown;
+    worker?: { canonical_host?: unknown };
+  };
   if (typeof deployRaw.account_label !== "string" || deployRaw.account_label.length === 0) {
     throw new CodedError("INVALID_CONFIG", "deploy config has no account_label string");
   }
   const accountLabel = deployRaw.account_label;
+  const canonicalHost = deployRaw.worker?.canonical_host;
+  if (typeof canonicalHost !== "string" || canonicalHost.length === 0) {
+    throw new CodedError("INVALID_CONFIG", "deploy config has no worker.canonical_host string");
+  }
   const registryPath = args.registry !== null ? path.resolve(args.registry) : defaultRegistryPath(path.resolve(args.deployConfig));
   if (registryPath === null) {
     throw new CodedError("INVALID_CONFIG", "no registry file found next to deploy config or at the shared .spec/shared/infrastructure/deploy-accounts.yaml; pass --registry <path>");
@@ -568,7 +576,8 @@ async function main(): Promise<void> {
   }
 
   const headers = await loadAnalyticsHeaders(path.resolve(args.analyticsConfig));
-  put(path.join("src", "emdash", "security-headers.json"), JSON.stringify(headers ?? {}, null, 2) + "\n");
+  put(path.join("src", "emdash", "security-headers.json"), JSON.stringify(Object.fromEntries(mergeSecurityHeaders(headers)), null, 2) + "\n");
+  put(path.join("src", "emdash", "canonical-host.json"), JSON.stringify({ host: canonicalHost }, null, 2) + "\n");
 
   const overwritten = new Set<string>([...writes.keys()]);
   if (dropAbout) overwritten.add(path.join("src", "pages", "about.astro"));

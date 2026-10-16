@@ -400,20 +400,17 @@ export function toPolicyFile(contributions: CspContribution[]): CspPolicyFile {
   };
 }
 
-// The whole _headers file: the "/*" block (CSP line, baseline headers, then
-// security.headers overrides and additions) and the workers.dev noindex rule.
-export function renderHeaders(
-  policy: CspPolicyFile,
+// The baseline security headers with security.headers applied: a
+// case-insensitive name match replaces the baseline value on the baseline's
+// own key spelling, the remaining keys follow in sorted key order, written as
+// given. Reserved-name refusal stays with the static-site caller.
+export function mergeSecurityHeaders(
   securityHeaders: Record<string, string> | null,
-  analyticsPath: string | null,
-): string {
+): ReadonlyArray<readonly [string, string]> {
   const overrides = new Map<string, string>();
   const additions: Array<readonly [string, string]> = [];
   for (const [key, value] of Object.entries(securityHeaders ?? {})) {
     const name = key.toLowerCase();
-    if (RESERVED_HEADERS.has(name)) {
-      fail(analyticsPath ?? 'security.headers', 'security.headers key ' + key + ' is reserved (write-policy.ts authors it)');
-    }
     if (BASELINE_HEADERS.some(([baseline]) => baseline.toLowerCase() === name)) {
       overrides.set(name, value);
     } else {
@@ -422,10 +419,27 @@ export function renderHeaders(
   }
   additions.sort((a, b) => compareText(a[0], b[0]));
   return [
+    ...BASELINE_HEADERS.map(([name, value]) => [name, overrides.get(name.toLowerCase()) ?? value] as const),
+    ...additions,
+  ];
+}
+
+// The whole _headers file: the "/*" block (CSP line, then the merged baseline
+// headers) and the workers.dev noindex rule.
+export function renderHeaders(
+  policy: CspPolicyFile,
+  securityHeaders: Record<string, string> | null,
+  analyticsPath: string | null,
+): string {
+  for (const key of Object.keys(securityHeaders ?? {})) {
+    if (RESERVED_HEADERS.has(key.toLowerCase())) {
+      fail(analyticsPath ?? 'security.headers', 'security.headers key ' + key + ' is reserved (write-policy.ts authors it)');
+    }
+  }
+  return [
     '/*',
     '  Content-Security-Policy: ' + policy.header,
-    ...BASELINE_HEADERS.map(([name, value]) => '  ' + name + ': ' + (overrides.get(name.toLowerCase()) ?? value)),
-    ...additions.map(([key, value]) => '  ' + key + ': ' + value),
+    ...mergeSecurityHeaders(securityHeaders).map(([name, value]) => '  ' + name + ': ' + value),
     '',
     WORKERS_DEV_RULE,
     '  X-Robots-Tag: noindex',

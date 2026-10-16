@@ -658,6 +658,12 @@ describe('stage 6: emdash worker responses carry the compiled CSP', () => {
       fs.mkdirSync(emdashDir, { recursive: true });
       fs.copyFileSync(EMDASH_WORKER_PATTERN, path.join(srcDir, 'worker.ts'));
       fs.copyFileSync(EMDASH_REDIRECTS, path.join(emdashDir, 'worker-redirects.ts'));
+      for (const file of ['security-headers.json', 'canonical-host.json']) {
+        fs.copyFileSync(
+          path.join(ROOT, 'skills/dev-build-astro/test/emdash-kit/site/src/emdash', file),
+          path.join(emdashDir, file),
+        );
+      }
       fs.writeFileSync(
         path.join(emdashDir, 'worker-redirects.json'),
         JSON.stringify({

@@ -77,3 +77,16 @@ describe('pattern-package.emdash.json', () => {
     expect(readFileSync(PATTERN_PACKAGE_PATH, 'utf8')).not.toContain('@astrojs/sitemap');
   });
 });
+
+// emdash-header-parity criterion 8 (fixed references only; ownership prose
+// is judged by human review, not regexes): the kit docs name the generated
+// canonical host file the wrapper reads.
+describe('emdash kit header ownership docs', () => {
+  const KIT_README = path.join(SKILL_ROOT, 'kit', 'README.md');
+  const QUICKREF = path.join(SKILL_ROOT, 'kit', 'quickref.md');
+
+  test('kit README and quickref name canonical-host.json', () => {
+    expect(readFileSync(KIT_README, 'utf8')).toContain('canonical-host.json');
+    expect(readFileSync(QUICKREF, 'utf8')).toContain('canonical-host.json');
+  });
+});

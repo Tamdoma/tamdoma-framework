@@ -180,6 +180,15 @@ test("concurrent browser runs have separate temporary runtime state", async () =
   expect(second["CDP_PROFILE_DIR"]).toBe(path.join(secondScratch, "chrome-profile"));
 });
 
+// emdash-header-parity criterion 8 (fixed references only; ownership prose
+// is judged by human review, not regexes): the convert route doc names the
+// generated host file and its deploy-config source.
+test("the convert doc names the canonical host file and its config source", async () => {
+  const convertDocText = readFileSync(CONVERT_DOC, "utf8");
+  expect(convertDocText).toContain("canonical-host.json");
+  expect(convertDocText).toContain("worker.canonical_host");
+});
+
 test("documented convert and import routes forward gate inputs and land evidence in the resolved dir", async () => {
   const wallStart = Date.now();
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
@@ -226,6 +235,8 @@ test("documented convert and import routes forward gate inputs and land evidence
   expect(convertText).toContain("--analytics-config-path <analytics_config_path>");
   expect(convertText).toContain("--evidence-dir <evidence_dir>");
 
+
+
   const docPlaceholders: Record<string, string> = {
     ...placeholders,
     // The doc's trailing note adds --redirect-map when the handoff carries
@@ -251,20 +262,26 @@ test("documented convert and import routes forward gate inputs and land evidence
     expect(result.exitCode).toBe(0);
   }
 
-  // F5 control: the pre-fix gate invocation (project only, no handoff
-  // inputs) fails consent with CONSENT_MISSING_CONFIG on the same project.
-  const bare = run([process.execPath, RUN_GATES, "--project", projectDir]);
+  // F5 control: run-gates against the built dist without the handoff
+  // analytics input fails consent with CONSENT_MISSING_CONFIG on the same
+  // project. (--dist-root is required today: without it every dist-scoped
+  // gate halts DIST_ROOT_MISSING before consent is evaluated.)
+  const builtRoot = (JSON.parse(readFileSync(path.join(projectDir, ".build-published.json"), "utf8")) as { built_root: string }).built_root;
+  const bare = run([process.execPath, RUN_GATES, "--project", projectDir, "--dist-root", builtRoot]);
   expect(bare.exitCode).toBe(1);
   expect(bare.out).toContain("CONSENT_MISSING_CONFIG");
 
   // F5: with the forwarded analytics input the script-execution gate is a
-  // real run, not the noop path.
+  // real run, not the noop path. It needs the same --dist-root the run-gates
+  // loop passes; without it the inner verify halts DIST_ROOT_MISSING.
   const scriptExec = await runWithBrowserRetry([
     process.execPath,
     GATE_SCRIPT_EXECUTION,
     projectDir,
     "--analytics-config-path",
     inputs("analytics-config.yaml"),
+    "--dist-root",
+    builtRoot,
   ], browser);
   expect(scriptExec.exitCode).toBe(0);
   expect(scriptExec.out).toContain("script-execution: ok");
