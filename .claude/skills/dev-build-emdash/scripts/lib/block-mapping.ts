@@ -10,6 +10,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import Ajv, { type SchemaObject, type ValidateFunction } from "ajv";
 import { toSchemaSlug } from "../../../dev-build-astro/kit/emdash/schema-slug";
 import { humanizeLabel, type LabelCatalog } from "./labels";
 
@@ -104,31 +105,44 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+const subFieldSchema: SchemaObject = {
+  type: "object",
+  required: ["name", "type", "required"],
+  properties: {
+    name: { type: "string", pattern: "^[a-z][a-zA-Z0-9_-]*$" },
+    type: { enum: ["text", "string", "image"] },
+    required: { type: "boolean" },
+    markdown: { const: true },
+  },
+};
+const projectRowValidator: Ajv = new Ajv();
+const validateProjectRow: ValidateFunction<BlockMapRow> = projectRowValidator.compile<BlockMapRow>({
+  type: "object",
+  required: ["role", "blockType", "pageFields", "fields"],
+  properties: {
+    role: { type: "string", minLength: 1 },
+    blockType: { type: "string" },
+    pageFields: { type: ["array", "null"], items: { type: "string" } },
+    fields: {
+      type: "array",
+      items: {
+        ...subFieldSchema,
+        properties: {
+          ...subFieldSchema.properties,
+          type: { enum: ["text", "string", "image", "repeater"] },
+          items: { type: "array", items: subFieldSchema },
+        },
+      },
+    },
+  },
+});
+
 function readProjectRow(raw: RawRow, file: string, index: number): BlockMapRow {
   const label = "row " + String(index + 1) + (typeof raw.role === "string" ? " " + JSON.stringify(raw.role) : "");
-  const fail = (problem: string): never => {
-    throw new BlockMapError(file + ": " + label + " " + problem);
-  };
-  if (typeof raw.role !== "string" || raw.role.length === 0) fail("has no role");
-  if (raw.blockType === null || raw.blockType === undefined) fail("blockType is null; project rows add block types only");
-  if (typeof raw.blockType !== "string") fail("blockType is not a string");
-  if (raw.pageFields !== null && raw.pageFields !== undefined && !Array.isArray(raw.pageFields)) fail("pageFields is not an array or null");
-  if (!Array.isArray(raw.fields)) fail("fields is not an array");
-  for (const field of raw.fields) {
-    if (!isRecord(field) || typeof field.name !== "string") fail("a field has no name");
-    if (field.type !== "text" && field.type !== "string" && field.type !== "image" && field.type !== "repeater") {
-      fail("field " + JSON.stringify(field.name) + " has an unknown type " + JSON.stringify(field.type));
-    }
-    if (field.type === "repeater" && field.items !== undefined && !Array.isArray(field.items)) {
-      fail("repeater " + JSON.stringify(field.name) + " items is not an array");
-    }
+  if (!validateProjectRow(raw)) {
+    throw new BlockMapError(file + ": " + projectRowValidator.errorsText(validateProjectRow.errors, { dataVar: label }));
   }
-  return {
-    role: raw.role as string,
-    blockType: raw.blockType as string,
-    pageFields: (raw.pageFields === undefined ? null : raw.pageFields) as string[] | null,
-    fields: raw.fields as BlockMapField[],
-  };
+  return raw;
 }
 
 /**
