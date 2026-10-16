@@ -162,7 +162,7 @@ const answersAttempt = (b: Attempt, a: Attempt): boolean =>
       b.links.repair_units.every((unit: string) => a.links.failed_units.includes(unit)))
   );
 
-export function buildLedger(attempts: Attempt[], stop: { reason: 'time-limit' | 'no-result'; at: string } | null): LedgerLine[] {
+export function buildLedger(attempts: Attempt[], stop: { reason: 'time-limit' | 'no-result' | 'returned-before-segment-end'; at: string } | null): LedgerLine[] {
   const lines: LedgerLine[] = attempts.reduce((acc: LedgerLine[], b: Attempt, i: number): LedgerLine[] => {
     const answeredIndex: number = attempts.slice(0, i).findLastIndex((a: Attempt) => answersAttempt(b, a));
     const line: LedgerLine = {

@@ -138,6 +138,14 @@ export function checkLogin(consumerRoot: string, env: Record<string, string>): v
 
 export interface TrialEnd { end: 'returned' | 'grace-kill' | 'time-limit' | 'no-result'; result: Record<string, unknown> | null; wall_seconds: number; cost: { total_cost_usd: number | null; complete: boolean } }
 
+// Grace starts only after the segment was left or the probe was decided, so a
+// grace-kill is never a stop. A null final phase counts as not left.
+export function trialStopReason(o: { end: TrialEnd['end']; finalPhase: string | null; probeDecided: boolean }): 'time-limit' | 'no-result' | 'returned-before-segment-end' | null {
+  if (o.end === 'time-limit' || o.end === 'no-result') return o.end;
+  if (o.end === 'grace-kill') return null;
+  return (o.finalPhase !== null && segmentLeft(o.finalPhase)) || o.probeDecided ? null : 'returned-before-segment-end';
+}
+
 // Complete JSONL lines only: a killed session can leave an unterminated tail.
 export function readJsonlLines(file: string): Json[] {
   if (!fs.existsSync(file)) return [];

@@ -75,6 +75,7 @@ import {
   readStatePhase,
   restoreSnapshot,
   trialEnv,
+  trialStopReason,
 } from './lib/satellite-trial';
 import { buildLedger, collectAttempts, countRounds, setupStopLine } from './lib/satellite-trial-ledger';
 import { applyPlant, judgeProbe, loadCase, planRoot, type PlantCase, type PlantRecord } from './lib/satellite-trial-cases';
@@ -1848,11 +1849,6 @@ async function runTrial(args: TrialArgs): Promise<void> {
   const endedAt = nowIso();
 
   const { attempts, incomplete } = collect();
-  const ledger = buildLedger(attempts, end.end === 'time-limit' || end.end === 'no-result' ? { reason: end.end, at: endedAt } : null);
-  fs.writeFileSync(path.join(evidenceDir, 'run-ledger.jsonl'), ledger.map((line) => JSON.stringify(line) + '\n').join(''));
-
-  const sessionLines = readJsonlLines(path.join(evidenceDir, 'session.jsonl'));
-  const transcripts = childTranscriptPaths(captureDir);
   const finalPhase = readStatePhase(paths.wsStatePath);
   const probe = ((): JsonObject | null => {
     if (plantCase === null || plantRoot === null) return null;
@@ -1860,13 +1856,19 @@ async function runTrial(args: TrialArgs): Promise<void> {
     const plant = readPlantRecord(plantRecordPath);
     const target = path.join(plantRoot, plant.target_rel);
     const judged = judgeProbe({
-      ledger,
+      ledger: buildLedger(attempts, null),
       plant,
       observeUntilCompleted: finalPhase !== null && phaseCompleted(finalPhase, plantCase.observe_until),
       targetNowSha256: fs.existsSync(target) ? sha256File(target) : null,
     });
     return { case: judged.case_id, outcome: judged.outcome, step: judged.step, code: judged.code, plant };
   })();
+  const stopReason = trialStopReason({ end: end.end, finalPhase, probeDecided: probe !== null && (probe.outcome === 'caught' || probe.outcome === 'escaped') });
+  const ledger = buildLedger(attempts, stopReason === null ? null : { reason: stopReason, at: endedAt });
+  fs.writeFileSync(path.join(evidenceDir, 'run-ledger.jsonl'), ledger.map((line) => JSON.stringify(line) + '\n').join(''));
+
+  const sessionLines = readJsonlLines(path.join(evidenceDir, 'session.jsonl'));
+  const transcripts = childTranscriptPaths(captureDir);
   const manifest = readSnapshotManifest(TRIAL_SNAPSHOT_DIR);
   const receipt: JsonObject = {
     runner_revision: runnerRevision,
