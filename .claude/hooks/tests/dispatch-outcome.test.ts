@@ -29,7 +29,7 @@ import {
   openDeclaredOutputWindow,
   readHookState
 } from '../infrastructure/hook-state';
-import { takeCompletionNotices } from '../infrastructure/hook-state';
+import { takeCompletionNotices, writeHookState } from '../infrastructure/hook-state';
 import { leasePath } from '../infrastructure/session-lease';
 import type { SkillDispatch } from '../infrastructure/hook-state';
 import { completeDispatch } from '../posttool/skill-completion';
@@ -190,11 +190,13 @@ describe('completeDispatch outcome evaluator', () => {
       writeLog(handoff.outputs.log_path as string, 'complete');
       fs.mkdirSync(path.dirname(leasePath()), { recursive: true });
       fs.writeFileSync(leasePath(), JSON.stringify({ session_id: SESSION, last_seen: Date.now() }));
+      const beforeCompletion: ReturnType<typeof readHookState> = readHookState(true);
 
       const line: string | null = completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
 
       expect(fs.readFileSync(specPath('orchestrator', 'state.md'), 'utf8')).toContain('phase: phase-b');
       expect(dispatchOf(dispatch.window_key)).toBeUndefined();
+      writeHookState(beforeCompletion);
       expect(takeCompletionNotices(SESSION)).toEqual([line as string]);
       expect(takeCompletionNotices(SESSION)).toEqual([]);
     }

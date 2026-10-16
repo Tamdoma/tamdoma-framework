@@ -714,6 +714,11 @@ function preserveStrictOwnedState(
   } else {
     delete mergedState.skill_dispatches;
   }
+  if (currentState.retired_completion_notices !== undefined) {
+    mergedState.retired_completion_notices = currentState.retired_completion_notices;
+  } else {
+    delete mergedState.retired_completion_notices;
+  }
   if (currentState.slot_dispatches !== undefined) {
     mergedState.slot_dispatches = currentState.slot_dispatches;
   } else {
