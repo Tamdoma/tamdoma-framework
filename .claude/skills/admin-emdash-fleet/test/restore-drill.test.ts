@@ -8,7 +8,7 @@ import { renderEmdashDrillConfig, type EmdashWranglerConfig } from "../../dev-cf
 import type { BackupManifest, BackupRunRecord } from "../scripts/libraries/contracts";
 import { FleetHalt, type FleetHaltCode } from "../scripts/libraries/halt";
 import { runDrill, type DrillDeps, type DrillEvidence, type DrillInput } from "../scripts/run-restore-drill";
-import { fakeRunner, type FakeRunner } from "./helpers/fake-runner";
+import { fakeRunner, replay, type FakeRunner } from "./helpers/fake-runner";
 
 const SKILL = path.join(import.meta.dir, "..");
 const RAW_EXPORT = readFileSync(path.join(import.meta.dir, "fixtures", "export-raw.sql"), "utf8");
@@ -43,6 +43,7 @@ type World = {
 type Knobs = {
   haveCommit: boolean;
   exportBody: string;
+  d1ExecuteCase: "p3-d1-execute-ordered" | "p3-d1-execute-fk-order";
   stubbornD1: boolean;
   stubbornObject: boolean;
   objectGetError: string;
@@ -57,6 +58,7 @@ type Knobs = {
 const defaultKnobs = (): Knobs => ({
   haveCommit: true,
   exportBody: RAW_EXPORT,
+  d1ExecuteCase: "p3-d1-execute-ordered",
   stubbornD1: false,
   stubbornObject: false,
   objectGetError: NOT_FOUND,
@@ -121,68 +123,76 @@ const readEvidence = (): DrillEvidence => JSON.parse(readFileSync(evidencePath()
 const argsKey = (args: string[]): string => args.join(" ");
 const fileArg = (args: string[]): string => args[args.indexOf("--file") + 1];
 
-const respond = (args: string[]): string => {
+const respond = (args: string[]) => {
   world.events.push(argsKey(args).replace(repoRoot, "<repo>"));
   const [group, sub, third, fourth] = args;
   if (group === "r2" && sub === "object") {
     const key = third === "get" || third === "put" || third === "delete" ? args[3] : "";
     if (third === "get") {
       const body = world.store.get(key);
-      if (body === undefined) throw new DeployHalt("WORKER_ESTABLISH_FAILED", knobs.objectGetError, "test");
-      writeFileSync(fileArg(args), body);
-      return "";
+      if (body === undefined) {
+        // Any other read-back error is an injection; the recorded absent case carries the not-found answer.
+        if (knobs.objectGetError !== NOT_FOUND) throw new DeployHalt("WORKER_ESTABLISH_FAILED", knobs.objectGetError, "test");
+        return replay(args, { case: "p3-r2-object-get-absent" });
+      }
+      return replay(args, { case: "p3-r2-object-get", fileContents: { "files/object": body.toString() } });
     }
     if (third === "put") {
       world.store.set(key, readFileSync(fileArg(args)));
-      return "";
+      return replay(args);
     }
     if (!knobs.stubbornObject) world.store.delete(key);
-    return "Delete complete";
+    return replay(args);
   }
   if (group === "r2" && sub === "bucket") {
     if (third === "create") {
+      // Injection: the invalid-name refusal has no recording.
       if (!R2_BUCKET_NAME.test(args[3])) throw new DeployHalt("EMDASH_RESOURCE_CREATE_FAILED", `The bucket name "${args[3]}" is invalid`, "test");
       world.buckets.push(args[3]);
     }
     else world.buckets = world.buckets.filter((name) => name !== args[3]);
-    return "";
+    return replay(args);
   }
   if (group === "d1" && sub === "create") {
     world.d1.push({ uuid: "drill-d1-id", name: third });
-    return "";
+    return replay(args);
   }
   if (group === "d1" && sub === "execute") {
-    world.executedSql = readFileSync(args[args.indexOf("--file") + 1], "utf8");
-    return "";
+    const result = replay(args, { case: knobs.d1ExecuteCase });
+    if (result.exit_code === 0) world.executedSql = readFileSync(args[args.indexOf("--file") + 1], "utf8");
+    return result;
+  }
+  if (group === "d1" && sub === "export") {
+    return replay(args, { case: "p3-d1-export", fileContents: { "files/export.sql": knobs.exportBody } });
   }
   if (group === "d1" && sub === "delete") {
     if (!knobs.stubbornD1) world.d1 = world.d1.filter((db) => db.name !== third);
-    return "";
+    return replay(args);
   }
   if (group === "kv" && third === "create") {
     world.evidenceAtKvCreate = existsSync(evidencePath()) ? readEvidence() : null;
     world.kv.push({ id: "drill-kv-id", title: fourth });
-    return "";
+    return replay(args, { case: "p3-kv-create" });
   }
   if (group === "kv" && third === "delete") {
     world.kv = world.kv.filter((namespace) => namespace.id !== args[args.indexOf("--namespace-id") + 1]);
-    return "";
+    return replay(args);
   }
   if (group === "delete") {
     world.workers = world.workers.filter((name) => name !== args[args.indexOf("--name") + 1]);
-    return "";
+    return replay(args);
   }
   throw new Error(`unexpected wrangler call: ${argsKey(args)}`);
 };
 
 const makeDeps = (): DrillDeps => {
-  repoRunner = fakeRunner({ respond, exportBody: knobs.exportBody, projectRoot: repoRoot });
+  repoRunner = fakeRunner({ respond, projectRoot: repoRoot });
   deployRunnerFake = fakeRunner({
     respond: (args) => {
       world.events.push(`deploy-runner ${argsKey(args)}`);
       if (args[0] !== "deploy") throw new Error(`unexpected deploy call: ${argsKey(args)}`);
       world.workers.push(DRILL);
-      return "";
+      return replay(args, { case: "p3-deploy" });
     },
   });
   return {
@@ -323,6 +333,25 @@ describe("criterion 1 and 2: the drill", () => {
     expect(evidence.reorder_check).toEqual({ reorder: "ok", check: "ok" });
     expect(evidence.sorted_equal?.a).toBe(evidence.sorted_equal?.b ?? -1);
     expect(evidence.sorted_equal?.a).toBeGreaterThan(50);
+  });
+
+  test("the recorded FK-order execute failure halts EMDASH_RESOURCE_CREATE_FAILED and every created resource is removed with read-back", async () => {
+    knobs.d1ExecuteCase = "p3-d1-execute-fk-order";
+    const error = await runDrill(makeDeps(), input()).then(
+      () => null,
+      (caught: Error) => caught,
+    );
+    expect(error).toBeInstanceOf(DeployHalt);
+    expect((error as DeployHalt).code).toBe("EMDASH_RESOURCE_CREATE_FAILED");
+    expect((error as DeployHalt).message).toContain("no such table: main.media_folders");
+    expect(world.d1).toEqual([]);
+    expect(world.kv).toEqual([]);
+    expect(world.buckets).toEqual([]);
+    expect(world.workers).toEqual([]);
+    expect([...world.store.keys()].filter((key) => key.startsWith(DRILL))).toEqual([]);
+    const evidence = readEvidence();
+    expect(evidence.status).toBe("failed");
+    expect(evidence.cleanup?.every((step) => step.proven)).toBe(true);
   });
 
   test("an unequal re-export throws RESTORE_COMPARE_FAILED and cleanup still runs", async () => {
@@ -543,8 +572,10 @@ describe("criterion 5: forbidden commands and leaked URLs", () => {
     const deps = makeDeps();
     const leaky = "Uploading to https://x.r2.cloudflarestorage.com/d1-export/abc.sql?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Signature=deadbeef";
     const leakyRunner = fakeRunner({
-      respond: (args) => (args[0] === "d1" && args[1] === "export" ? leaky : respond(args)),
-      exportBody: knobs.exportBody,
+      respond: (args) =>
+        args[0] === "d1" && args[1] === "export"
+          ? replay(args, { case: "p3-d1-export", fileContents: { "files/export.sql": knobs.exportBody }, mutate: (r) => ({ ...r, stdout: leaky }) })
+          : respond(args),
       projectRoot: repoRoot,
     });
     await runDrill({ ...deps, runner: leakyRunner }, input());

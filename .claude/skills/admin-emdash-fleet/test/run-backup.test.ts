@@ -2,13 +2,12 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { DeployHalt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
 import { writeHeartbeat } from "../scripts/libraries/backup-store";
 import type { BackupRunRecord, Fleet, FleetHeartbeat, SiteResult } from "../scripts/libraries/contracts";
 import { dump, load } from "js-yaml";
 import { bunSpawn, childEnv, runBackup, type RunBackupDeps, type Spawn } from "../scripts/run-backup";
 import { toHeartbeat, type HeartbeatInput } from "../scripts/write-heartbeat";
-import { fakeRunner } from "./helpers/fake-runner";
+import { fakeRunner, replay } from "./helpers/fake-runner";
 
 const fleet = (...sites: Array<[string, string]>): Fleet => ({ _schema_version: "1.0.0", sites: sites.map(([repo_root, workspace]) => ({ repo_root, workspace })) });
 
@@ -118,12 +117,11 @@ describe("heartbeat", () => {
         const file = args[args.indexOf("--file") + 1];
         if (args[2] === "put") {
           objects.set(args[3], readFileSync(file));
-          return "";
+          return replay(args);
         }
         const object = objects.get(args[3]);
-        if (object === undefined) throw new DeployHalt("WORKER_ESTABLISH_FAILED", "The specified key does not exist", "test");
-        writeFileSync(file, object);
-        return "";
+        if (object === undefined) return replay(args, { case: "p3-r2-object-get-absent" });
+        return replay(args, { case: "p3-r2-object-get", fileContents: { "files/object": object.toString() } });
       },
     });
     const input: HeartbeatInput = { run_id: "20261002T030000Z", started_at: "2026-10-02T03:00:00Z", finished_at: "2026-10-02T03:05:00Z", sites: [result("site-a", "ok"), result("site-b", "failed")] };

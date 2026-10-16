@@ -11,7 +11,7 @@ import { checkAdminLogin, checkBackupFreshness, checkHomepage, checkLatestBuild,
 import { postGraphql } from "../scripts/libraries/health-graphql";
 import { healthSite, readHealthRecord } from "../scripts/health-site";
 import { D1_LIMIT_BYTES } from "../scripts/libraries/health-rules";
-import { fakeRunner } from "./helpers/fake-runner";
+import { fakeRunner, replay } from "./helpers/fake-runner";
 
 const FIXTURES = path.join(import.meta.dir, "fixtures/health");
 const fixture = (name: string) => JSON.parse(readFileSync(path.join(FIXTURES, name), "utf8"));
@@ -39,7 +39,7 @@ const deps = (overrides: Partial<CheckDeps> = {}): CheckDeps => ({
   livenessRoutes: ["/"],
   canonicalHost: "example.test",
   account,
-  runner: fakeRunner({ respond: () => "" }),
+  runner: fakeRunner({ respond: (args) => replay(args) }),
   bucket: "fleet-backups",
   workerName: "site-a",
   workerTag: "worker-tag-a",
@@ -299,7 +299,7 @@ describe("overdue-publications (criterion 7)", () => {
     const checks = await runChecks({
       ...deps(),
       io: io({ listBuilds: async () => parseBuilds(fixture("builds-newest-success.json")), graphql: async () => fixture("graphql-worker-clean.json").data }),
-      runner: fakeRunner({ respond: () => "bucket info" }),
+      runner: fakeRunner({ respond: (args) => replay(args) }),
     });
     expect(checks).toHaveLength(9);
     const scheduled = checks.find((check) => check.id === "scheduled-task");
@@ -327,10 +327,8 @@ const runRecord = (overrides: Partial<BackupRunRecord>): BackupRunRecord => ({
 const runnerWith = (record: BackupRunRecord | null) =>
   fakeRunner({
     respond: (args) => {
-      if (record === null) throw new DeployHalt("WORKER_ESTABLISH_FAILED", "The specified key does not exist", "test");
-      const file = args[args.indexOf("--file") + 1];
-      writeFileSync(file, JSON.stringify(record));
-      return "";
+      if (record === null) return replay(args, { case: "p3-r2-object-get-absent" });
+      return replay(args, { case: "p3-r2-object-get", fileContents: { "files/object": JSON.stringify(record) } });
     },
   });
 
@@ -372,7 +370,7 @@ const d1Fetch = (fileSize: number) =>
 
 const usageDeps = (): CheckDeps =>
   deps({
-    runner: fakeRunner({ respond: () => JSON.stringify({ name: "site-a-media", object_count: "60", bucket_size: "2.69 MB" }) }),
+    runner: fakeRunner({ respond: (args) => replay(args) }),
     io: io({ graphql: async () => fixture("graphql-images.json").data }),
   });
 
@@ -382,8 +380,8 @@ describe("usage (criterion 9)", () => {
     const result = await checkUsage(usageDeps());
     expect(result.status).toBe("pass");
     expect(result.observed).toContain("7.90 GiB");
-    expect(result.observed).toContain("60");
-    expect(result.observed).toContain("2.69 MB");
+    expect(result.observed).toContain('"object_count": "0"');
+    expect(result.observed).toContain('"bucket_size": "0 B"');
     expect(result.observed).toContain("images requests last hour 128");
   });
 
@@ -452,12 +450,11 @@ describe("healthSite (criterion 11)", () => {
         const file = args[args.indexOf("--file") + 1];
         if (args[2] === "put") {
           objects.set(key, readFileSync(file, "utf8"));
-          return "";
+          return replay(args);
         }
         const object = objects.get(key);
-        if (object === undefined) throw new DeployHalt("WORKER_ESTABLISH_FAILED", "The specified key does not exist", "test");
-        writeFileSync(file, object);
-        return "";
+        if (object === undefined) return replay(args, { case: "p3-r2-object-get-absent" });
+        return replay(args, { case: "p3-r2-object-get", fileContents: { "files/object": object } });
       },
     });
 

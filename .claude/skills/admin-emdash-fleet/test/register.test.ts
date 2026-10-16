@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { existsSync, readFileSync, writeFileSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 import { mkdir, mkdtemp, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import path from "path";
@@ -10,7 +10,7 @@ import type { BackupRunRecord, Fleet } from "../scripts/libraries/contracts";
 import { FleetHalt } from "../scripts/libraries/halt";
 import type { SiteResult } from "../scripts/libraries/contracts";
 import { runRegister, type RegisterDeps, type SpawnResult } from "../scripts/run-register";
-import { fakeRunner, type FakeRunner } from "./helpers/fake-runner";
+import { fakeRunner, replay, type FakeRunner } from "./helpers/fake-runner";
 
 const ENV_NAMES = ["FLEET_TEST_ACCOUNT_ID", "FLEET_TEST_API_TOKEN", "FLEET_TEST_BACKUP_BUCKET"] as const;
 const originalEnv: Record<string, string | undefined> = Object.fromEntries(ENV_NAMES.map((name) => [name, process.env[name]]));
@@ -116,8 +116,7 @@ const harness = ({ buckets = [BUCKET], record = runRecord(), spawnResult, env = 
   const runner = fakeRunner({
     respond: (args) => {
       if (args.join(" ").startsWith(`r2 object get ${RECORD_KEY} --file `)) {
-        writeFileSync(args[args.indexOf("--file") + 1], JSON.stringify(record));
-        return "Download complete";
+        return replay(args, { case: "p3-r2-object-get", fileContents: { "files/object": JSON.stringify(record) } });
       }
       throw new Error(`unexpected wrangler call: ${args.join(" ")}`);
     },

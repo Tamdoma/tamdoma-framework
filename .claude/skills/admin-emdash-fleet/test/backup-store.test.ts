@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { DeployHalt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
 import type { Alert, BackupRunRecord, FleetHeartbeat } from "../scripts/libraries/contracts";
 import { FleetHalt } from "../scripts/libraries/halt";
 import {
@@ -14,7 +13,7 @@ import {
   writeHeartbeat,
   writeRunRecord,
 } from "../scripts/libraries/backup-store";
-import { fakeRunner, type FakeRunner } from "./helpers/fake-runner";
+import { fakeRunner, replay, type FakeRunner } from "./helpers/fake-runner";
 
 const BUCKET = "fleet-backups";
 const LEAKY_EXPORT_STDOUT =
@@ -30,16 +29,16 @@ const objectArg = (args: string[]): string => args[3].slice(`${BUCKET}/`.length)
 const bucketRunner = (store: Bucket, corruptGet = false): FakeRunner =>
   fakeRunner({
     respond: (args) => {
-      if (args[0] === "d1") return LEAKY_EXPORT_STDOUT;
+      if (args[0] === "d1") return replay(args, { case: "p3-d1-export", mutate: (r) => ({ ...r, stdout: LEAKY_EXPORT_STDOUT }) });
       if (args[0] !== "r2" || args[1] !== "object") throw new Error(`unexpected command ${args.join(" ")}`);
       if (args[2] === "put") {
         store.set(objectArg(args), readFileSync(fileArg(args)));
-        return "";
+        return replay(args);
       }
       const body = store.get(objectArg(args));
-      if (body === undefined) throw new DeployHalt("WORKER_ESTABLISH_FAILED", "The specified key does not exist", "fleet/backup-store");
-      writeFileSync(fileArg(args), corruptGet ? Buffer.concat([body, Buffer.from("x")]) : body);
-      return "";
+      if (body === undefined) return replay(args, { case: "p3-r2-object-get-absent" });
+      const bytes = corruptGet ? Buffer.concat([body, Buffer.from("x")]) : body;
+      return replay(args, { case: "p3-r2-object-get", fileContents: { "files/object": bytes.toString() } });
     },
   });
 

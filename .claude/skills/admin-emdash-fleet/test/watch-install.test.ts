@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import type { CfEnvelope } from "../../_shared/libraries/cf-transport";
 import type { WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
-import { fakeRunner, type FakeRunner } from "./helpers/fake-runner";
+import { fakeRunner, replay, type FakeRunner } from "./helpers/fake-runner";
 import {
   WATCH_CRON,
   WATCH_WORKER,
@@ -53,7 +53,7 @@ const makeDeps = (
   const runner = fakeRunner({
     respond: (args) => {
       if (deployFail !== undefined && args[0] === "deploy") throw deployFail;
-      return "";
+      return replay(args);
     },
   });
   let clock = new Date("2026-10-03T00:00:00Z").getTime();
