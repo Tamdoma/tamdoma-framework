@@ -124,7 +124,7 @@ Use these sparingly in the user prompt, not in the handoff:
 
 Invoke the skill with the `Skill` tool. For `argument-kind: handoff` the argument is the handoff path: marker-rooted `/.spec/...` or repo-relative; native absolute paths are not supported. For `argument-kind: positional` the argument is a name, flags, or empty.
 
-`pretool-skill` normalizes the invocation, validates the handoff against the Skill-applicable rules, creates the declared output directories, and opens the handoff's path-scoped declared-output window so the forked skill's Write/Edit calls can reach only its declared outputs.
+`pretool-skill` normalizes the invocation, validates the handoff against the Skill-applicable rules, opens the handoff's path-scoped declared-output window, and creates the declared output directories so the forked skill's Write/Edit calls can reach only its declared outputs.
 
 The skill then runs in a fork. A handoff skill carries ten ordered SKILL.md `!` page lines running `inject-context.ts <skill> "$ARGUMENTS" --page N` (N = 1..10) on the bare argument, which print the handoff first and then the principles, kit quickref and contracts, the route's libraries, and the route's subroutine documents into the fork's context; a failed, missing, or misordered page line means a visibly broken fork, not silently absent context. A positional skill carries no `!` lines and reads `$ARGUMENTS` in the body; its log carries frontmatter facts per [log-facts-contract.md](../../skills/_shared/log-facts-contract.md).
 
