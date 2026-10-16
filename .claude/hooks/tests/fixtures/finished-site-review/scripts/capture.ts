@@ -62,6 +62,9 @@ const SEEDED: Record<string, readonly { judgment: string; routes: readonly strin
     { judgment: 'missing-action', routes: ['/', '/services/drain-clearing', '/services/water-main-repair'] },
     { judgment: 'shape-fit', routes: ['/', '/services/drain-clearing'] },
     { judgment: 'status-page', routes: ['/404.html'] },
+    { judgment: 'product-first-screen', routes: ['/products/drain-jetter'] },
+    { judgment: 'image-delivery', routes: ['/products/drain-jetter'] },
+    { judgment: 'card-navigation', routes: ['/products/drain-jetter'] },
   ],
   acceptable: [],
 };
@@ -177,6 +180,7 @@ const SLUGS = [
   { unit_id: 'index', page: 'src/pages/index.astro', spec: 'index', route: '/' },
   { unit_id: 'services-drain-clearing', page: 'src/pages/services-drain-clearing.astro', spec: 'services-drain-clearing', route: '/services/drain-clearing' },
   { unit_id: 'services-water-main-repair', page: 'src/pages/services-water-main-repair.astro', spec: 'services-water-main-repair', route: '/services/water-main-repair' },
+  { unit_id: 'products-drain-jetter', page: 'src/pages/products-drain-jetter.astro', spec: 'products-drain-jetter', route: '/products/drain-jetter' },
 ] as const;
 
 const STATUS_PAGES = [
@@ -188,6 +192,7 @@ const WRITER_UNITS = [
   { unit_id: 'index', unit_type: 'core-homepage', path: 'core-pages/index.md', spec: 'index', route: '/', title: 'Acme Drains' },
   { unit_id: 'drain-clearing', unit_type: 'service-page', path: 'service-pages/drain-clearing.md', spec: 'drain-clearing', route: '/services/drain-clearing', title: 'Drain clearing' },
   { unit_id: 'water-main-repair', unit_type: 'service-page', path: 'service-pages/water-main-repair.md', spec: 'water-main-repair', route: '/services/water-main-repair', title: 'Water main repair' },
+  { unit_id: 'drain-jetter', unit_type: 'product-page', path: 'product-pages/drain-jetter.md', spec: 'drain-jetter', route: '/products/drain-jetter', title: 'Acme Drain Jetter' },
 ] as const;
 
 const DESIGN_REL = LANE_REL + '/design';
@@ -261,6 +266,8 @@ function fabricateProducerTree(fixtureCase: string): void {
       'comp-section-list': { astroComponent: 'sections/SectionList.astro', status: 'matched', source: 'content', category: 'content-blocks' },
       'comp-section-prices': { astroComponent: 'sections/SectionPrices.astro', status: 'matched', source: 'content', category: 'content-blocks' },
       'comp-section-cta': { astroComponent: 'sections/SectionCta.astro', status: 'matched', source: 'content', category: 'content-blocks' },
+      'comp-section-product-detail': { astroComponent: 'sections/SectionProductDetail.astro', status: 'matched', source: 'content', category: 'content-blocks' },
+      'comp-card-product': { astroComponent: 'cards/CardProduct.astro', status: 'matched', source: 'content', category: 'cards' },
       'comp-header-main': { astroComponent: 'chrome/HeaderMain.astro', status: 'matched', source: 'chrome', category: 'chrome' },
       'comp-footer-main': { astroComponent: 'chrome/FooterMain.astro', status: 'matched', source: 'chrome', category: 'chrome' },
     },
@@ -275,6 +282,8 @@ function fabricateProducerTree(fixtureCase: string): void {
     '<template data-component="comp-section-list"><section class="surface-light"><ul class="price-list" data-slot="items"></ul></section></template>',
     '<template data-component="comp-section-prices"><section class="surface-light"><ul class="price-list" data-slot="items"></ul></section></template>',
     '<template data-component="comp-section-cta"><section class="surface-brand"><h2 data-slot="title"></h2><a class="action-primary" data-slot="action"></a></section></template>',
+    '<template data-component="comp-section-product-detail"><section class="surface-light"><img data-slot="image" /><h1 data-slot="title"></h1><p class="price" data-slot="price"></p><a class="action-primary" data-slot="action"></a></section></template>',
+    '<template data-component="comp-card-product"><div class="card"><img data-slot="image" /><h3 data-slot="title"></h3><p data-slot="price"></p></div></template>',
     '<template data-component="comp-header-main"><header class="site-topbar"><nav data-slot="nav"></nav></header></template>',
     '<template data-component="comp-footer-main"><footer><p data-slot="footer"></p></footer></template>',
     '',
@@ -287,6 +296,16 @@ function fabricateProducerTree(fixtureCase: string): void {
     ? { order: 3, component: 'comp-section-cta', content_mapping: 'contact', surface: 'brand' }
     : { order: 3, component: 'comp-section-cta', content_mapping: 'contact', surface: 'brand', actions: [{ label: 'Book a drain survey', href: '/thank-you' }] };
   const compositions: Record<string, unknown> = {
+    'products-drain-jetter': {
+      $schema: 'template-composition-v1',
+      page: '/products/drain-jetter',
+      contentArea: { sections: [
+        { order: 1, component: 'comp-section-product-detail', content_mapping: 'product', surface: 'light' },
+        { order: 2, component: 'comp-section-list', content_mapping: 'specifications', surface: 'light', shape: 'list' },
+        { order: 3, component: 'comp-section-cta', content_mapping: 'purchase', surface: 'light', actions: [{ label: 'Add to basket', href: '/thank-you' }] },
+        { order: 4, component: 'comp-card-product', content_mapping: 'related', surface: 'light', shape: 'grid' },
+      ] },
+    },
     index: {
       $schema: 'template-composition-v1',
       page: '/',
@@ -369,6 +388,15 @@ function fabricateProducerTree(fixtureCase: string): void {
     '    wireframe_path: null',
     '    mockup_path: null',
     '    status: complete',
+    '  - unit_id: products-drain-jetter',
+    '    unit_type: custom',
+    '    path: custom/products-drain-jetter.json',
+    '    content_files: [/' + CONTENT_REL + '/product-pages/drain-jetter.md]',
+    '    component_map_path: /' + DESIGN_REL + '/component-map/_component-map.json',
+    '    tokens_path: /' + DESIGN_REL + '/tokens.yaml',
+    '    wireframe_path: null',
+    '    mockup_path: null',
+    '    status: complete',
     '  - unit_id: service',
     '    unit_type: template',
     '    path: templates/service.json',
@@ -378,7 +406,7 @@ function fabricateProducerTree(fixtureCase: string): void {
     '    wireframe_path: /' + DESIGN_REL + '/wireframes/service.md',
     '    mockup_path: null',
     '    status: complete',
-    'total_units: 3',
+    'total_units: 4',
     'total_batches: 1',
     'units_per_batch: 8',
     '',
@@ -388,7 +416,7 @@ function fabricateProducerTree(fixtureCase: string): void {
     '  units_per_agent_per_round: 8',
     'batches:',
     '  - batch_id: 1',
-    '    unit_ids: [index, services-drain-clearing, service]',
+    '    unit_ids: [index, services-drain-clearing, service, products-drain-jetter]',
     '',
   ].join('\n'));
 
@@ -443,6 +471,23 @@ function fabricateProducerTree(fixtureCase: string): void {
     '    structure: call-to-action',
     '',
   ].join('\n'));
+  writeText(path.join(LANE_ABS, 'writing', 'unit-specs', 'drain-jetter.yaml'), [
+    'unit_id: drain-jetter',
+    'unit_type: product-page',
+    'route: /products/drain-jetter',
+    'title: Acme Drain Jetter',
+    'output_relpath: product-pages/drain-jetter.md',
+    'sections:',
+    '  - key: product',
+    '    structure: product-detail',
+    '  - key: specifications',
+    '    structure: bullet-list',
+    '  - key: purchase',
+    '    structure: call-to-action',
+    '  - key: related',
+    '    structure: card-grid',
+    '',
+  ].join('\n'));
 
   const indexServices = isUnacceptable
     ? ['<writer wrote flat prose here — writer-flattened structure seed>',
@@ -485,6 +530,35 @@ function fabricateProducerTree(fixtureCase: string): void {
     '## Book a drain survey',
     '',
     'Tell us what is blocked and we will confirm a two-hour window. Primary action: Book a drain survey (/thank-you).',
+    '',
+  ].join('\n'));
+  writeText(path.join(LANE_ABS, 'content', 'product-pages', 'drain-jetter.md'), [
+    '---',
+    'unit_id: drain-jetter',
+    'title: Acme Drain Jetter',
+    '---',
+    '# Acme Drain Jetter',
+    '',
+    'A 150 bar pressure jetter for blocked drains, root cutting and grease lines.',
+    'Comes with a 20 m hose reel and a two-hour response window.',
+    '',
+    '## Specifications',
+    '',
+    '- Working pressure: 150 bar (2175 psi)',
+    '- Flow rate: 21 litres per minute',
+    '- Hose reel: 20 m high-pressure hose',
+    '- Nozzle set: penetrator, root cutter, flushing',
+    '- Engine: 9 hp petrol, recoil start',
+    '',
+    '## Buy the Acme Drain Jetter',
+    '',
+    'Price: \u00a31,095.00. Delivered within two working days; training on site is included.',
+    'Primary action: Add to basket (/thank-you).',
+    '',
+    '## Related products',
+    '',
+    '- Acme Jet Nozzle Set - \u00a3145.00',
+    '- Acme Hose Reel - \u00a3210.00',
     '',
   ].join('\n'));
   writeText(path.join(LANE_ABS, 'content', 'service-pages', 'water-main-repair.md'), [

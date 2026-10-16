@@ -44,11 +44,19 @@ never declares on /services/drain-clearing, plus the booking action the
 'service' template composition never declares on /services/water-main-repair
 — that finding binds the unit_type: template unit, proving the template
 branch), write-batch (writer-flattened services list) and operator (the
-manifest-less finalize-owned /404.html). The acceptable recording proves the
-pass path: empty findings, result pass, filled unproven. Both fixture dists
-carry 5 routes (/, /404.html, /services/drain-clearing,
-/services/water-main-repair, /thank-you) in file-format layout; build_id is
-sha256 of the sorted route list joined by newlines.
+manifest-less finalize-owned /404.html). The unacceptable recording also
+seeds one defect per storefront judgment on /products/drain-jetter
+(product-first-screen: price and Add to basket below the first 800 CSS px;
+image-delivery: a 1600px image rendered at ~305 CSS px; card-navigation: a
+related-products card whose photo and title own no anchor), all bound to
+dev-assemble-batch. The acceptable recording proves the pass path: empty
+findings, result pass, filled unproven, with /products/drain-jetter carrying
+the valid variations (sticky buy bar, object-fit cover crop flagged by the
+2x pointer, one unobserved lazy image, stretched-title/whole-card/
+sibling-control cards). Both fixture dists carry 6 routes (/, /404.html,
+/products/drain-jetter, /services/drain-clearing, /services/water-main-repair,
+/thank-you) in file-format layout; build_id is sha256 of the sorted route
+list joined by newlines.
 
 Recordings are never hand-patched; re-record instead.
 
