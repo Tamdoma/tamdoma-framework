@@ -211,20 +211,27 @@ test("project row reusing a kit role is refused", async function (): Promise<voi
 });
 
 test("project block type colliding with a kit slug is refused", async function (): Promise<void> {
-  const error = await loaderError([{ ...PROMO_ROW, blockType: "Body_Prose" }]);
+  const error = await loaderError([{ ...PROMO_ROW, blockType: "body-prose" }]);
   expect(error.code).toBe("BLOCK_MAP_INVALID");
   expect(error.detail).toContain("block-map.project.json");
-  expect(error.detail).toContain("Body_Prose");
+  expect(error.detail).toContain("body-prose");
+  expect(error.detail).toContain("body_prose");
+});
+
+test("an invalid project blockType slug is refused", async function (): Promise<void> {
+  const error = await loaderError([{ ...PROMO_ROW, blockType: "Promo Banner" }]);
+  expect(error.code).toBe("BLOCK_MAP_INVALID");
+  expect(error.detail).toContain("Promo Banner");
 });
 
 test("two project rows colliding after toSchemaSlug are refused", async function (): Promise<void> {
   const error = await loaderError([
-    { ...PROMO_ROW, role: "promo-a", blockType: "promo-banner" },
-    { ...PROMO_ROW, role: "promo-b", blockType: "Promo Banner" },
+    { ...PROMO_ROW, role: "promo-a", blockType: "promo-a" },
+    { ...PROMO_ROW, role: "promo-b", blockType: "promo_a" },
   ]);
   expect(error.code).toBe("BLOCK_MAP_INVALID");
-  expect(error.detail).toContain("promo-a");
   expect(error.detail).toContain("promo-b");
+  expect(error.detail).toContain("promo-a");
 });
 
 test("duplicate project roles are refused", async function (): Promise<void> {

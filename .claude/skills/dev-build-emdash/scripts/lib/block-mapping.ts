@@ -8,10 +8,24 @@
  * build-seed and are not stored in the schema.
  */
 
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { toSchemaSlug } from "../../../dev-build-astro/kit/emdash/schema-slug";
 import { humanizeLabel, type LabelCatalog } from "./labels";
 
 export type { LabelCatalog };
+
+const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname));
+const KIT_BLOCK_MAP = path.join(HERE, "..", "..", "..", "dev-build-astro", "kit", "emdash", "block-map.json");
+const PROJECT_BLOCK_MAP = "block-map.project.json";
+
+export class BlockMapError extends Error {
+  readonly code = "BLOCK_MAP_INVALID";
+  constructor(detail: string) {
+    super("BLOCK_MAP_INVALID: " + detail);
+    this.name = "BlockMapError";
+  }
+}
 
 export interface SectionSpec {
   id: string;
@@ -71,13 +85,104 @@ export interface CollectionSchemaPlan {
   fields: SchemaField[];
 }
 
-export interface MapSectionsInput {
-  collection: string;
+export interface MapSectionsInput {  collection: string;
   urlPattern: string | null;
   group: string | null;
   sections: readonly SectionSpec[];
   blockMap: readonly BlockMapRow[];
   labels: LabelCatalog;
+}
+
+interface RawRow {
+  role?: unknown;
+  blockType?: unknown;
+  pageFields?: unknown;
+  fields?: unknown;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readProjectRow(raw: RawRow, file: string, index: number): BlockMapRow {
+  const label = "row " + String(index + 1) + (typeof raw.role === "string" ? " " + JSON.stringify(raw.role) : "");
+  const fail = (problem: string): never => {
+    throw new BlockMapError(file + ": " + label + " " + problem);
+  };
+  if (typeof raw.role !== "string" || raw.role.length === 0) fail("has no role");
+  if (raw.blockType === null || raw.blockType === undefined) fail("blockType is null; project rows add block types only");
+  if (typeof raw.blockType !== "string") fail("blockType is not a string");
+  if (raw.pageFields !== null && raw.pageFields !== undefined && !Array.isArray(raw.pageFields)) fail("pageFields is not an array or null");
+  if (!Array.isArray(raw.fields)) fail("fields is not an array");
+  for (const field of raw.fields) {
+    if (!isRecord(field) || typeof field.name !== "string") fail("a field has no name");
+    if (field.type !== "text" && field.type !== "string" && field.type !== "image" && field.type !== "repeater") {
+      fail("field " + JSON.stringify(field.name) + " has an unknown type " + JSON.stringify(field.type));
+    }
+    if (field.type === "repeater" && field.items !== undefined && !Array.isArray(field.items)) {
+      fail("repeater " + JSON.stringify(field.name) + " items is not an array");
+    }
+  }
+  return {
+    role: raw.role as string,
+    blockType: raw.blockType as string,
+    pageFields: (raw.pageFields === undefined ? null : raw.pageFields) as string[] | null,
+    fields: raw.fields as BlockMapField[],
+  };
+}
+
+/**
+ * Kit rows plus <compositionMaps>/block-map.project.json when present. Project
+ * rows are additions only: a kit role, a block slug colliding after
+ * toSchemaSlug, duplicate project roles, a null blockType or a malformed row
+ * refuses the whole load before any caller writes. Merged roles are unique, so
+ * mapSectionsToSchema's last-row-wins build stays safe.
+ */
+export function loadMergedBlockMap(compositionMaps: string): BlockMapRow[] {
+  const kitRows = JSON.parse(readFileSync(KIT_BLOCK_MAP, "utf8")) as BlockMapRow[];
+  const projectFile = path.join(path.resolve(compositionMaps), PROJECT_BLOCK_MAP);
+  if (!existsSync(projectFile)) return kitRows;
+  const file = projectFile.split(path.sep).join("/");
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(projectFile, "utf8"));
+  } catch (error) {
+    throw new BlockMapError(file + " is not valid JSON: " + (error instanceof Error ? error.message : String(error)));
+  }
+  if (!Array.isArray(parsed)) throw new BlockMapError(file + " must be an array of block map rows");
+
+  const kitRoles = new Set(kitRows.map((row) => row.role));
+  const projectRoles = new Set<string>();
+  const seenSlugs = new Map<string, string>();
+  for (const row of kitRows) {
+    if (row.blockType !== null) seenSlugs.set(toSchemaSlug(row.blockType), "kit block-map.json row " + JSON.stringify(row.role));
+  }
+
+  const rows: BlockMapRow[] = [];
+  parsed.forEach((raw: unknown, index: number): void => {
+    if (!isRecord(raw)) throw new BlockMapError(file + ": row " + String(index + 1) + " is not an object");
+    const row = readProjectRow(raw, file, index);
+    if (kitRoles.has(row.role)) {
+      throw new BlockMapError(file + ": role " + JSON.stringify(row.role) + " reuses a kit role from block-map.json; project rows add roles only");
+    }
+    if (projectRoles.has(row.role)) {
+      throw new BlockMapError(file + ": role " + JSON.stringify(row.role) + " appears twice in the project rows");
+    }
+    let slug: string;
+    try {
+      slug = toSchemaSlug(row.blockType as string);
+    } catch (error) {
+      throw new BlockMapError(file + ": row " + JSON.stringify(row.role) + " blockType " + JSON.stringify(row.blockType) + " has no valid schema slug: " + (error instanceof Error ? error.message : String(error)));
+    }
+    const prior = seenSlugs.get(slug);
+    if (prior !== undefined) {
+      throw new BlockMapError(file + ": row " + JSON.stringify(row.role) + " blockType " + JSON.stringify(row.blockType) + " collides with " + prior + " after toSchemaSlug (" + slug + ")");
+    }
+    projectRoles.add(row.role);
+    seenSlugs.set(slug, "project row " + JSON.stringify(row.role));
+    rows.push(row);
+  });
+  return [...kitRows, ...rows];
 }
 
 function toFieldSlug(name: string): string {

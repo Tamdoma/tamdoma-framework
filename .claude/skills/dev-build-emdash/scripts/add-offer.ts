@@ -52,7 +52,7 @@ import {
   type GateDiff,
   type SiteCapture,
 } from "../../dev-cf-workers-deploy/scripts/libraries/unchanged-output";
-import type { BlockMapRow, BlockTypePlan, CollectionSchemaPlan, SchemaField, SectionSpec } from "./lib/block-mapping";
+import { loadMergedBlockMap, type BlockMapRow, type BlockTypePlan, type CollectionSchemaPlan, type SchemaField, type SectionSpec } from "./lib/block-mapping";
 import { capturePage, comparePages, IMAGE_SIZE_BUDGET, type CapturedPage, type CompareIssue } from "./lib/compare";
 import {
   createEmDashApi,
@@ -247,18 +247,18 @@ function loadOfferComposition(compositionMaps: string, offerSlug: string): { fil
   throw new CodedError("OFFER_COMPOSITION_MISSING", "no custom composition for page /" + offerSlug + " in " + customDir);
 }
 
-const loadBlockMap = (): BlockMapRow[] => JSON.parse(readFileSync(path.join(KIT_EMDASH, "block-map.json"), "utf8")) as BlockMapRow[];
+const loadBlockMap = (compositionMaps: string): BlockMapRow[] => loadMergedBlockMap(compositionMaps);
 
 /** Registry key -> component for the offer's sections, from its composition. */
 export function loadOfferRegistryEntries(input: { offerSlug: string; compositionMaps: string }): Map<string, string> {
   const { file, comp } = loadOfferComposition(input.compositionMaps, input.offerSlug);
-  const rows = new Map(loadBlockMap().map((row): [string, BlockMapRow] => [row.role, row]));
+  const rows = new Map(loadBlockMap(input.compositionMaps).map((row): [string, BlockMapRow] => [row.role, row]));
   return offerRegistryEntries({ offerSlug: input.offerSlug, sections: comp.sections, rows, file });
 }
 
 export function loadOfferSource(input: { projectDir: string; offerSlug: string; compositionMaps: string }): OfferSource {
   const { projectDir, offerSlug } = input;
-  const blockMap = loadBlockMap();
+  const blockMap = loadBlockMap(input.compositionMaps);
   const ctx: ContentContext = {
     projectDir,
     rows: new Map(blockMap.map((row): [string, BlockMapRow] => [row.role, row])),

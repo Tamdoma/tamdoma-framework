@@ -16,7 +16,8 @@ import path from "node:path";
 import { load as loadYaml } from "js-yaml";
 import ts from "typescript";
 import { formsYamlPathForConfig } from "../../../dev-cf-workers-deploy/scripts/deploy-core";
-import type { BlockMapRow } from "./block-mapping";
+import { toSchemaSlug } from "../../../dev-build-astro/kit/emdash/schema-slug";
+import { loadMergedBlockMap, type BlockMapRow } from "./block-mapping";
 import {
   CHROME_FILES,
   CODE_EXTENSIONS,
@@ -104,7 +105,7 @@ export function collectConvertFitFindings(input: ConvertFitInput): FitFinding[] 
   const navigationPath = path.join(sharedDir, "navigation.json");
   const siteChromeRead = readJsonFile(siteChromePath);
   const navigationRead = readJsonFile(navigationPath);
-  const compositions = compositionFindings(projectDir, input.compositionMapsDir);
+  const compositions = compositionFindings(projectDir, input.compositionMapsDir, input.offerSlug);
 
   return [
     ...sorted(middlewareFindings),
@@ -272,32 +273,61 @@ function compositionInvalidFinding(compositionPath: string, detail: string): Fit
   };
 }
 
-function readBlockMapRows(): Map<string, BlockMapRow> {
+/**
+ * Merged kit + project block rows. A refused project rows file is a finding,
+ * not a throw; the kit rows still drive the remaining checks so a broken file
+ * does not mask unrelated unmapped roles.
+ */
+function readBlockMapRows(mapsDir: string): { rows: Map<string, BlockMapRow>; findings: FitFinding[] } {
+  const projectFile = path.join(mapsDir, "block-map.project.json");
+  const loaded = attempt(() => loadMergedBlockMap(mapsDir));
+  if (!loaded.ok) {
+    const rows = new Map<string, BlockMapRow>();
+    const kit = JSON.parse(readFileSync(path.join(KIT_EMDASH, "block-map.json"), "utf8")) as BlockMapRow[];
+    for (const row of kit) rows.set(row.role, row);
+    return {
+      rows,
+      findings: [{
+        code: loaded.code ?? "BLOCK_MAP_INVALID",
+        path: projectFile,
+        detail: loaded.detail.replace(/^BLOCK_MAP_INVALID: /, ""),
+        fix: "fix " + projectFile.split("/").pop() + "; project rows add block types only and may not collide with kit rows",
+      }],
+    };
+  }
   const rows = new Map<string, BlockMapRow>();
-  const blockMap = JSON.parse(readFileSync(path.join(KIT_EMDASH, "block-map.json"), "utf8")) as BlockMapRow[];
-  for (const row of blockMap) rows.set(row.role, row);
-  return rows;
+  for (const row of loaded.value) rows.set(row.role, row);
+  return { rows, findings: [] };
 }
 
 /**
  * Mirrors build-seed recordSections: hero sections and sections whose role row
  * carries a block type need their component file; a role with no block-map row
- * is unmapped and gets no component check.
+ * is unmapped and gets no component check. Sections are also grouped by the
+ * registry key build-seed writes for them (the block slug, the offer-prefixed
+ * slug inside the grouped offer composition, or "hero" for every hero): a
+ * group drawing more than one component loses all but the first at seed time,
+ * so it is a ROLE_COMPONENT_FORK finding before any write.
  */
-function compositionFindings(projectDir: string, mapsDir: string): { findings: FitFinding[]; homeComponents: Set<string> } {
-  const rows = readBlockMapRows();
+function compositionFindings(projectDir: string, mapsDir: string, offerSlug: string | null): { findings: FitFinding[]; homeComponents: Set<string> } {
+  const { rows, findings: mapFindings } = readBlockMapRows(mapsDir);
   const componentsDir = path.join(projectDir, "src", "components");
-  const findings: FitFinding[] = [];
+  const findings: FitFinding[] = [...mapFindings];
   const missingComponents = new Map<string, string>();
   const homeComponents = new Set<string>();
+  const offerPage = offerSlug === null ? null : "/" + offerSlug;
+  const offerPrefix = offerSlug === null ? null : toSchemaSlug(offerSlug);
+  const byRegistryKey = new Map<string, { roles: Set<string>; components: Map<string, string> }>();
 
   const visit = (label: string, compositionPath: string, sections: CompositionSection[], page: string | null): void => {
+    const isOffer = page !== null && offerPage !== null && page === offerPage;
     sections.forEach((section, index) => {
       const role = attempt(() => sectionRole(section, label));
       if (!role.ok) {
         findings.push(compositionInvalidFinding(compositionPath, label + " section " + String(index + 1) + " has no shape role"));
         return;
       }
+      let registryKey: string | null = null;
       if (role.value !== "hero") {
         const row = rows.get(role.value);
         if (row === undefined) {
@@ -305,13 +335,31 @@ function compositionFindings(projectDir: string, mapsDir: string): { findings: F
             code: "ROLE_UNMAPPED",
             path: compositionPath,
             detail: label + " section " + String(index + 1) + " role " + JSON.stringify(role.value) + " has no block-map row",
-            fix: "add a block-map row for " + JSON.stringify(role.value) + " in dev-build-astro/kit/emdash/block-map.json, or rename the section shape",
+            fix: "add a block-map row for " + JSON.stringify(role.value) + " in dev-build-astro/kit/emdash/block-map.json or in inputs' block-map.project.json, or rename the section shape",
           });
           return;
         }
-        if (row.blockType === null) return;
+        if (row.blockType !== null) {
+          const base = toSchemaSlug(row.blockType);
+          registryKey = isOffer && offerPrefix !== null ? offerPrefix + "_" + base : base;
+        }
+      } else {
+        registryKey = "hero";
       }
       const component = section.component;
+      if (registryKey !== null && typeof component === "string" && component.length > 0) {
+        let group = byRegistryKey.get(registryKey);
+        if (group === undefined) {
+          group = { roles: new Set<string>(), components: new Map<string, string>() };
+          byRegistryKey.set(registryKey, group);
+        }
+        group.roles.add(role.value);
+        if (!group.components.has(component)) group.components.set(component, compositionPath);
+      }
+      if (role.value !== "hero") {
+        const row = rows.get(role.value);
+        if (row !== undefined && row.blockType === null) return;
+      }
       if (typeof component !== "string" || component.length === 0) return;
       if (page === "/") homeComponents.add(component + ".astro");
       if (existsSync(path.join(componentsDir, component + ".astro"))) return;
@@ -356,6 +404,18 @@ function compositionFindings(projectDir: string, mapsDir: string): { findings: F
       path: missingComponents.get(component) as string,
       detail: "component " + component + " has no src/components/" + component + ".astro",
       fix: "add src/components/" + component + ".astro; the conversion never generates block components",
+    });
+  }
+
+  for (const [key, group] of [...byRegistryKey.entries()].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    if (group.components.size < 2) continue;
+    const components = [...group.components.keys()].sort();
+    const roles = [...group.roles].sort();
+    findings.push({
+      code: "ROLE_COMPONENT_FORK",
+      path: group.components.get(components[0] as string) as string,
+      detail: "registry key " + JSON.stringify(key) + " for role " + roles.map((role) => JSON.stringify(role)).join(", ") + " draws " + components.length + " components: " + components.join(", ") + "; conversion keeps the first and drops the rest",
+      fix: "pick one component, or split the later designs into their own project block-map rows and composition roles",
     });
   }
   return { findings, homeComponents };

@@ -8,7 +8,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { dump as dumpYaml } from "js-yaml";
@@ -205,10 +205,13 @@ describe("project block-map rows", () => {
   test("schema and routes modes read block-map.project.json from --composition-maps", async () => {
     const projectDir = await copyFixture("fixture", os.tmpdir());
     scratch.push(path.dirname(projectDir));
+    const addOfferFixture = path.join(import.meta.dir, "fixtures", "add-offer");
+    await cp(path.join(addOfferFixture, "src"), path.join(projectDir, "src"), { recursive: true });
+    await cp(path.join(addOfferFixture, "public"), path.join(projectDir, "public"), { recursive: true });
     const compositionMaps = path.join(await scratchDir(), "composition-maps");
     await mkdir(path.join(compositionMaps, "custom"), { recursive: true });
     const offerComp = JSON.parse(
-      readFileSync(path.join(import.meta.dir, "fixtures", "add-offer", "composition-maps", "custom", "autumn-promo.json"), "utf8"),
+      readFileSync(path.join(addOfferFixture, "composition-maps", "custom", "autumn-promo.json"), "utf8"),
     ) as { sections: Array<Record<string, unknown>> };
     offerComp.sections.push({ order: 3, component: "comp-section-body", shape: "promo-banner", content_source: "story" });
     await writeFile(path.join(compositionMaps, "custom", "autumn-promo.json"), JSON.stringify(offerComp, null, 2));
