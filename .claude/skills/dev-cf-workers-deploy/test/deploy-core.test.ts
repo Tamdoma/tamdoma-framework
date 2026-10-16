@@ -9391,6 +9391,45 @@ describe("upload deploy config", () => {
     expect(events.indexOf("upload-post:www.example.test")).toBeGreaterThan(events.indexOf("dns-delete:old-a"));
   });
 
+  test.each(["POST", "GET"] as const)("go_live upload probe times out a stalled %s before DNS mutation", async (stalledMethod: "POST" | "GET"): Promise<void> => {
+    const fixture: Fixture = await createFixture(`upload-go-live-probe-timeout-${stalledMethod}`);
+    await seedUploadedProject(fixture);
+    await commitFixtureProject(fixture, "upload site");
+    await prepareConfirmedGoLiveConfig(fixture, "api_preserved");
+    const events: string[] = [];
+    const stalledSignals: AbortSignal[] = [];
+    const timeout: typeof AbortSignal.timeout = AbortSignal.timeout;
+    const timeoutSpy: ReturnType<typeof spyOn<typeof AbortSignal, "timeout">> = spyOn(AbortSignal, "timeout").mockImplementation((): AbortSignal => timeout(5));
+    globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit): Promise<Response> => {
+      const url: URL = new URL(String(input));
+      const method: string = init?.method ?? "GET";
+      if (method !== stalledMethod) {
+        return Response.json({ url: `${url.origin}/_uploads/2026-10-16/11111111-2222-4333-8444-555555555555.dxf` });
+      }
+      const signal: AbortSignal | null | undefined = init?.signal;
+      if (signal === undefined || signal === null) throw new Error("stalled probe has no abort signal");
+      stalledSignals.push(signal);
+      signal.throwIfAborted();
+      return await new Promise<Response>((_resolve, reject): void => {
+        signal.addEventListener("abort", (): void => reject(signal.reason), { once: true });
+      });
+    });
+
+    try {
+      await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+        createCfRestClient: (): CfRestClient => seededUploadGoLiveClient(events),
+        fetchServedCsp: servedCspFetch(),
+      })).rejects.toMatchObject({ code: "UPLOAD_PROBE_FAILED" });
+      expect(stalledSignals).toHaveLength(1);
+      expect(stalledSignals[0].aborted).toBe(true);
+      expect(stalledSignals[0].reason.name).toBe("TimeoutError");
+      expect(timeoutSpy).toHaveBeenCalledWith(30000);
+      expect(events.filter((event: string): boolean => event.startsWith("dns-delete") || event.startsWith("attach"))).toHaveLength(0);
+    } finally {
+      timeoutSpy.mockRestore();
+    }
+  });
+
   test("go_live halts UPLOAD_PROBE_FAILED on a failed upload POST without touching DNS", async () => {
     const fixture = await createFixture("upload-go-live-probe-post-fail");
     await seedUploadedProject(fixture);
