@@ -73,7 +73,9 @@
         "UNCHANGED_OUTPUT_FAILED",
         "UNCHANGED_OUTPUT_NOT_COMPARED",
         "GO_LIVE_CSP_MISMATCH",
-        "GO_LIVE_CSP_IDENTITY_MISSING"
+        "GO_LIVE_CSP_IDENTITY_MISSING",
+        "UPLOAD_BUCKET_SETUP_FAILED",
+        "UPLOAD_PROBE_FAILED"
       ]
     },
     "error_message": { "type": "string" },

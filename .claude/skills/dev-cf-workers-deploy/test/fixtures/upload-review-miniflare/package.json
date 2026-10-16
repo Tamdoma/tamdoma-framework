@@ -1,0 +1,9 @@
+{
+  "name": "upload-review-miniflare-fixture",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "devDependencies": {
+    "miniflare": "5.20260926.1-alpha"
+  }
+}

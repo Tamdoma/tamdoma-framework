@@ -17,13 +17,28 @@
         "build_uuid": { "type": "string" },
         "build_status": { "const": "success" },
         "static_config_proof": {
-          "type": "object",
-          "required": ["main_absent", "assets_binding_absent"],
-          "properties": {
-            "main_absent": { "const": true },
-            "assets_binding_absent": { "const": true }
-          },
-          "additionalProperties": false
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["main_absent", "assets_binding_absent"],
+              "properties": {
+                "main_absent": { "const": true },
+                "assets_binding_absent": { "const": true }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "required": ["main", "run_worker_first", "r2_binding", "ratelimit_bindings"],
+              "properties": {
+                "main": { "type": "string" },
+                "run_worker_first": { "type": "array", "items": { "type": "string" } },
+                "r2_binding": { "type": "string" },
+                "ratelimit_bindings": { "type": "array", "items": { "type": "string" } }
+              },
+              "additionalProperties": false
+            }
+          ]
         },
         "workers_dev_url": { "type": "string" },
         "widget_probe": { "$ref": "#/$defs/reviewAbsentProbe" },

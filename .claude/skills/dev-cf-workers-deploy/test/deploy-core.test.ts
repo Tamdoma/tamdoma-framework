@@ -23,6 +23,7 @@ import { classifyReadiness, createPublicAddressResolver, createRouteProbe, creat
 import { createGithubRestClient, type GithubRestClient } from "../scripts/libraries/github-rest";
 import { deployModeFor, HUB_CHECK_FILE_NAME, runHubCheck, writeHubCheck, type HubCheckResult } from "../scripts/libraries/hub-check";
 import { repoRelativePath, resetRepoRootCache, resolveRepoPathField } from "../../_shared/libraries/repo-paths";
+import * as deployCore from "../scripts/deploy-core";
 
 const checkoutRoot: string = path.resolve(import.meta.dir, "..", "..", "..", "..");
 const fixtureRoots: string[] = [];
@@ -626,6 +627,7 @@ const streamFrom = (value: string): ReadableStream<Uint8Array> => new Blob([valu
 const installLiveBringUpStubs = async (
   livenessResponse: () => Response,
   sitemapResponse: () => Response = () => new Response("<urlset><url><loc>https://www.example.test/</loc></url></urlset>", { status: 200 }),
+  r2BucketNames: string[] = [],
 ): Promise<CloudflareRequest[]> => {
   const wranglerVersion = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-version.txt"), "utf8")).trim();
   const requests: CloudflareRequest[] = [];
@@ -646,6 +648,9 @@ const installLiveBringUpStubs = async (
     if (request.url === "https://fixture-site.tamdoma.workers.dev/") return livenessResponse();
     if (request.url === "https://fixture-site.tamdoma.workers.dev/sitemap.xml") return sitemapResponse();
     if (request.url === "https://fixture-site.tamdoma.workers.dev/sitemap-index.xml") return new Response("", { status: 404 });
+    if (request.url.endsWith("/r2/buckets")) {
+      return new Response(JSON.stringify({ success: true, result: { buckets: r2BucketNames.map((name) => ({ name })) } }), { status: 200 });
+    }
     if (request.url.endsWith("/workers/scripts")) {
       return new Response(JSON.stringify({ success: true, result: [{ id: "fixture-site", tag: "worker-tag-1" }] }), { status: 200 });
     }
@@ -8941,6 +8946,570 @@ describe("uploads record and kit", () => {
     });
 
     expect(existsSync(path.join(fixture.logsDir, "workers-bring-up.json"))).toBe(false);
+  });
+});
+
+describe("upload deploy config", () => {
+  const uploadKitFiles = ["upload-worker.mjs", "upload-settings.json"] as const;
+  const uploadKitBytes = async (name: string): Promise<Buffer> =>
+    readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "kit", name));
+  const uploadFormsEntry = { provider: "formspark", form_id: "Up1a2b3c", form_key: "site/contact", name: "Lead capture", owner: "site", action: "https://submit-form.com/Up1a2b3c", source: "/", source_ref: "/.spec/shared/business/integrations/formspark.yaml", file_upload_field: "crtezi" };
+  const uploadWorkerFields = {
+    main: "upload-worker.mjs",
+    run_worker_first: ["/_uploads", "/_uploads/*"],
+    r2_bucket_name: "fixture-site-uploads",
+    r2_binding: "UPLOADS",
+    ratelimit_bindings: ["UPLOAD_IP_LIMIT", "UPLOAD_SITE_LIMIT", "DOWNLOAD_IP_LIMIT"],
+  };
+
+  const writeUploadForms = async (fixture: Fixture): Promise<void> => {
+    await writeYaml(path.join(fixture.root, ".spec", "workspaces", "website", "deliverables", "development", "forms", "forms.yaml"), {
+      $schema: "forms-config-v1",
+      generated: "2026-10-16",
+      forms: [uploadFormsEntry],
+    });
+  };
+
+  const seedUploadedProject = async (fixture: Fixture): Promise<void> => {
+    await writeUploadForms(fixture);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  };
+
+  const readWranglerConfig = async (fixture: Fixture): Promise<Record<string, unknown>> =>
+    JSON.parse(await readFile(path.join(fixture.projectRoot, "wrangler.jsonc"), "utf8")) as Record<string, unknown>;
+
+  const commitFixtureProject = async (fixture: Fixture, message: string): Promise<void> => {
+    await gitInProject(fixture.projectRoot, ["init", "-q"]);
+    await gitInProject(fixture.projectRoot, ["config", "user.email", "fixture@example.test"]);
+    await gitInProject(fixture.projectRoot, ["config", "user.name", "fixture"]);
+    await gitInProject(fixture.projectRoot, ["add", "-A"]);
+    await gitInProject(fixture.projectRoot, ["commit", "-qm", message]);
+  };
+
+  const lifecycleRuleText = (name: string, days: number): string =>
+    `name:     ${name}\nenabled:  Yes\nprefix:   (all prefixes)\naction:   Expire objects after ${days} days`;
+
+  const installUploadBringUpStubs = async (
+    spawnedCmds: string[][],
+    lifecycleLists: string[],
+    r2BucketNames: string[] = [],
+  ): Promise<CloudflareRequest[]> => {
+    const requests = await installLiveBringUpStubs(
+      () => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }),
+      () => new Response("", { status: 404 }),
+      r2BucketNames,
+    );
+    const wranglerVersion = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-version.txt"), "utf8")).trim();
+    const answers = [...lifecycleLists];
+    Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0], options?: unknown): ReturnType<typeof Bun.spawn> => {
+      const cmd = (Array.isArray(input) ? input : (input as { cmd: Array<string | number> }).cmd).map(String);
+      spawnedCmds.push(cmd);
+      if (cmd.includes("git")) {
+        return realSpawn(input as string[], options as Parameters<typeof realSpawn>[1]);
+      }
+      const isVersion = cmd.includes("--version");
+      const isLifecycleList = cmd.includes("lifecycle") && cmd.includes("list");
+      return {
+        stdout: streamFrom(isVersion ? `${wranglerVersion}\n` : isLifecycleList ? (answers.shift() ?? "") : "{}"),
+        stderr: streamFrom(""),
+        exited: Promise.resolve(0),
+      } as ReturnType<typeof Bun.spawn>;
+    }) as typeof Bun.spawn;
+    return requests;
+  };
+
+  const installUploadProbeFetch = (
+    requests: CloudflareRequest[],
+    overrides: { postStatus?: number; postBody?: string; getStatus?: number; getHeaders?: Record<string, string> } = {},
+    events?: string[],
+  ): void => {
+    globalThis.fetch = fixtureFetch(async (url: FetchInput, init?: FetchInit) => {
+      const request = { method: init?.method ?? "GET", url: String(url), body: init?.body === undefined ? null : String(init.body) };
+      requests.push(request);
+      const parsed = new URL(request.url);
+      if (parsed.pathname === "/_uploads" && request.method === "POST") {
+        events?.push(`upload-post:${parsed.host}`);
+        return new Response(overrides.postBody ?? JSON.stringify({ url: `${parsed.origin}/_uploads/2026-10-16/11111111-2222-4333-8444-555555555555.dxf` }), {
+          status: overrides.postStatus ?? 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      if (parsed.pathname.startsWith("/_uploads/") && request.method === "GET") {
+        events?.push(`upload-get:${parsed.host}`);
+        return new Response("probe-bytes", {
+          status: overrides.getStatus ?? 200,
+          headers: overrides.getHeaders ?? {
+            "content-disposition": 'attachment; filename="tamdoma-upload-probe.dxf"',
+            "x-content-type-options": "nosniff",
+            "x-robots-tag": "noindex",
+            "cache-control": "private, no-store",
+          },
+        });
+      }
+      return new Response("unexpected fetch", { status: 500 });
+    });
+  };
+
+  const seededUploadGoLiveClient = (
+    events: string[],
+    overrides: { occupied?: DnsRecord[]; reviewOff?: boolean } = {},
+  ): CfRestClient => {
+    const occupied = overrides.occupied ?? [];
+    const deleted: string[] = [];
+    const restored: DnsRecord[] = [];
+    return {
+      ...createRollbackClient(occupied, deleted, restored, "active"),
+      triggerBuild: async () => {
+        events.push("trigger-build");
+        return "review-off-build";
+      },
+      buildStatus: async () => "success",
+      deleteDnsRecord: async (_zoneId: string, recordId: string) => {
+        events.push(`dns-delete:${recordId}`);
+        deleted.push(recordId);
+        return recordId;
+      },
+      attachCustomDomain: async (_config: ProjectDeployConfig, hostname: string) => {
+        events.push(`attach:${hostname}`);
+        return "active";
+      },
+    };
+  };
+
+  test("prep emits the upload render for a recorded worker.uploads", async () => {
+    const fixture = await createFixture("upload-prep-render");
+    await seedUploadedProject(fixture);
+
+    const wranglerConfig = await readWranglerConfig(fixture);
+    expect(wranglerConfig.main).toBe(uploadWorkerFields.main);
+    expect(wranglerConfig.assets).toEqual({ directory: "./dist", binding: "ASSETS", not_found_handling: "404-page", run_worker_first: uploadWorkerFields.run_worker_first });
+    expect(wranglerConfig.r2_buckets).toEqual([{ binding: uploadWorkerFields.r2_binding, bucket_name: uploadWorkerFields.r2_bucket_name }]);
+    expect((wranglerConfig.ratelimits as Array<{ name: string }>).map((entry) => entry.name)).toEqual(uploadWorkerFields.ratelimit_bindings);
+  });
+
+  test("review render of an upload site is byte-identical to a plain site's", async () => {
+    const fixture = await createFixture("upload-review-render-plain");
+    await seedUploadedProject(fixture);
+    const uploadConfig = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    uploadConfig.review = { mode: "on", wrapper_path: "lens-review-worker.mjs" };
+    const plainConfig: ProjectDeployConfig = {
+      ...uploadConfig,
+      worker: { ...uploadConfig.worker, uploads: undefined },
+    };
+
+    const uploadRender = wranglerReviewConfigFromProject(uploadConfig);
+    const plainRender = wranglerReviewConfigFromProject(plainConfig);
+
+    expect(JSON.stringify(uploadRender)).toBe(JSON.stringify(plainRender));
+    expect(uploadRender.main).toBe("lens-review-worker.mjs");
+    expect("r2_buckets" in uploadRender).toBe(false);
+    expect("ratelimits" in uploadRender).toBe(false);
+    expect(uploadRender.assets.run_worker_first).toBe(true);
+  });
+
+  test("plain review render preserves the base revision bytes", async (): Promise<void> => {
+    const fixture: Fixture = await createFixture("plain-review-render-base");
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    const config: ProjectDeployConfig = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    const baseRender: WranglerReviewConfigCandidate = {
+      name: "fixture-site",
+      compatibility_date: "2026-06-11",
+      assets: { directory: "./dist", not_found_handling: "404-page", binding: "ASSETS", run_worker_first: true },
+      main: "lens-review-worker.mjs",
+    };
+
+    expect(JSON.stringify(wranglerReviewConfigFromProject({
+      ...config,
+      review: { mode: "on", wrapper_path: "lens-review-worker.mjs" },
+    }), null, 2)).toBe(JSON.stringify(baseRender, null, 2));
+  });
+
+  test("go-live committed wrangler.jsonc carries upload fields beside routes", async () => {
+    const fixture = await createFixture("upload-go-live-render");
+    await seedUploadedProject(fixture);
+    await commitFixtureProject(fixture, "upload site");
+    await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+    await installWranglerDeploySuccess();
+    const requests: CloudflareRequest[] = [];
+    installUploadProbeFetch(requests);
+    const events: string[] = [];
+
+    const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+      createCfRestClient: () => seededUploadGoLiveClient(events),
+      fetchServedCsp: servedCspFetch(),
+    });
+
+    const wranglerConfig = await readWranglerConfig(fixture);
+    expect(wranglerConfig.main).toBe(uploadWorkerFields.main);
+    expect((wranglerConfig.assets as { run_worker_first?: unknown }).run_worker_first).toEqual(uploadWorkerFields.run_worker_first);
+    expect(wranglerConfig.r2_buckets).toEqual([{ binding: uploadWorkerFields.r2_binding, bucket_name: uploadWorkerFields.r2_bucket_name }]);
+    expect(wranglerConfig.routes).toEqual([
+      { pattern: "www.example.test", custom_domain: true },
+      { pattern: "example.test", custom_domain: true },
+    ]);
+    expect(wranglerConfig.workers_dev).toBe(false);
+    expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+  });
+
+  test("review-off of an upload site writes upload fields and emits the upload static_config_proof", async () => {
+    const fixture = await createFixture("upload-review-off-proof");
+    await seedUploadedProject(fixture);
+    await commitFixtureProject(fixture, "upload site");
+    await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+    await installUploadBringUpStubs([], []);
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    config.builds.production_trigger_uuid = "production-trigger-1";
+    config.review = { mode: "on", wrapper_path: "lens-review-worker.mjs" };
+    await writeYaml(fixture.projectConfigPath, config);
+    const requests: CloudflareRequest[] = [];
+    installUploadProbeFetch(requests);
+    const events: string[] = [];
+
+    await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+      createCfRestClient: () => seededUploadGoLiveClient(events),
+      resolveTransportRemote: async () => ({ mode: "configured", name: "origin" }),
+      commitExactFiles: async () => "review-off-commit",
+      pushProductionBranch: async () => true,
+      verifyRemoteProductionCommit: async () => true,
+      probeReviewWidget: successfulReviewOffProbe,
+      fetchServedCsp: servedCspFetch(),
+    })).resolves.toMatchObject({ deploy_action: "go_live" });
+
+    const wranglerConfig = await readWranglerConfig(fixture);
+    expect(wranglerConfig.main).toBe(uploadWorkerFields.main);
+    expect((wranglerConfig.assets as { run_worker_first?: unknown }).run_worker_first).toEqual(uploadWorkerFields.run_worker_first);
+    expect(wranglerConfig.r2_buckets).toEqual([{ binding: uploadWorkerFields.r2_binding, bucket_name: uploadWorkerFields.r2_bucket_name }]);
+    const proof = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-review-off.json"), "utf8")) as { static_config_proof: Record<string, unknown> };
+    expect(proof.static_config_proof).toEqual({
+      main: uploadWorkerFields.main,
+      run_worker_first: uploadWorkerFields.run_worker_first,
+      r2_binding: uploadWorkerFields.r2_binding,
+      ratelimit_bindings: uploadWorkerFields.ratelimit_bindings,
+    });
+    expect(validateWithSchema(deployLogSchema, proof)).toBe(true);
+  });
+
+  const uploadReviewOffCandidate = (): Record<string, unknown> => ({
+    name: "fixture-site",
+    compatibility_date: "2026-06-11",
+    main: uploadWorkerFields.main,
+    assets: { directory: "./dist", binding: "ASSETS", not_found_handling: "404-page", run_worker_first: uploadWorkerFields.run_worker_first },
+    r2_buckets: [{ binding: uploadWorkerFields.r2_binding, bucket_name: uploadWorkerFields.r2_bucket_name }],
+    ratelimits: uploadWorkerFields.ratelimit_bindings.map((name) => ({ name, namespace_id: "x", simple: { limit: 10, period: 60 } })),
+  });
+
+  const assertStaticUploadReviewOffConfig = (
+    deployCore as unknown as { assertStaticUploadReviewOffConfig?: (candidate: Record<string, unknown>) => void }
+  ).assertStaticUploadReviewOffConfig ?? ((candidate: Record<string, unknown>) => {
+    void candidate;
+    throw new Error("assertStaticUploadReviewOffConfig is not implemented");
+  });
+
+  test("assertStaticUploadReviewOffConfig halts REVIEW_MODE_ACTIVE when an upload field is missing", async () => {
+    const valid = uploadReviewOffCandidate();
+    expect(() => assertStaticUploadReviewOffConfig(valid)).not.toThrow();
+    const variants: Record<string, Record<string, unknown>> = {
+      main: { ...valid, main: undefined },
+      binding: { ...valid, assets: { ...(valid.assets as object), binding: undefined } },
+      run_worker_first: { ...valid, assets: { ...(valid.assets as object), run_worker_first: undefined } },
+      r2_buckets: { ...valid, r2_buckets: [] },
+      ratelimits: { ...valid, ratelimits: [] },
+    };
+    for (const [field, candidate] of Object.entries(variants)) {
+      expect(
+        () => assertStaticUploadReviewOffConfig(candidate),
+        `missing ${field}`,
+      ).toThrow(expect.objectContaining({ code: "REVIEW_MODE_ACTIVE" }));
+    }
+  });
+
+  test("bring_up creates the upload bucket and lifecycle rule before the first deploy", async () => {
+    const fixture = await createFixture("upload-bring-up-bucket");
+    await writeDistPages(fixture.projectRoot, {
+      "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+    });
+    await seedUploadedProject(fixture);
+    await commitFixtureProject(fixture, "upload site");
+    const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+    delete handoff.inputs.dry_run;
+    await writeJson(fixture.bringUpHandoffPath, handoff);
+    const spawnedCmds: string[][] = [];
+    await installUploadBringUpStubs(spawnedCmds, ["", lifecycleRuleText("expire-30d", 30)]);
+
+    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
+
+    const bucketCreate = spawnedCmds.findIndex((cmd) => cmd.includes("r2") && cmd.includes("create"));
+    const lifecycleAdd = spawnedCmds.findIndex((cmd) => cmd.includes("lifecycle") && cmd.includes("add"));
+    const deploy = spawnedCmds.findIndex((cmd) => cmd.includes("deploy"));
+    expect(bucketCreate).toBeGreaterThanOrEqual(0);
+    expect(lifecycleAdd).toBeGreaterThanOrEqual(0);
+    expect(deploy).toBeGreaterThanOrEqual(0);
+    expect(bucketCreate).toBeLessThan(deploy);
+    expect(lifecycleAdd).toBeLessThan(deploy);
+    const addArgs = spawnedCmds[lifecycleAdd];
+    expect(addArgs.join(" ")).toContain("expire-30d");
+    expect(addArgs.join(" ")).toContain("--expire-days 30");
+    expect(addArgs.join(" ")).toContain("--force");
+  });
+
+  test("bring_up skips create and add when the bucket and rule already exist", async () => {
+    const fixture = await createFixture("upload-bring-up-existing");
+    await writeDistPages(fixture.projectRoot, {
+      "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+    });
+    await seedUploadedProject(fixture);
+    await commitFixtureProject(fixture, "upload site");
+    const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+    delete handoff.inputs.dry_run;
+    await writeJson(fixture.bringUpHandoffPath, handoff);
+    const spawnedCmds: string[][] = [];
+    await installUploadBringUpStubs(spawnedCmds, [lifecycleRuleText("expire-30d", 30)], ["fixture-site-uploads"]);
+
+    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
+
+    expect(spawnedCmds.some((cmd) => cmd.includes("deploy"))).toBe(true);
+    expect(spawnedCmds.filter((cmd) => cmd.includes("r2") && cmd.includes("create"))).toHaveLength(0);
+    expect(spawnedCmds.filter((cmd) => cmd.includes("lifecycle") && cmd.includes("add"))).toHaveLength(0);
+  });
+
+  test("bring_up halts UPLOAD_BUCKET_SETUP_FAILED when the re-list still lacks the rule", async () => {
+    const fixture = await createFixture("upload-bring-up-rule-missing");
+    await writeDistPages(fixture.projectRoot, {
+      "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+    });
+    await seedUploadedProject(fixture);
+    await commitFixtureProject(fixture, "upload site");
+    const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+    delete handoff.inputs.dry_run;
+    await writeJson(fixture.bringUpHandoffPath, handoff);
+    const spawnedCmds: string[][] = [];
+    await installUploadBringUpStubs(spawnedCmds, ["", ""]);
+
+    await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toMatchObject({
+      code: "UPLOAD_BUCKET_SETUP_FAILED",
+    });
+
+    expect(spawnedCmds.some((cmd) => cmd.includes("deploy"))).toBe(false);
+  });
+
+  test("dry-run bring_up records the bucket and lifecycle invocations and does not halt", async () => {
+    const fixture = await createFixture("upload-bring-up-dry-run");
+    await seedUploadedProject(fixture);
+    await commitFixtureProject(fixture, "upload site");
+    const spawnedCmds: string[][] = [];
+    const wranglerVersion = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-version.txt"), "utf8")).trim();
+    Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0], options?: unknown): ReturnType<typeof Bun.spawn> => {
+      const cmd = (Array.isArray(input) ? input : (input as { cmd: Array<string | number> }).cmd).map(String);
+      spawnedCmds.push(cmd);
+      if (cmd.includes("git")) {
+        return realSpawn(input as string[], options as Parameters<typeof realSpawn>[1]);
+      }
+      return {
+        stdout: streamFrom(cmd.includes("--version") ? `${wranglerVersion}\n` : "{}"),
+        stderr: streamFrom(""),
+        exited: Promise.resolve(0),
+      } as ReturnType<typeof Bun.spawn>;
+    }) as typeof Bun.spawn;
+
+    const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
+
+    expect(evidence.dry_run).toBe(true);
+    const invocations = evidence.wrangler_invocations.map((invocation) => invocation.args.join(" "));
+    expect(invocations.some((args) => args.includes("r2 bucket create"))).toBe(true);
+    expect(invocations.some((args) => args.includes("r2 bucket lifecycle add") && args.includes("expire-30d"))).toBe(true);
+  });
+
+  for (const reviewState of ["never", "off"] as const) {
+    test(`go_live runs the upload probe before the first DNS mutation and probes production after attach (review ${reviewState})`, async () => {
+      const fixture = await createFixture(`upload-go-live-probe-${reviewState}`);
+      await seedUploadedProject(fixture);
+      await commitFixtureProject(fixture, "upload site");
+      await prepareConfirmedGoLiveConfig(fixture, "api_preserved");
+      if (reviewState === "off") {
+        const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+        config.review = {
+          mode: "off",
+          wrapper_path: "lens-review-worker.mjs",
+          build_evidence_path: path.join(fixture.logsDir, "workers-review-off.json"),
+          probe_evidence_path: path.join(fixture.logsDir, "workers-review-off.json"),
+        };
+        await writeYaml(fixture.projectConfigPath, config);
+      }
+      const requests: CloudflareRequest[] = [];
+      const events: string[] = [];
+      installUploadProbeFetch(requests, {}, events);
+      const occupied: DnsRecord = { id: "old-a", name: "www.example.test", type: "A", content: "203.0.113.10", proxied: true, ttl: 300 };
+
+      const evidence = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+        createCfRestClient: () => seededUploadGoLiveClient(events, { occupied: [occupied] }),
+        fetchServedCsp: servedCspFetch(),
+      });
+
+      expect(events.indexOf("upload-post:fixture-site.tamdoma.workers.dev")).toBeGreaterThanOrEqual(0);
+      expect(events.indexOf("upload-get:fixture-site.tamdoma.workers.dev")).toBeGreaterThan(events.indexOf("upload-post:fixture-site.tamdoma.workers.dev"));
+      expect(events.indexOf("dns-delete:old-a")).toBeGreaterThan(events.indexOf("upload-get:fixture-site.tamdoma.workers.dev"));
+      expect(events.indexOf("attach:www.example.test")).toBeGreaterThan(events.indexOf("dns-delete:old-a"));
+      expect(events.indexOf("upload-post:www.example.test")).toBeGreaterThan(events.indexOf("attach:example.test"));
+      expect(events.indexOf("upload-get:www.example.test")).toBeGreaterThan(events.indexOf("upload-post:www.example.test"));
+      const workersDevPost = requests.find((request) => request.url === "https://fixture-site.tamdoma.workers.dev/_uploads");
+      expect(workersDevPost?.body).not.toBeNull();
+      expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+    });
+  }
+
+  test("go_live runs the upload probe after the review-off build and widget probe when review was on", async () => {
+    const fixture = await createFixture("upload-go-live-probe-review-on");
+    await seedUploadedProject(fixture);
+    await commitFixtureProject(fixture, "upload site");
+    await prepareConfirmedGoLiveConfig(fixture, "api_preserved");
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    config.builds.production_trigger_uuid = "production-trigger-1";
+    config.review = { mode: "on", wrapper_path: "lens-review-worker.mjs" };
+    await writeYaml(fixture.projectConfigPath, config);
+    const requests: CloudflareRequest[] = [];
+    const events: string[] = [];
+    installUploadProbeFetch(requests, {}, events);
+    const occupied: DnsRecord = { id: "old-a", name: "www.example.test", type: "A", content: "203.0.113.10", proxied: true, ttl: 300 };
+
+    await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+      createCfRestClient: () => seededUploadGoLiveClient(events, { occupied: [occupied] }),
+      resolveTransportRemote: async () => ({ mode: "configured", name: "origin" }),
+      commitExactFiles: async () => "review-off-commit",
+      pushProductionBranch: async () => true,
+      verifyRemoteProductionCommit: async () => true,
+      probeReviewWidget: async () => {
+        events.push("widget-probe");
+        return await successfulReviewOffProbe();
+      },
+      fetchServedCsp: servedCspFetch(),
+    });
+
+    expect(events.indexOf("trigger-build")).toBeGreaterThanOrEqual(0);
+    expect(events.indexOf("widget-probe")).toBeGreaterThan(events.indexOf("trigger-build"));
+    expect(events.indexOf("upload-post:fixture-site.tamdoma.workers.dev")).toBeGreaterThan(events.indexOf("widget-probe"));
+    expect(events.indexOf("dns-delete:old-a")).toBeGreaterThan(events.indexOf("upload-get:fixture-site.tamdoma.workers.dev"));
+    expect(events.indexOf("upload-post:www.example.test")).toBeGreaterThan(events.indexOf("dns-delete:old-a"));
+  });
+
+  test.each(["POST", "GET"] as const)("go_live upload probe times out a stalled %s before DNS mutation", async (stalledMethod: "POST" | "GET"): Promise<void> => {
+    const fixture: Fixture = await createFixture(`upload-go-live-probe-timeout-${stalledMethod}`);
+    await seedUploadedProject(fixture);
+    await commitFixtureProject(fixture, "upload site");
+    await prepareConfirmedGoLiveConfig(fixture, "api_preserved");
+    const events: string[] = [];
+    const stalledSignals: AbortSignal[] = [];
+    const timeout: typeof AbortSignal.timeout = AbortSignal.timeout;
+    const timeoutSpy: ReturnType<typeof spyOn<typeof AbortSignal, "timeout">> = spyOn(AbortSignal, "timeout").mockImplementation((): AbortSignal => timeout(5));
+    globalThis.fetch = fixtureFetch(async (input: FetchInput, init?: FetchInit): Promise<Response> => {
+      const url: URL = new URL(String(input));
+      const method: string = init?.method ?? "GET";
+      if (method !== stalledMethod) {
+        return Response.json({ url: `${url.origin}/_uploads/2026-10-16/11111111-2222-4333-8444-555555555555.dxf` });
+      }
+      const signal: AbortSignal | null | undefined = init?.signal;
+      if (signal === undefined || signal === null) throw new Error("stalled probe has no abort signal");
+      stalledSignals.push(signal);
+      signal.throwIfAborted();
+      return await new Promise<Response>((_resolve, reject): void => {
+        signal.addEventListener("abort", (): void => reject(signal.reason), { once: true });
+      });
+    });
+
+    try {
+      await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+        createCfRestClient: (): CfRestClient => seededUploadGoLiveClient(events),
+        fetchServedCsp: servedCspFetch(),
+      })).rejects.toMatchObject({ code: "UPLOAD_PROBE_FAILED" });
+      expect(stalledSignals).toHaveLength(1);
+      expect(stalledSignals[0].aborted).toBe(true);
+      expect(stalledSignals[0].reason.name).toBe("TimeoutError");
+      expect(timeoutSpy).toHaveBeenCalledWith(30000);
+      expect(events.filter((event: string): boolean => event.startsWith("dns-delete") || event.startsWith("attach"))).toHaveLength(0);
+    } finally {
+      timeoutSpy.mockRestore();
+    }
+  });
+
+  test("go_live halts UPLOAD_PROBE_FAILED on a failed upload POST without touching DNS", async () => {
+    const fixture = await createFixture("upload-go-live-probe-post-fail");
+    await seedUploadedProject(fixture);
+    await commitFixtureProject(fixture, "upload site");
+    await prepareConfirmedGoLiveConfig(fixture, "api_preserved");
+    const requests: CloudflareRequest[] = [];
+    installUploadProbeFetch(requests, { postStatus: 500, postBody: "server error" });
+    const events: string[] = [];
+
+    await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+      createCfRestClient: () => seededUploadGoLiveClient(events),
+      fetchServedCsp: servedCspFetch(),
+    })).rejects.toMatchObject({ code: "UPLOAD_PROBE_FAILED" });
+
+    expect(events.filter((event) => event.startsWith("dns-delete") || event.startsWith("attach"))).toHaveLength(0);
+  });
+
+  test("go_live halts UPLOAD_PROBE_FAILED on a download reply without the required headers", async () => {
+    const fixture = await createFixture("upload-go-live-probe-get-fail");
+    await seedUploadedProject(fixture);
+    await commitFixtureProject(fixture, "upload site");
+    await prepareConfirmedGoLiveConfig(fixture, "api_preserved");
+    const requests: CloudflareRequest[] = [];
+    installUploadProbeFetch(requests, { getHeaders: { "content-type": "application/octet-stream" } });
+    const events: string[] = [];
+
+    await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+      createCfRestClient: () => seededUploadGoLiveClient(events),
+      fetchServedCsp: servedCspFetch(),
+    })).rejects.toMatchObject({ code: "UPLOAD_PROBE_FAILED" });
+
+    expect(events.filter((event) => event.startsWith("dns-delete") || event.startsWith("attach"))).toHaveLength(0);
+  });
+
+  test("join bring_up of a plain offer leaves the hub's committed upload wrangler.jsonc fields", async () => {
+    const fixture = await createFixture("upload-join-keeps-wrangler");
+    const { liveSha } = await materializeJoinRepo(fixture.projectRoot);
+    await writeJoinFixture(fixture, { live_commit_sha: liveSha });
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    (config.worker as { uploads?: { bucket_name: string } }).uploads = { bucket_name: "fixture-site-uploads" };
+    await writeYaml(fixture.projectConfigPath, config);
+    for (const name of uploadKitFiles) {
+      await writeFile(path.join(fixture.projectRoot, name), await uploadKitBytes(name));
+    }
+    await writeFile(path.join(fixture.projectRoot, "wrangler.jsonc"), `${JSON.stringify({
+      name: "fixture-site",
+      compatibility_date: "2026-06-11",
+      main: uploadWorkerFields.main,
+      assets: { directory: "./dist", binding: "ASSETS", not_found_handling: "404-page", run_worker_first: uploadWorkerFields.run_worker_first },
+      r2_buckets: [{ binding: uploadWorkerFields.r2_binding, bucket_name: uploadWorkerFields.r2_bucket_name }],
+      ratelimits: [
+        { name: "UPLOAD_IP_LIMIT", namespace_id: "911101", simple: { limit: 10, period: 60 } },
+        { name: "UPLOAD_SITE_LIMIT", namespace_id: "911102", simple: { limit: 30, period: 60 } },
+        { name: "DOWNLOAD_IP_LIMIT", namespace_id: "911103", simple: { limit: 120, period: 60 } },
+      ],
+      routes: [
+        { pattern: "www.example.test", custom_domain: true },
+        { pattern: "example.test", custom_domain: true },
+      ],
+      workers_dev: false,
+    }, null, 2)}\n`);
+    await gitInProject(fixture.projectRoot, ["add", "-A"]);
+    await gitInProject(fixture.projectRoot, ["commit", "-qm", "upload wrangler"]);
+    const candidateSha = await gitInProject(fixture.projectRoot, ["rev-parse", "HEAD"]);
+    installJoinFetch({ branchHead: candidateSha, deployments: [{ id: "dep-join-1", created_on: "2999-01-01T00:00:00.000Z" }] });
+    Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await writeJson(path.join(fixture.logsDir, "workers-prep.json"), {
+      candidate_sha: candidateSha,
+      prep_at: "2026-10-01T09:00:00.000Z",
+      emitted_optional_routes: [],
+    });
+    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath));
+
+    const wranglerConfig = await readWranglerConfig(fixture);
+    expect(wranglerConfig.main).toBe(uploadWorkerFields.main);
+    expect((wranglerConfig.assets as { run_worker_first?: unknown }).run_worker_first).toEqual(uploadWorkerFields.run_worker_first);
+    expect(wranglerConfig.r2_buckets).toEqual([{ binding: uploadWorkerFields.r2_binding, bucket_name: uploadWorkerFields.r2_bucket_name }]);
+    expect((wranglerConfig.ratelimits as Array<{ name: string }>).map((entry) => entry.name)).toEqual(uploadWorkerFields.ratelimit_bindings);
   });
 });
 

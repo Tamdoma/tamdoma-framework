@@ -3,9 +3,10 @@
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { parseArgs, stripVTControlCharacters } from "node:util";
+import { parseArgs } from "node:util";
 import { createCfRestClient, type CfRestClient } from "../../dev-cf-workers-deploy/scripts/libraries/cf-rest";
 import { DeployHalt, halt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
+import { ensureR2Rule, parseLockRules, parseLifecycleRules, type R2Rule } from "../../dev-cf-workers-deploy/scripts/libraries/r2-lifecycle";
 import { createWranglerRunner, type WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
 import type { SiteContext } from "./libraries/contracts";
 import { siteContext } from "./libraries/fleet";
@@ -17,7 +18,7 @@ const EXPIRY_NAME = "expire-31d";
 const EXPIRY_DAYS = 31;
 const RULE_PREFIX = "sites/";
 
-export type SetupRule = { name: string; prefix: string; days: number };
+export type SetupRule = R2Rule;
 
 export type SetupRecord = {
   _schema_version: "1.0.0";
@@ -28,40 +29,7 @@ export type SetupRecord = {
   lock_proof: { key: string; delete_refused: boolean; get_succeeded: true };
 };
 
-type LabelledRule = { name: string; enabled: boolean; prefix: string; detail: string };
-
-// wrangler prints each rule as labelled lines (`name:`, `enabled:`, `prefix:`, then `condition:` for locks or `action:` for lifecycle).
-const parseLabelled = (stdout: string, detailLabel: "condition" | "action"): LabelledRule[] =>
-  stripVTControlCharacters(stdout)
-    .split("\n")
-    .flatMap((line): Array<[string, string]> => {
-      const match = line.match(/^(name|enabled|prefix|condition|action):\s+(.+?)\s*$/);
-      return match ? [[match[1], match[2]]] : [];
-    })
-    .reduce<LabelledRule[]>((rules, [label, value]) => {
-      if (label === "name") return [...rules, { name: value, enabled: false, prefix: "", detail: "" }];
-      const current = rules[rules.length - 1];
-      const updated: LabelledRule =
-        label === "enabled" ? { ...current, enabled: value === "Yes" }
-        : label === "prefix" ? { ...current, prefix: value }
-        : label === detailLabel ? { ...current, detail: value }
-        : current;
-      return [...rules.slice(0, -1), updated];
-    }, []);
-
-const enabledRules = (rules: LabelledRule[], daysPattern: RegExp): SetupRule[] =>
-  rules.flatMap((rule): SetupRule[] => {
-    const days = rule.detail.match(daysPattern);
-    return rule.enabled && days ? [{ name: rule.name, prefix: rule.prefix, days: Number(days[1]) }] : [];
-  });
-
-export const parseLockRules = (stdout: string): SetupRule[] =>
-  enabledRules(parseLabelled(stdout, "condition"), /^after (\d+) days?$/);
-
-export const parseLifecycleRules = (stdout: string): SetupRule[] =>
-  enabledRules(parseLabelled(stdout, "action"), /Expire objects after (\d+) days?/);
-
-const sameRule = (a: SetupRule, b: SetupRule): boolean => a.name === b.name && a.prefix === b.prefix && a.days === b.days;
+export { parseLockRules, parseLifecycleRules };
 
 const ensureRule = async (
   runner: WranglerRunner,
@@ -70,22 +38,7 @@ const ensureRule = async (
   addTail: string[],
   parse: (stdout: string) => SetupRule[],
   expected: SetupRule,
-): Promise<SetupRule> => {
-  const phase = `${PHASE}/${kind}`;
-  const listArgs = ["r2", "bucket", kind, "list", bucket];
-  const present = (stdout: string): SetupRule | undefined => parse(stdout).find((rule) => sameRule(rule, expected));
-  const existing = present(await runner.text(listArgs, phase, "EMDASH_RESOURCE_CREATE_FAILED"));
-  if (existing) return existing;
-  await runner.text(["r2", "bucket", kind, "add", bucket, ...addTail], phase, "EMDASH_RESOURCE_CREATE_FAILED");
-  return (
-    present(await runner.text(listArgs, phase, "EMDASH_RESOURCE_CREATE_FAILED")) ??
-    halt("EMDASH_RESOURCE_CREATE_FAILED", `${kind} list does not show the expected rule after add`, phase, {
-      rule_name: expected.name,
-      rule_prefix: expected.prefix,
-      rule_days: expected.days,
-    })
-  );
-};
+): Promise<SetupRule> => ensureR2Rule(runner, kind, bucket, addTail, parse, expected, "EMDASH_RESOURCE_CREATE_FAILED");
 
 const compactTimestamp = (now: Date): string => now.toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
 
