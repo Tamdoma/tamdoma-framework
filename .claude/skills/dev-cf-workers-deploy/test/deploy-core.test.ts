@@ -6019,6 +6019,8 @@ describe("emdash bring_up", () => {
     expect(gitCalls).toEqual(["resolve-remote", "commit:wrangler.jsonc", "push", "verify"]);
     expect(events).toContain("delete-trigger:preview-trigger-1");
     expect(events).toContain("set-vars:BUN_VERSION,SITE");
+    const recordedDryRun = await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "recordings", "wrangler-4.143.1", "emdash", "p3-deploy-dry-run", "stdout.txt"), "utf8");
+    expect(evidence.wrangler_invocations?.find((invocation) => invocation.args.includes("--dry-run"))?.stdout).toBe(recordedDryRun);
     expect(evidence.emdash_entry_proof?.bindings).toEqual(["DB", "MEDIA", "SESSION", "IMAGES", "EMAIL"]);
     expect(evidence.emdash_preflight?.workers_paid).toBe(true);
     expect(evidence.emdash_preflight?.images_paid).toBe(true);
@@ -6130,6 +6132,57 @@ describe("emdash bring_up", () => {
         expect(existsSync(path.join(fixture.logsDir, "workers-bring-up.json"))).toBe(false);
       }
     }
+  });
+
+  test("halts EMDASH_TOKEN_PERMISSION_MISSING on the recorded kv denial with no later Cloudflare change", async () => {
+    const fixture = await createFixture("emdash-bring-up-kv-denied");
+    await prepareEmdashBringUpFixture(fixture);
+    setEmdashEnv();
+    const state: EmdashFakeState = { d1Created: false, kvCreated: false, r2Created: false };
+    const calls: EmdashSpawnCall[] = [];
+    const events: string[] = [];
+    const client = emdashBringUpClient(state, events);
+    await installEmdashSpawnStub(state, calls, undefined, {
+      select: { byPattern: { "kv namespace create {ns}": "p3-kv-create-denied" } },
+    });
+    installEmdashFetchStub();
+    Bun.sleep = (async () => {}) as typeof Bun.sleep;
+
+    const error = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), emdashBringUpDeps(client, [])).then(
+      () => { throw new Error("expected permission halt"); },
+      (reason) => reason as DeployHalt,
+    );
+
+    expect(error.code).toBe("EMDASH_TOKEN_PERMISSION_MISSING");
+    expect(error.context.permission).toBe("kv");
+    const argvSeen = calls.map((call) => call.cmd.slice(1).join(" "));
+    expect(argvSeen[argvSeen.length - 1]).toBe("kv namespace create fixture-site-emdash-session");
+    expect(argvSeen.filter((argv) => argv.startsWith("r2 bucket create") || argv === "deploy" || argv.startsWith("secret put"))).toEqual([]);
+    expect(state.r2Created).toBe(false);
+  });
+
+  test("deliberate break: a changed recorded deploy exit code halts WRANGLER_DEPLOY_FAILED before secrets", async () => {
+    const fixture = await createFixture("emdash-bring-up-deploy-broken");
+    await prepareEmdashBringUpFixture(fixture);
+    setEmdashEnv();
+    const state: EmdashFakeState = { d1Created: true, kvCreated: true, r2Created: true };
+    const calls: EmdashSpawnCall[] = [];
+    const client = emdashBringUpClient(state, []);
+    await installEmdashSpawnStub(state, calls, undefined, {
+      inject: (recorded, spec) => spec.cmd.slice(1).join(" ") === "deploy" ? { ...recorded, exit_code: 1 } : recorded,
+    });
+    installEmdashFetchStub();
+    Bun.sleep = (async () => {}) as typeof Bun.sleep;
+
+    const error = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), emdashBringUpDeps(client, [])).then(
+      () => { throw new Error("expected deploy failure halt"); },
+      (reason) => reason as DeployHalt,
+    );
+
+    expect(error.code).toBe("WRANGLER_DEPLOY_FAILED");
+    const argvSeen = calls.map((call) => call.cmd.slice(1).join(" "));
+    expect(argvSeen[argvSeen.length - 1]).toBe("deploy");
+    expect(argvSeen.filter((argv) => argv.startsWith("secret put"))).toEqual([]);
   });
 });
 
@@ -9799,6 +9852,33 @@ describe("upload deploy config", () => {
     expect(addArgs.join(" ")).toContain("expire-30d");
     expect(addArgs.join(" ")).toContain("--expire-days 30");
     expect(addArgs.join(" ")).toContain("--force");
+  });
+
+  test("bring_up adds the expiry rule exactly once on the recorded lists, whose default multipart rule never counts", async () => {
+    const fixture = await createFixture("upload-bring-up-recorded-lifecycle");
+    await writeDistPages(fixture.projectRoot, {
+      "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+    });
+    await seedUploadedProject(fixture);
+    await commitFixtureProject(fixture, "upload site");
+    const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+    delete handoff.inputs.dry_run;
+    await writeJson(fixture.bringUpHandoffPath, handoff);
+    const spawnedCmds: string[][] = [];
+    await installUploadBringUpStubs(spawnedCmds, ["empty", "configured"]);
+    const remote = await bareRemoteFor(fixture);
+
+    const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
+
+    const lifecycleCalls = spawnedCmds.filter((cmd) => cmd.includes("lifecycle"));
+    expect(lifecycleCalls.map((cmd) => cmd.slice(1).join(" "))).toEqual([
+      "r2 bucket lifecycle list fixture-site-uploads",
+      "r2 bucket lifecycle add fixture-site-uploads expire-30d --expire-days 30 --force",
+      "r2 bucket lifecycle list fixture-site-uploads",
+    ]);
+    const firstList = evidence.wrangler_invocations?.find((invocation) => invocation.args.slice(0, 4).join(" ") === "r2 bucket lifecycle list");
+    expect(firstList?.stdout).toContain("Default Multipart Abort Rule");
+    expect(firstList?.stdout).toContain("wrangler 4.143.1");
   });
 
   test("bring_up skips create and add when the bucket and rule already exist", async () => {
