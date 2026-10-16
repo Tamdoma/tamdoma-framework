@@ -48,7 +48,7 @@ const replay = await import(path.join(repo, '.claude/workflow/scripts/run-satell
 mock.module(path.join(repo, '.claude/workflow/scripts/run-satellite-live-replay.ts'), () => ({
   ...replay,
   applyConsumerEnv: () => {}, bootstrapWorkspaceState: () => {}, enterBlueprint: () => {},
-  advanceOrdinary: () => {}, advanceChecked: () => {}, clearPendingLogReads: () => {},
+  advanceOrdinary: () => {}, advanceChecked: () => {},
   readPinnedTier: () => ({ model: 'claude-sonnet-5-5', effort: 'high' }),
   runBun: (_args: string[], consumer: string) => {
     const handoffs: string = path.join(replay.consumerPaths(consumer, 'summit-notes-2026-q4').controlRoot, 'content-handoffs/round-1');

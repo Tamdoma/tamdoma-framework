@@ -86,8 +86,8 @@ async function buildConsumer(): Promise<AcceptanceConsumer> {
   const consumer = await createAcceptanceConsumer({ root: ROOT, consumerRoot: CONSUMER });
   try {
     // Fresh capture state (acceptance-consumer precedent): wipe runtime
-    // .spec (hook-state pending-log entries, leases), prior spine
-    // logs/outputs (pending-log targets, log-collision DONE logs), and stale
+    // .spec (hook state, leases), prior spine
+    // logs/outputs (log-collision DONE logs), and stale
     // hook captures.
     fs.rmSync(path.join(consumer.root, '.spec'), { recursive: true, force: true });
     fs.rmSync(path.join(consumer.root, SPINE_TMP), { recursive: true, force: true });

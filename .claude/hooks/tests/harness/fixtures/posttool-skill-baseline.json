@@ -3,8 +3,8 @@
   "hook": "posttool/posttool-skill.ts",
   "cases": [
     {
-      "name": "skill_completion_sets_pending_log",
-      "description": "Skill completion with log output should set pending log read",
+      "name": "skill_completion_with_log_output",
+      "description": "Skill completion with log output exits cleanly",
       "input": {
         "tool_name": "Skill",
         "tool_input": {

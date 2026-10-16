@@ -27,8 +27,7 @@ import {
   listEffortFailures,
   mutateHookStateStrict,
   openDeclaredOutputWindow,
-  readHookState,
-  setPendingLogRead
+  readHookState
 } from '../infrastructure/hook-state';
 import type { SkillDispatch } from '../infrastructure/hook-state';
 import { completeDispatch } from '../posttool/skill-completion';
@@ -176,20 +175,15 @@ function writeLog(logPath: string, coverage: string, skill: string = SKILL): voi
 }
 
 describe('completeDispatch outcome evaluator', () => {
-  test('killed run records failure_evidence, clears candidate pending reads, skips progression', () => {
+  test('killed run records failure_evidence and skips progression', () => {
     const dispatch = seedDispatch('killed');
     const handoff = handoffFor(dispatch.log_path);
-    setPendingLogRead(dispatch.log_path);
-    setPendingLogRead('.spec/testing/logs/' + SKILL + '/stale-other.md');
 
     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
 
     const stored = dispatchOf(dispatch.window_key);
     expect(stored?.failure_evidence).toMatch(/killed run/);
     expect(stored?.completed_at).not.toBeUndefined();
-    const pending = readHookState(true).pending_log_reads ?? {};
-    expect(Object.keys(pending).some((key) => key.includes('outcome-killed'))).toBe(false);
-    expect(Object.keys(pending).some((key) => key.includes('stale-other'))).toBe(true);
     expect(stepCommits()).toEqual([]);
   });
 

@@ -1,5 +1,4 @@
-import { afterAll, expect, spyOn, test } from 'bun:test';
-import * as crypto from 'crypto';
+import { afterAll, expect, test } from 'bun:test';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -70,8 +69,6 @@ const {
   bindDispatchAgent,
   claimSlotDispatch,
   DECLARED_OUTPUT_WINDOW_TTL_MS,
-  setPendingLogRead,
-  setPendingLogReadUnlessAcknowledged,
   stampDispatchForked
 } = require('../infrastructure/hook-state-tracking') as typeof import('../infrastructure/hook-state-tracking');
 const { openDeclaredOutputAuthority } = require('../pretool/declared-output-window') as typeof import('../pretool/declared-output-window');
@@ -163,23 +160,6 @@ function expectProgressed(handoffPath: string): void {
 
 function windowOpen(handoffPath: string): boolean {
   return readState().active_declared_output_windows?.[normalizeRepoRelative(handoffPath)] !== undefined;
-}
-
-function pendingLogPaths(): string[] {
-  const pending = readState().pending_log_reads || {};
-  return Object.values(pending).map((entry) => entry.path);
-}
-
-function sha256File(logPath: string): string {
-  const bytes = fs.readFileSync(path.join(TEMP_ROOT, logPath.replace(/^\/+/, '')));
-  return crypto.createHash('sha256').update(bytes).digest('hex');
-}
-
-function seedAcknowledgment(logPath: string, hash: string): void {
-  mutateHookStateStrict((state: Record<string, any>) => {
-    state.read_acknowledgments = state.read_acknowledgments || {};
-    state.read_acknowledgments[normalizeRepoRelative(logPath)] = hash;
-  });
 }
 
 function pathsFor(label: string): { handoff: string; log: string } {
@@ -468,7 +448,6 @@ test('2b: SubagentStop closes its own window, sibling stays open', async () => {
     expect(done?.claimed_at !== undefined, 'completed dispatch claimed').toBe(true);
     expect(done?.completed_at !== undefined, 'completed dispatch completed').toBe(true);
     expect(live?.claimed_at, 'sibling dispatch unclaimed').toBe(undefined);
-    expect(pendingLogPaths().some((p) => p.includes('sibling-a')), 'completed log read recorded').toBe(true);
     expectProgressed(first.handoff);
   });
 }, { timeout: 30000 });
@@ -517,11 +496,9 @@ test('2e: unknown agent stop held and prunes after TTL', async () => {
   });
 }, { timeout: 30000 });
 
-test('2f: stop with no log is non-success and clears pending entries', async () => {
+test('2f: stop with no log is non-success', async () => {
   await inTempRoot(async () => {
     const run = await seedForkedRun('nolog');
-    setPendingLogRead(run.log);
-    expect(pendingLogPaths().length, 'stale pending entry seeded').toBeGreaterThan(0);
     const commitsBefore = stepCommits();
 
     const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', 'fork-nolog.jsonl');
@@ -533,7 +510,6 @@ test('2f: stop with no log is non-success and clears pending entries', async () 
     const dispatch = getDispatches()[normalizeRepoRelative(run.handoff)];
     expect(dispatch?.claimed_at !== undefined, 'killed run claimed').toBe(true);
     expect(dispatch?.failure_evidence, 'killed run records non-success evidence').toMatch(/killed run/);
-    expect(pendingLogPaths(), 'killed run clears pending entries').toEqual([]);
     expect(stepCommits(), 'killed run does not progress').toEqual(commitsBefore);
   });
 }, { timeout: 30000 });
@@ -551,7 +527,6 @@ test('2g: residue log plus HALT evidence vetoes progression', async () => {
 
     expect(windowOpen(run.handoff), 'vetoed run closes window').toBe(false);
     expect(getDispatches()[normalizeRepoRelative(run.handoff)]?.claimed_at !== undefined, 'vetoed run claimed').toBe(true);
-    expect(pendingLogPaths().some((p) => p.includes('veto')), 'vetoed run records log read').toBe(true);
     const halted = readState().pending_halt !== undefined;
     const noGrowth = stepCommits().length === commitsBefore.length;
     expect(halted || noGrowth, 'veto sets pending_halt or skips progression').toBe(true);
@@ -580,7 +555,6 @@ test('delivery-a: persisted first prompt records failure and skips progression',
     expect(dispatch?.claimed_at !== undefined, 'dispatch claimed').toBe(true);
     expect(dispatch?.completed_at !== undefined, 'dispatch finalized').toBe(true);
     expect(windowOpen(run.handoff), 'failed delivery still closes the window').toBe(false);
-    expect(pendingLogPaths().some((p) => p.includes('delivery-persisted')), 'log still recorded').toBe(true);
     expect(stepCommits(), 'failed delivery does not progress').toEqual([]);
   });
 }, { timeout: 30000 });
@@ -1071,68 +1045,6 @@ test('effort-n: positional fork mismatch records the skill name and a re-run is 
     expect(records[1].status).toBe('verified');
     expect(records[1].dispatch_id).toBe(sessionId + ':tu-pos-rerun-2');
     expect(getEffortFailures(), 'verified re-run clears the mismatch failure').toEqual({});
-  });
-}, { timeout: 30000 });
-
-test('ack-same: identical bytes suppress pending registration', async () => {
-  await inTempRoot(async () => {
-    const { log } = pathsFor('ack-same');
-    writeSuccessLog(log);
-    seedAcknowledgment(log, sha256File(log));
-    const registered = setPendingLogReadUnlessAcknowledged(log);
-    expect(registered, 'identical bytes suppress registration').toBe(false);
-    expect(pendingLogPaths(), 'identical bytes set no pending entry').toEqual([]);
-  });
-}, { timeout: 30000 });
-
-test('ack-changed: changed bytes register a pending entry', async () => {
-  await inTempRoot(async () => {
-    const { log } = pathsFor('ack-changed');
-    writeSuccessLog(log);
-    seedAcknowledgment(log, crypto.createHash('sha256').update('stale bytes', 'utf8').digest('hex'));
-    const registered = setPendingLogReadUnlessAcknowledged(log);
-    expect(registered, 'changed bytes register').toBe(true);
-    expect(pendingLogPaths().some((p) => p.includes('ack-changed')), 'changed bytes register the pending entry').toBe(true);
-  });
-}, { timeout: 30000 });
-
-test('ack-none: no acknowledgment registers a pending entry', async () => {
-  await inTempRoot(async () => {
-    const { log } = pathsFor('ack-none');
-    writeSuccessLog(log);
-    const registered = setPendingLogReadUnlessAcknowledged(log);
-    expect(registered, 'no ack registers').toBe(true);
-    expect(pendingLogPaths().some((p) => p.includes('ack-none')), 'no ack registers the pending entry').toBe(true);
-  });
-}, { timeout: 30000 });
-
-test('ack-single-mutation: helper does one state write', async () => {
-  await inTempRoot(async () => {
-    const { log } = pathsFor('ack-single');
-    writeSuccessLog(log);
-    const spy = spyOn(fs, 'writeFileSync');
-    try {
-      const registered = setPendingLogReadUnlessAcknowledged(log);
-      expect(registered, 'mismatch registers').toBe(true);
-      const tmpWrites = (spy.mock.calls as unknown[][]).filter((call) => String(call[0]).endsWith('.hook-state.json.tmp'));
-      expect(tmpWrites.length, 'one tmp write for check+register').toBe(1);
-    } finally {
-      (spy as unknown as { mockRestore: () => void }).mockRestore();
-    }
-    expect(pendingLogPaths().some((p) => p.includes('ack-single')), 'entry registered').toBe(true);
-    clearStateArtifacts();
-    writeSuccessLog(log);
-    seedAcknowledgment(log, sha256File(log));
-    const suppressedSpy = spyOn(fs, 'writeFileSync');
-    try {
-      const registered = setPendingLogReadUnlessAcknowledged(log);
-      expect(registered, 'identical bytes suppress').toBe(false);
-      const tmpWrites = (suppressedSpy.mock.calls as unknown[][]).filter((call) => String(call[0]).endsWith('.hook-state.json.tmp'));
-      expect(tmpWrites.length, 'one tmp write for suppressed check').toBe(1);
-    } finally {
-      (suppressedSpy as unknown as { mockRestore: () => void }).mockRestore();
-    }
-    expect(pendingLogPaths(), 'suppressed sets nothing').toEqual([]);
   });
 }, { timeout: 30000 });
 

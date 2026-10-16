@@ -11,12 +11,10 @@ const TEMP_ROOT = project.root;
 const HOOK_PATH = path.join(SOURCE_ROOT, '.claude', 'hooks', 'posttool', 'posttool-skill.ts');
 
 const {
-  getAllPendingLogReads,
   invalidateCache,
   mutateHookStateStrict,
   openDeclaredOutputWindow,
-  readHookState,
-  setPendingLogRead
+  readHookState
 } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 const { normalizeRepoRelative } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
 
@@ -263,11 +261,6 @@ function windowOpen(): boolean {
   return readHookState(true).active_declared_output_windows?.[normalizeRepoRelative(HANDOFF_REL)] !== undefined;
 }
 
-function pendingPaths(): string[] {
-  invalidateCache();
-  return getAllPendingLogReads().map((entry) => entry.path);
-}
-
 function runHook(toolInput: Record<string, unknown>, extra: Record<string, unknown> = {}): SpawnSyncReturns<string> {
   return spawnSync('bun', [HOOK_PATH], {
     cwd: TEMP_ROOT,
@@ -287,16 +280,14 @@ function runHook(toolInput: Record<string, unknown>, extra: Record<string, unkno
   });
 }
 
-test('killed run clears the pending entry and closes the declared-output window', () => {
-  setPendingLogRead(LOG_REL);
+test('killed run closes the declared-output window', () => {
   openWindow();
 
   const result = runHook({}, { tool_output: 'Worker terminated before writing its log.' });
 
   expect(result.status, `killed run exit: ${result.stderr}`).toBe(0);
-  expect(pendingPaths(), 'killed run must clear the pending entry').toEqual([]);
   expect(windowOpen(), 'killed run must close the declared-output window').toBe(false);
-  expect(result.stdout, 'killed run emits the cleared-missing INFO').toContain('pending-log-cleared-missing');
+  expect(result.stdout, 'killed run emits the no-log INFO').toContain('killed-run-no-log');
 });
 
 test('async receipt is processed as a terminal return', () => {
@@ -307,13 +298,12 @@ test('async receipt is processed as a terminal return', () => {
   });
 
   expect(result.status, `async receipt exit: ${result.stderr}`).toBe(0);
-  expect(pendingPaths(), 'async receipt must not leave a pending entry').toEqual([]);
   expect(windowOpen(), 'async receipt must close the declared-output window').toBe(false);
-  expect(result.stdout, 'async receipt emits the cleared-missing INFO').toContain('pending-log-cleared-missing');
+  expect(result.stdout, 'async receipt emits the no-log INFO').toContain('killed-run-no-log');
   expect(result.stdout, 'async receipt must not emit the deferred NOTICE').not.toContain('agent-launch-deferred');
 });
 
-test('normal completion sets the pending entry and closes the window', () => {
+test('normal completion closes the window', () => {
   writeLog(LOG_REL, '# Execution Log\n\n## Summary\n\nDid the thing.\n\nCoverage: complete\n');
   // runHook binds TAMDOMA_TEST_SPEC_ROOT to the temp root, which has no
   // git-config.yaml: enabled default on a non-git root. Declaring an output
@@ -332,13 +322,12 @@ test('normal completion sets the pending entry and closes the window', () => {
   const result = runHook({}, { tool_output: `DONE\nLog: /${LOG_REL}\nCoverage: complete` });
 
   expect(result.status, `normal completion exit: ${result.stderr}`).toBe(0);
-  expect(pendingPaths(), 'normal completion must set the pending entry').toEqual([`/${LOG_REL}`]);
   expect(windowOpen(), 'normal completion must close the declared-output window').toBe(false);
   invalidateCache();
   expect(result.stdout, 'git failure surfaces as a fail-open warning').toMatch(/\[step-commit\] git .* failed exit/);
 });
 
-test('residue completion skips verification and progression but still sets the pending entry', () => {
+test('residue completion skips verification and progression', () => {
   writeFile(LOG_REL, `---
 skill: ${SKILL_NAME}
 status: partial
@@ -356,7 +345,6 @@ Coverage: residue: header checks
   const result = runHook({}, { tool_output: `PARTIAL\nLog: /${LOG_REL}\nCoverage: residue: header checks` });
 
   expect(result.status, `residue completion exit: ${result.stderr}`).toBe(0);
-  expect(pendingPaths(), 'residue completion must still set the pending entry').toEqual([`/${LOG_REL}`]);
   expect(windowOpen(), 'residue completion must close the declared-output window').toBe(false);
   invalidateCache();
   expect(readHookState(true).step_commits ?? [], 'residue completion records no step commit').toEqual([]);

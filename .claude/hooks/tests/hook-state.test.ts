@@ -27,8 +27,7 @@ let hookStateModule: {
   readHookState: () => Record<string, unknown>;
   advancePhase: () => { advanced: boolean; from: string; to: string } | null;
   invalidateCache: () => void;
-  setPendingLogRead: (logPath: string) => void;
-  findMatchingPendingLogPath: (filePath: string) => string | null;
+  setPendingHalt: (halt: { skill: string; missingInputs: string[]; reason: string }) => void;
   setCheckpointGate: (gate: { blueprint: string; phase: string; phaseIndex: number; skill: string }) => void;
   resolveCheckpointGate: (input: { action: string }) => { status: string };
   getCheckpointGate: () => unknown;
@@ -649,18 +648,18 @@ test('concurrent locked mutations preserve both fields', async () => {
     return { ready, done };
   };
 
-  const pending = runLockedWriter('pending');
+  const gate = runLockedWriter('gate');
   const halt = runLockedWriter('halt');
 
   try {
-    await Promise.all([pending.ready, halt.ready]);
+    await Promise.all([gate.ready, halt.ready]);
     await new Promise((resolve) => setTimeout(resolve, 1500));
     try { fs.unlinkSync(LOCK_PATH); } catch (e) { /* already released */ }
-    const [pendingResult, haltResult] = await Promise.all([pending.done, halt.done]);
-    expect(pendingResult.exitCode, `pending child should exit 0: ${pendingResult.stdout}`).toBe(0);
+    const [gateResult, haltResult] = await Promise.all([gate.done, halt.done]);
+    expect(gateResult.exitCode, `gate child should exit 0: ${gateResult.stdout}`).toBe(0);
     expect(haltResult.exitCode, `halt child should exit 0: ${haltResult.stdout}`).toBe(0);
-    const finalState = JSON.parse(fs.readFileSync(STATE_PATH, 'utf8')) as { pending_log_reads?: Record<string, unknown>; pending_halt?: unknown };
-    expect(finalState.pending_log_reads?.['.spec/testing/logs/concurrent/pending.md'], `both fields should survive: ${JSON.stringify(finalState)}`).not.toBe(undefined);
+    const finalState = JSON.parse(fs.readFileSync(STATE_PATH, 'utf8')) as { pending_verification_gates?: Record<string, unknown>; pending_halt?: unknown };
+    expect(Object.keys(finalState.pending_verification_gates ?? {}).length, `both fields should survive: ${JSON.stringify(finalState)}`).toBe(1);
     expect(finalState.pending_halt, `both fields should survive: ${JSON.stringify(finalState)}`).not.toBe(undefined);
   } finally {
     cleanLock();
@@ -1252,20 +1251,12 @@ argument-kind: handoff
 workspace: website`);
     ensureSpecExists();
 
-    hookStateModule.setPendingLogRead('.spec/workspaces/website/logs/writing/write-content/2026-03-12-project.md');
+    hookStateModule.setPendingHalt({ skill: 'write-content', missingInputs: ['brief'], reason: 'workspace pathing' });
 
     expect(fs.existsSync(workspaceHookStatePath()), 'workspace hook-state file should exist').toBe(true);
     expect(fs.existsSync(path.join(tempRoot, '.spec', 'orchestrator', '.hook-state.json')), 'root hook-state file should stay absent').toBe(false);
-    const stored = JSON.parse(readFile(workspaceHookStatePath())) as { pending_log_reads?: Record<string, { path: string }> };
-    expect(stored.pending_log_reads?.['.spec/workspaces/website/logs/writing/write-content/2026-03-12-project.md']?.path, 'pending log read should be stored in workspace state').toBe('.spec/workspaces/website/logs/writing/write-content/2026-03-12-project.md');
-  });
-
-  test('pending log set with a framework path matches the absolute path the Read tool sends', () => {
-    ensureSpecExists();
-    const frameworkPath = '/.spec/workspaces/website/logs/writing/write-content/2026-03-12-match.md';
-    hookStateModule.setPendingLogRead(frameworkPath);
-    const absolutePath = path.join(tempRoot, '.spec', 'workspaces', 'website', 'logs', 'writing', 'write-content', '2026-03-12-match.md');
-    expect(hookStateModule.findMatchingPendingLogPath(absolutePath), 'absolute Read path should match the framework-style pending key').toBe(frameworkPath);
+    const stored = JSON.parse(readFile(workspaceHookStatePath())) as { pending_halt?: { skill: string } };
+    expect(stored.pending_halt?.skill, 'pending halt should be stored in workspace state').toBe('write-content');
   });
 
   test('advancePhase updates workspace execution state without mutating the root sentinel', () => {
@@ -1344,106 +1335,6 @@ blocked: false`);
     expect(fs.existsSync(workspaceHookStatePath()), 'workspace hook-state should be created by posttool').toBe(true);
     expect(readFile(workspaceStatePath()), 'workspace state should auto-advance').toContain('phase: approval');
     expect(readFile(rootStatePath()), 'root sentinel should stay untouched after posttool completion').toBe(beforeRoot);
-  });
-});
-
-describe('pending-log-reconcile', () => {
-  const hookState = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
-
-  function resetSpec(): void {
-    fs.rmSync(path.join(tempRoot, '.spec'), { recursive: true, force: true });
-    pathsModule.resetWorkspaceCache();
-    resetHookState();
-  }
-
-  function writeLog(repoRelativePath: string): void {
-    const fullPath = path.join(rootSpecDir(), ...repoRelativePath.replace(/^\.spec\//, '').split('/'));
-    fs.mkdirSync(path.dirname(fullPath), { recursive: true });
-    fs.writeFileSync(fullPath, '---\nskill: test-verify\nstatus: success\n---\n\n# Log\n', 'utf8');
-  }
-
-  function openWindow(handoffKey: string, coveredPaths: string[]): void {
-    hookState.openDeclaredOutputWindow(handoffKey, {
-      handoff_path: handoffKey,
-      exact_paths: coveredPaths,
-      directory_roots: []
-    });
-  }
-
-  beforeEach(() => {
-    resetSpec();
-  });
-
-  test('reconcile returns reported entries whose log file exists', () => {
-    const logPath = '.spec/testing/logs/test-verify/reported.md';
-    writeLog(logPath);
-    hookState.setPendingLogRead(logPath);
-
-    const reported = hookState.reconcilePendingLogReads();
-    expect(reported.length, 'one reported entry').toBe(1);
-    expect(reported[0].path, 'reported path').toBe(logPath);
-    expect(hookState.getAllPendingLogReads().length, 'reported entry kept').toBe(1);
-  });
-
-  test('reconcile keeps in-flight entries covered by a live declared-output window', () => {
-    const logPath = '.spec/testing/logs/test-verify/in-flight.md';
-    hookState.setPendingLogRead(logPath);
-    openWindow('.spec/testing/handoffs/in-flight.json', [logPath]);
-
-    const reported = hookState.reconcilePendingLogReads();
-    expect(reported.length, 'in-flight entry is not reported').toBe(0);
-    expect(hookState.getAllPendingLogReads().length, 'in-flight entry kept').toBe(1);
-  });
-
-  test('reconcile deletes dead entries with no log and no live window', () => {
-    hookState.setPendingLogRead('.spec/testing/logs/test-verify/dead.md');
-
-    const reported = hookState.reconcilePendingLogReads();
-    expect(reported.length, 'dead entry is not reported').toBe(0);
-    expect(hookState.getAllPendingLogReads().length, 'dead entry deleted').toBe(0);
-    expect(hookState.readHookState(true).pending_log_reads, 'empty map removed').toBe(undefined);
-  });
-
-  test('reconcile deletes only dead entries in a mixed set', () => {
-    const reportedPath = '.spec/testing/logs/test-verify/reported.md';
-    const inFlightPath = '.spec/testing/logs/test-verify/in-flight.md';
-    writeLog(reportedPath);
-    hookState.setPendingLogRead(reportedPath);
-    hookState.setPendingLogRead('.spec/testing/logs/test-verify/dead.md');
-    hookState.setPendingLogRead(inFlightPath);
-    openWindow('.spec/testing/handoffs/mixed.json', [inFlightPath]);
-
-    const reported = hookState.reconcilePendingLogReads();
-    expect(reported.map((entry) => entry.path), 'only the on-disk log is reported').toEqual([reportedPath]);
-    const remaining = hookState.getAllPendingLogReads().map((entry) => entry.path).sort();
-    expect(remaining, 'dead entry deleted, in-flight and reported kept').toEqual([inFlightPath, reportedPath].sort());
-  });
-
-  test('renewed pending-log entry survives a stale reconciliation deletion', () => {
-    const { commitPendingLogReadDeletions } = require('../infrastructure/hook-state-tracking') as typeof import('../infrastructure/hook-state-tracking');
-    const { normalizePath } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
-    const logPath = '.spec/testing/logs/test-verify/renewed.md';
-    hookState.setPendingLogRead(logPath);
-    const key = normalizePath(logPath);
-    const before = hookState.readHookState(true).pending_log_reads![key];
-    const obs = { key, read_id: before.read_id, set_at: before.set_at };
-    hookState.setPendingLogRead(logPath);
-    commitPendingLogReadDeletions([obs]);
-    const remaining = hookState.getAllPendingLogReads();
-    expect(remaining.length, 'renewed entry survives stale deletion').toBe(1);
-    expect(remaining[0].read_id, 'read_id rotated on renewal').not.toBe(obs.read_id);
-  });
-
-  test('stale observation still deletes a genuinely dead entry', () => {
-    const { commitPendingLogReadDeletions } = require('../infrastructure/hook-state-tracking') as typeof import('../infrastructure/hook-state-tracking');
-    const { normalizePath } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
-    const logPath = '.spec/testing/logs/test-verify/dead-control.md';
-    hookState.setPendingLogRead(logPath);
-    const key = normalizePath(logPath);
-    const before = hookState.readHookState(true).pending_log_reads![key];
-    const obs = { key, read_id: before.read_id, set_at: before.set_at };
-    commitPendingLogReadDeletions([obs]);
-    expect(hookState.getAllPendingLogReads().length, 'dead entry deleted').toBe(0);
   });
 });
 

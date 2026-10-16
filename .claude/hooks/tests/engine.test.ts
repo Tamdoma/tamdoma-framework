@@ -75,7 +75,7 @@ function makeTempRulesDir(files: Record<string, string>): string {
   return dir;
 }
 
-const VALID_RULE = "module.exports = { id: 'pending-log-read', appliesTo: { tools: ['Skill'], phase: 'pre' }, run: () => null };\n";
+const VALID_RULE = "module.exports = { id: 'checkpoint-gate', appliesTo: { tools: ['Skill'], phase: 'pre' }, run: () => null };\n";
 
 test('throws when the rules directory does not exist', () => {
   const missing = path.join(os.tmpdir(), 'engine-rules-missing-' + process.pid + '-' + Date.now());
@@ -98,10 +98,10 @@ test('throws naming the file and id when a rule id is not registered', () => {
 
 test('throws naming the file and id when a rule has no run function', () => {
   const dir = makeTempRulesDir({
-    'no-run.ts': "module.exports = { id: 'pending-log-read', appliesTo: {} };\n"
+    'no-run.ts': "module.exports = { id: 'checkpoint-gate', appliesTo: {} };\n"
   });
   expect(() => loadRules(dir)).toThrow(/no-run\.ts/);
-  expect(() => loadRules(dir)).toThrow(/pending-log-read/);
+  expect(() => loadRules(dir)).toThrow(/checkpoint-gate/);
 });
 
 test('throws naming the id when two files export the same rule id', () => {
@@ -109,7 +109,7 @@ test('throws naming the id when two files export the same rule id', () => {
     'first.ts': VALID_RULE,
     'second.ts': VALID_RULE
   });
-  expect(() => loadRules(dir)).toThrow(/pending-log-read/);
+  expect(() => loadRules(dir)).toThrow(/checkpoint-gate/);
 });
 
 test('throws naming registered ids absent from the directory', () => {
