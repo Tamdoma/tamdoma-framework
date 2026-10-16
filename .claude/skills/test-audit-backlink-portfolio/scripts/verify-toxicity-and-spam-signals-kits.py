@@ -117,6 +117,8 @@ def spam_index_rows() -> dict[str, dict[str, str]]:
     return rows
 
 
+# Prevents the root kit index from losing the toxicity-rules or spam-signals lookup, so an agent
+# cannot find the rules it must apply. Accepts additional index rows.
 def assert_root_index() -> None:
     root = read_text(KIT_ROOT / "INDEX.md")
     for row in [
@@ -127,6 +129,9 @@ def assert_root_index() -> None:
             fail(f"root kit index missing row: {row}")
 
 
+# Prevents a required patent key from being missing, duplicated or unbound to toxicity-tiering,
+# so a toxicity finding has no unique supporting reference. Accepts additional unrelated patent
+# keys.
 def assert_patent_bindings() -> None:
     rows = list(markdown_rows(read_text(PATENT_INDEX)))
     for key in {"us-8577893", "us-8407231", "us-7603345", "us-10235423"}:
@@ -137,6 +142,10 @@ def assert_patent_bindings() -> None:
             fail(f"patent key not bound to toxicity-tiering: {key}")
 
 
+# Prevents tier files and their index from disagreeing on IDs, citations, patent bindings or
+# required parameters, or losing the evaluation order, so an agent applies a different tier rule
+# than its cited one. Accepts extra frontmatter fields and extra prose outside the required
+# sections.
 def assert_toxicity_rules() -> None:
     patents = patent_rows()
     rows = toxicity_index_rows()
@@ -182,6 +191,9 @@ def assert_toxicity_rules() -> None:
                 fail(f"tier-2 missing parameters.commercial_intent_tokens: {path}")
 
 
+# Prevents spam entries from losing provenance or disagreeing with their index, and their README
+# from dropping the site-vocabulary ownership boundary, so agents cite untraceable signals or
+# treat site tokens as kit constants. Accepts extra frontmatter fields.
 def assert_spam_signals() -> None:
     rows = spam_index_rows()
     if set(rows) != REQUIRED_SPAM_KEYS:
@@ -215,6 +227,10 @@ def assert_spam_signals() -> None:
             fail(f"spam body citation_string mismatch: {path}")
 
 
+# Prevents toxicity-tiering instructions from losing target-only scope, declared inputs,
+# outputs, dependencies or builder references, or reintroducing vendor-score thresholds, so an
+# agent classifies the wrong scope or writes incompatible artifacts. Accepts additional declared
+# outputs and dependencies.
 def assert_subroutine_contract() -> None:
     data, body = frontmatter(SUBROUTINE)
     if data.get("runs_in_scope") != "target-only":
@@ -250,6 +266,10 @@ def read_csv_rows(path: Path) -> list[dict[str, str]]:
         return list(reader)
 
 
+# Prevents committed toxicity CSV, summary and scenario declarations from contradicting each
+# other or losing the tier, window, vocabulary and halt cases, so the replay claims coverage its
+# seed no longer exercises. Accepts CSV rows in any order within equal tier and First seen sort
+# keys.
 def assert_fixture_outputs() -> None:
     fixture = json.loads(read_text(FIXTURE_ROOT / "toxicity-tiering-fixtures.json"))
     summary = json.loads(read_text(FIXTURE_ROOT / "raw" / "toxic-links-summary.json"))
@@ -351,6 +371,9 @@ def assert_builder_reproduces_fixture() -> None:
             fail("builder summary missing flagged_hosts")
 
 
+# Prevents a tier used by the committed toxicity CSV from lacking its indexed patent reference,
+# or a required tier having no sample row, so citation replay cannot exercise that tier. Accepts
+# multiple sample rows per tier.
 def assert_citation_resolution() -> None:
     rows = toxicity_index_rows()
     csv_rows = read_csv_rows(FIXTURE_ROOT / "raw" / "toxic-links.csv")
@@ -364,6 +387,9 @@ def assert_citation_resolution() -> None:
             fail(f"runtime tier fixture has no sample row: {tier}")
 
 
+# Prevents SKILL.md from dropping the toxicity subroutine, result types or output paths, so the
+# agent never dispatches the analysis or cannot find its results. Accepts other wording around
+# the required references.
 def assert_skill_registration() -> None:
     skill = read_text(SKILL_ROOT / "SKILL.md")
     required = [

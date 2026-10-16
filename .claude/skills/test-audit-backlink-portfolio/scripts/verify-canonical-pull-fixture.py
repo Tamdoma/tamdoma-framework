@@ -157,6 +157,9 @@ def required_columns_from_doc(path):
     return found
 
 
+# Prevents CSV prep and normalization docs from requesting different required columns, so an
+# export accepted during prep fails normalization. Accepts the required-file bullets in either
+# order, with unchanged column lists.
 def assert_required_parity():
     doctor = required_columns_from_doc(SKILL_ROOT / "subroutines" / "prep" / "csv-ingest-doctor.md")
     normaliser = required_columns_from_doc(SKILL_ROOT / "subroutines" / "data" / "csv-normalise.md")
@@ -379,6 +382,9 @@ def canonical_json(value):
     return json.dumps(value, indent=2, sort_keys=True) + "\n"
 
 
+# Prevents the fixture index from advertising row or cluster counts its CSV files do not
+# contain, so a reviewer mistakes the cases exercised. Accepts changed target row counts when
+# the index is updated with them.
 def assert_row_counts():
     index = (FIXTURE_ROOT / "INDEX.md").read_text(encoding="utf-8")
     expected = {
@@ -402,6 +408,8 @@ def assert_row_counts():
             fail(f"INDEX.md cluster count mismatch for {cluster}: {count}")
 
 
+# Prevents committed fixture URLs from naming real sites that a replay or copied example could
+# contact. Accepts any host ending in .test, including subdomains.
 def assert_test_tld_only():
     domain_fields = [
         ("manifest", json.loads((FIXTURE_ROOT / "manifest.json").read_text(encoding="utf-8"))["target_url"]),
@@ -651,6 +659,9 @@ def assert_target_site_tokens_shape():
             fail(f"target_site_tokens.{key} must be an array")
 
 
+# Prevents coverage and toxicity docs from losing the anchor-cluster-keywords owner reference,
+# so agents independently assign conflicting clusters; also keeps the committed toxicity rows
+# aligned with the shared taxonomy samples. Accepts other wording around the owner reference.
 def assert_cluster_taxonomy_determinism():
     taxonomy = normalise()["manifest"]["target_site_tokens"]["cluster_taxonomy"]
     samples = {"repair service provider": "Repair", "core service": "Core Service (general)"}
@@ -785,6 +796,9 @@ def assert_trimmed_competitor_fields_are_empty():
         fail("trimmed competitor backlink fields did not normalise to empty/unavailable values")
 
 
+# Prevents endpoint docs from losing target defaults, output paths or competitor context
+# bindings, so an agent pulls the wrong site or overwrites target CSVs with competitor data.
+# Accepts other wording around those bindings.
 def assert_endpoint_default_context_docs():
     endpoints = [
         ("ahrefs-anchors-pull.md", "manifest.target_url", "raw/anchors.csv", "data/ahrefs-anchors-pull"),
@@ -801,6 +815,9 @@ def assert_endpoint_default_context_docs():
             fail(f"endpoint competitor-context contract missing {competitor_endpoint} in {filename}")
 
 
+# Prevents API docs from dropping cost preflight, competitor limits, ranking caps or ungraded
+# traffic handling, so an agent spends unbounded quota or grades unavailable traffic. Accepts
+# other wording around the required fields and commands.
 def assert_bounded_api_contract_docs():
     pricing = SKILL_ROOT / "kit" / "ahrefs-signal-reference" / "ahrefs-pricing.md"
     if not pricing.exists():
@@ -822,6 +839,9 @@ def assert_bounded_api_contract_docs():
         fail("spam-signal traffic-unavailable contract missing")
 
 
+# Prevents the pull phase from omitting its anchor classification, clustering or discovery
+# handoffs, so analysis starts without target clustered anchors. Accepts any ordering of the
+# required handoff references.
 def assert_pull_phase_analysis_handoff_docs():
     text = (SKILL_ROOT / "subroutines" / "phases" / "whole-skill-pull.md").read_text(encoding="utf-8")
     expected = [
@@ -835,6 +855,9 @@ def assert_pull_phase_analysis_handoff_docs():
             fail(f"pull-phase [06] handoff contract missing: {item}")
 
 
+# Prevents benchmark instructions from losing the target_clustered_anchors input and
+# BucketDistribution contract, so the benchmark uses a different target distribution. Accepts
+# other wording around those fixed references.
 def assert_benchmark_input_contract_docs():
     text = (SKILL_ROOT / "subroutines" / "analysis" / "competitor-benchmark.md").read_text(encoding="utf-8")
     expected = [
@@ -847,6 +870,10 @@ def assert_benchmark_input_contract_docs():
             fail(f"benchmark target_clustered_anchors contract missing: {item}")
 
 
+# Prevents live docs from forbidding competitor CSV inspection, promising the retired bare
+# BacklinkPull return or cumulative_quota_cost field, or omitting the structured target
+# vocabulary, so agents follow obsolete input contracts. Accepts other prose that preserves the
+# current vocabulary.
 def assert_static_doc_hygiene():
     skill_text = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
     csv_doctor = (SKILL_ROOT / "subroutines" / "prep" / "csv-ingest-doctor.md").read_text(encoding="utf-8")
