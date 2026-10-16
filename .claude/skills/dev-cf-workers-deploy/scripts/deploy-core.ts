@@ -22,6 +22,7 @@ import deployLogSchema from "../data/deploy-log.schema.json";
 import precutoverSnapshotSchema from "../data/precutover-snapshot.schema.json";
 import { readJsonFile, writeJsonAtomic, writeYamlAtomic } from "../../_shared/libraries/atomic-write";
 import { normalizePath, resolveRepoPathField } from "../../_shared/libraries/repo-paths";
+import { parseSecurityHeaders } from "../../_shared/libraries/csp/security-headers";
 import { assertValidSchema, validateForHalt } from "./libraries/json-schema";
 import { BRING_UP_EVIDENCE_NAME, DEPLOY_ERROR_NAME, GO_LIVE_EVIDENCE_NAME, PREP_EVIDENCE_NAME, REVIEW_DEPLOY_EVIDENCE_NAME, REVIEW_OFF_EVIDENCE_NAME, WORKERS_GO_LIVE_PRECUTOVER_SNAPSHOT_NAME, WRANGLER_CONFIG_NAME } from "./libraries/paths";
 import {
@@ -1384,23 +1385,6 @@ const restoreDeletedRecords = async (state: RollbackState): Promise<void> => {
   for (const record of state.deleted_records) await state.client.createDnsRecord(state.zone_id, record);
 };
 
-const analyticsSecurityHeaders = (artifact: unknown, configPath: string): Record<string, string> | null => {
-  if (typeof artifact !== "object" || artifact === null || !("security" in artifact)) return null;
-  const security = (artifact as Record<string, unknown>).security;
-  if (typeof security !== "object" || security === null || !("headers" in security)) return null;
-  const headers = (security as Record<string, unknown>).headers;
-  const malformed = typeof headers !== "object"
-    || headers === null
-    || Array.isArray(headers)
-    || Object.values(headers).some((value) => typeof value !== "string");
-  if (malformed) {
-    halt("INVALID_CONFIG", "analytics config security.headers must be a map of header name to string value", "prep/emit-deploy-config", {
-      config_path: configPath,
-    });
-  }
-  return headers as Record<string, string>;
-};
-
 export const loadAnalyticsHeaders = async (configPath: string): Promise<Record<string, string> | null> => {
   let artifact: unknown;
   try {
@@ -1413,7 +1397,13 @@ export const loadAnalyticsHeaders = async (configPath: string): Promise<Record<s
     }
     throw error;
   }
-  return analyticsSecurityHeaders(artifact, configPath);
+  const parsed = parseSecurityHeaders(artifact);
+  if (!parsed.ok) {
+    halt("INVALID_CONFIG", "analytics config " + parsed.detail, "prep/emit-deploy-config", {
+      config_path: configPath,
+    });
+  }
+  return parsed.headers;
 };
 
 export const loadBuiltHeaders = async (distRoot: string): Promise<Buffer | null> => {
@@ -2172,16 +2162,22 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence | JoinP
         causes: "field_removed,forms_missing_or_stale",
       });
     }
-    if (handoff.inputs.dist_root !== undefined) {
-      const headers = await loadBuiltHeaders(handoff.inputs.dist_root);
-      if (headers === null) {
-        console.warn(JSON.stringify({
-          event: "csp_headers_absent",
-          dist_root: handoff.inputs.dist_root,
-        }));
-      } else {
-        await mkdir(path.join(handoff.inputs.project_root, "public"), { recursive: true });
-        await writeFile(path.join(handoff.inputs.project_root, "public", "_headers"), headers);
+    if (handoff.inputs.dist_root !== undefined && !emdash) {
+      const distRoot = handoff.inputs.dist_root;
+      const publicDir = path.join(handoff.inputs.project_root, "public");
+      const distHeadersPath = path.join(distRoot, "_headers");
+      const publicHeadersPath = path.join(publicDir, "_headers");
+      const context = { dist_root: distRoot, public_headers: publicHeadersPath };
+      const builtHeaders = await loadBuiltHeaders(distRoot);
+      const publicHeaders = await loadBuiltHeaders(publicDir);
+      if (builtHeaders === null) {
+        halt("HEADERS_STALE", `no _headers in the build output at ${distHeadersPath} to compare with ${publicHeadersPath}`, "prep/emit-deploy-config", context);
+      }
+      if (publicHeaders === null) {
+        halt("HEADERS_STALE", `${publicHeadersPath} is missing: publish the build _headers as public/_headers before prep`, "prep/emit-deploy-config", context);
+      }
+      if (!builtHeaders.equals(publicHeaders)) {
+        halt("HEADERS_STALE", `${publicHeadersPath} differs from ${distHeadersPath}: publish the build _headers as public/_headers before prep`, "prep/emit-deploy-config", context);
       }
     }
     const projectConfig = await projectConfigFromPrep(handoff, preserved, noindex.allNoindex || emdash, uploadsDeclared);
