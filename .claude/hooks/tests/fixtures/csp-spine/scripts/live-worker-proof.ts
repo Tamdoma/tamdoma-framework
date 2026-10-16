@@ -139,6 +139,23 @@ async function emitDeployConfig(distDir: string): Promise<void> {
   // repo-relative .temp dir (cwd is ROOT; see main).
   const prepRoot = path.join('.temp', 'csp-live-proof', 'prep');
   fs.mkdirSync(path.join(prepRoot, 'logs'), { recursive: true });
+  // runPrep reads the deploy account registry at the spec root derived from
+  // project_config_path and requires account_label present with a
+  // workers_dev_subdomain host-matching workers_dev_url.
+  const registryPath = path.join(prepRoot, '.spec', 'shared', 'infrastructure', 'deploy-accounts.yaml');
+  fs.mkdirSync(path.dirname(registryPath), { recursive: true });
+  fs.writeFileSync(registryPath, [
+    '_schema_version: "1.0.0"',
+    'accounts:',
+    '  - label: primary',
+    '    cf_account_id_env: CF_WORKERS_ACCOUNT_ID',
+    '    cf_api_token_env: CF_WORKERS_API_TOKEN',
+    '    github_owner: tamdoma',
+    '    github_provider_account_id: "123456"',
+    '    workers_dev_subdomain: tamdoma',
+    '    github_token_env: GITHUB_REPO_TOKEN',
+    '',
+  ].join('\n'));
   const handoff = {
     $schema: 'handoff-v1',
     objective: 'emit Workers deploy config',
