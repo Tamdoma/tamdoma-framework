@@ -181,6 +181,7 @@ export const CONVERSION_STEPS: ConversionStep[] = [
       "--deploy-config", path.join(p, "inputs", "deploy.yaml"),
       "--analytics-config", path.join(p, "inputs", "analytics-config.yaml"),
       "--registry", path.join(p, "inputs", "deploy-registry.json"),
+      "--composition-maps", path.join(p, "inputs", "composition-maps"),
     ],
   },
   {
