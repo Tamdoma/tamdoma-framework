@@ -1,0 +1,19 @@
+{
+  "case": "p1-version",
+  "tool": "wrangler",
+  "version": "4.54.0",
+  "pin_file": ".claude/skills/dev-cf-pages-deploy/data/wrangler-version.txt",
+  "argv": [
+    "--version"
+  ],
+  "scenario": "pinned binary first on PATH; env PATH only (assertWranglerVersion)",
+  "context": {
+    "runner": "dev-cf-pages-deploy/scripts/libraries/wrangler-runner.ts (bare wrangler on PATH, no cwd, stdout/stderr piped, stdin default)",
+    "cwd": "inherited: the Pages pin root",
+    "env_names": [
+      "PATH"
+    ]
+  },
+  "exit_code": 0,
+  "files_written": []
+}

@@ -1,0 +1,32 @@
+
+ ⛅️ wrangler 4.143.1 (update available 4.151.1)
+───────────────────────────────────────────────
+Using redirected Wrangler configuration.
+ - Configuration being used: "dist/server/wrangler.json"
+ - Original user's configuration: "wrangler.jsonc"
+ - Deploy configuration file: ".wrangler/deploy/config.json"
+Total Upload: 0.24 KiB / gzip: 0.19 KiB
+
+The following bindings need to be provisioned:
+Binding             Resource          
+env.SESSION         KV Namespace      
+
+
+Provisioning SESSION (KV Namespace)...
+🌀 Creating new KV Namespace "probe-20261016-c1-emdash-nosession-session"...
+✨ SESSION provisioned 🎉
+
+🎉 Resources provisioned, continuing with deployment...
+
+Worker Startup Time: 1 ms
+Your Worker has access to the following bindings:
+Binding                                                     Resource                  
+env.SESSION (edc536bb02f34c288009d34709287c27)              KV Namespace              
+env.DB (probe-20261016-c1-db)                               D1 Database               
+env.MEDIA (probe-20261016-c1-media)                         R2 Bucket                 
+env.EMDASH_SITE_URL ("https://probe-capture.invalid")       Environment Variable      
+
+Uploaded probe-20261016-c1-emdash-nosession (4.43 sec)
+Deployed probe-20261016-c1-emdash-nosession triggers (2.59 sec)
+  https://probe-20261016-c1-emdash-nosession.sample-capture-0f0f.workers.dev
+Current Version ID: b59437a3-685a-4431-b7fe-3334e506f02b

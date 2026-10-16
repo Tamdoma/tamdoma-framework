@@ -1,0 +1,29 @@
+{
+  "capture_date": "2026-10-16",
+  "captured_at": "2026-10-16T10:16:31.209Z",
+  "capture_command": "cd <scratch> && bun --env-file=<framework>/.env p3.ts",
+  "identity_label": "deploy registry tamdoma-primary",
+  "normalization": {
+    "method": "one format-preserving replacement map per run over every stream and written file, after the production redact()",
+    "kinds": [
+      "scratch-path",
+      "account-id",
+      "token-id",
+      "user-id",
+      "account-name",
+      "workers-dev-subdomain",
+      "home-path",
+      "email",
+      "signed-url"
+    ],
+    "unchanged": "probe-prefixed resource names and their IDs (synthetic, deleted after the run)"
+  },
+  "delegated_version": null,
+  "duration_seconds": 0.57,
+  "failure_ref": null,
+  "reproduced": null,
+  "notes": [
+    "fixture: user wrangler.jsonc = renderEmdashDrillConfig (no crons, workers_dev true) without images; dist/server/wrangler.json = synthetic adapter-shaped build (main entry.mjs) reached through .wrangler/deploy/config.json; images and send_email bindings and crons are left out (capture grant: no scheduled work, no email)",
+    "parseDryRunGzipSize (emdash-profile.ts:272) match: 0.19"
+  ]
+}

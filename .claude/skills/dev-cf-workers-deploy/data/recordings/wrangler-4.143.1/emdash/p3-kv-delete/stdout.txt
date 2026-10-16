@@ -1,0 +1,10 @@
+
+ ⛅️ wrangler 4.143.1 (update available 4.151.1)
+───────────────────────────────────────────────
+Resource location: remote 
+
+About to delete remote KV namespace id: "cb46c0c296c54ad0b28738c98fe49b48".
+This action is irreversible and will permanently delete all data in the KV namespace.
+
+Deleting KV namespace id: "cb46c0c296c54ad0b28738c98fe49b48".
+Deleted KV namespace id: "cb46c0c296c54ad0b28738c98fe49b48".

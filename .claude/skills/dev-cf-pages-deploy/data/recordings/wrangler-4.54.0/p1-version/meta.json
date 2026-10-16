@@ -1,0 +1,26 @@
+{
+  "capture_date": "2026-10-16",
+  "captured_at": "2026-10-16T10:01:37.080Z",
+  "capture_command": "cd <pages pin root> && bun --env-file=<framework>/.env p1.ts",
+  "identity_label": null,
+  "normalization": {
+    "method": "one format-preserving replacement map per run over every stream and written file, after the production redact()",
+    "kinds": [
+      "scratch-path",
+      "account-id",
+      "token-id",
+      "user-id",
+      "account-name",
+      "workers-dev-subdomain",
+      "home-path",
+      "email",
+      "signed-url"
+    ],
+    "unchanged": "probe-prefixed resource names and their IDs (synthetic, deleted after the run)"
+  },
+  "delegated_version": null,
+  "duration_seconds": 0.45,
+  "failure_ref": null,
+  "reproduced": null,
+  "notes": []
+}

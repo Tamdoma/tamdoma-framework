@@ -1,0 +1,16 @@
+{
+  "tool": "wrangler",
+  "version": "4.54.0",
+  "pin_file": ".claude/skills/dev-cf-pages-deploy/data/wrangler-version.txt",
+  "cases": [
+    { "name": "p1-version", "argv": ["--version"], "runnable": false },
+    { "name": "p1-whoami-json", "argv": ["whoami", "--json"], "runnable": false },
+    { "name": "p1-deploy-first", "argv": ["deploy", "--config", "{config}"], "runnable": false },
+    { "name": "p1-deploy-existing", "argv": ["deploy", "--config", "{config}"], "runnable": false },
+    { "name": "p1-deployments-status-absent", "argv": ["deployments", "status", "--name", "{project}", "--json"], "runnable": false, "resources": [{ "slot": "project", "kind": "pages-project", "name": "probe-20261016-c1-pages" }] },
+    { "name": "p1-deployments-status-deployed", "argv": ["deployments", "status", "--name", "{project}", "--json"], "runnable": false, "resources": [{ "slot": "project", "kind": "pages-project", "name": "probe-20261016-c1-pages" }] },
+    { "name": "p1-versions-upload", "argv": ["versions", "upload", "--config", "{config}", "--tag", "{tag}", "--message", "{message}"], "runnable": false },
+    { "name": "p1-versions-deploy", "argv": ["versions", "deploy", "{version_spec}", "--name", "{project}", "--yes", "--message", "{message}"], "runnable": false, "resources": [{ "slot": "project", "kind": "pages-project", "name": "probe-20261016-c1-pages" }] },
+    { "name": "p1-versions-view", "argv": ["versions", "view", "{version_id}", "--name", "{project}", "--json"], "runnable": false, "resources": [{ "slot": "project", "kind": "pages-project", "name": "probe-20261016-c1-pages" }] }
+  ]
+}

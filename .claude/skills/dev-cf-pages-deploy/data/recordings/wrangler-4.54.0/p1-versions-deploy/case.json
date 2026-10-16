@@ -1,0 +1,28 @@
+{
+  "case": "p1-versions-deploy",
+  "tool": "wrangler",
+  "version": "4.54.0",
+  "pin_file": ".claude/skills/dev-cf-pages-deploy/data/wrangler-version.txt",
+  "argv": [
+    "versions",
+    "deploy",
+    "1b473161-d513-4ea6-9eac-b33bae0b8ea8@100%",
+    "--name",
+    "probe-20261016-c1-pages",
+    "--yes",
+    "--message",
+    "7a14e99a-bd99-45bd-a3ea-7b65e5f08efb"
+  ],
+  "scenario": "activate the uploaded version at 100%",
+  "context": {
+    "runner": "dev-cf-pages-deploy/scripts/libraries/wrangler-runner.ts (bare wrangler on PATH, no cwd, stdout/stderr piped, stdin default)",
+    "cwd": "inherited: the Pages pin root",
+    "env_names": [
+      "PATH (pin node_modules/.bin first)",
+      "CLOUDFLARE_API_TOKEN",
+      "CLOUDFLARE_ACCOUNT_ID"
+    ]
+  },
+  "exit_code": 0,
+  "files_written": []
+}

@@ -1,0 +1,4 @@
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mThe specified key does not exist.[0m
+
+
+🪵  Logs were written to "/home/user/.config/.wrangler/logs/wrangler-2026-10-16_10-16-20_706.log"

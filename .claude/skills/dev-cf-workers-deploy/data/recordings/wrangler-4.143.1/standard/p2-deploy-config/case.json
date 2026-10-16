@@ -1,0 +1,34 @@
+{
+  "case": "p2-deploy-config",
+  "tool": "wrangler",
+  "version": "4.143.1",
+  "pin_file": ".claude/skills/dev-cf-workers-deploy/data/wrangler-version.txt",
+  "argv": [
+    "deploy",
+    "--config",
+    "/tmp/capture/pins/standard-4.143.1/wrangler.jsonc"
+  ],
+  "scenario": "bring-up first deploy of a static-assets Worker, no routes, workers_dev unset (default)",
+  "context": {
+    "runner": "dev-cf-workers-deploy/scripts/libraries/wrangler-runner.ts (project-local node_modules/.bin/wrangler, cwd project root, stdout/stderr piped)",
+    "cwd": "project root (the standard pin root)",
+    "env_names": [
+      "PATH",
+      "CLOUDFLARE_API_TOKEN",
+      "CLOUDFLARE_ACCOUNT_ID"
+    ],
+    "fixture": {
+      "config": {
+        "name": "probe-20261016-c1-std",
+        "compatibility_date": "2026-06-14",
+        "assets": {
+          "directory": "dist",
+          "not_found_handling": "404-page"
+        }
+      },
+      "assets": "dist/index.html (one synthetic line)"
+    }
+  },
+  "exit_code": 0,
+  "files_written": []
+}

@@ -1,0 +1,34 @@
+{
+  "id": "1b473161-d513-4ea6-9eac-b33bae0b8ea8",
+  "number": 2,
+  "metadata": {
+    "created_on": "2026-10-16T10:01:55.069259Z",
+    "source": "wrangler",
+    "author_id": "00000000000000000000000000005e01",
+    "author_email": "user-a9374a@example.com",
+    "has_preview": true
+  },
+  "annotations": {
+    "workers/message": "7a14e99a-bd99-45bd-a3ea-7b65e5f08efb",
+    "workers/tag": "7a14e99a-bd99-45bd-a3ea-7b65e5f08efb",
+    "workers/triggered_by": "version_upload"
+  },
+  "resources": {
+    "script": {
+      "etag": "",
+      "handlers": null,
+      "last_deployed_from": ""
+    },
+    "script_runtime": {
+      "assets": {
+        "not_found_handling": "404-page",
+        "serve_directly": true,
+        "raw_run_worker_first": false,
+        "base_path": "/"
+      },
+      "compatibility_date": "2026-06-14",
+      "usage_model": "standard"
+    },
+    "bindings": []
+  }
+}

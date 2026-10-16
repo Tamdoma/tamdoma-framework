@@ -1,0 +1,5 @@
+
+ ⛅️ wrangler 4.143.1 (update available 4.151.1)
+───────────────────────────────────────────────
+🌀 Creating the secret for the Worker "probe-20261016-c1-emdash"
+✨ Success! Uploaded secret EMDASH_OAUTH_GITHUB_CLIENT_ID

@@ -1,0 +1,19 @@
+{
+  "case": "p2-version",
+  "tool": "wrangler",
+  "version": "4.143.1",
+  "pin_file": ".claude/skills/dev-cf-workers-deploy/data/wrangler-version.txt",
+  "argv": [
+    "--version"
+  ],
+  "scenario": "project-local binary (assertWranglerVersion), no env override",
+  "context": {
+    "runner": "dev-cf-workers-deploy/scripts/libraries/wrangler-runner.ts (project-local node_modules/.bin/wrangler, cwd project root, stdout/stderr piped)",
+    "cwd": "project root (the standard pin root)",
+    "env_names": [
+      "inherited process env"
+    ]
+  },
+  "exit_code": 0,
+  "files_written": []
+}

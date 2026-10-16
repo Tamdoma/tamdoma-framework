@@ -1,0 +1,7 @@
+
+ ⛅️ wrangler 4.143.1 (update available 4.151.1)
+───────────────────────────────────────────────
+Resource location: remote 
+
+Deleting object "media/probe-object.txt" from bucket "probe-20261016-c1-media".
+Delete complete.

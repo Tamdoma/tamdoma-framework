@@ -1,0 +1,10 @@
+
+ ⛅️ wrangler 4.143.1 (update available 4.151.1)
+───────────────────────────────────────────────
+Resource location: remote 
+
+About to delete remote database DB 'probe-20261016-c1-db' (fe2a22fc-31ce-4ed6-8b3a-81c620214da0).
+This action is irreversible and will permanently delete all data in the database.
+
+Deleting...
+Deleted 'probe-20261016-c1-db' successfully.

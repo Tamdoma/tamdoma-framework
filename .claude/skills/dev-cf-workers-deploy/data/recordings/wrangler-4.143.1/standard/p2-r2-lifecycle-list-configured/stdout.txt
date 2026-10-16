@@ -1,0 +1,13 @@
+
+ ⛅️ wrangler 4.143.1 (update available 4.151.1)
+───────────────────────────────────────────────
+Listing lifecycle rules for bucket 'probe-20261016-c1-std-uploads'...
+name:     Default Multipart Abort Rule
+enabled:  Yes
+prefix:   (all prefixes)
+action:   Abort incomplete multipart uploads after 7 days
+
+name:     expire-30d
+enabled:  Yes
+prefix:   (all prefixes)
+action:   Expire objects after 30 days
