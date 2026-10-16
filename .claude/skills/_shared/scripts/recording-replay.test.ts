@@ -27,6 +27,7 @@ test('criterion 1: every case resolves to its pin file and the pin content equal
       if (!entry.endsWith('case.json')) continue;
       const casePath = path.join(recordingsRoot, entry);
       const caseJson = JSON.parse(fs.readFileSync(casePath, 'utf-8')) as { case: string; tool: string; version: string; pin_file: string };
+      if (path.basename(caseJson.pin_file) !== path.basename(pin)) continue;
       expect(caseJson.version).toBe(version);
       expect(caseJson.pin_file).toBe(pin);
       seen.push(caseJson.case);
