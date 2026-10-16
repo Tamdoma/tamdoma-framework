@@ -336,27 +336,29 @@ const EXPR_CONSENT_STATE = `JSON.stringify((() => {
 })())`;
 
 // Per-image evidence plus remote flags. A flag is a remote URL used by an
-// img/source candidate without a bounded size: any src/srcset URL on a
-// foreign http(s) host whose srcset descriptor is not a width descriptor.
+// img/source candidate without a bounded size: a foreign http(s) URL with
+// neither a width descriptor nor a Shopify width request. A width-srcset
+// image's fallback src is not requested by this browser.
 const EXPR_IMAGES = `JSON.stringify((() => {
   try {
-  const isRemote = (u) => { try {
+  const isUnboundedRemote = (u) => { try {
     const p = new URL(u, location.href);
-    return (p.protocol === 'http:' || p.protocol === 'https:') && p.host !== location.host;
+    const shopify = p.hostname === 'cdn.shopify.com' || p.pathname.startsWith('/cdn/shop/');
+    const bounded = shopify && /^[1-9]\\d*$/.test(p.searchParams.get('width') || '');
+    return (p.protocol === 'http:' || p.protocol === 'https:') && p.host !== location.host && !bounded;
   } catch { return false; } };
   const flags = [];
   const pushFlag = (url, el, attr) => {
-    if (!isRemote(url) || flags.some((f) => f.url === url)) return;
+    if (!isUnboundedRemote(url) || flags.some((f) => f.url === url)) return;
     flags.push({ url, element: el.tagName.toLowerCase(), attr, reason: 'no-size-bound' }); };
   for (const el of document.querySelectorAll('img, source')) {
     const ss = el.getAttribute('srcset');
-    if (ss !== null) {
-      for (const part of ss.split(',')) {
-        const bits = part.trim().split(/\\s+/).filter(Boolean);
-        if (bits[0] && !/\\d+w$/.test(bits[1] || '')) pushFlag(bits[0], el, 'srcset');
-      }
+    const candidates = ss === null ? [] : ss.split(',').map((part) => part.trim().split(/\\s+/));
+    const widthDescriptor = (descriptor) => /^[1-9]\\d*w$/.test(descriptor || '');
+    for (const [url, descriptor] of candidates) {
+      if (url && !widthDescriptor(descriptor)) pushFlag(url, el, 'srcset');
     }
-    if (el.tagName === 'IMG') {
+    if (el.tagName === 'IMG' && !candidates.some(([, descriptor]) => widthDescriptor(descriptor))) {
       const src = el.getAttribute('src');
       if (src) pushFlag(src, el, 'src');
     }
