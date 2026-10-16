@@ -44,6 +44,12 @@
         "unit_type": "page",
         "spec_path": "/.temp/proof-34b/site-review-acceptable/assembly/unit-specs/services-water-main-repair.yaml",
         "path": "src/pages/services-water-main-repair.astro"
+      },
+      {
+        "unit_id": "products-drain-jetter",
+        "unit_type": "page",
+        "spec_path": "/.temp/proof-34b/site-review-acceptable/assembly/unit-specs/products-drain-jetter.yaml",
+        "path": "src/pages/products-drain-jetter.astro"
       }
     ]
   },

@@ -1,0 +1,14 @@
+unit_id: drain-jetter
+unit_type: product-page
+route: /products/drain-jetter
+title: Acme Drain Jetter
+output_relpath: product-pages/drain-jetter.md
+sections:
+  - key: product
+    structure: product-detail
+  - key: specifications
+    structure: bullet-list
+  - key: purchase
+    structure: call-to-action
+  - key: related
+    structure: card-grid

@@ -1,21 +1,23 @@
 {
   "schema_version": "1.0.0",
-  "dist_tree_hash": "248378e979967f33ebc34f3361d80610a47fc7b38f67712debb0b20fec2976e6",
-  "build_record_hash": "9b043eff1d28434629cc1f89a52f26e8545cc453525932a80ad167e056acfda1",
+  "dist_tree_hash": "7db3e4669e40c1f01cfe3d3aace17648a353ed5c07bb11d2b6fa44e79353c76c",
+  "build_record_hash": "d78a5a61500a200bd16e624bbe80c2f7142997f1cd5303a092f2b79069ddd84c",
   "routes": [
     { "route": "/", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "shape-fit"] },
-    { "route": "/404.html", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "status-page"] },
+    { "route": "/404.html", "result": "pass", "judgments": ["colors", "status-page", "missing-action"] },
+    { "route": "/products/drain-jetter", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "shape-fit", "product-first-screen", "image-delivery", "card-navigation"] },
     { "route": "/services/drain-clearing", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "shape-fit"] },
     { "route": "/services/water-main-repair", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "shape-fit"] },
-    { "route": "/thank-you", "result": "pass", "judgments": ["colors", "rhythm", "missing-action", "status-page"] }
+    { "route": "/thank-you", "result": "pass", "judgments": ["colors", "status-page", "missing-action"] }
   ],
   "findings": [],
   "unproven": [
-    "Model-judged review: absence of findings does not prove exhaustive coverage of form defects.",
-    "Only widths 360 and 1440 were captured; intermediate breakpoints (for example 768 and 1024) are unjudged.",
-    "No page mockup authority was declared; page-level judgments rest on composition maps, the service wireframe, and design-system.md only.",
-    "Footer foreground #9fb3ac on #10261e has no declared design-system pair; it was judged legible but not checked against an approved pair.",
-    "Hover, focus, and interactive states were not judged."
+    "Form defects outside the applied checklist; a model-judged review never proves exhaustive coverage.",
+    "Interactive states (hover, focus, active, click) on cards were not exercised; card-navigation rests on static hit-test evidence only.",
+    "Dark scheme was not reviewed; the build emits only a light scheme (tokens.yaml theme_mode: light).",
+    "The below-fold van image (/assets/lazy-below.png) is state unobserved in capture; its delivery size is unknown.",
+    "Content fidelity is out of scope for form judgments: the rendered Related products cards (CCTV drain survey, Water main repair, Emergency call-out) differ from the writer's Related products list (Acme Jet Nozzle Set, Acme Hose Reel) in content/product-pages/drain-jetter.md, and render-coverage checked zero routes because project/src/data holds no data files.",
+    "Widths other than 360 and 1440 were not captured."
   ],
   "result": "pass"
 }
