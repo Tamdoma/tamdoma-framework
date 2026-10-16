@@ -141,14 +141,28 @@ function readJsonOrYaml(file: string): Json {
 }
 
 // Admitted calls fail on a halted/failed step log or gate repairs to make.
-function admittedOutcome(consumerRoot: string, handoff: Json | null, links: AttemptLinks): Attempt['outcome'] {
-  if (links.failed_units.length > 0) return 'failed';
+function admittedOutcome(consumerRoot: string, handoff: Json | null, links: AttemptLinks): Pick<Attempt, 'outcome' | 'code' | 'file' | 'diagnostic'> {
+  const ordinary: Pick<Attempt, 'outcome' | 'code' | 'file' | 'diagnostic'> = {
+    outcome: links.failed_units.length > 0 ? 'failed' : 'ok', code: null, file: null, diagnostic: null,
+  };
   const outputs: Json = handoff !== null && isRecord(handoff.outputs) ? handoff.outputs : {};
   const logRel: string | null = str(outputs.log_path);
   const logAbs: string | null = logRel === null ? null : inConsumer(consumerRoot, logRel);
-  if (logAbs === null || !fs.existsSync(logAbs)) return 'ok';
+  if (logAbs === null || !fs.existsSync(logAbs)) return ordinary;
   const log: string = fs.readFileSync(logAbs, 'utf8');
-  return /HALT:/i.test(log) || /status:\s*failed/i.test(log) ? 'failed' : 'ok';
+  const logFailed: boolean = /HALT:/i.test(log) || /^(?:status:\s*failed|result:\s*FAILED)\s*$/im.test(log);
+  const loader: RegExpMatchArray | null = logFailed ? log.match(/\b(PROVIDERS_SCHEMA_INVALID|CHROME_PLAN_INVALID): ([^\r\n]+)/) : null;
+  if (loader !== null) {
+    const inputs: Json = handoff !== null && isRecord(handoff.inputs) ? handoff.inputs : {};
+    const networkRoot: string | null = str(inputs.network_root);
+    const providers: string | null = str(inputs.providers_path);
+    const file: string | null = loader[1] === 'PROVIDERS_SCHEMA_INVALID'
+      ? providers === null || networkRoot === null ? null : path.relative(inConsumer(consumerRoot, networkRoot), inConsumer(consumerRoot, providers))
+      : loader[2].split(':', 1)[0] + '/03-ia/chrome-plan.json';
+    if (file === null) throw new Error('satellite-trial-ledger: ' + logAbs + ': ' + loader[1] + ' lacks providers_path or network_root in its handoff');
+    return { outcome: 'loader-stop', code: loader[1], file, diagnostic: loader[0] };
+  }
+  return { ...ordinary, outcome: logFailed ? 'failed' : ordinary.outcome };
 }
 
 export function collectAttempts(input: { consumerRoot: string; captureDir: string; blockLedgerPath: string; guardLogPath: string; sessionIds: string[]; interruptedSessionJsonl?: string }): { attempts: Attempt[]; incomplete: IncompleteEvidence[] } {
@@ -182,7 +196,7 @@ export function collectAttempts(input: { consumerRoot: string; captureDir: strin
     const phase: string | null = guardForCall.length > 0 ? str(guardForCall[guardForCall.length - 1].phase) : null;
     const admitted: boolean = fs.existsSync(path.join(input.captureDir, 'posttool-' + id + '.json'));
     const base = { tool_use_id: id, session, skill: String(toolInput.skill), phase, handoff_path: handoffRel, at: new Date(c.mtimeMs).toISOString(), admitted, links };
-    if (admitted) return { ...base, outcome: admittedOutcome(input.consumerRoot, handoff, links), rule: null, code: null, file: null, diagnostic: null };
+    if (admitted) return { ...base, ...admittedOutcome(input.consumerRoot, handoff, links), rule: null };
     const sources: Refusal[] = [
       ...blockLines.filter((b: Json) => b.session === session && b.attempt === id)
         .map((b: Json): Refusal => ({ rule: str(b.rule), code: str(b.code), file: str(b.file), diagnostic: str(b.diagnostic) })),
