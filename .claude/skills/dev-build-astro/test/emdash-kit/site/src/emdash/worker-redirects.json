@@ -1,6 +1,7 @@
 {
   "version": 1,
   "rules": [
-    { "source": "/old.html", "destination": "/", "status": 301 }
+    { "source": "/old.html", "destination": "/", "status": 301 },
+    { "source": "/gone", "destination": "/", "status": 410 }
   ]
 }

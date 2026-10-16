@@ -180,6 +180,15 @@ test("concurrent browser runs have separate temporary runtime state", async () =
   expect(second["CDP_PROFILE_DIR"]).toBe(path.join(secondScratch, "chrome-profile"));
 });
 
+// emdash-header-parity criterion 8: the convert route doc states the Worker
+// wrapper owns security headers and where the canonical host file comes from.
+test("the convert doc names the worker-owned headers and the canonical host file", async () => {
+  const convertDocText = readFileSync(CONVERT_DOC, "utf8");
+  expect(convertDocText).toContain("canonical-host.json");
+  expect(convertDocText).toContain("worker.canonical_host");
+  expect(convertDocText).toMatch(/worker[^\n]*security headers|security headers[^\n]*worker/i);
+});
+
 test("documented convert and import routes forward gate inputs and land evidence in the resolved dir", async () => {
   const wallStart = Date.now();
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
@@ -225,6 +234,8 @@ test("documented convert and import routes forward gate inputs and land evidence
   expect(convertText).toContain("--composition-maps-path <composition_maps_path>");
   expect(convertText).toContain("--analytics-config-path <analytics_config_path>");
   expect(convertText).toContain("--evidence-dir <evidence_dir>");
+
+
 
   const docPlaceholders: Record<string, string> = {
     ...placeholders,
