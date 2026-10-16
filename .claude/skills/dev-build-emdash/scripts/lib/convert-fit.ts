@@ -14,6 +14,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { load as loadYaml } from "js-yaml";
+import ts from "typescript";
 import { formsYamlPathForConfig } from "../../../dev-cf-workers-deploy/scripts/deploy-core";
 import type { BlockMapRow } from "./block-mapping";
 import {
@@ -369,8 +370,11 @@ interface TsconfigAlias {
 function readTsconfigAliases(projectDir: string): TsconfigAlias[] {
   const file = path.join(projectDir, "tsconfig.json");
   if (!existsSync(file)) return [];
-  const parsed = attempt(() => JSON.parse(readFileSync(file, "utf8")) as unknown);
-  const doc = parsed.ok ? asRecord(parsed.value) : null;
+  const parsed = ts.parseConfigFileTextToJson(file, readFileSync(file, "utf8"));
+  if (parsed.error !== undefined) {
+    throw new CodedError("ALIAS_UNRESOLVED", ts.flattenDiagnosticMessageText(parsed.error.messageText, "\n"));
+  }
+  const doc = asRecord(parsed.config);
   if (doc === null) return [];
   const compilerOptions = asRecord(doc["compilerOptions"]);
   if (compilerOptions === null) return [];
@@ -418,8 +422,14 @@ function importFindings(projectDir: string, offerSlug: string | null): FitFindin
   const srcDir = path.join(projectDir, "src");
   const dataDir = path.join(projectDir, "src", "data");
   const predicted = predictedWritePaths(projectDir, offerSlug);
-  const aliases = readTsconfigAliases(projectDir);
-  const findings: FitFinding[] = [];
+  const aliasRead = attempt(() => readTsconfigAliases(projectDir));
+  const aliases: TsconfigAlias[] = aliasRead.ok ? aliasRead.value : [];
+  const findings: FitFinding[] = aliasRead.ok ? [] : [{
+    code: "ALIAS_UNRESOLVED",
+    path: "tsconfig.json",
+    detail: "cannot read compilerOptions.paths: " + aliasRead.detail,
+    fix: "fix tsconfig.json so the conversion can resolve its paths aliases",
+  }];
 
   for (const file of listFilesRecursive(srcDir)) {
     if (!CODE_EXTENSIONS.has(path.extname(file))) continue;
