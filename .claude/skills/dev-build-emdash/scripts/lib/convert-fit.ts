@@ -428,10 +428,9 @@ function importFindings(projectDir: string, offerSlug: string | null): FitFindin
     if (predicted.has(rel)) continue;
     const source = readFileSync(file, "utf8");
     const isChrome = path.dirname(rel) === "src/components"
-      && CHROME_FILES.includes(path.basename(file))
-      && rewriteChrome(source) !== null;
-    if (isChrome) continue;
-    for (const spec of importSpecifiers(source)) {
+      && CHROME_FILES.includes(path.basename(file));
+    const retainedSource = isChrome ? rewriteChrome(source) ?? source : source;
+    for (const spec of importSpecifiers(retainedSource)) {
       if (spec.startsWith(".")) {
         if (isUnderDir(path.resolve(path.dirname(file), spec), dataDir)) {
           findings.push({
