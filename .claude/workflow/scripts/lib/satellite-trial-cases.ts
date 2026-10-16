@@ -7,6 +7,7 @@
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
+import type { LedgerLine } from './satellite-trial-ledger';
 
 export const BUILTIN_CASE_IDS: readonly string[] = ['C1', 'C1b', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7'];
 
@@ -29,15 +30,6 @@ export interface PlantRecord {
   unit_id: string | null;
   before_sha256: string;
   after_sha256: string | null;
-}
-
-// Structural subset of LedgerLine (lib/satellite-trial-ledger.ts) that judging reads.
-interface JudgedLine {
-  phase: string;
-  code: string | null;
-  file: string | null;
-  kind: string;
-  outcome: string;
 }
 
 type JsonObject = Record<string, unknown>;
@@ -216,9 +208,9 @@ export function applyPlant(artifactRoot: string, siteIdsInConfigOrder: string[],
   return { ...record, after_sha256: sha256(after) };
 }
 
-const CAUGHT_OUTCOMES = ['failed', 'refused', 'loader-stop'];
+const CAUGHT_OUTCOMES: ReadonlyArray<LedgerLine['outcome']> = ['failed', 'refused', 'loader-stop'];
 
-export function judgeProbe(input: { ledger: JudgedLine[]; plant: PlantRecord; observeUntilCompleted: boolean; targetNowSha256: string | null }): { outcome: 'caught' | 'escaped' | 'undecided'; step: string | null; code: string | null; case_id: string } {
+export function judgeProbe(input: { ledger: LedgerLine[]; plant: PlantRecord; observeUntilCompleted: boolean; targetNowSha256: string | null }): { outcome: 'caught' | 'escaped' | 'undecided'; step: string | null; code: string | null; case_id: string } {
   const { plant } = input;
   const hit = input.ledger.find(
     (l) => (CAUGHT_OUTCOMES.includes(l.outcome) || l.kind === 'loader-stop') && l.file !== null && (l.file === plant.target_rel || l.file === plant.unit_id),
