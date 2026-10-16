@@ -1820,7 +1820,16 @@ async function runTrial(args: TrialArgs): Promise<void> {
     if (!fs.existsSync(plantRecordPath)) return false;
     const phase = readStatePhase(paths.wsStatePath);
     if (phase !== null && phaseCompleted(phase, c.observe_until)) return true;
-    const judged = judgeProbe({ ledger: buildLedger(collect().attempts, null), plant: readPlantRecord(plantRecordPath), observeUntilCompleted: false, targetNowSha256: null });
+    // Hooks write captures in place while the session runs, so a poll can read
+    // one half written; that tick is undecided and the next poll reads it whole.
+    let attempts: ReturnType<typeof collect>['attempts'];
+    try {
+      attempts = collect().attempts;
+    } catch (error) {
+      if (error instanceof SyntaxError) return false;
+      throw error;
+    }
+    const judged = judgeProbe({ ledger: buildLedger(attempts, null), plant: readPlantRecord(plantRecordPath), observeUntilCompleted: false, targetNowSha256: null });
     return judged.outcome === 'caught';
   };
   const prompt = fs.readFileSync(TRIAL_PROMPT, 'utf8');
