@@ -337,11 +337,11 @@ const readProjectDeployOwnedProjection = async (configPath: string): Promise<Pro
   return Object.fromEntries(projectedEntries) as ProjectDeployOwnedProjection;
 };
 
+export const formsYamlPathForConfig = (configPath: string): string =>
+  path.join(path.dirname(path.dirname(configPath)), "deliverables", "development", "forms", "forms.yaml");
+
 const formsYamlPathFor = (handoff: PrepHandoff): string =>
-  path.join(
-    specRootForConfig(handoff.inputs.project_config_path),
-    "workspaces", handoff.inputs.workspace, "deliverables", "development", "forms", "forms.yaml",
-  );
+  formsYamlPathForConfig(handoff.inputs.project_config_path);
 
 const readUploadDeclaration = async (handoff: PrepHandoff): Promise<boolean> => {
   const formsPath = formsYamlPathFor(handoff);
