@@ -129,13 +129,15 @@ Keep the wrapper static, only hydrate the interactive part:
 ```astro
 ---
 // ProductCard.astro - Static wrapper
+// product: { id, name, url, image, description, price }
 import AddToCart from './islands/AddToCart.svelte';
 ---
 
-<article class="product-card">
+<!-- Card rule: stretched title link over the card, AddToCart stays a sibling control (design-create-components/subroutines/build/component-construction.md) -->
+<article class="product-card relative">
   <!-- All static content -->
   <img src={product.image} alt={product.name} width="300" height="200" />
-  <h3>{product.name}</h3>
+  <h3><a href={product.url} class="after:absolute after:inset-0">{product.name}</a></h3>
   <p>{product.description}</p>
   <span class="price">${product.price}</span>
 

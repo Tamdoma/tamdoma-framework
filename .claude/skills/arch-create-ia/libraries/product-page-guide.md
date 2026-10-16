@@ -35,7 +35,7 @@ Every product page must include these elements for both user experience and SEO:
 
 | Element | Guideline |
 |---------|-----------|
-| Current price | Always visible, prominent placement |
+| Current price | In the first phone screen together with a way to buy (the finished-site review measures the first 800 CSS px of a 360x800 capture). See First-Screen Outcome (Price and Buy Action) |
 | Compare-at price | Show original price if on sale (with strikethrough) |
 | Currency | Display with currency symbol, match store locale |
 | Price per unit | If applicable (e.g., "$2.50/oz") |
@@ -56,11 +56,27 @@ Every product page must include these elements for both user experience and SEO:
 
 | Guideline | Detail |
 |-----------|--------|
-| **Visibility** | Above the fold on desktop, sticky on mobile |
+| **Visibility** | In the first phone screen together with the price, never by shortening the title, hiding required options or hiding the consent banner. See First-Screen Outcome (Price and Buy Action) |
 | **Button text** | "Add to Cart" (standard), "Pre-Order" (if not yet available) |
 | **Variant selection** | User must select required variants before CTA is active |
 | **Feedback** | Visual confirmation when item is added (drawer, modal, or animation) |
 | **Quantity selector** | Allow quantity adjustment before adding |
+
+### First-Screen Outcome (Price and Buy Action)
+
+The first phone screen must show the price and a way to buy. The finished-site review measures the first 800 CSS px of a 360x800 capture, so the outcome is judged on that measured area, not on the desktop layout.
+
+| Valid variation | Detail |
+|-----------------|--------|
+| Sticky buy bar | A buy bar visible at load counts as the way to buy |
+| Price only in that bar | The bar may carry the only above-fold price |
+| "Choose options" step | When the product needs a choice before Add to Cart, the first screen shows that step |
+| Pre-order or sold-out state | Shown clearly in place of the buy action |
+| Taller gallery | The gallery may run past the first screen when the title and price still fit |
+
+Never fit the first screen by shortening the title, hiding required options or hiding the consent banner.
+
+A dismissible consent banner that covers the buy action is judged in its dismissed state. First-visit coverage is its own finding, not a first-screen defect. An undismissable overlay, or a buy action still covered after dismissal, is a defect.
 
 ### 6. Specifications / Features Table
 
