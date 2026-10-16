@@ -142,7 +142,9 @@ import AddToCart from './islands/AddToCart.svelte';
   <span class="price">${product.price}</span>
 
   <!-- Only this part needs JS (2KB Svelte) -->
-  <AddToCart client:visible productId={product.id} />
+  <div class="relative z-10">
+    <AddToCart client:visible productId={product.id} />
+  </div>
 </article>
 ```
 
