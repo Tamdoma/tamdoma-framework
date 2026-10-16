@@ -187,6 +187,17 @@ test('a session that returns before the segment ends, with no probe decided, is 
   expect(trialStopReason({ end: 'no-result', finalPhase: 'content-writing', probeDecided: false })).toBe('no-result');
 });
 
+test('a no-result exit after the segment or probe ends keeps incomplete cost without a stop round', async () => {
+  const { consumerRoot, statePath, evidenceDir } = consumerWithState('network-photo-gate');
+  const bin: string = stubClaude('exit 0');
+  const env: Record<string, string> = trialEnv({ PATH: bin + path.delimiter + process.env.PATH }, { consumerRoot, trapLogPath: path.join(evidenceDir, 'trap.log') });
+  const end = await launchOrchestrator({ consumerRoot, evidenceDir, env, argv: orchestratorArgv({ sessionId: 'u', settingsPath: '/s.json', prompt: 'p' }), statePath, limitMs: 30_000, graceMs: 1_000, pollMs: 100 });
+  expect(end.end).toBe('no-result');
+  expect(end.cost).toEqual({ total_cost_usd: null, complete: false });
+  expect(trialStopReason({ end: end.end, finalPhase: 'network-photo-gate', probeDecided: false })).toBeNull();
+  expect(trialStopReason({ end: end.end, finalPhase: 'content-verify', probeDecided: true })).toBeNull();
+});
+
 function runGuard(statePath: string, guardLog: string, skill: string): number {
   const result = Bun.spawnSync(['bun', GUARD], {
     stdin: new TextEncoder().encode(JSON.stringify({ session_id: 's-1', tool_use_id: 'tu-' + skill, tool_name: 'Skill', tool_input: { skill, args: 'h.json' } })),
