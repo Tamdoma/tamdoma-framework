@@ -45,7 +45,6 @@ import { getSeverity, isEnabled, shouldBlock, getProfile } from './infrastructur
 import { blockLine, emit, readRequiredHookStdinJson, exitAllow, exitBlock, writeHookSpecificOutput } from './infrastructure/hook-logger';
 import { resolveInRepo } from './infrastructure/paths';
 
-import { updateToolCallCount } from './infrastructure/hook-state';
 import { captureHookStdin } from './posttool/dispatch-costs';
 import { leaseNow, refreshLease } from './infrastructure/session-lease';
 
@@ -179,7 +178,6 @@ function preWriteValidation(filePath: string, content: string, context: { previo
       return { allowed: false, results };
     }
   }
-  updateToolCallCount();
   const validations = [
     () => validateProfiledFrontmatter(filePath, content),
     () => validatePathStateAndBatch(filePath, content, context.previousState),

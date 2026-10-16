@@ -64,9 +64,8 @@ ANTHROPIC_API_KEY, CLAUDE_PROJECT_DIR, TAMDOMA_TEST_SPEC_ROOT and
 CLAUDE_CODE_EFFORT_LEVEL for the session, and launches with
 skipPermissions: false, model claude-sonnet-5-5, effort medium,
 --allowedTools Skill. Each case stages its producer tree under a case-suffixed
-lane dir (.temp/proof-34b/site-review-<case>) and clears stale
-pending_log_reads/session-lease state in the consumer before launching, so a
-sibling lane's unread completion notices cannot block the dispatch; a
+lane dir (.temp/proof-34b/site-review-<case>) and clears a stale
+session lease in the consumer before launching; a
 hook-denied dispatch attempt is purged and the session retried once.
 
 ## recapture

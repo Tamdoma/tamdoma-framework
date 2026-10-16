@@ -61,7 +61,7 @@ Only the explicit operator commands above clear the gate; orchestrator instructi
 
 ## Pre-Phase Validation Protocol
 
-Input validation is mandatory before every skill invocation. The Skill-lane gate set (`pending-log-read`, `checkpoint-gate`, `pending-halt`, `user-phase-gate`, `verification-gate-failure`, `handoff-schema`, `phase-sequence`, `manifest-enforcement`, `context-embed`, `parallel-execution`) enforces the remaining boundaries at invocation time; see [invoke-contract.md](./invoke-contract.md) Step 4.
+Input validation is mandatory before every skill invocation. The Skill-lane gate set (`checkpoint-gate`, `pending-halt`, `user-phase-gate`, `verification-gate-failure`, `handoff-schema`, `phase-sequence`, `manifest-enforcement`, `context-embed`, `parallel-execution`) enforces the remaining boundaries at invocation time; see [invoke-contract.md](./invoke-contract.md) Step 4.
 
 ### V1: Development Phase Pre-Validation (BLOCKING)
 

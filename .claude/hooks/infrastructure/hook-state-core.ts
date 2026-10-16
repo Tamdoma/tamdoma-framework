@@ -11,20 +11,13 @@
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
-import { specPath, normalizePath } from './paths';
+import { specPath } from './paths';
 import { emit } from './hook-logger';
 
 
 // ============================================================================
 // Internal Types
 // ============================================================================
-
-export interface PendingLogReadState {
-  path: string;
-  set_at: number;
-  tool_calls_since: number;
-  read_id?: string;
-}
 
 interface NoticeEntry {
   last: number;
@@ -402,6 +395,10 @@ export interface SkillDispatch {
   notice_emitted?: boolean;
 }
 
+export type CompletionNoticeState = Pick<SkillDispatch,
+  'session_id' | 'window_key' | 'log_path' | 'opened_at' | 'completed_at' |
+  'notice_pending' | 'notice_line' | 'notice_emitted'>;
+
 export interface PendingSkillStop {
   session_id: string;
   agent_id: string;
@@ -442,9 +439,6 @@ export interface SlotDispatch {
 }
 
 export interface HookStateData {
-  pending_log_reads?: Record<string, PendingLogReadState>;
-  /** @deprecated Use pending_log_reads instead. Migrated on read. */
-  pending_log_read?: PendingLogReadState;
   notices?: Record<string, NoticeEntry>;
   checkpoint_gate?: CheckpointGateState;
   checkpoint_outcomes?: Record<string, CheckpointOutcome>;
@@ -453,6 +447,7 @@ export interface HookStateData {
   cohort_tracker?: CohortTracker;
   active_declared_output_windows?: Record<string, DeclaredOutputWindow>;
   skill_dispatches?: Record<string, SkillDispatch>;
+  retired_completion_notices?: Record<string, CompletionNoticeState>;
   attempt_records?: Record<string, AttemptRecord>;
   slot_dispatches?: Record<string, SlotDispatch>;
   pending_skill_stops?: Record<string, PendingSkillStop>;
@@ -468,7 +463,6 @@ export interface HookStateData {
   triage_problems?: Record<string, TriageProblem>;
   residue_acceptances?: Record<string, ResidueAcceptance>;
   hard_breaks?: Record<string, HardBreakFact>;
-  read_acknowledgments?: Record<string, string>;
   last_fulfilled_skill?: string;
   last_fulfilled_at?: number;
   [key: string]: unknown;
@@ -513,11 +507,6 @@ function cacheState(state: HookStateData, statePath: string, readAt: number): Ho
 }
 
 function normalizeHookState(state: HookStateData): HookStateData {
-  if (state.pending_log_read && !state.pending_log_reads) {
-    const key = normalizePath(state.pending_log_read.path);
-    state.pending_log_reads = { [key]: state.pending_log_read };
-    delete state.pending_log_read;
-  }
   if (state.pending_verification_gate) {
     const legacy = state.pending_verification_gate;
     if (!state.pending_verification_gates) {
@@ -529,6 +518,9 @@ function normalizeHookState(state: HookStateData): HookStateData {
   }
   delete state.last_routing_decision;
   delete state.routing_decision_events;
+  delete state.pending_log_reads;
+  delete state.pending_log_read;
+  delete state.read_acknowledgments;
   return state;
 }
 
@@ -548,14 +540,14 @@ function acquireLock(): boolean {
     } catch (e: any) {
       if (e.code !== 'EEXIST') {
         // Unexpected error - log and retry (use stdout to avoid "hook error" label)
-        console.log(`[hook-state] Lock error: ${e.message}`);
+        console.error(`[hook-state] Lock error: ${e.message}`);
       }
       // Check if lock is stale (process died without releasing)
       try {
         const stat = fs.statSync(lockPath);
         if (Date.now() - stat.mtimeMs > LOCK_STALE_THRESHOLD_MS) {
           // Lock is stale, remove it and retry
-          console.log('[hook-state] Removing stale lock file');
+          console.error('[hook-state] Removing stale lock file');
           fs.unlinkSync(lockPath);
           continue;
         }
@@ -568,7 +560,7 @@ function acquireLock(): boolean {
       Atomics.wait(waitBuf, 0, 0, LOCK_RETRY_INTERVAL);
     }
   }
-  console.log('[hook-state] Failed to acquire lock within timeout');
+  console.error('[hook-state] Failed to acquire lock within timeout');
   return false;
 }
 
@@ -581,7 +573,7 @@ function releaseLock(): void {
     // Verify ownership before deleting: only the process that acquired the lock should release it
     const lockContent = fs.readFileSync(lockPath, 'utf8');
     if (lockContent.trim() !== process.pid.toString()) {
-      console.log(`[hook-state] Lock owned by PID ${lockContent.trim()}, not releasing (we are PID ${process.pid})`);
+      console.error(`[hook-state] Lock owned by PID ${lockContent.trim()}, not releasing (we are PID ${process.pid})`);
       return;
     }
     fs.unlinkSync(lockPath);
@@ -606,8 +598,8 @@ export function readHookState(bypassCache = false): HookStateData {
       writeHookState(diskRead.state);
       return cacheState(diskRead.state, statePath, readAt);
     } catch (error) {
-      console.log(`[hook-state] Backup recovery failed: ${error instanceof Error ? error.message : String(error)}`);
-      console.log('[hook-state] State corrupted and unrecoverable, resetting to empty');
+      console.error(`[hook-state] Backup recovery failed: ${error instanceof Error ? error.message : String(error)}`);
+      console.error('[hook-state] State corrupted and unrecoverable, resetting to empty');
       return cacheState({}, statePath, readAt);
     }
   }
@@ -636,22 +628,22 @@ function readHookStateFromDisk(): HookStateDiskRead {
   try {
     return { state: parseStateFile(statePath), recoveredFromBackup: false };
   } catch (error) {
-    console.log(`[hook-state] Warning: Could not read state file: ${(error as Error).message}`);
+    console.error(`[hook-state] Warning: Could not read state file: ${(error as Error).message}`);
   }
 
   const backupPath = getBackupPath();
   if (fs.existsSync(backupPath)) {
-    console.log('[hook-state] Attempting recovery from backup...');
+    console.error('[hook-state] Attempting recovery from backup...');
     try {
       const state = parseStateFile(backupPath);
-      console.log('[hook-state] Recovery successful, restoring from backup');
+      console.error('[hook-state] Recovery successful, restoring from backup');
       return { state, recoveredFromBackup: true };
     } catch (error) {
-      console.log(`[hook-state] Backup recovery failed: ${(error as Error).message}`);
+      console.error(`[hook-state] Backup recovery failed: ${(error as Error).message}`);
     }
   }
 
-  console.log('[hook-state] State corrupted and unrecoverable, resetting to empty');
+  console.error('[hook-state] State corrupted and unrecoverable, resetting to empty');
   return { state: {}, recoveredFromBackup: false };
 }
 
@@ -690,6 +682,9 @@ function persistHookStateUnlocked(state: HookStateData): void {
   invalidateStateCache();
   delete state.last_routing_decision;
   delete state.routing_decision_events;
+  delete state.pending_log_reads;
+  delete state.pending_log_read;
+  delete state.read_acknowledgments;
 
   const statePath = getStatePath();
   const backupPath = getBackupPath();
@@ -718,6 +713,11 @@ function preserveStrictOwnedState(
     mergedState.skill_dispatches = currentState.skill_dispatches;
   } else {
     delete mergedState.skill_dispatches;
+  }
+  if (currentState.retired_completion_notices !== undefined) {
+    mergedState.retired_completion_notices = currentState.retired_completion_notices;
+  } else {
+    delete mergedState.retired_completion_notices;
   }
   if (currentState.slot_dispatches !== undefined) {
     mergedState.slot_dispatches = currentState.slot_dispatches;
@@ -814,28 +814,6 @@ export function mutateHookStateStrict<Result>(fn: (state: HookStateData) => Resu
 }
 
 /**
- * Increment tool call counter for ALL pending log reads.
- * Returns the highest tool_calls_since across all entries.
- */
-export function updateToolCallCount(): number {
-  return mutateHookStateStrict((state) => {
-    if (!state.pending_log_reads || Object.keys(state.pending_log_reads).length === 0) {
-      return 0;
-    }
-
-    let maxCount = 0;
-    for (const key of Object.keys(state.pending_log_reads)) {
-      state.pending_log_reads[key].tool_calls_since++;
-      if (state.pending_log_reads[key].tool_calls_since > maxCount) {
-        maxCount = state.pending_log_reads[key].tool_calls_since;
-      }
-    }
-
-    return maxCount;
-  });
-}
-
-/**
  * Reset all state (escape hatch)
  */
 export function resetState(): void {
@@ -848,7 +826,7 @@ export function resetState(): void {
       }
     }
   } catch (e: any) {
-    console.log(`[hook-state] Warning: Could not reset state: ${e.message}`);
+    console.error(`[hook-state] Warning: Could not reset state: ${e.message}`);
   }
 }
 

@@ -11,7 +11,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { blockLine, emit, readRequiredHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
+import { blockLine, emit, readRequiredHookStdinJson, exitAllow, exitBlock, writeHookSpecificOutput } from '../infrastructure/hook-logger';
 import { classifyBrowserSkillName } from '../infrastructure/browser-policy';
 import { getSkillByName, getSkillEffortPin, isInlineSkill } from '../infrastructure/skill-registry';
 import { normalizeRepoRelative, repoRoot, resolveRepoPathField, specPath } from '../infrastructure/paths';
@@ -29,6 +29,7 @@ import {
   resolveDispatchIdentity,
   setEffortFailure,
   signalOriginRetired,
+  takeCompletionNotices,
   takePendingInlineCompletion
 } from '../infrastructure/hook-state';
 import type { PendingInlineCompletion } from '../infrastructure/hook-state';
@@ -86,6 +87,19 @@ const GUARD_FIX_LINES: Record<GuardReason, string> = {
   'host-version-unreadable': 'start the session on Claude Code 2.1.280 or newer'
 };
 
+// Result lines of record-less inline completions reconciled by this call;
+// record-bound lines stay queued on their records for the taker.
+const recordlessNotices: string[] = [];
+
+// Delivers this session's queued result lines plus the record-less ones on
+// an allow exit; a block exit leaves the queued lines for the next drain.
+function deliverCompletionNotices(sessionId: string | null): void {
+  const lines = [...(sessionId === null ? [] : takeCompletionNotices(sessionId)), ...recordlessNotices];
+  if (lines.length > 0) {
+    writeHookSpecificOutput('PreToolUse', { additionalContext: lines.join('\n') });
+  }
+}
+
 // Reconcile pending inline completions for this session. This call's own
 // tool_use_id is the interval's closing boundary; an interval still open
 // stays pending.
@@ -96,7 +110,10 @@ function reconcilePendingInline(sessionId: string, toolUseId: string | null, hel
   const { completeDispatch } = require('../posttool/skill-completion') as typeof import('../posttool/skill-completion');
   for (const [dispatchId, entry] of entries) {
     try {
-      reconcileOneInline(dispatchId, entry, toolUseId, held, completeDispatch);
+      const line = reconcileOneInline(dispatchId, entry, toolUseId, held, completeDispatch);
+      if (line !== null) {
+        recordlessNotices.push(line);
+      }
     } catch (error) {
       emit('WARN', 'inline-reconcile-failed', 'Pending inline completion reconcile failed; entry left pending', {
         dispatch_id: dispatchId,
@@ -112,11 +129,11 @@ function reconcileOneInline(
   closingToolUseId: string | null,
   held: HeldLease | null,
   completeDispatch: typeof import('../posttool/skill-completion').completeDispatch
-): void {
-  if (findInlineInterval(entry.transcript_path, entry.start_tool_use_id).end === null) return;
+): string | null {
+  if (findInlineInterval(entry.transcript_path, entry.start_tool_use_id).end === null) return null;
 
   const taken = takePendingInlineCompletion(dispatchId);
-  if (taken === null) return;
+  if (taken === null) return null;
 
   const input: InlineObservationInput = {
     kind: 'inline',
@@ -144,7 +161,7 @@ function reconcileOneInline(
     appendEvidence(record);
     const handoff = parseHandoffFile(taken.ctx.argsPath)?.handoff ?? null;
     if (record.status === 'verified' || record.status === 'no-model-request') {
-      completeDispatch(null, { ...taken.ctx, handoff }, held);
+      return completeDispatch(null, { ...taken.ctx, handoff }, held);
     } else if (record.status === 'mismatch') {
       const { readRetiredPathSet } = require('../../skills/_shared/scripts/active-set') as {
         readRetiredPathSet: (args?: { statePath?: string }) => Set<string>;
@@ -158,7 +175,7 @@ function reconcileOneInline(
         record_id: record.record_id
       }, origin === null ? undefined : { origin, isRetired: () => signalOriginRetired(origin, readRetiredPathSet()) });
     }
-    return;
+    return null;
   }
 
   completeDispatch(dispatch, {
@@ -167,6 +184,7 @@ function reconcileOneInline(
     effortEvidence: input,
     evidenceSource: 'inline-reconcile'
   }, held);
+  return null;
 }
 
 interface GuardContext {
@@ -504,6 +522,7 @@ async function main(): Promise<void> {
         const rawToolUse = stdinResult.data.raw.tool_use_id;
         reconcilePendingInline(sessionId, typeof rawToolUse === 'string' ? rawToolUse : null);
       }
+      deliverCompletionNotices(sessionId);
       exitAllow(); // Allow non-framework skills without enforcement
     }
 
@@ -535,6 +554,7 @@ async function main(): Promise<void> {
         diagnostic: outcome.diagnostic
       }, outcome.message);
     }
+    deliverCompletionNotices(sessionId);
     exitAllow();
   } catch (error) {
     // Prevents a framework skill from launching unchecked when the registry,

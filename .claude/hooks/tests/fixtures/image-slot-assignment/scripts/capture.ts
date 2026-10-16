@@ -100,7 +100,7 @@ async function syncConsumer(): Promise<AcceptanceConsumer> {
   const consumer = await createAcceptanceConsumer({ root: ROOT, consumerRoot: CONSUMER });
   try {
     // Fresh capture state (acceptance-consumer precedent): wipe runtime .spec
-    // (hook-state pending-log entries, leases), prior captures, and this
+    // (hook state, leases), prior captures, and this
     // lane's scratch. The built tree's skill docs and manifests are untouched.
     fs.rmSync(path.join(consumer.root, '.spec'), { recursive: true, force: true });
     fs.rmSync(path.join(consumer.root, '.temp', 'hook-capture'), { recursive: true, force: true });

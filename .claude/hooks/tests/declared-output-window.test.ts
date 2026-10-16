@@ -789,8 +789,6 @@ test('Skill async launch receipt is processed as a terminal return', () => {
   });
   expect(result.status, 'async launch status').toBe(0);
   expect(readState().active_declared_output_windows?.[normalizePath(HANDOFF_PATH)], 'async launch window closed').toBe(undefined);
-  const pending = readState().pending_log_reads;
-  expect(pending === undefined || Object.keys(pending).length === 0, 'async launch creates no pending log reads').toBe(true);
 }, { timeout: 120000 });
 
 test('impeccable run-directory pair stays inside the declared deliverable_dir window', () => {

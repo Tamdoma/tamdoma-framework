@@ -9,21 +9,20 @@
  * This is the Skill-tool post-hook with cleaner enforcement than prompt parsing:
  * - Uses tool_input.args (handoff path) to get explicit log_path
  * - No output text parsing for log path (deterministic from handoff)
- * - Sets pending log read and checkpoint gate
+ * - Sets checkpoint gate
  *
  * Key Behaviors:
- * 1. Set pending_log_read from handoff.outputs.log_path (mandatory)
- * 2. Set checkpoint_gate if phase has checkpoint: true
- * 3. Detect HALT signal and set pending_halt
- * 4. Bind forked-receipt agent identity to the dispatch record; the worker's
+ * 1. Set checkpoint_gate if phase has checkpoint: true
+ * 2. Detect HALT signal and set pending_halt
+ * 3. Bind forked-receipt agent identity to the dispatch record; the worker's
  *    own SubagentStop completes the dispatch through the shared path.
  */
 
 import { normalizeRepoRelative } from '../infrastructure/paths';
 import { parseHandoffFile } from '../infrastructure/handoff';
-import { emit, exitAllow, readHookStdinJson } from '../infrastructure/hook-logger';
+import { emit, exitAllow, readHookStdinJson, writeHookSpecificOutput } from '../infrastructure/hook-logger';
 import { getSkillByName, getSkillEffortPin } from '../infrastructure/skill-registry';
-import { bindDispatchAgent, drainPendingStop, openPendingInlineCompletion, resolveDispatchByWindowKey, stampDispatchForked } from '../infrastructure/hook-state';
+import { bindDispatchAgent, drainPendingStop, openPendingInlineCompletion, resolveDispatchByWindowKey, stampDispatchForked, takeCompletionNotices } from '../infrastructure/hook-state';
 import { waitForForkComplete } from '../infrastructure/effort-evidence';
 import { captureHookStdin, captureSkillResponse } from './dispatch-costs';
 import { isLeaseScoped, leaseNow, refreshLease, withLeaseOwner } from '../infrastructure/session-lease';
@@ -213,12 +212,18 @@ async function main(): Promise<void> {
       exitAllow();
     }
 
-    completeDispatch(dispatch, {
+    const line = completeDispatch(dispatch, {
       skillName,
       argsPath,
       handoff,
       toolOutput: typeof toolOutput === 'string' ? toolOutput : undefined
     });
+    const noticeSession = hookData.sessionId ?? dispatch?.session_id ?? null;
+    const taken = noticeSession === null ? [] : takeCompletionNotices(noticeSession);
+    const lines = dispatch === null && line !== null ? [...taken, line] : taken;
+    if (lines.length > 0) {
+      writeHookSpecificOutput('PostToolUse', { additionalContext: lines.join('\n') });
+    }
   } catch (error) {
     emit('ERROR', 'posttool-skill', `Hook error: ${(error as Error).message}`, { stack: (error as Error).stack });
   }

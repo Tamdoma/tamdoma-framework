@@ -496,13 +496,6 @@ function mergeHookState(hookStateFile: string, merge: (state: Record<string, unk
   fs.writeFileSync(hookStateFile, JSON.stringify(state, null, 2), 'utf8');
 }
 
-function clearPendingLogReads(hookStateFile: string): void {
-  if (!fs.existsSync(hookStateFile)) return;
-  mergeHookState(hookStateFile, (state) => {
-    delete state.pending_log_reads;
-  });
-}
-
 function seedGateDispatchRecord(paths: ConsumerPaths, consumerRoot: string, seed: {
   id: string;
   skill: string;
@@ -704,7 +697,6 @@ async function runBatchPhase(
       throw new Error(phaseName + ': session ' + record.session_id + ' captured no ' + slot + ' dispatch');
     }
   });
-  clearPendingLogReads(paths.hookStateFile);
   advanceChecked(ctx, phaseName, '--manifest', manifestRel, closeTo);
 }
 
@@ -1244,7 +1236,6 @@ async function runSessionPhase(
   if (after.phase !== expected) {
     throw new Error(input.phaseName + ' completion did not reach ' + expected + ' (state says ' + after.phase + ')');
   }
-  clearPendingLogReads(paths.hookStateFile);
   return record;
 }
 
@@ -1358,7 +1349,6 @@ async function stageFirstBuild(ctx: ReplayCtx): Promise<void> {
     throw new Error('content-verify did not accept on the first pass: ' + JSON.stringify(contentGate.repairUnitIds));
   }
   ctx.gates.push(gateReceipt(contentGate, true));
-  clearPendingLogReads(paths.hookStateFile);
   advanceChecked(ctx, 'content-verify', '--gate-handoff', contentGate.handoffRel, 'network-photo-gate');
 
   runScript(ctx, PHOTO_GATE_SCRIPT, ['--network', ctx.networkId, '--reply', 'skip'], 'network-photo-gate');
@@ -1398,7 +1388,6 @@ async function stageFirstBuild(ctx: ReplayCtx): Promise<void> {
     throw new Error('network-review-verify did not accept: ' + JSON.stringify(reviewGate.repairUnitIds));
   }
   ctx.gates.push(gateReceipt(reviewGate, true));
-  clearPendingLogReads(paths.hookStateFile);
   advanceChecked(ctx, 'network-review-verify', '--gate-handoff', reviewGate.handoffRel, 'network-human-gate');
   delete process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION;
   delete process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION;
@@ -1789,7 +1778,6 @@ async function updateRunToGate(ctx: ReplayCtx, tag: string, opts: { atPhase?: st
       throw new Error('content-verify did not accept on the first pass: ' + JSON.stringify(contentGate.repairUnitIds));
     }
     ctx.gates.push(gateReceipt(contentGate, true));
-    clearPendingLogReads(paths.hookStateFile);
     advanceChecked(ctx, 'content-verify', '--gate-handoff', contentGate.handoffRel, 'network-photo-gate');
     runScript(ctx, PHOTO_GATE_SCRIPT, ['--network', ctx.networkId, '--reply', 'skip'], 'network-photo-gate');
     advanceOrdinary(ctx, 'network-photo-gate', 'network-build');
@@ -1829,7 +1817,6 @@ async function updateRunToGate(ctx: ReplayCtx, tag: string, opts: { atPhase?: st
     throw new Error('network-review-verify did not accept: ' + JSON.stringify(reviewGate.repairUnitIds));
   }
   ctx.gates.push(gateReceipt(reviewGate, true));
-  clearPendingLogReads(paths.hookStateFile);
   advanceChecked(ctx, 'network-review-verify', '--gate-handoff', reviewGate.handoffRel, 'network-human-gate');
   const atGate = readWorkspacePhase(paths);
   if (atGate.phase !== 'network-human-gate') {

@@ -27,9 +27,10 @@ import {
   listEffortFailures,
   mutateHookStateStrict,
   openDeclaredOutputWindow,
-  readHookState,
-  setPendingLogRead
+  readHookState
 } from '../infrastructure/hook-state';
+import { takeCompletionNotices, writeHookState } from '../infrastructure/hook-state';
+import { leasePath } from '../infrastructure/session-lease';
 import type { SkillDispatch } from '../infrastructure/hook-state';
 import { completeDispatch } from '../posttool/skill-completion';
 import type { ParsedHandoff } from '../types';
@@ -176,20 +177,40 @@ function writeLog(logPath: string, coverage: string, skill: string = SKILL): voi
 }
 
 describe('completeDispatch outcome evaluator', () => {
-  test('killed run records failure_evidence, clears candidate pending reads, skips progression', () => {
+  test('successful blueprint advancement delivers one notice after its dispatch retires', () => {
+    for (const background of [false, true]) {
+      resetHookState();
+      writeBlueprintState(0);
+      const dispatch: SkillDispatch = seedDispatch('blueprint-notice', {
+        expected_pin: undefined,
+        ...(background ? { agent_id: 'blueprint-notice-agent' } : {})
+      });
+      writeBlueprintHandoff(dispatch.handoff_path, 'phase-a');
+      const handoff: ParsedHandoff = JSON.parse(fs.readFileSync(path.join(project.root, dispatch.handoff_path), 'utf8'));
+      writeLog(handoff.outputs.log_path as string, 'complete');
+      fs.mkdirSync(path.dirname(leasePath()), { recursive: true });
+      fs.writeFileSync(leasePath(), JSON.stringify({ session_id: SESSION, last_seen: Date.now() }));
+      const beforeCompletion: ReturnType<typeof readHookState> = readHookState(true);
+
+      const line: string | null = completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+
+      expect(fs.readFileSync(specPath('orchestrator', 'state.md'), 'utf8')).toContain('phase: phase-b');
+      expect(dispatchOf(dispatch.window_key)).toBeUndefined();
+      writeHookState(beforeCompletion);
+      expect(takeCompletionNotices(SESSION)).toEqual([line as string]);
+      expect(takeCompletionNotices(SESSION)).toEqual([]);
+    }
+  });
+
+  test('killed run records failure_evidence and skips progression', () => {
     const dispatch = seedDispatch('killed');
     const handoff = handoffFor(dispatch.log_path);
-    setPendingLogRead(dispatch.log_path);
-    setPendingLogRead('.spec/testing/logs/' + SKILL + '/stale-other.md');
 
     completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
 
     const stored = dispatchOf(dispatch.window_key);
     expect(stored?.failure_evidence).toMatch(/killed run/);
     expect(stored?.completed_at).not.toBeUndefined();
-    const pending = readHookState(true).pending_log_reads ?? {};
-    expect(Object.keys(pending).some((key) => key.includes('outcome-killed'))).toBe(false);
-    expect(Object.keys(pending).some((key) => key.includes('stale-other'))).toBe(true);
     expect(stepCommits()).toEqual([]);
   });
 

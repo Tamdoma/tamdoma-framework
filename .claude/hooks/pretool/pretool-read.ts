@@ -21,7 +21,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { resolveInRepo } from '../infrastructure/paths';
-import { businessReadDecision, updateToolCallCount, shouldEmitNotice } from '../infrastructure/hook-state';
+import { businessReadDecision, shouldEmitNotice } from '../infrastructure/hook-state';
 import { blockLine, emit, readHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
 import { leaseNow, refreshLease } from '../infrastructure/session-lease';
 import { resolveBusinessRealPath } from '../validation/business-write-gate';
@@ -92,9 +92,6 @@ async function main(): Promise<void> {
   }
 
   try {
-    // Increment tool call counter for pending log enforcement
-    updateToolCallCount();
-
     // Check if this is a deliverable path
     if (!isDeliverablePath(filePath)) {
       exitAllow();

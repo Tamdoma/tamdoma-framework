@@ -109,36 +109,11 @@ async function syncConsumer(): Promise<AcceptanceConsumer> {
   try {
     // Clear stale orchestration leases left by earlier crashed sessions.
     fs.rmSync(path.join(consumer.root, '.spec', 'orchestrator', 'session-lease.json'), { force: true });
-    clearStalePendingLogs();
   } catch (error) {
     consumer.dispose();
     throw error;
   }
   return consumer;
-}
-
-// Completed dispatch notices linger as pending_log_reads in the shared
-// consumer hook state (this driver's parent never reads its dispatch's log);
-// the pending-log rule then blocks the next session's Skill dispatch after 5
-// tool calls. Drop only that map (root .spec and any workspace-scoped state):
-// leases, windows and dispatch records stay intact for live sibling runs.
-function clearStalePendingLogs(): void {
-  const specDir = path.join(CONSUMER, '.spec');
-  const dirs = [path.join(specDir, 'orchestrator')];
-  const wsRoot = path.join(specDir, 'workspaces');
-  if (fs.existsSync(wsRoot)) {
-    for (const w of fs.readdirSync(wsRoot, { withFileTypes: true })) {
-      if (w.isDirectory()) dirs.push(path.join(wsRoot, w.name, 'orchestrator'));
-    }
-  }
-  for (const dir of dirs) {
-    const statePath = path.join(dir, '.hook-state.json');
-    if (!fs.existsSync(statePath)) continue;
-    const state = JSON.parse(fs.readFileSync(statePath, 'utf8')) as Record<string, unknown>;
-    delete state.pending_log_reads;
-    delete state.pending_log_read;
-    fs.writeFileSync(statePath, JSON.stringify(state, null, 2) + '\n');
-  }
 }
 
 // A hook-denied Skill call leaves a pretool capture with no posttool and no
@@ -731,20 +706,17 @@ async function runSession(prompt: string, recordingDir: string, expectedSkill: s
       delete process.env[key];
     }
   }
-  clearStalePendingLogs();
   let session: SessionRecord;
   try {
     try {
       session = await launchSkillSession({ consumer: CONSUMER, prompt, ...LAUNCH });
     } catch (err) {
-      // One retry: a hook-denied Skill attempt (shared-consumer pending-log
-      // state arriving mid-session) leaves a pretool without posttool; purge
+      // One retry: a hook-denied Skill attempt leaves a pretool without posttool; purge
       // orphan pretools and re-run the session once.
       const msg = err instanceof Error ? err.message : String(err);
       if (!/missing posttool capture|timed out waiting for/.test(msg)) throw err;
       console.error('capture: session collection failed (' + msg.split('\n')[0] + '); retrying once');
       purgeDeniedPretool(msg);
-      clearStalePendingLogs();
       session = await launchSkillSession({ consumer: CONSUMER, prompt, ...LAUNCH });
     }
   } finally {

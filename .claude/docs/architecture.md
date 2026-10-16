@@ -74,7 +74,7 @@ Hooks under `/.claude/hooks/` enforce:
 - allowed write surfaces
 - handoff validity
 - phase progression
-- pending-log discipline
+- one result notice per Skill completion
 - QA gating
 
 Skill output trees (`deliverables/`, `logs/`, `qa/`, `browser-automation/` under `.spec/`) are written through Write or a Skill.
@@ -107,11 +107,10 @@ Hook enforcement state is persisted in `.hook-state.json` files. The framework r
 - **Workspace:** `/.spec/workspaces/<name>/orchestrator/.hook-state.json`
 
 Key fields:
-- `pending_log_reads` — Map of log paths the orchestrator must read before spawning more work
 - `checkpoint_gate` — Post-phase user approval gate (blueprint, phase, status, timestamps)
 - `notices` — Rate limiting for hook notices
 
-Gate types include `checkpoint_gate`, `pending_halt`, `parallel_override`, and `pending_log_read`.
+Gate types include `checkpoint_gate`, `pending_halt`, and `parallel_override`.
 
 ## Integration Auto-Discovery
 

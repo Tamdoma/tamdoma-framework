@@ -114,14 +114,14 @@ function sha256Of(rel: string): string {
   return createHash('sha256').update(fs.readFileSync(path.join(project.root, rel))).digest('hex');
 }
 
-function captureStdout(fn: () => void): string[] {
+function captureStderr(fn: () => void): string[] {
   const lines: string[] = [];
-  const orig = console.log;
-  console.log = (...args: unknown[]) => { lines.push(args.map(String).join(' ')); };
+  const orig = console.error;
+  console.error = (...args: unknown[]) => { lines.push(args.map(String).join(' ')); };
   try {
     fn();
   } finally {
-    console.log = orig;
+    console.error = orig;
   }
   return lines;
 }
@@ -284,7 +284,7 @@ test('C2: a pre-existing file the step changed is held; proven siblings commit; 
   writeLog(logPathOf(handoff));
 
   const dispatch = dispatchRecord(rel);
-  const lines = captureStdout(() => {
+  const lines = captureStderr(() => {
     completeDispatch(dispatch, { skillName: SKILL, argsPath: rel, handoff });
   });
 
@@ -322,7 +322,7 @@ test('C3a: checkpoint approval holds drift and ignores post-completion files', (
   write('out-c3a/late.txt', 'created after completion\n');
   const shaBeforeApprove = headSha();
 
-  const lines = captureStdout(() => {
+  const lines = captureStderr(() => {
     const resolution = resolveCheckpointGate({ action: 'approve' });
     expect(resolution.status, 'gate resolves').toBe('resolved');
     expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
@@ -396,7 +396,7 @@ test('C3c: SKIP at a checkpoint commits the frozen list through the same entry a
   write('out-c3c/f.txt', 'drifted after completion\n');
   write('out-c3c/late.txt', 'created after completion\n');
 
-  const lines = captureStdout(() => {
+  const lines = captureStderr(() => {
     const resolution = resolveCheckpointGate({ action: 'skip' });
     expect(resolution.status, 'gate resolves').toBe('resolved');
     expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
@@ -426,7 +426,7 @@ test('C3d: SKIP at a checkpoint with no worker outputs commits nothing', () => {
   });
   const sha = headSha();
 
-  const lines = captureStdout(() => {
+  const lines = captureStderr(() => {
     const resolution = resolveCheckpointGate({ action: 'skip' });
     expect(resolution.status, 'gate resolves').toBe('resolved');
     expect(resolution.advancement?.status, 'phase advanced').toBe('advanced');
@@ -465,7 +465,7 @@ test('C4: files under roots intersecting another open dispatch hold, including a
   write('out-c4/deep/a-deep.txt', 'a inside intersection\n');
   writeLog(logPathOf(a.handoff));
 
-  const lines = captureStdout(() => {
+  const lines = captureStderr(() => {
     completeDispatch(dispatchRecord(a.rel), { skillName: SKILL, argsPath: a.rel, handoff: a.handoff });
   });
 
@@ -492,7 +492,7 @@ test('C5: held outcome is distinct, prints reason and paths, and never marks the
   write('out-c5/drifted.txt', 'drifted bytes\n');
 
   let first: ReturnType<typeof commitStepOutputs> | undefined;
-  const lines = captureStdout(() => {
+  const lines = captureStderr(() => {
     first = commitStepOutputs({
       blueprint: null, skill: SKILL, step: 'phase-x', index: 1, total: 2,
       files: frozen, commitKey: 'c5-key'
@@ -539,7 +539,7 @@ test('C6: a dispatch without a captured baseline holds every candidate', () => {
   write('out-c6/f.txt', 'step f\n');
   writeLog(logPathOf(handoff));
   const dispatch = dispatchRecord(rel);
-  const lines = captureStdout(() => {
+  const lines = captureStderr(() => {
     completeDispatch(dispatch, { skillName: SKILL, argsPath: rel, handoff });
   });
 
@@ -567,7 +567,7 @@ test('C6b: a failed baseline capture holds every candidate, even after the failu
   const indexBefore = git(['diff', '--cached']);
   write('out-c6e/f.txt', 'step f\n');
   writeLog(logPathOf(handoff));
-  const lines = captureStdout(() => {
+  const lines = captureStderr(() => {
     completeDispatch(dispatchRecord(rel), { skillName: SKILL, argsPath: rel, handoff });
   });
 

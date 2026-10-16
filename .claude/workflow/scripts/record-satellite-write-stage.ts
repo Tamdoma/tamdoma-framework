@@ -29,7 +29,6 @@ import {
   advanceOrdinary,
   applyConsumerEnv,
   bootstrapWorkspaceState,
-  clearPendingLogReads,
   consumerPaths,
   enterBlueprint,
   readPinnedTier,
@@ -329,14 +328,12 @@ async function recordAttempt(startedAt: number): Promise<void> {
   const sitemap: Sitemap = readJson<Sitemap>(path.join(paths.artifactRoot, SITE_ID, '03-ia', 'sitemap.json'));
   writeJson(path.join(paths.artifactRoot, SITE_ID, '04-content', 'chrome.json'), buildChrome(sitemap));
   advanceOrdinary(consumer.root, 'content-prep', 'content-writing');
-  clearPendingLogReads(paths.hookStateFile);
 
   const sessions: SessionRecord[] = await runBatchChunk(consumer, paths, 'content-writing', jobsFor(consumer, paths), BIND_SEAMS);
   const dispatches: SkillDispatchRecord[] = sessions.flatMap((session) => session.dispatches.filter((d) => d.skill === SLOT));
   if (dispatches.length !== sessions.length) fail('expected one ' + SLOT + ' dispatch per session, got ' + dispatches.length + ' for ' + sessions.length + ' sessions');
   log('sessions: ' + sessions.map((s) => s.session_id).join(', '));
 
-  clearPendingLogReads(paths.hookStateFile);
   advanceChecked(consumer.root, 'content-writing', '--manifest', paths.networkOut + '/' + CONTENT_MANIFEST, 'content-finalize');
   runBun([FINALIZE_SCRIPT, NETWORK_ID], consumer.root, 'finalize-network');
   advanceOrdinary(consumer.root, 'content-finalize', 'content-review');

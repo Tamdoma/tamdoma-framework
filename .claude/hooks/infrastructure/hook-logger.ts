@@ -45,13 +45,12 @@ export function blockLine(code: string, message: string, meta?: Record<string, u
 
 /**
  * Emit a compact log message.
- * Uses stderr for BLOCK/ERROR, stdout for INFO/NOTICE/WARN.
+ * Uses stderr so stdout remains available for the hook protocol JSON.
  */
 export function emit(level: LogLevel, code: string, message: string, meta?: Record<string, unknown>): void {
   const kvStr = kv(meta);
   const line = `[tamdoma][${level}][${code}] ${message}${kvStr ? ' ' + kvStr : ''}`;
-  const output = (level === 'BLOCK' || level === 'ERROR') ? console.error : console.log;
-  output(trunc(line, MAX_CHARS));
+  console.error(trunc(line, MAX_CHARS));
 }
 
 export function frontmatterParseWarning(path: string, reason: string): DiagnosticEntry {

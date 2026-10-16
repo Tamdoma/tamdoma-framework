@@ -123,14 +123,14 @@ function committedFiles(sha = 'HEAD'): string[] {
   return out === '' ? [] : out.split('\n').filter(Boolean);
 }
 
-function captureStdout(fn: () => void): string[] {
+function captureStderr(fn: () => void): string[] {
   const lines: string[] = [];
-  const orig = console.log;
-  console.log = (...args: unknown[]) => { lines.push(args.map(String).join(' ')); };
+  const orig = console.error;
+  console.error = (...args: unknown[]) => { lines.push(args.map(String).join(' ')); };
   try {
     fn();
   } finally {
-    console.log = orig;
+    console.error = orig;
   }
   return lines;
 }
@@ -233,7 +233,7 @@ test('blocklisted outputs (.spec/, *.token) commit nothing with one stdout line'
   fs.writeFileSync(path.join(tmpDir, 'secret.token'), 'tok\n');
   const before = headSha();
 
-  const lines = captureStdout(() => {
+  const lines = captureStderr(() => {
     const r = stepCommit('blocklist-commit', ['.spec/orchestrator/never.txt', 'secret.token']);
     expect(r.committed).toBe(false);
     expect(r.outcome).toBe('nothing-changed');
@@ -255,7 +255,7 @@ test('resolveStepOutputs: blocklisted work items and roots resolve to []', () =>
 
 test('empty changes commit nothing with one stdout line', () => {
   const before = headSha();
-  const lines = captureStdout(() => {
+  const lines = captureStderr(() => {
     const r = stepCommit('empty-commit', ['empty-dir/nothing.txt']);
     expect(r.committed).toBe(false);
     expect(r.outcome).toBe('nothing-changed');
@@ -344,7 +344,7 @@ test('forced git failure (.git removed): prints command + exit code + stderr, wo
   let lines: string[] = [];
   let result: StepCommitResult | undefined;
   try {
-    lines = captureStdout(() => {
+    lines = captureStderr(() => {
       result = stepCommit('neg-nogit', ['nogit/f.txt']);
     });
   } finally {
@@ -367,7 +367,7 @@ test('index.lock: bounded retries fail with lock error, work uncommitted', () =>
 
   const started = Date.now();
   let result: StepCommitResult | undefined;
-  const lines = captureStdout(() => {
+  const lines = captureStderr(() => {
     result = stepCommit('neg-lock', ['lockdir/f.txt']);
   });
   const elapsed = Date.now() - started;
@@ -391,7 +391,7 @@ test('duplicate delivery: same commitKey commits once', () => {
   const shaAfterFirst = headSha();
 
   fs.writeFileSync(path.join(tmpDir, 'dup', 'g.txt'), 'g\n');
-  const lines = captureStdout(() => {
+  const lines = captureStderr(() => {
     const second = stepCommit('dup-key', ['dup/f.txt', 'dup/g.txt']);
     expect(second.committed).toBe(false);
     expect(second.outcome).toBe('duplicate');
@@ -408,7 +408,7 @@ test('disabled config: runs no git, marks nothing, prints nothing', () => {
   invalidateGitConfigCache();
 
   const before = headSha();
-  const lines = captureStdout(() => {
+  const lines = captureStderr(() => {
     const r = stepCommit('disabled-key', ['disabled/f.txt']);
     expect(r.committed).toBe(false);
     expect(r.outcome).toBe('disabled');

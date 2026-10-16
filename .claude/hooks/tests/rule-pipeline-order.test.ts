@@ -163,7 +163,6 @@ test('engine keeps the existing rule order and inserts browser policy before han
     'Expected full rule priority order'
   ).toBe(
     [
-      'pending-log-read',
       'checkpoint-gate',
       'pending-halt',
       'user-phase-gate',

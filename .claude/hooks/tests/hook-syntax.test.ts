@@ -122,7 +122,7 @@ function testRequire(filePath: string): TestResult {
  */
 const EXPECTED_EXPORTS: Record<string, string[]> = {
   'index.ts': ['preWriteValidation', 'verifyDeliverables', 'generateExpectedPaths'],
-  'infrastructure/hook-state.ts': ['updateToolCallCount', 'readHookState', 'writeHookState', 'setPendingLogRead', 'getPendingLogRead', 'invalidateCache', 'CACHE_TTL_MS'],
+  'infrastructure/hook-state.ts': ['readHookState', 'writeHookState', 'setPendingHalt', 'invalidateCache', 'CACHE_TTL_MS'],
   'infrastructure/skill-registry.ts': ['getSkillRegistry', 'getSkillByName', 'findSkillFiles'],
   'validation/validate-batch.ts': ['validateBatch', 'checkSingleFileSize'],
   'validation/validate-partner-identity.ts': ['validatePartnerIdentity']

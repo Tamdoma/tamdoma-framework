@@ -61,7 +61,7 @@ async function syncConsumer(): Promise<AcceptanceConsumer> {
   const consumer = await createAcceptanceConsumer({ root: ROOT, consumerRoot: CONSUMER });
   try {
     // Clear stale orchestration residue left by earlier proof lanes: the
-    // session lease plus pending-log / pending-gate entries in every
+    // session lease plus pending-gate entries in every
     // workspace-scoped hook state file would block or misread this launch.
     fs.rmSync(path.join(consumer.root, '.spec', 'orchestrator', 'session-lease.json'), { force: true });
     const hookStateRoots = [path.join(consumer.root, '.spec', 'orchestrator', '.hook-state.json')];
@@ -75,7 +75,7 @@ async function syncConsumer(): Promise<AcceptanceConsumer> {
       if (!fs.existsSync(stateFile)) continue;
       const state = JSON.parse(fs.readFileSync(stateFile, 'utf8')) as Record<string, unknown>;
       let dirty = false;
-      for (const key of ['pending_log_reads', 'pending_log_read', 'pending_verification_gate']) {
+      for (const key of ['pending_verification_gate']) {
         if (key in state) { delete state[key]; dirty = true; }
       }
       if (dirty) fs.writeFileSync(stateFile, JSON.stringify(state, null, 2) + '\n');

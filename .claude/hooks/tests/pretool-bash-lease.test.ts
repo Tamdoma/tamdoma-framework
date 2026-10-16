@@ -107,10 +107,10 @@ test('lease write failure exits 0 without a block decision or changing the lease
     fs.mkdirSync(leasePathAt(root) + '.tmp');
     const result: ReturnType<typeof spawnSync> = spawnObserver(root, bashPayload('sess-a', 'echo hi'), now);
     expect(result.status, 'failed refresh allows Bash: ' + result.stderr).toBe(0);
-    expect(result.stdout).toContain('[WARN][session-lease-refresh]');
-    expect(result.stdout).toContain('EISDIR');
+    expect(result.stderr).toContain('[WARN][session-lease-refresh]');
+    expect(result.stderr).toContain('EISDIR');
     expect(result.stdout).not.toContain('permissionDecision');
-    expect(result.stderr).toBe('');
+    expect(result.stderr).not.toContain('[BLOCK]');
     expect(fs.readFileSync(leasePathAt(root), 'utf8')).toBe(before);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

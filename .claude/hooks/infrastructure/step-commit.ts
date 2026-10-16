@@ -153,7 +153,7 @@ function runWithLockRetry(run: () => GitResult<string | string[]>): GitResult<st
 
 function logGitFailure(args: string, result: GitResult<unknown>): void {
   const exit = result.exitCode === undefined ? 'unknown' : String(result.exitCode);
-  console.log(`[step-commit] git ${args} failed exit ${exit}: ${result.error ?? ''}`);
+  console.error(`[step-commit] git ${args} failed exit ${exit}: ${result.error ?? ''}`);
 }
 
 function failure(outcome: StepCommitOutcome, holds: StepCommitHold[] = []): StepCommitResult {
@@ -170,11 +170,11 @@ function pushHold(holds: StepCommitHold[], heldPaths: Set<string>, path: string,
 
 function printHolds(key: string, holds: StepCommitHold[], sha: string | null, subject: string | null): void {
   for (const hold of holds) {
-    console.log(`[step-commit] ${key} held: ${hold.reason} — ${hold.path}`);
+    console.error(`[step-commit] ${key} held: ${hold.reason} — ${hold.path}`);
   }
-  console.log(`[step-commit] ${key}: ${holds.length} held${sha === null ? ', nothing committed' : ', remainder committed'}`);
+  console.error(`[step-commit] ${key}: ${holds.length} held${sha === null ? ', nothing committed' : ', remainder committed'}`);
   if (sha !== null && subject !== null) {
-    console.log(`[step-commit] committed ${sha.slice(0, 7)}: ${subject}`);
+    console.error(`[step-commit] committed ${sha.slice(0, 7)}: ${subject}`);
   }
 }
 
@@ -193,7 +193,7 @@ export function commitStepOutputs(args: StepCommitArgs): StepCommitResult {
       return failure('disabled');
     }
     if ((readHookState(true).step_commits ?? []).includes(args.commitKey)) {
-      console.log(`[step-commit] ${args.commitKey} already committed, skipping`);
+      console.error(`[step-commit] ${args.commitKey} already committed, skipping`);
       return failure('duplicate');
     }
 
@@ -253,7 +253,7 @@ export function commitStepOutputs(args: StepCommitArgs): StepCommitResult {
     const remaining = candidates.filter(p => !heldPaths.has(p) && !isUnderRoots(p, unprovenRoots));
 
     if (remaining.length === 0 && holds.length === 0) {
-      console.log(`[step-commit] ${args.commitKey} nothing changed, skipping`);
+      console.error(`[step-commit] ${args.commitKey} nothing changed, skipping`);
       return failure('nothing-changed');
     }
     if (remaining.length === 0) {
@@ -273,7 +273,7 @@ export function commitStepOutputs(args: StepCommitArgs): StepCommitResult {
 
     if (toCommit.length === 0) {
       if (holds.length === 0) {
-        console.log(`[step-commit] ${args.commitKey} nothing changed, skipping`);
+        console.error(`[step-commit] ${args.commitKey} nothing changed, skipping`);
         return failure('nothing-changed');
       }
       printHolds(args.commitKey, holds, null, null);
@@ -301,14 +301,14 @@ export function commitStepOutputs(args: StepCommitArgs): StepCommitResult {
       return { outcome: 'held', committed: true, sha, holds };
     }
     if (!tryMarkStepCommitted(args.commitKey)) {
-      console.log(`[step-commit] ${args.commitKey} already committed, skipping`);
+      console.error(`[step-commit] ${args.commitKey} already committed, skipping`);
       return { outcome: 'duplicate', committed: true, sha, holds: [] };
     }
-    console.log(`[step-commit] committed ${sha.slice(0, 7)}: ${subject}`);
+    console.error(`[step-commit] committed ${sha.slice(0, 7)}: ${subject}`);
     return { outcome: 'committed', committed: true, sha, holds: [] };
   } catch (e) {
     // State-lock or unexpected failure surfaces as an uncommitted step.
-    console.log(`[step-commit] error: ${e instanceof Error ? e.message : String(e)}`);
+    console.error(`[step-commit] error: ${e instanceof Error ? e.message : String(e)}`);
     return failure('git-failure');
   }
 }

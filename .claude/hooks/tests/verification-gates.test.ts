@@ -491,7 +491,7 @@ test('shared-promotion failure blocks advancement in posttool-core.ts', () => {
   const corePath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-core.ts');
   const coreContent = fs.readFileSync(corePath, 'utf8');
   expect(coreContent.includes("emit('WARN', 'shared-promotion-failed'"), 'Promotion failure should emit a shared-promotion failure warning').toBe(true);
-  expect(coreContent.includes("return { disposition: 'blocked', blueprintPhases, phaseResolution };"), 'Shared-output verification failures must block progression').toBe(true);
+  expect(coreContent.includes("return { disposition: 'blocked', blueprintPhases, phaseResolution, blockedReason: `shared-promotion-failed:"), 'Shared-output verification failures must block progression').toBe(true);
   expect(coreContent.includes("ctx.verificationDisposition === 'blocked'"), 'Progression must early-exit when verification leaves the phase blocked').toBe(true);
   expect(coreContent.includes('!(ctx.verificationFailed === true && ctx.mode === \'blueprint\')'), 'Only verification-failed blueprint completions may pass a block to arm the checkpoint gate').toBe(true);
   expect(coreContent.includes('ctx.verificationFailed === true && !progression.matchedPhase.checkpoint'), 'Verification-failed non-checkpoint phases must still not advance').toBe(true);

@@ -140,7 +140,6 @@
     ".claude/hooks/tests/parallel-with-phase-flow.test.ts": 172,
     ".claude/hooks/tests/path-security.test.ts": 4,
     ".claude/hooks/tests/paths.test.ts": 10,
-    ".claude/hooks/tests/pending-log-read.test.ts": 18,
     ".claude/hooks/tests/phase-actor.test.ts": 516,
     ".claude/hooks/tests/phase-advance-decisions.test.ts": 158,
     ".claude/hooks/tests/phase-advance-replays.test.ts": 6856,

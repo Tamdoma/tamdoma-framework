@@ -113,11 +113,6 @@ function windowOpen(handoffPath: string): boolean {
   return readState().active_declared_output_windows?.[normalizeRepoRelative(handoffPath)] !== undefined;
 }
 
-function pendingLogPaths(): string[] {
-  const pending = readState().pending_log_reads || {};
-  return Object.values(pending).map((entry) => entry.path);
-}
-
 function pathsFor(label: string): { handoff: string; log: string } {
   return {
     handoff: '/.spec/orchestrator/handoffs/stop-' + label + '.json',
@@ -325,7 +320,6 @@ test('2a: forked receipt keeps window open and binds dispatch', () => {
   expect(dispatch?.agent_id, 'dispatch bound to agent').toBe('a1');
   expect(dispatch?.session_id, 'dispatch session').toBe(sessionId);
   expect(dispatch?.expected_pin, 'receipt binds the launch pin').toEqual({ model: 'claude-opus-5-5', effort: 'medium' });
-  expect(pendingLogPaths(), 'forked receipt sets no pending log reads').toEqual([]);
   expect(stepCommits(), 'forked receipt records no step commit').toEqual([]);
 }, { timeout: 120000 });
 
@@ -529,7 +523,6 @@ test('taskstop-synth: TaskStop response id completes its dispatch without progre
   const dispatch = getDispatches()[normalizeRepoRelative(handoff)];
   expect(dispatch?.claimed_at !== undefined, 'TaskStop claimed').toBe(true);
   expect(dispatch?.completed_at !== undefined, 'TaskStop completed').toBe(true);
-  expect(pendingLogPaths(), 'killed run sets no pending reads').toEqual([]);
   expect(stepCommits(), 'killed run does not progress').toEqual(commitsBefore);
 }, { timeout: 120000 });
 
@@ -670,7 +663,7 @@ test('effort-g: mismatch with passing ordinary gates still blocks progression', 
     effort: { level: 'medium' }
   });
   expect(stop.status, 'stop exit: ' + stop.stderr).toBe(0);
-  expect(String(stop.stdout).includes('verification-gate-pass'), 'ordinary gate passed: ' + stop.stdout).toBe(true);
+  expect(String(stop.stderr).includes('verification-gate-pass'), 'ordinary gate passed: ' + stop.stderr).toBe(true);
 
   const record = expectSingleEvidence(run, EFFORT_GATED_WORKER);
   expect(record.status).toBe('mismatch');
