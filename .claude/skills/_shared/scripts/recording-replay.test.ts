@@ -48,6 +48,14 @@ test('criterion 2: a recorded success replays its exit code and streams exactly'
   expect(result.stderr).toBe(read('.claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/standard/p2-r2-bucket-create/stderr.txt'));
 });
 
+test('pending live captures do not make canonical argv replay ambiguous', () => {
+  const argv: string[] = ['r2', 'bucket', 'create', 'my-test-bucket'];
+  const recorded: string = read('.claude/skills/dev-cf-workers-deploy/data/recordings/wrangler-4.143.1/standard/p2-r2-bucket-create/stdout.txt');
+  const result = replayRecording({ pinFile: STD_PIN, argv, repoRoot: REPO });
+  expect(result.stdout).toBe(recorded);
+  expect(replayRecording({ pinFile: STD_PIN, argv, case: 'p2-r2-bucket-create', repoRoot: REPO })).toEqual(result);
+});
+
 test('criterion 2: whoami --json at 4.54.0 replays exit 1 with "Unknown argument: json"', () => {
   const result = replayRecording({
     pinFile: PAGES_PIN,
