@@ -814,8 +814,8 @@ export const wranglerReviewConfigFromProject = (config: ProjectDeployConfig): Wr
   return {
     name: rendered.name,
     compatibility_date: rendered.compatibility_date,
-    main: config.review.wrapper_path,
     assets: { ...rendered.assets, binding: "ASSETS", run_worker_first: true },
+    main: config.review.wrapper_path,
   };
 };
 
