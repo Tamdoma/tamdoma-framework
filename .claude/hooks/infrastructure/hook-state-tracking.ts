@@ -17,6 +17,7 @@ import {
 import { applyTriageProblems, appendRetiredSignal, DEFAULT_FINDING_ID, effortProblemId, gateRunKey, hardBreakProblem, mutateHookStateStrict, readHookState, verificationGateKey, writeHardBreakFact } from './hook-state-core';
 import type {
   AttemptRecord,
+  CompletionNoticeState,
   DeclaredOutputWindow,
   ConfirmedTermination,
   DeferredProgression,
@@ -217,6 +218,9 @@ function currentSlotPhaseNames(): ReadonlySet<string> | null {
 // for the same record keeps the first copy.
 export function preserveAttemptRecord(state: HookStateData, key: string, record: SkillDispatch): void {
   const attemptKey = `${key}:${record.opened_at}`;
+  if (record.notice_line !== undefined) {
+    preserveCompletionNotice(state, record);
+  }
   state.attempt_records = state.attempt_records || {};
   if (state.attempt_records[attemptKey] !== undefined) {
     return;
@@ -240,12 +244,11 @@ export function preserveAttemptRecord(state: HookStateData, key: string, record:
 }
 
 function pruneSkillDispatches(state: HookStateData, now: number): void {
-  if (!state.skill_dispatches) return;
   // Blueprint-mode records for the current phase or current slot are exempt
   // from the TTL; withProgression deletes them when an advance leaves their
   // phase. An indeterminable current phase exempts every blueprint record.
   const slotPhases = currentSlotPhaseNames();
-  for (const [key, dispatch] of Object.entries(state.skill_dispatches)) {
+  for (const [key, dispatch] of Object.entries(state.skill_dispatches ?? {})) {
     if (slotPhases === null || slotPhases.size > 0) {
       const phase = blueprintHandoffPhase(dispatch);
       if (phase !== null && (slotPhases === null || slotPhases.has(phase))) {
@@ -257,11 +260,16 @@ function pruneSkillDispatches(state: HookStateData, now: number): void {
       : dispatch.opened_at + DECLARED_OUTPUT_WINDOW_TTL_MS;
     if (horizon <= now) {
       preserveAttemptRecord(state, key, dispatch);
-      delete state.skill_dispatches[key];
+      delete state.skill_dispatches![key];
     }
   }
-  if (Object.keys(state.skill_dispatches).length === 0) {
+  if (state.skill_dispatches && Object.keys(state.skill_dispatches).length === 0) {
     delete state.skill_dispatches;
+  }
+  for (const [key, notice] of Object.entries(state.retired_completion_notices ?? {})) {
+    if (!notice.notice_pending && (notice.completed_at ?? notice.opened_at) + DECLARED_OUTPUT_WINDOW_TTL_MS <= now) {
+      delete state.retired_completion_notices![key];
+    }
   }
 }
 
@@ -476,13 +484,18 @@ export function claimDispatch(windowKey: string, now: number = Date.now()): bool
 
 export function finalizeDispatch(
   windowKey: string,
-  notice?: { notice_line: string },
+  notice?: { notice_line: string; dispatch: SkillDispatch },
   now: number = Date.now(),
   outcome?: 'passed' | 'blocked'
 ): void {
   mutateHookStateStrict((state) => {
     const dispatch = state.skill_dispatches?.[windowKey];
-    if (!dispatch) return;
+    if (!dispatch) {
+      if (notice) {
+        preserveCompletionNotice(state, { ...notice.dispatch, completed_at: now, notice_pending: true, notice_line: notice.notice_line });
+      }
+      return;
+    }
     dispatch.completed_at = now;
     if (outcome !== undefined) {
       dispatch.completion_outcome = outcome;
@@ -495,31 +508,38 @@ export function finalizeDispatch(
   });
 }
 
+function preserveCompletionNotice(state: HookStateData, record: CompletionNoticeState): void {
+  state.retired_completion_notices = state.retired_completion_notices || {};
+  state.retired_completion_notices[`${record.window_key}:${record.opened_at}`] = {
+    session_id: record.session_id,
+    window_key: record.window_key,
+    log_path: record.log_path,
+    opened_at: record.opened_at,
+    completed_at: record.completed_at,
+    notice_pending: record.notice_pending,
+    notice_line: record.notice_line,
+    notice_emitted: record.notice_emitted
+  };
+}
+
+export function completionNoticeRecords(state: HookStateData): CompletionNoticeState[] {
+  return [...Object.values(state.skill_dispatches ?? {}), ...Object.values(state.retired_completion_notices ?? {})];
+}
+
 // Takes every pending completion notice of one session, oldest first:
 // clears notice_pending and sets notice_emitted under the lock, so each
 // line is delivered once across all channels.
 export function takeCompletionNotices(sessionId: string): string[] {
-  const dispatches: Record<string, SkillDispatch> = readHookState(true).skill_dispatches || {};
-  const pending = Object.entries(dispatches)
-    .filter(([, dispatch]) => dispatch.session_id === sessionId && dispatch.notice_pending && typeof dispatch.notice_line === 'string' && dispatch.notice_line !== '')
-    .sort((a, b) => (a[1].completed_at ?? a[1].opened_at) - (b[1].completed_at ?? b[1].opened_at));
-  const lines: string[] = [];
-  for (const [key] of pending) {
-    const taken = mutateHookStateStrict((state): string | null => {
-      const record = state.skill_dispatches?.[key];
-      if (!record || !record.notice_pending) {
-        return null;
-      }
-      const line = record.notice_line ?? null;
+  return mutateHookStateStrict((state): string[] => {
+    const pending: CompletionNoticeState[] = completionNoticeRecords(state)
+      .filter((record) => record.session_id === sessionId && record.notice_pending && typeof record.notice_line === 'string' && record.notice_line !== '')
+      .sort((a, b) => (a.completed_at ?? a.opened_at) - (b.completed_at ?? b.opened_at));
+    return pending.map((record) => {
       delete record.notice_pending;
       record.notice_emitted = true;
-      return line;
+      return record.notice_line!;
     });
-    if (taken) {
-      lines.push(taken);
-    }
-  }
-  return lines;
+  });
 }
 
 export function recordDispatchFailure(windowKey: string, evidence: string, now: number = Date.now(), hardBreak = true): void {

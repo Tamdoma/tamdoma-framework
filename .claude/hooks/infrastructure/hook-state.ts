@@ -78,6 +78,7 @@ export {
   claimDispatch,
   finalizeDispatch,
   takeCompletionNotices,
+  completionNoticeRecords,
   preserveAttemptRecord,
   recordDispatchFailure,
   resolveDispatchByWindowKey,

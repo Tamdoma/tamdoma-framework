@@ -842,7 +842,7 @@ function recordEffortEvidence(dispatch: SkillDispatch, ctx: CompleteDispatchCont
 function finalizeDispatchRecord(dispatch: SkillDispatch | null, skillName: string, result: CompletionResult): string {
   const line = formatCompletionNotice(result);
   if (dispatch) {
-    finalizeDispatch(dispatch.window_key, { notice_line: line }, Date.now(), result.outcome);
+    finalizeDispatch(dispatch.window_key, { notice_line: line, dispatch }, Date.now(), result.outcome);
     if (isSlotSkillName(dispatch.skill)) {
       releaseSlotDispatch(dispatch.session_id, dispatch.skill);
     }

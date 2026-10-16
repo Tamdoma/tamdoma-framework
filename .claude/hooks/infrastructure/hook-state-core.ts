@@ -395,6 +395,10 @@ export interface SkillDispatch {
   notice_emitted?: boolean;
 }
 
+export type CompletionNoticeState = Pick<SkillDispatch,
+  'session_id' | 'window_key' | 'log_path' | 'opened_at' | 'completed_at' |
+  'notice_pending' | 'notice_line' | 'notice_emitted'>;
+
 export interface PendingSkillStop {
   session_id: string;
   agent_id: string;
@@ -443,6 +447,7 @@ export interface HookStateData {
   cohort_tracker?: CohortTracker;
   active_declared_output_windows?: Record<string, DeclaredOutputWindow>;
   skill_dispatches?: Record<string, SkillDispatch>;
+  retired_completion_notices?: Record<string, CompletionNoticeState>;
   attempt_records?: Record<string, AttemptRecord>;
   slot_dispatches?: Record<string, SlotDispatch>;
   pending_skill_stops?: Record<string, PendingSkillStop>;
