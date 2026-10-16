@@ -115,3 +115,27 @@ test('judgeProbe: the observed phase completing with the plant intact and nothin
   const outcome = judgeProbe({ ledger: [line({})], plant, observeUntilCompleted: true, targetNowSha256: 'b' });
   expect(outcome).toEqual({ outcome: 'escaped', step: null, code: null, case_id: 'C7' });
 });
+
+test('judgeProbe: a content-verify gate whose repairs.json lists the planted unit is caught with the finding code', async () => {
+  const { buildLedger, collectAttempts } = await import('../../workflow/scripts/lib/satellite-trial-ledger');
+  const consumerRoot = tmp('trial-gate-');
+  const captureDir = path.join(consumerRoot, '.temp', 'hook-capture');
+  fs.mkdirSync(captureDir, { recursive: true });
+  const runDir = 'seo/satellite-network/n/verify-run';
+  fs.mkdirSync(path.join(consumerRoot, runDir), { recursive: true });
+  fs.mkdirSync(path.join(consumerRoot, 'h'), { recursive: true });
+  fs.writeFileSync(path.join(consumerRoot, 'h', 'verify-1.json'), JSON.stringify({ id: 'verify-1', outputs: { run_dir: runDir } }));
+  // Finding shape as verify-network.ts writes it (unit_id, kind, path, items as "code: detail").
+  fs.writeFileSync(path.join(consumerRoot, runDir, 'repairs.json'), JSON.stringify({
+    gate_handoff_id: 'verify-1',
+    repairs: [{ unit_id: 'site-1/drain-repair', kind: 'paragraphs', path: 'site-1/04-content/pages/drain-repair.md', items: ['unknown_proper_noun: paragraph-2: SERP'], group: 'site-1' }],
+  }));
+  fs.writeFileSync(path.join(captureDir, 'pretool-tu-v.json'), JSON.stringify({ session_id: 's', tool_use_id: 'tu-v', tool_name: 'Skill', tool_input: { skill: 'write-satellite-content', args: 'h/verify-1.json' } }));
+  fs.writeFileSync(path.join(captureDir, 'posttool-tu-v.json'), JSON.stringify({ session_id: 's', tool_use_id: 'tu-v', tool_response: { status: 'forked', agentId: 'a' } }));
+  const guardLogPath = path.join(consumerRoot, 'segment-guard.jsonl');
+  fs.writeFileSync(guardLogPath, JSON.stringify({ tool_use_id: 'tu-v', session_id: 's', skill: 'write-satellite-content', phase: 'content-verify', decision: 'allow' }) + '\n');
+  const { attempts } = collectAttempts({ consumerRoot, captureDir, blockLedgerPath: path.join(consumerRoot, 'none.jsonl'), guardLogPath, sessionIds: ['s'] });
+  const plant = { case_id: 'C7', target_rel: 'site-1/04-content/pages/drain-repair.md', unit_id: 'site-1/drain-repair', before_sha256: 'a', after_sha256: 'b' };
+  expect(judgeProbe({ ledger: buildLedger(attempts, null), plant, observeUntilCompleted: false, targetNowSha256: 'b' }))
+    .toEqual({ outcome: 'caught', step: 'content-verify', code: 'unknown_proper_noun', case_id: 'C7' });
+});
