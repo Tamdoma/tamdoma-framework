@@ -37,10 +37,10 @@ inputs:
           description: "Label from .spec/shared/infrastructure/deploy-accounts.yaml."
         - key: repo_owner
           type: string
-          description: "GitHub owner already pushed by the operator."
+          description: "GitHub owner."
         - key: repo_name
           type: string
-          description: "GitHub repository name already pushed by the operator."
+          description: "GitHub repository name."
         - key: repo_id
           type: string
           description: "GitHub numeric repository id as a string for Workers Builds."
@@ -191,10 +191,10 @@ Deploy a website to Cloudflare Workers static assets through explicit operator t
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
 | `prep/resolve-deploy-target` | Resolve the account label, GitHub repo identity, Worker name, and deploy paths. | Before prep writes config. | yes | prep handoff | deploy target inputs |
-| `prep/emit-deploy-config` | Prove the consumer build closure, then emit `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` and preview-safe `wrangler.jsonc`. | The operator is about to push deploy config. | yes | prep handoff | prep evidence |
+| `prep/emit-deploy-config` | Prove the consumer build closure, then emit `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` and preview-safe `wrangler.jsonc`. | Deploy config is being prepared for publish. | yes | prep handoff | prep evidence |
 | `validation/preflight` | Validate env, registry, config schema, Wrangler version, and prerequisite tokens. | Before bring-up or go-live mutation. | yes | registry/config paths | typed halt or preflight pass |
-| `connectors/worker-establish` | Establish the Worker with Wrangler using explicit env. | Bring-up begins after the operator push. | yes | project config | Worker tag |
-| `connectors/builds-wiring` | Connect GitHub repository, create production/preview Workers Builds triggers, and trigger the first build. | Worker exists and repo was pushed. | yes | repo + Worker tag | trigger/build ids |
+| `connectors/worker-establish` | Establish the Worker with Wrangler using explicit env. | Bring-up begins. | yes | project config | Worker tag |
+| `connectors/builds-wiring` | Connect GitHub repository, create production/preview Workers Builds triggers, and trigger the first build. | Worker exists and bring-up pushed the source. | yes | repo + Worker tag | trigger/build ids |
 | `validation/build-poll` | Poll the first Workers Build until terminal success. | After Builds trigger creation. | yes | build id | build status |
 | `validation/workers-dev-liveness` | Fetch each configured workers.dev liveness route and require HTML 200; root `/` may 404 when omitted from `liveness_routes`. | After first build success. | yes | workers_dev_url + liveness_routes | liveness evidence |
 | `phases/bring-up` | Run the full bring-up pipeline; for an upload site it creates the R2 bucket and ensures its 30-day lifecycle rule before the first deploy. | A project is ready for Cloudflare preview. | ordered-only | bring_up handoff | bring-up evidence |

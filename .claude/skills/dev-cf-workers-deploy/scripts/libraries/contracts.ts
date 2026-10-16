@@ -475,6 +475,8 @@ export type BringUpEvidence = {
   cf_account_id: string;
   worker_name: string;
   worker_tag: string;
+  commit_sha?: string;
+  remote_commit_verified?: true;
   repo_connection_uuid: string;
   production_trigger_uuid: string;
   preview_trigger_uuid?: string;
