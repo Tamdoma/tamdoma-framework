@@ -18,12 +18,12 @@ const {
 } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 const { normalizeRepoRelative } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
 
-const SKILL_NAME = 'test-pending-log';
+const SKILL_NAME = 'test-completion-log';
 const POSITIONAL_SKILL = 'test-positional-pin';
 const POSITIONAL_ARGS = 'status --all';
 const POSITIONAL_LOG_REL = '.spec/testing/logs/test-positional-pin/run.md';
 const HANDOFF_REL = '.spec/orchestrator/handoffs/skill-run.json';
-const LOG_REL = '.spec/testing/logs/test-pending-log/run.md';
+const LOG_REL = '.spec/testing/logs/test-completion-log/run.md';
 
 function test(name: string, fn: () => void): void {
   runTest(name, () => {
@@ -49,7 +49,7 @@ function resetFixture(): void {
   writeFile(`.claude/skills/${SKILL_NAME}/SKILL.md`, `---
 name: ${SKILL_NAME}
 version: "1.0.0"
-description: "Fixture skill for pending-log semantics"
+description: "Fixture skill for completion semantics"
 model: claude-opus-5-5
 effort: medium
 context: fork
@@ -115,7 +115,7 @@ const EVIDENCE_PATH = path.join(TEMP_ROOT, '.spec', 'orchestrator', 'effort-evid
 const PRETOOL_PATH = path.join(SOURCE_ROOT, '.claude', 'hooks', 'pretool', 'pretool-skill.ts');
 const RECONCILE_PATH = path.join(SOURCE_ROOT, '.claude', 'hooks', 'scripts', 'effort-evidence-reconcile.ts');
 const HANDOFF2_REL = '.spec/orchestrator/handoffs/skill-run-2.json';
-const LOG2_REL = '.spec/testing/logs/test-pending-log/run-2.md';
+const LOG2_REL = '.spec/testing/logs/test-completion-log/run-2.md';
 
 // Seeds the dispatch record the pretool hook writes for a pinned dispatch:
 // declared-output window plus skill_dispatches entry carrying expected_pin.
