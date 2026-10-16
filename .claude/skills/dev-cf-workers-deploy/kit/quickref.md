@@ -3,9 +3,9 @@
 ## Actions
 
 - `prep`: write `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` and preview-safe `wrangler.jsonc`.
-- `bring_up`: bootstrap `wrangler deploy`, Workers Builds connection, triggered source build poll, `workers.dev` liveness, and strict served-sitemap verification (skipped with reason `all_noindex` when every HTML page in `output_dir` is robots-noindexed).
-- `review_deploy`: commit and push only the rendered config plus declared Astro changes, trigger the source build, and prove exactly-once Lens widget placement plus final effective CSP permission on eligible HTML at the requested staging origin.
-- `go_live`: occupied DNS preview, confirmed durability-model cutover, canonical redirect, layered custom-domain readiness.
+- `bring_up`: bootstrap `wrangler deploy`, Workers Builds connection, triggered source build poll, `workers.dev` liveness, and strict served-sitemap verification (skipped with reason `all_noindex` when every HTML page in `output_dir` is robots-noindexed). An upload site also gains its R2 bucket and 30-day lifecycle rule.
+- `review_deploy`: commit and push only the rendered config plus declared Astro changes, trigger the source build, and prove exactly-once Lens widget placement plus final effective CSP permission on eligible HTML at the requested staging origin. Review stays the plain Lens config; uploads are unavailable while review mode is on, and the workers.dev host accepts uploads outside review for test submissions only — a real lead's files must be saved before go-live turns workers.dev off.
+- `go_live`: occupied DNS preview, confirmed durability-model cutover, canonical redirect, layered custom-domain readiness. For an upload site it probes an upload POST and link GET on workers.dev before the first DNS mutation and tests a production-issued link after domain attach.
 
 The `prep`, `bring_up` and `go_live` claims above describe the default `static` profile; `runtime: emdash` renders no config at prep, audits triggers and deletes previews at bring_up, and can halt with `EMDASH_ENTRY_PROOF_FAILED`, `EMDASH_PLAN_MISSING`, `EMDASH_TOKEN_PERMISSION_MISSING`, `EMDASH_SENDER_DOMAIN_INVALID`, `EMDASH_SECRET_ENV_MISSING`, `EMDASH_RESOURCE_CREATE_FAILED`, `EMDASH_BUILD_FAILED`, `EMDASH_SITE_URL_MISMATCH`, or `WRANGLER_NOT_INSTALLED`.
 
@@ -76,9 +76,11 @@ go_live:
 - `CF_ACCOUNT_QUOTA_EXHAUSTED`
 - `WORKERS_DEV_LIVENESS_FAILED`
 - `REVIEW_WRAPPER_MISMATCH`
-- `UPLOAD_KIT_MISMATCH`
-- `UPLOAD_SCOPE_UNSUPPORTED`
+- `UPLOAD_BUCKET_SETUP_FAILED`
 - `UPLOAD_DECLARATION_MISSING`
+- `UPLOAD_KIT_MISMATCH`
+- `UPLOAD_PROBE_FAILED`
+- `UPLOAD_SCOPE_UNSUPPORTED`
 - `REVIEW_WIDGET_PROBE_FAILED`
 - `REVIEW_CSP_REFUSED`
 - `REVIEW_MODE_ACTIVE`
@@ -118,6 +120,8 @@ go_live:
 ## Non-Mutation Preview
 
 Pass `dry_run: true` to any action to produce shaped evidence without invoking Wrangler mutation or Cloudflare REST mutation.
+
+With a recorded `worker.uploads`, the static render gains the upload entry, exact upload and download path array, R2 binding and `ratelimits` bindings on prep, bring-up, review-off and go-live; review renders the plain Lens config unchanged, so uploads are unavailable while review mode is on.
 
 `worker.build_poll_budget_seconds` defaults to 1200 when omitted.
 
