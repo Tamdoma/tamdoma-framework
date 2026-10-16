@@ -9139,6 +9139,7 @@ describe("upload deploy config", () => {
     await seedUploadedProject(fixture);
     await commitFixtureProject(fixture, "upload site");
     await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+    await installUploadBringUpStubs([], []);
     const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
     config.builds.production_trigger_uuid = "production-trigger-1";
     config.review = { mode: "on", wrapper_path: "lens-review-worker.mjs" };

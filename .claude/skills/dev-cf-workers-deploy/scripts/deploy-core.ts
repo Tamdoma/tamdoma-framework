@@ -3393,7 +3393,7 @@ export const runGoLive = async (
         hostname,
         status: "declared_in_wrangler_config",
       }));
-    } else if (config.go_live.durability_model === "config_declared" && reviewOff.commitSha === undefined) {
+    } else if (config.go_live.durability_model === "config_declared") {
       const tempWranglerConfigPath = path.join(handoff.inputs.project_root, `wrangler.go-live.${runId}.jsonc`);
       const wrangler = createWranglerRunner(account, dryRun, handoff.inputs.project_root);
       try {
