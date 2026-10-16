@@ -1,0 +1,5 @@
+
+ ⛅️ wrangler 4.143.1 (update available 4.151.1)
+───────────────────────────────────────────────
+Adding lifecycle rule 'expire-30d' to bucket 'probe-20261016-c1-std-uploads'...
+✨ Added lifecycle rule 'expire-30d' to bucket 'probe-20261016-c1-std-uploads'.

@@ -1,0 +1,20 @@
+{
+  "tool": "wrangler",
+  "version": "4.143.1",
+  "pin_file": ".claude/skills/dev-cf-workers-deploy/data/wrangler-version.txt",
+  "cases": [
+    { "name": "p2-version", "argv": ["--version"], "runnable": false },
+    {
+      "name": "p2-r2-bucket-create",
+      "argv": ["r2", "bucket", "create", "{bucket}"],
+      "runnable": true,
+      "resources": [{ "slot": "bucket", "kind": "r2-bucket", "label": "std-uploads" }],
+      "cleanup_argv": ["r2", "bucket", "delete", "{bucket}"],
+      "absence": { "kind": "r2-bucket", "slot": "bucket" }
+    },
+    { "name": "p2-r2-lifecycle-list-empty", "argv": ["r2", "bucket", "lifecycle", "list", "{bucket}"], "runnable": false, "resources": [{ "slot": "bucket", "kind": "r2-bucket", "name": "probe-20261016-c1-std-uploads" }] },
+    { "name": "p2-r2-lifecycle-add", "argv": ["r2", "bucket", "lifecycle", "add", "{bucket}", "{rule}", "{prefix}", "--expire-days", "{days}", "--force"], "runnable": false, "resources": [{ "slot": "bucket", "kind": "r2-bucket", "name": "probe-20261016-c1-std-uploads" }] },
+    { "name": "p2-r2-lifecycle-list-configured", "argv": ["r2", "bucket", "lifecycle", "list", "{bucket}"], "runnable": false, "resources": [{ "slot": "bucket", "kind": "r2-bucket", "name": "probe-20261016-c1-std-uploads" }] },
+    { "name": "p2-deploy-config", "argv": ["deploy", "--config", "{config}"], "runnable": false }
+  ]
+}

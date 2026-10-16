@@ -1,0 +1,16 @@
+
+ ⛅️ wrangler 4.143.1 (update available 4.151.1)
+───────────────────────────────────────────────
+Using redirected Wrangler configuration.
+ - Configuration being used: "dist/server/wrangler.json"
+ - Original user's configuration: "wrangler.jsonc"
+ - Deploy configuration file: ".wrangler/deploy/config.json"
+Total Upload: 0.24 KiB / gzip: 0.19 KiB
+Your Worker has access to the following bindings:
+Binding                                                     Resource                  
+env.SESSION (cb46c0c296c54ad0b28738c98fe49b48)              KV Namespace              
+env.DB (probe-20261016-c1-db)                               D1 Database               
+env.MEDIA (probe-20261016-c1-media)                         R2 Bucket                 
+env.EMDASH_SITE_URL ("https://probe-capture.invalid")       Environment Variable      
+
+--dry-run: exiting now.

@@ -1,0 +1,8 @@
+{
+    "name": "probe-20261016-c1-media",
+    "created": "2026-10-16T10:16:15.255Z",
+    "location": "EEUR",
+    "default_storage_class": "Standard",
+    "object_count": "0",
+    "bucket_size": "0 B"
+}

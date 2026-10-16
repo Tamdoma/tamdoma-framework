@@ -1,0 +1,18 @@
+
+Cloudflare collects anonymous telemetry about your usage of Wrangler. Learn more at https://github.com/cloudflare/workers-sdk/tree/main/packages/wrangler/telemetry.md
+
+ ⛅️ wrangler 4.54.0 (update available 4.151.1)
+──────────────────────────────────────────────
+🌀 Building list of assets...
+✨ Read 1 file from the assets directory /tmp/capture/fixtures/pages/dist
+🌀 Starting asset upload...
+🌀 Found 1 new or modified static asset to upload. Proceeding with upload...
++ /index.html
+Uploaded 1 of 1 asset
+✨ Success! Uploaded 1 file (1.38 sec)
+
+Total Upload: 0.31 KiB / gzip: 0.22 KiB
+Uploaded probe-20261016-c1-pages (5.95 sec)
+Deployed probe-20261016-c1-pages triggers (2.46 sec)
+  https://probe-20261016-c1-pages.sample-capture-0f0f.workers.dev
+Current Version ID: 812cb61d-1f28-499b-a4ff-2dd591675a3c

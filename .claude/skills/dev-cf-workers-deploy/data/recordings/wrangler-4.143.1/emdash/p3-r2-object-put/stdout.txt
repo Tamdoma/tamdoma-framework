@@ -1,0 +1,7 @@
+
+ ⛅️ wrangler 4.143.1 (update available 4.151.1)
+───────────────────────────────────────────────
+Resource location: remote 
+
+Creating object "media/probe-object.txt" in bucket "probe-20261016-c1-media".
+Upload complete.

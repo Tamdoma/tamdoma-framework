@@ -1,0 +1,30 @@
+{
+  "case": "p3-d1-execute-fk-order-escalated",
+  "tool": "wrangler",
+  "version": "4.143.1",
+  "pin_file": ".claude/skills/dev-cf-workers-deploy/data/wrangler-emdash-version.txt",
+  "argv": [
+    "d1",
+    "execute",
+    "probe-20261016-c1-db-fk2",
+    "--remote",
+    "--file",
+    "/tmp/capture/fixtures/emdash/sql/fk-order-escalated.sql",
+    "--yes"
+  ],
+  "scenario": "F5 escalation: export-shaped file with more tables and rows, media before media_folders, indexes and a trigger",
+  "context": {
+    "runner": "dev-cf-workers-deploy/scripts/libraries/wrangler-runner.ts (project-local node_modules/.bin/wrangler, cwd project root, stdout/stderr piped, stdin not attached)",
+    "cwd": "project root (the EmDash pin root, holding an EmDash-shaped wrangler.jsonc)",
+    "env_names": [
+      "PATH",
+      "CLOUDFLARE_API_TOKEN",
+      "CLOUDFLARE_ACCOUNT_ID"
+    ],
+    "fixture": {
+      "sql": "PRAGMA defer_foreign_keys=TRUE;\nCREATE TABLE ec_pages (id TEXT PRIMARY KEY, slug TEXT NOT NULL, title TEXT);\nINSERT INTO \"ec_pages\" VALUES('p1','home','Home');\nINSERT INTO \"ec_pages\" VALUES('p2','about','About');\nCREATE TABLE revisions (id TEXT PRIMARY KEY, page_id TEXT REFERENCES ec_pages(id), body TEXT);\nINSERT INTO \"revisions\" VALUES('r1','p2','synthetic revision 1');\nINSERT INTO \"revisions\" VALUES('r2','p1','synthetic revision 2');\nINSERT INTO \"revisions\" VALUES('r3','p2','synthetic revision 3');\nINSERT INTO \"revisions\" VALUES('r4','p1','synthetic revision 4');\nINSERT INTO \"revisions\" VALUES('r5','p2','synthetic revision 5');\nCREATE TABLE media (id TEXT PRIMARY KEY, folder_id TEXT REFERENCES media_folders(id) ON DELETE SET NULL, filename TEXT NOT NULL, created_at TEXT);\nINSERT INTO \"media\" VALUES('m1',NULL,'probe.txt','2026-10-16T00:00:00Z');\nCREATE TABLE _emdash_redirects (id TEXT PRIMARY KEY, source TEXT NOT NULL, target TEXT NOT NULL);\nINSERT INTO \"_emdash_redirects\" VALUES('x1','/old-1','/new-1');\nINSERT INTO \"_emdash_redirects\" VALUES('x2','/old-2','/new-2');\nINSERT INTO \"_emdash_redirects\" VALUES('x3','/old-3','/new-3');\nCREATE TABLE media_folders (id TEXT PRIMARY KEY, name TEXT NOT NULL, parent_id TEXT REFERENCES media_folders(id));\nINSERT INTO \"media_folders\" VALUES('f1','probe folder',NULL);\nCREATE INDEX idx_media_folder ON media(folder_id);\nCREATE INDEX idx_revisions_page ON revisions(page_id);\nCREATE TRIGGER trg_pages_touch AFTER UPDATE ON ec_pages BEGIN UPDATE revisions SET body = body WHERE page_id = NEW.id; END;"
+    }
+  },
+  "exit_code": 1,
+  "files_written": []
+}

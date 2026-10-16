@@ -1,0 +1,14 @@
+
+ ⛅️ wrangler 4.143.1 (update available 4.151.1)
+───────────────────────────────────────────────
+Resource location: remote 
+
+🌀 Executing on remote database probe-20261016-c1-db-fk2 (97c7ffaf-9fe8-40bf-9a99-7b71ca4b556d):
+🌀 To execute on your local development database, remove the --remote flag from your wrangler command.
+Note: if the execution fails to complete, your DB will return to its original state and you can safely retry.
+├ Checking if file needs uploading
+│
+├ 🌀 Uploading 97c7ffaf-9fe8-40bf-9a99-7b71ca4b556d.feb6a21f77a73b2b.sql
+│ 🌀 Uploading complete.
+│
+

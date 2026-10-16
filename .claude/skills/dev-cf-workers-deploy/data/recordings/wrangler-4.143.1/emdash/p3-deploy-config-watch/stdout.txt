@@ -1,0 +1,14 @@
+
+ ⛅️ wrangler 4.143.1 (update available 4.151.1)
+───────────────────────────────────────────────
+Total Upload: 0.13 KiB / gzip: 0.12 KiB
+Worker Startup Time: 1 ms
+Your Worker has access to the following bindings:
+Binding                                        Resource                  
+env.BACKUP (probe-20261016-c1-media)           R2 Bucket                 
+env.FROM_EMAIL ("alerts@capture.invalid")      Environment Variable      
+env.FROM_NAME ("tamdoma-primary alerts")       Environment Variable      
+
+Uploaded probe-20261016-c1-watch (3.51 sec)
+No targets deployed for probe-20261016-c1-watch (2.73 sec)
+Current Version ID: bf334067-4b68-4eca-8227-2baed3e4b3df

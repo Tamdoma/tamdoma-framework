@@ -1,0 +1,17 @@
+{
+  "id": "c5190c1f-4c47-4951-b757-ab5474a3a775",
+  "source": "wrangler",
+  "strategy": "percentage",
+  "author_email": "user-a9374a@example.com",
+  "annotations": {
+    "workers/message": "7a14e99a-bd99-45bd-a3ea-7b65e5f08efb",
+    "workers/triggered_by": "deployment"
+  },
+  "versions": [
+    {
+      "version_id": "1b473161-d513-4ea6-9eac-b33bae0b8ea8",
+      "percentage": 100
+    }
+  ],
+  "created_on": "2026-10-16T10:02:00.728637Z"
+}
