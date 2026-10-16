@@ -134,8 +134,11 @@ This directory contains template files for dev-build-astro skill. Templates ensu
 **Purpose:** Image wrapper with sensible defaults for performance
 
 **Features:**
-- Wraps Astro `<Image>` component
-- Requires ImageMetadata (enforces dimensions, prevents CLS)
+- Local: wraps Astro `<Image>` with automatic srcset width candidates
+- Requires ImageMetadata for local sources (enforces dimensions, prevents CLS)
+- Remote: accepts an absolute URL with explicit width/height; Shopify CDN
+  URLs (cdn.shopify.com or /cdn/shop/ paths) emit `?width=` srcset
+  candidates, other hosts emit the URL unchanged. No build-time downloads.
 - Default lazy loading for below-fold images
 - `priority` prop for LCP images (eager + fetchpriority="high")
 - Built-in `decoding="async"`
@@ -155,6 +158,15 @@ import teamPhoto from '../assets/team.jpg';
 
 <!-- Lazy-loaded image (default) -->
 <OptimizedImage src={teamPhoto} alt="Team photo" />
+
+<!-- Remote Shopify CDN image (srcset via ?width= candidates) -->
+<OptimizedImage
+  src="https://cdn.shopify.com/shop/files/product.jpg?v=1"
+  alt="Product"
+  width={800}
+  height={800}
+  sizes="(max-width: 768px) 100vw, 50vw"
+/>
 ```
 
 ### button-template.astro
