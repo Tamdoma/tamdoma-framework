@@ -46,6 +46,7 @@ export const ensureR2Rule = async (
   parse: (stdout: string) => R2Rule[],
   expected: R2Rule,
   failureCode: HaltCode,
+  verifyAfterAdd = true,
 ): Promise<R2Rule> => {
   const phase = `r2/${kind}`;
   const listArgs = ["r2", "bucket", kind, "list", bucket];
@@ -53,6 +54,8 @@ export const ensureR2Rule = async (
   const existing = present(await runner.text(listArgs, phase, failureCode));
   if (existing) return existing;
   await runner.text(["r2", "bucket", kind, "add", bucket, ...addTail], phase, failureCode);
+  // Dry runners answer every spawn with "{}"; a re-list can never satisfy the assert.
+  if (!verifyAfterAdd) return expected;
   return (
     present(await runner.text(listArgs, phase, failureCode)) ??
     halt(failureCode, `${kind} list does not show the expected rule after add`, phase, {

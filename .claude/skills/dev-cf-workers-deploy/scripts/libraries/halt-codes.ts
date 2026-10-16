@@ -68,6 +68,8 @@ export const HALT_CODES = [
   "UNCHANGED_OUTPUT_NOT_COMPARED",
   "GO_LIVE_CSP_MISMATCH",
   "GO_LIVE_CSP_IDENTITY_MISSING",
+  "UPLOAD_BUCKET_SETUP_FAILED",
+  "UPLOAD_PROBE_FAILED",
 ] as const;
 
 export type HaltCode = (typeof HALT_CODES)[number];

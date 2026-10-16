@@ -75,6 +75,7 @@ import {
 import { resolveAccount } from "./libraries/env-resolver";
 import { DeployHalt, ReadinessHalt, halt } from "./libraries/halt-codes";
 import { assertWranglerVersion, createWranglerRunner, type WranglerRunner } from "./libraries/wrangler-runner";
+import { ensureR2Rule, parseLifecycleRules } from "./libraries/r2-lifecycle";
 import {
   assertEmdashDeployedConfig,
   assertNoSiteUrlRefusal,
@@ -2816,8 +2817,26 @@ export const runBringUp = async (
       await assertUploadKitHeadBytes(handoff.inputs.project_root, "validation/upload-kit");
     }
     const wrangler = createWranglerRunner(account, dryRun, handoff.inputs.project_root);
-    await wrangler.text(["deploy", "--config", path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME)], "connectors/worker-establish", "WRANGLER_DEPLOY_FAILED");
     const client = (deps.createCfRestClient ?? createCfRestClient)(account, dryRun);
+    if (projectHasUploads(config)) {
+      const bucketName = config.worker.uploads!.bucket_name;
+      if (!(await client.listR2Buckets()).some((bucket) => bucket.name === bucketName)) {
+        await wrangler.text(["r2", "bucket", "create", bucketName], "r2/bucket", "UPLOAD_BUCKET_SETUP_FAILED");
+      }
+      const retentionDays = uploadKitSettings.retentionDays;
+      const ruleName = `expire-${retentionDays}d`;
+      await ensureR2Rule(
+        wrangler,
+        "lifecycle",
+        bucketName,
+        [ruleName, "--expire-days", String(retentionDays), "--force"],
+        parseLifecycleRules,
+        { name: ruleName, prefix: "(all prefixes)", days: retentionDays },
+        "UPLOAD_BUCKET_SETUP_FAILED",
+        !dryRun,
+      );
+    }
+    await wrangler.text(["deploy", "--config", path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME)], "connectors/worker-establish", "WRANGLER_DEPLOY_FAILED");
     const workerTag = dryRun ? "dry-run-worker-tag" : workerTagFor(await client.listWorkerScripts(), config.worker.name);
     recovery.worker_tag = workerTag;
     const repoConnectionUuid = config.builds.repo_connection_uuid ?? await client.connectRepository(config);
@@ -3280,6 +3299,58 @@ const verifyServedCsp = async (
   return { skipped: false, expected_policy: expectedPolicy, routes: verdicts };
 };
 
+const UPLOAD_PROBE_PHASE = "connectors/upload-probe";
+const UPLOAD_PROBE_HEADERS: Record<string, readonly string[]> = {
+  "content-disposition": ["attachment"],
+  "x-content-type-options": ["nosniff"],
+  "x-robots-tag": ["noindex"],
+  "cache-control": ["private", "no-store"],
+};
+
+const probeFetch = async (url: string, init: RequestInit): Promise<Response> => {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    halt("UPLOAD_PROBE_FAILED", `upload probe request failed: ${error instanceof Error ? error.message : String(error)}`, UPLOAD_PROBE_PHASE, { url });
+  }
+};
+
+const probeUpload = async (siteOrigin: string): Promise<void> => {
+  const origin = new URL(siteOrigin).origin;
+  const postUrl = `${origin}${uploadKitSettings.uploadPath}`;
+  const response = await probeFetch(postUrl, {
+    method: "POST",
+    headers: {
+      "content-type": uploadKitSettings.types.dxf,
+      origin,
+      "x-file-name": encodeURIComponent("tamdoma-upload-probe.dxf"),
+      "cf-connecting-ip": "127.0.0.1",
+    },
+    body: "0\nSECTION\n2\nEOF\n0\nENDSEC\n0\nEOF\n",
+  });
+  if (!response.ok) {
+    halt("UPLOAD_PROBE_FAILED", `upload probe POST returned HTTP ${response.status}`, UPLOAD_PROBE_PHASE, { url: postUrl, status_code: response.status });
+  }
+  const body = await response.json().catch(() => null);
+  const downloadUrl =
+    typeof body === "object" && body !== null && "url" in body && typeof body.url === "string" ? body.url : null;
+  const expectedPrefix = `${origin}${uploadKitSettings.downloadPrefix}`;
+  if (downloadUrl === null || !downloadUrl.startsWith(expectedPrefix)) {
+    halt("UPLOAD_PROBE_FAILED", "upload probe POST reply did not carry a download url under the download prefix", UPLOAD_PROBE_PHASE, { url: postUrl });
+  }
+  const download = await probeFetch(downloadUrl, { method: "GET" });
+  if (download.status !== 200) {
+    halt("UPLOAD_PROBE_FAILED", `upload probe download returned HTTP ${download.status}`, UPLOAD_PROBE_PHASE, { url: downloadUrl, status_code: download.status });
+  }
+  const missing = Object.entries(UPLOAD_PROBE_HEADERS).flatMap(([header, expectedTokens]) => {
+    const value = download.headers.get(header);
+    return expectedTokens.filter((token) => value === null || !value.toLowerCase().includes(token)).map((token) => `${header}: ${token}`);
+  });
+  if (missing.length > 0) {
+    halt("UPLOAD_PROBE_FAILED", `upload probe download is missing required headers: ${missing.join(", ")}`, UPLOAD_PROBE_PHASE, { url: downloadUrl, status_code: download.status });
+  }
+};
+
 export const runGoLive = async (
   handoffPath: string,
   readinessDependencies?: CustomDomainReadinessDependencies,
@@ -3373,6 +3444,7 @@ export const runGoLive = async (
     }
     const reviewOff = await turnReviewModeOff({ runId, handoff, config, account, client, evidenceDir, dependencies });
     config = reviewOff.config;
+    if (!dryRun && projectHasUploads(config)) await probeUpload(config.worker.workers_dev_url);
     const precutoverSnapshotPath = plannedDeletedRecords.length === 0
       ? undefined
       : await writePrecutoverSnapshot(evidenceDir, config.worker.zone_id, config.worker.custom_domains, plannedDeletedRecords, new Date().toISOString());
@@ -3443,6 +3515,7 @@ export const runGoLive = async (
         served_policy: cspMismatch.served_policy,
       });
     }
+    if (!dryRun && projectHasUploads(config)) await probeUpload(`https://${config.worker.canonical_host}`);
     const liveCommitSha = reviewOff.commitSha ?? config.live_commit_sha;
     config = {
       ...config,
