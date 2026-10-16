@@ -1,8 +1,8 @@
 /**
  * satellite-replay-consumer — live-replay consumer builder (plan D1/D2/D3).
  *
- * createReplayConsumer refuses a dirty tree, materializes the committed HEAD
- * into <evidenceDir>/consumer via git archive, rewrites .claude SKILL.md
+ * createReplayConsumer refuses a dirty tree, materializes the named revision
+ * (default HEAD) into <evidenceDir>/consumer via git archive, rewrites .claude SKILL.md
  * injectors to the consumer path (same rewrite as run-batch-lane-trace),
  * copies the fetch-trap preload in, and runs 'bun install --frozen-lockfile'.
  * The returned env carries no ANTHROPIC_API_KEY and no launcher-affecting
@@ -43,6 +43,7 @@ export interface ReplayConsumerOptions {
   root?: string;                         // source repo; default: this framework worktree
   env?: Record<string, string | undefined>; // base env; default: process.env
   claudeJsonPath?: string;               // trust store; default: ~/.claude.json
+  revision?: string;                     // revision to archive; default: HEAD
 }
 
 export interface FixtureSeedOptions {
@@ -56,6 +57,8 @@ const TRAP_SOURCE = path.join(LIB_DIR, 'satellite-replay-fetch-trap.ts');
 const FIXTURE_REL = path.join('.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixture-network');
 const STRIPPED_ENV_VARS = ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL'];
 const TRACKED_FILES: ReadonlyArray<'package.json' | 'bun.lock'> = ['package.json', 'bun.lock'];
+const TRUST_LOCK_TIMEOUT_MS = 10_000;
+const TRUST_LOCK_RETRY_MS = 10;
 
 export class DirtyWorktreeError extends Error {
   constructor(status: string) {
@@ -90,6 +93,55 @@ function rewriteInjectors(consumer: string): void {
   }
 }
 
+function lockHolderDead(lockPath: string): boolean {
+  let content: string;
+  try {
+    content = fs.readFileSync(lockPath, 'utf8');
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return false;
+    throw e;
+  }
+  const pid = Number.parseInt(content, 10);
+  if (!Number.isInteger(pid) || pid <= 0) return false; // holder is still writing its pid
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ESRCH') return true;
+    throw e;
+  }
+}
+
+// O_EXCL lock with a bounded wait; a lock whose pid is no longer alive is broken.
+// ponytail: two waiters breaking the same stale lock at once can race; fine for
+// crashed-holder recovery, upgrade to flock(2) if stale locks become common.
+function withTrustLock<T>(store: string, fn: () => T): T {
+  const lockPath = store + '.tamdoma-trust.lock';
+  const waitBuf = new Int32Array(new SharedArrayBuffer(4));
+  const deadline = Date.now() + TRUST_LOCK_TIMEOUT_MS;
+  for (;;) {
+    try {
+      fs.writeFileSync(lockPath, String(process.pid), { flag: 'wx' });
+      break;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+    }
+    if (lockHolderDead(lockPath)) {
+      fs.rmSync(lockPath, { force: true });
+      continue;
+    }
+    if (Date.now() >= deadline) {
+      throw new Error('satellite-replay-consumer: trust lock ' + lockPath + ' still held after ' + TRUST_LOCK_TIMEOUT_MS + 'ms');
+    }
+    Atomics.wait(waitBuf, 0, 0, TRUST_LOCK_RETRY_MS);
+  }
+  try {
+    return fn();
+  } finally {
+    fs.rmSync(lockPath);
+  }
+}
+
 // claude -p refuses an untrusted workspace cwd (trust dialog can only be
 // accepted by a person, and there is no CLI bypass). The consumer dir is
 // fresh per run, so pre-accept trust for it: the resolution the claude
@@ -97,6 +149,11 @@ function rewriteInjectors(consumer: string): void {
 // other entry is preserved byte-wise.
 export function acceptConsumerTrust(consumerRoot: string, claudeJsonPath?: string): void {
   const store = claudeJsonPath ?? path.join(os.homedir(), '.claude.json');
+  fs.mkdirSync(path.dirname(store), { recursive: true });
+  withTrustLock(store, () => writeTrust(store, consumerRoot));
+}
+
+function writeTrust(store: string, consumerRoot: string): void {
   let data: Record<string, unknown> = {};
   if (fs.existsSync(store)) {
     try {
@@ -113,8 +170,9 @@ export function acceptConsumerTrust(consumerRoot: string, claudeJsonPath?: strin
   entry.hasTrustDialogAccepted = true;
   projects[consumerRoot] = entry;
   data.projects = projects;
-  fs.mkdirSync(path.dirname(store), { recursive: true });
-  fs.writeFileSync(store, JSON.stringify(data, null, 2) + '\n', 'utf8');
+  const tmp = store + '.' + process.pid + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n', 'utf8');
+  fs.renameSync(tmp, store);
 }
 
 export async function createReplayConsumer(
@@ -124,12 +182,12 @@ export async function createReplayConsumer(
   const sourceRoot = options.root ?? FRAMEWORK_ROOT;
   const status = runGit(['status', '--porcelain'], sourceRoot);
   if (status !== '') throw new DirtyWorktreeError(status);
-  const revision = runGit(['rev-parse', 'HEAD'], sourceRoot);
+  const revision = runGit(['rev-parse', '--verify', (options.revision ?? 'HEAD') + '^{commit}'], sourceRoot);
 
   const consumerRoot = path.join(evidenceDir, 'consumer');
   fs.mkdirSync(consumerRoot, { recursive: true });
   const archivePath = path.join(evidenceDir, 'head.tar');
-  runGit(['archive', '-o', archivePath, 'HEAD'], sourceRoot);
+  runGit(['archive', '-o', archivePath, revision], sourceRoot);
   execFileSync('tar', ['-xf', archivePath, '-C', consumerRoot]);
   fs.rmSync(archivePath);
   runGit(['init', '-q'], consumerRoot);
