@@ -13,6 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 const { parse } = require('node-html-parser');
+const babelParser = require('@babel/parser');
 const {
   walkHtmlFiles,
   MetaSliceDistError
@@ -26,7 +27,6 @@ const EXAMPLE_LIMIT = 3;
 const EXTERNAL_TARGET = /^(?:[a-z][a-z0-9+.-]*:)?\/\//i;
 const HREF_SCHEME = /^([a-z][a-z0-9+.-]*):/i;
 const HTTP_SCHEME = /^https?$/i;
-const PRERENDER = /export\s+const\s+prerender\s*=\s*(true|false)\b/;
 
 function basePathname(policy) {
   const trimmed = String(policy.base).trim();
@@ -163,9 +163,17 @@ function routeFromPageFile(rel) {
 function frontmatterPrerendered(filePath, defaultPrerender) {
   const source = fs.readFileSync(filePath, 'utf8');
   const end = source.startsWith('---') ? source.indexOf('---', 3) : -1;
-  const code = end >= 0 ? source.slice(3, end) : source;
-  const match = code.match(PRERENDER);
-  return match === null ? defaultPrerender : match[1] === 'true';
+  const code = filePath.endsWith('.astro') ? (end >= 0 ? source.slice(3, end) : '') : source;
+  const ast = babelParser.parse(code, { sourceType: 'module', plugins: ['typescript'] });
+  for (const statement of ast.program.body) {
+    if (statement.type !== 'ExportNamedDeclaration' || statement.declaration === null
+      || statement.declaration.type !== 'VariableDeclaration') continue;
+    for (const declaration of statement.declaration.declarations) {
+      if (declaration.id.type === 'Identifier' && declaration.id.name === 'prerender'
+        && declaration.init !== null && declaration.init.type === 'BooleanLiteral') return declaration.init.value;
+    }
+  }
+  return defaultPrerender;
 }
 
 function walkPageFiles(dir, out) {
