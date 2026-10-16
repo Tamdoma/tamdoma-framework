@@ -358,6 +358,20 @@ test("a generated file edited after conversion is a finding on rerun", async () 
   expect(second.stderr).toContain("404.astro");
 }, 120000);
 
+test("repair B-F1 refuses a comp-prefixed cart drawer mounted in BaseLayout", async () => {
+  const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const layoutPath: string = path.join(projectDir, "src/layouts/BaseLayout.astro");
+  await writeFile(path.join(projectDir, "src/components/comp-cart-drawer.astro"), '<aside id="cart-drawer">Cart</aside>');
+  await writeFile(layoutPath, readFileSync(layoutPath, "utf8")
+    .replace("import Header", "import CartDrawer from '../components/comp-cart-drawer.astro';\nimport Header")
+    .replace("<main", "<CartDrawer /><main"));
+  const result: RunResult = runWriteProfile(baseArgs(projectDir));
+  expect(result.exitCode).toBe(1);
+  expect(result.out).toContain("REPLACED_FILE_EXTRA");
+  expect(result.out).toContain("comp-cart-drawer.astro");
+  expect(readFileSync(layoutPath, "utf8")).toContain("<CartDrawer />");
+}, 60000);
+
 test("env names come from the registry, never the label", async () => {
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const { exitCode } = runWriteProfile(baseArgs(projectDir));
