@@ -146,6 +146,7 @@ export function computeWrittenPaths(projectPath: string): string[] {
     path.join("src", "emdash", "site-settings.ts"),
     path.join("src", "emdash", "worker-redirects.ts"),
     path.join("src", "emdash", "security-headers.json"),
+    path.join("src", "emdash", "canonical-host.json"),
     path.join("src", "emdash", "csp-policy.json"),
     path.join("src", "pages", "index.astro"),
     path.join("src", "pages", "404.astro"),
