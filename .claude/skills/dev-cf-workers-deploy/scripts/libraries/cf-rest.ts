@@ -28,8 +28,9 @@ export type CfRestClient = {
   zoneByName(name: string): Promise<string | null>;
   listEmailSendingSubdomains(zoneId: string): Promise<Array<{ name: string; enabled: boolean }>>;
   accountSubscriptions(): Promise<Array<{ rate_plan: { id: string }; product: { name: string }; state: string }>>;
-  triggerBuild(triggerUuid: string, branch: string): Promise<string>;
+  triggerBuild(triggerUuid: string, branch: string, commitHash: string): Promise<string>;
   buildStatus(buildUuid: string): Promise<BuildPollStatus>;
+  buildCommit(buildUuid: string): Promise<string>;
   dnsRecords(zoneId: string, hostname: string): Promise<DnsRecord[]>;
   deleteDnsRecord(zoneId: string, recordId: string): Promise<string>;
   createDnsRecord(zoneId: string, record: DnsRecord): Promise<DnsRecord>;
@@ -76,6 +77,7 @@ type WorkerSettingsResponse = {
 type BuildGetResponse = {
   build_outcome?: "success" | "fail" | "skipped" | "cancelled" | "terminated" | null;
   status?: string | null;
+  build_trigger_metadata?: { commit_hash?: string | null } | null;
 };
 
 type CertificatePack = {
@@ -438,11 +440,11 @@ export const createCfRestClient = (
       return listPaginated<{ rate_plan: { id: string }; product: { name: string }; state: string }>("/subscriptions", "validation/emdash-preflight", []);
     },
 
-    async triggerBuild(triggerUuid: string, branch: string): Promise<string> {
+    async triggerBuild(triggerUuid: string, branch: string, commitHash: string): Promise<string> {
       const response = await request<{ build_uuid?: string; uuid?: string }>(
         accountBase,
         `/builds/triggers/${triggerUuid}/builds`,
-        { method: "POST", body: JSON.stringify({ branch }) },
+        { method: "POST", body: JSON.stringify({ branch, commit_hash: commitHash }) },
         "validation/build-poll",
         { build_uuid: "dry-run-build" },
         "BUILDS_TRIGGER_FAILED",
@@ -459,6 +461,17 @@ export const createCfRestClient = (
         { build_outcome: "success", status: "stopped" },
       );
       return normalizeBuildStatus(response.result, buildUuid);
+    },
+
+    async buildCommit(buildUuid: string): Promise<string> {
+      const response = await request<BuildGetResponse>(
+        accountBase,
+        `/builds/builds/${buildUuid}`,
+        { method: "GET" },
+        "validation/build-poll",
+        {},
+      );
+      return response.result.build_trigger_metadata?.commit_hash ?? "";
     },
 
     async dnsRecords(zoneId: string, hostname: string): Promise<DnsRecord[]> {

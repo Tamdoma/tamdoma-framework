@@ -125,6 +125,7 @@ const gateClient = (
   accountSubscriptions: unexpectedCall("accountSubscriptions"),
   triggerBuild: unexpectedCall("triggerBuild"),
   buildStatus: unexpectedCall("buildStatus"),
+  buildCommit: unexpectedCall("buildCommit"),
   dnsRecords: unexpectedCall("dnsRecords"),
   deleteDnsRecord: unexpectedCall("deleteDnsRecord"),
   createDnsRecord: unexpectedCall("createDnsRecord"),

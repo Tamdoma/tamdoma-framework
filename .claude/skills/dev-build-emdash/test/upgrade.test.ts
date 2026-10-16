@@ -718,7 +718,7 @@ test("push pins its build to the bump commit and a different recorded commit mar
     const base = gateClient(harness.calls);
     harness.deps.client = {
       ...base,
-      buildCommit: async () => recorded === "pin" ? BUMP_COMMIT : recorded,
+      buildCommit: async () => recorded === "pin" ? (harness.calls.buildPins.at(-1) ?? "") : recorded,
     } as CfRestClient;
 
     const error: { code: string } = await captureCode(() => cliMain(harness.runArgv(), harness.deps));
@@ -733,12 +733,20 @@ test("push pins its build to the bump commit and a different recorded commit mar
       const rollbackBuild = (record.rollback?.["push"] as Record<string, unknown> | undefined)?.["build"] as Record<string, unknown> | undefined;
       expect(rollbackBuild).toMatchObject({ ok: true, build_uuid: "build-uuid-1" });
     } else {
-      expect(harness.calls.buildPins).toEqual([BUMP_COMMIT]);
+      // The no-go rollback push pins the revert head and hits the same mismatch.
+      expect(harness.calls.buildPins).toEqual([BUMP_COMMIT, "sha-revert-3"]);
       expect(build).toMatchObject({
         ok: false,
         code: "BUILD_COMMIT_MISMATCH",
         build_uuid: "build-uuid-1",
         expected: BUMP_COMMIT,
+        recorded: "sha-other",
+      });
+      const rollbackBuild = (record.rollback?.["push"] as Record<string, unknown> | undefined)?.["build"] as Record<string, unknown> | undefined;
+      expect(rollbackBuild).toMatchObject({
+        ok: false,
+        code: "BUILD_COMMIT_MISMATCH",
+        expected: "sha-revert-3",
         recorded: "sha-other",
       });
     }

@@ -592,6 +592,9 @@ const createRollbackClient = (
   buildStatus: async () => {
     throw new Error("unexpected buildStatus");
   },
+  buildCommit: async () => {
+    throw new Error("unexpected buildCommit");
+  },
   dnsRecords: async () => records,
   deleteDnsRecord: async (_zoneId, recordId) => {
     deletedRecordIds.push(recordId);
@@ -869,14 +872,19 @@ const prepareReviewDeployFixture = async (fixture: Fixture): Promise<void> => {
   });
 };
 
-const reviewBuildClient = (status: "success" | "failed" = "success", events: string[] = []): CfRestClient => ({
-  ...createRollbackClient([], [], [], "active"),
-  triggerBuild: async () => {
-    events.push("trigger-build");
-    return "review-build-1";
-  },
-  buildStatus: async () => status,
-});
+const reviewBuildClient = (status: "success" | "failed" = "success", events: string[] = []): CfRestClient => {
+  let pinned = "";
+  return {
+    ...createRollbackClient([], [], [], "active"),
+    triggerBuild: async (_triggerUuid: string, _branch: string, commitHash: string) => {
+      pinned = commitHash;
+      events.push("trigger-build");
+      return "review-build-1";
+    },
+    buildStatus: async () => status,
+    buildCommit: async () => pinned,
+  };
+};
 
 const successfulCspProof = evaluatePolicyOccurrences([{
   source: "header",
@@ -2200,6 +2208,7 @@ test("review_deploy pins its build to the committed review sha", async () => {
 
 test("review_deploy halts BUILD_COMMIT_MISMATCH when the build record carries a different commit", async () => {
   const fixture = await createFixture("review-deploy-commit-mismatch");
+  await prepareReviewDeployFixture(fixture);
   const client = {
     ...reviewBuildClient("success"),
     buildCommit: async () => "0000000000000000000000000000000000000000",
@@ -3386,6 +3395,7 @@ test("go_live performs no DNS mutation when the review-off widget probe fails", 
     ], deletedRecordIds, [], "active"),
     triggerBuild: async () => "review-off-build",
     buildStatus: async () => "success",
+    buildCommit: async () => "review-off-commit",
   };
 
   await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
@@ -3413,6 +3423,7 @@ test("go_live preserves the review-off build identifier when the build fails", a
     ...createRollbackClient([], [], [], "active"),
     triggerBuild: async () => "review-off-build",
     buildStatus: async () => "failed",
+    buildCommit: async () => "review-off-commit",
   };
 
   await expect(runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
@@ -3437,7 +3448,9 @@ test("review-off pins its build to the committed review-off sha and halts BUILD_
     await writeYaml(fixture.projectConfigPath, config);
     const pinned: Array<string | undefined> = [];
     const client = {
-      ...createRollbackClient([], [], [], "active"),
+      ...createRollbackClient([
+        { id: "old-a", name: "www.example.test", type: "A", content: "203.0.113.10", proxied: true, ttl: 300 },
+      ], [], [], "active"),
       triggerBuild: async (_triggerUuid: string, _branch: string, commitHash?: string) => {
         pinned.push(commitHash);
         return "review-off-build";
@@ -3485,6 +3498,7 @@ test("go_live persists dedicated review-off proof before the first DNS mutation"
     ], [], [], "active"),
     triggerBuild: async () => "review-off-build",
     buildStatus: async () => "success",
+    buildCommit: async () => "review-off-commit",
     deleteDnsRecord: async () => { throw new Error("fixture DNS mutation reached"); },
   };
   delete process.env.GITHUB_REPO_TOKEN;
@@ -5730,6 +5744,7 @@ const emdashBringUpClient = (state: EmdashFakeState, events: string[]): CfRestCl
     events.push("build-status");
     return "success";
   },
+  buildCommit: async () => "commit-sha-1",
 });
 
 const installEmdashSpawnStub = async (
@@ -6167,6 +6182,7 @@ describe("emdash go-live", () => {
       return "build-9";
     },
     buildStatus: async () => "success",
+    buildCommit: async () => "commit-sha-9",
     createCanonicalRedirect: async () => "redirect-1",
   });
 
@@ -6325,22 +6341,21 @@ describe("emdash go-live", () => {
       } as CfRestClient;
       Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
 
-      const error = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+      const outcome = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
         createCfRestClient: () => client,
         fetchServedCsp: servedCspFetch(),
         ...emdashGoLiveGitFakes(),
       }).then(
-        () => { throw new Error("expected completion or BUILD_COMMIT_MISMATCH"); },
-        (reason) => reason as Error,
+        (evidence) => ({ evidence }),
+        (reason) => ({ error: reason as DeployHalt }),
       );
 
       expect(pinned).toEqual(["commit-sha-9"]);
       if (recorded === "pin") {
-        expect((error as DeployHalt).code ?? "").not.toBe("BUILD_COMMIT_MISMATCH");
+        expect("error" in outcome).toBe(false);
       } else {
-        const haltError = error as DeployHalt;
-        expect(haltError.code).toBe("BUILD_COMMIT_MISMATCH");
-        expect(haltError.context).toMatchObject({ build_uuid: "build-9", expected: "commit-sha-9", recorded });
+        expect(outcome.error?.code).toBe("BUILD_COMMIT_MISMATCH");
+        expect(outcome.error?.context).toMatchObject({ build_uuid: "build-9", expected: "commit-sha-9", recorded });
       }
     }
   });
@@ -7904,10 +7919,15 @@ cpSync("src-site", "dist", { recursive: true });
   delete goLiveHandoff.inputs.dry_run;
   await writeJson(fixture.goLiveHandoffPath, goLiveHandoff);
   await writePublishedBuildIdentity(fixture);
+  let pinned = "";
   const client: CfRestClient = {
     ...createRollbackClient([], [], [], "active"),
-    triggerBuild: async () => "review-off-build",
+    triggerBuild: async (_triggerUuid: string, _branch: string, commitHash: string) => {
+      pinned = commitHash;
+      return "review-off-build";
+    },
     buildStatus: async () => "success",
+    buildCommit: async () => pinned,
   };
 
   await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
@@ -9447,6 +9467,7 @@ describe("uploads record and kit", () => {
         ...createRollbackClient([], [], [], "active"),
         triggerBuild: async () => "review-off-build",
         buildStatus: async () => "success",
+        buildCommit: async () => "review-off-commit",
       }),
       resolveTransportRemote: async () => ({ mode: "configured", name: "origin" }),
       commitExactFiles: async (input) => {
@@ -9590,6 +9611,7 @@ describe("upload deploy config", () => {
         return "review-off-build";
       },
       buildStatus: async () => "success",
+      buildCommit: async () => "review-off-commit",
       deleteDnsRecord: async (_zoneId: string, recordId: string) => {
         events.push(`dns-delete:${recordId}`);
         deleted.push(recordId);
