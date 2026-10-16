@@ -12,7 +12,7 @@
 //
 // Run: node run.js   (live step: REMOTE_IMAGE_LIVE=1 node run.js)
 
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import { createRequire } from 'node:module';
@@ -68,21 +68,24 @@ const buildEnv = {
   HTTPS_PROXY: proxyAddr,
   NO_PROXY: '',
   no_proxy: '',
+  NODE_USE_ENV_PROXY: '1',
   ASTRO_TELEMETRY_DISABLED: '1',
 };
 
 console.log('remote-image: astro build (proxied, recording)...');
 fs.rmSync(path.join(siteDir, '.astro'), { recursive: true, force: true });
-const build = spawnSync('bunx', ['astro', 'build'], {
-  cwd: siteDir,
-  env: buildEnv,
-  encoding: 'utf8',
-  timeout: 300_000,
+const buildStatus = await new Promise((resolve, reject) => {
+  const build = spawn('bunx', ['astro', 'build'], {
+    cwd: siteDir,
+    env: buildEnv,
+    stdio: 'inherit',
+    timeout: 300_000,
+  });
+  build.once('error', reject);
+  build.once('close', resolve);
 });
-process.stdout.write(build.stdout ?? '');
-process.stderr.write(build.stderr ?? '');
 await new Promise((resolve) => proxy.close(() => resolve()));
-if (build.status !== 0) {
+if (buildStatus !== 0) {
   console.error('remote-image: astro build failed');
   process.exit(1);
 }
