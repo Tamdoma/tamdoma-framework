@@ -1,0 +1,20 @@
+{
+  "$schema": "composition-v1",
+  "page": "/legacy",
+  "pageType": "CUSTOM",
+  "title": "Legacy",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-legacy-band",
+      "shape": "mega-banner",
+      "content_source": "banner"
+    },
+    {
+      "order": 2,
+      "component": "comp-no-such-file",
+      "shape": "body-prose",
+      "content_source": "body"
+    }
+  ]
+}

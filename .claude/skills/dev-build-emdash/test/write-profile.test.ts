@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
-import { cp, mkdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { dump } from "js-yaml";
@@ -79,6 +80,39 @@ async function applyNegative(projectDir: string, code: string): Promise<Record<s
     await cp(filesDir, projectDir, { recursive: true });
   }
   return env;
+}
+
+/** Recursive rel-path -> sha256 map over a tree, excluding .emdash/ (step telemetry). */
+async function hashTree(root: string): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const walk = async (dir: string): Promise<void> => {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      const rel = path.relative(root, full).split(path.sep).join("/");
+      if (rel === ".emdash" || rel.startsWith(".emdash/")) continue;
+      if (entry.isDirectory()) await walk(full);
+      else if (entry.isFile()) out.set(rel, createHash("sha256").update(await readFile(full)).digest("hex"));
+    }
+  };
+  await walk(root);
+  return out;
+}
+
+function treeEqual(a: Map<string, string>, b: Map<string, string>): boolean {
+  return a.size === b.size && [...a].every(([k, v]) => b.get(k) === v);
+}
+
+async function seedSteps(projectDir: string): Promise<string> {
+  const record = JSON.stringify({
+    name: "earlier-step",
+    exit_code: 0,
+    argv: ["earlier"],
+    started_at: "2026-01-01T00:00:00.000Z",
+    seconds: 0.1,
+  }) + "\n";
+  await mkdir(path.join(projectDir, ".emdash"), { recursive: true });
+  await writeFile(path.join(projectDir, ".emdash", "steps.jsonl"), record);
+  return record;
 }
 
 function baseArgs(projectDir: string): string[] {
@@ -181,6 +215,146 @@ test("happy path converts the fixture", async () => {
   expect(productRoute).toContain("data/shared/navigation.json");
   const layout = readFileSync(path.join(projectDir, "src", "layouts", "BaseLayout.astro"), "utf8");
   expect(layout).toContain('lang = "hr"');
+}, 120000);
+
+test("unfit fixture refuses once with every finding and writes nothing", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "CONVERT_UNFIT");
+  const seeded = await seedSteps(projectDir);
+  const before = await hashTree(projectDir);
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("SITETITLE_MISSING");
+  expect(out).toContain("SHARED_DATA_MISSING");
+  expect(out).toContain("site-chrome.json");
+  expect(out).toContain("DATA_IMPORT_REMAINS");
+  expect(out).toContain("Badge.astro");
+  expect(out).toContain("@data/pages/home.json");
+  expect(out).toContain("FORMS_DECLARED");
+  expect(out).toContain("forms.yaml");
+  const after = await hashTree(projectDir);
+  expect(treeEqual(before, after)).toBe(true);
+  const steps = readFileSync(path.join(projectDir, ".emdash", "steps.jsonl"), "utf8");
+  expect(steps.startsWith(seeded)).toBe(true);
+  const records = steps.trim().split("\n").map((l) => JSON.parse(l) as { name: string; exit_code: number });
+  expect(records.length).toBe(2);
+  expect(records[1]?.name).toBe("write-profile");
+  expect(records[1]?.exit_code).toBe(1);
+}, 60000);
+
+test("unfit refusal with no prior step log appends exactly one failure record", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "CONVERT_UNFIT");
+  const before = await hashTree(projectDir);
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(treeEqual(before, await hashTree(projectDir))).toBe(true);
+  const steps = readFileSync(path.join(projectDir, ".emdash", "steps.jsonl"), "utf8").trim().split("\n");
+  expect(steps.length).toBe(1);
+  expect((JSON.parse(steps[0] as string) as { name: string }).name).toBe("write-profile");
+}, 60000);
+
+test("tsconfig paths alias resolving into src/data is a finding", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "ALIAS_DATA_IMPORT");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("DATA_IMPORT_REMAINS");
+  expect(out).toContain("Badge.astro");
+  expect(out).toContain("@data/pages/home.json");
+}, 60000);
+
+test("tsconfig paths alias that resolves nowhere is a finding naming the specifier", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "ALIAS_UNRESOLVED");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("ALIAS_UNRESOLVED");
+  expect(out).toContain("Badge.astro");
+  expect(out).toContain("@data/no-such-thing");
+}, 60000);
+
+test("astro config extra integration, adapter and vite plugin are findings", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "ASTRO_CONFIG_EXTRA");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("ASTRO_CONFIG_EXTRA");
+  expect(out).toContain("mdx");
+  expect(out).toContain("node");
+  expect(out).toContain("vite-plugin-inspect");
+}, 60000);
+
+test("unreadable astro config integrations value is a finding", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "ASTRO_CONFIG_UNREADABLE");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("ASTRO_CONFIG_UNREADABLE");
+  expect(out).toContain("astro.config.mjs");
+}, 60000);
+
+test("a recorded worker.uploads is a finding", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "WORKER_UPLOADS");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("WORKER_UPLOADS");
+  expect(out).toContain("fixture-uploads");
+}, 60000);
+
+test("a component the kit replacement drops is a finding", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "REPLACED_FILE_EXTRA");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("REPLACED_FILE_EXTRA");
+  expect(out).toContain("BaseLayout.astro");
+  expect(out).toContain("CartDrawer");
+}, 60000);
+
+test("a component outside the rewritten chrome files reading chrome data is a finding", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "CHROME_DATA_OUTSIDE_REWRITE");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("CHROME_DATA_OUTSIDE_REWRITE");
+  expect(out).toContain("PromoBar.astro");
+}, 60000);
+
+test("unmapped roles and missing block components are findings before any write", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "ROLE_BLOCK_UNMAPPED");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("ROLE_UNMAPPED");
+  expect(out).toContain("mega-banner");
+  expect(out).toContain("BLOCK_RENDERER_MISSING");
+  expect(out).toContain("comp-no-such-file");
+  expect(existsSync(path.join(projectDir, "src", "middleware.ts"))).toBe(false);
+}, 60000);
+
+test("a generated file edited after conversion is a finding on rerun", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const first = runStdout(baseArgs(projectDir));
+  expect(first.exitCode).toBe(0);
+  const notFound = path.join(projectDir, "src", "pages", "404.astro");
+  await writeFile(notFound, readFileSync(notFound, "utf8") + "\n<!-- edited after conversion -->\n");
+  const second = runStdout(baseArgs(projectDir));
+  expect(second.exitCode).toBe(1);
+  expect(second.stderr).toContain("CONVERT_UNFIT");
+  expect(second.stderr).toContain("GENERATED_FILE_CHANGED");
+  expect(second.stderr).toContain("404.astro");
 }, 120000);
 
 test("env names come from the registry, never the label", async () => {
