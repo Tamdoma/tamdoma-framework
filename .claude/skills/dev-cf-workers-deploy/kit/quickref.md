@@ -52,6 +52,8 @@ go_live:
   durability_model: config_declared
 ```
 
+`zone_id: null` means no zone yet, and `custom_domains: []` is valid before go-live. Go-live requires a real zone id and at least one custom domain, including dry-run and unconfirmed preview.
+
 `output_dir` counts from the repo clone root and includes `repo_subdirectory` when it is not `/` — for a site in `website/`, `website/dist`. deploy.yaml is machine-written: prep and later deploy actions rewrite the file whole, comments are not kept, and notes belong in workspace docs under `.spec/workspaces/<workspace>/`.
 
 `github_token_env` is optional and authorizes GitHub REST calls and repository provisioning. When absent, the operator-created repository and numeric `repo_id` path remains supported. Git transport prefers an authenticating configured `origin` that identifies the target repository and uses the token only as an override after ambient transport is unavailable; `review_deploy` and `go_live` never require the token. When present, `dev-cf-workers-setup provision_handoff` can resolve an existing private repo id and create the repo when the explicit greenfield policy is used.
