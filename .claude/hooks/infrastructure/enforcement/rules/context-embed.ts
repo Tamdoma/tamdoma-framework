@@ -12,7 +12,14 @@
  *   - Unit spec must have: inputs.voice populated (non-null)
  *   - If inputs.voice is null/missing -> BLOCK with actionable message
  *
- * This prevents shipping neutral-tone content when brand voice was intended.
+ * context-not-embedded: prevents a unit from shipping neutral-tone content
+ * when the handoff provided brand voice (or another embed_as input) but prep
+ * did not embed it in the unit spec. Accepts a context input the handoff did
+ * not provide, which needs no embedding.
+ *
+ * context-embed-spec-unreadable: prevents the embed check from being skipped
+ * when the unit spec named in the handoff cannot be read. Accepts a handoff
+ * with no unit_spec_path, which input validation handles elsewhere.
  */
 
 import * as fs from 'fs';

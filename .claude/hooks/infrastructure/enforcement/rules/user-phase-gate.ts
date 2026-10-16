@@ -13,6 +13,15 @@
  * - All other actors (system, skill) -> allowed
  *
  * Unavailable state remains fail-open. Invalid extension selection blocks.
+ *
+ * user-phase-gate: prevents a skill from producing what the operator must
+ * supply in a user phase, such as the /.spec/shared/business/ files during
+ * info-gathering. Accepts the main-session agent filling those files on the
+ * operator's request, since that spawns no skill.
+ *
+ * extension-selection-invalid: prevents skills from running when the current
+ * phase actor cannot be resolved from the extension selection. Accepts
+ * unavailable phase state, which stays fail-open.
  */
 
 import { makeRuleResult, pushBlock } from '../../hook-logger';

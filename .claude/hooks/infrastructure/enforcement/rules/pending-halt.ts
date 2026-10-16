@@ -4,6 +4,9 @@
  *
  * Blocks new spawns until HALT from previous skill is resolved.
  * HALT indicates missing required inputs that must be gathered.
+ *
+ * Prevents later skills from running without the inputs a previous skill
+ * halted on. Accepts every spawn once that halt is cleared.
  */
 
 import { makeRuleResult, pushBlock } from '../../hook-logger';

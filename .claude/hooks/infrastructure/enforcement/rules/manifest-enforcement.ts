@@ -7,6 +7,21 @@
  *
  * Level 2 enforcement: semantic validation that unit exists and is pending.
  * Level 1 (DRY) is handled by handoff-schema rule validating required inputs.
+ *
+ * manifest-path-outside-spec: prevents a file outside .spec/, reached by ../
+ * or a symlink, from standing in as the unit manifest. Accepts a symlinked
+ * path whose real path is under the root or workspace .spec/.
+ *
+ * manifest-not-found, manifest-read-error, manifest-parse-error: prevent a
+ * unit from running against a manifest that is missing, unreadable, or not
+ * YAML with a `units` list of objects. Accepts extra top-level keys.
+ *
+ * unit-not-found: prevents a unit_id the manifest does not list from running,
+ * so no work happens outside the planned units. Accepts the unit at any
+ * position in the list.
+ *
+ * unit-not-pending: prevents a unit that is already done, running or failed
+ * from running again. Accepts status `pending` in any letter case.
  */
 
 import * as fs from 'fs';

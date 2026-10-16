@@ -7,6 +7,11 @@
  * - Mandatory threshold (>=10 items): Block unless parallel enabled
  *
  * Honors PARALLEL OVERRIDE: ALLOW_SEQUENTIAL from UserPromptSubmit (one-shot).
+ *
+ * Prevents a parallelizable skill from running its work items (10+ by
+ * default) in one sequential agent, or a batched or internal-parallel skill
+ * from skipping its declared parallel lane, as validate-parallel-execution
+ * decides. Accepts a one-shot override, which admits that spawn once.
  */
 
 import { makeRuleResult, pushBlock, pushNotice, pushWarn } from '../../hook-logger';

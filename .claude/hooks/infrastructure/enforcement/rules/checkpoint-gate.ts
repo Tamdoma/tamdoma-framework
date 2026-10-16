@@ -8,6 +8,21 @@
  *
  * SKIP resolves the gate through UserPromptSubmit (CHECKPOINT OVERRIDE:
  * SKIP), never from Agent prompt content (which orchestrator can spoof).
+ *
+ * checkpoint-stopped: prevents any skill from running after the operator
+ * chose Stop at a checkpoint. Accepts every spawn again after RESUME.
+ *
+ * checkpoint-gate (invalid selection): prevents the gate from judging phase
+ * order against phases resolved from an invalid extension selection.
+ * Accepts a blueprint whose selection resolves.
+ *
+ * checkpoint-ambiguous: prevents a skill listed in several phases from being
+ * matched to the wrong phase and slipping past the gate when its handoff
+ * names neither phase nor scope. Accepts the same skill with a phase or scope.
+ *
+ * checkpoint-gate: prevents a skill in a slot after the gated phase from
+ * running before the operator approves the checkpoint. Accepts spawns in the
+ * gated phase's own slot or an earlier one.
  */
 
 import { makeRuleResult, pushBlock, pushWarn } from '../../hook-logger';

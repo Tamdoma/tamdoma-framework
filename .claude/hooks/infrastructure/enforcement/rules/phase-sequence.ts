@@ -5,6 +5,14 @@
  * Ensures blueprint phases execute in declared order (Blueprint mode only).
  * Uses state.current_phase_index as authoritative source.
  * Blocks skipping phases; allows returning to previous phases (revisions).
+ *
+ * Declaration refusal: prevents a blueprint handoff from naming a phase the
+ * blueprint does not declare for that skill, or from resolving phases under an
+ * invalid extension selection. Accepts direct-mode handoffs, which skip it.
+ *
+ * Sequence refusal: prevents a phase from running before earlier phases are
+ * done or recorded as skipped, or outside an active revision's items, or under
+ * contradictory phase_reset state. Accepts a return to an earlier phase.
  */
 
 import { makeRuleResult, pushBlock } from '../../hook-logger';
