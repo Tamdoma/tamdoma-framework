@@ -17,6 +17,7 @@ interface ControlPoint {
 
 interface MeasuredRoute {
   cards: { items: { link: string; other_controls: ControlPoint[] }[] };
+  image_flags: { url: string }[];
 }
 
 const fixtureHtml = (slug: string): string =>
@@ -57,4 +58,21 @@ test("secondary card controls record their actual point and hit", () => {
   expect(button.hit).toBe("button");
   expect(button.owning_anchor).toBeNull();
   expect(button.obstruction).toBeNull();
+}, 60000);
+
+test("bounded remote renditions and width-srcset fallbacks are not flagged", () => {
+  const html: string = fixtureHtml("product").replace("</main>", `
+    <img src="https://fallback.example-cdn.test/original.png"
+      srcset="/assets/gallery-320w.png 320w, /assets/gallery-640w.png 640w"
+      sizes="100vw" alt="Width candidates">
+    <picture>
+      <source media="(min-width:2000px)"
+        srcset="https://cdn.shopify.com/shop/files/product.jpg?v=1&amp;width=800">
+      <img src="/assets/card.png" alt="Bounded Shopify rendition">
+    </picture>
+  </main>`);
+  const measured: MeasuredRoute = captureRoute("product", html);
+  expect(measured.image_flags.map((flag) => flag.url)).toEqual([
+    "https://images.example-cdn.test/acme-wrench.png",
+  ]);
 }, 60000);
