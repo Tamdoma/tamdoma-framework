@@ -24,7 +24,6 @@ const { parseDistRoot, assertDistRoot } = require('./lib/dist-dir');
 
 const REDIRECT_HOP_LIMIT = 32;
 const EXAMPLE_LIMIT = 3;
-const EXTERNAL_TARGET = /^(?:[a-z][a-z0-9+.-]*:)?\/\//i;
 const HREF_SCHEME = /^([a-z][a-z0-9+.-]*):/i;
 const HTTP_SCHEME = /^https?$/i;
 
@@ -85,11 +84,12 @@ function readRedirectRules(distRoot, policy, base) {
     const source = fields[0].startsWith('/') ? fields[0] : '/' + fields[0];
     const key = routeKey(source, base);
     if (rules.has(key)) continue;
-    const external = EXTERNAL_TARGET.test(fields[1]);
+    const target = new URL(fields[1], policy.site);
+    const external = target.host !== new URL(policy.site).host;
     rules.set(key, {
       status: fields[2] === undefined ? '' : fields[2],
       external,
-      targetPathname: external ? null : new URL(fields[1], policy.site).pathname
+      targetPathname: external ? null : target.pathname
     });
   }
   return rules;
