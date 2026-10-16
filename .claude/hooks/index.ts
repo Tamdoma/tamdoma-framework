@@ -142,23 +142,38 @@ function validateContentStructure(filePath: string, content: string): Validation
 function preWriteValidation(filePath: string, content: string, context: { previousState?: string; caller?: WriteCaller; operation?: 'Write' | 'Edit'; targetExists?: boolean } = {}): { allowed: boolean; results: any[] } {
   const results: any[] = [];
   const forkScratchResult = validateForkScratch(filePath, context.caller ?? { agentId: null });
+  // Prevents one fork from overwriting another fork's files in the shared
+  // session scratchpad. Accepts a fork write under <scratchpad_dir>/<agent_id>/
+  // and any write outside the scratchpad.
   if (!forkScratchResult.allowed) {
     results.push({ hook: 'fork-scratch', ...forkScratchResult });
     return { allowed: false, results };
   }
   const operation = context.operation ?? 'Write';
   const selectionResult = validateSelectionFields(filePath, content);
+  // Prevents an agent Write or Edit from changing selected_artifact_path,
+  // selected_artifact_hash, selection_log or retired_designs on state.md
+  // without the checked selection writer. Accepts edits to any other
+  // frontmatter field, and a new state.md.
   if (!selectionResult.allowed) {
     results.push({ hook: 'selection-fields', allowed: false, message: selectionResult.reason });
     return { allowed: false, results };
   }
   const orchestratorResult = validateOrchestratorWork(operation, { file_path: filePath, content: content, target_exists: context.targetExists }, context.caller);
+  // Prevents the main session from hand-writing a skill's deliverable, log or
+  // QA evidence, and a fork from writing outside its declared outputs, writing
+  // binary bytes, or overwriting an excluded worker's unconfirmed output.
+  // Accepts writes under .spec/orchestrator/, .spec/patches/ and .spec/config.md.
   if (!orchestratorResult.allowed) {
     results.push({ hook: 'orchestrator-work', ...orchestratorResult });
     return { allowed: false, results };
   }
   if (filePath.replace(/\\/g, '/').endsWith('orchestrator/state.md')) {
     const tupleResult = validateProgressionTuple(filePath, content);
+    // Prevents an agent Write or Edit from moving blueprint, phase,
+    // current_phase_index, phase_entered_at or blueprint_bindings on state.md
+    // past the checked progression writers, which would skip phase gates.
+    // Accepts edits to any other frontmatter field, and a new state.md.
     if (!tupleResult.allowed) {
       results.push({ hook: 'progression-tuple', ...tupleResult, message: tupleResult.reason });
       return { allowed: false, results };
@@ -174,6 +189,11 @@ function preWriteValidation(filePath: string, content: string, context: { previo
   for (const runValidation of validations) {
     const validation = runValidation();
     results.push(...validation.results);
+    // Prevents a write from landing past the first refusal of the frontmatter,
+    // spec-path, deploy-account, partner-identity, state-transition, batch,
+    // log-size, log-route, body-block or section-contract validator; each
+    // validator's file names its own outcome. Accepts a profiled check that
+    // fails while the active profile makes it warn-only.
     if (!validation.allowed) return { allowed: false, results };
   }
   return { allowed: true, results };
@@ -249,6 +269,9 @@ if (require.main === module) {
     runManualInvocation(process.argv.slice(2));
 
     const stdinResult = await readRequiredHookStdinJson();
+    // Prevents a Write or Edit from landing with every validation skipped
+    // because the hook could not parse its stdin. Accepts valid input for any
+    // tool, since tools other than Write and Edit exit allow.
     if (!stdinResult.ok) {
       const meta: Record<string, unknown> = { script: 'index.ts', error: stdinResult.error.message };
       emit('BLOCK', 'hook-input-invalid', 'Write/Edit enforcement hook received invalid stdin JSON', meta);
@@ -332,6 +355,9 @@ if (require.main === module) {
 
     exitAllow();
   })().catch((error) => {
+    // Prevents a Write or Edit from landing unvalidated when .spec/ setup or a
+    // validator throws. Accepts a failed lease refresh or target-exists probe,
+    // which are swallowed above.
     const meta: Record<string, unknown> = { script: 'index.ts', error: (error as Error).message };
     emit('BLOCK', 'pretool-write-error', 'Write/Edit pre-enforcement error, blocking', meta);
     exitBlock({

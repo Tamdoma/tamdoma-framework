@@ -251,6 +251,10 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
       caps: settings.caps,
       availableModels: settings.availableModels
     });
+    // Prevents a skill from launching under a model or effort other than its
+    // frontmatter pin, as when CLAUDE_CODE_EFFORT_LEVEL, a maxEffortLevel cap
+    // or availableModels overrides it, or a slot hands its worker a different
+    // pin. Accepts an inline skill with no pin, which runs under session settings.
     if (!decision.allow) {
       return guardBlock('effort-guard', {
         schema: 'effort-guard-decision/v1',
@@ -276,6 +280,10 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
     : null;
   if (transcriptPath !== null) {
     const decision = evaluateHostVersion(latestVersionStamp(transcriptPath), transcriptPath);
+    // Prevents a fork from launching on a Claude Code version where the ten
+    // ordered `!` context pages were never proven to arrive (proven on 2.1.280
+    // and 2.1.289), so the skill would run without its injected pages.
+    // Accepts any stamp at or above 2.1.280, including newer minor versions.
     if (!decision.allow) {
       return guardBlock('host-version', {
         schema: 'effort-guard-decision/v1',
@@ -294,6 +302,11 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
 
   const { validateResumeDispatch } = require('../validation/validate-orchestrator-work');
   const resumeDispatchResult = validateResumeDispatch(invocation.handoffPath, skillName);
+  // Prevents work from being dispatched after a compaction while the workspace
+  // awaits operator resume and resume-state.md is missing, stale, or names a
+  // parked handoff whose path or digest no longer matches. Accepts
+  // admin-create-resume-state, which writes that artifact, and any dispatch
+  // once workflow_state is no longer awaiting_operator_resume.
   if (!resumeDispatchResult.allowed) {
     const message: string = resumeDispatchResult.message || '[tamdoma][BLOCK][resume-dispatch] Skill dispatch blocked by Workspace Resume State freshness gate';
     return { decision: 'block', message, rule: 'resume-dispatch', code: 'resume-dispatch', file: invocation.handoffPath, diagnostic: message };
@@ -301,6 +314,10 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
 
   const { validateRetiredDispatch } = require('../validation/validate-orchestrator-work');
   const retiredDispatchResult = validateRetiredDispatch(invocation.handoffPath, invocation.handoff);
+  // Prevents a handoff from writing (create output_path or repair path) a
+  // design that the mockup selection retired, so later phases never build on
+  // a variant the selection passed over. Accepts a handoff that writes the
+  // selected artifact or any path outside the retired set.
   if (!retiredDispatchResult.allowed) {
     const message: string = retiredDispatchResult.message || '[tamdoma][BLOCK][retired-dispatch] Skill dispatch blocked: writes a retired design';
     return { decision: 'block', message, rule: 'retired-dispatch', code: 'retired-dispatch', file: invocation.handoffPath, diagnostic: message };
@@ -315,6 +332,10 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
       const done = frontmatter !== null && !isFrontmatterError(frontmatter)
         && (DONE_LOG_RESULTS.has(String(frontmatter.result ?? '').toLowerCase())
           || DONE_LOG_STATUSES.has(String(frontmatter.status ?? '').toLowerCase()));
+      // Prevents a second dispatch from overwriting a finished run's log, the
+      // record posttool reads to complete the dispatch and advance the phase.
+      // Accepts a declared log path that holds a log with any other result,
+      // such as a failed run being retried.
       if (done) {
         emit('BLOCK', 'log-collision', 'Declared log path already holds a DONE log', {
           script: 'pretool-skill.ts',
@@ -423,6 +444,10 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
       abandonDeclaredOutputWindow(windowKey);
     }
     // Enforcement errors (including state write failures) fail closed
+    // Prevents a skill from launching unchecked, or with no slot record, guard
+    // decision or declared-output window, when enforcement or a hook-state
+    // write throws. Accepts a declared output directory that cannot be
+    // created, which only warns above.
     console.error(`[pretool-skill] Enforcement error, blocking: ${(enforcementErr as Error).message}`);
     return {
       decision: 'block',
@@ -437,6 +462,9 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
 
 async function main(): Promise<void> {
   const stdinResult = await readRequiredHookStdinJson();
+  // Prevents a framework Skill call from running with every admission check
+  // skipped because the hook could not parse its stdin. Accepts valid input
+  // for any tool, since non-Skill tools and non-framework skills exit allow.
   if (!stdinResult.ok) {
     const meta: Record<string, unknown> = { script: 'pretool-skill.ts', error: stdinResult.error.message };
     emit('BLOCK', 'hook-input-invalid', 'Skill enforcement hook received invalid stdin JSON', meta);
@@ -509,6 +537,9 @@ async function main(): Promise<void> {
     }
     exitAllow();
   } catch (error) {
+    // Prevents a framework skill from launching unchecked when the registry,
+    // invocation normalizing or lease admission throws. Accepts a failed lease
+    // refresh, which is swallowed above.
     const meta: Record<string, unknown> = { script: 'pretool-skill.ts', error: (error as Error).message };
     emit('BLOCK', 'pretool-skill-error', 'Skill pre-enforcement error, blocking', meta);
     const rawToolUseId = stdinResult.data.raw.tool_use_id;

@@ -18,6 +18,10 @@ async function main(): Promise<void> {
     try { refreshLease(hookData.sessionId, leaseNow()); } catch {}
   }
 
+  // Prevents a forked agent from recording a mockup selection, which sets the
+  // selected artifact, its hash and the selection log on state.md and retires
+  // the other variants. Accepts the main session running the script, and a
+  // fork running any other Bash command.
   const command: string = hookData.toolInput.command as string;
   if (hookData.agentId && /select-mockup\.ts/.test(command)) {
     const message: string = '[tamdoma][BLOCK][selection-writer] select-mockup.ts refuses forked callers (agent_id present)';

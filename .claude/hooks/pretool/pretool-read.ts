@@ -71,6 +71,10 @@ async function main(): Promise<void> {
   // D10: a subagent reads only the business files a live source_paths window declares.
   if (hookData.agentId !== null) {
     const businessPath: BusinessRealPathResult = resolveBusinessRealPath(filePath);
+    // Prevents a batch worker from writing client copy from a business-folder
+    // file outside its units' source_paths, so the copy draws only on the
+    // sources the manifest named. Accepts main-session reads, and subagent
+    // reads while no live window declares read_business_paths.
     if (businessPath.status !== 'outside-root' && businessReadDecision(businessPath.normalized) === 'undeclared') {
       // The path rides in the message because kv() truncates meta values at 80 chars.
       const message: string = 'Subagent business read is outside the declared source_paths path=' + filePath;
@@ -124,6 +128,10 @@ async function main(): Promise<void> {
     // R4: Gate large artifact reads
     if (fileSize > MAX_ARTIFACT_BYTES) {
       emit('WARN', 'artifact-size', `Large deliverable (${fileSize} bytes); prefer log/QA`, { path: filePath, size: fileSize });
+      // Prevents the orchestrator from pulling a whole large deliverable into
+      // its context instead of the run's log or a QA skill, when the operator
+      // set TAMDOMA_BLOCK_ARTIFACT_READ=1. Accepts a deliverable at or under
+      // the byte threshold, and any read under TAMDOMA_ALLOW_ARTIFACT_READ=1.
       if (BLOCK_LARGE_READS) {
         const message: string = `Blocked large artifact read (${fileSize} > ${MAX_ARTIFACT_BYTES} bytes)`;
         const meta: Record<string, unknown> = { path: filePath };
