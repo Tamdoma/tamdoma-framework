@@ -191,6 +191,37 @@ test('a loader stop is its own kind and its repair is a round', () => {
   expect(countRounds(ledger)).toBe(1);
 });
 
+test('C1 reaches the collector as a loader stop and a caught probe with its real file and code', async () => {
+  const { applyPlant, judgeProbe, loadCase } = await import('../../workflow/scripts/lib/satellite-trial-cases');
+  const { loadProvidersDossier } = await import('../../skills/write-satellite-content/scripts/content-weaver-contract');
+  const s: Scratch = scratch();
+  const networkRoot: string = 'seo/satellite-network/fixture-network-2026-q1';
+  const providersRel: string = networkRoot + '/00-network/providers.json';
+  const providersAbs: string = path.join(s.root, 'consumer', providersRel);
+  fs.mkdirSync(path.dirname(providersAbs), { recursive: true });
+  const recorded: string = path.resolve(import.meta.dir, '../../workflow/scripts/fixtures/pilot-trials/snapshot/files', providersRel);
+  fs.copyFileSync(recorded, providersAbs);
+  const plant = applyPlant(path.join(s.root, 'consumer', networkRoot), [], loadCase({ builtin: 'C1' }));
+  const diagnostic: string = (() => {
+    try { loadProvidersDossier(providersAbs); } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      return error.message;
+    }
+    throw new Error('the real loader accepted C1');
+  })();
+  writeHandoff(s, 'h/prep.json', { id: 'prep-1', inputs: { providers_path: '/' + providersRel, network_root: '/' + networkRoot }, outputs: { log_path: 'h/prep.md' } });
+  fs.writeFileSync(path.join(s.root, 'consumer/h/prep.md'), '---\nskill: write-satellite-content\nresult: FAILED\ncoverage: complete\n---\n' + diagnostic + '\n');
+  pretool(s, 'loader-1', 'write-satellite-content', 'h/prep.json', 1000);
+  posttool(s, 'loader-1', 'worker-1');
+  fs.writeFileSync(s.guardLogPath, JSON.stringify({ tool_use_id: 'loader-1', session_id: SESSION, phase: 'content-prep', decision: 'allow' }) + '\n');
+  const { attempts } = collect(s);
+  const ledger = buildLedger(attempts, null);
+  expect(ledger[0]).toMatchObject({ kind: 'loader-stop', outcome: 'loader-stop', file: '00-network/providers.json', code: 'PROVIDERS_SCHEMA_INVALID', diagnostic });
+  expect(judgeProbe({ ledger, plant, observeUntilCompleted: false, targetNowSha256: plant.after_sha256 })).toEqual({ case_id: 'C1', outcome: 'caught', step: 'content-prep', code: 'PROVIDERS_SCHEMA_INVALID' });
+  const repair: Attempt = { ...attempts[0], tool_use_id: 'loader-2', outcome: 'ok' };
+  expect(countRounds(buildLedger([...attempts, repair], null))).toBe(1);
+});
+
 test('unanswered failures at a trial stop add exactly one trial-stop round', () => {
   const a = attempt('f1', { outcome: 'failed', skill: 'meta-batch-slot-1' });
   const b = attempt('f2', { outcome: 'failed', skill: 'meta-batch-slot-2' });
