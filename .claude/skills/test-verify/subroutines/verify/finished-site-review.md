@@ -72,15 +72,24 @@ A non-zero exit printing a `DIST_ROOT_*` code or `BROWSER_UNAVAILABLE` on stderr
 
 For every route in `capture-manifest.json`, read both PNG widths and the measured JSON beside the approved design inputs and apply the checklist. One finding per defect.
 
-| judgment | question | evidence inputs |
-|---|---|---|
-| `colors` | are the design system's declared surface/foreground pairs delivered on the rendered sections the design assigns them to? | rendered PNGs plus measured `section_surfaces` color pairs vs `design_system_path` declared pairs and `component_library_path` component internals |
-| `rhythm` | do section order and spacing hold on the rendered page after conditional sections drop out? | rendered PNGs plus `section_surfaces` order and bounds vs the page mockup or the approved composition |
-| `missing-action` | is an action needed for this page's purpose absent everywhere on the rendered route, including when the approved composition omitted it? | measured `action_inventory`, page purpose from the approved page spec and written content, and the mockup or composition's declared actions |
-| `shape-fit` | was written structure flattened into prose or forced into the wrong block (tables, price lists, galleries, feature rows)? | rendered PNGs and section structure vs the route's written data and the component library's blocks |
-| `status-page` | do generated thank-you, error, and 404 pages fit the project's layout and locale in look and wording? | rendered PNGs and copy vs the project layout, `design_system_path` tokens, and the page's locale |
+| judgment | question | evidence inputs | valid variations |
+|---|---|---|---|
+| `colors` | are the design system's declared surface/foreground pairs delivered on the rendered sections the design assigns them to? | rendered PNGs plus measured `section_surfaces` color pairs vs `design_system_path` declared pairs and `component_library_path` component internals | — |
+| `rhythm` | do section order and spacing hold on the rendered page after conditional sections drop out? | rendered PNGs plus `section_surfaces` order and bounds vs the page mockup or the approved composition | — |
+| `missing-action` | is an action needed for this page's purpose absent everywhere on the rendered route, including when the approved composition omitted it? | measured `action_inventory`, page purpose from the approved page spec and written content, and the mockup or composition's declared actions | — |
+| `shape-fit` | was written structure flattened into prose or forced into the wrong block (tables, price lists, galleries, feature rows)? | rendered PNGs and section structure vs the route's written data and the component library's blocks | — |
+| `status-page` | do generated thank-you, error, and 404 pages fit the project's layout and locale in look and wording? | rendered PNGs and copy vs the project layout, `design_system_path` tokens, and the page's locale | — |
+| `product-first-screen` | does the product page show its price and buy action inside the first 800 CSS px of the 360x800 capture? | `first_screen.actions` (bounds, positioning), `first_screen.price_candidates` (`visible_first_screen`), the rendered 360 PNG, `consent` (first_visit vs dismissed states) | a sticky buy bar visible at load; price shown only in that bar; a "Choose options" step when the product needs a choice before Add to Cart; pre-order or sold-out states shown clearly; a taller gallery when title and price still fit |
+| `image-delivery` | is each image delivered near its rendered size the way the kit image pattern (OptimizedImage: width-sized `srcset`, accurate `sizes`, `width`/`height`, lazy below fold, priority for the likely LCP image) requires? | `images.items` (`natural_width`, `rendered_width`, `oversized_pointer`, `pointer_dimensions`, `srcset`, `sizes`, `loading`, `fetchpriority`, `dpr`, `state`, `bytes`), `image_flags` (unbounded remote URLs), the rendered PNGs | a high-density rendition; a zoom or lightbox original loaded on interaction; a full-width hero with a large desktop candidate; an `object-fit: cover` crop that needs extra width |
+| `card-navigation` | from `cards.items` hit evidence plus the component and composition, do the elements that stand for the card's destination navigate? | `photo_point`/`title_point` `owning_anchor` and `hit`, `other_controls` with their `owning_anchor`, `anchors_with_interactive_descendants`, `states_not_exercised`, obstruction records, the component library and composition | a whole-card anchor when nothing interactive sits inside and the link name stays concise; for a card with a second control (Add to Cart, wishlist, swatch), a photo-and-title anchor region with the control as a sibling, or the stretched link with the control raised above it, either passing when both actions stay independent; selectable description text outside the navigation surface |
 
 The checklist is open: sibling leaves append judgment names through their own branches. Record each under its added name.
+
+Rules beside those judgments:
+
+- `product-first-screen`: a dismissible consent banner covering the buy action is judged in its dismissed state; first-visit coverage is its own named finding; an undismissable overlay, or a buy action still covered after dismissal, is a defect. A `status: incomplete` group is incomplete evidence, never a pass and never a layout failure.
+- `image-delivery`: `natural_width` is density-corrected; over 2x rendered width is a pointer, never a verdict. `bytes` unavailable or zero never establishes cost; a lazy image that never loaded is `unobserved`, not a failure; a missing measurement is unknown, never a pass and never a failure; an `incomplete` group is incomplete evidence.
+- `card-navigation`: a dead photo or title tap, or a secondary control taken over by the overlay, is a finding. Cards with a second destination are not redesigned, but photo and title are reviewed where they clearly stand for the primary destination; informational cards and cart line items are out by purpose.
 
 Judge needed actions from the page's purpose independently of declared-action preservation. A needed action omitted by the composition is a composition finding; an approved action lost during assembly is an assembly finding. Cite the approved purpose/content that makes the action necessary. Respect conditional and optional actions. Do not invent a universal closing CTA, action count, or sales action for policy/status pages.
 
@@ -93,6 +102,9 @@ Producer dispatch:
 | finding | producer |
 |---|---|
 | rendered page surface or assembly defect (`colors` on rendered classes, `rhythm` after conditional drop-out, `status-page` markup) | `dev-assemble-batch` |
+| `product-first-screen` or `image-delivery` defect on the assembled page | `dev-assemble-batch` |
+| `card-navigation` defect on the assembled page | `dev-assemble-batch` |
+| `card-navigation` where the card's dead destination is a link the composition never declared | `design-compose-batch` |
 | approved action missing from the assembled page, or written structure preserved upstream but flattened during assembly | `dev-assemble-batch` |
 | `missing-action` where the page needs a section or action the composition never declares | `design-compose-batch` |
 | `shape-fit` where the writer flattened its own structure | `write-batch` |
