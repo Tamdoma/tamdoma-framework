@@ -90,7 +90,7 @@ test('direct-mode verification failure queues a failure notice, never complete',
   const record = readHookState().skill_dispatches?.['u2-notice/direct.json'];
   expect(record?.notice_pending).toBe(true);
   const notice = record?.notice_line ?? '';
-  expect(notice).toContain('verification failed');
+  expect(notice).toContain('VERIFICATION_FAILED');
   expect(notice).toContain('direct-mode');
   expect(notice).toContain(SKILL);
   expect(notice).toContain(missing);
@@ -99,7 +99,7 @@ test('direct-mode verification failure queues a failure notice, never complete',
   expect(openDeliverableProblems(readHookState(), { phase: 'direct-mode' }).length).toBe(1);
 });
 
-test('direct-mode verification pass keeps the complete notice', () => {
+test('direct-mode verification pass keeps the passed notice', () => {
   const rel = repoStylePath(writeTempFile('deliverables/ok.md', '# Ok\n'));
   const logPath = writeFactsLog('direct-pass');
   const dispatch = seedDispatch('u2-notice/pass.json', 'sess-pass', logPath);
@@ -107,8 +107,8 @@ test('direct-mode verification pass keeps the complete notice', () => {
   completeDispatch(dispatch, { skillName: SKILL, argsPath: 'u2-notice/pass.json', handoff: directHandoff(logPath, { deliverable_path: rel }) });
 
   const notice = readHookState().skill_dispatches?.['u2-notice/pass.json']?.notice_line ?? '';
-  expect(notice).toContain('complete');
-  expect(notice).not.toContain('verification failed');
+  expect(notice).toContain('passed');
+  expect(notice).not.toContain('VERIFICATION_FAILED');
   expect(openDeliverableProblems(readHookState(), { phase: 'direct-mode' }).length).toBe(0);
 });
 
@@ -124,7 +124,7 @@ test('blueprint-mode verification failure queues the same failure notice', () =>
   completeDispatch(dispatch, { skillName: SKILL, argsPath: 'u2-notice/bp.json', handoff });
 
   const notice = readHookState().skill_dispatches?.['u2-notice/bp.json']?.notice_line ?? '';
-  expect(notice).toContain('verification failed');
+  expect(notice).toContain('VERIFICATION_FAILED');
   expect(notice).toContain('phase-x');
   expect(notice).toContain(SKILL);
   expect(notice).toContain(missing);
