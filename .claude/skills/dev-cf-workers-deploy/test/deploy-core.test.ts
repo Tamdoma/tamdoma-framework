@@ -2148,10 +2148,55 @@ test("prep halts INVALID_CONFIG when output_dir escapes repo_subdirectory", asyn
   handoff.inputs.output_dir = "dist";
   await writeJson(fixture.prepHandoffPath, handoff);
 
-  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toMatchObject({
-    code: "INVALID_CONFIG",
-    phase: "validation/preflight",
+  const escapeError = await runPrep(repoRelativePath(fixture.prepHandoffPath)).then(
+    () => Promise.reject(new Error("expected INVALID_CONFIG")),
+    (error: unknown) => error as DeployHalt,
+  );
+  expect(escapeError.code).toBe("INVALID_CONFIG");
+  expect(escapeError.phase).toBe("validation/preflight");
+  expect(escapeError.message).toContain("repo clone root");
+  expect(escapeError.context).toMatchObject({
+    output_dir: "dist",
+    repo_subdirectory: "website",
+    expected_output_dir: "website/dist",
   });
+  const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
+    error_code: string;
+    error_message: string;
+    context?: { expected_output_dir?: string };
+  };
+  expect(deployError.error_code).toBe("INVALID_CONFIG");
+  expect(deployError.error_message).toContain("repo clone root");
+  expect(deployError.context?.expected_output_dir).toBe("website/dist");
+  expect(validateWithSchema(deployErrorSchema, deployError)).toBe(true);
+});
+
+test("prep escape halt offers no suggested output_dir for a non-joinable value", async () => {
+  const fixture = await createFixture("prep-subfolder-escape-no-suggestion");
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { repo_subdirectory?: string; output_dir: string } };
+  handoff.inputs.repo_subdirectory = "website";
+  handoff.inputs.output_dir = "../shared-dist";
+  await writeJson(fixture.prepHandoffPath, handoff);
+
+  const escapeError = await runPrep(repoRelativePath(fixture.prepHandoffPath)).then(
+    () => Promise.reject(new Error("expected INVALID_CONFIG")),
+    (error: unknown) => error as DeployHalt,
+  );
+  expect(escapeError.code).toBe("INVALID_CONFIG");
+  expect(escapeError.phase).toBe("validation/preflight");
+  expect(escapeError.message).toContain("repo clone root");
+  expect(escapeError.context).toMatchObject({
+    output_dir: "../shared-dist",
+    repo_subdirectory: "website",
+  });
+  expect("expected_output_dir" in escapeError.context).toBe(false);
+  const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
+    error_code: string;
+    context?: { expected_output_dir?: string };
+  };
+  expect(deployError.error_code).toBe("INVALID_CONFIG");
+  expect(deployError.context?.expected_output_dir).toBeUndefined();
+  expect(validateWithSchema(deployErrorSchema, deployError)).toBe(true);
 });
 
 test("prep halts INVALID_CONFIG on invalid repo_subdirectory values", async () => {
