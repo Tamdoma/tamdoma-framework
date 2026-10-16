@@ -43,7 +43,7 @@ Before proceeding with the HALT protocol, verify if the missing inputs already e
 
 2. **Check previous deliverables** at `/.spec/[category]/deliverables/`
    - Previous skill outputs that might contain the needed information
-   - Read execution logs to understand what was created
+   - Check the execution logs to see what was created
 
 3. **If inputs ARE found:**
    - Read the relevant files to extract the needed information

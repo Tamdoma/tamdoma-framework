@@ -36,4 +36,3 @@ The orchestrator uses:
 - `checkpoint_gate`
 - `pending_halt`
 - `parallel_override`
-- `pending_log_read`
