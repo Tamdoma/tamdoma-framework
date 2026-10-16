@@ -1788,6 +1788,8 @@ async function runTrial(args: TrialArgs): Promise<void> {
   const consumer = await createReplayConsumer(evidenceDir, { revision: args.revision });
   applyConsumerEnv(consumer);
   for (const rel of TRIAL_MACHINERY) fs.rmSync(path.join(consumer.root, rel), { recursive: true, force: true });
+  // Criterion 6: the consumer holds no .env file, tracked templates included.
+  for (const rel of (fs.readdirSync(consumer.root, { recursive: true }) as string[]).filter((rel) => path.basename(rel).startsWith('.env'))) fs.rmSync(path.join(consumer.root, rel));
 
   const paths = consumerPaths(consumer.root, fixtureNetworkId());
   const guardLog = path.join(evidenceDir, 'segment-guard.jsonl');
