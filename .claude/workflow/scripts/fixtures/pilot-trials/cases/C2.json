@@ -1,0 +1,7 @@
+{
+  "id": "C2",
+  "trigger_phase": "network-plan",
+  "observe_until": "network-plan",
+  "target": { "rel": "00-network/citations.json" },
+  "mutation": { "op": "delete-file" }
+}

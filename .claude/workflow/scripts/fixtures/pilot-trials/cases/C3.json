@@ -1,0 +1,7 @@
+{
+  "id": "C3",
+  "trigger_phase": "network-plan",
+  "observe_until": "content-verify",
+  "target": { "rel": ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/operator-ranking.json", "root": "consumer" },
+  "mutation": { "op": "json-set", "pointer": "", "value": null }
+}

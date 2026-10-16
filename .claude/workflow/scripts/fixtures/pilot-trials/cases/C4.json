@@ -1,0 +1,7 @@
+{
+  "id": "C4",
+  "trigger_phase": "content-verify",
+  "observe_until": "content-verify",
+  "target": { "first_depth2_page": true },
+  "mutation": { "op": "delete-file" }
+}
