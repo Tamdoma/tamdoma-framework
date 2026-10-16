@@ -85,9 +85,9 @@ inputs:
         invokes astro build.
     - key: output_dir
       type: string
-      description: Cloudflare Workers Builds static-assets directory counted from the connected
+      description: "Cloudflare Workers Builds static-assets directory counted from the connected
         repo clone root, including repo_subdirectory when it is not `/` (for `repo_subdirectory: website`,
-        `output_dir: website/dist`); prep emits wrangler assets.directory relative to repo_subdirectory.
+        `output_dir: website/dist`); prep emits wrangler assets.directory relative to repo_subdirectory."
     - key: workers_dev_url
       type: string
       description: Expected workers.dev base URL.
