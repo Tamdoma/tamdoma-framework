@@ -1,4 +1,25 @@
 #!/usr/bin/env bun
+/**
+ * Root .env.example index verifier.
+ *
+ * env-example-drift prevents an operator copying .env.example and missing a
+ * credential that code resolves (resolveSecret literals, browser-pack
+ * secret_env, deploy accounts, framework defaults, integration profiles and
+ * settings), or keeping a key nothing reads any more. Accepts the keys in any
+ * order, with comments and blank lines between them.
+ *
+ * env-example-parse prevents a committed .env.example carrying a real value,
+ * a duplicate key or a malformed line. Accepts KEY= with an empty value only.
+ *
+ * consumer-coverage prevents a reader silently dropping names after a code
+ * change, which would make the drift check pass on a shrunken name set.
+ * Accepts readers finding more names than LIVE_COVERAGE_EXPECTATIONS lists.
+ *
+ * The per-source collect failures (unreadable registry, invalid deploy-accounts
+ * example, unparsable pack.yaml or source file) prevent a source being skipped
+ * and its names treated as absent. Accepts test files, which are excluded from
+ * the resolveSecret scan.
+ */
 
 import fs from "node:fs";
 import path from "node:path";

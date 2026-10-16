@@ -8,6 +8,19 @@
  * package.json devDependencies.bun pin (minus the suffix) and the running
  * binary's Bun.revision prefix. Repo root binds to this file, never cwd.
  * Exits 0 on success, or 1 with a named JSON error on stderr.
+ *
+ * BunPinPackageMissing and BunPinMissingRevisionHash prevent the cheap check
+ * running on whatever Bun is on PATH because node_modules/bun is absent or was
+ * installed from a plain release without the canary "+<revision>" suffix.
+ * Accepts any installed canary whose version has a non-empty suffix.
+ *
+ * BunPinMismatch prevents a stale node_modules/bun from an older lockfile
+ * passing after package.json moved the pin. Accepts the pin and the installed
+ * base version being equal, whatever the pin value is.
+ *
+ * BunRuntimeRevisionMismatch prevents the scripts running under a different
+ * Bun binary than the pinned package, even when the package itself matches.
+ * Accepts a full Bun.revision that starts with the shorter pinned prefix.
  */
 
 import * as fs from 'fs';

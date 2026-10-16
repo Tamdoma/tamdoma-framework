@@ -16,6 +16,27 @@
  * - exempt_via format is exactly: Migration Status: <status> (owner=<id>, line-budget=<N>)
  * - shape_findings is the stable report-only array for legacy static shape findings during staged rollout.
  * - scanner_errors[].kind is one of: tracker_missing, header_drift, unknown_status, line_budget_mismatch, row_width, parse
+ *
+ * Prevented outcomes, one per finding family:
+ * - size: prevents a SKILL.md above 500 lines, or above its tracker line-budget, from being loaded whole on every
+ *   dispatch. Accepts an oversized skill whose Migration Status row allowlists it and whose line-budget it stays under.
+ * - catalog_presence, id_shape, surjection: prevent a partitioned skill whose ## Subroutines catalog is missing, has a
+ *   malformed <partition>/<name> id, or names ids that differ from the files under subroutines/, so a route names a
+ *   subroutine that does not exist. Accepts _shared/ subroutine files, which need no catalog row.
+ * - routes_field: prevents a partitioned skill without a routes: frontmatter map, which leaves the phase route no
+ *   declared subroutine set to select from. Accepts an unpartitioned skill without routes:.
+ * - plural_residue: prevents skill docs telling a writer to put handoff.subroutines or an inputs subroutines key in a
+ *   handoff, which validate-handoff-schema refuses (handoff-subroutines-removed, inputs-subroutines-removed) because
+ *   the phase route selects subroutines. Accepts the word subroutines in prose.
+ * - singular_residue: prevents docs still naming the older singular handoff field or a subroutine: key in a YAML or
+ *   JSON fence, which no current handoff carries. Accepts a subroutine: line in prose or in other fence languages.
+ * - leaf_static: prevents a leaf subroutine dispatching its own Agent( or declaring its own subroutines array.
+ *   Accepts a leaf that names other subroutines in prose.
+ * - subroutine_input_shape: prevents a subroutine inputs entry without key, type and description, which the handoff
+ *   validator needs to match and type-check handoff inputs. Accepts any non-empty strings and variant sections.
+ * - tracker orphans and scanner_errors: prevent a tracker row for a deleted skill, or a malformed tracker table,
+ *   from silently granting or losing a size allowlist. Accepts free text in the notes column.
+ * The report-only families block only for skills whose tracker row is migrated, so a migrated skill cannot regress.
  */
 
 import * as fs from 'fs';

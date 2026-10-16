@@ -1,4 +1,18 @@
 #!/usr/bin/env bun
+/**
+ * Producer-side schema version gate.
+ *
+ * SchemaVersionBumpRequired prevents a branch changing the bytes of a schema
+ * under .claude/schemas/ (staged, unstaged or after a rename) while keeping its
+ * top-level version, so the old and new shapes ship under the same version.
+ * Accepts added and deleted schemas, renames with unchanged bytes, and any
+ * version change, not only a +1 bump.
+ *
+ * SchemaVersionError prevents a changed, added or deleted schema that is not a
+ * YAML object or lacks a string N.N.N top-level version, which would leave the
+ * bump comparison with nothing to compare. Accepts unchanged schemas, which
+ * are not read.
+ */
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";

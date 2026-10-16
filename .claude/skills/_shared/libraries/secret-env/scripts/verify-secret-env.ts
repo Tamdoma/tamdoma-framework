@@ -1,3 +1,15 @@
+/**
+ * secret-env library self-check.
+ *
+ * The missing-secret cases prevent an unset credential reaching a caller as an
+ * undefined value, so a request goes out without its key instead of halting
+ * with MISSING_ENV and the env var name plus the .env remediation. Accepts the
+ * same variable being set later in the process and then read normally.
+ *
+ * The redact cases prevent a secret value that was read or registered from
+ * appearing verbatim in logged text. Accepts any surrounding text, which is
+ * kept unchanged around the <redacted> marker.
+ */
 import { strict as assert } from "node:assert";
 import { readSecret, redact, registerSecret, resolveSecret, SecretHalt } from "../index";
 
