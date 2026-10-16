@@ -36,7 +36,7 @@ function runWriteProfile(projectDir: string): { exitCode: number | null } {
     "--analytics-config", path.join(projectDir, "inputs", "analytics-config.yaml"),
     "--registry", path.join(projectDir, "inputs", "deploy-registry.json"),
     "--composition-maps", path.join(projectDir, "inputs", "composition-maps"),
-  ], { stdout: "pipe", stderr: "pipe" });
+  ], { stdout: "pipe", stderr: "pipe", env: { ...process.env } });
   return { exitCode: proc.exitCode };
 }
 

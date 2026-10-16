@@ -441,6 +441,7 @@ test("shared .spec registry resolves without --registry (F2)", async () => {
     "--project", projectDir,
     "--deploy-config", path.join(configDir, "deploy.yaml"),
     "--analytics-config", path.join(projectDir, "inputs", "analytics-config.yaml"),
+    "--composition-maps", path.join(projectDir, "inputs", "composition-maps"),
   ]);
   expect(out).not.toContain("INVALID_CONFIG");
   expect(exitCode).toBe(0);
@@ -462,6 +463,7 @@ test("explicit --registry still wins over the shared fallback (F2)", async () =>
     "--deploy-config", path.join(configDir, "deploy.yaml"),
     "--analytics-config", path.join(projectDir, "inputs", "analytics-config.yaml"),
     "--registry", path.join(projectDir, "inputs", "deploy-registry.json"),
+    "--composition-maps", path.join(projectDir, "inputs", "composition-maps"),
   ]);
   expect(out).not.toContain("INVALID_CONFIG");
   expect(exitCode).toBe(0);
