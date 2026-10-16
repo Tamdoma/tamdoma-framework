@@ -189,9 +189,10 @@ export function buildLedger(attempts: Attempt[], stop: { reason: 'time-limit' | 
     return [...acc, line];
   }, []);
   const unanswered: LedgerLine[] = lines.filter((l: LedgerLine) => l.outcome !== 'ok' && !lines.some((o: LedgerLine) => o.answers === l.tool_use_id));
-  if (stop === null || unanswered.length === 0) return lines;
+  if (stop === null) return lines;
+  const source: Pick<LedgerLine, 'skill' | 'phase' | 'session'> = unanswered.at(-1) ?? lines.at(-1) ?? { skill: 'trial', phase: null, session: '' };
   return [...lines, {
-    skill: unanswered[unanswered.length - 1].skill, phase: unanswered[unanswered.length - 1].phase, session: unanswered[unanswered.length - 1].session,
+    skill: source.skill, phase: source.phase, session: source.session,
     attempt: 'trial-stop', tool_use_id: 'trial-stop', admitted: false, rule: null, code: stop.reason,
     file: null, diagnostic: 'trial stopped at ' + stop.at + ' with ' + unanswered.length + ' unanswered attempt(s)',
     retries: 0, kind: 'trial-stop', outcome: null, cause: null, answers: null, findings: [],
