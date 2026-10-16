@@ -46,9 +46,23 @@ function readJsonl(file: string): Json[] {
 
 const readOptionalJson = (file: string): Json | null => (fs.existsSync(file) ? parseJsonFile(file) : null);
 
+// Handoff paths are consumer repo paths, written /x/y or x/y; both land inside consumerRoot.
+const inConsumer = (consumerRoot: string, repoPath: string): string => path.join(consumerRoot, repoPath);
+
+// The one directory the gate run writes repairs.json into, in the order of
+// gateRunDir (.claude/skills/_shared/scripts/gate-repairs.ts:237).
+function gateRunDirOf(consumerRoot: string, handoffId: string | null, outputs: Json): string | null {
+  const runDir: string | null = str(outputs.run_dir) ?? str(outputs.report_dir);
+  if (runDir !== null) return inConsumer(consumerRoot, runDir);
+  const deliverableDir: string | null = str(outputs.deliverable_dir);
+  if (deliverableDir !== null) return path.join(inConsumer(consumerRoot, deliverableDir), '_variant-review');
+  const logPath: string | null = str(outputs.log_path);
+  return logPath === null || handoffId === null ? null : path.join(path.dirname(inConsumer(consumerRoot, logPath)), handoffId);
+}
+
 // Repair handoffs (batch-lane.ts repair) carry work.items[].repair and point
 // inputs.manifest_path at the repairs envelope holding gate_handoff_id. A gate
-// handoff's failed units are its repairs.json entries under run_dir/report_dir.
+// handoff's failed units are its repairs.json entries in its gate run directory.
 function linksOf(consumerRoot: string, handoff: Json | null): AttemptLinks {
   if (handoff === null) return { handoff_id: null, gate_handoff_id: null, repair_units: [], failed_units: [], findings: [] };
   const handoffId: string | null = str(handoff.id);
@@ -57,14 +71,12 @@ function linksOf(consumerRoot: string, handoff: Json | null): AttemptLinks {
   const repairUnits: string[] = items.filter((item: Json) => isRecord(item.repair)).map((item: Json) => str(item.unit_id)).filter((id: string | null): id is string => id !== null);
   const inputs: Json = isRecord(handoff.inputs) ? handoff.inputs : {};
   const manifestRel: string | null = str(inputs.manifest_path);
-  const envelope: Json | null = repairUnits.length > 0 && manifestRel !== null ? readOptionalJsonOrYaml(path.resolve(consumerRoot, manifestRel)) : null;
+  const envelope: Json | null = repairUnits.length > 0 && manifestRel !== null ? readOptionalJsonOrYaml(inConsumer(consumerRoot, manifestRel)) : null;
   const outputs: Json = isRecord(handoff.outputs) ? handoff.outputs : {};
-  const receiptDirs: string[] = [str(outputs.run_dir), str(outputs.report_dir)].filter((d: string | null): d is string => d !== null);
-  const findings: Finding[] = receiptDirs.flatMap((dir: string): Finding[] => {
-    const file: string = path.resolve(consumerRoot, dir, 'repairs.json');
-    const repairs: Json | null = readOptionalJson(file);
-    return repairs === null || str(repairs.gate_handoff_id) !== handoffId ? [] : findingsOf(file, repairs);
-  });
+  const runDir: string | null = gateRunDirOf(consumerRoot, handoffId, outputs);
+  const repairsFile: string | null = runDir === null ? null : path.join(runDir, 'repairs.json');
+  const repairs: Json | null = repairsFile === null ? null : readOptionalJson(repairsFile);
+  const findings: Finding[] = repairsFile === null || repairs === null || str(repairs.gate_handoff_id) !== handoffId ? [] : findingsOf(repairsFile, repairs);
   return {
     handoff_id: handoffId,
     gate_handoff_id: envelope === null ? null : str(envelope.gate_handoff_id),
@@ -106,7 +118,7 @@ function admittedOutcome(consumerRoot: string, handoff: Json | null, links: Atte
   if (links.failed_units.length > 0) return 'failed';
   const outputs: Json = handoff !== null && isRecord(handoff.outputs) ? handoff.outputs : {};
   const logRel: string | null = str(outputs.log_path);
-  const logAbs: string | null = logRel === null ? null : path.resolve(consumerRoot, logRel);
+  const logAbs: string | null = logRel === null ? null : inConsumer(consumerRoot, logRel);
   if (logAbs === null || !fs.existsSync(logAbs)) return 'ok';
   const log: string = fs.readFileSync(logAbs, 'utf8');
   return /HALT:/i.test(log) || /status:\s*failed/i.test(log) ? 'failed' : 'ok';
@@ -134,7 +146,7 @@ export function collectAttempts(input: { consumerRoot: string; captureDir: strin
     const session: string = String(c.raw.session_id);
     const toolInput: Json = c.raw.tool_input as Json;
     const handoffRel: string | null = str(toolInput.args);
-    const handoffAbs: string | null = handoffRel === null ? null : path.resolve(input.consumerRoot, handoffRel.trim());
+    const handoffAbs: string | null = handoffRel === null ? null : inConsumer(input.consumerRoot, handoffRel.trim());
     const handoff: Json | null = handoffAbs !== null && fs.existsSync(handoffAbs) && fs.statSync(handoffAbs).isFile() ? parseJsonFile(handoffAbs) : null;
     const links: AttemptLinks = linksOf(input.consumerRoot, handoff);
     const guardForCall: Json[] = guardLines.filter((g: Json) => g.tool_use_id === id);
