@@ -169,6 +169,10 @@ const readJson = (file: string): Record<string, unknown> =>
   JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
 
 describe("backlink-audit-spine recording provenance", () => {
+  // Prevents the replay cases from standing on a recording nobody can trace to
+  // its capture command, revision, model and effort, so a hand-edited or
+  // wrong-tier recording can replace a real run. Accepts a re-capture at a
+  // newer revision or date.
   test("meta.json records source, revision, date, model, effort and the capture command", () => {
     const m = meta();
     expect(m.case).toBe("analysis-happy");
@@ -184,6 +188,10 @@ describe("backlink-audit-spine recording provenance", () => {
     expect(m.session_id.length).toBeGreaterThan(0);
   });
 
+  // Prevents the replay from standing on a session that ran the audit skill at
+  // a tier other than its SKILL.md pin, or dispatched it more than once.
+  // Accepts a changed model or effort pin once the recording is re-captured
+  // under it.
   test("the recorded session dispatched the audit skill once under its pinned tier", () => {
     const s = session();
     expect(s.dispatches.length).toBe(1);
@@ -205,6 +213,9 @@ describe("backlink-audit-spine recording provenance", () => {
     expect(tier.failure).toBeNull();
   });
 
+  // Prevents a recording in which the agent wrote the deterministic outputs by
+  // hand from passing as proof that the scripts ran. Accepts the script
+  // invocations in any order in the transcript.
   test("the recorded transcript shows the deterministic entries were invoked", () => {
     const transcript = readFileSync(join(RECORDING_ROOT, "transcript-child.jsonl"), "utf8");
     for (const token of [
@@ -217,6 +228,9 @@ describe("backlink-audit-spine recording provenance", () => {
     }
   });
 
+  // Prevents a recording whose input lacks the seeded raw CSVs or whose output
+  // lacks the agent artifacts from feeding the replay cases, which would then
+  // replay nothing real. Accepts extra files in either tree.
   test("recorded input covers the seeded run tree and output holds agent artifacts", () => {
     const inputs = inputFiles();
     for (const rel of ["manifest.json", "raw/anchors.csv", "raw/referring-domains.csv", "raw/backlinks.csv"]) {
@@ -235,6 +249,9 @@ describe("backlink-audit-spine recording provenance", () => {
   // The session mutates the seeded manifest (toxicity-tiering and
   // disavow-tail-build write summaries into it). The recording must keep the
   // pre-session bytes in input/ and the session-written manifest in output/.
+  // Prevents a recording that stored the session-mutated manifest as its
+  // input, which would start every replay from post-run state. Accepts other
+  // keys the session adds to the output manifest.
   test("input manifest is the pre-session seed and output holds the session-written manifest", () => {
     const seeded = readJson(join(RECORDING_ROOT, "input", "manifest.json")) as Record<string, unknown>;
     expect("toxicity_summary" in seeded).toBe(false);
@@ -766,6 +783,9 @@ describe("backlink-audit-spine promotion stage", () => {
     expect(existsSync(join(target, ".staging-prior"))).toBe(false);
   });
 
+  // Prevents the review-promote replay from standing on a recording that
+  // misses session files, skipped the promotion script or dispatched the skill
+  // more than once. Accepts a re-capture with a different session id or date.
   test("the recorded review session dispatched the skill once, invoked the script and produced the mapped pack", () => {
     for (const rel of ["meta.json", "session.json", "handoff.json", "transcript-child.jsonl", "review-log.md"]) {
       expect(existsSync(join(REVIEW_REC, rel)), `review-promote/${rel} missing`).toBe(true);
@@ -833,6 +853,9 @@ describe("backlink-audit-spine promotion stage", () => {
 // docs make the analysis-happy and review-promote recordings stale, so those
 // are re-captured; the second audit ships under recordings/analysis-second/.
 describe("backlink-audit-spine second-audit recording provenance", () => {
+  // Prevents the second-audit replay from running on an incomplete recording
+  // (meta, session, handoff, transcript, prior pack or diff outputs missing).
+  // Accepts a re-capture at a newer revision.
   test("analysis-second carries meta, session, handoff, transcript, prior pack and diff outputs", () => {
     for (const rel of ["meta.json", "session.json", "handoff.json", "transcript-child.jsonl"]) {
       expect(existsSync(join(REC2, rel)), `analysis-second/${rel} missing`).toBe(true);
@@ -854,6 +877,9 @@ describe("backlink-audit-spine second-audit recording provenance", () => {
     expect(handoffJson.inputs.run_id).toBe(RUN_ID_2);
   });
 
+  // Prevents the diff replay from reading a prior pack other than the nine
+  // promoted artifacts, so the diff would compare against the wrong baseline.
+  // Accepts different values inside those nine artifacts.
   test("the recorded prior pack is the promoted nine artifacts the diff reads", () => {
     expect(rec2Tree("prior-pack").sort()).toEqual(PACK_DEST);
     for (const rel of PRIOR_PACK_READS) {
@@ -867,6 +893,9 @@ describe("backlink-audit-spine second-audit recording provenance", () => {
     expect(Array.isArray(prior.toxicity_summary.flagged_hosts)).toBe(true);
   });
 
+  // Prevents a second-audit recording where diff.json was written by hand from
+  // passing as proof that the diff script ran. Accepts other scripts in the
+  // same transcript.
   test("the recorded transcript shows the diff script ran for real on the second audit", () => {
     const transcript = readFileSync(join(REC2, "transcript-child.jsonl"), "utf8");
     for (const token of ["diff-vs-prior-run.ts", "surge-findings.json"]) {
@@ -876,6 +905,9 @@ describe("backlink-audit-spine second-audit recording provenance", () => {
     expect(rec2Tree("output")).toContain("analysis/surge-findings.json");
   });
 
+  // Prevents a first-audit recording without the diff script run and its surge
+  // file, so the second audit would diff against a first run that never
+  // produced them. Accepts any surge-findings content.
   test("the first-audit recording transcript shows the diff script and surge file too", () => {
     const transcript = readFileSync(join(RECORDING_ROOT, "transcript-child.jsonl"), "utf8");
     expect(transcript).toContain("diff-vs-prior-run.ts");
@@ -1122,6 +1154,9 @@ describe("backlink-audit-spine diff refusals", () => {
 // and imports them into the manifest; replay overlays those outputs before
 // the real rebuild stage so branded matching runs on them for real.
 describe("backlink-audit-spine competitor brand extraction", () => {
+  // Prevents the branded-matching replay from running without the site
+  // vocabulary the session read and wrote. Accepts changed vocabulary terms in
+  // the output file.
   test("the recording carries the site vocabulary before and after the session", () => {
     for (const rel of siteInputFiles()) expect(rel).toBe("target-vocabulary.yaml");
     expect(siteOutputFiles()).toContain("target-vocabulary.yaml");
@@ -1262,6 +1297,10 @@ describe("backlink-audit-spine version-1 prior disclosure", () => {
   const rec3OutputText2 = (sub: string, rel: string): string =>
     restoreConsumerPaths(readFileSync(join(REC3, sub, rel), "utf8"), "");
 
+  // Prevents the counting-change case from replaying on a recording whose
+  // prior pack is not schema_version 1 or whose session files are missing, so
+  // the counting change it guards is never exercised. Accepts a re-capture at
+  // a newer revision.
   test("the recorded prior pack reports schema_version 1 and the session metadata is complete", () => {
     for (const rel of [
       "meta.json", "session.json", "handoff.json", "transcript-child.jsonl",
@@ -1277,6 +1316,10 @@ describe("backlink-audit-spine version-1 prior disclosure", () => {
     expect(prior.schema_version).toBe(1);
   });
 
+  // Prevents a recorded diff that reads brand share as gained or lost across a
+  // counting change, and a script change that no longer reproduces the
+  // recorded counting_changed result. Accepts any counting_note wording that
+  // does not read as gain or loss.
   test("the recorded diff carries counting_changed and the real rerun reproduces it", () => {
     const recorded = JSON.parse(rec3OutputText("analysis/diff.json")) as {
       brand_share: { counting_changed?: boolean; counting_note?: string; current: number; prior: number };
@@ -1293,6 +1336,9 @@ describe("backlink-audit-spine version-1 prior disclosure", () => {
     expect(rerun.brand_share.counting_changed).toBe(written.brand_share.counting_changed);
   });
 
+  // Prevents the team and client reports from presenting a counting change as
+  // a brand-share gain or loss, or dropping either number. Accepts either
+  // number rendered in any plausible format.
   test("the recorded reports render the disclosure with both numbers and no gained/lost reading", () => {
     const recorded = JSON.parse(rec3OutputText("analysis/diff.json")) as {
       brand_share: { current: number; prior: number };
@@ -1327,11 +1373,17 @@ describe("backlink-audit-spine version-1 prior disclosure", () => {
 });
 
 describe("backlink-audit-spine diff boundary deletions", () => {
+  // Prevents the stage doc from losing its pointer to diff-vs-prior-run.ts,
+  // which would send the agent back to the retired hand comparison. Accepts
+  // any wording around the script name.
   test("the agent-run comparison procedure is gone and the stage doc names the script", () => {
     const doc = readFileSync(DIFF_DOC, "utf8");
     expect(doc).toContain("diff-vs-prior-run.ts");
   });
 
+  // Prevents the retired fixture-only diff verifier and its fixture tree from
+  // returning and being read as live proof of the diff. Accepts diff tests
+  // anywhere else.
   test("the fixture-only verifier and its fixture tree are deleted", () => {
     expect(existsSync(VERIFY_DIFF_FIXTURE)).toBe(false);
     expect(existsSync(DIFF_FIXTURE_DIR)).toBe(false);
