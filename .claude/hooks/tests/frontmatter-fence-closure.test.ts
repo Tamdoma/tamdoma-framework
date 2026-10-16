@@ -111,7 +111,7 @@ test('lexical skill readers preserve field extraction across newline variants', 
 test('CRLF config profile resolves and malformed existing config warns once per resolution', () => {
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'frontmatter-profile-'));
   const configPath = path.join(tempRoot, 'config.md');
-  const originalLog = console.log;
+  const originalError = console.error;
   const originalNow = Date.now;
   const logs: string[] = [];
   let now = 10000;
@@ -124,7 +124,7 @@ test('CRLF config profile resolves and malformed existing config warns once per 
 
     fs.writeFileSync(configPath, 'not frontmatter', 'utf8');
     invalidateCache();
-    console.log = (...values: unknown[]) => logs.push(values.map(String).join(' '));
+    console.error = (...values: unknown[]) => logs.push(values.map(String).join(' '));
     expect(getProfile(true).name, 'malformed fallback').toBe('balanced');
     now += 4999;
     expect(getProfile().name, 'cached fallback').toBe('balanced');
@@ -133,7 +133,7 @@ test('CRLF config profile resolves and malformed existing config warns once per 
     expect(getProfile().name, 'expired fallback').toBe('balanced');
     expect(logs.filter((line) => line.includes('frontmatter-parse-failed')).length, 'expired warning count').toBe(2);
   } finally {
-    console.log = originalLog;
+    console.error = originalError;
     Date.now = originalNow;
     restoreSpecRoot();
     fs.rmSync(tempRoot, { recursive: true, force: true });

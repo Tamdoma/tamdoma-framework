@@ -287,7 +287,7 @@ test('killed run closes the declared-output window', () => {
 
   expect(result.status, `killed run exit: ${result.stderr}`).toBe(0);
   expect(windowOpen(), 'killed run must close the declared-output window').toBe(false);
-  expect(result.stdout, 'killed run emits the no-log INFO').toContain('killed-run-no-log');
+  expect(result.stderr, 'killed run emits the no-log INFO').toContain('killed-run-no-log');
 });
 
 test('async receipt is processed as a terminal return', () => {
@@ -299,8 +299,8 @@ test('async receipt is processed as a terminal return', () => {
 
   expect(result.status, `async receipt exit: ${result.stderr}`).toBe(0);
   expect(windowOpen(), 'async receipt must close the declared-output window').toBe(false);
-  expect(result.stdout, 'async receipt emits the no-log INFO').toContain('killed-run-no-log');
-  expect(result.stdout, 'async receipt must not emit the deferred NOTICE').not.toContain('agent-launch-deferred');
+  expect(result.stderr, 'async receipt emits the no-log INFO').toContain('killed-run-no-log');
+  expect(result.stderr, 'async receipt must not emit the deferred NOTICE').not.toContain('agent-launch-deferred');
 });
 
 test('normal completion closes the window', () => {
@@ -324,7 +324,7 @@ test('normal completion closes the window', () => {
   expect(result.status, `normal completion exit: ${result.stderr}`).toBe(0);
   expect(windowOpen(), 'normal completion must close the declared-output window').toBe(false);
   invalidateCache();
-  expect(result.stdout, 'git failure surfaces as a fail-open warning').toMatch(/\[step-commit\] git .* failed exit/);
+  expect(result.stderr, 'git failure surfaces as a fail-open warning').toMatch(/\[step-commit\] git .* failed exit/);
 });
 
 test('residue completion skips verification and progression', () => {
@@ -693,14 +693,11 @@ function runReadHook(hookPath: string, relativePath: string): SpawnSyncReturns<s
 
 // The additionalContext a hook hands the model, from its hookSpecificOutput
 // JSON line; plain stdout lines are printed, not delivered.
+// The host parses the whole stdout as one JSON object.
 function deliveredContext(stdout: string, eventName: string): string {
-  return stdout
-    .split('\n')
-    .filter((line) => line.startsWith('{'))
-    .map((line) => JSON.parse(line) as { hookSpecificOutput?: { hookEventName?: string; additionalContext?: string } })
-    .filter((output) => output.hookSpecificOutput?.hookEventName === eventName)
-    .map((output) => output.hookSpecificOutput?.additionalContext ?? '')
-    .join('\n');
+  const output: { hookSpecificOutput: { hookEventName: string; additionalContext: string } } = JSON.parse(stdout);
+  expect(output.hookSpecificOutput.hookEventName).toBe(eventName);
+  return output.hookSpecificOutput.additionalContext;
 }
 
 function writeFactsLog(relativePath: string, result: string, coverage: string): void {

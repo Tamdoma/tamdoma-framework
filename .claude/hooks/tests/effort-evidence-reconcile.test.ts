@@ -360,9 +360,9 @@ test('deferred dispatch whose transcript completed upgrades to verified and appl
   expect(hookState().effort_failures ?? {}, 'verified clears the failure').toEqual({});
   expect(hookState().deferred_progressions ?? {}, 'deferred entry consumed').toEqual({});
   // step_commits can never grow here (no git repo; keys mark only after a
-  // real commit): the commit step's own stdout line is the observable that
+  // real commit): the commit step's own stderr line is the observable that
   // the deferred completion ran to the step commit.
-  expect(first.stdout, 'progression reached the step commit').toContain('[step-commit]');
+  expect(first.stderr, 'progression reached the step commit').toContain('[step-commit]');
 
   const commitsAfterFirst = stepCommits();
   const second = runReconcile();

@@ -663,7 +663,7 @@ test('effort-g: mismatch with passing ordinary gates still blocks progression', 
     effort: { level: 'medium' }
   });
   expect(stop.status, 'stop exit: ' + stop.stderr).toBe(0);
-  expect(String(stop.stdout).includes('verification-gate-pass'), 'ordinary gate passed: ' + stop.stdout).toBe(true);
+  expect(String(stop.stderr).includes('verification-gate-pass'), 'ordinary gate passed: ' + stop.stderr).toBe(true);
 
   const record = expectSingleEvidence(run, EFFORT_GATED_WORKER);
   expect(record.status).toBe('mismatch');

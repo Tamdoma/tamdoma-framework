@@ -143,7 +143,7 @@ function createFixtureRoot(): string {
   return fixtureRoot;
 }
 
-function fixtureProbe(projectDir: string): { report: FixtureProbeReport; stdout: string } {
+function fixtureProbe(projectDir: string): { report: FixtureProbeReport; stderr: string } {
   const result = runProbe(`
 import * as fs from 'fs';
 const skillRegistry = await import(${JSON.stringify(skillRegistryModuleUrl)});
@@ -172,7 +172,7 @@ console.log('FIXTURE_REPORT:' + JSON.stringify({
   expect(result.status, `fixture probe status: stdout=${result.stdout} stderr=${result.stderr}`).toBe(0);
   return {
     report: JSON.parse(reportLine(result.stdout, 'FIXTURE_REPORT:')) as FixtureProbeReport,
-    stdout: result.stdout
+    stderr: result.stderr
   };
 }
 
@@ -196,7 +196,7 @@ function mixedSeparators(inputPath: string): string {
   return inputPath.replace(/[\\/]/g, () => separatorIndex++ % 2 === 0 ? '/' : '\\');
 }
 
-function warnProbe(fixtureRoot: string): { report: WarnProbeReport; stdout: string } {
+function warnProbe(fixtureRoot: string): { report: WarnProbeReport; stderr: string } {
   const result = runProbe(`
 import { mock } from 'bun:test';
 process.env.TAMDOMA_HOOK_MAX_CHARS = '1000';
@@ -222,7 +222,7 @@ console.log('WARN_REPORT:' + JSON.stringify({
   expect(result.status, `warn probe status: stdout=${result.stdout} stderr=${result.stderr}`).toBe(0);
   return {
     report: JSON.parse(reportLine(result.stdout, 'WARN_REPORT:')) as WarnProbeReport,
-    stdout: result.stdout
+    stderr: result.stderr
   };
 }
 
@@ -292,7 +292,7 @@ const fixtureRoot = createFixtureRoot();
 test('native fixture stores exact registry paths and resolves only SKILL.md files', () => {
     const probe = fixtureProbe(fixtureRoot);
     assertFixtureReport(probe.report, fixtureRoot);
-    expect(probe.stdout.includes('registry-path-outside-root'), 'valid paths should not warn').toBe(false);
+    expect(probe.stderr.includes('registry-path-outside-root'), 'valid paths should not warn').toBe(false);
   });
 
   if (process.platform === 'win32') {
@@ -308,7 +308,7 @@ test('native fixture stores exact registry paths and resolves only SKILL.md file
       test(`Windows separator matrix: ${projectDir}`, () => {
         const probe = fixtureProbe(projectDir);
         assertFixtureReport(probe.report, projectDir);
-        expect(probe.stdout.includes('registry-path-outside-root'), 'valid matrix path should not warn').toBe(false);
+        expect(probe.stderr.includes('registry-path-outside-root'), 'valid matrix path should not warn').toBe(false);
       });
     }
   } else {
@@ -318,7 +318,7 @@ test('native fixture stores exact registry paths and resolves only SKILL.md file
   test('registries warn once each and skip entries whose strict conversion fails', () => {
     fs.rmSync(path.join(fixtureRoot, '.claude', 'skills', 'test-directory-skill'), { recursive: true, force: true });
     const probe = warnProbe(fixtureRoot);
-    const warningLines = probe.stdout.split(/\r?\n/).filter(line => line.includes('[registry-path-outside-root]'));
+    const warningLines = probe.stderr.split(/\r?\n/).filter(line => line.includes('[registry-path-outside-root]'));
     expect(probe.report.skillCount, 'failed skill conversion should skip entry').toBe(0);
     expect(probe.report.packCount, 'failed pack conversion should skip entry').toBe(0);
     expect(warningLines.length, 'one warning per registry entry').toBe(2);

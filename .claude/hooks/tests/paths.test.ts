@@ -116,10 +116,10 @@ workspace: website
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, 'not frontmatter', 'utf8');
     pathsModule.resetWorkspaceCache();
-    const originalLog = console.log;
+    const originalError = console.error;
     const logs: string[] = [];
     try {
-      console.log = (...values: unknown[]) => logs.push(values.map(String).join(' '));
+      console.error = (...values: unknown[]) => logs.push(values.map(String).join(' '));
       expect(pathsModule.activeWorkspace(), 'First malformed read').toBe(null);
       expect(pathsModule.activeWorkspace(), 'Cached malformed read').toBe(null);
       expect(logs.filter((line) => line.includes('frontmatter-parse-failed')).length, 'Cached warning count').toBe(1);
@@ -127,7 +127,7 @@ workspace: website
       expect(pathsModule.activeWorkspace(), 'Reset malformed read').toBe(null);
       expect(logs.filter((line) => line.includes('frontmatter-parse-failed')).length, 'Reset warning count').toBe(2);
     } finally {
-      console.log = originalLog;
+      console.error = originalError;
     }
   });
 
