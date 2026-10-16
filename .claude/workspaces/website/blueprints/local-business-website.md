@@ -1056,7 +1056,7 @@ worker:
   output_dir: <directory counted from the repo clone root; includes repo_subdirectory when it is not `/`, e.g. `website/dist`>
   repo_subdirectory: <directory>
   workers_dev_url: <url>
-  zone_id: <zone id>
+  zone_id: null
   custom_domains: [<hostnames>]
   canonical_host: <hostname>
 builds: {}

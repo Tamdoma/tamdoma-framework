@@ -44,7 +44,7 @@ worker:
   output_dir: website/dist
   repo_subdirectory: website
   workers_dev_url: https://client-site.tamdoma.workers.dev
-  zone_id: "<zone id>"
+  zone_id: null
   custom_domains: ["www.example.com"]
   canonical_host: www.example.com
 builds: {}
