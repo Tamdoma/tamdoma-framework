@@ -310,6 +310,31 @@ async function runSpinePrep(distRoot: string): Promise<PrepFixture> {
     // and pass plain root-relative names.
     fs.symlinkSync(SITE, path.join(scratch.root, 'site'), 'dir');
     fs.symlinkSync(distRoot, path.join(scratch.root, 'prep-dist'), 'dir');
+    // runPrep reads the deploy account registry at the path derived from
+    // project_config_path (specRootForConfig + shared/infrastructure) and
+    // requires the account_label entry's workers_dev_subdomain to host-match
+    // workers_dev_url.
+    const registryPath = path.join(
+      scratch.root,
+      path.dirname(path.dirname(path.dirname(path.dirname(fixture.projectConfigPath)))),
+      'shared',
+      'infrastructure',
+      'deploy-accounts.yaml',
+    );
+    fs.mkdirSync(path.dirname(registryPath), { recursive: true });
+    fs.writeFileSync(registryPath, [
+      '_schema_version: "1.0.0"',
+      'accounts:',
+      '  - label: primary',
+      '    cf_account_id_env: CF_WORKERS_ACCOUNT_ID',
+      '    cf_api_token_env: CF_WORKERS_API_TOKEN',
+      '    build_token_uuid_env: CF_WORKERS_BUILD_TOKEN_UUID',
+      '    github_owner: tamdoma',
+      '    github_provider_account_id: "123456"',
+      '    workers_dev_subdomain: tamdoma',
+      '    github_token_env: GITHUB_REPO_TOKEN',
+      '',
+    ].join('\n'));
     const handoff = {
       $schema: 'handoff-v1',
       objective: 'emit Workers deploy config',
