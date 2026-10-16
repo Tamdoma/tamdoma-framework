@@ -50,6 +50,7 @@ import {
   extractSiteTitle,
   listFilesRecursive,
   readBuildOrigin,
+  readConvertWrittenHashes,
   rewriteChrome,
   staticDistDir,
   writeConvertWrittenHashes,
@@ -498,7 +499,7 @@ async function main(): Promise<void> {
   }
   if (existsSync(path.join(projectDir, "bun.lock")) && !written.includes("bun.lock")) written.push("bun.lock");
 
-  const hashes = new Map<string, string>();
+  const hashes: Map<string, string> = readConvertWrittenHashes(projectDir) ?? new Map<string, string>();
   for (const rel of writes.keys()) {
     if (rel === ".gitignore" || rel === "package.json" || rel === "bun.lock") continue;
     hashes.set(rel, createHash("sha256").update(readFileSync(path.join(projectDir, rel))).digest("hex"));

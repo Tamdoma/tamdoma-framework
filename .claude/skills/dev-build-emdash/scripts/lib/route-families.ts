@@ -323,6 +323,10 @@ function dataImportSkips(projectDir: string, pagesDir: string, converterWrites: 
     for (const file of listFilesRecursive(path.join(pagesDir, name))) skip.add(toRepoRelativePosix(projectDir, file));
   }
   for (const rel of adaptedRoutes) skip.add(rel);
+  const recorded: ReadonlyMap<string, string> = readConvertWrittenHashes(projectDir) ?? new Map<string, string>();
+  for (const rel of recorded.keys()) {
+    if (rel.startsWith("src/pages/")) skip.add(rel);
+  }
   for (const file of listFilesRecursive(pagesDir)) {
     if (existingRouteIsSsr(file)) skip.add(toRepoRelativePosix(projectDir, file));
   }
