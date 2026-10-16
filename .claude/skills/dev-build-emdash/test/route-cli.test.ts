@@ -339,7 +339,7 @@ test("route-cli first-boot exits 2 on missing required input", async () => {
 
 test("route-cli preflight writes preflight.json on success", async () => {
   const fix = await setupPreflightFixture();
-  await launchCliMain(["--preflight", "--project", fix.projectRoot, "--registry", fix.registryPath, "--deploy-config", fix.deployConfigPath, "--evidence-dir", fix.evidenceDir]);
+  await launchCliMain(["--preflight", "--project", fix.projectRoot, "--registry", fix.registryPath, "--deploy-config", fix.deployConfigPath, "--evidence-dir", fix.evidenceDir, "--composition-maps", path.join(fix.projectRoot, "inputs", "composition-maps")]);
   const evidencePath = path.join(fix.evidenceDir, "preflight.json");
   expect(existsSync(evidencePath)).toBe(true);
   const evidence = JSON.parse(await readFile(evidencePath, "utf8")) as Record<string, unknown>;
@@ -770,10 +770,10 @@ test("route-cli preflight propagates a mid-run failure", async () => {
   if (registry.accounts[0]?.emdash !== undefined) delete registry.accounts[0].emdash["admin_email_env"];
   await writeFile(fix.registryPath, JSON.stringify(registry, null, 2) + "\n");
   const err = await captureCode(() =>
-    launchCliMain(["--preflight", "--project", fix.projectRoot, "--registry", fix.registryPath, "--deploy-config", fix.deployConfigPath, "--evidence-dir", fix.evidenceDir]),
+    launchCliMain(["--preflight", "--project", fix.projectRoot, "--registry", fix.registryPath, "--deploy-config", fix.deployConfigPath, "--evidence-dir", fix.evidenceDir, "--composition-maps", path.join(fix.projectRoot, "inputs", "composition-maps")]),
   );
   expect(err.code).toBe("LAUNCH_PREFLIGHT_FAILED");
-  const run = await runCli(LAUNCH_CORE, ["--preflight", "--project", fix.projectRoot, "--registry", fix.registryPath, "--deploy-config", fix.deployConfigPath, "--evidence-dir", fix.evidenceDir]);
+  const run = await runCli(LAUNCH_CORE, ["--preflight", "--project", fix.projectRoot, "--registry", fix.registryPath, "--deploy-config", fix.deployConfigPath, "--evidence-dir", fix.evidenceDir, "--composition-maps", path.join(fix.projectRoot, "inputs", "composition-maps")]);
   expect(run.exitCode).toBe(1);
   expect(run.out).toContain("LAUNCH_PREFLIGHT_FAILED");
 });

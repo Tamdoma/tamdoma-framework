@@ -136,7 +136,7 @@ Own the deterministic static-to-EmDash conversion. This skill writes the EmDash 
 | `targeted/apply-change` | Rerun convert from changed src/data before import, or REST update mode after import exists. | A bounded src/data edit is requested on a pre-import project. | no | project_path, workspace, project | affected_files |
 | `targeted/content-fix-plan` | Plan stored-value fixes on an imported site through the entry map. | Stored values need planning on an imported EmDash site. | no | site_url, entry_map_path, fixes_path | plan_path |
 | `targeted/content-fix-apply` | Apply the approved content-fix plan through REST with served-page proof. | An approved content-fix plan needs applying to EmDash. | no | site_url, entry_map_path, plan_path | receipt_path |
-| `launch/launch-preflight` | Check registry keys, brand files, and the import guard before conversion. | A static site is about to convert to EmDash. | no | project_path, workspace, project | preflight_path |
+| `launch/launch-preflight` | Check registry keys, brand files, the import guard, and the convert fit check before conversion. | A static site is about to convert to EmDash. | no | project_path, workspace, project | preflight_path |
 | `launch/launch` | Open the gate, deploy, claim setup, import once, and close the gate. | The converted package needs gated launch to workers.dev. | no | project_path, workspace, project | launch_path |
 | `launch/first-boot` | Verify the deployed EmDash site with the first-boot checks. | The launched site needs first-boot proof. | no | site_url, workspace, project | first_boot_path |
 | `launch/acceptance` | Prove admin edits with revert plus the label check. | The deployed site needs agency acceptance. | no | site_url, workspace, project | acceptance_path |

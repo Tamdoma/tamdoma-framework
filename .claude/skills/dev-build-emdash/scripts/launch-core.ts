@@ -11,9 +11,10 @@
  * LAUNCH_PREFLIGHT_FAILED naming env var names only when any registry
  * emdash key (email_sender_domain_env, admin_email_env, footer_label_env)
  * is missing or its env value is empty, halts naming the missing role and
- * dir when public/images/brand/ lacks logo.* or favicon.*, halts pointing
- * to the L10 join extension when evidence launch.json records a verified
- * import unless worker.runtime is already emdash (rerun pass), then writes
+ * dir when public/images/brand/ lacks logo.* or favicon.*, halts listing
+ * every convert fit check finding, halts pointing to the L10 join
+ * extension when evidence launch.json records a verified import unless
+ * worker.runtime is already emdash (rerun pass), then writes
  * worker.runtime: emdash (and review.mode: off when a review block exists)
  * into deploy.yaml, writes preflight.json to the evidence dir, and prints
  * the workers.dev OAuth callback plus the verified-email note. It reads no
@@ -31,6 +32,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { dump as dumpYaml, load as loadYaml } from "js-yaml";
 import { readSecret } from "../../_shared/libraries/secret-env";
+import { collectConvertFitFindings } from "./lib/convert-fit";
 import type {
   DeployAccountsRegistry,
   ProjectDeployConfig,
@@ -54,6 +56,7 @@ export interface RunLaunchPreflightInput {
   registryPath: string;
   deployConfigPath: string;
   evidenceDir: string;
+  compositionMapsDir: string;
 }
 
 export interface RunLaunchPreflightResult {
@@ -204,6 +207,22 @@ export async function runLaunchPreflight(input: RunLaunchPreflightInput): Promis
   }
   if (!hasFavicon) {
     throw new CodedError("LAUNCH_PREFLIGHT_FAILED", "favicon file missing: " + brandDir + " needs favicon.*");
+  }
+
+  // Read-only convert fit check: every finding in one refusal, before the
+  // deploy config or the evidence dir is touched.
+  const fitFindings = collectConvertFitFindings({
+    projectDir: projectRoot,
+    deployConfigPath,
+    compositionMapsDir: path.resolve(input.compositionMapsDir),
+    offerSlug: null,
+  });
+  if (fitFindings.length > 0) {
+    throw new CodedError(
+      "LAUNCH_PREFLIGHT_FAILED",
+      "conversion fit check failed:\n" +
+        fitFindings.map((finding) => "- " + finding.code + " " + finding.path + ": " + finding.detail + " — fix: " + finding.fix).join("\n"),
+    );
   }
 
   const workerName = config.worker.name;
@@ -837,6 +856,7 @@ export interface LaunchCliArgs {
   evidenceDir: string;
   conversionReceipt: string;
   handoffs: string;
+  compositionMaps: string;
 }
 
 export interface LaunchCliDeps extends Partial<LaunchDeps> {
@@ -844,7 +864,7 @@ export interface LaunchCliDeps extends Partial<LaunchDeps> {
 }
 
 export function parseArgs(argv: string[]): LaunchCliArgs {
-  const args: LaunchCliArgs = { mode: "" as LaunchCliMode, project: "", registry: "", deployConfig: "", evidenceDir: "", conversionReceipt: "", handoffs: "" };
+  const args: LaunchCliArgs = { mode: "" as LaunchCliMode, project: "", registry: "", deployConfig: "", evidenceDir: "", conversionReceipt: "", handoffs: "", compositionMaps: "" };
   let modeCount = 0;
   for (let i = 0; i < argv.length; i++) {
     const flag: string = argv[i] as string;
@@ -867,26 +887,29 @@ export function parseArgs(argv: string[]): LaunchCliArgs {
     else if (flag === "--evidence-dir") args.evidenceDir = take();
     else if (flag === "--conversion-receipt") args.conversionReceipt = take();
     else if (flag === "--handoffs") args.handoffs = take();
+    else if (flag === "--composition-maps") args.compositionMaps = take();
     else if (flag.startsWith("--project=")) args.project = flag.slice("--project=".length);
     else if (flag.startsWith("--registry=")) args.registry = flag.slice("--registry=".length);
     else if (flag.startsWith("--deploy-config=")) args.deployConfig = flag.slice("--deploy-config=".length);
     else if (flag.startsWith("--evidence-dir=")) args.evidenceDir = flag.slice("--evidence-dir=".length);
     else if (flag.startsWith("--conversion-receipt=")) args.conversionReceipt = flag.slice("--conversion-receipt=".length);
     else if (flag.startsWith("--handoffs=")) args.handoffs = flag.slice("--handoffs=".length);
+    else if (flag.startsWith("--composition-maps=")) args.compositionMaps = flag.slice("--composition-maps=".length);
     else throw new CodedError("USAGE", "unknown argument " + JSON.stringify(flag));
   }
   if (modeCount !== 1) throw new CodedError("USAGE", "required: exactly one of --preflight, --launch, --recover-gate-close");
   if (args.mode === "preflight") {
     if (args.conversionReceipt !== "" || args.handoffs !== "") throw new CodedError("USAGE", "--conversion-receipt and --handoffs need --launch");
-    if (args.project === "" || args.registry === "" || args.deployConfig === "" || args.evidenceDir === "") {
-      throw new CodedError("USAGE", "required: --preflight --project <path> --registry <path> --deploy-config <path> --evidence-dir <dir>");
+    if (args.project === "" || args.registry === "" || args.deployConfig === "" || args.evidenceDir === "" || args.compositionMaps === "") {
+      throw new CodedError("USAGE", "required: --preflight --project <path> --registry <path> --deploy-config <path> --evidence-dir <dir> --composition-maps <dir>");
     }
   } else if (args.mode === "launch") {
+    if (args.compositionMaps !== "") throw new CodedError("USAGE", "--composition-maps needs --preflight");
     if (args.project === "" || args.registry === "" || args.deployConfig === "" || args.evidenceDir === "" || args.conversionReceipt === "" || args.handoffs === "") {
       throw new CodedError("USAGE", "required: --launch --project <path> --registry <path> --deploy-config <path> --evidence-dir <dir> --conversion-receipt <path> --handoffs <dir>");
     }
   } else {
-    if (args.project !== "" || args.conversionReceipt !== "" || args.handoffs !== "") {
+    if (args.project !== "" || args.conversionReceipt !== "" || args.handoffs !== "" || args.compositionMaps !== "") {
       throw new CodedError("USAGE", "--recover-gate-close takes only --deploy-config, --evidence-dir, and optional --registry");
     }
     if (args.deployConfig === "" || args.evidenceDir === "") {
@@ -915,6 +938,7 @@ export async function cliMain(argv: string[], deps?: LaunchCliDeps): Promise<voi
       registryPath: path.resolve(args.registry),
       deployConfigPath: path.resolve(args.deployConfig),
       evidenceDir: path.resolve(args.evidenceDir),
+      compositionMapsDir: path.resolve(args.compositionMaps),
     });
     console.log("preflight: ok path=" + result.evidencePath);
     return;
