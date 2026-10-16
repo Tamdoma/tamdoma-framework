@@ -1416,8 +1416,8 @@ test("prep full-schema precheck protects target config writes", async () => {
   const wranglerPath = path.join(fixture.projectRoot, "wrangler.jsonc");
   const wranglerBefore = "{\"sentinel\":true}\n";
   await writeFile(wranglerPath, wranglerBefore);
-  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { custom_domains: string[] } };
-  handoff.inputs.custom_domains = [];
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { liveness_routes: string[] } };
+  handoff.inputs.liveness_routes = ["bad"];
   await writeJson(fixture.prepHandoffPath, handoff);
 
   await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toThrow("schema validation failed");
@@ -4522,7 +4522,7 @@ test("REST dry run performs no fetch for mutating methods", async () => {
     },
     builds: {},
     go_live: { durability_model: "api_preserved" },
-  }, "www.example.test");
+  }, "www.example.test", "zone-1");
   await expect(client.deleteDnsRecord("zone-1", "dns-1")).resolves.toBe("dns-1");
   await expect(client.createDnsRecord("zone-1", {
     id: "dns-1",
@@ -4582,7 +4582,7 @@ test("REST attach custom domain uses the PUT workers/domains endpoint", async ()
     },
     builds: {},
     go_live: { durability_model: "api_preserved" },
-  }, "www.example.test");
+  }, "www.example.test", "zone-1");
 
   expect(status).toBe("www.example.test");
   expect(requests).toEqual([
@@ -4779,7 +4779,7 @@ test("REST canonical redirect skips mutation when only the canonical host exists
     },
     builds: {},
     go_live: { durability_model: "api_preserved" },
-  });
+  }, "zone-1");
   expect(status).toBe("skipped_no_redirect_hosts");
   expect(fetches).toBe(0);
 });
@@ -4825,7 +4825,7 @@ test("REST canonical redirect sends only rules for populated redirect hosts", as
     },
     builds: {},
     go_live: { durability_model: "api_preserved" },
-  });
+  }, "zone-1");
   const body = JSON.parse(canonicalRedirectBody) as {
     rules: [{
       action: string;

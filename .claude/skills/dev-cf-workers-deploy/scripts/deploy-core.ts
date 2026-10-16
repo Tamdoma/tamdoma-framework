@@ -428,7 +428,11 @@ const projectConfigFromPrep = async (
   preserved: ProjectDeployOwnedProjection,
   allNoindex: boolean,
   uploadsDeclared: boolean,
-): Promise<ProjectDeployConfig> => {
+): Promise<{ config: ProjectDeployConfig; zoneIdReplaced: string | undefined }> => {
+  const submittedZoneId = handoff.inputs.zone_id;
+  const zoneIdReplaced = submittedZoneId === "" || (typeof submittedZoneId === "string" && submittedZoneId.startsWith("UNSET_"))
+    ? submittedZoneId
+    : undefined;
   const uploads = preserved.uploads ?? (uploadsDeclared
     ? { bucket_name: `${handoff.inputs.worker_name}-uploads` }
     : undefined);
@@ -454,7 +458,7 @@ const projectConfigFromPrep = async (
       ...(preserved.emdash_resources === undefined ? {} : { resources: preserved.emdash_resources }),
     }
     : undefined;
-  return {
+  const config: ProjectDeployConfig = {
     _schema_version: "4.0.0",
     account_label: handoff.inputs.account_label,
     repo: {
@@ -475,7 +479,7 @@ const projectConfigFromPrep = async (
       },
       workers_dev_url: handoff.inputs.workers_dev_url,
       ...(handoff.inputs.liveness_routes === undefined ? {} : { liveness_routes: handoff.inputs.liveness_routes }),
-      zone_id: handoff.inputs.zone_id,
+      zone_id: zoneIdReplaced === undefined ? submittedZoneId : null,
       custom_domains: handoff.inputs.custom_domains,
       canonical_host: handoff.inputs.canonical_host,
       workers_dev_post_go_live: "disable_after_config_sync",
@@ -492,6 +496,7 @@ const projectConfigFromPrep = async (
     },
     ...(preserved.review === undefined ? {} : { review: preserved.review }),
   };
+  return { config, zoneIdReplaced };
 };
 
 const reviewWrapperPath = (projectRoot: string): string =>
@@ -2180,7 +2185,7 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence | JoinP
         halt("HEADERS_STALE", `${publicHeadersPath} differs from ${distHeadersPath}: publish the build _headers as public/_headers before prep`, "prep/emit-deploy-config", context);
       }
     }
-    const projectConfig = await projectConfigFromPrep(handoff, preserved, noindex.allNoindex || emdash, uploadsDeclared);
+    const { config: projectConfig, zoneIdReplaced } = await projectConfigFromPrep(handoff, preserved, noindex.allNoindex || emdash, uploadsDeclared);
     let wranglerConfigPath: string | undefined;
     let forbiddenKeys: string[] = [];
     if (emdash) {
@@ -2204,6 +2209,7 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence | JoinP
       project_config_path: handoff.inputs.project_config_path,
       worker_name: projectConfig.worker.name,
       forbidden_routing_keys_present: forbiddenKeys,
+      ...(zoneIdReplaced === undefined ? {} : { zone_id_replaced: zoneIdReplaced }),
       ...(noindex.allNoindex ? { sitemap_skip: { reason: "all_noindex" as const, page_count: noindex.pageCount } } : {}),
       iso_timestamp: new Date().toISOString(),
     };
@@ -3478,18 +3484,26 @@ export const runGoLive = async (
       return await runJoinGoLive(runId, handoff, offerSlug, join);
     }
     let config = await readProjectConfig(handoff.inputs.project_config_path);
+    const submittedZoneId = config.worker.zone_id;
+    if (submittedZoneId === null || submittedZoneId === "" || submittedZoneId.startsWith("UNSET_")) {
+      halt("INVALID_CONFIG", "go_live requires a real Cloudflare zone id", "validation/preflight", { member: "worker.zone_id", zone_id: submittedZoneId });
+    }
+    const zoneId: string = submittedZoneId;
+    if (config.worker.custom_domains.length === 0) {
+      halt("INVALID_CONFIG", "go_live requires at least one custom domain", "validation/preflight", { member: "worker.custom_domains" });
+    }
     const dryRun = handoff.inputs.dry_run === true;
     const confirmed = handoff.inputs.confirm_cutover === true;
     if (confirmed) assertConfigSyncSmokeSettled(config, dryRun);
     const registry = await readRegistry(handoff.inputs.registry_path);
     const account = resolveAccount(registry, config);
     const client = dependencies.createCfRestClient(account, dryRun);
-    rollbackState = { status: "active", client, zone_id: config.worker.zone_id, deleted_records: [] };
+    rollbackState = { status: "active", client, zone_id: zoneId, deleted_records: [] };
     const wranglerConfigPath = path.join(handoff.inputs.project_root, WRANGLER_CONFIG_NAME);
     const expectedTarget = expectedCustomDomainTarget(config, account);
     const dnsPreview = await Promise.all(config.worker.custom_domains.map(async (hostname) => {
-      const records = await client.dnsRecords(config.worker.zone_id, hostname);
-      return buildCutoverPlan(hostname, config.worker.zone_id, records, expectedTarget);
+      const records = await client.dnsRecords(zoneId, hostname);
+      return buildCutoverPlan(hostname, zoneId, records, expectedTarget);
     }));
     const plannedDeletedRecords = flattenRecords(dnsPreview, "deleted_records");
     const plannedPreservedRecords = flattenRecords(dnsPreview, "preserved_records");
@@ -3556,9 +3570,9 @@ export const runGoLive = async (
     if (!dryRun && projectHasUploads(config)) await probeUpload(config.worker.workers_dev_url);
     const precutoverSnapshotPath = plannedDeletedRecords.length === 0
       ? undefined
-      : await writePrecutoverSnapshot(evidenceDir, config.worker.zone_id, config.worker.custom_domains, plannedDeletedRecords, new Date().toISOString());
+      : await writePrecutoverSnapshot(evidenceDir, zoneId, config.worker.custom_domains, plannedDeletedRecords, new Date().toISOString());
     for (const record of plannedDeletedRecords) {
-      await client.deleteDnsRecord(config.worker.zone_id, record.id);
+      await client.deleteDnsRecord(zoneId, record.id);
       if (rollbackState.status === "active") {
         rollbackState = {
           ...rollbackState,
@@ -3594,14 +3608,14 @@ export const runGoLive = async (
     } else {
       customDomainResults = await Promise.all(config.worker.custom_domains.map(async (hostname) => ({
         hostname,
-        status: await client.attachCustomDomain(config, hostname),
+        status: await client.attachCustomDomain(config, hostname, zoneId),
       })));
     }
-    const canonicalRedirectStatus = await client.createCanonicalRedirect(config);
+    const canonicalRedirectStatus = await client.createCanonicalRedirect(config, zoneId);
     const customDomainReadiness = await collectCustomDomainReadiness({
       hostname: config.worker.canonical_host,
       expected_target: expectedTarget,
-      zone_id: config.worker.zone_id,
+      zone_id: zoneId,
       route_paths: config.worker.liveness_routes ?? ["/"],
       dry_run: dryRun,
     }, readinessDependencies ?? createGoLiveReadinessDependencies(client));
