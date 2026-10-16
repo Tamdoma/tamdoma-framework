@@ -131,7 +131,8 @@ function makeEnforcementResult(): EnforcementResult {
     blocks: [],
     warnings: [],
     notices: [],
-    updatedInput: null
+    updatedInput: null,
+    blockedBy: null
   };
 }
 
@@ -176,11 +177,14 @@ async function runEnforcement(invocation: NormalizedInvocation, ctx: Enforcement
   for (const rule of rules) {
     try {
       const ruleResult = await rule.run(invocation, ctx);
-      if (mergeRuleResult(result, ruleResult)) {
+      const stops = mergeRuleResult(result, ruleResult);
+      if (!result.allowed && result.blockedBy === null) result.blockedBy = rule.id;
+      if (stops) {
         break;
       }
     } catch (error) {
       blockRuleFailure(result, rule, error);
+      if (result.blockedBy === null) result.blockedBy = rule.id;
       break;
     }
   }

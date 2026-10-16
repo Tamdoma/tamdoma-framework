@@ -42,7 +42,7 @@ import { validateBodyBlocks } from './validation/validate-body-blocks';
 import { validateSectionContract } from './validation/validate-section-contract';
 import { validateSkillNaming } from './validation/skill-naming';
 import { getSeverity, isEnabled, shouldBlock, getProfile } from './infrastructure/validation-profile';
-import { emit, readRequiredHookStdinJson, exitAllow, exitBlock, writeHookSpecificOutput } from './infrastructure/hook-logger';
+import { blockLine, emit, readRequiredHookStdinJson, exitAllow, exitBlock, writeHookSpecificOutput } from './infrastructure/hook-logger';
 import { resolveInRepo } from './infrastructure/paths';
 
 import { updateToolCallCount } from './infrastructure/hook-state';
@@ -231,7 +231,16 @@ if (require.main === module) {
     if (result.allowed) exitAllow();
 
     const failedHook = result.results.find((entry: any) => !entry.allowed);
-    exitBlock(failedHook?.message || '[tamdoma][BLOCK] Write/Edit blocked by validation');
+    const message: string = failedHook?.message || '[tamdoma][BLOCK] Write/Edit blocked by validation';
+    exitBlock({
+      rule: 'write-validation',
+      code: failedHook?.hook ?? 'write-validation',
+      skill: null,
+      session: null,
+      attempt: null,
+      file: args[0],
+      diagnostic: message
+    }, message);
   }
 
   (async () => {
@@ -241,11 +250,17 @@ if (require.main === module) {
 
     const stdinResult = await readRequiredHookStdinJson();
     if (!stdinResult.ok) {
-      emit('BLOCK', 'hook-input-invalid', 'Write/Edit enforcement hook received invalid stdin JSON', {
-        script: 'index.ts',
-        error: stdinResult.error.message
+      const meta: Record<string, unknown> = { script: 'index.ts', error: stdinResult.error.message };
+      emit('BLOCK', 'hook-input-invalid', 'Write/Edit enforcement hook received invalid stdin JSON', meta);
+      exitBlock({
+        rule: 'hook-input',
+        code: 'hook-input-invalid',
+        skill: null,
+        session: null,
+        attempt: null,
+        file: null,
+        diagnostic: blockLine('hook-input-invalid', 'Write/Edit enforcement hook received invalid stdin JSON', meta)
       });
-      exitBlock();
     }
 
     captureHookStdin('pretool-write', stdinResult.data.raw);
@@ -303,16 +318,31 @@ if (require.main === module) {
       }
 
       const failedHook = result.results.find((r: any) => !r.allowed);
-      exitBlock(failedHook?.message || '[tamdoma][BLOCK] Write/Edit blocked by validation');
+      const message: string = failedHook?.message || '[tamdoma][BLOCK] Write/Edit blocked by validation';
+      exitBlock({
+        rule: 'write-validation',
+        code: failedHook?.hook ?? 'write-validation',
+        skill: null,
+        session: stdinResult.data.sessionId,
+        attempt: typeof raw.tool_use_id === 'string' ? raw.tool_use_id : null,
+        file: filePath,
+        diagnostic: message
+      }, message);
     }
 
     exitAllow();
   })().catch((error) => {
-    emit('BLOCK', 'pretool-write-error', 'Write/Edit pre-enforcement error, blocking', {
-      script: 'index.ts',
-      error: (error as Error).message
+    const meta: Record<string, unknown> = { script: 'index.ts', error: (error as Error).message };
+    emit('BLOCK', 'pretool-write-error', 'Write/Edit pre-enforcement error, blocking', meta);
+    exitBlock({
+      rule: 'fail-closed',
+      code: 'pretool-write-error',
+      skill: null,
+      session: null,
+      attempt: null,
+      file: null,
+      diagnostic: blockLine('pretool-write-error', 'Write/Edit pre-enforcement error, blocking', meta)
     });
-    exitBlock();
   });
 }
 

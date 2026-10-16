@@ -41,7 +41,7 @@ export interface HeldLease {
 
 export type AdmissionOutcome =
   | { decision: 'allow' }
-  | { decision: 'block'; message: string };
+  | { decision: 'block'; message: string; rule: string; code: string; file: string | null; diagnostic: string };
 
 export type LeaseResult<Result> =
   | { status: 'owner'; value: Result }

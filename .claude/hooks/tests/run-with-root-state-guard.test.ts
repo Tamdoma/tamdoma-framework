@@ -408,7 +408,7 @@ test('destructive child fails both guarded public package entry points', () => {
       path.join(sourceRoot, '.claude', 'skills', '_shared', 'libraries', 'repo-paths', 'index.ts'),
       path.join(repoPathsDir, 'index.ts')
     );
-    for (const dependency of ['frontmatter-utils.ts', 'hook-logger.ts']) {
+    for (const dependency of ['frontmatter-utils.ts', 'hook-logger.ts', 'block-ledger.ts']) {
       fs.copyFileSync(
         path.join(sourceRoot, '.claude', 'hooks', 'infrastructure', dependency),
         path.join(infrastructureDir, dependency)
