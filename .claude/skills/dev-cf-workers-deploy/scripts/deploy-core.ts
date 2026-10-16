@@ -411,9 +411,13 @@ const assetsDirectoryFor = (worker: ProjectDeployConfig["worker"]): string => {
   const relative = path.posix.relative(worker.repo_subdirectory, worker.output_dir);
   if (relative === "") return ".";
   if (relative.startsWith("..") || path.posix.isAbsolute(relative)) {
-    halt("INVALID_CONFIG", "output_dir must resolve inside repo_subdirectory", "validation/preflight", {
+    const joined = path.posix.join(worker.repo_subdirectory, worker.output_dir);
+    const joinable = !path.posix.isAbsolute(worker.output_dir)
+      && !path.posix.relative(worker.repo_subdirectory, joined).startsWith("..");
+    halt("INVALID_CONFIG", `output_dir is counted from the repo clone root and must resolve inside repo_subdirectory${joinable ? ` (expected output_dir ${joined})` : ""}`, "validation/preflight", {
       output_dir: worker.output_dir,
       repo_subdirectory: worker.repo_subdirectory,
+      ...(joinable ? { expected_output_dir: joined } : {}),
     });
   }
   return relative;

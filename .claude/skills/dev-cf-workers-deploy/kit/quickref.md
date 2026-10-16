@@ -41,8 +41,8 @@ worker:
   production_branch: main
   compatibility_date: "2025-01-01"
   build_command: npm run build
-  output_dir: dist
-  repo_subdirectory: /
+  output_dir: website/dist
+  repo_subdirectory: website
   workers_dev_url: https://client-site.tamdoma.workers.dev
   zone_id: "<zone id>"
   custom_domains: ["www.example.com"]
@@ -51,6 +51,8 @@ builds: {}
 go_live:
   durability_model: config_declared
 ```
+
+`output_dir` counts from the repo clone root and includes `repo_subdirectory` when it is not `/` — for a site in `website/`, `website/dist`. deploy.yaml is machine-written: prep and later deploy actions rewrite the file whole, comments are not kept, and notes belong in workspace docs under `.spec/workspaces/<workspace>/`.
 
 `github_token_env` is optional and authorizes GitHub REST calls and repository provisioning. When absent, the operator-created repository and numeric `repo_id` path remains supported. Git transport prefers an authenticating configured `origin` that identifies the target repository and uses the token only as an override after ambient transport is unavailable; `review_deploy` and `go_live` never require the token. When present, `dev-cf-workers-setup provision_handoff` can resolve an existing private repo id and create the repo when the explicit greenfield policy is used.
 

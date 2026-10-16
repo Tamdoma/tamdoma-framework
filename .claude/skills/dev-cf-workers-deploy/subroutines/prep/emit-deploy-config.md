@@ -85,8 +85,9 @@ inputs:
         invokes astro build.
     - key: output_dir
       type: string
-      description: Cloudflare Workers Builds static-assets directory inside the connected
-        repo clone; prep emits wrangler assets.directory relative to repo_subdirectory.
+      description: "Cloudflare Workers Builds static-assets directory counted from the connected
+        repo clone root, including repo_subdirectory when it is not `/` (for `repo_subdirectory: website`,
+        `output_dir: website/dist`); prep emits wrangler assets.directory relative to repo_subdirectory."
     - key: workers_dev_url
       type: string
       description: Expected workers.dev base URL.
@@ -113,7 +114,7 @@ Run `scripts/run-prep.ts` for production behavior.
 4. Halt before installing the review wrapper when the existing YAML or any owned region is malformed.
 5. Merge the validated downstream-owned projection into a fresh producer baseline without mutating either input.
 6. Install the review wrapper, derive the preview-safe Wrangler config, and validate the complete current project config before either target config write.
-7. Write `wrangler.jsonc`, then atomically replace `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` through the schema-validating YAML writer.
+7. Write `wrangler.jsonc`, then atomically replace `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` through the schema-validating YAML writer. deploy.yaml is machine-written: prep and later deploy actions rewrite the file whole, comments are not kept, and notes belong in workspace docs under `.spec/workspaces/<workspace>/`.
 
 The Phase A Wrangler config contains no `routes`, `custom_domains`, or `workers_dev` keys.
 
