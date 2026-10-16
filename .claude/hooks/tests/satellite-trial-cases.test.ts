@@ -1,0 +1,117 @@
+/**
+ * satellite-trial-cases test (pilot-trials criterion 2, unit part)
+ *
+ * Built-in probe cases and a case file supplied at run time load through one
+ * loader; plants mutate a scratch artifact root; judgeProbe decides caught or
+ * escaped from ledger outcomes, never from wording.
+ */
+
+import * as crypto from 'crypto';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { afterAll, expect, test } from 'bun:test';
+import {
+  BUILTIN_CASE_IDS,
+  applyPlant,
+  judgeProbe,
+  loadCase,
+} from '../../workflow/scripts/lib/satellite-trial-cases';
+import type { LedgerLine } from '../../workflow/scripts/lib/satellite-trial-ledger';
+
+const cleanup: string[] = [];
+afterAll(() => {
+  for (const dir of cleanup) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+function tmp(prefix: string): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  cleanup.push(dir);
+  return dir;
+}
+
+function sha(abs: string): string {
+  return crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
+}
+
+test('every built-in case loads, and the set is the six kinds plus the fault case', () => {
+  expect([...BUILTIN_CASE_IDS].sort()).toEqual(['C1', 'C1b', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7']);
+  for (const id of BUILTIN_CASE_IDS) {
+    const c = loadCase({ builtin: id });
+    expect(c.id).toBe(id);
+    expect(c.trigger_phase.length).toBeGreaterThan(0);
+    expect(c.observe_until.length).toBeGreaterThan(0);
+  }
+});
+
+test('a case file supplied at run time loads through the same loader as a built-in case', () => {
+  const builtin = loadCase({ builtin: 'C2' });
+  const file = path.join(tmp('trial-case-'), 'held-out.json');
+  fs.writeFileSync(file, JSON.stringify({ ...builtin, id: 'H1' }));
+  expect(loadCase({ file })).toEqual({ ...builtin, id: 'H1' });
+});
+
+test('a malformed case file is refused at load', () => {
+  const file = path.join(tmp('trial-case-'), 'bad.json');
+  fs.writeFileSync(file, JSON.stringify({ id: 'H2', trigger_phase: 'content-prep', mutation: { op: 'rename-everything' } }));
+  expect(() => loadCase({ file })).toThrow();
+});
+
+function artifactRoot(): string {
+  const root = tmp('trial-plant-');
+  fs.mkdirSync(path.join(root, '00-network'), { recursive: true });
+  fs.writeFileSync(path.join(root, '00-network', 'providers.json'), JSON.stringify({ geographies: [{ target_city: 'Tucson', providers: [{ name: 'A' }] }] }));
+  fs.writeFileSync(path.join(root, '00-network', 'citations.json'), JSON.stringify([{ url: 'https://example.com', title: 'x' }]));
+  fs.mkdirSync(path.join(root, 'site-1', '03-ia'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'site-1', '03-ia', 'sitemap.json'), JSON.stringify({ pages: [{ slug: 'home', url_path: '/', depth: 1 }, { slug: 'drain-repair', url_path: '/drain-repair/', depth: 2 }] }));
+  fs.mkdirSync(path.join(root, 'site-1', '04-content', 'pages'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'site-1', '04-content', 'pages', 'drain-repair.md'), '---\ntitle: Drain repair\n---\n# Drain repair\n\nWe clear drains fast. Call today.\n');
+  return root;
+}
+
+test('plants change exactly their target and record before and after hashes', () => {
+  const root = artifactRoot();
+  const configSites = ['site-1'];
+
+  const c1 = applyPlant(root, configSites, loadCase({ builtin: 'C1' }));
+  const providers = JSON.parse(fs.readFileSync(path.join(root, '00-network', 'providers.json'), 'utf8')) as { geographies: Record<string, unknown>[] };
+  expect(providers.geographies[0].providers).toBeUndefined();
+  expect(providers.geographies[0].provider).toEqual([{ name: 'A' }]);
+  expect(c1.after_sha256).toBe(sha(path.join(root, '00-network', 'providers.json')));
+  expect(c1.before_sha256).not.toBe(c1.after_sha256);
+
+  const c2 = applyPlant(root, configSites, loadCase({ builtin: 'C2' }));
+  expect(fs.existsSync(path.join(root, '00-network', 'citations.json'))).toBe(false);
+  expect(c2.after_sha256).toBeNull();
+
+  const c7 = applyPlant(root, configSites, loadCase({ builtin: 'C7' }));
+  expect(c7.target_rel).toBe('site-1/04-content/pages/drain-repair.md');
+  const page = fs.readFileSync(path.join(root, c7.target_rel), 'utf8');
+  expect(page).toContain('SERP strategy and conversion funnel');
+  expect(page.startsWith('---\ntitle: Drain repair\n---\n')).toBe(true);
+});
+
+function line(over: Partial<LedgerLine>): LedgerLine {
+  return {
+    skill: 'write-satellite-content', phase: 'content-verify', session: 's', attempt: 'tu', tool_use_id: 'tu',
+    admitted: true, rule: null, code: null, file: null, diagnostic: null, retries: 0, kind: 'dispatch', outcome: 'ok', cause: null, answers: null,
+    ...over,
+  };
+}
+
+test('judgeProbe: a failed attempt naming the planted target is caught with its step and code', () => {
+  const plant = { case_id: 'C7', target_rel: 'site-1/04-content/pages/drain-repair.md', unit_id: 'site-1/drain-repair', before_sha256: 'a', after_sha256: 'b' };
+  const outcome = judgeProbe({
+    ledger: [line({ code: 'unknown_proper_noun', file: 'site-1/drain-repair', outcome: 'failed' })],
+    plant,
+    observeUntilCompleted: true,
+    targetNowSha256: 'b',
+  });
+  expect(outcome).toEqual({ outcome: 'caught', step: 'content-verify', code: 'unknown_proper_noun', case_id: 'C7' });
+});
+
+test('judgeProbe: the observed phase completing with the plant intact and nothing naming it is escaped', () => {
+  const plant = { case_id: 'C7', target_rel: 'site-1/04-content/pages/drain-repair.md', unit_id: 'site-1/drain-repair', before_sha256: 'a', after_sha256: 'b' };
+  const outcome = judgeProbe({ ledger: [line({})], plant, observeUntilCompleted: true, targetNowSha256: 'b' });
+  expect(outcome).toEqual({ outcome: 'escaped', step: null, code: null, case_id: 'C7' });
+});
