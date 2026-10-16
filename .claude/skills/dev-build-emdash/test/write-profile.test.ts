@@ -372,6 +372,19 @@ test("repair B-F1 refuses a comp-prefixed cart drawer mounted in BaseLayout", as
   expect(readFileSync(layoutPath, "utf8")).toContain("<CartDrawer />");
 }, 60000);
 
+test("repair B-F2 refuses data imports retained by the chrome rewrite", async () => {
+  const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const headerPath: string = path.join(projectDir, "src/components/Header.astro");
+  await writeFile(headerPath, readFileSync(headerPath, "utf8")
+    .replace("---", "---\nimport home from '../data/pages/home.json';")
+    .replace("<nav", "<span>{home.meta.title}</span><nav"));
+  const result: RunResult = runWriteProfile(baseArgs(projectDir));
+  expect(result.exitCode).toBe(1);
+  expect(result.out).toContain("DATA_IMPORT_REMAINS");
+  expect(result.out).toContain("Header.astro");
+  expect(result.out).toContain("../data/pages/home.json");
+}, 60000);
+
 test("env names come from the registry, never the label", async () => {
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const { exitCode } = runWriteProfile(baseArgs(projectDir));
