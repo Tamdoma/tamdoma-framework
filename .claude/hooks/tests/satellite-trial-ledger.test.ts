@@ -222,6 +222,30 @@ test('C1 reaches the collector as a loader stop and a caught probe with its real
   expect(countRounds(buildLedger([...attempts, repair], null))).toBe(1);
 });
 
+test('the recorded PARTIAL finalize, upstream unit repair and fresh finalize handoff form one round', () => {
+  const s: Scratch = scratch();
+  const consumer: string = path.join(s.root, 'consumer');
+  const recorded: { attempts: { pre: { session_id: string; tool_use_id: string; tool_input: { args: string } }; handoff: { outputs: { log_path: string } }; post: Record<string, unknown>; guard: Record<string, unknown>; log: string }[] } = JSON.parse(fs.readFileSync(path.join(import.meta.dir, 'fixtures/pilot-trials/partial-finalize-repair.json'), 'utf8'));
+  for (const [i, row] of recorded.attempts.entries()) {
+    const handoff: string = path.join(consumer, row.pre.tool_input.args);
+    const log: string = path.join(consumer, row.handoff.outputs.log_path);
+    fs.mkdirSync(path.dirname(handoff), { recursive: true });
+    fs.mkdirSync(path.dirname(log), { recursive: true });
+    fs.writeFileSync(handoff, JSON.stringify(row.handoff));
+    fs.writeFileSync(log, row.log);
+    const pre: string = path.join(s.captureDir, 'pretool-' + row.pre.tool_use_id + '.json');
+    fs.writeFileSync(pre, JSON.stringify(row.pre));
+    fs.utimesSync(pre, 1000 + i, 1000 + i);
+    fs.writeFileSync(path.join(s.captureDir, 'posttool-' + row.pre.tool_use_id + '.json'), JSON.stringify(row.post));
+    fs.appendFileSync(s.guardLogPath, JSON.stringify(row.guard) + '\n');
+  }
+  const { attempts } = collectAttempts({ consumerRoot: consumer, captureDir: s.captureDir, blockLedgerPath: s.blockLedgerPath, guardLogPath: s.guardLogPath, sessionIds: [recorded.attempts[0].pre.session_id] });
+  const ledger = buildLedger(attempts, null);
+  expect(ledger[0].outcome).toBe('failed');
+  expect(ledger.map((line) => line.answers)).toEqual([null, ledger[0].tool_use_id, ledger[0].tool_use_id]);
+  expect(countRounds(ledger)).toBe(1);
+});
+
 test('unanswered failures at a trial stop add exactly one trial-stop round', () => {
   const a = attempt('f1', { outcome: 'failed', skill: 'meta-batch-slot-1' });
   const b = attempt('f2', { outcome: 'failed', skill: 'meta-batch-slot-2' });
