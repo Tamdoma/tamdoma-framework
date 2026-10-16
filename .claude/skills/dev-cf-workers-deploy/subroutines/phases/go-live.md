@@ -6,9 +6,6 @@ inputs:
   - key: deploy_action
     type: enum
     values:
-    - prep
-    - bring_up
-    - review_deploy
     - go_live
     description: Deployment action to execute. Required; no default.
   optional:

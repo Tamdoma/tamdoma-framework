@@ -5,6 +5,11 @@ version: "1.0.0"
 description: Enable or refresh built-site Lens review through the source-build pipeline.
 inputs:
   required:
+    - key: deploy_action
+      type: enum
+      values:
+        - review_deploy
+      description: "Deployment action to execute. Required; no default."
     - key: project_root
       type: path
       path_class: workspace-artifact-root

@@ -158,14 +158,12 @@ docs:
     query: wrangler.jsonc configuration for Workers static assets and Builds
     version_source: "file:.claude/skills/dev-cf-workers-deploy/data/wrangler-version.txt"
 routes:
-  default:
-    - prep/emit-deploy-config
-    - phases/bring-up
-    - phases/go-live
   prep:
     - prep/emit-deploy-config
   bring-up:
     - phases/bring-up
+  review-deploy:
+    - phases/review-deploy
   go-live:
     - phases/go-live
 ---

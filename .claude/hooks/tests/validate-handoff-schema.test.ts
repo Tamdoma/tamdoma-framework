@@ -1946,13 +1946,26 @@ describe('input-manifest-vocabulary', () => {
       id: 'deploy-integer-vocabulary',
       skill: 'dev-cf-workers-deploy',
       mode: 'direct',
-      route: 'default',
+      route: 'prep',
       inputs: {
-        deploy_action: 'go_live',
+        deploy_action: 'prep',
         project_root: ARTIFACT_ROOT_RELATIVE,
         project_config_path: PROJECT_CONFIG_RELATIVE,
         registry_path: REGISTRY_RELATIVE,
-        confirm_cutover: true,
+        workspace: 'website',
+        account_label: 'primary',
+        repo_owner: 'example-owner',
+        repo_name: 'example-repo',
+        repo_id: '123456',
+        worker_name: 'example-worker',
+        production_branch: 'main',
+        compatibility_date: '2025-01-01',
+        build_command: 'bun run build',
+        output_dir: 'dist',
+        workers_dev_url: 'https://example-worker.workers.dev',
+        zone_id: 'example-zone-id',
+        custom_domains: ['example.com'],
+        canonical_host: 'example.com',
         build_poll_budget_seconds: value
       },
       outputs: {
@@ -1970,7 +1983,7 @@ describe('input-manifest-vocabulary', () => {
       id: 'deploy-descriptor-vocabulary',
       skill: 'dev-cf-workers-deploy',
       mode: 'direct',
-      route: 'default',
+      route: 'prep',
       inputs: {
         deploy_action: 'prep',
         project_root: ARTIFACT_ROOT_RELATIVE,
@@ -2811,7 +2824,8 @@ for (const schemaPath of discoveredPaths) {
   });
 
   test(`${fixture.skill} canonical direct handoff passes live hook then local schema`, () => {
-    const hookResult = validateHandoffSchema({ ...fixture.handoff, route: 'default' }, fixture.skill);
+    const hookRoute = fixture.skill === 'dev-cf-workers-deploy' ? 'go-live' : 'default';
+    const hookResult = validateHandoffSchema({ ...fixture.handoff, route: hookRoute }, fixture.skill);
     expect(hookResult.valid, `${fixture.skill} live hook rejected canonical handoff: ${hookResult.errors.join('; ')}`).toBe(true);
     expect(validate(fixture.handoff), `${fixture.skill} local schema rejected canonical handoff: ${ajv.errorsText(validate.errors)}`).toBe(true);
   });
@@ -2828,7 +2842,7 @@ for (const schemaPath of discoveredPaths) {
 
 test('Cloudflare prep config-relative build settings pass the live hook and local schema', () => {
   const handoff = canonicalCloudflarePrepHandoff();
-  const hookResult = validateHandoffSchema({ ...handoff, route: 'default' }, 'dev-cf-workers-deploy');
+  const hookResult = validateHandoffSchema({ ...handoff, route: 'prep' }, 'dev-cf-workers-deploy');
   const validate = validators.get(CLOUDFLARE_DEPLOY_SCHEMA_PATH) as ValidateFunction;
 
   expect(hookResult.valid, `Cloudflare prep live hook rejected ./dist or / config: ${hookResult.errors.join('; ')}`).toBe(true);
@@ -4191,6 +4205,105 @@ test('direct handoff naming an undeclared route is rejected', () => {
   assertContains(result.errors, 'phase-route-unknown', 'Unknown direct route must fail closed');
 });
 
+const DEPLOY_SKILL = 'dev-cf-workers-deploy';
+
+function deployActionHandoff(route: string, deployAction: string): Record<string, unknown> {
+  return {
+    $schema: 'handoff-v1',
+    id: `deploy-route-${route}-${deployAction}`,
+    skill: DEPLOY_SKILL,
+    mode: 'direct',
+    route,
+    inputs: {
+      deploy_action: deployAction,
+      project_root: 'website/_test-subroutine-contracts',
+      project_config_path: createPlaceholder('deploy-project-config.yaml'),
+      registry_path: createPlaceholder('deploy-accounts.yaml'),
+      affected_files: [],
+      confirm_cutover: true,
+      workspace: 'website',
+      account_label: 'primary',
+      repo_owner: 'example-owner',
+      repo_name: 'example-repo',
+      repo_id: '123456',
+      worker_name: 'example-worker',
+      production_branch: 'main',
+      compatibility_date: '2026-06-11',
+      build_command: 'bun run build',
+      output_dir: './dist',
+      workers_dev_url: 'https://example-worker.workers.dev',
+      zone_id: 'example-zone-id',
+      custom_domains: ['example.com'],
+      canonical_host: 'example.com'
+    },
+    outputs: {
+      log_path: `.spec/_test-subroutine-contracts/deploy-route-${route}-${deployAction}.log`,
+      deliverable_dir: '.spec/_test-subroutine-contracts/'
+    },
+    verified_inputs: ['project_root', 'project_config_path', 'registry_path'],
+    user_confirmation: { proceed: true }
+  };
+}
+
+test('review-deploy route admits the site-client-review handoff and resolves to its phase', () => {
+  const handoff = deployActionHandoff('review-deploy', 'review_deploy');
+  const result = validateHandoffSchema(handoff, DEPLOY_SKILL);
+  expect(result.valid, `review-deploy handoff should validate: ${JSON.stringify(result.errors)}`).toBe(true);
+  expect(resolveRouteEntries(DEPLOY_SKILL, null, 'review-deploy').entries, 'review-deploy must resolve to its phase procedure').toEqual(['phases/review-deploy']);
+
+  const misspelled = validateHandoffSchema(deployActionHandoff('review_deploy', 'review_deploy'), DEPLOY_SKILL);
+  assertContains(misspelled.errors, 'phase-route-unknown', 'A misspelled review_deploy route must fail closed');
+});
+
+test('deploy routes pair each route with its own deploy_action', () => {
+  const pairs: Array<[string, string]> = [
+    ['prep', 'prep'],
+    ['bring-up', 'bring_up'],
+    ['review-deploy', 'review_deploy'],
+    ['go-live', 'go_live']
+  ];
+  for (const [route, action] of pairs) {
+    const result = validateHandoffSchema(deployActionHandoff(route, action), DEPLOY_SKILL);
+    expect(result.valid, `route ${route} with deploy_action ${action} should validate: ${JSON.stringify(result.errors)}`).toBe(true);
+  }
+
+  for (const [route, action] of [['bring-up', 'review_deploy'], ['prep', 'go_live'], ['review-deploy', 'prep'], ['go-live', 'bring_up']] as Array<[string, string]>) {
+    const result = validateHandoffSchema(deployActionHandoff(route, action), DEPLOY_SKILL);
+    expect(result.valid, `route ${route} with foreign deploy_action ${action} must be refused`).toBe(false);
+    assertNotContains(result.errors, 'phase-route-unknown', `route ${route} must stay declared; refusal must come from inputs`);
+    assertContains(result.errors, 'Invalid value for input deploy_action', `route ${route} must refuse deploy_action ${action} through the phase enum`);
+  }
+});
+
+test('default route is refused for dev-cf-workers-deploy and kept elsewhere', () => {
+  const result = validateHandoffSchema(deployActionHandoff('default', 'go_live'), DEPLOY_SKILL);
+  assertContains(result.errors, 'phase-route-unknown', 'The deleted default route must fail closed for dev-cf-workers-deploy');
+  assertContains(result.errors, 'default', 'Refusal should name the removed route');
+
+  writeBasicProvenancePair();
+  const fixture = { ...makeProvenanceHandoff('default'), mode: 'direct', blueprint: undefined, phase: undefined, route: 'default' };
+  const fixtureResult = validateHandoffSchema(fixture, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
+  expect(fixtureResult.valid, `Other skills keep their declared default route: ${JSON.stringify(fixtureResult.errors)}`).toBe(true);
+
+  const pagesDeploy = validateHandoffSchema({ ...makeLogSkillPostureHandoff('dev-cf-pages-deploy') }, 'dev-cf-pages-deploy');
+  assertNotContains(pagesDeploy.errors, 'phase-route-unknown', 'dev-cf-pages-deploy still declares default');
+});
+
+test('site-client-review blueprint dispatches state the review-deploy route contract', () => {
+  const blueprintPath = resolveInRepo('.claude', 'workspaces', 'website', 'blueprints', 'local-business-website.md');
+  const text = fs.readFileSync(blueprintPath, 'utf8');
+  const dispatches = text
+    .split('\n')
+    .filter((line) => line.includes('deployment-bringup') && line.includes('deploy_action: review_deploy'));
+  expect(dispatches.length, 'site-client-review should carry exactly two review_deploy dispatches (first pass and fix loop)').toBe(2);
+  for (const [index, line] of dispatches.entries()) {
+    expect(line.includes('route: review-deploy'), `dispatch ${index + 1} must name route: review-deploy: ${line}`).toBe(true);
+    expect(line.includes('deploy_action: review_deploy'), `dispatch ${index + 1} must name deploy_action: review_deploy: ${line}`).toBe(true);
+    expect(line.includes('affected_files'), `dispatch ${index + 1} must declare affected_files: ${line}`).toBe(true);
+  }
+  expect(dispatches[0].includes('affected_files: []'), 'The first-pass dispatch must carry an empty affected_files').toBe(true);
+});
+
 test('design-create-components refuses the retired prep route', () => {
   const skill: string = 'design-create-components';
   const outputPath: string = createPlaceholderDir('retired-shape-prep');
@@ -4760,20 +4873,23 @@ test('variant-declared project_root is absent-tolerant when deploy_action prep d
     id: 'variant-prep-tolerant',
     skill: 'dev-cf-workers-deploy',
     mode: 'direct',
-    route: 'prep',
+    route: 'bring-up',
     inputs: {
       deploy_action: 'bring_up',
+      project_root: 'website/_test-variant-project',
+      project_config_path: createPlaceholder('variant-tolerant-config.yaml'),
+      registry_path: createPlaceholder('variant-tolerant-registry.yaml'),
       business_data_path: '.spec/shared/business/'
     },
     outputs: {
       log_path: '.spec/_test-variant/prep-tolerant.log',
       deliverable_dir: '.spec/_test-variant/'
     },
-    verified_inputs: ['business_data_path'],
+    verified_inputs: ['project_root', 'project_config_path', 'registry_path', 'business_data_path'],
     user_confirmation: { proceed: true }
   };
   const result = validateHandoffSchema(handoff, 'dev-cf-workers-deploy');
-  expect(result.valid, 'bring_up without prep project_root should pass: ' + JSON.stringify(result.errors)).toBe(true);
+  expect(result.valid, 'bring_up without prep-only required inputs should pass: ' + JSON.stringify(result.errors)).toBe(true);
 });
 
 console.log('');
