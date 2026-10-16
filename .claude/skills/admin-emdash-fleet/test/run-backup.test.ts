@@ -257,10 +257,12 @@ const staticClientRepo = (repoRoot: string, storeDir: string): void => {
     }),
   );
   write(".env", `${ENV_NAMES.account}=synthetic-account\n${ENV_NAMES.token}=synthetic-token\n${ENV_NAMES.bucket}=u11-backups\n`);
-  // Local stand-in for the project-local wrangler: `r2 object put|get <bucket>/<key> --file <f> --remote` against a directory.
+  // Local stand-in for the project-local wrangler: `--version` answers the
+  // EmDash pin so the child passes the fleet pin check, then
+  // `r2 object put|get <bucket>/<key> --file <f> --remote` against a directory.
   write(
     "node_modules/.bin/wrangler",
-    `#!/bin/sh\nstore="${storeDir}"\ncase "$3" in\n  put) mkdir -p "$store/$(dirname "$4")" && cp "$6" "$store/$4" ;;\n  get) [ -f "$store/$4" ] || { echo "The specified key does not exist" >&2; exit 1; }; cp "$store/$4" "$6" ;;\nesac\n`,
+    `#!/bin/sh\n[ "$1" = "--version" ] && { echo "4.143.1"; exit 0; }\nstore="${storeDir}"\ncase "$3" in\n  put) mkdir -p "$store/$(dirname "$4")" && cp "$6" "$store/$4" ;;\n  get) [ -f "$store/$4" ] || { echo "The specified key does not exist" >&2; exit 1; }; cp "$store/$4" "$6" ;;\nesac\n`,
   );
   chmodSync(path.join(repoRoot, "node_modules/.bin/wrangler"), 0o755);
 };

@@ -11,7 +11,8 @@ import { DeployHalt, halt } from "../../dev-cf-workers-deploy/scripts/libraries/
 import { assertValidSchema } from "../../dev-cf-workers-deploy/scripts/libraries/json-schema";
 import { EMDASH_DRILL_BINDINGS, assertEmdashDeployedConfig, renderEmdashDrillConfig } from "../../dev-cf-workers-deploy/scripts/libraries/emdash-profile";
 import { WRANGLER_CONFIG_NAME } from "../../dev-cf-workers-deploy/scripts/libraries/paths";
-import { createWranglerRunner, type WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
+import type { WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
+import { createFleetRunner } from "./libraries/fleet-runner";
 import runRecordSchema from "../data/backup-run-record.schema.json";
 import manifestSchema from "../data/backup-manifest.schema.json";
 import type { BackupManifest, BackupRunRecord } from "./libraries/contracts";
@@ -335,8 +336,8 @@ const main = async (): Promise<void> => {
   const ctx = siteContext({ repo_root: repoRoot, workspace });
   const evidence = await runDrill(
     {
-      runner: createWranglerRunner(ctx.account, false, repoRoot),
-      deployRunner: (worktree) => createWranglerRunner(ctx.account, false, worktree),
+      runner: createFleetRunner(ctx.account, false, repoRoot),
+      deployRunner: (worktree) => createFleetRunner(ctx.account, false, worktree),
       client: createCfRestClient(ctx.account, false),
       git: gitInRepo,
       build: runBuildCommand,

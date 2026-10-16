@@ -11,7 +11,8 @@ import type { DeployAccountsRegistry, ResolvedCloudflareAccount } from "../../de
 import { halt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
 import { resolveEmdashAccount } from "../../dev-cf-workers-deploy/scripts/libraries/emdash-profile";
 import { assertValidSchema } from "../../dev-cf-workers-deploy/scripts/libraries/json-schema";
-import { createWranglerRunner, type WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
+import type { WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
+import { createFleetRunner } from "./libraries/fleet-runner";
 import registrySchema from "../../dev-cf-workers-deploy/data/deploy-accounts.schema.json";
 import { siteContext } from "./libraries/fleet";
 import { postGraphql } from "./libraries/health-graphql";
@@ -182,7 +183,7 @@ const main = async (): Promise<void> => {
   const accountBase = `https://api.cloudflare.com/client/v4/accounts/${ctx.account.resolved_account_id}`;
   const result = await installWatch(
     {
-      runner: createWranglerRunner(ctx.account, false, repoRoot),
+      runner: createFleetRunner(ctx.account, false, repoRoot),
       get: <T>(apiPath: string, operation: string): Promise<CfEnvelope<T>> =>
         requestCf<T>({
           auth: { apiToken: ctx.account.resolved_api_token, baseUrl: accountBase },

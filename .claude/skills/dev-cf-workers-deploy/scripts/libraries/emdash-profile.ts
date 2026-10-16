@@ -286,7 +286,7 @@ const readSurface = async <T>(permission: string, read: () => Promise<T>): Promi
   }
 };
 
-const emdashWranglerPin = async (): Promise<string> =>
+export const emdashWranglerPin = async (): Promise<string> =>
   (await readFile(new URL("../../data/wrangler-emdash-version.txt", import.meta.url), "utf8")).trim();
 
 const senderZoneCandidates = (senderDomain: string): string[] => {

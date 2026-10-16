@@ -8,7 +8,8 @@ import { dump } from "js-yaml";
 import { createCfRestClient, type CfRestClient } from "../../dev-cf-workers-deploy/scripts/libraries/cf-rest";
 import { halt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
 import { assertValidSchema } from "../../dev-cf-workers-deploy/scripts/libraries/json-schema";
-import { createWranglerRunner, type WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
+import type { WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
+import { createFleetRunner } from "./libraries/fleet-runner";
 import runRecordSchema from "../data/backup-run-record.schema.json";
 import { readBackupObject } from "./libraries/backup-store";
 import type { BackupRunRecord, Fleet, FleetSite, SiteContext, SiteResult } from "./libraries/contracts";
@@ -112,7 +113,7 @@ const main = async (): Promise<void> => {
   const repoRoot = process.cwd();
   const result = await runRegister(
     {
-      connect: (ctx) => ({ client: createCfRestClient(ctx.account, false), runner: createWranglerRunner(ctx.account, false, repoRoot) }),
+      connect: (ctx) => ({ client: createCfRestClient(ctx.account, false), runner: createFleetRunner(ctx.account, false, repoRoot) }),
       spawn: spawnCaptured,
       writeFile: async (filePath, content) => {
         await mkdir(path.dirname(filePath), { recursive: true });
