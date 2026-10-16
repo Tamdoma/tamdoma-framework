@@ -2,7 +2,7 @@
   "id": "C6",
   "trigger_phase": "content-prep",
   "observe_until": "content-prep",
-  "target": { "rel": "control/satellite-network-config.json", "root": "consumer" },
+  "target": { "rel": ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/satellite-network-config.json", "root": "consumer" },
   "mutation": {
     "op": "json-set",
     "pointer": "/sites/-",
