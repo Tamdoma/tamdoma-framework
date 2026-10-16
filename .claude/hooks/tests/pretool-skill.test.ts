@@ -1214,7 +1214,14 @@ output-type: log
       expect(exists(OUT_ROOT + '/blocker'), 'existing path survives the failed dispatch').toBe(true);
 
       fs.rmSync(path.join(tempRoot, OUT_ROOT, 'blocker'));
-      const retried = guardedRun(SLOT_SKILL, 'mkdir-retry');
+      const retryTranscript = '.temp/transcripts/out-mkdir-retry.jsonl';
+      writeTranscriptFixture(retryTranscript, 'sess-out-mkdir-fail', 'tu-out-mkdir-retry', '2.1.280');
+      const retried = runGuardedSkill(SLOT_SKILL, OUT_HANDOFF_REL, {
+        sessionId: 'sess-out-mkdir-fail',
+        toolUseId: 'tu-out-mkdir-retry',
+        transcriptPath: path.join(tempRoot, retryTranscript),
+        env: {}
+      });
       expect(retried.status, `expected exit 0, got ${retried.status} stderr=${retried.stderr}`).toBe(0);
       expect(exists(OUT_ROOT + '/blocker/run'), 'retry creates the deliverable directory').toBe(true);
     });
