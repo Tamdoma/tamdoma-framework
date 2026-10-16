@@ -29,6 +29,17 @@ export interface MeasuredPage {
   motion_observed: string[];
   root_absolute_refs: unknown[];
   structure_signature: { section_order: (string | null)[]; sections: unknown[] };
+  timings?: { core_ms: number; evidence_ms: number };
+  [key: string]: unknown; // caller evidence fields merged in via MeasureEvidence
+}
+
+// Evidence probes run inside capturePage's single visit: afterScreenshot
+// while the page is still at scroll 0, beforeScriptOff before the
+// JavaScript-disabled reload. Results merge into MeasuredPage; supplying the
+// argument records timings.
+export interface MeasureEvidence {
+  afterScreenshot?: (browser: IsolatedBrowser | CaseBrowser, target: string) => Promise<Record<string, unknown>>;
+  beforeScriptOff?: (browser: IsolatedBrowser | CaseBrowser, target: string) => Promise<Record<string, unknown>>;
 }
 
 export const VIEWPORTS: readonly number[];
@@ -55,8 +66,8 @@ export function openPage(browser: IsolatedBrowser | CaseBrowser, url: string): P
 export function closePage(browser: IsolatedBrowser | CaseBrowser, target: string): Promise<void>;
 export function setViewport(browser: IsolatedBrowser | CaseBrowser, target: string, width: number, height?: number): Promise<void>;
 export function evalOnPage(browser: IsolatedBrowser | CaseBrowser, target: string, expr: string): Promise<unknown>;
-export function measurePage(browser: IsolatedBrowser | CaseBrowser, url: string, width: number): Promise<MeasuredPage>;
-export function capturePage(browser: IsolatedBrowser | CaseBrowser, url: string, width: number, pngPath: string): Promise<MeasuredPage>;
+export function measurePage(browser: IsolatedBrowser | CaseBrowser, url: string, width: number, evidence?: MeasureEvidence): Promise<MeasuredPage>;
+export function capturePage(browser: IsolatedBrowser | CaseBrowser, url: string, width: number, pngPath: string, evidence?: MeasureEvidence): Promise<MeasuredPage>;
 
 // Nav-chrome capture ops (site-nav plan D8); pngPath null skips the PNG.
 export interface MenuOpenMeasure { open: boolean; controls: number; last_link_visible: boolean }

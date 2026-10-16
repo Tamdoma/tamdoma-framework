@@ -692,12 +692,30 @@ async function measureFocusOrder(browser, target) {
  * review-variants ran once per variant. failed_requests is the page-observed
  * union (perf entries >=400 plus probe-captured failed subresources); callers
  * merge server-side request logs for the reported set.
+ * evidence.afterScreenshot runs right after the PNG while the page is still
+ * at scroll 0 (before the focus-order Tab-walk can move it);
+ * evidence.beforeScriptOff runs after all scroll-independent evals and
+ * before the JavaScript-disabled reload. Each probe returns an object merged
+ * into the measured fields; supplying either hook also records timings
+ * (core_ms for the pre-existing block, evidence_ms for the probes).
  */
-async function measureOnce(browser, url, width, pngPath) {
+async function measureOnce(browser, url, width, pngPath, evidence) {
   const target = await openPage(browser, url);
   try {
     await setViewport(browser, target, width);
+    const coreStart = Date.now();
+    let evidenceMs = 0;
+    const probe = async (hook) => {
+      const start = Date.now();
+      const fields = await hook(browser, target);
+      evidenceMs += Date.now() - start;
+      return fields;
+    };
+    const evidenceFields = {};
     if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
+    if (evidence && evidence.afterScreenshot) {
+      Object.assign(evidenceFields, await probe(evidence.afterScreenshot));
+    }
     const overflowX = await evalOnPage(browser, target, EXPR_OVERFLOW);
     const pageData = await evalOnPage(browser, target, EXPR_PAGE_DATA);
     const fonts = await evalOnPage(browser, target, EXPR_FONTS);
@@ -713,6 +731,11 @@ async function measureOnce(browser, url, width, pngPath) {
     const hiddenReduced = await evalOnPage(browser, target, EXPR_HIDDEN);
     await bcOk(browser.runtimeDir, ['emulate_media', target, 'none']);
     const newlyHidden = hiddenReduced.filter((d) => !hiddenBefore.includes(d));
+
+    if (evidence && evidence.beforeScriptOff) {
+      Object.assign(evidenceFields, await probe(evidence.beforeScriptOff));
+    }
+    const coreMs = Date.now() - coreStart - evidenceMs;
 
     await bcOk(browser.runtimeDir, ['set_script_enabled', target, 'false']);
     await bcOk(browser.runtimeDir, ['reload', target]);
@@ -732,6 +755,8 @@ async function measureOnce(browser, url, width, pngPath) {
       motion_observed: motionObserved,
       root_absolute_refs: rootAbsRefs,
       structure_signature: structure,
+      ...evidenceFields,
+      ...(evidence ? { timings: { core_ms: coreMs, evidence_ms: evidenceMs } } : {}),
     };
   } finally {
     await closePage(browser, target);
@@ -739,13 +764,13 @@ async function measureOnce(browser, url, width, pngPath) {
 }
 
 /** Measure a served page at width; returns the measured fields only. */
-export function measurePage(browser, url, width) {
-  return measureOnce(browser, url, width, null);
+export function measurePage(browser, url, width, evidence) {
+  return measureOnce(browser, url, width, null, evidence);
 }
 
 /** Measure a served page at width and write its PNG to pngPath. */
-export function capturePage(browser, url, width, pngPath) {
-  return measureOnce(browser, url, width, pngPath);
+export function capturePage(browser, url, width, pngPath, evidence) {
+  return measureOnce(browser, url, width, pngPath, evidence);
 }
 
 // ---------------------------------------------------------------------------

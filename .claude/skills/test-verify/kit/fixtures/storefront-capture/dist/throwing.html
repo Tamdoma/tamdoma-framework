@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Acme Valve (throwing)</title>
+<style>
+  body { margin: 0; font-family: sans-serif; }
+  main { padding: 12px; }
+  .price { font-size: 20px; font-weight: 600; }
+  button.buy { display: block; margin-top: 12px; padding: 14px 20px; font-size: 16px; }
+  .card { border: 1px solid #ccc; padding: 8px; max-width: 300px; }
+  .card img { width: 100%; height: auto; display: block; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Acme Valve</h1>
+  <p class="price">£33.00</p>
+  <button class="buy" type="button">Add to basket</button>
+  <div class="card">
+    <a href="/products/valve">
+      <img src="/assets/card.png" alt="Valve photo" width="300" height="200">
+      <h3>Valve</h3>
+    </a>
+    <p>£33.00</p>
+  </div>
+</main>
+<script>
+  // Breaks only the image measurement: reading naturalWidth throws inside the
+  // image eval, which must record incomplete with the error while sibling
+  // measurements stay complete.
+  Object.defineProperty(HTMLImageElement.prototype, "naturalWidth", {
+    get: function () { throw new Error("fixture naturalWidth failure"); },
+    configurable: true,
+  });
+</script>
+</body>
+</html>

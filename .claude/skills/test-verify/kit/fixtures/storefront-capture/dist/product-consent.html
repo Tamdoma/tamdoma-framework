@@ -1,0 +1,35 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Acme Saw (consent)</title>
+<style>
+  body { margin: 0; font-family: sans-serif; }
+  main { padding: 12px; }
+  .price { font-size: 20px; font-weight: 600; }
+  button.buy { display: block; margin-top: 220px; padding: 14px 20px; font-size: 16px; }
+  .consent { position: fixed; left: 0; right: 0; bottom: 0; top: 30%; background: rgba(10, 10, 30, 0.96); color: #fff; padding: 24px; }
+  .consent button { margin-right: 8px; padding: 10px 16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Acme Saw</h1>
+  <p class="price">£75.00</p>
+  <button class="buy" type="button">Add to basket</button>
+</main>
+<div class="consent" id="consent-banner">
+  <p>We use analytics cookies.</p>
+  <button type="button" data-consent-accept id="consent-accept">Accept</button>
+  <button type="button" id="consent-reject">Reject</button>
+</div>
+<script>
+  document.getElementById("consent-accept").addEventListener("click", function () {
+    document.getElementById("consent-banner").hidden = true;
+  });
+  document.getElementById("consent-reject").addEventListener("click", function () {
+    document.getElementById("consent-banner").hidden = true;
+  });
+</script>
+</body>
+</html>

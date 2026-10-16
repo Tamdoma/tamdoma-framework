@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Acme Wrench</title>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Product","name":"Acme Wrench","offers":{"@type":"Offer","price":"49.00","priceCurrency":"GBP","availability":"InStock"}}
+</script>
+<style>
+  body { margin: 0; font-family: sans-serif; }
+  main { padding: 12px; }
+  .price { font-size: 20px; font-weight: 600; }
+  .was { color: #666; }
+  img.hero { width: 100%; height: auto; display: block; }
+  .gallery { width: 100%; max-width: 320px; height: auto; display: block; }
+  button.buy { display: block; margin-top: 12px; padding: 14px 20px; font-size: 16px; }
+  .below-fold { margin-top: 1600px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Acme Wrench</h1>
+  <p class="price">£49.00</p>
+  <p class="was"><s>Was £59.00</s></p>
+  <button class="buy" type="button">Add to basket</button>
+  <img class="hero" src="/assets/hero-1600.png" alt="Acme Wrench hero" width="1600" height="900">
+  <picture>
+    <source media="(min-width:2000px)" srcset="https://images.example-cdn.test/acme-wrench.png">
+    <img class="gallery" src="/assets/gallery-320w.png" srcset="/assets/gallery-320w.png 320w, /assets/gallery-640w.png 640w, /assets/gallery-960w.png 960w" sizes="(max-width: 400px) 100vw, 320px" alt="Wrench gallery">
+  </picture>
+  <div class="below-fold">
+    <img src="/assets/lazy-below.png" alt="Lazy below-fold image" loading="lazy" width="400" height="400">
+  </div>
+</main>
+</body>
+</html>
