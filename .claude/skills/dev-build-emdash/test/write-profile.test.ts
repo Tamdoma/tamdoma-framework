@@ -8,6 +8,7 @@ import { dump } from "js-yaml";
 import { EMDASH_BASELINE } from "../../dev-build-astro/kit/astro-baseline.mjs";
 import { copyFixture } from "./helpers/index";
 import { computeWrittenPaths } from "../scripts/export";
+import { scanRouteFamilies } from "../scripts/lib/route-families";
 
 const HERE = import.meta.dir;
 const SCRIPT = path.join(HERE, "..", "scripts", "write-profile.ts");
@@ -637,6 +638,133 @@ test("a malformed security.headers map halts INVALID_CONFIG", async () => {
   expect(stderr).toContain("INVALID_CONFIG");
 }, 120000);
 
+// convert-route-families: SSR families are kept, classification findings
+// refuse unfit conversions, kept static routes adapt only when mapped, and
+// the staging backstop survives a deliberately broken classification.
+
+test("route-families keeps an SSR family route byte-unchanged with no collection", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "SSR_FAMILY");
+  const shopBefore = readFileSync(path.join(projectDir, "src", "pages", "shop", "[slug].astro"), "utf8");
+  const { exitCode, stdout, stderr } = runStdout(baseArgs(projectDir));
+  expect(stderr).toBe("");
+  expect(exitCode).toBe(0);
+  expect(stdout).not.toContain("wrote: " + path.join("src", "pages", "shop", "[slug].astro"));
+  expect(readFileSync(path.join(projectDir, "src", "pages", "shop", "[slug].astro"), "utf8")).toBe(shopBefore);
+  const config = readFileSync(path.join(projectDir, "astro.config.mjs"), "utf8");
+  expect(config).toContain("'/locations/[slug]'");
+  expect(config).not.toContain("'/shop/[slug]'");
+  // criterion 5: the collection family entry route still equals the kit
+  // pattern with the collection slug filled and the static origin pinned.
+  const kitEntry = readFileSync(path.join(HERE, "..", "..", "dev-build-astro", "kit", "emdash", "pattern-emdash-entry-route.astro"), "utf8");
+  const expectedEntry = kitEntry
+    .replaceAll("siteUrl: Astro.site?.origin", "siteUrl: 'https://fixture-static.test'")
+    .replaceAll("[COLLECTION]", "locations");
+  expect(readFileSync(path.join(projectDir, "src", "pages", "locations", "[slug].astro"), "utf8")).toBe(expectedEntry);
+  const writtenPaths = computeWrittenPaths(projectDir);
+  expect(writtenPaths).toContain("src/pages/locations/[slug].astro");
+  expect(writtenPaths).not.toContain("src/pages/shop/[slug].astro");
+  const families = scanRouteFamilies(
+    projectDir,
+    path.join(projectDir, "inputs", "composition-maps"),
+    null,
+  );
+  expect(families.families.find((f) => f.dir === "shop")?.kind).toBe("kept_ssr");
+  expect(families.findings).toEqual([]);
+}, 120000);
+
+test("route-families refuses a templated SSR family before any write", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "SSR_FAMILY_TEMPLATED");
+  const before = await hashTree(projectDir);
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("SSR_FAMILY_TEMPLATED");
+  expect(out).toContain("shop");
+  expect(out).toContain("templates/shop.json");
+  expect(out).toContain("STATIC_FAMILY_NO_TEMPLATE");
+  expect(out).toContain("press");
+  expect(treeEqual(before, await hashTree(projectDir))).toBe(true);
+}, 60000);
+
+test("route-families flags a static family without template and a template without route", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "STATIC_FAMILY_NO_TEMPLATE");
+  const before = await hashTree(projectDir);
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("STATIC_FAMILY_NO_TEMPLATE");
+  expect(out).toContain("press");
+  expect(out).toContain("TEMPLATE_NO_ROUTE");
+  expect(out).toContain("stores");
+  expect(treeEqual(before, await hashTree(projectDir))).toBe(true);
+}, 60000);
+
+test("route-families refuses a site-owned SSR root slug route", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "SSR_ROOT_SLUG");
+  const before = await hashTree(projectDir);
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("ROUTE_OVERWRITES_SSR");
+  expect(out).toContain("src/pages/[slug].astro");
+  expect(treeEqual(before, await hashTree(projectDir))).toBe(true);
+}, 60000);
+
+test("route-families refuses an offer slug colliding with a site page", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "OFFER_URL_TAKEN");
+  await cp(path.join(LANDING, "src", "offers"), path.join(projectDir, "src", "offers"), { recursive: true });
+  await cp(path.join(LANDING, "public", "offers"), path.join(projectDir, "public", "offers"), { recursive: true });
+  const before = await hashTree(projectDir);
+  const { exitCode, out } = runWriteProfile([...baseArgs(projectDir), "--offer-slug", "spring-sale"]);
+  expect(exitCode).toBe(1);
+  expect(out).toContain("OFFER_URL_TAKEN");
+  expect(out).toContain("spring-sale");
+  expect(treeEqual(before, await hashTree(projectDir))).toBe(true);
+}, 60000);
+
+test("route-families adapts a kept static route listed in .page-map.json", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "KEPT_ROUTE_ADAPTED");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(0);
+  const team = readFileSync(path.join(projectDir, "src", "pages", "team.astro"), "utf8");
+  expect(team).toContain("<BaseLayout seo={seo}");
+  expect(team).toContain("data/shared/navigation.json");
+}, 120000);
+
+test("route-families flags kept routes that are unadapted or unmapped", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "KEPT_ROUTE_DROPPED");
+  const before = await hashTree(projectDir);
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("KEPT_ROUTE_IMPORT_DROPPED");
+  expect(out).toContain("src/pages/legacy.astro");
+  expect(out).toContain("src/pages/hidden.astro");
+  expect(treeEqual(before, await hashTree(projectDir))).toBe(true);
+}, 60000);
+
+test("route-families staging refuses an SSR write when classification is broken", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "SSR_FAMILY");
+  const preload = path.join(HERE, "preload", "ssr-family-as-collection.ts");
+  const proc = Bun.spawnSync([process.execPath, "--preload", preload, SCRIPT, ...baseArgs(projectDir)], {
+    stdout: "pipe",
+    stderr: "pipe",
+    env: { ...process.env },
+  });
+  const out = proc.stdout.toString() + "\n" + proc.stderr.toString();
+  expect(proc.exitCode).toBe(1);
+  expect(out).toContain("SSR_WRITE_REFUSED");
+  expect(out).toContain("src/pages/shop/[slug].astro");
+  const shopSource = readFileSync(path.join(NEG, "SSR_FAMILY", "files", "src", "pages", "shop", "[slug].astro"), "utf8");
+  expect(readFileSync(path.join(projectDir, "src", "pages", "shop", "[slug].astro"), "utf8")).toBe(shopSource);
+  expect(existsSync(path.join(projectDir, "src", "middleware.ts"))).toBe(false);
+}, 60000);
+
 test("conversion materializes the compiled Worker policy and exports its path", async () => {
   const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const writer: string = path.resolve(HERE, "../../_shared/libraries/csp/scripts/write-policy.ts");
@@ -702,3 +830,61 @@ test("malformed project row fields refuse conversion before any write", async ()
     expect(treeEqual(before, await hashTree(projectDir))).toBe(true);
   }
 }, 60000);
+
+test("route-families repair B-F1 reruns its own offer routes and still rejects changed output", async () => {
+  const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await cp(path.join(LANDING, "src", "offers"), path.join(projectDir, "src", "offers"), { recursive: true });
+  await cp(path.join(LANDING, "public", "offers"), path.join(projectDir, "public", "offers"), { recursive: true });
+  const args: string[] = [...baseArgs(projectDir), "--offer-slug", "spring-sale"];
+  expect(runWriteProfile(args).exitCode).toBe(0);
+  const second: RunResult = runWriteProfile(args);
+  expect(second.out).not.toContain("OFFER_URL_TAKEN");
+  expect(second.exitCode).toBe(0);
+  const offerRoute: string = path.join(projectDir, "src", "pages", "spring-sale.astro");
+  await writeFile(offerRoute, readFileSync(offerRoute, "utf8") + "\n<p>Edited offer</p>\n");
+  const changed: RunResult = runWriteProfile(args);
+  expect(changed.exitCode).toBe(1);
+  expect(changed.out).toContain("GENERATED_FILE_CHANGED");
+}, 120000);
+
+
+test("route-families repair A-F2 reruns an adapted kept static route", async () => {
+  const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "KEPT_ROUTE_ADAPTED");
+  const first: RunResult = runWriteProfile(baseArgs(projectDir));
+  expect(first.exitCode).toBe(0);
+  const route: string = path.join(projectDir, "src", "pages", "team.astro");
+  const converted: string = readFileSync(route, "utf8");
+  expect(converted).toContain("data/shared/navigation.json");
+  const second: RunResult = runWriteProfile(baseArgs(projectDir));
+  expect(second.out).not.toContain("DATA_IMPORT_REMAINS");
+  expect(second.exitCode).toBe(0);
+  expect(readFileSync(route, "utf8")).toBe(converted);
+  await writeFile(route, converted + "\n<p>Changed kept route</p>\n");
+  const changed: RunResult = runWriteProfile(baseArgs(projectDir));
+  expect(changed.exitCode).toBe(1);
+  expect(changed.out).toContain("GENERATED_FILE_CHANGED");
+}, 120000);
+
+
+test("route-families repair B-F2 refuses route-local cart components before writes", async () => {
+  for (const rel of ["src/pages/[slug].astro", "src/pages/locations/[slug].astro"]) {
+    const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+    await cp(
+      path.join(NEG, "REPLACED_FILE_EXTRA", "files", "src", "components", "CartDrawer.astro"),
+      path.join(projectDir, "src", "components", "CartDrawer.astro"),
+    );
+    const file: string = path.join(projectDir, rel);
+    const componentImport: string = path.relative(path.dirname(file), path.join(projectDir, "src", "components", "CartDrawer.astro"));
+    const original: string = existsSync(file)
+      ? readFileSync(file, "utf8")
+      : readFileSync(path.join(projectDir, "src", "pages", "about.astro"), "utf8");
+    await writeFile(file, original.replace("---", "---\nimport CartDrawer from " + JSON.stringify(componentImport) + ";") + "\n<CartDrawer />\n");
+    const before: Map<string, string> = await hashTree(projectDir);
+    const result: RunResult = runWriteProfile(baseArgs(projectDir));
+    expect(result.exitCode).toBe(1);
+    expect(result.out).toContain("REPLACED_FILE_EXTRA " + rel);
+    expect(result.out).toContain("CartDrawer.astro");
+    expect(treeEqual(before, await hashTree(projectDir))).toBe(true);
+  }
+}, 120000);

@@ -1,0 +1,8 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+export const prerender = false;
+const slug = Astro.params.slug;
+---
+<BaseLayout title={'Page ' + slug} description="Dynamic page">
+<h1>Dynamic: {slug}</h1>
+</BaseLayout>

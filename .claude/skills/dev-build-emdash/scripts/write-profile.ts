@@ -17,24 +17,24 @@
  * moves dist/ to dist-static/, extends .gitignore. Prints paths and env
  * names only, never env values.
  *
- * Routable collections are inferred without composition input: pages when
- * src/data/pages holds entries (served by src/pages/[slug].astro; a
- * data-backed src/pages/about.astro is removed as superseded) and one per
- * src/pages/<family>/[slug].astro outside products/categories. Products
- * and categories keep their static routes and data imports.
+ * The route-family classification comes from scanRouteFamilies: page
+ * collections when src/data/pages holds entries (served by
+ * src/pages/[slug].astro; a data-backed src/pages/about.astro is removed as
+ * superseded), one collection per static src/pages/<family>/[slug].astro
+ * with a matching template composition, products and categories kept as
+ * static storefront routes, and server-rendered families kept untouched.
  *
- * Failure codes: ENV_MISSING, CONVERT_UNFIT. Anything else surfaces as
- * WRITE_PROFILE_FAILED.
+ * Failure codes: ENV_MISSING, CONVERT_UNFIT, SSR_WRITE_REFUSED. Anything
+ * else surfaces as WRITE_PROFILE_FAILED.
  */
 
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, rmSync, statSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { load as loadYaml } from "js-yaml";
 import { parse } from "node-html-parser";
 import { EMDASH_BASELINE } from "../../dev-build-astro/kit/astro-baseline.mjs";
-import { toSchemaSlug } from "../../dev-build-astro/kit/emdash/schema-slug";
 import { loadAnalyticsHeaders } from "../../dev-cf-workers-deploy/scripts/deploy-core";
 import { resolveEmdashAccount } from "../../dev-cf-workers-deploy/scripts/libraries/emdash-profile";
 import type {
@@ -48,23 +48,21 @@ import {
   CHROME_FILES,
   GENERATED_MIDDLEWARE_MARKER,
   extractSiteTitle,
-  importSpecifiers,
-  isUnderDir,
   listFilesRecursive,
   readBuildOrigin,
+  readConvertWrittenHashes,
   rewriteChrome,
   staticDistDir,
   writeConvertWrittenHashes,
 } from "./lib/convert-shared";
 import { CodedError } from "./lib/offer-content";
 import { escapeJsString, offerRouteWrites, pinSiteUrl } from "./lib/offer-routes";
+import { existingRouteIsSsr, rewriteStaticRoute, scanRouteFamilies } from "./lib/route-families";
 import { recordStep, resetStepRecords, writeRemovedPaths } from "./lib/step-record";
 
 const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname));
 const SKILL_DIR = path.resolve(HERE, "..");
 const KIT_EMDASH = path.join(SKILL_DIR, "..", "dev-build-astro", "kit", "emdash");
-
-const STATIC_FAMILIES = new Set(["products", "categories"]);
 
 interface Args {
   project: string;
@@ -208,58 +206,6 @@ function jsStringLiteral(html: string): string {
   return JSON.stringify(html).split("</").join("<\\/");
 }
 
-function rewriteStaticRoute(source: string, routeFile: string, projectDir: string, siteTitle: string, staticOrigin: string | null): string | null {
-  if (!source.includes("BaseLayout")) return null;
-  const baseMatch = /<BaseLayout\b[^>]*\btitle\s*=\s*(?:\{([^}]+)\}|"([^"]*)")[^>]*>/.exec(source);
-  if (baseMatch === null) return null;
-  const titleExpr = baseMatch[1] !== undefined ? baseMatch[1].trim() : JSON.stringify(baseMatch[2]);
-  const descMatch = /<BaseLayout\b[^>]*\bdescription\s*=\s*(?:\{([^}]+)\}|"([^"]*)")[^>]*>/.exec(source);
-  const descExpr = descMatch === null
-    ? null
-    : (descMatch[1] !== undefined ? descMatch[1].trim() : JSON.stringify(descMatch[2]));
-  const routeDir = path.dirname(routeFile);
-  const navRel = path.relative(routeDir, path.join(projectDir, "src", "data", "shared", "navigation.json")).replace(/\\/g, "/");
-  const chromeRel = path.relative(routeDir, path.join(projectDir, "src", "data", "shared", "site-chrome.json")).replace(/\\/g, "/");
-  const navImport = navRel.startsWith(".") ? navRel : "./" + navRel;
-  const chromeImport = chromeRel.startsWith(".") ? chromeRel : "./" + chromeRel;
-  const out: string[] = source.split("\n");
-  // Insert shared imports after the last import line in frontmatter
-  let lastImport = -1;
-  for (let i = 0; i < out.length; i++) {
-    if (/^\s*import\s+[\w{}*][^;]*from\s*['"]/.test(out[i] as string)) lastImport = i;
-  }
-  const sharedImports = "import navigation from '" + navImport + "';\nimport siteChrome from '" + chromeImport + "';";
-  if (lastImport >= 0) {
-    out.splice(lastImport + 1, 0, sharedImports);
-  } else {
-    out.unshift(sharedImports);
-  }
-  let joined = out.join("\n");
-  const seoBlock = "const siteName = '" + escapeJsString(siteTitle) + "';\n" +
-    "const pageTitle = " + titleExpr + ";\n" +
-    "const pageDescription = " + (descExpr === null ? "null" : descExpr) + ";\n" +
-    "const seo = {\n" +
-    "  title: pageTitle + ' | ' + siteName,\n" +
-    "  description: (pageDescription as string | null | undefined) ?? null,\n" +
-    "  ogTitle: pageTitle,\n" +
-    "  ogDescription: (pageDescription as string | null | undefined) ?? null,\n" +
-    "  ogImage: null,\n" +
-    "  canonical: " + (staticOrigin === null
-    ? "null"
-    : "new URL(Astro.url.pathname, '" + escapeJsString(staticOrigin) + "').href") + ",\n" +
-    "  robots: null,\n" +
-    "};";
-  // Insert seo block before closing frontmatter --- (second ---)
-  const fmClose = joined.indexOf("\n---", joined.indexOf("---") + 3);
-  if (fmClose >= 0) {
-    joined = joined.slice(0, fmClose) + "\n" + seoBlock + joined.slice(fmClose);
-  } else {
-    return null;
-  }
-  joined = joined.replace(/<BaseLayout\b[^>]*>/, "<BaseLayout seo={seo} siteName={siteName} nav={navigation} chrome={siteChrome}>");
-  return joined;
-}
-
 function extractHtmlLang(layoutSource: string): string | null {
   const match = /<html\b[^>]*\blang\s*=\s*["']([^"']+)["']/.exec(layoutSource);
   if (match === null || match[1] === undefined) return null;
@@ -301,6 +247,7 @@ async function main(): Promise<void> {
       .map((finding) => "- " + finding.code + " " + finding.path + ": " + finding.detail + " — fix: " + finding.fix)
       .join("\n"));
   }
+  const families = scanRouteFamilies(projectDir, path.resolve(args.compositionMaps), args.offerSlug);
   resetStepRecords(projectDir);
   const written: string[] = [];
   const removed: string[] = [];
@@ -385,6 +332,10 @@ async function main(): Promise<void> {
   const routeRules: string[] = [];
   const writes = new Map<string, string>();
   const put = (rel: string, content: string): void => {
+    const posixRel = rel.split(path.sep).join("/");
+    if (posixRel.startsWith("src/pages/") && existingRouteIsSsr(path.join(projectDir, rel))) {
+      throw new CodedError("SSR_WRITE_REFUSED", "refusing to write over SSR route " + posixRel);
+    }
     writes.set(rel, content);
   };
 
@@ -424,16 +375,9 @@ async function main(): Promise<void> {
   put(path.join("src", "pages", "sitemap-[collection].xml.ts"), kit("pattern-emdash-sitemap-collection-route.ts"));
 
   const entryPattern = kit("pattern-emdash-entry-route.astro");
-  const pagesDataDir = path.join(projectDir, "src", "data", "pages");
-  const hasPagesData = existsSync(pagesDataDir) && readdirSync(pagesDataDir).some((f) => f.endsWith(".json"));
   const aboutPath = path.join(projectDir, "src", "pages", "about.astro");
-  let dropAbout = false;
-  if (existsSync(aboutPath)) {
-    const aboutSource = readFileSync(aboutPath, "utf8");
-    const dataDir = path.join(projectDir, "src", "data");
-    dropAbout = importSpecifiers(aboutSource).some((spec) => spec.startsWith(".") && isUnderDir(path.resolve(path.dirname(aboutPath), spec), dataDir));
-  }
-  if (hasPagesData || dropAbout) {
+  const dropAbout = families.aboutDropped;
+  if (families.pagesRouteWritten) {
     const oneLevel = pinSiteUrl(entryPattern, staticOrigin)
       .replaceAll("../../emdash/", "../emdash/")
       .replaceAll("../../layouts/", "../layouts/")
@@ -443,14 +387,10 @@ async function main(): Promise<void> {
     routeRules.push("    '/[slug]': { maxAge: 300, swr: 86400 }, // pages");
   }
 
-  const pagesDir = path.join(projectDir, "src", "pages");
-  for (const family of readdirSync(pagesDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort()) {
-    if (STATIC_FAMILIES.has(family)) continue;
-    if (args.offerSlug !== null && family === args.offerSlug) continue;
-    const slugRoute = path.join(pagesDir, family, "[slug].astro");
-    if (!existsSync(slugRoute)) continue;
-    put(path.join("src", "pages", family, "[slug].astro"), pinSiteUrl(entryPattern, staticOrigin).replaceAll("[COLLECTION]", toSchemaSlug(family)));
-    routeRules.push("    '/" + family + "/[slug]': { maxAge: 300, swr: 86400 }, // " + family);
+  for (const family of families.families) {
+    if (family.kind !== "collection") continue;
+    put(family.route, pinSiteUrl(entryPattern, staticOrigin).replaceAll("[COLLECTION]", family.slug));
+    routeRules.push("    '/" + family.dir + "/[slug]': { maxAge: 300, swr: 86400 }, // " + family.dir);
   }
 
   if (args.offerSlug !== null) {
@@ -475,8 +415,9 @@ async function main(): Promise<void> {
     if (rewritten !== null) put(rel, rewritten);
   }
 
-  for (const family of [...STATIC_FAMILIES]) {
-    const dir = path.join(projectDir, "src", "pages", family);
+  for (const family of families.families) {
+    if (family.kind !== "storefront") continue;
+    const dir = path.join(projectDir, "src", "pages", family.dir);
     if (!existsSync(dir)) continue;
     for (const file of listFilesRecursive(dir)) {
       if (!file.endsWith(".astro")) continue;
@@ -485,6 +426,13 @@ async function main(): Promise<void> {
       const rewritten = rewriteStaticRoute(current, file, projectDir, siteTitle, staticOrigin);
       if (rewritten !== null) put(rel, rewritten);
     }
+  }
+
+  for (const rel of families.adaptedRoutes) {
+    const abs = path.join(projectDir, rel);
+    const current = writes.has(rel) ? (writes.get(rel) as string) : readFileSync(abs, "utf8");
+    const rewritten = rewriteStaticRoute(current, abs, projectDir, siteTitle, staticOrigin);
+    if (rewritten !== null) put(rel, rewritten);
   }
 
   const headers = await loadAnalyticsHeaders(path.resolve(args.analyticsConfig));
@@ -551,7 +499,7 @@ async function main(): Promise<void> {
   }
   if (existsSync(path.join(projectDir, "bun.lock")) && !written.includes("bun.lock")) written.push("bun.lock");
 
-  const hashes = new Map<string, string>();
+  const hashes: Map<string, string> = readConvertWrittenHashes(projectDir) ?? new Map<string, string>();
   for (const rel of writes.keys()) {
     if (rel === ".gitignore" || rel === "package.json" || rel === "bun.lock") continue;
     hashes.set(rel, createHash("sha256").update(readFileSync(path.join(projectDir, rel))).digest("hex"));

@@ -22,17 +22,18 @@
  * Failure codes: USAGE. Anything else is EXPORT_FAILED.
  */
 
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import net from "node:net";
 import path from "node:path";
 import { startLocalEmDash } from "../../dev-build-astro/kit/emdash/local-dev";
+import { toSchemaSlug } from "../../dev-build-astro/kit/emdash/schema-slug";
+import { existingRouteIsSsr, STATIC_FAMILIES } from "./lib/route-families";
 import { readRemovedPaths, readStepRecords, recordStep, type StepRecord } from "./lib/step-record";
 
 const POLL_TIMEOUT_MS = 180000;
 const POLL_INTERVAL_MS = 2000;
 const PACKAGE_REL = path.join(".emdash", "site-package.emdash");
-const STATIC_FAMILIES = new Set<string>(["products", "categories"]);
 
 class CodedError extends Error {
   readonly code: string;
@@ -161,19 +162,29 @@ export function computeWrittenPaths(projectPath: string): string[] {
     path.join("src", "emdash", "entry-ids.json"),
     "page-entry-map.json",
   ];
+  // The conversion writes a family's entry route when build-seed lists its
+  // collection, and the storefront families (products/categories) stay
+  // data-rendered but their route files are rewritten, so both belong in the
+  // list. Before build-seed has run there is no seed to read: then every dir
+  // whose entry route is not kept SSR counts, because a kept SSR route is
+  // never written.
+  const seedCollections = readSeedCollections(projectPath);
   const pagesDir = path.join(projectPath, "src", "pages");
   if (existsSync(pagesDir)) {
     for (const entry of readdirSync(pagesDir, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;
-      // Static families (products/categories) stay data-rendered but the
-      // conversion rewrites their route files, so they belong in the list.
-      const familyRoute = path.join("src", "pages", entry.name, "[slug].astro");
-      if (existsSync(path.join(projectPath, familyRoute))) rels.push(familyRoute);
-      if (STATIC_FAMILIES.has(entry.name)) continue;
-      const variantRoute = path.join("src", "pages", entry.name, "v", "[variant].astro");
+      const dir = entry.name;
+      const familyRoute = path.join("src", "pages", dir, "[slug].astro");
+      const familyRouteAbs = path.join(projectPath, familyRoute);
+      const familyWritten = existsSync(familyRouteAbs) && (seedCollections === null
+        ? !existingRouteIsSsr(familyRouteAbs)
+        : seedHasCollection(seedCollections, dir) || STATIC_FAMILIES.has(dir));
+      if (familyWritten) rels.push(familyRoute);
+      if (STATIC_FAMILIES.has(dir)) continue;
+      const variantRoute = path.join("src", "pages", dir, "v", "[variant].astro");
       if (existsSync(path.join(projectPath, variantRoute))) {
         rels.push(variantRoute);
-        const offerRoute = path.join("src", "pages", entry.name + ".astro");
+        const offerRoute = path.join("src", "pages", dir + ".astro");
         if (existsSync(path.join(projectPath, offerRoute))) rels.push(offerRoute);
       }
     }
@@ -186,6 +197,28 @@ export function computeWrittenPaths(projectPath: string): string[] {
   }
   const found = rels.filter((rel) => existsSync(path.join(projectPath, rel)));
   return [...new Set(found.map((rel) => rel.split(path.sep).join("/")))].sort();
+}
+
+/** seed/seed.json collection slugs, or null before build-seed wrote the seed. */
+function readSeedCollections(projectPath: string): Set<string> | null {
+  const seedPath = path.join(projectPath, "seed", "seed.json");
+  if (!existsSync(seedPath)) return null;
+  const seed = JSON.parse(readFileSync(seedPath, "utf8")) as { collections?: Array<{ slug?: unknown }> };
+  const slugs = new Set<string>();
+  for (const collection of seed.collections ?? []) {
+    if (typeof collection.slug === "string") slugs.add(collection.slug);
+  }
+  return slugs;
+}
+
+/** True when the seed holds a collection for this src/pages directory. */
+function seedHasCollection(seedSlugs: ReadonlySet<string>, dir: string): boolean {
+  try {
+    return seedSlugs.has(toSchemaSlug(dir));
+  } catch {
+    // No schema slug can carry this directory name, so it is no family.
+    return false;
+  }
 }
 
 async function main(): Promise<void> {

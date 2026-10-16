@@ -338,6 +338,11 @@ test("blog collection appears only with templates/blog.json", async () => {
       meta: { title: "Hello" },
     }),
   );
+  // A templated family needs its static [slug] route to be a collection.
+  await Bun.write(
+    path.join(projectDir, "src", "pages", "blog", "[slug].astro"),
+    '---\nimport BaseLayout from \'../../layouts/BaseLayout.astro\';\nexport function getStaticPaths() {\n  return [{params: {slug: \'hello\'}}];\n}\n---\n<BaseLayout title="Blog" description="Blog">\n<h1>Blog</h1>\n</BaseLayout>\n',
+  );
   const { exitCode } = run(BUILD_SEED, seedArgs(projectDir, path.join(projectDir, "inputs", "approved-redirect-map.json"), null));
   expect(exitCode).toBe(0);
   const setup = JSON.parse(readFileSync(path.join(projectDir, "seed", "seed.json"), "utf8"));
@@ -347,7 +352,27 @@ test("blog collection appears only with templates/blog.json", async () => {
   expect(fill.content.blog.map((e: { slug: string }) => e.slug)).toEqual(["hello"]);
 }, 180000);
 
-test("no redirect map means no seed redirects", async () => {
+test("route-families build-seed keeps SSR family out of seeds", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const overlay = path.join(HERE, "negative", "write-profile", "SSR_FAMILY", "files");
+  await cp(overlay, projectDir, { recursive: true });
+  const shopRoute = path.join(projectDir, "src", "pages", "shop", "[slug].astro");
+  const shopBefore = readFileSync(shopRoute, "utf8");
+  const profile = run(WRITE_PROFILE, profileArgs(projectDir, null));
+  expect(profile.exitCode).toBe(0);
+  expect(readFileSync(shopRoute, "utf8")).toBe(shopBefore);
+  const { exitCode, out } = run(BUILD_SEED, seedArgs(projectDir, path.join(projectDir, "inputs", "approved-redirect-map.json"), null));
+  expect(out).not.toContain("FAILED");
+  expect(exitCode).toBe(0);
+  const setup = JSON.parse(readFileSync(path.join(projectDir, "seed", "seed.json"), "utf8"));
+  expect(setup.collections.map((c: { slug: string }) => c.slug)).toEqual(["pages", "locations", "site"]);
+  const fill = JSON.parse(readFileSync(path.join(projectDir, ".emdash", "seed.json"), "utf8"));
+  expect("shop" in fill.content).toBe(false);
+  const staticRoutes = JSON.parse(readFileSync(path.join(projectDir, "src", "emdash", "static-routes.json"), "utf8"));
+  expect(staticRoutes.routes).toEqual(["/categories/widgets", "/products/widget-a"]);
+}, 180000);
+
+test("no redirect map means no seed redirects", async () => { 
   const projectDir = await setupProject();
   const { exitCode } = run(BUILD_SEED, seedArgs(projectDir, null, null));
   expect(exitCode).toBe(0);

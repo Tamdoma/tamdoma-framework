@@ -1,0 +1,9 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+export const prerender = false;
+const slug = Astro.params.slug;
+---
+<BaseLayout title={'Shop ' + slug} description="Shop page">
+<h1>Shop: {slug}</h1>
+<p>Server rendered at {new Date().toISOString()}</p>
+</BaseLayout>

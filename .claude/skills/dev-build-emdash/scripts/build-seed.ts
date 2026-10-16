@@ -21,8 +21,9 @@
  * `bunx emdash seed --validate` (cwd = project). Seeds never hold $media.
  *
  * Pages entries come from custom compositions via .page-map.json
- * route->data_file; families from templates/<name>.json via
- * src/data/<name>/*.json; the offer entry from
+ * route->data_file; collection families from scanRouteFamilies (a
+ * templates/<name>.json whose templateType names a static family route)
+ * via src/data/<name>/*.json; the offer entry from
  * src/offers/<slug>/data/pages/<slug>.json. Products and categories are
  * never included. Blog appears only with templates/blog.json.
  *
@@ -75,6 +76,7 @@ import {
   loadTemplateCompositions,
   type TemplateComposition,
 } from "./lib/convert-shared";
+import { scanRouteFamilies } from "./lib/route-families";
 import { toCompImportName } from "./lib/offer-registry";
 import { splitRedirects, type RedirectEntry } from "./lib/redirect-split";
 import { recordStep } from "./lib/step-record";
@@ -244,6 +246,9 @@ async function main(): Promise<void> {
 
   const customs = loadCustomCompositions(mapsDir);
   const templates = loadTemplateCompositions(mapsDir);
+  const scan = scanRouteFamilies(projectDir, mapsDir, args.offerSlug);
+  const collectionSlugs = new Set(scan.families.filter((family) => family.kind === "collection").map((family) => family.slug));
+  const storefrontSlugs = new Set(scan.families.filter((family) => family.kind === "storefront").map((family) => family.slug));
   const offerPage = args.offerSlug === null ? null : "/" + args.offerSlug;
   const offerCustom = offerPage === null ? undefined : customs.find((c) => c.comp.page === offerPage);
   if (offerPage !== null && offerCustom === undefined) {
@@ -266,7 +271,7 @@ async function main(): Promise<void> {
 
   const familyPlans: Array<{ name: string; plan: CollectionSchemaPlan; file: string }> = [];
   for (const template of templates) {
-    if (template.templateType === "products" || template.templateType === "categories") continue;
+    if (!collectionSlugs.has(template.templateType)) continue;
     const plan = mapSectionsToSchema({
       collection: template.templateType,
       urlPattern: "/" + template.templateType + "/{slug}",
@@ -529,7 +534,7 @@ async function main(): Promise<void> {
   };
   for (const { file, comp } of pageCustoms) recordSections(comp.sections, "custom/" + file, false);
   for (const template of templates) {
-    if (template.templateType === "products" || template.templateType === "categories") continue;
+    if (!collectionSlugs.has(template.templateType)) continue;
     recordSections(template.sections, "templates/" + template.templateType + ".json", false);
   }
   if (offerCustom !== undefined) recordSections(offerCustom.comp.sections, "custom/" + offerCustom.file, true);
@@ -568,9 +573,8 @@ async function main(): Promise<void> {
   const staticRoutes: string[] = [];
   for (const entry of pageMap) {
     if (typeof entry.route !== "string" || typeof entry.data_file !== "string") continue;
-    if (entry.data_file.startsWith("src/data/products/") || entry.data_file.startsWith("src/data/categories/")) {
-      staticRoutes.push(entry.route);
-    }
+    const family = dataFamily(entry.data_file);
+    if (family !== null && storefrontSlugs.has(toSchemaSlug(family))) staticRoutes.push(entry.route);
   }
 
   const mediaImages = offerMediaPlan(ctx);
@@ -609,6 +613,13 @@ async function main(): Promise<void> {
   for (const rel of written.sort()) console.log("wrote: " + rel);
   console.log("collections: " + collections.map((c) => c["slug"]).join(","));
   console.log("build-seed: ok");
+}
+
+/** The src/data/<family>/ segment of a page-map data file, or null when it names no family. */
+function dataFamily(dataFile: string): string | null {
+  const parts = dataFile.split("/");
+  if (parts[0] !== "src" || parts[1] !== "data" || parts.length < 3) return null;
+  return parts[2] as string;
 }
 
 function loadTemplateSections(mapsDir: string, name: string): CompositionSection[] {
