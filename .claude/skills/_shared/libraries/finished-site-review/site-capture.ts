@@ -252,19 +252,18 @@ const EXPR_FIRST_SCREEN = `JSON.stringify((() => {
     try { walk(JSON.parse(s.textContent)); } catch {} }
   const norm = (t) => { const m = /\\d[\\d,]*(?:\\.\\d{1,2})?/.exec(t); return m ? m[0].replace(/,/g, '') : null; };
   const sdNums = new Set([...sdPrices].map(norm).filter(Boolean));
-  const CUR = /([\\u00a3$\\u20ac\\u00a5]\\s?\\d[\\d,]*(?:\\.\\d{1,2})?|\\d[\\d,]*(?:\\.\\d{1,2})\\s?(?:USD|EUR|GBP|JPY))/;
+  const CUR = /([\\u00a3$\\u20ac\\u00a5]\\s?\\d[\\d,]*(?:\\.\\d{1,2})?|\\d[\\d,]*(?:\\.\\d{1,2})\\s?(?:USD|EUR|GBP|JPY))/g;
   const candidates = [];
   const seen = new Set();
   const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let node;
   while ((node = tw.nextNode())) {
     const t = node.nodeValue || '';
-    const m = CUR.exec(t);
-    if (!m) continue;
     const el = node.parentElement;
     if (!el) continue;
     const r = el.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) continue;
+    for (const m of t.matchAll(CUR)) {
     const num = norm(m[1]);
     if (!num) continue;
     const key = el.tagName + '|' + num + '|' + Math.round(r.top) + '|' + Math.round(r.left);
@@ -273,6 +272,7 @@ const EXPR_FIRST_SCREEN = `JSON.stringify((() => {
     candidates.push({ text: m[1].trim().slice(0, 40), bounds: docRect(el),
       visible_first_screen: r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw,
       source: sdNums.has(num) ? 'structured-data' : 'currency-text' });
+    }
   }
   return { status: 'complete', scroll_y: Math.round(scrollY), vw, vh,
     actions, price_candidates: candidates };
