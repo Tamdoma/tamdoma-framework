@@ -628,10 +628,13 @@ const installLiveBringUpStubs = async (
   livenessResponse: () => Response,
   sitemapResponse: () => Response = () => new Response("<urlset><url><loc>https://www.example.test/</loc></url></urlset>", { status: 200 }),
   r2BucketNames: string[] = [],
+  buildOptions: { recordedCommit?: string; onFirstBuildGet?: () => Promise<void> | void } = {},
 ): Promise<CloudflareRequest[]> => {
   const wranglerVersion = (await readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "data", "wrangler-version.txt"), "utf8")).trim();
   const requests: CloudflareRequest[] = [];
   let triggerCreations = 0;
+  let pinnedCommit: string | undefined;
+  let buildGets = 0;
   Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
   Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0]): ReturnType<typeof Bun.spawn> => {
     const cmd = Array.isArray(input) ? input : input.cmd;
@@ -669,10 +672,15 @@ const installLiveBringUpStubs = async (
       return new Response(JSON.stringify({ success: true, result: { SITE: { value: "https://www.example.test", is_secret: false } } }), { status: 200 });
     }
     if (request.url.endsWith("/builds/triggers/production-trigger-1/builds")) {
+      const pin = JSON.parse(request.body ?? "{}") as { commit_hash?: string };
+      pinnedCommit = pin.commit_hash;
       return new Response(JSON.stringify({ success: true, result: { build_uuid: "build-1" } }), { status: 200 });
     }
     if (request.url.endsWith("/builds/builds/build-1")) {
-      return new Response(JSON.stringify({ success: true, result: { build_outcome: "success", status: "stopped" } }), { status: 200 });
+      buildGets += 1;
+      if (buildGets === 1) await buildOptions.onFirstBuildGet?.();
+      const recorded = buildOptions.recordedCommit === undefined ? pinnedCommit : buildOptions.recordedCommit;
+      return new Response(JSON.stringify({ success: true, result: { build_outcome: "success", status: "stopped", build_trigger_metadata: { commit_hash: recorded } } }), { status: 200 });
     }
     return new Response(JSON.stringify({ success: false, result: {}, errors: [{ code: 1, message: "unexpected request" }] }), { status: 500 });
   }) as typeof fetch;
@@ -2169,6 +2177,49 @@ test("review_deploy uses a configured origin without GitHub credentials", async 
   expect(events).toContain("trigger-build");
 });
 
+test("review_deploy pins its build to the committed review sha", async () => {
+  const fixture = await createFixture("review-deploy-pinned-build");
+  await prepareReviewDeployFixture(fixture);
+  const pinned: Array<string | undefined> = [];
+  const client = {
+    ...reviewBuildClient("success"),
+    triggerBuild: async (_triggerUuid: string, _branch: string, commitHash?: string) => {
+      pinned.push(commitHash);
+      return "review-build-1";
+    },
+    buildCommit: async () => "review-commit-1",
+  } as CfRestClient;
+
+  await runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
+    ...successfulReviewDependencies(),
+    createCfRestClient: () => client,
+  });
+
+  expect(pinned).toEqual(["review-commit-1"]);
+});
+
+test("review_deploy halts BUILD_COMMIT_MISMATCH when the build record carries a different commit", async () => {
+  const fixture = await createFixture("review-deploy-commit-mismatch");
+  const client = {
+    ...reviewBuildClient("success"),
+    buildCommit: async () => "0000000000000000000000000000000000000000",
+  } as CfRestClient;
+
+  const error = await runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
+    ...successfulReviewDependencies(),
+    createCfRestClient: () => client,
+  }).then(
+    () => { throw new Error("expected BUILD_COMMIT_MISMATCH"); },
+    (reason) => reason as DeployHalt,
+  );
+
+  expect(error.code).toBe("BUILD_COMMIT_MISMATCH");
+  expect(error.context).toMatchObject({ build_uuid: "review-build-1", expected: "review-commit-1", recorded: "0000000000000000000000000000000000000000" });
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(config.review?.mode).toBe("on");
+  expect(existsSync(path.join(fixture.logsDir, "workers-review-deploy.json"))).toBe(false);
+});
+
 test("review_deploy rejects remote production commit divergence", async () => {
   const fixture = await createFixture("review-deploy-remote-divergence");
   await expectReviewDeployFailureKeepsModeOn(fixture, {
@@ -3374,6 +3425,51 @@ test("go_live preserves the review-off build identifier when the build fails", a
   const deployError: { build_uuid?: string } = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8"));
   expect(deployError.build_uuid).toBe("review-off-build");
   expect(validateWithSchema(deployErrorSchema, deployError)).toBe(true);
+});
+
+test("review-off pins its build to the committed review-off sha and halts BUILD_COMMIT_MISMATCH on a different record", async () => {
+  for (const recorded of ["pin", "0000000000000000000000000000000000000000"] as const) {
+    const fixture = await createFixture(`review-off-${recorded === "pin" ? "pinned-build" : "commit-mismatch"}`);
+    await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+    const config: ProjectDeployConfig = load(await readFile(fixture.projectConfigPath, "utf8"));
+    config.builds.production_trigger_uuid = "production-trigger-1";
+    config.review = { mode: "on", wrapper_path: "lens-review-worker.mjs" };
+    await writeYaml(fixture.projectConfigPath, config);
+    const pinned: Array<string | undefined> = [];
+    const client = {
+      ...createRollbackClient([], [], [], "active"),
+      triggerBuild: async (_triggerUuid: string, _branch: string, commitHash?: string) => {
+        pinned.push(commitHash);
+        return "review-off-build";
+      },
+      buildStatus: async () => "success",
+      buildCommit: async () => recorded === "pin" ? "review-off-commit" : recorded,
+      deleteDnsRecord: async () => { throw new Error("fixture DNS mutation reached"); },
+    } as CfRestClient;
+
+    const error = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+      createCfRestClient: () => client,
+      commitExactFiles: async () => "review-off-commit",
+      pushProductionBranch: async () => true,
+      resolveTransportRemote: async () => ({ mode: "configured", name: "origin" }),
+      verifyRemoteProductionCommit: async () => true,
+      probeReviewWidget: successfulReviewOffProbe,
+    }).then(
+      () => { throw new Error("expected fixture DNS mutation or BUILD_COMMIT_MISMATCH"); },
+      (reason) => reason as Error,
+    );
+
+    expect(pinned).toEqual(["review-off-commit"]);
+    if (recorded === "pin") {
+      expect(error.message).toBe("fixture DNS mutation reached");
+    } else {
+      expect(error).toBeInstanceOf(DeployHalt);
+      const haltError = error as DeployHalt;
+      expect(haltError.code).toBe("BUILD_COMMIT_MISMATCH");
+      expect(haltError.context).toMatchObject({ build_uuid: "review-off-build", expected: "review-off-commit", recorded });
+      expect(existsSync(path.join(fixture.logsDir, "workers-go-live-precutover-snapshot.json"))).toBe(false);
+    }
+  }
 });
 
 test("go_live persists dedicated review-off proof before the first DNS mutation", async () => {
@@ -4935,7 +5031,7 @@ test("REST trigger failures use the Builds trigger halt", async () => {
     resolved_api_token: "super-secret-workers-token",
     resolved_build_token_uuid: "build-token-1",
   }, false);
-  await expect(client.triggerBuild("trigger-1", "main")).rejects.toThrow("BUILDS_TRIGGER_FAILED");
+  await expect(client.triggerBuild("trigger-1", "main", "0123456789abcdef0123456789abcdef01234567")).rejects.toThrow("BUILDS_TRIGGER_FAILED");
 });
 
 test("REST build polling normalizes Cloudflare build_outcome", async () => {
@@ -5983,6 +6079,43 @@ describe("emdash bring_up", () => {
     expect(await readFile(fixture.projectConfigPath, "utf8")).toBe(configBefore);
     expect(existsSync(path.join(fixture.logsDir, "workers-bring-up.json"))).toBe(false);
   });
+
+  test("pins its build to the committed wrangler config sha and halts BUILD_COMMIT_MISMATCH on a different record", async () => {
+    for (const recorded of ["pin", "0000000000000000000000000000000000000000"] as const) {
+      const fixture = await createFixture(`emdash-bring-up-${recorded === "pin" ? "pinned-build" : "commit-mismatch"}`);
+      await prepareEmdashBringUpFixture(fixture);
+      setEmdashEnv();
+      const state: EmdashFakeState = { d1Created: true, kvCreated: true, r2Created: true };
+      const calls: EmdashSpawnCall[] = [];
+      const events: string[] = [];
+      const pinned: Array<string | undefined> = [];
+      const client = {
+        ...emdashBringUpClient(state, events),
+        triggerBuild: async (_triggerUuid: string, _branch: string, commitHash?: string) => {
+          pinned.push(commitHash);
+          return "build-1";
+        },
+        buildCommit: async () => recorded === "pin" ? "commit-sha-1" : recorded,
+      } as CfRestClient;
+      await installEmdashSpawnStub(state, calls);
+      installEmdashFetchStub();
+      Bun.sleep = (async () => {}) as typeof Bun.sleep;
+      const gitCalls: string[] = [];
+
+      const outcome = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), emdashBringUpDeps(client, gitCalls)).then(
+        (evidence) => ({ evidence }),
+        (reason) => ({ error: reason as DeployHalt }),
+      );
+
+      expect(pinned).toEqual(["commit-sha-1"]);
+      if (recorded === "pin") {
+        expect(outcome).toMatchObject({ evidence: { first_build_uuid: "build-1" } });
+      } else {
+        expect(outcome).toMatchObject({ error: { code: "BUILD_COMMIT_MISMATCH", context: { build_uuid: "build-1", expected: "commit-sha-1", recorded } } });
+        expect(existsSync(path.join(fixture.logsDir, "workers-bring-up.json"))).toBe(false);
+      }
+    }
+  });
 });
 
 describe("emdash go-live", () => {
@@ -6173,6 +6306,43 @@ describe("emdash go-live", () => {
 
     expect(deletedRecordIds).toEqual(["old-a"]);
     expect(restoredRecords).toEqual([emdashOccupiedRecord]);
+  });
+
+  test("pins its build to the committed canonical config sha and halts BUILD_COMMIT_MISMATCH on a different record", async () => {
+    for (const recorded of ["pin", "0000000000000000000000000000000000000000"] as const) {
+      const fixture = await createFixture(`emdash-go-live-${recorded === "pin" ? "pinned-build" : "commit-mismatch"}`);
+      await prepareEmdashGoLiveFixture(fixture, "disable_after_config_sync");
+      const pinned: Array<string | undefined> = [];
+      const client = {
+        ...emdashGoLiveClient(),
+        setTriggerBuildVariables: async (uuid: string, vars: Record<string, string>) =>
+          Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { value }])),
+        triggerBuild: async (_triggerUuid: string, _branch: string, commitHash?: string) => {
+          pinned.push(commitHash);
+          return "build-9";
+        },
+        buildCommit: async () => recorded === "pin" ? "commit-sha-9" : recorded,
+      } as CfRestClient;
+      Bun.sleep = (async (): Promise<void> => {}) as typeof Bun.sleep;
+
+      const error = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+        createCfRestClient: () => client,
+        fetchServedCsp: servedCspFetch(),
+        ...emdashGoLiveGitFakes(),
+      }).then(
+        () => { throw new Error("expected completion or BUILD_COMMIT_MISMATCH"); },
+        (reason) => reason as Error,
+      );
+
+      expect(pinned).toEqual(["commit-sha-9"]);
+      if (recorded === "pin") {
+        expect((error as DeployHalt).code ?? "").not.toBe("BUILD_COMMIT_MISMATCH");
+      } else {
+        const haltError = error as DeployHalt;
+        expect(haltError.code).toBe("BUILD_COMMIT_MISMATCH");
+        expect(haltError.context).toMatchObject({ build_uuid: "build-9", expected: "commit-sha-9", recorded });
+      }
+    }
   });
 });
 // ---- join mode: hub check, mode rule, join prep/bring_up/go_live, gate wiring ----
@@ -10045,6 +10215,70 @@ describe("bring-up source proof", () => {
     expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
   });
 
+  test("bring_up pins its build to the proven source commit and records it even when HEAD moves during the build", async () => {
+    const fixture = await createFixture("source-proof-pinned-build");
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await commitFixtureProject(fixture, "site");
+    const remote = await bareRemoteFor(fixture);
+    await nonDryBringUpHandoff(fixture);
+    const requests = await installLiveBringUpStubs(
+      () => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }),
+      undefined,
+      [],
+      {
+        onFirstBuildGet: async () => {
+          await writeFile(path.join(fixture.projectRoot, "late.txt"), "late commit while the build runs\n");
+          await gitInProject(fixture.projectRoot, ["add", "-A"]);
+          await gitInProject(fixture.projectRoot, ["commit", "-qm", "late local commit"]);
+        },
+      },
+    );
+    await installUploadSpawnStub();
+
+    const sha1 = await gitInProject(fixture.projectRoot, ["rev-parse", "HEAD"]);
+    await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
+
+    const buildPosts = requests.filter((request) => request.method === "POST" && request.url.endsWith("/builds/triggers/production-trigger-1/builds"));
+    expect(buildPosts).toHaveLength(1);
+    expect(JSON.parse(buildPosts[0]!.body as string)).toEqual({ branch: "main", commit_hash: sha1 });
+    const sha2 = await gitInProject(fixture.projectRoot, ["rev-parse", "HEAD"]);
+    expect(sha2).not.toBe(sha1);
+    const persisted = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    expect(persisted.live_commit_sha).toBe(sha1);
+  });
+
+  for (const recorded of ["0000000000000000000000000000000000000000", ""] as const) {
+    test(`bring_up halts BUILD_COMMIT_MISMATCH when the build record carries ${recorded === "" ? "no" : "a different"} commit`, async () => {
+      const fixture = await createFixture(`source-proof-mismatch-${recorded === "" ? "empty" : "different"}`);
+      await runPrep(repoRelativePath(fixture.prepHandoffPath));
+      await commitFixtureProject(fixture, "site");
+      const remote = await bareRemoteFor(fixture);
+      await nonDryBringUpHandoff(fixture);
+      await installLiveBringUpStubs(
+        () => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }),
+        undefined,
+        [],
+        { recordedCommit: recorded },
+      );
+      await installUploadSpawnStub();
+
+      const sha1 = await gitInProject(fixture.projectRoot, ["rev-parse", "HEAD"]);
+      const error = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote)).then(
+        () => { throw new Error("expected BUILD_COMMIT_MISMATCH"); },
+        (reason) => reason as DeployHalt,
+      );
+
+      expect(error.code).toBe("BUILD_COMMIT_MISMATCH");
+      expect(error.context).toMatchObject({ build_uuid: "build-1", expected: sha1, recorded });
+      const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as { error_code: string };
+      expect(deployError.error_code).toBe("BUILD_COMMIT_MISMATCH");
+      expect(validateWithSchema(deployErrorSchema, deployError)).toBe(true);
+      const persisted = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+      expect(persisted.live_commit_sha).toBeUndefined();
+      expect(existsSync(path.join(fixture.logsDir, "workers-bring-up.json"))).toBe(false);
+    });
+  }
+
   test("bring_up pushes and proves the source commit before the upload bucket setup", async () => {
     const fixture = await createFixture("source-proof-uploads");
     await writeDistPages(fixture.projectRoot, {
@@ -10254,6 +10488,29 @@ describe("bring-up source proof", () => {
     expect("remote_commit_verified" in evidence).toBe(false);
     expect(spawnedCmds.filter((cmd) => cmd.includes("git"))).toHaveLength(0);
     expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+  });
+
+  test("REST dry run sends no commit pin and reads no build record", async () => {
+    let fetches = 0;
+    globalThis.fetch = fixtureFetch(async () => {
+      fetches += 1;
+      return new Response("{}", { status: 500 });
+    });
+    const client = createCfRestClient({
+      label: "primary",
+      cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+      cf_api_token_env: "CF_WORKERS_API_TOKEN",
+      github_owner: "tamdoma",
+      github_provider_account_id: "123456",
+      workers_dev_subdomain: "tamdoma",
+      resolved_account_id: "account-1",
+      resolved_api_token: "super-secret-workers-token",
+      resolved_build_token_uuid: "build-token-1",
+    }, true);
+
+    await expect(client.triggerBuild("trigger-1", "main", "0123456789abcdef0123456789abcdef01234567")).resolves.toBe("dry-run-build");
+    await expect(client.buildCommit("build-1")).resolves.toBe("");
+    expect(fetches).toBe(0);
   });
 
 });
