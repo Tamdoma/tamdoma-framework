@@ -3309,7 +3309,7 @@ const UPLOAD_PROBE_HEADERS: Record<string, readonly string[]> = {
 
 const probeFetch = async (url: string, init: RequestInit): Promise<Response> => {
   try {
-    return await fetch(url, init);
+    return await fetch(url, { ...init, signal: AbortSignal.timeout(30000) });
   } catch (error) {
     halt("UPLOAD_PROBE_FAILED", `upload probe request failed: ${error instanceof Error ? error.message : String(error)}`, UPLOAD_PROBE_PHASE, { url });
   }
