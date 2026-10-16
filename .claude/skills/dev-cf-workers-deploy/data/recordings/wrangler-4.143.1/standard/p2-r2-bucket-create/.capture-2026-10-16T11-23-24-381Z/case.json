@@ -1,0 +1,15 @@
+{
+  "case": "p2-r2-bucket-create",
+  "tool": "wrangler",
+  "version": "4.143.1",
+  "pin_file": ".claude/skills/dev-cf-workers-deploy/data/wrangler-version.txt",
+  "argv": [
+    "r2",
+    "bucket",
+    "create",
+    "probe-20261016-lr2-std-uploads"
+  ],
+  "scenario": "p2-r2-bucket-create",
+  "exit_code": 0,
+  "files_written": []
+}

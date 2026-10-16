@@ -34,6 +34,7 @@ type CaptureArgs = {
   accountEnv?: string;
   wranglerBin?: string;
   replace: boolean;
+  rediff?: string;
 };
 
 const parseArgs = (args: string[]): CaptureArgs => {
@@ -50,6 +51,7 @@ const parseArgs = (args: string[]): CaptureArgs => {
     else if (a === "--account-env") out.accountEnv = args[++i];
     else if (a === "--wrangler-bin") out.wranglerBin = args[++i];
     else if (a === "--replace") out.replace = true;
+    else if (a === "--rediff") out.rediff = args[++i];
     else throw new Error(`recording-capture: unknown argument ${a}`);
   }
   return out;
@@ -110,10 +112,14 @@ const spawnWrangler = async (
 };
 
 // Volatile tokens that differ run to run without changing the answer: the
-// wrangler log filename timestamp and the update-available version banner.
+// wrangler log filename timestamp, the update-available version banner, and
+// the underscore form wrangler derives from dashed resource names (the
+// r2_buckets binding in bucket-create output).
 const normalize = (text: string, names: string[]): string => {
   let out = text;
-  for (const name of names) out = out.split(name).join("<name>");
+  for (const name of names) {
+    out = out.split(name).join("<name>").split(name.replaceAll("-", "_")).join("<name>");
+  }
   return out
     .replace(/wrangler-\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_\d{3}\.log/g, "wrangler-<ts>.log")
     .replace(/update available [\d.]+/g, "update available <v>");
@@ -139,6 +145,48 @@ export const runCapture = async (args: string[], opts: CaptureOptions = {}): Pro
         },
       ]
     : declarationsForPin(recordingsRoot, pinBaseOf(pinRel));
+
+  if (parsed.rediff !== undefined) {
+    // Rewrite a stored capture's diff.txt with the current normalization.
+    // Reads the recording and the capture dir only; no network, no other writes.
+    const name = requireFlag(parsed.case, "--case");
+    const sel = declSets
+      .flatMap((s) => s.decl.cases.map((c) => ({ dir: s.dir, c })))
+      .find((x) => x.c.name === name);
+    if (!sel) throw new Error(`recording-capture: no declared case ${name}`);
+    const caseDir = path.join(sel.dir, name);
+    const captureDir = parsed.rediff;
+    const existing = JSON.parse(fs.readFileSync(path.join(caseDir, "case.json"), "utf-8")) as CaseFile;
+    const captured = JSON.parse(fs.readFileSync(path.join(captureDir, "case.json"), "utf-8")) as CaseFile;
+    const recordedNames = (sel.c.resources ?? []).map((r) => {
+      const i = sel.c.argv.indexOf(`{${r.slot}}`);
+      return i >= 0 ? existing.argv[i] : "";
+    });
+    const capturedNames = (sel.c.resources ?? []).map((r) => {
+      const i = sel.c.argv.indexOf(`{${r.slot}}`);
+      return i >= 0 ? captured.argv[i] : "";
+    });
+    const lines: string[] = [];
+    const compare = (label: string, a: string, b: string): void => {
+      lines.push(`${label}: ${a === b ? "MATCH" : "DIFFER"}`);
+      if (a !== b) lines.push(`--- recorded ---\n${a}\n--- captured ---\n${b}\n--- end ---`);
+    };
+    lines.push(`exit_code: ${existing.exit_code === captured.exit_code ? `MATCH (${captured.exit_code})` : `DIFFER recorded=${existing.exit_code} captured=${captured.exit_code}`}`);
+    compare(
+      "stdout",
+      normalize(fs.readFileSync(path.join(caseDir, "stdout.txt"), "utf-8"), recordedNames),
+      normalize(fs.readFileSync(path.join(captureDir, "stdout.txt"), "utf-8"), capturedNames),
+    );
+    compare(
+      "stderr",
+      normalize(fs.readFileSync(path.join(caseDir, "stderr.txt"), "utf-8"), recordedNames),
+      normalize(fs.readFileSync(path.join(captureDir, "stderr.txt"), "utf-8"), capturedNames),
+    );
+    const text = lines.join("\n") + "\n";
+    fs.writeFileSync(path.join(captureDir, "diff.txt"), text);
+    print(text.trimEnd());
+    return 0;
+  }
 
   if (parsed.list) {
     for (const { dir, decl } of declSets) {
@@ -314,15 +362,15 @@ export const runCapture = async (args: string[], opts: CaptureOptions = {}): Pro
     }
   }
 
-  const buckets = await requestCf<Array<{ name: string }>>({
+  const buckets = await requestCf<{ buckets: Array<{ name: string }> }>({
     auth: { apiToken: token, baseUrl: "https://api.cloudflare.com/client/v4" },
     path: `/accounts/${accountId}/r2/buckets`,
     init: { method: "GET" },
     operation: `recording-capture absence read-back (${identity})`,
     dryRun: false,
-    dryRunResult: [],
+    dryRunResult: { buckets: [] },
   });
-  const leftovers = buckets.result.filter((b) =>
+  const leftovers = buckets.result.buckets.filter((b) =>
     Object.values(slots).includes(b.name) || b.name.startsWith(probePrefix),
   );
   if (leftovers.length > 0) {

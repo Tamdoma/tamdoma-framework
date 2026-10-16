@@ -1,0 +1,3 @@
+exit_code: MATCH (0)
+stdout: MATCH
+stderr: MATCH

@@ -1,0 +1,15 @@
+{
+  "capture_date": "2026-10-16",
+  "captured_at": "2026-10-16T11:23:24.382Z",
+  "capture_command": "recording-capture.ts --pin .claude/skills/dev-cf-workers-deploy/data/wrangler-version.txt --case p2-r2-bucket-create",
+  "identity_label": "recording-replay-leaf",
+  "normalization": {
+    "method": "one replacement map per run (token, account-id, home-path); volatile-token for diff",
+    "kinds": [
+      "token",
+      "account-id",
+      "home-path",
+      "volatile-token"
+    ]
+  }
+}
