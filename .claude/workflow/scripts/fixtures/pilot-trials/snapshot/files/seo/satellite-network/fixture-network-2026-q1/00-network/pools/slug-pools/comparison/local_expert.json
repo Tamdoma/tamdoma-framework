@@ -1,0 +1,34 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "comparison",
+  "route_key": "local_expert",
+  "slugs": [
+    "water-softener-vs-water-conditioner",
+    "salt-free-vs-salt-based-softeners-in-arizona",
+    "tankless-water-heater-vs-traditional",
+    "cipp-lining-vs-repiping-vs-epoxy-spray-lining",
+    "reverse-osmosis-vs-water-softener",
+    "tank-vs-tankless-water-heaters",
+    "hydro-jetting-vs-snaking",
+    "trenchless-vs-traditional-sewer-repair",
+    "pex-vs-copper",
+    "abs-vs-pvc",
+    "navien-vs-rinnai",
+    "heat-pump-water-heater-vs-gas"
+  ],
+  "sources": [
+    "https://www.phillipsplumbingsolutions.com/?p=1584",
+    "https://justplumbingaz.com/blog/salt-free-vs-salt-based-softeners-which-one-is-right-for-you/",
+    "https://www.wolffheatingcooling.com/the-price-of-hot-water-tankless-vs-traditional-cost-comparison/",
+    "https://ahpofaz.com/blog/plumbing/cipp-vs-repipe-vs-epoxy-drain-repair",
+    "https://www.culligan.com/blog/water-treatment-faq-reverse-osmosis-vs-water-softener",
+    "https://noritz.com/tank-vs-tankless",
+    "https://bens.plumbing/blog/hydro-jetting-vs-plumbing-snake-method/",
+    "https://www.zplumberz.com/southwest-denver/trenchless-vs-traditional-sewer-repair/",
+    "https://www.bobvila.com/articles/pex-vs-copper/",
+    "https://www.familyhandyman.com/article/abs-vs-pvc-which-pipes-are-better/",
+    "https://waterheaterdocs.com/blog/navien-vs-rinnai-tankless-comparison",
+    "https://www.ferguson.com/content/ideas-and-learning-center/trade-talk/heat-pump-water-heater-vs-gas/"
+  ]
+}

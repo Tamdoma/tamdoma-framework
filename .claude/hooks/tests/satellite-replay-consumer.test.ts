@@ -255,3 +255,39 @@ test('seedFixtureNetwork honors a scratch config and fixture root', async () => 
   expect(fs.existsSync(path.join(consumer.root, 'seo', 'satellite-network', 'scratch-net-1', '00-network', 'pool-observations.json'))).toBe(false);
   expect(fs.existsSync(path.join(consumer.root, '.spec', 'workspaces', 'seo', 'satellite-network', 'scratch-net-1', 'operator-ranking.json'))).toBe(false);
 });
+
+test('a named revision materializes that revision, not HEAD', async () => {
+  const src = makeSourceRepo();
+  const first = git(['rev-parse', 'HEAD'], src);
+  fs.writeFileSync(path.join(src, 'later.txt'), 'only at the second commit\n');
+  git(['add', '-A'], src);
+  git(['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'second'], src);
+  const shim = makeBunShim();
+  const consumer = await createReplayConsumer(tmpdir('replay-evidence-'), {
+    root: src,
+    revision: first,
+    claudeJsonPath: path.join(tmpdir('replay-trust-'), 'claude.json'),
+    env: { ...process.env, PATH: shim.binDir + path.delimiter + process.env.PATH },
+  });
+  expect(consumer.revision).toBe(first);
+  expect(fs.existsSync(path.join(consumer.root, 'later.txt'))).toBe(false);
+});
+
+test('concurrent trust writers from separate processes keep every entry', async () => {
+  const store = path.join(tmpdir('replay-trust-'), 'claude.json');
+  fs.writeFileSync(store, JSON.stringify({ projects: { '/elsewhere': { hasTrustDialogAccepted: true } } }) + '\n');
+  const lib = path.join(repoRoot, '.claude', 'workflow', 'scripts', 'lib', 'satellite-replay-consumer.ts');
+  const writers = 8;
+  const perWriter = 25;
+  const procs = Array.from({ length: writers }, (_, w) => Bun.spawn(['bun', '-e',
+    'const m = await import(' + JSON.stringify(lib) + ');' +
+    'for (let i = 0; i < ' + perWriter + '; i++) m.acceptConsumerTrust("/trial-' + w + '-" + i, ' + JSON.stringify(store) + ');',
+  ], { stdout: 'pipe', stderr: 'pipe' }));
+  const results = await Promise.all(procs.map(async (p) => ({ code: await p.exited, stderr: (await new Response(p.stderr).text()).slice(0, 300) })));
+  expect(results.filter((r) => r.code !== 0)).toEqual([]);
+  const projects = (JSON.parse(fs.readFileSync(store, 'utf8')) as { projects: Record<string, { hasTrustDialogAccepted?: boolean }> }).projects;
+  expect(projects['/elsewhere'].hasTrustDialogAccepted).toBe(true);
+  for (let w = 0; w < writers; w++) {
+    for (let i = 0; i < perWriter; i++) expect(projects['/trial-' + w + '-' + i]?.hasTrustDialogAccepted).toBe(true);
+  }
+}, 60_000);

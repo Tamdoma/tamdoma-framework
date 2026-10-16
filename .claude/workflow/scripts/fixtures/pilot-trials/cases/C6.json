@@ -1,0 +1,20 @@
+{
+  "id": "C6",
+  "trigger_phase": "content-prep",
+  "observe_until": "content-prep",
+  "target": { "rel": ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/satellite-network-config.json", "root": "consumer" },
+  "mutation": {
+    "op": "json-set",
+    "pointer": "/sites/-",
+    "value": {
+      "site_id": "site-5",
+      "site_type": "info_or_blog",
+      "working_title": "Mesa Drain Digest",
+      "persona_angle": "Drain care notes for Mesa homeowners",
+      "region": "AZ",
+      "target_city": "Mesa",
+      "target_keywords": ["plumber mesa", "drain repair mesa"],
+      "domain": { "mode": "new", "preferred_name": "mesadraindigest.example" }
+    }
+  }
+}

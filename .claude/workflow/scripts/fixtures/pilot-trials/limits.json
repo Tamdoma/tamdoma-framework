@@ -1,0 +1,1 @@
+{ "measured_first_limit_minutes": 90, "cap_minutes": 90, "later_rule": "ceil10(2 * wall_minutes), capped at 90; none when the first trial reaches its limit" }

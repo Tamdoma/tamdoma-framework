@@ -3,6 +3,7 @@
 ## Commands
 
 - `bun run contracts:verify` checks workflow contracts.
+- `bun .claude/workflow/scripts/run-satellite-live-replay.ts trial --kind measured|probe --revision <R>` runs one pilot trial: an orchestrator session over network-plan to content-verify from `scripts/fixtures/pilot-trials/snapshot/`, closed by `scripts/trial-segment-guard.ts`, writing `run-ledger.jsonl` and `trial-receipt.json`.
 
 ## Key files
 

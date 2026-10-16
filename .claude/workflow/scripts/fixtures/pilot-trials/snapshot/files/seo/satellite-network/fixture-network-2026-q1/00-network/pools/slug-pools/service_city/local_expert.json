@@ -1,0 +1,38 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "service_city",
+  "route_key": "local_expert",
+  "slugs": [
+    "water-softener-repair-or-installation-tucson",
+    "water-filtration-and-water-softening-tucson",
+    "slab-leak-repair-tucson",
+    "pressure-regulating-valve-repair-or-replace-tucson",
+    "water-softener-installation-tucson",
+    "water-conditioners-tucson",
+    "septic-tank-and-leach-field-tucson",
+    "high-water-bills-and-slab-leaks-tucson",
+    "lift-stations-tucson",
+    "swamp-cooler-repair-albuquerque",
+    "slab-leak-repair-albuquerque",
+    "water-softeners-albuquerque",
+    "water-softener-repair-albuquerque",
+    "reverse-osmosis-systems-albuquerque",
+    "frozen-burst-pipe-repair-albuquerque"
+  ],
+  "sources": [
+    "https://www.parkerandsons.com/tucson/plumbing",
+    "https://tucsonplumbing.com/",
+    "https://www.woodsplumbing.com/locations/tucson/slab-leak-repair",
+    "https://otwplumbing.com/",
+    "https://plumberoftucson.com/",
+    "https://calsplumbing.com/slab-leak-repair-detection-services-tucson/",
+    "https://expertplumbingaz.com/our-services/high-water-bills-and-slab-leaks/",
+    "https://tucsonplumbingsolutions.com/",
+    "https://rocketmanplumbing.com/slab-leak-detection-and-repair/",
+    "https://danielshvacnm.com/slab-leak-repair/",
+    "https://www.tlcplumbing.com/services/plumbing/water-leak-repair/",
+    "https://www.wagnermechanical.com/reverse-osmosis-systems",
+    "https://strongbuiltusa.com/albuquerque/plumbing-services/tankless-water-heater-installation/"
+  ]
+}

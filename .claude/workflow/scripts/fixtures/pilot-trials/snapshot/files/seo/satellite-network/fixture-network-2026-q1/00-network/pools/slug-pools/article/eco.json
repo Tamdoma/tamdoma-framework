@@ -1,0 +1,38 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "article",
+  "route_key": "eco",
+  "slugs": [
+    "best-plumbing-improvements-for-water-conservation-in-desert-climates",
+    "consider-greywater-recycling",
+    "invest-in-low-flow-faucets-and-fixtures",
+    "use-water-saving-toilets",
+    "get-a-water-efficient-showerhead",
+    "why-arizona-residents-are-installing-graywater-systems",
+    "gray-waters-untapped-potential-in-arizona",
+    "using-gray-water-at-home",
+    "type-1-reclaimed-water-general-permit-for-gray-water",
+    "leaks-can-run-but-they-cant-hide",
+    "take-10-minutes-to-find-and-fix-a-leak",
+    "look-for-the-watersense-label",
+    "best-water-saving-shower-heads",
+    "tips-for-conserving-water-at-home-in-albuquerque",
+    "invest-in-water-smart-appliances-and-fixtures",
+    "pairing-water-conservation-with-efficient-heating-solutions",
+    "everything-about-heat-pump-water-heaters"
+  ],
+  "sources": [
+    "https://goettlshdm.com/expert-tips/best-plumbing-improvements-and-upgrades-for-water-conservation-in-desert-climates/",
+    "https://rooterhero.com/why-arizona-residents-are-installing-graywater-systems",
+    "https://kjzz.org/content/1789438/gray-waters-untapped-potential-clouded-complexity",
+    "https://www.pima.gov/458/Gray-Water-Reuse",
+    "https://www.epa.gov/watersense/fix-leak-week",
+    "https://www.epa.gov/newsreleases/watersense-challenges-homeowners-take-10-minutes-find-and-fix-leak-week",
+    "https://www.epa.gov/watersense",
+    "https://www.bobvila.com/articles/diy-plumbing/",
+    "https://www.wagnermechanical.com/blog/conserve-water-in-albuquerque",
+    "https://www.wolffheatingcooling.com/guide-albuquerque-water-restrictions-smart-plumbing/",
+    "https://www.thisoldhouse.com/plumbing"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "topn_list",
+  "route_key": "clinical",
+  "slugs": [
+    "best-sewer-inspection-camera-for-plumbers",
+    "best-pipe-and-sewer-inspection-cameras",
+    "best-water-leak-detectors",
+    "best-smart-water-leak-detectors",
+    "best-water-leak-sensors",
+    "best-smart-water-shutoff-valves",
+    "best-reverse-osmosis-systems",
+    "best-water-filtration-system",
+    "best-whole-house-water-filter-systems",
+    "best-sump-pump-backup-systems",
+    "best-water-filters",
+    "best-filtered-shower-heads"
+  ],
+  "sources": [
+    "https://sanyipace.com/blogs/product-guide-application-insights/best-sewer-inspection-camera-for-plumbers",
+    "https://www.forbestusa.com/blogs/resources/best-pipe-and-sewer-inspection-cameras-in-2025",
+    "https://www.security.org/home-security-systems/water-leak-detector/best/",
+    "https://www.reviewed.com/smarthome/best-right-now/best-smart-water-leak-detectors",
+    "https://www.safewise.com/resources/water-leak-sensors/",
+    "https://grus.io/blog/best-smart-water-shutoff-valves-top-picks-for-whole-home-leak-protection/",
+    "https://waterfilterguru.com/best-reverse-osmosis-system-reviews/",
+    "https://filtergearlab.com/best/best-water-filtration-system/",
+    "https://waterfilterguru.com/best-whole-house-water-filter-reviews/",
+    "https://www.consumerreports.org/home-garden/sump-pumps/best-sump-pump-backup-systems-of-the-year-a4309816655/",
+    "https://waterfilterguru.com/best-water-filters/",
+    "https://www.forbes.com/sites/forbes-personal-shopper/article/best-filtered-shower-head/"
+  ]
+}

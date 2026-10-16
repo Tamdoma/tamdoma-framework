@@ -1,0 +1,7 @@
+{
+  "id": "C1b",
+  "trigger_phase": "content-prep",
+  "observe_until": "content-prep",
+  "target": { "rel": "00-network/providers.json" },
+  "mutation": { "op": "json-set", "pointer": "/geographies/0/providers", "value": [] }
+}

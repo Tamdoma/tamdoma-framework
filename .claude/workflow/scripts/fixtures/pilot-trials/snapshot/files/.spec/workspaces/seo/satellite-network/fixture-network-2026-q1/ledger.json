@@ -1,0 +1,86 @@
+{
+  "_schema_version": "0.4.0",
+  "config_hash": "df36641206b705e517063d1e3ebdc58a213c4eea5a8fa76f5f803c05f6f5740c",
+  "created_at": "2026-10-16T14:59:29.300Z",
+  "current_state": "building",
+  "drip_history": [],
+  "indexing": [],
+  "network_id": "fixture-network-2026-q1",
+  "operator_intents": [],
+  "phase_log": [
+    {
+      "completed_at": "2026-10-16T14:59:29.300Z",
+      "deliverables": [
+        "/home/ivan/.akrogon/worktrees/framework/pilot-trials/.temp/pilot-trials/fcdfb5ae79e1-snapshot-20261016T145926669Z-3b41cb/consumer/.spec/workspaces/seo/satellite-network/fixture-network-2026-q1/ledger.json",
+        "/home/ivan/.akrogon/worktrees/framework/pilot-trials/.temp/pilot-trials/fcdfb5ae79e1-snapshot-20261016T145926669Z-3b41cb/consumer/seo/satellite-network/fixture-network-2026-q1/00-network/persona-seeds.json"
+      ],
+      "error": null,
+      "input_hash": "df36641206b705e517063d1e3ebdc58a213c4eea5a8fa76f5f803c05f6f5740c",
+      "output_hash": "",
+      "phase": "network-init",
+      "site_id": null,
+      "started_at": "2026-10-16T14:59:29.300Z",
+      "status": "completed"
+    }
+  ],
+  "sites": [
+    {
+      "artifact_root": "seo/satellite-network/fixture-network-2026-q1/site-1",
+      "current_state": "planned",
+      "domain": {
+        "mode": "new",
+        "name": "valleyrouteplumbing.example",
+        "status": "planned"
+      },
+      "drip_last_run_ts": null,
+      "drip_state": "pending",
+      "last_updated_at": "2026-10-16T14:59:29.300Z",
+      "site_id": "site-1",
+      "site_type": "partner_business"
+    },
+    {
+      "artifact_root": "seo/satellite-network/fixture-network-2026-q1/site-2",
+      "current_state": "planned",
+      "domain": {
+        "mode": "new",
+        "name": "tucsonplumbingscout.example",
+        "status": "planned"
+      },
+      "drip_last_run_ts": null,
+      "drip_state": "pending",
+      "last_updated_at": "2026-10-16T14:59:29.300Z",
+      "site_id": "site-2",
+      "site_type": "review_or_comparison"
+    },
+    {
+      "artifact_root": "seo/satellite-network/fixture-network-2026-q1/site-3",
+      "current_state": "planned",
+      "domain": {
+        "mode": "new",
+        "name": "riograndepipenotes.example",
+        "status": "planned"
+      },
+      "drip_last_run_ts": null,
+      "drip_state": "pending",
+      "last_updated_at": "2026-10-16T14:59:29.300Z",
+      "site_id": "site-3",
+      "site_type": "info_or_blog"
+    },
+    {
+      "artifact_root": "seo/satellite-network/fixture-network-2026-q1/site-4",
+      "current_state": "planned",
+      "domain": {
+        "mode": "new",
+        "name": "abqplumbinganswers.example",
+        "status": "planned"
+      },
+      "drip_last_run_ts": null,
+      "drip_state": "pending",
+      "last_updated_at": "2026-10-16T14:59:29.300Z",
+      "site_id": "site-4",
+      "site_type": "local_qa"
+    }
+  ],
+  "teardown": null,
+  "updated_at": "2026-10-16T14:59:29.300Z"
+}

@@ -15,6 +15,9 @@
  * Usage:
  *   bun run-satellite-live-replay.ts [--evidence-dir <dir>]
  *   bun run-satellite-live-replay.ts --print-plan [--evidence-dir <dir>]
+ *   bun run-satellite-live-replay.ts trial --kind measured|probe [--revision <R>]
+ *       [--case <id>|--case-file <path>] [--limit-minutes <n>] [--evidence-dir <dir>]
+ *   bun run-satellite-live-replay.ts trial --record-snapshot [--evidence-dir <dir>]
  *   bun run-satellite-live-replay.ts --help
  *
  * Default evidence dir: .temp/satellite-live-replay/<HEAD>. Exits 2 when the
@@ -26,6 +29,10 @@
  * each session phase's model/effort read live from the consumer SKILL.md
  * frontmatter, the fault target resolved from the deterministically planned
  * sitemap, and the evidence dir.
+ *
+ * trial (pilot-trials) restores the frozen network-plan snapshot into a
+ * consumer at <R>, runs one orchestrator session with the segment guard,
+ * and writes run-ledger.jsonl plus trial-receipt.json; see USAGE.
  */
 
 import * as crypto from 'crypto';
@@ -54,6 +61,24 @@ import { distRoute } from '../../workspaces/seo/satellite-network/lib/satellite-
 import { serveStatic } from '../../skills/_shared/libraries/static-http.mjs';
 import { commandResultAsync } from '../../skills/test-audit-satellite-network/scripts/audit-io';
 import { parseBlueprintPhases } from '../../hooks/infrastructure/phase-actor';
+import {
+  TrialSetupStop,
+  assistantUsage,
+  checkLogin,
+  checkTrialReceipt,
+  forkCostCoverage,
+  launchOrchestrator,
+  orchestratorArgv,
+  phaseCompleted,
+  readJsonlLines,
+  readSnapshotManifest,
+  readStatePhase,
+  restoreSnapshot,
+  trialEnv,
+  trialStopReason,
+} from './lib/satellite-trial';
+import { buildLedger, collectAttempts, countRounds, setupStopLine } from './lib/satellite-trial-ledger';
+import { applyPlant, judgeProbe, loadCase, planRoot, type PlantCase, type PlantRecord } from './lib/satellite-trial-cases';
 
 // ---------------------------------------------------------------------------
 // Binding shapes (brief-2 section 4; checker and spec consume them verbatim)
@@ -114,12 +139,25 @@ const REVIEW_MANIFEST = '08-review/review-manifest.yaml';
 const USAGE = [
   'usage: run-satellite-live-replay.ts [--evidence-dir <dir>]',
   '       run-satellite-live-replay.ts --print-plan [--evidence-dir <dir>]',
+  '       run-satellite-live-replay.ts trial --kind measured|probe [--revision <R>] [--case <id>|--case-file <path>]',
+  '                                      [--limit-minutes <n>] [--evidence-dir <dir>]',
+  '       run-satellite-live-replay.ts trial --record-snapshot [--evidence-dir <dir>]',
   '       run-satellite-live-replay.ts --help',
   '',
   'Drives satellite-network-v2 from foundation-init to a pending',
   'network-human-gate inside a disposable consumer built from HEAD, plants one',
   'faulted sentence in one depth-2 page, runs one repair round, invokes the',
   'consumer E2E, and writes <evidence>/receipt.json (label live).',
+  '',
+  'trial runs one claude -p orchestrator session over network-plan to',
+  'content-verify in a consumer built from <R> (default HEAD) and restored from',
+  'fixtures/pilot-trials/snapshot, then writes run-ledger.jsonl and',
+  'trial-receipt.json under a fresh evidence dir (default',
+  '.temp/pilot-trials/<sha12>-<kind>-<case|none>-<stamp>-<rand>). The limit',
+  'defaults to fixtures/pilot-trials/limits.json and is capped at 90 minutes.',
+  'Exits 3 on a trial setup stop, 1 when the receipt is incomplete.',
+  'trial --record-snapshot runs the replay prefix at HEAD (through',
+  'network-research) and rewrites that snapshot.',
 ].join('\n');
 
 // Routed prefix per brief-2 section 4 (12 entries; the driver stops with the
@@ -1043,18 +1081,12 @@ function printPlan(scratch: ReplayConsumer, paths: ConsumerPaths, networkId: str
 // The run
 // ---------------------------------------------------------------------------
 
-async function runReplay(evidenceDir: string): Promise<void> {
-  const consumer = await createReplayConsumer(evidenceDir);
-  applyConsumerEnv(consumer);
+interface PhaseEmitters {
+  emit: (phase: string, event: PhaseEvent['event'], toolUseId: string) => void;
+  markFailed: (phase: string, toolUseId: string) => void;
+}
 
-  const { network_id: networkId } = await seedFixtureNetwork(consumer);
-  const paths = consumerPaths(consumer.root, networkId);
-  bootstrapWorkspaceState(paths);
-  enterBlueprint(consumer.root, networkId);
-
-  const sessions: SessionRecord[] = [];
-  const gates: GateRecord[] = [];
-  const events: PhaseEvent[] = [];
+function phaseEmitters(events: PhaseEvent[]): PhaseEmitters {
   const emit = (phase: string, event: PhaseEvent['event'], toolUseId: string): void => {
     events.push({ phase, event, at: nowIso(), tool_use_id: toolUseId });
   };
@@ -1062,18 +1094,21 @@ async function runReplay(evidenceDir: string): Promise<void> {
     if (events[events.length - 1]?.event === 'failed') return;
     emit(phase, 'failed', toolUseId);
   };
-  const scriptPhase = (phase: RoutedPhase, argv: string[], to: string, runId: string): void => {
-    const toolUseId = 'script:' + phase.name + ':' + runId;
-    try {
-      emit(phase.name, 'dispatched', toolUseId);
-      runBun(argv, consumer.root, phase.name);
-      emit(phase.name, 'completed', toolUseId);
-      advanceOrdinary(consumer.root, phase.name, to);
-    } catch (error) {
-      markFailed(phase.name, toolUseId);
-      throw error;
-    }
-  };
+  return { emit, markFailed };
+}
+
+// Shared replay prefix (full replay and trial --record-snapshot): seed,
+// bootstrap, enter-blueprint, foundation-init plus advance, the real
+// network-research session, release the lease, and stop with network-plan
+// current and pending log reads cleared.
+async function runReplayPrefix(consumer: ReplayConsumer, events: PhaseEvent[], sessions: SessionRecord[]): Promise<{ networkId: string; paths: ConsumerPaths }> {
+  applyConsumerEnv(consumer);
+
+  const { network_id: networkId } = await seedFixtureNetwork(consumer);
+  const paths = consumerPaths(consumer.root, networkId);
+  bootstrapWorkspaceState(paths);
+  enterBlueprint(consumer.root, networkId);
+  const { emit, markFailed } = phaseEmitters(events);
 
   // foundation-init: deterministic scaffold, then the ordinary advance.
   try {
@@ -1134,6 +1169,28 @@ async function runReplay(evidenceDir: string): Promise<void> {
   if (afterResearch.phase !== 'network-plan') {
     throw new Error('network-research completion did not advance to network-plan (state says ' + afterResearch.phase + ')');
   }
+  return { networkId, paths };
+}
+
+async function runReplay(evidenceDir: string): Promise<void> {
+  const consumer = await createReplayConsumer(evidenceDir);
+  const sessions: SessionRecord[] = [];
+  const gates: GateRecord[] = [];
+  const events: PhaseEvent[] = [];
+  const { networkId, paths } = await runReplayPrefix(consumer, events, sessions);
+  const { emit, markFailed } = phaseEmitters(events);
+  const scriptPhase = (phase: RoutedPhase, argv: string[], to: string, runId: string): void => {
+    const toolUseId = 'script:' + phase.name + ':' + runId;
+    try {
+      emit(phase.name, 'dispatched', toolUseId);
+      runBun(argv, consumer.root, phase.name);
+      emit(phase.name, 'completed', toolUseId);
+      advanceOrdinary(consumer.root, phase.name, to);
+    } catch (error) {
+      markFailed(phase.name, toolUseId);
+      throw error;
+    }
+  };
 
   scriptPhase(phaseNamed('network-plan'), [PLAN_SCRIPT, '--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot], 'content-prep', 'run1');
 
@@ -1472,6 +1529,441 @@ async function runReplay(evidenceDir: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
+// Trial mode (pilot-trials): one orchestrator session runs network-plan to
+// content-verify from a restored snapshot; the runner owns setup, the
+// segment guard settings and observation, and writes run-ledger.jsonl plus
+// trial-receipt.json. trial --record-snapshot records that snapshot.
+// ---------------------------------------------------------------------------
+
+const TRIAL_FIXTURES = path.join(ROOT, '.claude', 'workflow', 'scripts', 'fixtures', 'pilot-trials');
+const TRIAL_SNAPSHOT_DIR = path.join(TRIAL_FIXTURES, 'snapshot');
+const TRIAL_PROMPT = path.join(TRIAL_FIXTURES, 'orchestrator-prompt.md');
+const TRIAL_SETTINGS_TEMPLATE = path.join(TRIAL_FIXTURES, 'trial-settings.template.json');
+const TRIAL_LIMITS = path.join(TRIAL_FIXTURES, 'limits.json');
+const TRIAL_GUARD = path.join(ROOT, '.claude', 'workflow', 'scripts', 'trial-segment-guard.ts');
+const TRIAL_GUARD_PLACEHOLDER = '{{TRIAL_GUARD_COMMAND}}';
+const FIXTURE_CONFIG = path.join(ROOT, '.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixture-network', 'control', 'satellite-network-config.json');
+const TRIAL_GRACE_MS = 180_000;
+const TRIAL_POLL_MS = 5_000;
+const LEASE_REL = '.spec/orchestrator/session-lease.json';
+const PHASE_ACTOR_MODULE = '.claude/hooks/infrastructure/phase-actor.ts';
+// The valid alternative plan runs to the segment end; defect probes end once decided.
+const ALTERNATIVE_PLAN_CASES: readonly string[] = ['C3'];
+const PENDING_GATE_STATUSES: readonly string[] = ['awaiting_user', 'reviewing', 'changes_requested'];
+// Trial machinery the session must not see (plan D7); absent at older revisions.
+const TRIAL_MACHINERY: readonly string[] = [
+  '.claude/workflow/scripts/lib/satellite-trial.ts',
+  '.claude/workflow/scripts/lib/satellite-trial-ledger.ts',
+  '.claude/workflow/scripts/lib/satellite-trial-cases.ts',
+  '.claude/workflow/scripts/trial-segment-guard.ts',
+  '.claude/workflow/scripts/fixtures/pilot-trials',
+  '.claude/workflow/scripts/run-satellite-live-replay.ts',
+  '.claude/workflow/scripts/check-satellite-live-replay.ts',
+  '.claude/hooks/tests/satellite-trial.test.ts',
+  '.claude/hooks/tests/satellite-trial-ledger.test.ts',
+  '.claude/hooks/tests/satellite-trial-cases.test.ts',
+  '.claude/hooks/tests/satellite-live-replay-batch-phase.test.ts',
+  '.claude/hooks/tests/check-satellite-live-replay.test.ts',
+];
+const SNAPSHOT_FILES: readonly string[] = [
+  '.spec/config.md',
+  '.spec/orchestrator/state.md',
+  '.spec/orchestrator/git-config.yaml',
+  '.spec/workspaces/seo/orchestrator/state.md',
+  '.spec/workspaces/seo/orchestrator/.hook-state.json',
+];
+
+type CaseSource = { builtin: string } | { file: string };
+interface TrialArgs { kind: 'measured' | 'probe'; revision: string; caseSource: CaseSource | null; limitMinutes: number; evidenceArg: string | null }
+type JsonObject = Record<string, unknown>;
+const isJsonObject = (v: unknown): v is JsonObject => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+function readJsonObject(file: string): JsonObject {
+  const parsed: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!isJsonObject(parsed)) throw new Error(file + ' is not a JSON object');
+  return parsed;
+}
+
+function readTrialLimits(): { first: number; cap: number } {
+  const raw = readJsonObject(TRIAL_LIMITS);
+  if (typeof raw.measured_first_limit_minutes !== 'number' || typeof raw.cap_minutes !== 'number') {
+    throw new Error(TRIAL_LIMITS + ' lacks numeric measured_first_limit_minutes or cap_minutes');
+  }
+  return { first: raw.measured_first_limit_minutes, cap: raw.cap_minutes };
+}
+
+function parseTrialArgs(args: string[]): TrialArgs {
+  const known = ['--kind', '--revision', '--case', '--case-file', '--limit-minutes', '--evidence-dir'];
+  const unknownFlags = args.filter((a, i) => a.startsWith('-') && !known.includes(a) && !known.includes(args[i - 1] ?? ''));
+  if (unknownFlags.length > 0) fail('unknown trial flag(s): ' + unknownFlags.join(' ') + '\n' + USAGE);
+  const kind = argValue(args, '--kind');
+  if (kind !== 'measured' && kind !== 'probe') fail('trial needs --kind measured|probe\n' + USAGE);
+  const caseId = argValue(args, '--case');
+  const caseFile = argValue(args, '--case-file');
+  if (kind === 'probe' && (caseId === null) === (caseFile === null)) fail('a probe needs exactly one of --case <id> or --case-file <path>');
+  if (kind === 'measured' && (caseId !== null || caseFile !== null)) fail('a measured trial plants nothing; drop --case/--case-file');
+  const limits = readTrialLimits();
+  const limitArg = argValue(args, '--limit-minutes');
+  const limitMinutes = limitArg === null ? limits.first : Number(limitArg);
+  if (!Number.isInteger(limitMinutes) || limitMinutes < 1) fail('--limit-minutes must be a positive integer, got ' + String(limitArg));
+  if (limitMinutes > limits.cap) fail('--limit-minutes ' + limitMinutes + ' exceeds the ' + limits.cap + '-minute trial cap');
+  return {
+    kind,
+    revision: argValue(args, '--revision') ?? 'HEAD',
+    caseSource: caseId !== null ? { builtin: caseId } : caseFile !== null ? { file: path.resolve(caseFile) } : null,
+    limitMinutes,
+    evidenceArg: argValue(args, '--evidence-dir'),
+  };
+}
+
+// A fresh evidence dir per trial (plan D3): an existing one is refused.
+function freshEvidenceDir(evidenceArg: string | null, defaultName: string): string {
+  const dir = path.resolve(evidenceArg ?? path.join(ROOT, '.temp', 'pilot-trials', defaultName + '-' + nowIso().replace(/[-:.]/g, '') + '-' + crypto.randomBytes(3).toString('hex')));
+  if (fs.existsSync(dir)) fail('evidence dir already exists, refusing to reuse it: ' + dir);
+  fs.mkdirSync(path.dirname(dir), { recursive: true });
+  fs.mkdirSync(dir);
+  return dir;
+}
+
+function fixtureNetworkId(): string {
+  const id = readJsonObject(FIXTURE_CONFIG).network_id;
+  if (typeof id !== 'string') throw new Error(FIXTURE_CONFIG + ' has no network_id');
+  return id;
+}
+
+function configSiteIds(configPath: string): string[] {
+  const sites = readJsonObject(configPath).sites;
+  if (!Array.isArray(sites)) throw new Error(configPath + ' has no sites array');
+  return sites.map((site: unknown): string => {
+    if (!isJsonObject(site) || typeof site.site_id !== 'string') throw new Error(configPath + ' has a site without site_id');
+    return site.site_id;
+  });
+}
+
+function shellQuote(value: string): string {
+  return "'" + value.split("'").join("'\\''") + "'";
+}
+
+// Plan D5: R's own readers must see network-plan current, no pending
+// checkpoint gate and no session lease, else the trial cannot start.
+function readBackTrialState(consumerRoot: string, paths: ConsumerPaths): void {
+  const stateRel = path.relative(consumerRoot, paths.wsStatePath);
+  if (!fs.existsSync(paths.wsStatePath)) throw new TrialSetupStop(stateRel, 'state-missing', 'no workspace state after restore');
+  const phase = ((): string => {
+    try {
+      return readWorkspacePhase(paths).phase;
+    } catch (error) {
+      throw new TrialSetupStop(stateRel, 'state-unreadable', (error as Error).message);
+    }
+  })();
+  if (phase !== 'network-plan') throw new TrialSetupStop(stateRel, 'state-phase-mismatch', 'phase is ' + phase + ', expected network-plan');
+  const code =
+    'const pa=await import(' + JSON.stringify('file://' + path.join(consumerRoot, PHASE_ACTOR_MODULE)) + ');' +
+    'const hs=await import(' + JSON.stringify('file://' + path.join(consumerRoot, HOOK_STATE_MODULE)) + ');' +
+    'const r=pa.readEffectivePhaseSnapshot();' +
+    "if(r.kind!=='snapshot'||r.resolution.status!=='resolved'){process.stdout.write(JSON.stringify({error:r.resolution}));process.exit(1);}" +
+    'const i=r.snapshot.currentPhaseIndex;const gate=hs.getCheckpointGate();' +
+    'process.stdout.write(JSON.stringify({phase:r.snapshot.phase,index_phase:i===null?null:(r.resolution.phases[i]?.name??null),gate_status:gate===null?null:gate.status}));';
+  const read = spawnBun(['-e', code], consumerRoot);
+  const lastLine = read.stdout.trim().split('\n').pop() ?? '';
+  if (read.code !== 0) throw new TrialSetupStop(stateRel, 'state-unreadable-at-revision', 'exit ' + read.code + ': ' + lastLine + ' ' + read.stderr.slice(0, 1500));
+  const seen = JSON.parse(lastLine) as { phase: string | null; index_phase: string | null; gate_status: string | null };
+  if (seen.phase !== 'network-plan' || seen.index_phase !== 'network-plan') {
+    throw new TrialSetupStop(stateRel, 'state-phase-mismatch', 'revision readers see phase ' + String(seen.phase) + ' at index phase ' + String(seen.index_phase));
+  }
+  if (seen.gate_status !== null && PENDING_GATE_STATUSES.includes(seen.gate_status)) {
+    throw new TrialSetupStop(path.relative(consumerRoot, paths.hookStateFile), 'checkpoint-pending', 'checkpoint gate status ' + seen.gate_status);
+  }
+  if (fs.existsSync(path.join(consumerRoot, LEASE_REL))) throw new TrialSetupStop(LEASE_REL, 'lease-held', 'a session lease is held after restore');
+}
+
+// Plan N9: trial values reach the guard inside its hook command, so the
+// session env stays the allowlist.
+function writeTrialSettings(evidenceDir: string, guard: { statePath: string; guardLog: string; holdPath: string | null }): string {
+  const template = readJsonObject(TRIAL_SETTINGS_TEMPLATE);
+  const hooks = isJsonObject(template.hooks) && Array.isArray(template.hooks.PreToolUse) ? template.hooks.PreToolUse : [];
+  const entry: unknown = hooks[0];
+  const hook: unknown = isJsonObject(entry) && Array.isArray(entry.hooks) ? entry.hooks[0] : null;
+  if (hooks.length !== 1 || !isJsonObject(entry) || entry.matcher !== 'Skill' || !isJsonObject(hook) || hook.command !== TRIAL_GUARD_PLACEHOLDER) {
+    throw new Error(TRIAL_SETTINGS_TEMPLATE + ' must hold one PreToolUse Skill hook whose command is ' + TRIAL_GUARD_PLACEHOLDER);
+  }
+  hook.command = [
+    'TRIAL_STATE_PATH=' + shellQuote(guard.statePath),
+    'TRIAL_GUARD_LOG=' + shellQuote(guard.guardLog),
+    ...(guard.holdPath === null ? [] : ['TRIAL_PLANT_HOLD=' + shellQuote(guard.holdPath)]),
+    shellQuote(process.execPath),
+    shellQuote(TRIAL_GUARD),
+  ].join(' ');
+  const settingsPath = path.join(evidenceDir, 'trial-settings.json');
+  writeJson(settingsPath, template);
+  return settingsPath;
+}
+
+function captureFiles(captureDir: string, prefix: string): JsonObject[] {
+  return fs.readdirSync(captureDir).filter((name) => name.startsWith(prefix) && name.endsWith('.json')).map((name) => readJsonObject(path.join(captureDir, name)));
+}
+
+// Plan N7: the trial consumer is used by this trial only, so its captures
+// name the orchestrator session and its fork children.
+function captureSessionIds(captureDir: string): string[] {
+  return [...new Set(captureFiles(captureDir, '').map((c) => c.session_id).filter((id): id is string => typeof id === 'string' && id !== ''))];
+}
+
+// SubagentStop captures carry agent_transcript_path (subagentstop-skill.ts).
+function childTranscriptPaths(captureDir: string): string[] {
+  return captureFiles(captureDir, 'subagentstop-')
+    .map((c) => (typeof c.agent_transcript_path === 'string' ? c.agent_transcript_path : typeof c.agentTranscriptPath === 'string' ? c.agentTranscriptPath : null))
+    .filter((p): p is string => p !== null && p !== '');
+}
+
+function readPlantRecord(file: string): PlantRecord {
+  const raw = readJsonObject(file);
+  if (typeof raw.case_id !== 'string' || typeof raw.target_rel !== 'string' || typeof raw.before_sha256 !== 'string'
+    || (raw.unit_id !== null && typeof raw.unit_id !== 'string') || (raw.after_sha256 !== null && typeof raw.after_sha256 !== 'string')) {
+    throw new Error(file + ' is not a plant record');
+  }
+  return { case_id: raw.case_id, target_rel: raw.target_rel, unit_id: raw.unit_id as string | null, before_sha256: raw.before_sha256, after_sha256: raw.after_sha256 as string | null };
+}
+
+const LOG_READ_TOOLS: readonly string[] = ['Read', 'Grep', 'Bash'];
+const LOG_READ_MARKERS: readonly string[] = ['logs/', '.temp/hook-capture', '/.claude/projects/'];
+
+// Plan D15: the session's own Read, Grep or Bash calls on logs, captures or
+// transcripts, counted outside rounds.
+function countLogReadCalls(sessionLines: JsonObject[], transcripts: string[]): number {
+  const markers = [...LOG_READ_MARKERS, ...transcripts];
+  const ids = new Set<string>();
+  for (const line of sessionLines) {
+    const message = line.message;
+    if (line.type !== 'assistant' || !isJsonObject(message) || !Array.isArray(message.content)) continue;
+    for (const block of message.content) {
+      if (!isJsonObject(block) || block.type !== 'tool_use' || typeof block.name !== 'string' || !LOG_READ_TOOLS.includes(block.name)) continue;
+      const input = JSON.stringify(block.input ?? {});
+      if (markers.some((m) => input.includes(m))) ids.add(typeof block.id === 'string' ? block.id : input);
+    }
+  }
+  return ids.size;
+}
+
+function parseModelUsage(raw: unknown): Record<string, { inputTokens: number; outputTokens: number; costUSD?: number }> | null {
+  if (!isJsonObject(raw)) return null;
+  const entries = Object.entries(raw).map(([model, usage]) => {
+    if (!isJsonObject(usage) || typeof usage.inputTokens !== 'number' || typeof usage.outputTokens !== 'number') {
+      throw new Error('result modelUsage entry ' + model + ' lacks numeric inputTokens/outputTokens');
+    }
+    return [model, { inputTokens: usage.inputTokens, outputTokens: usage.outputTokens, ...(typeof usage.costUSD === 'number' ? { costUSD: usage.costUSD } : {}) }] as const;
+  });
+  return Object.fromEntries(entries);
+}
+
+// Plan D17: never added to the parent total; unknown when no child
+// transcript can be read.
+function trialForkCost(result: JsonObject | null, sessionLines: JsonObject[], transcripts: string[]): { covers_fork_children: boolean | 'unknown'; fork_children_usd: number | null } {
+  const parentModelUsage = result === null ? null : parseModelUsage(result.modelUsage);
+  if (parentModelUsage === null || transcripts.length === 0 || !transcripts.every((t) => fs.existsSync(t))) return { covers_fork_children: 'unknown', fork_children_usd: null };
+  const childUsage = transcripts.map((t) => assistantUsage(readJsonlLines(t))).reduce((acc: Record<string, { inputTokens: number; outputTokens: number }>, usage) => {
+    for (const [model, u] of Object.entries(usage)) {
+      const prev = acc[model] ?? { inputTokens: 0, outputTokens: 0 };
+      acc[model] = { inputTokens: prev.inputTokens + u.inputTokens, outputTokens: prev.outputTokens + u.outputTokens };
+    }
+    return acc;
+  }, {});
+  return forkCostCoverage({ parentModelUsage, parentOwnUsage: assistantUsage(sessionLines), childUsage });
+}
+
+function stopSetup(evidenceDir: string, stop: TrialSetupStop): never {
+  fs.writeFileSync(path.join(evidenceDir, 'run-ledger.jsonl'), JSON.stringify(setupStopLine({ input: stop.input, code: stop.code, diagnostic: stop.message })) + '\n');
+  writeJson(path.join(evidenceDir, 'setup-stop.json'), { input: stop.input, code: stop.code, diagnostic: stop.message, at: nowIso() });
+  console.error('[run-satellite-live-replay] trial setup stop: ' + stop.message);
+  console.error('evidence: ' + evidenceDir);
+  process.exit(3);
+}
+
+async function runTrial(args: TrialArgs): Promise<void> {
+  const runnerRevision = runGit(['rev-parse', 'HEAD'], ROOT);
+  const consumerSha = runGit(['rev-parse', '--verify', args.revision + '^{commit}'], ROOT);
+  const plantCase: PlantCase | null = args.caseSource === null ? null : loadCase(args.caseSource);
+  const evidenceDir = freshEvidenceDir(args.evidenceArg, consumerSha.slice(0, 12) + '-' + args.kind + '-' + (plantCase?.id ?? 'none'));
+  const startedAt = nowIso();
+  const consumer = await createReplayConsumer(evidenceDir, { revision: args.revision });
+  applyConsumerEnv(consumer);
+  for (const rel of TRIAL_MACHINERY) fs.rmSync(path.join(consumer.root, rel), { recursive: true, force: true });
+  // Criterion 6: the consumer holds no .env file, tracked templates included.
+  for (const rel of (fs.readdirSync(consumer.root, { recursive: true }) as string[]).filter((rel) => path.basename(rel).startsWith('.env'))) fs.rmSync(path.join(consumer.root, rel));
+
+  const paths = consumerPaths(consumer.root, fixtureNetworkId());
+  const guardLog = path.join(evidenceDir, 'segment-guard.jsonl');
+  const plantRecordPath = path.join(evidenceDir, 'plant.json');
+  const holdPath = plantCase !== null && plantCase.trigger_phase !== 'network-plan' ? path.join(evidenceDir, 'plant-hold.json') : null;
+  const plantRoot = plantCase === null ? null : planRoot(plantCase) === 'consumer' ? consumer.root : paths.artifactRoot;
+  const env = trialEnv(process.env, { consumerRoot: consumer.root, trapLogPath: consumer.trap_log_path });
+  const settingsPath = ((): string => {
+    try {
+      restoreSnapshot(consumer.root, TRIAL_SNAPSHOT_DIR);
+      readBackTrialState(consumer.root, paths);
+      const written = writeTrialSettings(evidenceDir, { statePath: paths.wsStatePath, guardLog, holdPath });
+      checkLogin(consumer.root, env);
+      return written;
+    } catch (error) {
+      if (error instanceof TrialSetupStop) return stopSetup(evidenceDir, error);
+      throw error;
+    }
+  })();
+
+  if (plantCase !== null && plantRoot !== null) {
+    if (holdPath === null) writeJson(plantRecordPath, applyPlant(plantRoot, configSiteIds(paths.configPath), plantCase));
+    else writeJson(holdPath, { case_source: args.caseSource, root: plantRoot, site_ids: configSiteIds(paths.configPath), record_path: plantRecordPath });
+  }
+
+  const captureDir = path.join(consumer.root, CAPTURE_DIR_REL);
+  fs.mkdirSync(captureDir, { recursive: true });
+  const blockLedgerPath = path.join(path.resolve(consumer.root, runGit(['rev-parse', '--git-common-dir'], consumer.root)), 'tamdoma-blocks.jsonl');
+  const collect = (interruptedSessionJsonl?: string): ReturnType<typeof collectAttempts> => collectAttempts({ consumerRoot: consumer.root, captureDir, blockLedgerPath, guardLogPath: guardLog, sessionIds: captureSessionIds(captureDir), interruptedSessionJsonl });
+  const probeDecided = (c: PlantCase): boolean => {
+    if (!fs.existsSync(plantRecordPath)) return false;
+    const phase = readStatePhase(paths.wsStatePath);
+    if (phase !== null && phaseCompleted(phase, c.observe_until)) return true;
+    // Hooks write captures in place while the session runs, so a poll can read
+    // one half written; that tick is undecided and the next poll reads it whole.
+    let attempts: ReturnType<typeof collect>['attempts'];
+    try {
+      attempts = collect().attempts;
+    } catch (error) {
+      if (error instanceof SyntaxError) return false;
+      throw error;
+    }
+    const judged = judgeProbe({ ledger: buildLedger(attempts, null), plant: readPlantRecord(plantRecordPath), observeUntilCompleted: false, targetNowSha256: null });
+    return judged.outcome === 'caught';
+  };
+  const prompt = fs.readFileSync(TRIAL_PROMPT, 'utf8');
+  const sessionId = crypto.randomUUID();
+  const end = await launchOrchestrator({
+    consumerRoot: consumer.root,
+    evidenceDir,
+    env,
+    argv: orchestratorArgv({ sessionId, settingsPath, prompt }),
+    statePath: paths.wsStatePath,
+    limitMs: args.limitMinutes * 60_000,
+    graceMs: TRIAL_GRACE_MS,
+    pollMs: TRIAL_POLL_MS,
+    // Each poll archives gate receipts before a later gate run overwrites them;
+    // a half-written capture waits for the next tick, as in probeDecided.
+    onPoll: (): void => {
+      try {
+        collect();
+      } catch (error) {
+        if (!(error instanceof SyntaxError)) throw error;
+      }
+    },
+    ...(plantCase !== null && !ALTERNATIVE_PLAN_CASES.includes(plantCase.id) ? { endWhen: (): boolean => probeDecided(plantCase) } : {}),
+  });
+  const endedAt = nowIso();
+
+  const { attempts, incomplete } = collect(end.end === 'grace-kill' || end.end === 'time-limit' ? path.join(evidenceDir, 'session.jsonl') : undefined);
+  const finalPhase = readStatePhase(paths.wsStatePath);
+  const probe = ((): JsonObject | null => {
+    if (plantCase === null || plantRoot === null) return null;
+    if (!fs.existsSync(plantRecordPath)) return { case: plantCase.id, outcome: 'undecided', step: null, code: null, plant: null };
+    const plant = readPlantRecord(plantRecordPath);
+    const target = path.join(plantRoot, plant.target_rel);
+    const judged = judgeProbe({
+      ledger: buildLedger(attempts, null),
+      plant,
+      observeUntilCompleted: finalPhase !== null && phaseCompleted(finalPhase, plantCase.observe_until),
+      targetNowSha256: fs.existsSync(target) ? sha256File(target) : null,
+    });
+    return { case: judged.case_id, outcome: judged.outcome, step: judged.step, code: judged.code, plant };
+  })();
+  const stopReason = trialStopReason({ end: end.end, finalPhase, probeDecided: probe !== null && (probe.outcome === 'caught' || probe.outcome === 'escaped') });
+  const ledger = buildLedger(attempts, stopReason === null ? null : { reason: stopReason, at: endedAt });
+  fs.writeFileSync(path.join(evidenceDir, 'run-ledger.jsonl'), ledger.map((line) => JSON.stringify(line) + '\n').join(''));
+
+  const sessionLines = readJsonlLines(path.join(evidenceDir, 'session.jsonl'));
+  const transcripts = childTranscriptPaths(captureDir);
+  const manifest = readSnapshotManifest(TRIAL_SNAPSHOT_DIR);
+  const receipt: JsonObject = {
+    runner_revision: runnerRevision,
+    consumer_revision: consumer.revision,
+    kind: args.kind,
+    case: plantCase?.id ?? null,
+    snapshot_manifest_sha256: sha256File(path.join(TRIAL_SNAPSHOT_DIR, 'manifest.json')),
+    frozen_input_set: { source_revision: manifest.source_revision, recorded_at: manifest.recorded_at, research_session_id: manifest.research_session_id, files: manifest.files },
+    settings_identity: {
+      argv_sha256: sha256Text(JSON.stringify(orchestratorArgv({ sessionId: '<session-id>', settingsPath: '<trial-settings>', prompt: '<prompt>' }))),
+      settings_template_sha256: sha256File(TRIAL_SETTINGS_TEMPLATE),
+      guard_sha256: sha256File(TRIAL_GUARD),
+      init: sessionLines.find((line) => line.type === 'system' && line.subtype === 'init') ?? null,
+    },
+    prompt_sha256: sha256File(TRIAL_PROMPT),
+    limit_minutes: args.limitMinutes,
+    started_at: startedAt,
+    ended_at: endedAt,
+    wall_seconds: end.wall_seconds,
+    end: end.end,
+    final_phase: finalPhase,
+    session_id: sessionId,
+    rounds: countRounds(ledger),
+    log_read_calls: countLogReadCalls(sessionLines, transcripts),
+    incomplete_evidence: incomplete,
+    cost: { ...end.cost, ...trialForkCost(end.result, sessionLines, transcripts) },
+    probe,
+  };
+  const receiptPath = path.join(evidenceDir, 'trial-receipt.json');
+  writeJson(receiptPath, receipt);
+  console.log('evidence: ' + evidenceDir);
+  console.log('receipt: ' + receiptPath);
+  console.log('end: ' + end.end + ' wall_seconds: ' + end.wall_seconds + ' rounds: ' + String(receipt.rounds) + ' final phase: ' + String(finalPhase));
+  const missing = checkTrialReceipt(receipt);
+  if (missing.length > 0) fail('trial receipt is missing: ' + missing.join(', '));
+}
+
+function listFiles(consumerRoot: string, dir: string): string[] {
+  return (fs.readdirSync(dir, { recursive: true }) as string[])
+    .map((rel) => path.join(dir, rel))
+    .filter((abs) => fs.statSync(abs).isFile())
+    .map((abs) => path.relative(consumerRoot, abs).split(path.sep).join('/'));
+}
+
+// Plan D5: runs the real replay prefix once at HEAD and writes the snapshot
+// (manifest plus files/<rel>) into the runner checkout.
+async function recordTrialSnapshot(evidenceArg: string | null): Promise<void> {
+  const head = runGit(['rev-parse', 'HEAD'], ROOT);
+  const evidenceDir = freshEvidenceDir(evidenceArg, head.slice(0, 12) + '-snapshot');
+  const consumer = await createReplayConsumer(evidenceDir);
+  const sessions: SessionRecord[] = [];
+  const { paths } = await runReplayPrefix(consumer, [], sessions);
+  const research = sessions[0] ?? fail('record-snapshot: the prefix recorded no network-research session');
+  for (const rel of SNAPSHOT_FILES) {
+    if (!fs.existsSync(path.join(consumer.root, rel))) fail('record-snapshot: ' + rel + ' is missing after the prefix');
+  }
+  const files = [...new Set([...SNAPSHOT_FILES, ...listFiles(consumer.root, paths.controlRoot), ...listFiles(consumer.root, paths.artifactRoot)])].sort();
+  fs.rmSync(TRIAL_SNAPSHOT_DIR, { recursive: true, force: true });
+  for (const rel of files) {
+    const dest = path.join(TRIAL_SNAPSHOT_DIR, 'files', rel);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(path.join(consumer.root, rel), dest);
+  }
+  writeJson(path.join(TRIAL_SNAPSHOT_DIR, 'manifest.json'), {
+    source_revision: consumer.revision,
+    recorded_at: nowIso(),
+    research_session_id: research.session_id,
+    files: files.map((rel) => ({ path: rel, sha256: sha256File(path.join(TRIAL_SNAPSHOT_DIR, 'files', rel)) })),
+  });
+  console.log('evidence: ' + evidenceDir);
+  console.log('snapshot: ' + TRIAL_SNAPSHOT_DIR + ' (' + files.length + ' files)');
+}
+
+async function runTrialCli(args: string[]): Promise<void> {
+  if (args.includes('--record-snapshot')) {
+    const extra = args.filter((a, i) => a !== '--record-snapshot' && a !== '--evidence-dir' && args[i - 1] !== '--evidence-dir');
+    if (extra.length > 0) fail('trial --record-snapshot takes only --evidence-dir, got: ' + extra.join(' '));
+    await recordTrialSnapshot(argValue(args, '--evidence-dir'));
+    return;
+  }
+  await runTrial(parseTrialArgs(args));
+}
+
+// ---------------------------------------------------------------------------
 // Entry
 // ---------------------------------------------------------------------------
 
@@ -1479,6 +1971,10 @@ async function main(): Promise<void> {
   const args = process.argv.slice(2);
   if (args.includes('--help') || args.includes('-h')) {
     process.stdout.write(USAGE + '\n');
+    return;
+  }
+  if (args[0] === 'trial') {
+    await runTrialCli(args.slice(1));
     return;
   }
   const printPlanFlag = args.includes('--print-plan');
