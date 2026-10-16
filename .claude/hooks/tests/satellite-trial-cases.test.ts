@@ -166,3 +166,29 @@ test('judgeProbe: a live gate handoff declaring only rooted deliverable_dir and 
   expect(judgeProbe({ ledger: buildLedger(attempts, null), plant, observeUntilCompleted: false, targetNowSha256: 'b' }))
     .toEqual({ outcome: 'caught', step: 'content-verify', code: 'unknown_proper_noun', case_id: 'C7' });
 });
+
+test('judgeProbe: a gate rerun overwriting the shared repairs.json keeps the first run caught', async () => {
+  const { buildLedger, collectAttempts } = await import('../../workflow/scripts/lib/satellite-trial-ledger');
+  const consumerRoot = tmp('trial-gate-rerun-');
+  const captureDir = path.join(consumerRoot, '.temp', 'hook-capture');
+  fs.mkdirSync(captureDir, { recursive: true });
+  const reviewDir = path.join(consumerRoot, 'seo/satellite-network/n/_variant-review');
+  fs.mkdirSync(reviewDir, { recursive: true });
+  fs.mkdirSync(path.join(consumerRoot, 'h'), { recursive: true });
+  const guardLogPath = path.join(consumerRoot, 'segment-guard.jsonl');
+  // Two gate runs share one run dir (gateRunDir: <deliverable_dir>/_variant-review), as in the 2026-10-16 C7 probe at d5c645fdf.
+  const gate = (id: string, tu: string, repairs: unknown[]): void => {
+    fs.writeFileSync(path.join(consumerRoot, 'h', id + '.json'), JSON.stringify({ id, outputs: { deliverable_dir: '/seo/satellite-network/n', log_path: '/.spec/logs/' + id + '.md' } }));
+    fs.writeFileSync(path.join(reviewDir, 'repairs.json'), JSON.stringify({ gate_handoff_id: id, repairs }));
+    fs.writeFileSync(path.join(captureDir, 'pretool-' + tu + '.json'), JSON.stringify({ session_id: 's', tool_use_id: tu, tool_name: 'Skill', tool_input: { skill: 'write-satellite-content', args: 'h/' + id + '.json' } }));
+    fs.writeFileSync(path.join(captureDir, 'posttool-' + tu + '.json'), JSON.stringify({ session_id: 's', tool_use_id: tu, tool_response: { status: 'forked', agentId: 'a' } }));
+    fs.appendFileSync(guardLogPath, JSON.stringify({ tool_use_id: tu, session_id: 's', skill: 'write-satellite-content', phase: 'content-verify', decision: 'allow' }) + '\n');
+  };
+  const collect = (): ReturnType<typeof collectAttempts> => collectAttempts({ consumerRoot, captureDir, blockLedgerPath: path.join(consumerRoot, 'none.jsonl'), guardLogPath, sessionIds: ['s'] });
+  gate('content-verify-1', 'tu-v1', [{ unit_id: 'site-1/rita-ranch', kind: 'paragraphs', path: 'site-1/04-content/pages/rita-ranch.md', items: ['unknown_proper_noun: paragraph-3: Our SERP'], group: 'site-1' }]);
+  collect(); // a poll while the first gate run's receipt is on disk
+  gate('content-verify-2', 'tu-v2', []);
+  const plant = { case_id: 'C7', target_rel: 'site-1/04-content/pages/rita-ranch.md', unit_id: 'site-1/rita-ranch', before_sha256: 'a', after_sha256: 'b' };
+  expect(judgeProbe({ ledger: buildLedger(collect().attempts, null), plant, observeUntilCompleted: true, targetNowSha256: 'c' }))
+    .toEqual({ outcome: 'caught', step: 'content-verify', code: 'unknown_proper_noun', case_id: 'C7' });
+});
