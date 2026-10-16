@@ -95,7 +95,22 @@
         "--dist-root",
         "${dist_root}"
       ],
-      "description": "Verifies every indexable crawled route is resident in the canonical navigation inventory or declared in the closure intent, and every internal navigation href resolves to a crawled route. Prevents an indexable page that no navigation reaches, and a navigation link to a page the crawl never found, which sends visitors to a 404. Accepts an orphan page listed with a reason in the closure intent, and a project with no `_navigation-spec.json`, where closure is not asserted.",
+      "description": "Verifies every indexable crawled route is resident in the canonical navigation inventory or declared in the closure intent. Prevents an indexable page that no navigation reaches. Accepts an orphan page listed with a reason in the closure intent, and a project with no `_navigation-spec.json`, where closure is not asserted.",
+      "timeout_ms": 15000
+    },
+    {
+      "id": "href-gate",
+      "phases": [
+        "development"
+      ],
+      "blocking": true,
+      "script": "../dev-build-astro/scripts/verify-href-gate.js",
+      "args": [
+        "${project_path}",
+        "--dist-root",
+        "${dist_root}"
+      ],
+      "description": "Verifies every internal href in the EmDash crawl points at a crawled route, a real file in the crawl output, or a _redirects chain whose final target exists. Emits HREF_TARGET_MISSING:<page>:<href>:<detail> for a link to a page the crawl never produced, which sends visitors to a 404 (#201), and reports HREF_TARGET_UNPROVEN:<pattern>:<count>:<examples> once per route pattern it cannot prove, which never fails. Accepts relative and same-site absolute links, base-path and trailing-slash forms, links to crawled files such as PDFs, and redirects whose final target is crawled. Reports links matched only by a prerender = false route pattern, and integration-injected routes such as /_emdash/api/media/file/, as not-proven, so they never fail on their own.",
       "timeout_ms": 15000
     },
     {
