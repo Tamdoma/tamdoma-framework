@@ -269,7 +269,7 @@ describe('contracts-verify findings append to the common-dir ledger', () => {
     const repo = makeRepo({
       'package.json': JSON.stringify({ scripts: { 'contracts:verify': 'bun .claude/workflow/scripts/contracts-verify.ts' } }),
       '.claude/skills/_shared/log-facts-contract.md': renderLogFactsContract(),
-      '.claude/skills/test-bad/SKILL.md': '---\nname: test-bad\nmodel: claude-opus-5-5\n---\n\n# test-bad\n'
+      '.claude/skills/test-bad/SKILL.md': '---\nname: test-bad\nmodel: claude-opus-5-5\ndisable-model-invocation: true\n---\n\n# test-bad\n'
     });
     const expected = countFindings(verifyContracts(repo.main));
     expect(expected, 'fixture must produce findings').toBeGreaterThan(0);
