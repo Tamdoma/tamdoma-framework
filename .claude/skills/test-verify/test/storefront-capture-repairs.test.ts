@@ -19,6 +19,13 @@ interface MeasuredRoute {
   cards: { items: { link: string; other_controls: ControlPoint[] }[] };
   image_flags: { url: string }[];
   first_screen: { price_candidates: { text: string; source: string }[] };
+  consent: {
+    status: string;
+    error: string;
+    clicked: string;
+    measurements: { first_visit: { status: string }; dismissed: null };
+  };
+  images: { status: string };
 }
 
 const fixtureHtml = (slug: string): string =>
@@ -90,3 +97,26 @@ test("a single sale-price text node records both price candidates", () => {
     { text: "£49.00", source: "structured-data" },
   ]);
 }, 60000);
+
+test("a consent control detached before clicking records incomplete evidence", () => {
+  const html: string = fixtureHtml("product-consent").replace("</body>", `
+    <script>
+      const banner = document.getElementById("consent-banner");
+      const query = banner.querySelector.bind(banner);
+      banner.querySelector = function(selector) {
+        const control = query(selector);
+        if (selector === "[data-consent-accept]" && control) {
+          queueMicrotask(() => control.remove());
+        }
+        return control;
+      };
+    </script>
+  </body>`);
+  const measured: MeasuredRoute = captureRoute("product-consent", html);
+  expect(measured.consent.status).toBe("incomplete");
+  expect(measured.consent.error).toContain("blepsis click failed");
+  expect(measured.consent.clicked).toBe("[data-consent-accept]");
+  expect(measured.consent.measurements.first_visit.status).toBe("complete");
+  expect(measured.consent.measurements.dismissed).toBeNull();
+  expect(measured.images.status).toBe("complete");
+}, 240000);
