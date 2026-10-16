@@ -28,9 +28,9 @@
     },
     {
       "n": 5,
-      "name": "deploy-config emission ships built headers (dev-cf-workers-deploy runPrep, dry_run)",
+      "name": "deploy-config emission requires built headers byte-equal in public/ (dev-cf-workers-deploy runPrep, dry_run)",
       "mode": "real",
-      "provenance": "this test: runPrep with project_root = site/ and dist_root = site/dist, then a baseline-only dist (analytics off); public/_headers byte-equal to dist/_headers"
+      "provenance": "this test: runPrep with project_root = site/ and dist_root = site/dist, then a baseline-only dist (analytics off); public/_headers byte-equal to dist/_headers or prep halts HEADERS_STALE"
     },
     {
       "n": 6,

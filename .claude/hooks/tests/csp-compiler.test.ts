@@ -278,6 +278,24 @@ function cspLine(headersText: string): string {
   return match[1].trim();
 }
 
+// _headers blocks keyed by their unindented rule line; each block holds its
+// indented "Header: value" lines as written.
+function headerBlocks(headersText: string): Map<string, string[]> {
+  const blocks = new Map<string, string[]>();
+  let current: string[] | null = null;
+  for (const line of headersText.split('\n')) {
+    if (line === '') continue;
+    if (line.startsWith(' ')) {
+      if (current === null) throw new Error('header line before any rule: ' + line);
+      current.push(line.trim());
+    } else {
+      current = [];
+      blocks.set(line, current);
+    }
+  }
+  return blocks;
+}
+
 describe('write-policy CLI', () => {
   test('formspark + botpoison forms.yaml compiles form-action and botpoison grants', () => {
     const dir = tmpdir();
@@ -503,6 +521,87 @@ describe('write-policy CLI', () => {
     expect(cspLine(result.headersText)).toBe(
       "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
     );
+  });
+
+  // headers-single-writer criterion 1: the writer is the only _headers
+  // author — the /* block carries the compiled CSP (unchanged) plus the
+  // three baseline security headers, and workers.dev version URLs get
+  // their own noindex rule.
+  test('writes the whole _headers: baseline headers under /* and a workers.dev noindex rule', () => {
+    const dir = tmpdir();
+    const result = runWritePolicy(
+      dir,
+      { '--analytics': ['analytics.yaml'], '--forms': ['forms.yaml'] },
+      { 'analytics.yaml': ANALYTICS_YAML, 'forms.yaml': FORMS_YAML },
+    );
+    expect(result.status).toBe(0);
+    const blocks = headerBlocks(result.headersText);
+    const rule = blocks.get('/*');
+    expect(rule).toEqual([
+      'Content-Security-Policy: ' + result.policy.header,
+      'X-Content-Type-Options: nosniff',
+      'Referrer-Policy: strict-origin-when-cross-origin',
+      'X-Frame-Options: DENY',
+    ]);
+    expect(rule?.some((line) => line.startsWith('X-Robots-Tag'))).toBe(false);
+    expect(blocks.get('https://:version.:subdomain.workers.dev/*')).toEqual([
+      'X-Robots-Tag: noindex',
+    ]);
+    expect([...blocks.keys()]).toEqual(['/*', 'https://:version.:subdomain.workers.dev/*']);
+  });
+
+  test('a run with no contribution inputs writes the same shape with the baseline CSP', () => {
+    const dir = tmpdir();
+    const result = runWritePolicy(dir, {}, {});
+    expect(result.status).toBe(0);
+    const blocks = headerBlocks(result.headersText);
+    expect(blocks.get('/*')).toEqual([
+      'Content-Security-Policy: ' + result.policy.header,
+      'X-Content-Type-Options: nosniff',
+      'Referrer-Policy: strict-origin-when-cross-origin',
+      'X-Frame-Options: DENY',
+    ]);
+    expect(blocks.get('https://:version.:subdomain.workers.dev/*')).toEqual([
+      'X-Robots-Tag: noindex',
+    ]);
+    expect([...blocks.keys()]).toEqual(['/*', 'https://:version.:subdomain.workers.dev/*']);
+  });
+
+  // headers-single-writer criterion 2: security.headers overrides a baseline
+  // header by name (case-insensitive); the CSP pair and X-Robots-Tag are
+  // refused naming the analytics file and key, and refusal writes no file.
+  test('security.headers overrides a baseline header by name, case-insensitive', () => {
+    const dir = tmpdir();
+    const analytics = ANALYTICS_YAML + '  headers:\n    x-frame-options: SAMEORIGIN\n';
+    const result = runWritePolicy(
+      dir,
+      { '--analytics': ['analytics.yaml'] },
+      { 'analytics.yaml': analytics },
+    );
+    expect(result.status).toBe(0);
+    const rule = headerBlocks(result.headersText).get('/*');
+    expect(rule?.filter((line) => /^X-Frame-Options:/i.test(line))).toEqual([
+      'X-Frame-Options: SAMEORIGIN',
+    ]);
+  });
+
+  test.each([
+    'content-security-policy',
+    'Content-Security-Policy-Report-Only',
+    'x-robots-tag',
+  ])('security.headers key %s is refused naming the file and key, writing no file', (key) => {
+    const dir = tmpdir();
+    const analytics = ANALYTICS_YAML + '  headers:\n    ' + key + ': denied\n';
+    const result = runWritePolicy(
+      dir,
+      { '--analytics': ['analytics.yaml'] },
+      { 'analytics.yaml': analytics },
+    );
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('analytics.yaml');
+    expect(result.stderr).toContain(key);
+    expect(fs.existsSync(path.join(dir, 'public', '_headers'))).toBe(false);
+    expect(fs.existsSync(path.join(dir, 'csp-policy.json'))).toBe(false);
   });
 });
 

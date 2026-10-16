@@ -18,9 +18,10 @@
  *   compiled CSP header and contributions_sha256, and a changed contribution
  *   must produce a different sha (staleness case).
  * - stage 5 calls the real runPrep (deploy-core.ts) dry-run with the fixture
- *   site as project_root and its dist as dist_root: public/_headers ships the
- *   built _headers byte-equal. A second prep against a baseline-only dist
- *   (analytics off) still ships headers — the deploy-core.ts:1883 regression.
+ *   site as project_root and its dist as dist_root: public/_headers must
+ *   equal the built _headers byte-equal or prep halts HEADERS_STALE. A second
+ *   prep against a baseline-only dist (analytics off) with a matching
+ *   public/_headers passes — the deploy-core.ts:1883 regression.
  * - stage 6 loads the real pattern-emdash-worker.ts in process against a stub
  *   @emdash-cms/cloudflare package and asserts a redirect response carries the
  *   compiled Content-Security-Policy.
@@ -202,14 +203,6 @@ function cspLine(headersText: string): string {
   const match = /Content-Security-Policy:\s*(.+)/.exec(headersText);
   if (match === null) throw new Error('no CSP line in _headers:\n' + headersText);
   return match[1].trim();
-}
-
-function writeBaselineOnlyDist(distDir: string): void {
-  fs.mkdirSync(distDir, { recursive: true });
-  fs.writeFileSync(
-    path.join(distDir, '_headers'),
-    '/*\n  Content-Security-Policy: ' + BASELINE_HEADER + '\n',
-  );
 }
 
 const BASELINE_HEADER =
@@ -603,8 +596,8 @@ describe('stage 4: fixture astro build ships the written policy', () => {
 // Stage 5 (real, dry run): runPrep ships dist_root/_headers into
 // public/_headers byte-equal, analytics on and off (:1883 regression).
 // ---------------------------------------------------------------------------
-describe('stage 5: runPrep ships the built _headers byte-equal', () => {
-  test('prep with the analytics-on dist ships the CSP line byte-equal', { timeout: 240000 }, async () => {
+describe('stage 5: runPrep requires the built _headers byte-equal in public/', () => {
+  test('prep with the analytics-on dist passes the byte-equal headers check', { timeout: 240000 }, async () => {
     ensureBuiltSite();
     const built = fs.readFileSync(path.join(SITE, 'dist', '_headers'), 'utf8');
     const pending: string[] = [];
@@ -617,18 +610,35 @@ describe('stage 5: runPrep ships the built _headers byte-equal', () => {
     }
   });
 
-  test('prep with a baseline-only dist (analytics off) still ships headers', async () => {
+  test('prep with a baseline-only dist and matching public/_headers passes without writing', async () => {
     const pending: string[] = [];
     try {
-      const distDir = scratchDir('csp-spine-baseline-dist-');
-      pending.push(distDir);
-      writeBaselineOnlyDist(distDir);
-      const fixture = await runSpinePrep(distDir);
-      pending.push(fixture.root);
-      const shipped = fs.readFileSync(path.join(SITE, 'public', '_headers'), 'utf8');
-      expect(shipped).toContain('Content-Security-Policy: ' + BASELINE_HEADER);
-      expect(shipped).not.toContain('googletagmanager');
-      expect(fs.existsSync(path.join(INPUTS, 'analytics-config-off.yaml'))).toBe(false);
+      const baselineSite = scratchDir('csp-spine-baseline-site-');
+      pending.push(baselineSite);
+      const baselineRun = spawnSync('bun', [
+        WRITE_POLICY,
+        '--project', baselineSite,
+        '--out-headers', 'public/_headers',
+        '--out-policy', 'csp-policy.json',
+      ], { cwd: ROOT, encoding: 'utf8' });
+      expect(baselineRun.status ?? -1, baselineRun.stderr).toBe(0);
+      const baseline = fs.readFileSync(path.join(baselineSite, 'public', '_headers'), 'utf8');
+      expect(baseline).toContain('Content-Security-Policy: ' + BASELINE_HEADER);
+      expect(baseline).not.toContain('googletagmanager');
+
+      const previous = fs.readFileSync(path.join(SITE, 'public', '_headers'), 'utf8');
+      fs.writeFileSync(path.join(SITE, 'public', '_headers'), baseline);
+      try {
+        const distDir = scratchDir('csp-spine-baseline-dist-');
+        pending.push(distDir);
+        fs.writeFileSync(path.join(distDir, '_headers'), baseline);
+        const fixture = await runSpinePrep(distDir);
+        pending.push(fixture.root);
+        expectShippedHeaders(SITE, baseline);
+        expect(fs.existsSync(path.join(INPUTS, 'analytics-config-off.yaml'))).toBe(false);
+      } finally {
+        fs.writeFileSync(path.join(SITE, 'public', '_headers'), previous);
+      }
     } finally {
       for (const root of pending.splice(0)) fs.rmSync(root, { recursive: true, force: true });
     }
