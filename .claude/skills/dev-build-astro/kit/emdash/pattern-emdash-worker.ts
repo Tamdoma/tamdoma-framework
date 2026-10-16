@@ -9,7 +9,10 @@
  * fetch checks the kit redirect table first: file-like sources and
  * off-site targets are not served by EmDash redirects. Everything else
  * falls through to the EmDash (Astro) handler. Every response carries the
- * compiled CSP from csp-policy.json (csp-contribution-compiler plan D8).
+ * merged security headers from security-headers.json (outside /_emdash),
+ * the compiled CSP from csp-policy.json (csp-contribution-compiler plan
+ * D8), and X-Robots-Tag: noindex when the request host is not the
+ * canonical host.
  */
 
 import type { ExportedHandler } from "@cloudflare/workers-types";
@@ -29,6 +32,12 @@ import redirectTableJson from "./emdash/worker-redirects.json";
 // matches the contract shape ({ contributions, contributions_sha256,
 // header }); only the compiled header is used here.
 import cspPolicyJson from "./emdash/csp-policy.json";
+// JSON module types widen the values to string, which is the contract
+// shape the file is written in (baseline order then sorted additions).
+import securityHeadersJson from "./emdash/security-headers.json";
+// The canonical host the static pipeline writes; the file is written by
+// conversion and always matches the contract shape ({ host }).
+import canonicalHostJson from "./emdash/canonical-host.json";
 
 export { PluginBridge };
 
@@ -37,15 +46,29 @@ if (!emdashFetch) {
   throw new Error("worker.ts: @emdash-cms/cloudflare/worker default export has no fetch handler");
 }
 
-// Every Worker-generated response carries the compiled CSP header. The
-// response is rebuilt because Response.redirect() headers are immutable.
-function withCsp(response: Response): Response {
+// Every Worker-generated response carries the merged security headers
+// outside /_emdash (the admin SPA needs inline scripts and the API sets its
+// own baseline headers), the compiled CSP, and preview noindex. The map is
+// applied before the CSP and noindex so a map entry using one of those
+// names cannot undo them. The response is rebuilt because
+// Response.redirect() headers are immutable.
+function wrapResponse(response: Response, request: Request): Response {
   const wrapped = new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
     headers: response.headers,
   });
+  const url = new URL(request.url);
+  const emdashOwned = url.pathname === "/_emdash" || url.pathname.startsWith("/_emdash/");
+  if (!emdashOwned) {
+    for (const [name, value] of Object.entries(securityHeadersJson as Record<string, string>)) {
+      wrapped.headers.set(name, value);
+    }
+  }
   wrapped.headers.set("Content-Security-Policy", cspPolicyJson.header);
+  if (url.hostname !== (canonicalHostJson as { host: string }).host) {
+    wrapped.headers.set("X-Robots-Tag", "noindex");
+  }
   return wrapped;
 }
 
@@ -57,13 +80,14 @@ export default {
       redirectTableJson as WorkerRedirectTable,
     );
     if (redirect) {
-      return withCsp(
+      return wrapResponse(
         redirect.status === 410
           ? new Response(null, { status: 410 })
           : Response.redirect(redirect.destination, redirect.status),
+        request,
       );
     }
-    return withCsp(await emdashFetch(request, env, ctx));
+    return wrapResponse(await emdashFetch(request, env, ctx), request);
   },
   scheduled: createScheduledHandler(),
 } satisfies ExportedHandler;
