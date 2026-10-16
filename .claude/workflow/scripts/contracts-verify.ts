@@ -1253,7 +1253,7 @@ function findingRefs({ report, skillFrontmatterGroups }: DetailedContractsReport
     ...report.coverageFindings.map((finding) => ({ kind: finding.kind, file: finding.path })),
     ...Object.entries(skillFrontmatterGroups).flatMap(([kind, findings]) => tagged(kind, findings)),
     ...tagged('handoff-input-declaration', report.handoffInputDeclarations),
-    ...tagged('singular-subroutine-reference', report.singularReferenceHits),
+    ...report.singularReferenceHits.map((file) => ({ kind: 'singular-subroutine-reference', file })),
     ...(report.skillDependencies.stale ? [{ kind: 'skill-dependencies-stale', file: '.claude/workflow/skill-dependencies.yaml' }] : []),
     ...(report.logFactsContract.stale ? [{ kind: 'log-facts-contract-stale', file: '.claude/skills/_shared/log-facts-contract.md' }] : [])
   ];
