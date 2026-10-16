@@ -18,6 +18,12 @@
     "sources": []
   },
   {
+    "route": "/products/drain-jetter",
+    "data_file": null,
+    "template": "src/pages/products-drain-jetter.astro",
+    "sources": []
+  },
+  {
     "route": "/thank-you",
     "data_file": null,
     "template": "src/pages/thank-you.astro",

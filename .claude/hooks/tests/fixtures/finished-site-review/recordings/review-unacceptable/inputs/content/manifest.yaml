@@ -4,7 +4,7 @@ created: "2025-01-15"
 updated: "2025-01-15"
 skill: write-content
 status: complete
-total_units: 3
+total_units: 4
 output_dir: /.temp/proof-34b/site-review-unacceptable/content
 batching:
   parallel_max: 5
@@ -37,3 +37,12 @@ units:
     status: complete
     batch_id: 1
     batch_sequence: 2
+  - unit_id: drain-jetter
+    unit_type: product-page
+    path: product-pages/drain-jetter.md
+    spec_path: /.temp/proof-34b/site-review-unacceptable/writing/unit-specs/drain-jetter.yaml
+    route: /products/drain-jetter
+    title: Acme Drain Jetter
+    status: complete
+    batch_id: 1
+    batch_sequence: 3

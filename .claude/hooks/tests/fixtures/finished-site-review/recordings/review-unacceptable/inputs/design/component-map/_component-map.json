@@ -31,6 +31,18 @@
       "source": "content",
       "category": "content-blocks"
     },
+    "comp-section-product-detail": {
+      "astroComponent": "sections/SectionProductDetail.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "content-blocks"
+    },
+    "comp-card-product": {
+      "astroComponent": "cards/CardProduct.astro",
+      "status": "matched",
+      "source": "content",
+      "category": "cards"
+    },
     "comp-header-main": {
       "astroComponent": "chrome/HeaderMain.astro",
       "status": "matched",
