@@ -560,10 +560,16 @@ async function leaseAdmission(sessionId: string, input: AdmissionInput): Promise
   if (result.status === 'owner') {
     return result.value;
   }
+  // Prevents a second session from dispatching framework skills while another
+  // session orchestrates the same workspace, so two orchestrators advance the
+  // same phase state. Accepts a takeover once the owner's last_seen is older
+  // than LEASE_IDLE_MS, and the owning session's own dispatches.
   if (result.reason === 'owned-by-other') {
     const message: string = `[tamdoma][BLOCK][session-lease] Session ${result.owner} holds the orchestration lease (last seen ${new Date(result.last_seen).toISOString()}); run bun .claude/workflow/scripts/release-session-lease.ts to release it`;
     return { decision: 'block', message, rule: 'session-lease', code: 'owned-by-other', file: input.invocation.handoffPath, diagnostic: message };
   }
+  // No recorded defect: withLeaseAdmission takes a free lease and never
+  // returns unowned, so this refusal only closes the LeaseResult union.
   const message: string = '[tamdoma][BLOCK][session-lease] No session owns the orchestration lease';
   return { decision: 'block', message, rule: 'session-lease', code: 'no-owner', file: input.invocation.handoffPath, diagnostic: message };
 }
