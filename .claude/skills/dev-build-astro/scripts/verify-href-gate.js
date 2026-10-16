@@ -393,7 +393,8 @@ function expectCase(name, fixtureRoot, spec) {
     return 1;
   }
   for (const entry of spec.unproven ?? []) {
-    const [pattern, count] = entry.split('@');
+    const [rawPattern, count] = entry.split('@');
+    const pattern = rawPattern.replace(/^HREF_TARGET_UNPROVEN:/, '');
     const hit = unproven.some((line) => {
       const parts = line.split(':');
       return parts[1] === pattern && (count === undefined || parts[2] === count);
