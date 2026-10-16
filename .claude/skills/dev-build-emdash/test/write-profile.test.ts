@@ -8,6 +8,7 @@ import { dump } from "js-yaml";
 import { EMDASH_BASELINE } from "../../dev-build-astro/kit/astro-baseline.mjs";
 import { copyFixture } from "./helpers/index";
 import { computeWrittenPaths } from "../scripts/export";
+import { scanRouteFamilies } from "../scripts/lib/route-families";
 
 const HERE = import.meta.dir;
 const SCRIPT = path.join(HERE, "..", "scripts", "write-profile.ts");
@@ -663,10 +664,13 @@ test("route-families keeps an SSR family route byte-unchanged with no collection
   const writtenPaths = computeWrittenPaths(projectDir);
   expect(writtenPaths).toContain("src/pages/locations/[slug].astro");
   expect(writtenPaths).not.toContain("src/pages/shop/[slug].astro");
-  const record = JSON.parse(readFileSync(path.join(projectDir, ".emdash", "route-families.json"), "utf8")) as {
-    families: Array<{ dir: string; kind: string }>;
-  };
-  expect(record.families.find((f) => f.dir === "shop")?.kind).toBe("kept_ssr");
+  const families = scanRouteFamilies(
+    projectDir,
+    path.join(projectDir, "inputs", "composition-maps"),
+    null,
+  );
+  expect(families.families.find((f) => f.dir === "shop")?.kind).toBe("kept_ssr");
+  expect(families.findings).toEqual([]);
 }, 120000);
 
 test("route-families refuses a templated SSR family before any write", async () => {

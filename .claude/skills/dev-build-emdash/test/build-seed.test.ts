@@ -338,6 +338,11 @@ test("blog collection appears only with templates/blog.json", async () => {
       meta: { title: "Hello" },
     }),
   );
+  // A templated family needs its static [slug] route to be a collection.
+  await Bun.write(
+    path.join(projectDir, "src", "pages", "blog", "[slug].astro"),
+    '---\nimport BaseLayout from \'../../layouts/BaseLayout.astro\';\nexport function getStaticPaths() {\n  return [{params: {slug: \'hello\'}}];\n}\n---\n<BaseLayout title="Blog" description="Blog">\n<h1>Blog</h1>\n</BaseLayout>\n',
+  );
   const { exitCode } = run(BUILD_SEED, seedArgs(projectDir, path.join(projectDir, "inputs", "approved-redirect-map.json"), null));
   expect(exitCode).toBe(0);
   const setup = JSON.parse(readFileSync(path.join(projectDir, "seed", "seed.json"), "utf8"));

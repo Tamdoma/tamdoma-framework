@@ -9,11 +9,14 @@ const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname))
 const MODULE = path.resolve(HERE, "..", "..", "scripts", "lib", "route-families.ts");
 
 const real = await import(MODULE);
+// Snapshot before mocking: the namespace binding resolves to the mock after
+// mock.module, so calling real.scanRouteFamilies inside the mock recurses.
+const realScan = real.scanRouteFamilies;
 
 mock.module(MODULE, () => ({
   ...real,
   scanRouteFamilies: (projectDir: string, compositionMapsDir: string, offerSlug: string | null) => {
-    const scan = real.scanRouteFamilies(projectDir, compositionMapsDir, offerSlug);
+    const scan = realScan(projectDir, compositionMapsDir, offerSlug);
     for (const family of scan.families) {
       if (family.kind === "kept_ssr") {
         family.kind = "collection";
