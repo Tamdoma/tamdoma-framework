@@ -854,3 +854,22 @@ test("route-families repair B-F1 reruns its own offer routes and still rejects c
   expect(changed.exitCode).toBe(1);
   expect(changed.out).toContain("GENERATED_FILE_CHANGED");
 }, 120000);
+
+
+test("route-families repair A-F2 reruns an adapted kept static route", async () => {
+  const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "KEPT_ROUTE_ADAPTED");
+  const first: RunResult = runWriteProfile(baseArgs(projectDir));
+  expect(first.exitCode).toBe(0);
+  const route: string = path.join(projectDir, "src", "pages", "team.astro");
+  const converted: string = readFileSync(route, "utf8");
+  expect(converted).toContain("data/shared/navigation.json");
+  const second: RunResult = runWriteProfile(baseArgs(projectDir));
+  expect(second.out).not.toContain("DATA_IMPORT_REMAINS");
+  expect(second.exitCode).toBe(0);
+  expect(readFileSync(route, "utf8")).toBe(converted);
+  await writeFile(route, converted + "\n<p>Changed kept route</p>\n");
+  const changed: RunResult = runWriteProfile(baseArgs(projectDir));
+  expect(changed.exitCode).toBe(1);
+  expect(changed.out).toContain("GENERATED_FILE_CHANGED");
+}, 120000);
