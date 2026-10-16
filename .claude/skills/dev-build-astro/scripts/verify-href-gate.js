@@ -67,20 +67,29 @@ function distFileExists(distRoot, pathname) {
 
 function findTarget(pathname, context) {
   const key = routeKey(pathname, context.base);
-  if (context.builtRoutes.has(key)) return { key, found: true };
-  const decoded = stripBase(normalizePathname(decodeURIComponent(pathname)), context.base);
-  return { key, found: distFileExists(context.distRoot, decoded) };
+  if (context.builtRoutes.has(key)) return { key, status: 'found' };
+  try {
+    const decoded = stripBase(normalizePathname(decodeURIComponent(pathname)), context.base);
+    return { key, status: distFileExists(context.distRoot, decoded) ? 'found' : 'missing' };
+  } catch (error) {
+    if (!(error instanceof URIError)) throw error;
+    return { key, status: 'invalid' };
+  }
 }
 
 function readRedirectRules(distRoot, policy, base) {
   const filePath = path.join(distRoot, '_redirects');
-  if (!fs.existsSync(filePath)) return new Map();
   const rules = new Map();
-  for (const rawLine of fs.readFileSync(filePath, 'utf8').split('\n')) {
+  const findings = [];
+  if (!fs.existsSync(filePath)) return { rules, findings };
+  for (const [index, rawLine] of fs.readFileSync(filePath, 'utf8').split('\n').entries()) {
     const line = rawLine.trim();
     if (line === '' || line.startsWith('#')) continue;
     const fields = line.split(/\s+/);
-    if (fields.length < 2) continue;
+    if (fields.length < 2 || !URL.canParse(fields[1], policy.site)) {
+      findings.push(`HREF_REDIRECT_INVALID:${index + 1}:${rawLine}`);
+      continue;
+    }
     const source = fields[0].startsWith('/') ? fields[0] : '/' + fields[0];
     const key = routeKey(source, base);
     if (rules.has(key)) continue;
@@ -92,7 +101,7 @@ function readRedirectRules(distRoot, policy, base) {
       targetPathname: external ? null : target.pathname
     });
   }
-  return rules;
+  return { rules, findings };
 }
 
 // Follows _redirects from startPathname; returns null when the pathname has no
@@ -117,7 +126,9 @@ function followRedirect(startPathname, context) {
     }
     followed = true;
     if (rule.external) return { status: 'ok' };
-    if (findTarget(rule.targetPathname, context).found) return { status: 'ok' };
+    const target = findTarget(rule.targetPathname, context);
+    if (target.status === 'found') return { status: 'ok' };
+    if (target.status === 'invalid') return { status: 'missing', detail: 'invalid-pathname' };
     pathname = rule.targetPathname;
   }
   return { status: 'missing', detail: 'redirect-loop' };
@@ -246,22 +257,24 @@ function pageAnchors(htmlFile) {
     .filter((href) => typeof href === 'string');
 }
 
-// null for hrefs the check does not resolve: fragments, non-http schemes and
-// other hosts (nothing is fetched).
+// Skip fragments, non-http schemes and other hosts without fetching.
+// Invalid page targets remain named failures so the scan can continue.
 function hrefTarget(href, pageUrl, host) {
   const trimmed = href.trim();
-  if (trimmed === '' || trimmed.startsWith('#')) return null;
+  if (trimmed === '' || trimmed.startsWith('#')) return { status: 'skip' };
   const scheme = trimmed.match(HREF_SCHEME);
-  if (scheme !== null && !HTTP_SCHEME.test(scheme[1])) return null;
+  if (scheme !== null && !HTTP_SCHEME.test(scheme[1])) return { status: 'skip' };
+  if (!URL.canParse(trimmed, pageUrl)) return { status: 'invalid' };
   const url = new URL(trimmed, pageUrl);
-  if (!HTTP_SCHEME.test(url.protocol.slice(0, -1))) return null;
-  if (url.host !== host) return null;
-  return url.pathname;
+  if (!HTTP_SCHEME.test(url.protocol.slice(0, -1))) return { status: 'skip' };
+  if (url.host !== host) return { status: 'skip' };
+  return { status: 'target', pathname: url.pathname };
 }
 
 function resolveHref(pathname, context) {
   const target = findTarget(pathname, context);
-  if (target.found) return { status: 'ok' };
+  if (target.status === 'found') return { status: 'ok' };
+  if (target.status === 'invalid') return { status: 'missing', detail: 'invalid-pathname' };
   const redirect = followRedirect(pathname, context);
   if (redirect !== null) return redirect;
   const pattern = matchPattern(target.key, context.patterns);
@@ -304,11 +317,12 @@ function verifyProject(projectPath, distPath) {
   }
   const policy = policyResult.policy;
   const base = basePathname(policy);
+  const redirects = readRedirectRules(dist.distRoot, policy, base);
   const context = {
     base,
     distRoot: dist.distRoot,
     builtRoutes: builtRouteKeys(dist.distRoot, policy, htmlFiles, base),
-    redirects: readRedirectRules(dist.distRoot, policy, base),
+    redirects: redirects.rules,
     patterns: readServerPatterns(projectPath)
   };
 
@@ -319,9 +333,11 @@ function verifyProject(projectPath, distPath) {
     const pageUrl = fileUrl(rel, policy);
     const pageRoute = routeKey(new URL(pageUrl).pathname, base);
     for (const href of pageAnchors(htmlFile)) {
-      const pathname = hrefTarget(href, pageUrl, new URL(policy.site).host);
-      if (pathname === null) continue;
-      const outcome = resolveHref(pathname, context);
+      const target = hrefTarget(href, pageUrl, new URL(policy.site).host);
+      if (target.status === 'skip') continue;
+      const outcome = target.status === 'invalid'
+        ? { status: 'missing', detail: 'invalid-url' }
+        : resolveHref(target.pathname, context);
       if (outcome.status === 'ok') continue;
       if (outcome.status === 'unproven') {
         recordUnproven(unproven, outcome.pattern, href);
@@ -332,17 +348,18 @@ function verifyProject(projectPath, distPath) {
   }
 
   for (const line of missing) console.error(line);
+  for (const line of redirects.findings) console.error(line);
   const patterns = Array.from(unproven.entries()).sort((left, right) => (left[0] < right[0] ? -1 : 1));
   for (const [label, entry] of patterns) {
     console.error(`HREF_TARGET_UNPROVEN:${label}:${entry.count}:${entry.examples.join(',')}`);
   }
 
-  if (missing.length === 0 && patterns.length === 0) {
+  if (missing.length === 0 && patterns.length === 0 && redirects.findings.length === 0) {
     console.log('href-gate: ok');
     return 0;
   }
   console.log(`href-gate: ${missing.length} missing, ${patterns.length} unproven patterns`);
-  return missing.length === 0 ? 0 : 1;
+  return missing.length === 0 && redirects.findings.length === 0 ? 0 : 1;
 }
 
 function captureRun(projectPath, distPath) {
