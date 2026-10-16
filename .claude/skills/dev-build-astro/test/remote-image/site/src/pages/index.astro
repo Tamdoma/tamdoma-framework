@@ -1,0 +1,25 @@
+---
+import OptimizedImage from '../../../../../kit/pattern-optimized-image-template.astro';
+import hero from '../assets/hero.jpg';
+
+// Live Shopify CDN shape proven anonymously (readiness.yaml proof): the
+// mock.shop demo store serves ?width=N renditions at this host.
+const shopifyPlain =
+  'https://cdn.shopify.com/mock-shop-production-media/_seeds/demostore/2b6e548b7deeed36367218be099c91d2366145fdac845fa32455c6ee502cdaea.jpg';
+const shopifyParams = shopifyPlain + '?v=1690000000&format=pjpg';
+const shopifyPreWidth = shopifyPlain + '?width=900&v=1690000000';
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Remote image fixture</title>
+  </head>
+  <body>
+    <OptimizedImage src={shopifyPlain} alt="Shopify" width={800} height={800} sizes="(max-width: 768px) 100vw, 50vw" />
+    <OptimizedImage src={shopifyParams} alt="ShopifyWithParams" width={600} height={600} sizes="50vw" />
+    <OptimizedImage src={shopifyPreWidth} alt="ShopifyPreWidth" width={500} height={500} sizes="50vw" />
+    <OptimizedImage src={shopifyPlain} alt="ShopifyLcp" width={1200} height={1200} priority sizes="100vw" />
+    <OptimizedImage src="https://images.unsplash.com/photo-1" alt="Unsplash" width={800} height={600} sizes="50vw" />
+    <OptimizedImage src={hero} alt="Local" width={800} height={450} sizes="100vw" />
+  </body>
+</html>

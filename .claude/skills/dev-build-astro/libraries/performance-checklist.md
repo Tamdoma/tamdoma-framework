@@ -319,13 +319,22 @@ import photo from '../assets/photo.jpg';
 <!-- GOOD: Astro Image handles dimensions -->
 <Image src={photo} alt="Photo" width={800} height={600} />
 
-<!-- For remote images, always specify dimensions -->
-<img
+<!-- For remote images, use the OptimizedImage remote form: explicit
+     dimensions required, Shopify CDN URLs get width-sized srcset -->
+<OptimizedImage
+  src="https://cdn.shopify.com/shop/files/product.jpg?v=1"
+  alt="Product"
+  width={800}
+  height={800}
+  sizes="(max-width: 768px) 100vw, 50vw"
+/>
+
+<!-- Other remote hosts keep the URL unchanged, still with dimensions -->
+<OptimizedImage
   src="https://example.com/image.jpg"
   alt="Remote"
-  width="800"
-  height="600"
-  loading="lazy"
+  width={800}
+  height={600}
 />
 ```
 
