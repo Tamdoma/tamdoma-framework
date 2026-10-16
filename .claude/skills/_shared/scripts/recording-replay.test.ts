@@ -24,6 +24,9 @@ test('criterion 1: every case resolves to its pin file and the pin content equal
     const recordingsRoot = path.join(REPO, path.dirname(pin), 'recordings');
     expect(fs.existsSync(recordingsRoot)).toBe(true);
     for (const entry of fs.readdirSync(recordingsRoot, { recursive: true }) as string[]) {
+      // Pending live captures (.capture-<ts>/) sit inside a case dir and are
+      // not canonical cases; hidden segments never count toward the 49.
+      if (entry.split(path.sep).some((segment) => segment.startsWith('.'))) continue;
       if (!entry.endsWith('case.json')) continue;
       const casePath = path.join(recordingsRoot, entry);
       const caseJson = JSON.parse(fs.readFileSync(casePath, 'utf-8')) as { case: string; tool: string; version: string; pin_file: string };

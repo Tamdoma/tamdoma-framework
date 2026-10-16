@@ -8,7 +8,8 @@
 // wrangler bin reports the pinned version, runs the declared argv, writes the
 // new capture under <case>/.capture-<ts>/ with a diff summary (replaces the
 // recording only with --replace), then runs the declared cleanup and an
-// authenticated absence read-back through the Cloudflare API.
+// authenticated absence read-back through the Cloudflare API. --declarations
+// points at an alternate cases.json directory instead of the pin's own.
 
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -16,15 +17,9 @@ import * as path from "node:path";
 import { requestCf } from "../libraries/cf-transport/index";
 import type { CaseDeclaration, CaseFile, DeclarationsFile } from "./recording-replay";
 
-export type CaptureOptions = {
-  repoRoot?: string;
-  declarationsRoot?: string; // test seam: a directory holding cases.json
-  print?: (line: string) => void;
-  noWriteDir?: string; // caller-observed directory proving list mode writes nothing
-};
-
 type CaptureArgs = {
   pin?: string;
+  declarations?: string;
   case?: string;
   list: boolean;
   live: boolean;
@@ -42,6 +37,7 @@ const parseArgs = (args: string[]): CaptureArgs => {
   for (let i = 0; i < args.length; i += 1) {
     const a = args[i];
     if (a === "--pin") out.pin = args[++i];
+    else if (a === "--declarations") out.declarations = args[++i];
     else if (a === "--case") out.case = args[++i];
     else if (a === "--list") out.list = true;
     else if (a === "--live") out.live = true;
@@ -125,22 +121,24 @@ const normalize = (text: string, names: string[]): string => {
     .replace(/update available [\d.]+/g, "update available <v>");
 };
 
-export const runCapture = async (args: string[], opts: CaptureOptions = {}): Promise<number> => {
+export const runCapture = async (args: string[]): Promise<number> => {
   const parsed = parseArgs(args);
-  const repoRoot = opts.repoRoot ?? process.cwd();
-  const print = opts.print ?? ((line: string) => process.stdout.write(`${line}\n`));
+  const repoRoot = process.cwd();
+  const print = (line: string): void => {
+    process.stdout.write(`${line}\n`);
+  };
 
   const pinRel = parsed.pin ?? "";
   const pinPath = path.isAbsolute(pinRel) ? pinRel : path.join(repoRoot, pinRel);
-  const recordingsRoot = opts.declarationsRoot
+  const recordingsRoot = parsed.declarations
     ?? (pinRel ? path.join(path.dirname(pinPath), "recordings") : "");
 
-  const declSets: Array<{ dir: string; decl: DeclarationsFile }> = opts.declarationsRoot
+  const declSets: Array<{ dir: string; decl: DeclarationsFile }> = parsed.declarations
     ? [
         {
-          dir: opts.declarationsRoot,
+          dir: parsed.declarations,
           decl: JSON.parse(
-            fs.readFileSync(path.join(opts.declarationsRoot, "cases.json"), "utf-8"),
+            fs.readFileSync(path.join(parsed.declarations, "cases.json"), "utf-8"),
           ) as DeclarationsFile,
         },
       ]
