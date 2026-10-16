@@ -42,7 +42,6 @@ import { recordStep } from "./lib/step-record";
 
 const SITE_ENTRY_ID = "site:main";
 const OFFER_GROUP = "Offers";
-const STATIC_FAMILIES = new Set<string>(["products", "categories"]);
 const POLL_TIMEOUT_MS = 180000;
 const POLL_INTERVAL_MS = 2000;
 
@@ -491,7 +490,9 @@ async function main(): Promise<void> {
         slug = path.basename(dataFile, ".json");
       } else if (dataFile.startsWith("src/data/") && dataFile.endsWith(".json")) {
         const family = dataFile.slice("src/data/".length).split("/")[0] as string;
-        if (STATIC_FAMILIES.has(toSchemaSlug(family))) continue;
+        // The fill seed's collections are the classification result: a data
+        // family without a collection (storefront, kept SSR) maps no entry.
+        if (!slugToId.has(toSchemaSlug(family))) continue;
         collection = toSchemaSlug(family);
         slug = path.basename(dataFile, ".json");
       } else {
