@@ -131,9 +131,7 @@ const respond = (args: string[]) => {
     if (third === "get") {
       const body = world.store.get(key);
       if (body === undefined) {
-        // Any other read-back error is an injection; the recorded absent case carries the not-found answer.
-        if (knobs.objectGetError !== NOT_FOUND) throw new DeployHalt("WORKER_ESTABLISH_FAILED", knobs.objectGetError, "test");
-        return replay(args, { case: "p3-r2-object-get-absent" });
+        return replay(args, { case: "p3-r2-object-get-absent", mutate: (result) => knobs.objectGetError === NOT_FOUND ? result : { ...result, stderr: knobs.objectGetError } });
       }
       return replay(args, { case: "p3-r2-object-get", fileContents: { "files/object": body.toString() } });
     }
@@ -146,8 +144,7 @@ const respond = (args: string[]) => {
   }
   if (group === "r2" && sub === "bucket") {
     if (third === "create") {
-      // Injection: the invalid-name refusal has no recording.
-      if (!R2_BUCKET_NAME.test(args[3])) throw new DeployHalt("EMDASH_RESOURCE_CREATE_FAILED", `The bucket name "${args[3]}" is invalid`, "test");
+      if (!R2_BUCKET_NAME.test(args[3])) return replay(args, { mutate: (result) => ({ ...result, exit_code: 1, stderr: `The bucket name "${args[3]}" is invalid` }) });
       world.buckets.push(args[3]);
     }
     else world.buckets = world.buckets.filter((name) => name !== args[3]);

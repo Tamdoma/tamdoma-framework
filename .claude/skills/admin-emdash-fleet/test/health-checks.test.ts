@@ -395,7 +395,7 @@ describe("usage (criterion 9)", () => {
 
   test("a broken r2 read maps to unknown", async () => {
     useFetch(d1Fetch(1024));
-    const runner = fakeRunner({ respond: () => { throw new DeployHalt("EMDASH_RESOURCE_CREATE_FAILED", "r2 bucket info refused", "test"); } });
+    const runner = fakeRunner({ respond: (args) => replay(args, { mutate: (result) => ({ ...result, exit_code: 1, stderr: "r2 bucket info refused" }) }) });
     const lookups = spyOn(recordings, "replayRecording");
     try {
       const result = await checkUsage(deps({ runner, io: io({ graphql: async () => fixture("graphql-images.json").data }) }));

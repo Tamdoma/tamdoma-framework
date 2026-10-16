@@ -66,9 +66,7 @@ const makeRunner = (world: World, lockAfterAdd: ListState = "configured"): FakeR
         case `r2 object put ${BUCKET}/${PROOF_KEY}`:
           return replay(args);
         case `r2 object delete ${BUCKET}/${PROOF_KEY}`:
-          // Injection: a refused delete stays a thrown DeployHalt, not a recording.
-          if (world.deleteThrows) throw new DeployHalt("EMDASH_RESOURCE_CREATE_FAILED", "delete refused", "setup/lock-proof", { exit_code: 1 });
-          return replay(args, { case: "p3-r2-object-delete-locked" });
+          return replay(args, { case: "p3-r2-object-delete-locked", mutate: (result) => world.deleteThrows ? { ...result, exit_code: 1, stderr: "delete refused" } : result });
         case `r2 object get ${BUCKET}/${PROOF_KEY}`:
           return replay(args, { case: world.objectGone ? "p3-r2-object-get-absent" : "p3-r2-object-get-locked" });
         default:
@@ -254,7 +252,7 @@ describe("criterion 5: lock proof", () => {
         const key = args.slice(0, 4).join(" ");
         if (key === `r2 bucket lock list`) return replay(args, { case: "p3-r2-lock-list-configured" });
         if (key === `r2 bucket lifecycle list`) return replay(args, { case: "p3-r2-lifecycle-list-configured" });
-        throw new DeployHalt("EMDASH_RESOURCE_CREATE_FAILED", "put failed", "setup/lock-proof", { exit_code: 1 });
+        return replay(args, { mutate: (result) => ({ ...result, exit_code: 1, stderr: "put failed" }) });
       },
     });
     await expect(run(runner, [[BUCKET]])).rejects.toBeInstanceOf(DeployHalt);

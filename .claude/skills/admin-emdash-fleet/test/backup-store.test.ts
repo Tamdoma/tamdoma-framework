@@ -156,7 +156,8 @@ test("criterion 5: objectExists true on success, false on DeployHalt, rethrows o
   expect(existsSync(fileArg(runner.calls[0]))).toBe(false);
   expect(await objectExists(runner, BUCKET, "_runner/missing.json")).toBe(false);
   const broken = fakeRunner({
-    respond: () => {
+    respond: (args) => {
+      replay(args, { case: "p3-r2-object-get-absent" });
       throw new TypeError("boom");
     },
   });

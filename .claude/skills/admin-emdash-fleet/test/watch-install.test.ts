@@ -52,8 +52,9 @@ const makeDeps = (
 ): World => {
   const runner = fakeRunner({
     respond: (args) => {
+      const result = replay(args);
       if (deployFail !== undefined && args[0] === "deploy") throw deployFail;
-      return replay(args);
+      return result;
     },
   });
   let clock = new Date("2026-10-03T00:00:00Z").getTime();
