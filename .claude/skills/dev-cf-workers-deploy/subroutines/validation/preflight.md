@@ -58,10 +58,10 @@ inputs:
       description: Label from .spec/shared/infrastructure/deploy-accounts.yaml.
     - key: repo_owner
       type: string
-      description: GitHub owner already pushed by the operator.
+      description: GitHub owner.
     - key: repo_name
       type: string
-      description: GitHub repository name already pushed by the operator.
+      description: GitHub repository name.
     - key: repo_id
       type: string
       description: GitHub numeric repository id as a string for Workers Builds.

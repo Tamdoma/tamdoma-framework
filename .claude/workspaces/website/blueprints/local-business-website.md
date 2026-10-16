@@ -473,7 +473,7 @@ End-to-end workflow for creating a website for a local business with physical lo
 ┌─────────────────────────────────────────────────────────────────┐
 │                   PHASE 6: DEPLOYMENT                            │
 │  • Worker deploy skill brings site up on workers.dev             │
-│  • Deployment prep pauses for the operator repository push       │
+│  • Deployment prep pauses for operator approval to publish       │
 │  • Bring-up then verifies the website is live and accessible     │
 └─────────────────────────────────────────────────────────────────┘
                               │
@@ -1064,7 +1064,7 @@ go_live:
   durability_model: config_declared
 ```
 
-The seed is not standalone schema-valid by design. `repo.id` is unknowable until the operator pushes the repository at deployment-prep, and `worker.artifact_authority`, `worker.workers_dev_post_go_live`, and `worker.liveness_routes` are supplied by `prep/emit-deploy-config`. The seed still loads because the owned-region projection validates only `builds`, `go_live.config_sync_smoke`, and `review`, and `builds: {}` is schema-valid. `deployment-prep` handoff inputs are drafted from this seed.
+The seed is not standalone schema-valid by design. `repo.id` is resolved by `dev-cf-workers-setup` provision-handoff before deployment-prep, and `worker.artifact_authority`, `worker.workers_dev_post_go_live`, and `worker.liveness_routes` are supplied by `prep/emit-deploy-config`. The seed still loads because the owned-region projection validates only `builds`, `go_live.config_sync_smoke`, and `review`, and `builds: {}` is schema-valid. `deployment-prep` handoff inputs are drafted from this seed.
 
 ---
 
@@ -1154,14 +1154,14 @@ Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rule
 - **Skill:** dev-cf-workers-deploy
 - **Type:** artifact
 - **Checkpoint:** Yes
-- **Purpose:** Emit preview-safe Cloudflare Workers deploy config, then pause for the operator to push the repository
+- **Purpose:** Emit preview-safe Cloudflare Workers deploy config, then pause for operator approval to publish the prepared outputs to the production branch
 
 **Actions:**
 1. Skill writes `wrangler.jsonc` with Workers static assets config only
 2. Skill writes `.spec/workspaces/[workspace]/infrastructure/deploy.yaml`
-3. Operator reviews the generated config and pushes the repository to GitHub
+3. Operator reviews the generated config and approves publishing the prepared outputs to the production branch
 
-**Hard gate:** Operator confirms the repo push before deployment bring-up.
+**Hard gate:** Operator approves publishing the prepared outputs to the production branch before deployment bring-up.
 
 ### Phase 6-bringup: Deployment Bring-Up
 - **Skill:** dev-cf-workers-deploy
@@ -1172,7 +1172,7 @@ Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rule
 **Actions:**
 1. Skill validates env, registry, deploy config, and Wrangler version
 2. Skill runs `wrangler deploy` with explicit Cloudflare env
-3. Skill connects the pushed GitHub repository to Workers Builds
+3. Skill connects the GitHub repository to Workers Builds
 4. Skill triggers and polls the first production build
 5. Skill verifies the `workers.dev` preview URL
 
@@ -1664,7 +1664,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 2. **After Phase 2 (IA):** Approve site structure before wireframing begins
 3. **After Phase 4b-r (Lens Client Review):** Relay the client's chosen variant and edits-done; the orchestrator then pulls the annotation snapshot
 4. **After Phase 4b-f (Mockups Refine):** Loop back to Lens Client Review for another round, or approve the refined canon (one batch confirmation resolves the annotations)
-5. **After Phase 6-prep (Deployment Prep):** Push the prepared repository and confirm it is ready for Workers bring-up
+5. **After Phase 6-prep (Deployment Prep):** Approve publishing the prepared outputs to the production branch for Workers bring-up
 6. **After Phase 6r (Site Client Review):** Relay annotations-done for each fix round, then relay client approval to leave the loop
 7. **After `seo-audit-offer` (SEO Audit Offer):** Decide whether to run the Technical SEO Audit excursion
 8. **After `seo-fix-call` (SEO Fix Return):** Review applied/deferred fixes and consumer record
@@ -1737,5 +1737,5 @@ This blueprint covers the local business website workflow through deployment and
 10. **SEO validation gates deployment** - Site must pass technical SEO audit before going live
 11. **Meta mapping carries through** - Generated in Phase 2c, implemented in Phase 5, verified in Phase 5d
 12. **Analytics config before development** — GTM/GA4/Clarity specs generated in Phase 4e (plan), implemented in Phase 5 via `analytics/apply-config` subroutine
-13. **Deployment is automated through Workers** — After SEO validation passes, run prep, operator push, bring-up, built-site Lens review, then go-live; serve-time review injection is removed and proved absent before cutover
+13. **Deployment is automated through Workers** — After SEO validation passes, run prep, operator approval, bring-up, built-site Lens review, then go-live; serve-time review injection is removed and proved absent before cutover
 14. **Analytics apply is a 2-sub-phase group** — Preflight checks credentials/environment, then execute creates real GTM/GA4 resources via API. Requires OAuth credentials only for `decision: apply-elected`; `decision: declined` generates the GTM import without OAuth. The live URL is passed to the skill for GSC site verification
