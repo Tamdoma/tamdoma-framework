@@ -371,9 +371,16 @@ function offerUrlFindings(projectDir: string, offerSlug: string | null): FitFind
   const file = "src/pages/" + offerSlug + ".astro";
   const dir = "src/pages/" + offerSlug;
   const dirAbs = path.join(pagesDir, offerSlug);
-  const taken = existsSync(path.join(pagesDir, offerSlug + ".astro"))
+  const recorded: ReadonlyMap<string, string> = readConvertWrittenHashes(projectDir) ?? new Map<string, string>();
+  const offerWrites: ReadonlyMap<string, string> = offerRouteWrites({ slug: offerSlug, shape: "flat", staticOrigin: null }).writes;
+  const directoryTaken: boolean = existsSync(dirAbs) && statSync(dirAbs).isDirectory()
+    && (listFilesRecursive(dirAbs).length === 0 || listFilesRecursive(dirAbs).some((entry: string): boolean => {
+      const rel: string = toRepoRelativePosix(projectDir, entry);
+      return !offerWrites.has(rel) || !recorded.has(rel);
+    }));
+  const taken: string | null = existsSync(path.join(pagesDir, offerSlug + ".astro")) && !recorded.has(file)
     ? file
-    : existsSync(dirAbs) && statSync(dirAbs).isDirectory() ? dir : null;
+    : directoryTaken ? dir : null;
   if (taken === null) return [];
   return [{
     code: "OFFER_URL_TAKEN",
