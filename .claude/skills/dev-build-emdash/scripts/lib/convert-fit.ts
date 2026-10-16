@@ -569,10 +569,9 @@ function uploadFindings(projectDir: string, deployConfigPath: string): FitFindin
   }];
 }
 
-interface AstroSurfaceItem {
-  name: string;
-  source: string | null;
-}
+type AstroSurfaceItem =
+  | { kind: "named"; name: string; source: string | null }
+  | { kind: "unreadable"; expression: string };
 
 interface AstroSurfaceNames {
   integrations: Set<string>;
@@ -608,6 +607,15 @@ function astroConfigFindings(projectDir: string): FitFinding[] {
 }
 
 function pushExtra(findings: FitFinding[], seen: Set<string>, allowed: Set<string>, kind: string, item: AstroSurfaceItem): void {
+  if (item.kind === "unreadable") {
+    findings.push({
+      code: "ASTRO_CONFIG_UNREADABLE",
+      path: "astro.config.mjs",
+      detail: "cannot identify " + kind + " entry " + item.expression,
+      fix: "write the entry as an imported identifier, an imported factory call, or an object with a literal name",
+    });
+    return;
+  }
   if (allowed.has(item.name)) return;
   const key = kind + ":" + item.name;
   if (seen.has(key)) return;
@@ -627,10 +635,17 @@ function readKitAstroSurface(): AstroSurfaceNames {
   if (integrationBody === null) throw new Error("kit pattern-astro-config-template.mjs has no inline integrations array");
   const pluginBody = inlineArrayAfter(source, "plugins");
   return {
-    integrations: new Set(surfaceItems(integrationBody, imports).map((item) => item.name)),
-    adapters: new Set(adapterItems(source, imports).map((item) => item.name)),
-    vitePlugins: new Set(pluginBody === null ? [] : surfaceItems(pluginBody, imports).map((item) => item.name)),
+    integrations: kitSurfaceNames(surfaceItems(integrationBody, imports)),
+    adapters: kitSurfaceNames(adapterItems(source, imports)),
+    vitePlugins: kitSurfaceNames(pluginBody === null ? [] : surfaceItems(pluginBody, imports)),
   };
+}
+
+function kitSurfaceNames(items: AstroSurfaceItem[]): Set<string> {
+  return new Set(items.map((item) => {
+    if (item.kind === "unreadable") throw new Error("unreadable kit astro config entry: " + item.expression);
+    return item.name;
+  }));
 }
 
 function importedNames(source: string): Map<string, string> {
@@ -677,12 +692,19 @@ function surfaceItems(body: string, imports: Map<string, string>): AstroSurfaceI
     if (trimmed.length === 0) continue;
     const callee = /^([A-Za-z_$][\w$]*)\s*\(/.exec(trimmed);
     if (callee !== null && callee[1] !== undefined) {
-      items.push({ name: callee[1], source: imports.get(callee[1]) ?? null });
+      items.push({ kind: "named", name: callee[1], source: imports.get(callee[1]) ?? null });
       continue;
     }
-    if (!trimmed.startsWith("{")) continue;
-    const name = /\bname\s*:\s*['"]([^'"]+)['"]/.exec(trimmed);
-    if (name !== null && name[1] !== undefined) items.push({ name: name[1], source: null });
+    if (imports.has(trimmed)) {
+      items.push({ kind: "named", name: trimmed, source: imports.get(trimmed) as string });
+      continue;
+    }
+    const name = trimmed.startsWith("{") ? /\bname\s*:\s*['"]([^'"]+)['"]/.exec(trimmed) : null;
+    if (name !== null && name[1] !== undefined) {
+      items.push({ kind: "named", name: name[1], source: null });
+    } else {
+      items.push({ kind: "unreadable", expression: trimmed });
+    }
   }
   return items;
 }
@@ -695,7 +717,7 @@ function adapterItems(source: string, imports: Map<string, string>): AstroSurfac
     if (match === null) break;
     const name = match[1];
     if (name === undefined) continue;
-    items.push({ name, source: imports.get(name) ?? null });
+    items.push({ kind: "named", name, source: imports.get(name) ?? null });
   }
   return items;
 }
