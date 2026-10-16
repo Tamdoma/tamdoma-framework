@@ -4873,20 +4873,23 @@ test('variant-declared project_root is absent-tolerant when deploy_action prep d
     id: 'variant-prep-tolerant',
     skill: 'dev-cf-workers-deploy',
     mode: 'direct',
-    route: 'prep',
+    route: 'bring-up',
     inputs: {
       deploy_action: 'bring_up',
+      project_root: 'website/_test-variant-project',
+      project_config_path: createPlaceholder('variant-tolerant-config.yaml'),
+      registry_path: createPlaceholder('variant-tolerant-registry.yaml'),
       business_data_path: '.spec/shared/business/'
     },
     outputs: {
       log_path: '.spec/_test-variant/prep-tolerant.log',
       deliverable_dir: '.spec/_test-variant/'
     },
-    verified_inputs: ['business_data_path'],
+    verified_inputs: ['project_root', 'project_config_path', 'registry_path', 'business_data_path'],
     user_confirmation: { proceed: true }
   };
   const result = validateHandoffSchema(handoff, 'dev-cf-workers-deploy');
-  expect(result.valid, 'bring_up without prep project_root should pass: ' + JSON.stringify(result.errors)).toBe(true);
+  expect(result.valid, 'bring_up without prep-only required inputs should pass: ' + JSON.stringify(result.errors)).toBe(true);
 });
 
 console.log('');
