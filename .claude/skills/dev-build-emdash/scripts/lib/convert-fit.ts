@@ -783,8 +783,12 @@ function replacedFileFindings(projectDir: string, homeComponents: ReadonlySet<st
   for (const { file, pattern } of REPLACEMENT_PATTERNS) {
     const target = path.join(projectDir, file);
     if (!existsSync(target)) continue;
-    const allowed = new Set(importSpecifiers(readFileSync(path.join(KIT_EMDASH, pattern), "utf8")).map(basenameOf));
-    for (const spec of importSpecifiers(readFileSync(target, "utf8"))) {
+    const staticPattern: string | null = file === "src/layouts/BaseLayout.astro"
+      ? "pattern-layout-template.astro"
+      : file === "src/pages/index.astro" ? "pattern-page-template.astro" : null;
+    const baseline: string = staticPattern === null ? "" : readFileSync(path.join(KIT_DIR, staticPattern), "utf8");
+    const allowed = new Set(importSpecifiers(activeReplacementSource(baseline + "\n" + readFileSync(path.join(KIT_EMDASH, pattern), "utf8"))).map(basenameOf));
+    for (const spec of importSpecifiers(activeReplacementSource(readFileSync(target, "utf8")))) {
       const base = basenameOf(spec);
       if (allowed.has(base)) continue;
       if (spec.startsWith(".") && isUnderDir(path.resolve(path.dirname(target), spec), dataDir)) continue;
@@ -799,6 +803,10 @@ function replacedFileFindings(projectDir: string, homeComponents: ReadonlySet<st
     }
   }
   return findings;
+}
+
+function activeReplacementSource(source: string): string {
+  return stripComments(source.replace(/<!--[\s\S]*?-->/g, ""));
 }
 
 function basenameOf(specifier: string): string {
