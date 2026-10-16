@@ -389,15 +389,6 @@ function mergeHookState(hookStateFile: string, merge: (state: Record<string, unk
   fs.writeFileSync(hookStateFile, JSON.stringify(state, null, 2), 'utf8');
 }
 
-// batch-lane repair reads the worker's earlier log through the registry;
-// completed session logs sit on disk, so stale pending_log_reads just clear.
-export function clearPendingLogReads(hookStateFile: string): void {
-  if (!fs.existsSync(hookStateFile)) return;
-  mergeHookState(hookStateFile, (state) => {
-    delete state.pending_log_reads;
-  });
-}
-
 function seedGateDispatchRecord(paths: ConsumerPaths, consumerRoot: string, seed: {
   id: string;
   skill: string;
@@ -734,7 +725,6 @@ async function runBatchPhase(
     }
     events.push({ phase: phaseName, event: 'dispatched', at: dispatch.dispatched_at, tool_use_id: dispatch.tool_use_id });
   });
-  clearPendingLogReads(paths.hookStateFile);
   advanceChecked(consumer.root, phaseName, '--manifest', manifestRel, closeTo);
   // Exactly one completed per phase: the per-slot dispatches above stay in
   // sessions[].dispatches, so the completed sequence equals the manifest prefix.
@@ -1144,7 +1134,6 @@ async function runReplay(evidenceDir: string): Promise<void> {
   if (afterResearch.phase !== 'network-plan') {
     throw new Error('network-research completion did not advance to network-plan (state says ' + afterResearch.phase + ')');
   }
-  clearPendingLogReads(paths.hookStateFile);
 
   scriptPhase(phaseNamed('network-plan'), [PLAN_SCRIPT, '--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot], 'content-prep', 'run1');
 
@@ -1204,7 +1193,6 @@ async function runReplay(evidenceDir: string): Promise<void> {
   if (afterPrep.phase !== 'content-writing') {
     throw new Error('content-prep completion did not advance to content-writing (state says ' + afterPrep.phase + ')');
   }
-  clearPendingLogReads(paths.hookStateFile);
 
   // content-writing: one session per batch slot, then the manifest close.
   try {
@@ -1276,7 +1264,6 @@ async function runReplay(evidenceDir: string): Promise<void> {
   if (afterReview.phase !== 'content-verify') {
     throw new Error('content-review completion did not advance to content-verify (state says ' + afterReview.phase + ')');
   }
-  clearPendingLogReads(paths.hookStateFile);
 
   // Chromium is needed by review-prep's real page captures; install before the
   // first browser use, not at session start.
@@ -1363,7 +1350,6 @@ async function runReplay(evidenceDir: string): Promise<void> {
     }
     emit('content-verify', 'completed', acceptedGate.toolUseId);
     gates.push(gateReceipt(acceptedGate, true));
-    clearPendingLogReads(paths.hookStateFile);
     advanceChecked(consumer.root, 'content-verify', '--gate-handoff', acceptedGate.handoffRel, 'network-photo-gate');
   } catch (error) {
     markFailed('content-verify', 'phase:content-verify');
@@ -1428,7 +1414,6 @@ async function runReplay(evidenceDir: string): Promise<void> {
     }
     emit('network-review-verify', 'completed', gate.toolUseId);
     gates.push(gateReceipt(gate, true));
-    clearPendingLogReads(paths.hookStateFile);
     advanceChecked(consumer.root, 'network-review-verify', '--gate-handoff', gate.handoffRel, 'network-human-gate');
   } catch (error) {
     markFailed('network-review-verify', 'phase:network-review-verify');

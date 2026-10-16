@@ -2,19 +2,11 @@
  * HOOK STATE MANAGEMENT
  *
  * Persistent state tracking across hook invocations for the orchestrator.
- * Tracks pending log reads to enforce skill workflow.
  *
  * State file: /.spec/orchestrator/.hook-state.json
  *
  * Structure:
  * {
- *   pending_log_reads: {       // Map keyed by normalized log path
- *     [key: string]: {
- *       path: string,           // Expected log path to be read
- *       set_at: number,         // Timestamp when set
- *       tool_calls_since: number // Counter for enforcement
- *     }
- *   },
  *   notices: {                   // Rate limiting for hook notices (R2)
  *     [code: string]: {
  *       last: number,            // Timestamp of last emission
@@ -33,13 +25,10 @@
  *   active_declared_output_windows: { // 60-minute absolute path authority
  *     [normalizedHandoffPath: string]: DeclaredOutputWindow
  *   }
- *   read_acknowledgments: {      // Map keyed by normalized repo-relative path to sha256
- *     [key: string]: string
- *   }
  * }
  */
 
-export { CACHE_TTL_MS, readHookState, writeHookState, mutateHookStateStrict, updateToolCallCount, resetState, invalidateCache, shouldEmitNotice, getNoticeStats, appendRetiredSignal } from './hook-state-core';
+export { CACHE_TTL_MS, readHookState, writeHookState, mutateHookStateStrict, resetState, invalidateCache, shouldEmitNotice, getNoticeStats, appendRetiredSignal } from './hook-state-core';
 export type {
   AttemptRecord,
   DeclaredOutputWindow,
@@ -67,16 +56,6 @@ export {
 } from './hook-state-gates';
 
 export {
-  setPendingLogRead,
-  recordReadAcknowledgment,
-  setPendingLogReadUnlessAcknowledged,
-  clearPendingLogRead,
-  getPendingLogRead,
-  getAllPendingLogReads,
-  reconcilePendingLogReads,
-  hasPendingLogReads,
-  findMatchingPendingLogPath,
-  isMatchingPendingLog,
   initCohortTracker,
   recordCohortPhaseCompletion,
   getCohortTracker,

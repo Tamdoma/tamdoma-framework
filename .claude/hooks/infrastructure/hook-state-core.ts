@@ -11,20 +11,13 @@
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
-import { specPath, normalizePath } from './paths';
+import { specPath } from './paths';
 import { emit } from './hook-logger';
 
 
 // ============================================================================
 // Internal Types
 // ============================================================================
-
-export interface PendingLogReadState {
-  path: string;
-  set_at: number;
-  tool_calls_since: number;
-  read_id?: string;
-}
 
 interface NoticeEntry {
   last: number;
@@ -442,9 +435,6 @@ export interface SlotDispatch {
 }
 
 export interface HookStateData {
-  pending_log_reads?: Record<string, PendingLogReadState>;
-  /** @deprecated Use pending_log_reads instead. Migrated on read. */
-  pending_log_read?: PendingLogReadState;
   notices?: Record<string, NoticeEntry>;
   checkpoint_gate?: CheckpointGateState;
   checkpoint_outcomes?: Record<string, CheckpointOutcome>;
@@ -468,7 +458,6 @@ export interface HookStateData {
   triage_problems?: Record<string, TriageProblem>;
   residue_acceptances?: Record<string, ResidueAcceptance>;
   hard_breaks?: Record<string, HardBreakFact>;
-  read_acknowledgments?: Record<string, string>;
   last_fulfilled_skill?: string;
   last_fulfilled_at?: number;
   [key: string]: unknown;
@@ -513,11 +502,6 @@ function cacheState(state: HookStateData, statePath: string, readAt: number): Ho
 }
 
 function normalizeHookState(state: HookStateData): HookStateData {
-  if (state.pending_log_read && !state.pending_log_reads) {
-    const key = normalizePath(state.pending_log_read.path);
-    state.pending_log_reads = { [key]: state.pending_log_read };
-    delete state.pending_log_read;
-  }
   if (state.pending_verification_gate) {
     const legacy = state.pending_verification_gate;
     if (!state.pending_verification_gates) {
@@ -529,6 +513,9 @@ function normalizeHookState(state: HookStateData): HookStateData {
   }
   delete state.last_routing_decision;
   delete state.routing_decision_events;
+  delete state.pending_log_reads;
+  delete state.pending_log_read;
+  delete state.read_acknowledgments;
   return state;
 }
 
@@ -690,6 +677,9 @@ function persistHookStateUnlocked(state: HookStateData): void {
   invalidateStateCache();
   delete state.last_routing_decision;
   delete state.routing_decision_events;
+  delete state.pending_log_reads;
+  delete state.pending_log_read;
+  delete state.read_acknowledgments;
 
   const statePath = getStatePath();
   const backupPath = getBackupPath();
@@ -811,28 +801,6 @@ export function mutateHookStateStrict<Result>(fn: (state: HookStateData) => Resu
   } finally {
     releaseLock();
   }
-}
-
-/**
- * Increment tool call counter for ALL pending log reads.
- * Returns the highest tool_calls_since across all entries.
- */
-export function updateToolCallCount(): number {
-  return mutateHookStateStrict((state) => {
-    if (!state.pending_log_reads || Object.keys(state.pending_log_reads).length === 0) {
-      return 0;
-    }
-
-    let maxCount = 0;
-    for (const key of Object.keys(state.pending_log_reads)) {
-      state.pending_log_reads[key].tool_calls_since++;
-      if (state.pending_log_reads[key].tool_calls_since > maxCount) {
-        maxCount = state.pending_log_reads[key].tool_calls_since;
-      }
-    }
-
-    return maxCount;
-  });
 }
 
 /**

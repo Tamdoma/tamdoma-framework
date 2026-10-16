@@ -1,13 +1,12 @@
 /**
  * HOOK STATE TRACKING
  *
- * Pending log reads, cohort trackers, and verification gates.
+ * Cohort trackers and verification gates.
  * Private module behind the './hook-state' facade.
  */
 
-import * as crypto from 'crypto';
 import * as fs from 'fs';
-import { normalizePath, normalizeRepoRelative, resolveInRepo, resolveRepoPathField } from './paths';
+import { normalizeRepoRelative, resolveInRepo } from './paths';
 import { emit } from './hook-logger';
 import { parseHandoffFile } from './handoff';
 import {
@@ -27,7 +26,6 @@ import type {
   GateRun,
   HookStateData,
   PendingInlineCompletion,
-  PendingLogReadState,
   CohortTracker,
   PendingSkillStop,
   PendingVerificationGateState,
@@ -1100,195 +1098,6 @@ export function listDeclaredOutputWindowHandoffPaths(now: number = Date.now()): 
   return paths.sort();
 }
 
-/**
- * Set pending log read after Agent/Skill returns.
- * Stores into map keyed by normalized path — concurrent workers each get their own entry.
- */
-export function setPendingLogRead(logPath: string): void {
-  mutateHookStateStrict((state) => {
-    const key = normalizePath(logPath);
-
-    if (!state.pending_log_reads) {
-      state.pending_log_reads = {};
-    }
-
-    state.pending_log_reads[key] = {
-      path: logPath,
-      set_at: Date.now(),
-      tool_calls_since: 0,
-      read_id: crypto.randomUUID()
-    };
-  });
-}
-
-export function recordReadAcknowledgment(filePath: string, contentHash: string): void {
-  const key = normalizeRepoRelative(filePath);
-  if (readHookState(true).read_acknowledgments?.[key] === contentHash) {
-    return;
-  }
-  mutateHookStateStrict((state) => {
-    state.read_acknowledgments = state.read_acknowledgments || {};
-    state.read_acknowledgments[key] = contentHash;
-  });
-}
-
-export function setPendingLogReadUnlessAcknowledged(logPath: string): boolean {
-  return mutateHookStateStrict((state) => {
-    let currentHash: string | null = null;
-    try {
-      const content = fs.readFileSync(resolveRepoPathField(logPath));
-      currentHash = crypto.createHash('sha256').update(content).digest('hex');
-    } catch {
-      currentHash = null;
-    }
-    const acknowledged = state.read_acknowledgments?.[normalizeRepoRelative(logPath)];
-    if (currentHash !== null && acknowledged === currentHash) {
-      return false;
-    }
-    const key = normalizePath(logPath);
-    if (!state.pending_log_reads) {
-      state.pending_log_reads = {};
-    }
-    state.pending_log_reads[key] = {
-      path: logPath,
-      set_at: Date.now(),
-      tool_calls_since: 0,
-      read_id: crypto.randomUUID()
-    };
-    return true;
-  });
-}
-
-/**
- * Clear pending log read by specific path, or clear the oldest entry if no path given.
- */
-export function clearPendingLogRead(logPath?: string): void {
-  mutateHookStateStrict((state) => {
-    if (!state.pending_log_reads) return;
-
-    if (logPath) {
-      const key = normalizePath(logPath);
-      delete state.pending_log_reads[key];
-    } else {
-      // Clear oldest entry by set_at
-      let oldestKey: string | null = null;
-      let oldestTime = Infinity;
-      for (const [key, entry] of Object.entries(state.pending_log_reads)) {
-        if (entry.set_at < oldestTime) {
-          oldestTime = entry.set_at;
-          oldestKey = key;
-        }
-      }
-      if (oldestKey) {
-        delete state.pending_log_reads[oldestKey];
-      }
-    }
-
-    // Clean up empty map
-    if (Object.keys(state.pending_log_reads).length === 0) {
-      delete state.pending_log_reads;
-    }
-  });
-}
-
-/**
- * Get the oldest pending log read entry (backward-compatible single-entry API).
- */
-export function getPendingLogRead(): PendingLogReadState | null {
-  const state = readHookState();
-  if (!state.pending_log_reads) return null;
-  const entries = Object.values(state.pending_log_reads);
-  if (entries.length === 0) return null;
-  // Return oldest by set_at
-  return entries.reduce((oldest, entry) => entry.set_at < oldest.set_at ? entry : oldest);
-}
-
-/**
- * Get ALL pending log read entries (for enforcement rules checking concurrent workers).
- */
-export function getAllPendingLogReads(): PendingLogReadState[] {
-  const state = readHookState();
-  if (!state.pending_log_reads) return [];
-  return Object.values(state.pending_log_reads);
-}
-
-/**
- * Reconcile pending log reads against the filesystem and live declared-output windows.
- * - Log file exists -> reported (returned for warn/block counting)
- * - Log missing + live declared-output window covers the path -> in-flight (kept, exempt)
- * - Log missing + no live window -> dead (deleted)
- * Returns the reported entries.
- */
-export function commitPendingLogReadDeletions(observed: Array<{ key: string; read_id?: string; set_at: number }>): void {
-  if (observed.length === 0) return;
-  mutateHookStateStrict((state) => {
-    if (!state.pending_log_reads) return;
-    for (const item of observed) {
-      const current = state.pending_log_reads[item.key];
-      if (current && current.read_id === item.read_id && current.set_at === item.set_at) {
-        delete state.pending_log_reads[item.key];
-      }
-    }
-    if (Object.keys(state.pending_log_reads).length === 0) {
-      delete state.pending_log_reads;
-    }
-  });
-}
-
-export function reconcilePendingLogReads(now: number = Date.now()): PendingLogReadState[] {
-  const state = readHookState(true);
-  const pending = state.pending_log_reads || {};
-  const reported: PendingLogReadState[] = [];
-  const missing: Array<{ key: string; entry: PendingLogReadState }> = [];
-
-  for (const [key, entry] of Object.entries(pending)) {
-    if (fs.existsSync(resolveRepoPathField(entry.path))) {
-      reported.push(entry);
-    } else {
-      missing.push({ key, entry });
-    }
-  }
-
-  if (missing.length === 0) {
-    return reported;
-  }
-
-  const windows = state.active_declared_output_windows || {};
-  const expiredKeys: string[] = [];
-  const liveWindows: DeclaredOutputWindow[] = [];
-  for (const [windowKey, window] of Object.entries(windows)) {
-    if (window.expires_at <= now) {
-      expiredKeys.push(windowKey);
-    } else {
-      liveWindows.push(window);
-    }
-  }
-
-  const deadObservations: Array<{ key: string; read_id?: string; set_at: number }> = [];
-  for (const { key, entry } of missing) {
-    const normalized = normalizeRepoRelative(entry.path);
-    const covered = liveWindows.some((window) => windowCoversPath(window, normalized));
-    if (!covered) {
-      deadObservations.push({ key, read_id: entry.read_id, set_at: entry.set_at });
-    }
-  }
-
-  commitPendingLogReadDeletions(deadObservations);
-  if (expiredKeys.length > 0) {
-    pruneExpiredDeclaredOutputWindows(expiredKeys, now);
-  }
-
-  return reported;
-}
-
-/**
- * Quick check if any pending log reads exist.
- */
-export function hasPendingLogReads(): boolean {
-  const state = readHookState();
-  return !!(state.pending_log_reads && Object.keys(state.pending_log_reads).length > 0);
-}
-
 // ============================================================================
 // COHORT TRACKER (parallel-with phase groups)
 // ============================================================================
@@ -1459,29 +1268,6 @@ export function resolveVerificationGate(findingKey?: string): void {
       }
     }
   });
-}
-
-/**
- * Check if a path matches any pending log read entry (strict equality).
- * Returns the matching key for use with clearPendingLogRead, or null.
- */
-export function findMatchingPendingLogPath(filePath: string): string | null {
-  const state = readHookState();
-  if (!state.pending_log_reads) return null;
-  const normalizedFile = normalizeRepoRelative(filePath);
-  for (const key of Object.keys(state.pending_log_reads)) {
-    if (normalizeRepoRelative(key) === normalizedFile) {
-      return state.pending_log_reads[key].path;
-    }
-  }
-  return null;
-}
-
-/**
- * Check if a path matches any pending log read entry (strict equality).
- */
-export function isMatchingPendingLog(filePath: string): boolean {
-  return findMatchingPendingLogPath(filePath) !== null;
 }
 
 // ============================================================================

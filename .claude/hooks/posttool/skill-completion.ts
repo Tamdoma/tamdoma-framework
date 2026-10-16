@@ -9,7 +9,7 @@
  *
  * Order: (1) claim the dispatch record (already claimed -> return); (2) close
  * the declared-output window; (3) terminal logic (log resolve, killed-run
- * clearing, pending-log record, residue/HALT/failed veto, verification
+ * report, residue/HALT/failed veto, verification
  * gates, verified completion, HALT record); (4) finalize completed_at and
  * queue one result notice line on the record, returned to the caller.
  */
@@ -30,7 +30,6 @@ import {
   claimDispatch,
   clearEffortFailure,
   clearGateFindings,
-  clearPendingLogRead,
   closeDeclaredOutputWindow,
   finalizeDispatch,
   getPendingVerificationGate,
@@ -44,9 +43,7 @@ import {
   resolveDispatchIdentity,
   setEffortFailure,
   setPendingHalt,
-  setPendingLogReadUnlessAcknowledged,
   setPendingVerificationGate,
-  shouldEmitNotice,
   signalOriginRetired,
   takeDeferredProgressionsForRerun
 } from '../infrastructure/hook-state';
@@ -255,9 +252,9 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
   }
   const declaredLogPath = typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : null;
   if (!logPath && (resolvedLogPath || declaredLogPath !== null)) {
-    // Terminal return with no log on disk: the worker was killed. Clear any
-    // stale pending entries for both candidate paths and skip gates and
-    // progression — there is nothing to verify or advance.
+    // Terminal return with no log on disk: the worker was killed. Report both
+    // candidate paths and skip gates and progression — there is nothing to
+    // verify or advance.
     const killedEvidence = `killed run: no log on disk (resolved ${resolvedLogPath ?? 'none'}, declared ${declaredLogPath ?? 'none'})`;
     recordDispatchSkillFailure(dispatch, deliveryEvidence ?? ctx.skillFailure ?? killedEvidence, deliveryEvidence === null);
     if (skill) {
@@ -274,8 +271,6 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
         ? blockedResult(skillName, 'SKILL_FAILURE', null, null, ctx.skillFailure, null)
         : blockedResult(skillName, 'NO_LOG', declaredLogPath ?? resolvedLogPath, 'outputs.log_path', killedEvidence, null));
   }
-
-  recordSkillLog(logPath, skillName);
 
   // A residue log (coverage: residue) means the run did not finish its
   // route; an unresolved-facts read, a HALT, or a status: failed signal means
@@ -858,23 +853,6 @@ function finalizeDispatchRecord(dispatch: SkillDispatch | null, skillName: strin
 function resolveSkillLogPath(handoff: ParsedHandoff | null, toolOutput: string | undefined): string | null {
   return toolOutput?.match(/Log:\s*(\/?.spec\/[^\s]+\.md)/i)?.[1]
     || (typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : null);
-}
-
-function recordSkillLog(logPath: string | null, skillName: string): void {
-  if (logPath) {
-    const registered = setPendingLogReadUnlessAcknowledged(logPath);
-    if (registered) {
-      if (shouldEmitNotice('pending-log', 15000)) {
-        emit('NOTICE', 'pending-log', 'Read execution log before invoking next Skill', { path: logPath });
-      }
-    } else {
-      emit('INFO', 'pending-log-acknowledged', 'Log already acknowledged; skipping pending registration', { path: logPath });
-    }
-    return;
-  }
-  if (shouldEmitNotice('missing-log', 30000)) {
-    emit('WARN', 'missing-log', 'Skill output did not include a log path; universal logs expected', { skill: skillName });
-  }
 }
 
 interface SkillCompletionInput {
@@ -1582,12 +1560,7 @@ function resolveExistingSkillLogPath(logPath: string | null, handoff: ParsedHand
 
 function clearKilledSkillRun(logPath: string | null, handoff: ParsedHandoff | null): void {
   const declared = typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : null;
-  for (const candidate of [logPath, declared]) {
-    if (candidate) {
-      clearPendingLogRead(candidate);
-    }
-  }
-  emit('INFO', 'pending-log-cleared-missing', 'Skill returned without writing its log; treating the run as killed', {
+  emit('INFO', 'killed-run-no-log', 'Skill returned without writing its log; treating the run as killed', {
     resolvedPath: logPath,
     declaredPath: declared
   });

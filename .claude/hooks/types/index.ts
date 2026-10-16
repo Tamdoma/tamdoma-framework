@@ -107,8 +107,7 @@ export interface NormalizedInvocation {
 export type GateType =
   | 'checkpoint_gate'
   | 'pending_halt'
-  | 'parallel_override'
-  | 'pending_log_read';
+  | 'parallel_override';
 
 export type GateClearOn = 'consumed' | 'expired' | 'manual';
 
@@ -171,18 +170,11 @@ export interface SkillRegistry {
 
 export interface HookState {
   toolCallCount: number;
-  pendingLogRead: PendingLogRead | null;
   checkpointGate: Gate | null;
   pendingHalt: Gate | null;
   parallelOverride: Gate | null;
   noticeStats: Record<string, NoticeStats>;
   [key: string]: unknown;
-}
-
-export interface PendingLogRead {
-  logPath: string;
-  setAt: number;
-  toolCallsAtSet: number;
 }
 
 export interface NoticeStats {

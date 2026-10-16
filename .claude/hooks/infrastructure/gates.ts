@@ -8,7 +8,6 @@
  * - checkpoint_gate: Post-phase approval (manual clear only)
  * - pending_halt: Missing input resolution (manual clear)
  * - parallel_override: Sequential execution allow (consumed)
- * - pending_log_read: Log consumption enforcement (consumed)
  */
 
 import type { Gate, GateType, GateStatusValue, GateTypeDef, GateClearOn } from '../types';
@@ -37,11 +36,6 @@ export const GATE_TYPES: Record<GateType, GateTypeDef> = {
     clearOn: 'consumed',
     ttlKey: 'parallel_override_ttl_ms',
     description: 'Sequential execution override'
-  },
-  pending_log_read: {
-    clearOn: 'consumed',
-    ttlKey: null,
-    description: 'Log consumption enforcement'
   }
 };
 
