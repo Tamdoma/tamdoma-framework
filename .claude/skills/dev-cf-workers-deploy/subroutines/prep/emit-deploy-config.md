@@ -89,15 +89,16 @@ inputs:
     - key: workers_dev_url
       type: string
       description: Expected workers.dev base URL.
-    - key: zone_id
-      type: string
-      description: Cloudflare zone id for go-live DNS and redirect calls.
     - key: custom_domains
       type: array
       description: Hostnames to attach during go-live.
     - key: canonical_host
       type: string
       description: Canonical production hostname.
+    optional:
+    - key: zone_id
+      type: string
+      description: Cloudflare zone id for go-live DNS and redirect calls; null when the project deploys on workers.dev only with no zone yet.
 ---
 
 # Emit Deploy Config

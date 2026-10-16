@@ -2404,6 +2404,35 @@ describe('input-manifest-vocabulary', () => {
     expect(result.errors.join('\n').includes('Invalid value for input output_dir: string cannot be empty'), `An empty prep output_dir should report the string diagnostic: ${result.errors.join('; ')}`).toBeTruthy();
   });
 
+  test('dev-cf-workers-deploy prep declares zone_id optional and the docs show null for no zone yet', () => {
+    const skillManifest = getSkillInputs('dev-cf-workers-deploy');
+    const prepVariant = skillManifest?.variants?.find((variant) => variant.when.deploy_action === 'prep');
+    const skillZone = (prepVariant?.optional ?? []).find((entry) => entry.key === 'zone_id');
+    expect(skillZone !== undefined, 'SKILL.md prep variant must declare zone_id optional').toBe(true);
+    expect(skillZone?.description?.includes('null'), 'SKILL.md zone_id description must say null means no zone yet').toBe(true);
+    expect(
+      prepVariant?.required?.some((entry) => entry.key === 'zone_id') ?? false,
+      'zone_id must not remain a prep variant required input'
+    ).toBe(false);
+
+    for (const id of ['prep/emit-deploy-config', 'prep/resolve-deploy-target', 'validation/preflight']) {
+      const manifest = loadSubroutineInputs('dev-cf-workers-deploy', id);
+      const variant = manifest?.variants?.find((entry) => entry.when.deploy_action === 'prep');
+      const zone = (variant?.optional ?? []).find((entry) => entry.key === 'zone_id');
+      expect(zone !== undefined, `${id} prep variant must declare zone_id optional`).toBe(true);
+      expect(zone?.description?.includes('null'), `${id} zone_id description must say null means no zone yet`).toBe(true);
+      expect(
+        variant?.required?.some((entry) => entry.key === 'zone_id') ?? false,
+        `${id} must not keep zone_id in prep variant required`
+      ).toBe(false);
+    }
+
+    const quickref = fs.readFileSync(resolveInRepo('.claude/skills/dev-cf-workers-deploy/kit/quickref.md'), 'utf8');
+    const blueprint = fs.readFileSync(resolveInRepo('.claude/workspaces/website/blueprints/local-business-website.md'), 'utf8');
+    expect(quickref.includes('zone_id: null'), 'quickref example should show zone_id null for no zone yet').toBe(true);
+    expect(blueprint.includes('zone_id: null'), 'blueprint deploy.yaml seed should show zone_id null for no zone yet').toBe(true);
+  });
+
   test('present non-integer optional inputs retain legacy non-blocking semantics', () => {
     const result = validateHandoffSchema(legacyOptionalHandoff(), 'test-audit-technical-seo');
     expect(result.valid, `Optional path/string inputs should not enter required validation: ${result.errors.join('; ')}`).toBeTruthy();
@@ -2847,6 +2876,21 @@ test('Cloudflare prep config-relative build settings pass the live hook and loca
 
   expect(hookResult.valid, `Cloudflare prep live hook rejected ./dist or / config: ${hookResult.errors.join('; ')}`).toBe(true);
   expect(validate(handoff), `Cloudflare prep local schema rejected canonical config: ${ajv.errorsText(validate.errors)}`).toBe(true);
+});
+
+test('Cloudflare prep admits zone_id null or placeholder forms with empty custom_domains', () => {
+  const validate = validators.get(CLOUDFLARE_DEPLOY_SCHEMA_PATH) as ValidateFunction;
+  for (const [label, zone] of [['null', null], ['empty', ''], ['unset', 'UNSET_ZONE']] as const) {
+    const handoff = canonicalCloudflarePrepHandoff();
+    (handoff.inputs as Record<string, unknown>).zone_id = zone;
+    (handoff.inputs as Record<string, unknown>).custom_domains = [];
+    const hookResult = validateHandoffSchema({ ...handoff, route: 'prep' }, 'dev-cf-workers-deploy');
+    expect(hookResult.valid, `prep admission should accept zone_id ${label}: ${hookResult.errors.join('; ')}`).toBe(true);
+    expect(validate(handoff), `local prep schema should accept zone_id ${label}: ${ajv.errorsText(validate.errors)}`).toBe(true);
+  }
+  const missing = canonicalCloudflarePrepHandoff();
+  delete (missing.inputs as Record<string, unknown>).zone_id;
+  expect(validate(missing), 'local prep schema should keep zone_id required').toBe(false);
 });
 
 test('one shared Ajv instance compiles every discovered schema', () => {

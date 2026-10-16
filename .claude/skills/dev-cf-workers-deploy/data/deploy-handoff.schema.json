@@ -78,7 +78,7 @@
                 "type": "array",
                 "items": { "type": "string" }
               },
-              "zone_id": { "type": "string" },
+              "zone_id": { "type": ["string", "null"] },
               "custom_domains": {
                 "type": "array",
                 "items": { "type": "string" }

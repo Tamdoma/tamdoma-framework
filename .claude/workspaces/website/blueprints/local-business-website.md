@@ -1056,13 +1056,15 @@ worker:
   output_dir: <directory counted from the repo clone root; includes repo_subdirectory when it is not `/`, e.g. `website/dist`>
   repo_subdirectory: <directory>
   workers_dev_url: <url>
-  zone_id: <zone id>
+  zone_id: null
   custom_domains: [<hostnames>]
   canonical_host: <hostname>
 builds: {}
 go_live:
   durability_model: config_declared
 ```
+
+`zone_id: null` means no zone yet, and `custom_domains: []` is valid before go-live. Go-live requires a real zone id and at least one custom domain, including dry-run and unconfirmed preview.
 
 The seed is not standalone schema-valid by design. `repo.id` is resolved by `dev-cf-workers-setup` provision-handoff before deployment-prep, and `worker.artifact_authority`, `worker.workers_dev_post_go_live`, and `worker.liveness_routes` are supplied by `prep/emit-deploy-config`. The seed still loads because the owned-region projection validates only `builds`, `go_live.config_sync_smoke`, and `review`, and `builds: {}` is schema-valid. `deployment-prep` handoff inputs are drafted from this seed.
 

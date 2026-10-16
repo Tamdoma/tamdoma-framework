@@ -98,7 +98,7 @@ export type ProjectDeployConfig = {
     };
     workers_dev_url: string;
     liveness_routes?: string[];
-    zone_id: string;
+    zone_id: string | null;
     custom_domains: string[];
     canonical_host: string;
     workers_dev_post_go_live: "keep_enabled" | "disable_after_config_sync";
@@ -273,7 +273,7 @@ export type PrepHandoff = BaseHandoff & {
     repo_subdirectory?: string;
     workers_dev_url: string;
     liveness_routes?: string[];
-    zone_id: string;
+    zone_id: string | null;
     custom_domains: string[];
     canonical_host: string;
     build_poll_budget_seconds?: number;
@@ -458,6 +458,7 @@ export type PrepEvidence = {
   project_config_path: string;
   worker_name: string;
   forbidden_routing_keys_present: string[];
+  zone_id_replaced?: string;
   sitemap_skip?: {
     reason: "all_noindex";
     page_count: number;

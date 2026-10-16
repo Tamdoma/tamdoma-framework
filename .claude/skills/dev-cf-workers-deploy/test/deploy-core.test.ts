@@ -1005,6 +1005,99 @@ test("prep writes preview-safe wrangler config and project deploy config", async
   expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(true);
 });
 
+test("prep accepts a no-zone-yet handoff and writes zone_id null with empty custom_domains", async () => {
+  const fixture = await createFixture("prep-no-zone-yet");
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { zone_id: string | null; custom_domains: string[] } };
+  handoff.inputs.zone_id = null;
+  handoff.inputs.custom_domains = [];
+  await writeJson(fixture.prepHandoffPath, handoff);
+
+  const evidence = await runPrep(repoRelativePath(fixture.prepHandoffPath));
+
+  expect(evidence.deploy_action).toBe("prep");
+  const projectConfig = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(projectConfig.worker.zone_id).toBeNull();
+  expect(projectConfig.worker.custom_domains).toEqual([]);
+  expect(validateWithSchema(projectDeploySchema, projectConfig)).toBe(true);
+  const persistedEvidence = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-prep.json"), "utf8")) as { zone_id_replaced?: string };
+  expect(persistedEvidence.zone_id_replaced).toBeUndefined();
+});
+
+const writeGoLiveConfig = async (fixture: Fixture, workerOverrides: Record<string, unknown>): Promise<void> => {
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { worker: Record<string, unknown> };
+  config.worker = { ...config.worker, ...workerOverrides };
+  await writeYaml(fixture.projectConfigPath, config);
+};
+
+const applyGoLiveMode = async (fixture: Fixture, mode: "dry" | "unconfirmed" | "confirmed"): Promise<void> => {
+  const handoff = JSON.parse(await readFile(fixture.goLiveHandoffPath, "utf8")) as { inputs: { confirm_cutover?: boolean; dry_run?: boolean } };
+  if (mode === "unconfirmed") {
+    handoff.inputs.confirm_cutover = false;
+    delete handoff.inputs.dry_run;
+  } else if (mode === "confirmed") {
+    delete handoff.inputs.dry_run;
+  }
+  await writeJson(fixture.goLiveHandoffPath, handoff);
+};
+
+test("prep maps zone_id placeholders to null and records the replaced value", async () => {
+  for (const [label, supplied, expected, replaced] of [
+    ["empty", "", null, ""],
+    ["unset", "UNSET_ZONE", null, "UNSET_ZONE"],
+    ["real", "zone-1", "zone-1", undefined],
+  ] as const) {
+    const fixture = await createFixture(`prep-zone-${label}`);
+    const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { zone_id: string | null } };
+    handoff.inputs.zone_id = supplied;
+    await writeJson(fixture.prepHandoffPath, handoff);
+
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+
+    const projectConfig = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    expect(projectConfig.worker.zone_id, `zone_id ${supplied}`).toBe(expected);
+    const persistedEvidence = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-prep.json"), "utf8")) as { zone_id_replaced?: string };
+    expect(persistedEvidence.zone_id_replaced, `zone_id_replaced for ${supplied}`).toBe(replaced);
+    expect(validateWithSchema(deployLogSchema, persistedEvidence)).toBe(true);
+  }
+});
+
+test("go_live halts INVALID_CONFIG naming the field before any DNS read in every mode", async () => {
+  const badConfigs = [
+    { label: "zone-null", worker: { zone_id: null }, member: "worker.zone_id" },
+    { label: "zone-unset", worker: { zone_id: "UNSET_ZONE" }, member: "worker.zone_id" },
+    { label: "domains-empty", worker: { custom_domains: [] }, member: "worker.custom_domains" },
+  ];
+  const modes = ["dry", "unconfirmed", "confirmed"] as const;
+  for (const bad of badConfigs) {
+    for (const mode of modes) {
+      const fixture = await createFixture(`go-live-${bad.label}-${mode}`);
+      await runPrep(repoRelativePath(fixture.prepHandoffPath));
+      await writeGoLiveConfig(fixture, bad.worker);
+      await applyGoLiveMode(fixture, mode);
+      const requests = installDnsRecordsFetch({ "www.example.test": [], "example.test": [] });
+      let clientCreated = false;
+      const client = createRollbackClient([], [], [], "active");
+
+      const error = await runGoLive(repoRelativePath(fixture.goLiveHandoffPath), readinessDependencies(), {
+        createCfRestClient: () => {
+          clientCreated = true;
+          return client;
+        },
+      }).then(
+        () => { throw new Error(`go-live ${bad.label}/${mode} unexpectedly succeeded`); },
+        (caught: unknown) => caught,
+      );
+
+      expect(error, `${bad.label}/${mode}`).toBeInstanceOf(DeployHalt);
+      expect((error as DeployHalt).code, `${bad.label}/${mode}`).toBe("INVALID_CONFIG");
+      expect((error as DeployHalt).context.member, `${bad.label}/${mode}`).toBe(bad.member);
+      expect(clientCreated, `${bad.label}/${mode} created a Cloudflare client`).toBe(false);
+      expect(requests.filter((request) => request.url.includes("/dns_records")), `${bad.label}/${mode} read DNS`).toEqual([]);
+      expect(existsSync(path.join(fixture.logsDir, "workers-deploy-error.json")), `${bad.label}/${mode}`).toBe(true);
+    }
+  }
+});
+
 test("prep rerun preserves current enriched downstream-owned regions", async () => {
   const fixture = await createFixture("prep-preserves-current-enriched");
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
@@ -1323,8 +1416,8 @@ test("prep full-schema precheck protects target config writes", async () => {
   const wranglerPath = path.join(fixture.projectRoot, "wrangler.jsonc");
   const wranglerBefore = "{\"sentinel\":true}\n";
   await writeFile(wranglerPath, wranglerBefore);
-  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { custom_domains: string[] } };
-  handoff.inputs.custom_domains = [];
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { liveness_routes: string[] } };
+  handoff.inputs.liveness_routes = ["bad"];
   await writeJson(fixture.prepHandoffPath, handoff);
 
   await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toThrow("schema validation failed");
@@ -4429,7 +4522,7 @@ test("REST dry run performs no fetch for mutating methods", async () => {
     },
     builds: {},
     go_live: { durability_model: "api_preserved" },
-  }, "www.example.test");
+  }, "www.example.test", "zone-1");
   await expect(client.deleteDnsRecord("zone-1", "dns-1")).resolves.toBe("dns-1");
   await expect(client.createDnsRecord("zone-1", {
     id: "dns-1",
@@ -4489,7 +4582,7 @@ test("REST attach custom domain uses the PUT workers/domains endpoint", async ()
     },
     builds: {},
     go_live: { durability_model: "api_preserved" },
-  }, "www.example.test");
+  }, "www.example.test", "zone-1");
 
   expect(status).toBe("www.example.test");
   expect(requests).toEqual([
@@ -4686,7 +4779,7 @@ test("REST canonical redirect skips mutation when only the canonical host exists
     },
     builds: {},
     go_live: { durability_model: "api_preserved" },
-  });
+  }, "zone-1");
   expect(status).toBe("skipped_no_redirect_hosts");
   expect(fetches).toBe(0);
 });
@@ -4732,7 +4825,7 @@ test("REST canonical redirect sends only rules for populated redirect hosts", as
     },
     builds: {},
     go_live: { durability_model: "api_preserved" },
-  });
+  }, "zone-1");
   const body = JSON.parse(canonicalRedirectBody) as {
     rules: [{
       action: string;

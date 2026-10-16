@@ -44,13 +44,15 @@ worker:
   output_dir: website/dist
   repo_subdirectory: website
   workers_dev_url: https://client-site.tamdoma.workers.dev
-  zone_id: "<zone id>"
+  zone_id: null
   custom_domains: ["www.example.com"]
   canonical_host: www.example.com
 builds: {}
 go_live:
   durability_model: config_declared
 ```
+
+`zone_id: null` means no zone yet, and `custom_domains: []` is valid before go-live. Go-live requires a real zone id and at least one custom domain, including dry-run and unconfirmed preview.
 
 `output_dir` counts from the repo clone root and includes `repo_subdirectory` when it is not `/` — for a site in `website/`, `website/dist`. deploy.yaml is machine-written: prep and later deploy actions rewrite the file whole, comments are not kept, and notes belong in workspace docs under `.spec/workspaces/<workspace>/`.
 

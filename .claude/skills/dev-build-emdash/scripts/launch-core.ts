@@ -75,10 +75,10 @@ const parseYamlFile = (raw: string, label: string): unknown => {
 };
 
 // Minimal structural validation, called exactly once per file before use.
-// Full project-deploy schema requires worker.emdash when runtime is emdash
-// and custom_domains minItems 1, but preflight itself writes runtime before
-// the emdash block lands and runs before go-live domains exist, so it
-// accepts those intermediate states.
+// Full project-deploy schema requires worker.emdash when runtime is emdash, and
+// admits custom_domains [] with zone_id null, but preflight itself writes runtime
+// before the emdash block lands and runs before go-live domains or a zone exist,
+// so it accepts those intermediate states.
 const validateRegistry = (raw: unknown): DeployAccountsRegistry => {
   if (!isRecord(raw)) throw new CodedError("LAUNCH_PREFLIGHT_FAILED", "registry must be an object");
   if (raw["_schema_version"] !== "1.0.0") {

@@ -34,8 +34,8 @@ export type CfRestClient = {
   deleteDnsRecord(zoneId: string, recordId: string): Promise<string>;
   createDnsRecord(zoneId: string, record: DnsRecord): Promise<DnsRecord>;
   listCertificatePacks(zoneId: string): Promise<CertificatePackLookup>;
-  attachCustomDomain(config: ProjectDeployConfig, hostname: string): Promise<string>;
-  createCanonicalRedirect(config: ProjectDeployConfig): Promise<string>;
+  attachCustomDomain(config: ProjectDeployConfig, hostname: string, zoneId: string): Promise<string>;
+  createCanonicalRedirect(config: ProjectDeployConfig, zoneId: string): Promise<string>;
 };
 
 type CfResponse<T> = {
@@ -532,7 +532,7 @@ export const createCfRestClient = (
       }
     },
 
-    async attachCustomDomain(config: ProjectDeployConfig, hostname: string): Promise<string> {
+    async attachCustomDomain(config: ProjectDeployConfig, hostname: string, zoneId: string): Promise<string> {
       const response = await request<{ id?: string; hostname?: string }>(
         accountBase,
         "/workers/domains",
@@ -542,7 +542,7 @@ export const createCfRestClient = (
             hostname,
             service: config.worker.name,
             environment: "production",
-            zone_id: config.worker.zone_id,
+            zone_id: zoneId,
           }),
         },
         "connectors/custom-domain-attach",
@@ -554,11 +554,11 @@ export const createCfRestClient = (
       return response.result.hostname ?? halt("CF_CUSTOM_DOMAIN_FAILED", "Cloudflare response missing custom domain hostname", "connectors/custom-domain-attach", { hostname });
     },
 
-    async createCanonicalRedirect(config: ProjectDeployConfig): Promise<string> {
+    async createCanonicalRedirect(config: ProjectDeployConfig, zoneId: string): Promise<string> {
       const redirectHosts = config.worker.custom_domains.filter((hostname) => hostname !== config.worker.canonical_host);
       if (redirectHosts.length === 0) return "skipped_no_redirect_hosts";
       const response = await request<{ id?: string }>(
-        zoneBase(config.worker.zone_id),
+        zoneBase(zoneId),
         "/rulesets/phases/http_request_dynamic_redirect/entrypoint",
         {
           method: "PUT",
