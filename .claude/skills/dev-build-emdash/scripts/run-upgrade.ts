@@ -50,7 +50,7 @@ import {
   verifyRemoteProductionCommit as verifyRemoteProductionCommitReal,
 } from "../../dev-cf-workers-deploy/scripts/libraries/repo-provision";
 import type { GitCommandRunner, GitCommandResult, TransportRemote } from "../../dev-cf-workers-deploy/scripts/libraries/repo-provision";
-import { checkLiveness, verifyDeployedSitemap } from "../../dev-cf-workers-deploy/scripts/deploy-core";
+import { assertBuildCommit, checkLiveness, verifyDeployedSitemap } from "../../dev-cf-workers-deploy/scripts/deploy-core";
 import {
   NOT_FOUND,
   readBackupObject,
@@ -927,7 +927,8 @@ const recordStep = async (out: JsonObject, key: string, fn: () => Promise<JsonOb
   try {
     out[key] = await fn();
   } catch (error: unknown) {
-    out[key] = { ok: false, code: codedEntry(error).code, error: safeMessage(error) };
+    const context = error instanceof DeployHalt ? error.context : {};
+    out[key] = { ok: false, code: codedEntry(error).code, error: safeMessage(error), ...context };
   }
 };
 
@@ -1010,13 +1011,14 @@ const pushPath = async (
       throw new CodedError("UPGRADE_CONFIG_INVALID", "deploy config has no builds.production_trigger_uuid");
     }
     const client = getClient(ctx);
-    const buildUuid = await client.triggerBuild(triggerUuid, productionBranch);
+    const buildUuid = await client.triggerBuild(triggerUuid, productionBranch, opts.expectedCommit);
     const deadline = ctx.now().getTime() + (ctx.config.worker.build_poll_budget_seconds ?? BUILD_POLL_DEFAULT_BUDGET_SECONDS) * 1000;
     let status: string = "pending";
     while (status === "pending" && ctx.now().getTime() < deadline) {
       status = await client.buildStatus(buildUuid);
       if (status === "pending") await ctx.sleep(BUILD_POLL_INTERVAL_MS);
     }
+    if (status === "success") await assertBuildCommit(client, buildUuid, opts.expectedCommit, false);
     return { ok: status === "success", build_uuid: buildUuid, status };
   });
   const runMigrate = makeRunMigrate(ctx);

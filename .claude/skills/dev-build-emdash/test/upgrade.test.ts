@@ -139,6 +139,7 @@ interface RunCalls {
   pushes: number;
   verifies: number;
   triggerBuilds: number;
+  buildPins: Array<string | undefined>;
   gitCalls: string[][];
   fetchCalls: Array<{ url: string; method: string; hasAccess: boolean; hasAuth: boolean }>;
   appInputs: AccessAppInput[];
@@ -156,6 +157,7 @@ const newRunCalls = (): RunCalls => ({
   pushes: 0,
   verifies: 0,
   triggerBuilds: 0,
+  buildPins: [],
   gitCalls: [],
   fetchCalls: [],
   appInputs: [],
@@ -210,11 +212,13 @@ const gateClient = (calls: RunCalls, overrides: Partial<CfRestClient> = {}): CfR
     zoneByName: unexpectedCall("zoneByName"),
     listEmailSendingSubdomains: unexpectedCall("listEmailSendingSubdomains"),
     accountSubscriptions: unexpectedCall("accountSubscriptions"),
-    triggerBuild: async () => {
+    triggerBuild: async (_triggerUuid: string, _branch: string, commitHash?: string) => {
       calls.triggerBuilds += 1;
+      calls.buildPins.push(commitHash);
       return "build-uuid-1";
     },
     buildStatus: async () => "success" as const,
+    buildCommit: async () => calls.head,
     dnsRecords: unexpectedCall("dnsRecords"),
     deleteDnsRecord: unexpectedCall("deleteDnsRecord"),
     createDnsRecord: unexpectedCall("createDnsRecord"),
@@ -706,6 +710,47 @@ test("go halts UPGRADE_DRILL_COMMIT_MISMATCH when the backup manifest commit dif
   const error = await captureCode(() => cliMain(harness.runArgv(), harness.deps));
   expect(error.code).toBe("UPGRADE_DRILL_COMMIT_MISMATCH");
   expect(harness.calls.order).toContain("runBackupSite");
+});
+
+test("push pins its build to the bump commit and a different recorded commit marks the build step BUILD_COMMIT_MISMATCH", async () => {
+  for (const recorded of ["pin", "sha-other"] as const) {
+    const harness = await newRunHarness({ decisions: { bump: "go", push: "no-go" }, commitSha: BUMP_COMMIT });
+    const base = gateClient(harness.calls);
+    harness.deps.client = {
+      ...base,
+      buildCommit: async () => recorded === "pin" ? (harness.calls.buildPins.at(-1) ?? "") : recorded,
+    } as CfRestClient;
+
+    const error: { code: string } = await captureCode(() => cliMain(harness.runArgv(), harness.deps));
+
+    const record = (await harness.latestRecord()) as { push?: Record<string, unknown>; rollback?: Record<string, unknown> };
+    const build = (record.push ?? {})["build"] as Record<string, unknown> | undefined;
+    if (recorded === "pin") {
+      // The no-go rollback push must pin its build to the revert head too.
+      expect(harness.calls.buildPins).toEqual([BUMP_COMMIT, "sha-revert-3"]);
+      expect(error.code).toBe("UPGRADE_NO_GO");
+      expect(build).toMatchObject({ ok: true, build_uuid: "build-uuid-1" });
+      const rollbackBuild = (record.rollback?.["push"] as Record<string, unknown> | undefined)?.["build"] as Record<string, unknown> | undefined;
+      expect(rollbackBuild).toMatchObject({ ok: true, build_uuid: "build-uuid-1" });
+    } else {
+      // The no-go rollback push pins the revert head and hits the same mismatch.
+      expect(harness.calls.buildPins).toEqual([BUMP_COMMIT, "sha-revert-3"]);
+      expect(build).toMatchObject({
+        ok: false,
+        code: "BUILD_COMMIT_MISMATCH",
+        build_uuid: "build-uuid-1",
+        expected: BUMP_COMMIT,
+        recorded: "sha-other",
+      });
+      const rollbackBuild = (record.rollback?.["push"] as Record<string, unknown> | undefined)?.["build"] as Record<string, unknown> | undefined;
+      expect(rollbackBuild).toMatchObject({
+        ok: false,
+        code: "BUILD_COMMIT_MISMATCH",
+        expected: "sha-revert-3",
+        recorded: "sha-other",
+      });
+    }
+  }
 });
 
 test("rollback prints the manual restore command and never executes time-travel restore", async () => {

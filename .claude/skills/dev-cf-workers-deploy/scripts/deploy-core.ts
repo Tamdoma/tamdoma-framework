@@ -961,6 +961,26 @@ const pollBuild = async (client: ReturnType<typeof createCfRestClient>, buildUui
   });
 };
 
+// Reads the build's recorded commit once after a successful poll and requires it
+// to equal the commit the trigger request was pinned to. An empty or different
+// record means the build compiled the wrong source, so nothing is recorded live.
+export const assertBuildCommit = async (
+  client: CfRestClient,
+  buildUuid: string,
+  expected: string,
+  dryRun: boolean,
+): Promise<void> => {
+  if (dryRun) return;
+  const recorded = await client.buildCommit(buildUuid);
+  if (recorded !== expected) {
+    halt("BUILD_COMMIT_MISMATCH", "the build record's commit differs from the pinned commit", "validation/build-poll", {
+      build_uuid: buildUuid,
+      expected,
+      recorded,
+    });
+  }
+};
+
 const assertConfigSyncSmokeSettled = (config: ProjectDeployConfig, dryRun: boolean): void => {
   if (dryRun) return;
   const smoke = config.go_live.config_sync_smoke;
@@ -2476,7 +2496,7 @@ export const runReviewDeploy = async (
     const productionTriggerUuid = config.builds.production_trigger_uuid
       ?? halt("BUILDS_TRIGGER_FAILED", "review_deploy requires the established production build trigger", "validation/preflight");
     const client = (dependencies.createCfRestClient ?? createCfRestClient)(account, dryRun);
-    const buildUuid = await client.triggerBuild(productionTriggerUuid, config.worker.production_branch);
+    const buildUuid = await client.triggerBuild(productionTriggerUuid, config.worker.production_branch, commitSha);
     const buildStatus = await pollBuild(client, buildUuid, config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds);
     if (buildStatus !== "success") {
       halt("BUILD_POLL_FAILED", "review Workers Build reached a non-success terminal state", "validation/build-poll", {
@@ -2484,6 +2504,7 @@ export const runReviewDeploy = async (
         status: buildStatus,
       });
     }
+    await assertBuildCommit(client, buildUuid, commitSha, dryRun);
     const affectedFiles = [
       ...reviewInstalledFiles(handoff.inputs.project_root),
       ...handoff.inputs.affected_files,
@@ -2835,7 +2856,7 @@ const runEmdashBringUp = async (context: EmdashBringUpContext): Promise<BringUpE
   }
   const resolvedProductionTrigger = productionTriggerUuid ?? config.builds.production_trigger_uuid ?? "dry-run-trigger";
   recovery.production_trigger_uuid = resolvedProductionTrigger;
-  const firstBuildUuid = await client.triggerBuild(resolvedProductionTrigger, config.worker.production_branch);
+  const firstBuildUuid = await client.triggerBuild(resolvedProductionTrigger, config.worker.production_branch, configCommitSha);
   recovery.first_build_uuid = firstBuildUuid;
   const firstBuildStatus = await pollBuild(client, firstBuildUuid, config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds);
   if (firstBuildStatus !== "success") {
@@ -2844,6 +2865,7 @@ const runEmdashBringUp = async (context: EmdashBringUpContext): Promise<BringUpE
       status: firstBuildStatus,
     });
   }
+  await assertBuildCommit(client, firstBuildUuid, configCommitSha, dryRun);
   if (!dryRun) await proveEmdashEmailBinding(client, config.worker.name);
   const livenessCheck = dryRun
     ? { skipped: true as const, reason: "dry_run" }
@@ -2998,12 +3020,14 @@ export const runBringUp = async (
         build_token_uuid: buildTokenUuid,
       });
     }
-    const firstBuildUuid = await client.triggerBuild(productionTriggerUuid, config.worker.production_branch);
+    const pinnedCommit = sourceProof?.commit_sha ?? "dry-run";
+    const firstBuildUuid = await client.triggerBuild(productionTriggerUuid, config.worker.production_branch, pinnedCommit);
     recovery.first_build_uuid = firstBuildUuid;
     const firstBuildStatus = await pollBuild(client, firstBuildUuid, config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds);
     if (firstBuildStatus !== "success") halt("BUILD_POLL_FAILED", "first Workers Build reached a non-success terminal state", "validation/build-poll", { build_uuid: firstBuildUuid, status: firstBuildStatus });
-    if (!dryRun) {
-      config = await persistLiveCommit(handoff.inputs.project_config_path, config, await localHeadSha(handoff.inputs.project_root, "phases/bring-up"), new Date().toISOString());
+    await assertBuildCommit(client, firstBuildUuid, pinnedCommit, dryRun);
+    if (!dryRun && sourceProof !== null) {
+      config = await persistLiveCommit(handoff.inputs.project_config_path, config, sourceProof.commit_sha, new Date().toISOString());
     }
     const livenessCheck = dryRun ? { skipped: true as const, reason: "dry_run" } : await checkLiveness(config.worker.workers_dev_url, config.worker.liveness_routes ?? ["/"], "validation/workers-dev-liveness");
     const sitemapVerification = dryRun
@@ -3174,7 +3198,7 @@ const proveReviewOffDeployment = async (
     ?? halt("REVIEW_MODE_ACTIVE", "go_live cannot prove review-off without the production build trigger", "validation/review-off", {
       review_mode_active: true,
     });
-  const buildUuid = await client.triggerBuild(productionTriggerUuid, config.worker.production_branch);
+  const buildUuid = await client.triggerBuild(productionTriggerUuid, config.worker.production_branch, source.commitSha);
   const buildStatus = await pollBuild(client, buildUuid, config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds);
   if (buildStatus !== "success") {
     halt("REVIEW_MODE_ACTIVE", "review-off Workers Build did not succeed", "validation/review-off", {
@@ -3183,6 +3207,7 @@ const proveReviewOffDeployment = async (
       status: buildStatus,
     });
   }
+  await assertBuildCommit(client, buildUuid, source.commitSha, false);
   let widgetProbe: ReviewAbsentProbe;
   try {
     widgetProbe = await (dependencies.probeReviewWidget ?? probeReviewWidget)(config.worker.workers_dev_url, "absent");
@@ -3328,7 +3353,7 @@ const attachEmdashGoLiveConfig = async ({
     ?? halt("BUILDS_TRIGGER_FAILED", "emdash go-live requires the established production build trigger", "connectors/builds-wiring");
   // The Astro site origin (sitemap, canonicals) is the build's SITE variable, so the go-live build must see the domain.
   await assertEmdashTriggerVars(client, productionTriggerUuid, siteUrl, emdash.bun_version);
-  const buildUuid = await client.triggerBuild(productionTriggerUuid, config.worker.production_branch);
+  const buildUuid = await client.triggerBuild(productionTriggerUuid, config.worker.production_branch, commitSha);
   const buildStatus = await pollBuild(client, buildUuid, config.worker.build_poll_budget_seconds ?? defaultBuildPollBudgetSeconds);
   if (buildStatus !== "success") {
     halt("EMDASH_BUILD_FAILED", "emdash go-live Workers Build reached a non-success terminal state", "validation/build-poll", {
@@ -3336,6 +3361,7 @@ const attachEmdashGoLiveConfig = async ({
       status: buildStatus,
     });
   }
+  await assertBuildCommit(client, buildUuid, commitSha, false);
   return await readBackEmdashSiteUrl(client, config.worker.name, siteUrl);
 };
 
