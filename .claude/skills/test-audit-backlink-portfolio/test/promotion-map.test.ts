@@ -31,6 +31,10 @@ const runVerifier = (extraArgs: string[] = []): RunResult => {
 };
 
 describe("verify-promotion-map", () => {
+  // Prevents promoting a run-folder output no writer declares, or leaving a
+  // declared output neither mapped nor excluded, so the promoted pack silently
+  // gains or loses an artifact. Accepts a new mapped source once its writer
+  // declares it in outputs_written.
   test("the live skill tree pairs every mapped source with a writer declaration", () => {
     const result = runVerifier();
     expect(`${result.status}: ${result.stderr.trim()}`).toBe("0: ");
@@ -52,6 +56,9 @@ describe("verify-promotion-map", () => {
 });
 
 describe("promotion smoke removal and wiring", () => {
+  // Prevents the retired smoke-promotion lane from returning, or the map test
+  // from dropping out of rest-b so promotion runs unchecked at merge. Accepts
+  // other scripts added to rest-b.
   test("smoke-promotion.ts is deleted and its package lane replaced", () => {
     expect(existsSync(join(skillRoot, "scripts", "smoke-promotion.ts"))).toBe(false);
     const scripts = (JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")) as { scripts: Record<string, string> }).scripts;

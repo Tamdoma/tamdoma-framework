@@ -4,6 +4,22 @@
  *
  * Validates handoff JSON structure for Skill invocations.
  * For Skill tool: handoff is required
+ *
+ * argument-kind-invalid: prevents a skill whose frontmatter lacks a valid
+ * argument-kind from running, since the hook cannot tell whether its argument
+ * is a handoff to validate. Accepts `argument-kind: positional` skills, which
+ * skip the handoff checks.
+ *
+ * handoff-missing: prevents a handoff-kind skill from starting without its
+ * declared inputs because no handoff path was passed. Accepts the path as the
+ * Skill argument.
+ *
+ * handoff-invalid: prevents a skill from running on a handoff path that does
+ * not exist or is not valid JSON. Accepts any path that resolves to a JSON file.
+ *
+ * handoff-schema-invalid: prevents a skill from starting on a handoff whose
+ * structure or inputs fail validate-handoff-schema, so it never runs on wrong
+ * or missing inputs. Accepts a handoff that passes with warnings only.
  */
 
 import { makeRuleResult, pushBlock, pushWarn } from '../../hook-logger';

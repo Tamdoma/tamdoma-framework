@@ -4,6 +4,18 @@
  *
  * Blocks new Agent/Skill spawns if a verification gate has failed.
  * Resolution: re-run the gate script; if it passes, call resolveVerificationGate().
+ *
+ * verification-gate (gate finding): prevents other skills from building on a
+ * phase whose verification gate finding failed. Accepts a re-run of the failed
+ * skill in the same phase, which is the recovery path.
+ *
+ * verification-gate (checker complaint): prevents spawns while a triaged
+ * checker complaint stays unresolved for its phase. Accepts the complaint once
+ * its disposition is accepted and current.
+ *
+ * effort-failure: prevents later spawns after a dispatch ran a pinned skill at
+ * an effort other than its pin. Accepts unverified effort entries, which hold
+ * only their own dispatch.
  */
 
 import { makeRuleResult, pushBlock } from '../../hook-logger';

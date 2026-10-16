@@ -7,6 +7,25 @@
  * Inputs: shared section-shape contract, component-map declarations, blueprint Phase Contracts rows, and scanner fixtures.
  * Outputs: deterministic section-shape alignment findings.
  * Exit codes: 0 clean or report-only legacy flat-consumer findings; 1 contract violations; 2 scanner errors.
+ *
+ * Prevented outcomes, one per finding family:
+ * - SECTION_SHAPE_UNDECLARED: prevents a composition section, content atom or fixture case with no shared section
+ *   role, so the writer, extractor and component have no agreed shape for it. Accepts a conditional section that is
+ *   absent.
+ * - SECTION_SHAPE_MISMATCH: prevents writer markdown whose detected shape differs from its role's shape_kind, for
+ *   example bullets under a card-grid role, so the extractor projects fields the component does not read. Accepts
+ *   any markdown that detects as the role's shape_kind.
+ * - COMPONENT_SHAPE_UNDECLARED: prevents a content-rendering component (comp-section-*, comp-block-*) without a
+ *   consumes_shape list of known roles, so nothing ties it to the props it renders. Accepts layout components
+ *   without consumes_shape.
+ * - BLUEPRINT_ROW_MISSING: prevents a website or landing-page blueprint losing its section-shape-alignment Phase
+ *   Contracts row or upkeep gate, so this scan stops running for that blueprint. Accepts other text around the row.
+ * - FIXTURE_EXPECTATION_MISMATCH: prevents a scanner change that stops a fixture's expected findings firing, or makes
+ *   new ones fire. Accepts findings in any order.
+ * - LEGACY_FLAT_CONSUMER (report-only): reports a structured-role component template that still reads flat entry.*
+ *   fields. Accepts it without failing during migration.
+ * - scanner_errors: prevent a missing contract, wrong 13-role vocabulary, missing fixture or unparsable JSON from
+ *   passing as a clean scan. Accepts unparsable composition fixtures, which are skipped.
  */
 
 import * as fs from 'fs';

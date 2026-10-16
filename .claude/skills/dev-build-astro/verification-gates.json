@@ -8,7 +8,7 @@
       "blocking": true,
       "script": "scripts/verify-404.js",
       "args": ["${project_path}", "--dist-root", "${dist_root}"],
-      "description": "Verifies the built site emits a real dist/404.html and rejects meta-refresh redirect stubs. Requires the head robots meta to carry the `noindex` token (FOUR_OH_FOUR_NOINDEX_MISSING) and zero canonical, og:url, or twitter:url head tags (FOUR_OH_FOUR_TAGGED:<tag>).",
+      "description": "Verifies the built site emits a real dist/404.html and rejects meta-refresh redirect stubs. Requires the head robots meta to carry the `noindex` token (FOUR_OH_FOUR_NOINDEX_MISSING) and zero canonical, og:url, or twitter:url head tags (FOUR_OH_FOUR_TAGGED:<tag>). Prevents a missing or meta-refresh 404 page that turns every bad URL into a redirect, and a 404 page that search engines index or that claims a canonical URL. Accepts robots tokens in any case and order, such as `NOINDEX, follow`.",
       "timeout_ms": 15000
     },
     {
@@ -17,7 +17,7 @@
       "blocking": true,
       "script": "scripts/verify-composition-coverage.js",
       "args": ["--project-path", "${project_path}", "--composition-maps-path", "${composition_maps_path}", "--component-library-path", "${component_library_path}"],
-      "description": "Sole authority for render coverage: verifies composition JSONs have matching data files, section references resolve, canonical dataSource projections have generated shared datasets with no declared projection orphans, TypeScript composition bindings are valid, and all render-eligible data keys are accounted for (zero orphan keys in strict mode). Also owns section content purity and hero H1 label-duplication on JSON data entries: registered narrative fields must carry no disclaimer/legal copy (SECTION_DISCLAIMER_IN_NARRATIVE) and hero H1 values must not be label-prefixed duplications of same-entry eyebrow/category labels (HERO_H1_EYEBROW_DUPLICATION), with the H1 carrier resolved through the approved component render; the TS-heuristic extraction lane is not covered by these two checks. Skill documentation also requires enriched composition fields (`props`, `images`) to survive the content-extraction merge step when present, but script-level enforcement for those enriched fields is a follow-up and is not claimed here. Emits machine-readable render-coverage report for downstream consumption.",
+      "description": "Sole authority for render coverage: verifies composition JSONs have matching data files, section references resolve, canonical dataSource projections have generated shared datasets with no declared projection orphans, TypeScript composition bindings are valid, and all render-eligible data keys are accounted for (zero orphan keys in strict mode). Also owns section content purity and hero H1 label-duplication on JSON data entries: registered narrative fields must carry no disclaimer/legal copy (SECTION_DISCLAIMER_IN_NARRATIVE) and hero H1 values must not be label-prefixed duplications of same-entry eyebrow/category labels (HERO_H1_EYEBROW_DUPLICATION), with the H1 carrier resolved through the approved component render; the TS-heuristic extraction lane is not covered by these two checks. Skill documentation also requires enriched composition fields (`props`, `images`) to survive the content-extraction merge step when present, but script-level enforcement for those enriched fields is a follow-up and is not claimed here. Emits machine-readable render-coverage report for downstream consumption. Prevents approved sections or written data keys from silently dropping off a built page because no data file, section reference or binding carries them, plus disclaimer copy inside narrative fields and hero H1s that repeat the same entry's eyebrow label. Accepts metadata keys such as `meta`, `seo`, `slug` and `title` that no section renders.",
       "timeout_ms": 15000
     },
     {
@@ -26,7 +26,7 @@
       "blocking": true,
       "script": "scripts/verify-astro-data-granularity.js",
       "args": ["${project_path}", "--max-json-kb", "200", "--dist-root", "${dist_root}"],
-      "description": "Verifies no dist JSON exceeds 200KB budget",
+      "description": "Verifies no dist JSON exceeds 200KB budget. Prevents the site from shipping a JSON file over 200KB to visitors, and a central bundle such as `src/data/pages.json` that holds every page's content in one file instead of one file per route. Accepts index files under `src/data`, which only warn.",
       "timeout_ms": 15000
     },
     {
@@ -35,7 +35,7 @@
       "blocking": true,
       "script": "scripts/verify-astro-architecture.js",
       "args": ["${project_path}", "--composition-maps-path", "${composition_maps_path}", "--component-library-path", "${component_library_path}", "--strict", "--dist-root", "${dist_root}"],
-      "description": "Verifies no prohibited files, per-page data, component coverage, composition parity, overflow compliance, CUSTOM page file strategy, content truncation patterns (expanded to all .astro files), inline URL synthesis from sibling slugs, and the byte-exact sitemap finalizer/config pair. Check 5 (literal text content in pages) is warning-only even under --strict. Consumes render-coverage report from composition-coverage gate.",
+      "description": "Verifies no prohibited files, per-page data, component coverage, composition parity, overflow compliance, CUSTOM page file strategy, content truncation patterns (expanded to all .astro files), inline URL synthesis from sibling slugs, and the byte-exact sitemap finalizer/config pair. Check 5 (literal text content in pages) is warning-only even under --strict. Consumes render-coverage report from composition-coverage gate. Prevents source patterns that ship a broken page while the build still succeeds, such as `.slice(0, n)` truncating approved copy, an external font `@import url()` that Tailwind v4 drops silently, or a sitemap finalizer that differs from the framework pair. Accepts literal text in page files, which Check 5 reports as a warning only.",
       "timeout_ms": 30000
     },
     {
@@ -44,7 +44,7 @@
       "blocking": true,
       "script": "scripts/verify-markdown-leak.js",
       "args": ["${project_path}", "--dist-root", "${dist_root}"],
-      "description": "Verifies no markdown emphasis tokens (\\*\\*, [..](/..), # heading, \\`..\\`), escaped or typographic HTML comment markers (<!--, -->, <!—, <!–), or authoring lexemes from _shared/constants/authoring-lexeme-denylist.json (citation nugget, placeholder, note to editor, component:, TODO, FIXME, TBD, DRAFT) leak into rendered dist/**/*.html outside <script>, <style>, <pre>, <code> blocks. Co-equal blocking with architecture-compliance Check 13.",
+      "description": "Verifies no markdown emphasis tokens (\\*\\*, [..](/..), # heading, \\`..\\`), escaped or typographic HTML comment markers (<!--, -->, <!—, <!–), or authoring lexemes from _shared/constants/authoring-lexeme-denylist.json (citation nugget, placeholder, note to editor, component:, TODO, FIXME, TBD, DRAFT) leak into rendered dist/**/*.html outside <script>, <style>, <pre>, <code> blocks. Co-equal blocking with architecture-compliance Check 13. Prevents visitors from seeing raw markdown such as `**bold**`, stray comment markers or authoring notes like TODO in published page text. Accepts the same tokens inside script, style, pre and code blocks, such as a code sample.",
       "timeout_ms": 30000
     },
     {
@@ -53,7 +53,7 @@
       "blocking": true,
       "script": "scripts/verify-h1-meta-content.js",
       "args": ["${project_path}", "--dist-root", "${dist_root}"],
-      "description": "Verifies every indexable route in the built dist carries exactly one non-empty <h1>. Emits META_H1_EMPTY:<route> and META_H1_DUPLICATE:<route>:<count>. Consumes _shared/libraries/meta-slice/ to keep H1 slice logic single-sourced with the test-verify CLI wrapper.",
+      "description": "Verifies every indexable route in the built dist carries exactly one non-empty <h1>. Emits META_H1_EMPTY:<route> and META_H1_DUPLICATE:<route>:<count>. Consumes _shared/libraries/meta-slice/ to keep H1 slice logic single-sourced with the test-verify CLI wrapper. Prevents an indexable page from shipping with no visible H1 or with several, so search engines get no single page heading. Accepts noindex routes with no H1, such as a thank-you page.",
       "timeout_ms": 15000
     },
     {
@@ -62,7 +62,7 @@
       "blocking": true,
       "script": "scripts/verify-motion-coverage.js",
       "args": ["${project_path}"],
-      "description": "Verifies every reveal element hidden by shipped CSS has a connected runtime driver and visible terminal state, and rejects drift from the framework motion observer contract.",
+      "description": "Verifies every reveal element hidden by shipped CSS has a connected runtime driver and visible terminal state, and rejects drift from the framework motion observer contract. Prevents sections that shipped CSS hides for a reveal animation from staying invisible because no observer script ever adds the visible class. Accepts elements without `data-animate`, whose hidden states this check does not read.",
       "timeout_ms": 30000
     },
     {
@@ -71,7 +71,7 @@
       "blocking": true,
       "script": "scripts/verify-sitemap.js",
       "args": ["${project_path}", "--dist-root", "${dist_root}"],
-      "description": "Verifies built sitemap shape and indexable-route parity using the finalizer's shared robots reader and the URL policy record in dist/.build-origin.json, which carries `site`, `base`, `format`, `trailing_slash` alongside `built_root`, `build_id`, `built_at`, and `routes`. Rejects missing or malformed origin records (SITEMAP_ORIGIN_MISSING, SITEMAP_ORIGIN_MALFORMED), missing, structurally broken, duplicate, relative, mixed-host, noindex-listed, or route-parity defects, and sitemap <loc> values that differ from the record-derived URL (SITEMAP_DIRTY_LOC). Requires each indexable route to carry exactly one canonical, og:url, and twitter:url head tag equal to the record-derived URL (HEAD_TAG_MISSING, HEAD_TAG_DUPLICATE, HEAD_TAG_MISMATCH) and noindex routes to carry none (HEAD_NOINDEX_TAGGED). Recognizes legitimate multi-file output: an unnecessarily split sitemap (SITEMAP_UNNECESSARILY_SPLIT) or a flat file sharing the directory with index/chunk artifacts (SITEMAP_MULTIPLE_ARTIFACTS) is a review finding, not a blocker.",
+      "description": "Verifies built sitemap shape and indexable-route parity using the finalizer's shared robots reader and the URL policy record in dist/.build-origin.json, which carries `site`, `base`, `format`, `trailing_slash` alongside `built_root`, `build_id`, `built_at`, and `routes`. Rejects missing or malformed origin records (SITEMAP_ORIGIN_MISSING, SITEMAP_ORIGIN_MALFORMED), missing, structurally broken, duplicate, relative, mixed-host, noindex-listed, or route-parity defects, and sitemap <loc> values that differ from the record-derived URL (SITEMAP_DIRTY_LOC). Requires each indexable route to carry exactly one canonical, og:url, and twitter:url head tag equal to the record-derived URL (HEAD_TAG_MISSING, HEAD_TAG_DUPLICATE, HEAD_TAG_MISMATCH) and noindex routes to carry none (HEAD_NOINDEX_TAGGED). Recognizes legitimate multi-file output: an unnecessarily split sitemap (SITEMAP_UNNECESSARILY_SPLIT) or a flat file sharing the directory with index/chunk artifacts (SITEMAP_MULTIPLE_ARTIFACTS) is a review finding, not a blocker. Prevents a sitemap or head tags that send search engines to URLs other than the built site's real addresses, such as a wrong host, a listed noindex page, or a canonical pointing at another path. Accepts a split sitemap or extra sitemap artifacts, which are review findings only.",
       "timeout_ms": 15000
     },
     {
@@ -80,7 +80,7 @@
       "blocking": true,
       "script": "scripts/verify-page-map.js",
       "args": ["${project_path}", "--dist-root", "${dist_root}"],
-      "description": "Verifies .page-map.json against the built dist: the map exists with the entry shape, every dist route has an entry, every entry has a dist route, and declared top-level data route fields equal their entry route. Emits PAGE_MAP_MISSING, PAGE_MAP_SHAPE_MISMATCH, PAGE_MAP_MISSING_ROUTE, PAGE_MAP_EXTRA_ROUTE, and PAGE_MAP_DATA_ROUTE_MISMATCH findings.",
+      "description": "Verifies .page-map.json against the built dist: the map exists with the entry shape, every dist route has an entry, every entry has a dist route, and declared top-level data route fields equal their entry route. Emits PAGE_MAP_MISSING, PAGE_MAP_SHAPE_MISMATCH, PAGE_MAP_MISSING_ROUTE, PAGE_MAP_EXTRA_ROUTE, and PAGE_MAP_DATA_ROUTE_MISMATCH findings. Prevents a `.page-map.json` that misses or invents routes, which makes render-coverage pairing and the EmDash crawl compare skip a page or check the wrong one. Accepts entries whose `data_file` or `template` is null.",
       "timeout_ms": 15000
     },
     {
@@ -89,7 +89,7 @@
       "blocking": true,
       "script": "scripts/verify-archetype-intent.js",
       "args": ["${project_path}", "--indexability-intent-path", ".indexability-intent.json", "--dist-root", "${dist_root}"],
-      "description": "Verifies routes stamped through the nonindexable archetype intent manifest are built and carry robots noindex in dist output.",
+      "description": "Verifies routes stamped through the nonindexable archetype intent manifest are built and carry robots noindex in dist output. Prevents a thank-you or form-error page from being indexed by search engines, or from vanishing from the build while the manifest still lists it. Accepts any robots content that contains noindex, such as `noindex, nofollow`.",
       "timeout_ms": 15000
     },
     {
@@ -98,7 +98,7 @@
       "blocking": true,
       "script": "scripts/verify-nav-closure.js",
       "args": ["${project_path}", "--composition-maps-path", "${composition_maps_path}", "--navigation-closure-intent-path", ".navigation-closure-intent.json", "--dist-root", "${dist_root}"],
-      "description": "Verifies every indexable built route is resident in the canonical navigation inventory or declared in .navigation-closure-intent.json, and every internal navigation href resolves to a built route.",
+      "description": "Verifies every indexable built route is resident in the canonical navigation inventory or declared in .navigation-closure-intent.json, and every internal navigation href resolves to a built route. Prevents an indexable page that no navigation reaches, and a navigation link to a page the build never produced, which sends visitors to a 404. Accepts an orphan page listed with a reason in `.navigation-closure-intent.json`, and a project with no `_navigation-spec.json`, where closure is not asserted.",
       "timeout_ms": 15000
     },
     {
@@ -107,7 +107,7 @@
       "blocking": true,
       "script": "scripts/verify-consent-lifecycle.js",
       "args": ["${project_path}", "--analytics-config-path", "${analytics_config_path}", "--dist-root", "${dist_root}"],
-      "description": "Verifies analytics Consent Mode v2 has a closed lifecycle in shipped dist/**/*.html. Analytics detection is operation-shaped: a real loader <script src> (googletagmanager.com/gtm.js or gtag/js), a dynamic loader assignment carrying ?id=, or a gtag('consent', 'default'|'update') call inside a script body; plain string mentions do not count. Non-analytics builds pass with empty analytics_config_path, analytics output without config fails, region-required builds deny-first with a reachable opener, and opt-out-only none/granted builds grant analytics_storage only. A missing data-consent-accept marker on the simple_banner accept control is a review finding, not a blocker.",
+      "description": "Verifies analytics Consent Mode v2 has a closed lifecycle in shipped dist/**/*.html. Analytics detection is operation-shaped: a real loader <script src> (googletagmanager.com/gtm.js or gtag/js), a dynamic loader assignment carrying ?id=, or a gtag('consent', 'default'|'update') call inside a script body; plain string mentions do not count. Non-analytics builds pass with empty analytics_config_path, analytics output without config fails, region-required builds deny-first with a reachable opener, and opt-out-only none/granted builds grant analytics_storage only. A missing data-consent-accept marker on the simple_banner accept control is a review finding, not a blocker. Prevents a site from granting analytics or ad storage before consent in consent-required regions, or from starting denied with no control that ever grants, so analytics records nothing. Accepts a build with no analytics output and no config.",
       "timeout_ms": 15000
     },
     {
@@ -116,7 +116,7 @@
       "blocking": true,
       "script": "scripts/verify-analytics-id.js",
       "args": ["${project_path}", "--analytics-config-path", "${analytics_config_path}", "--dist-root", "${dist_root}"],
-      "description": "Verifies shipped dist/**/*.html contains provider-appropriate public analytics IDs from loader query params, denies placeholders and wrong-provider IDs, and fails configured analytics builds with no real loader ID.",
+      "description": "Verifies shipped dist/**/*.html contains provider-appropriate public analytics IDs from loader query params, denies placeholders and wrong-provider IDs, and fails configured analytics builds with no real loader ID. Prevents a site going live with a placeholder ID, a malformed ID or the wrong provider's loader, so the configured analytics account receives no traffic. Accepts a build with no analytics config and no loader on any page.",
       "timeout_ms": 15000
     },
     {
@@ -125,7 +125,7 @@
       "blocking": true,
       "script": "scripts/verify-schema-conformance.js",
       "args": ["${project_path}", "--schema-recommendations-path", "${schema_recommendations_path}", "--dist-root", "${dist_root}"],
-      "description": "Verifies every route the bound schema-recommendations plan binds — including noindex routes the plan declares — carries the planned entities, @id patterns, and relationships with same-page @id resolution and no residual declared tokens; JSON-LD packaging counts (double ld+json, unbound @graph blocks) are SCHEMA_REVIEW findings that do not block.",
+      "description": "Verifies every route the bound schema-recommendations plan binds — including noindex routes the plan declares — carries the planned entities, @id patterns, and relationships with same-page @id resolution and no residual declared tokens; JSON-LD packaging counts (double ld+json, unbound @graph blocks) are SCHEMA_REVIEW findings that do not block. Prevents a page from shipping JSON-LD that drops a planned entity, leaves a template token unfilled or references an @id the page never defines, so search engines read broken structured data. Accepts two ld+json blocks or an unbound @graph on one page, which are review findings only.",
       "timeout_ms": 15000
     },
     {
@@ -134,7 +134,7 @@
       "blocking": true,
       "script": "scripts/verify-script-execution.js",
       "args": ["${project_path}", "--analytics-config-path", "${analytics_config_path}", "--dist-root", "${dist_root}"],
-      "description": "Runtime gate: serves dist/ on an ephemeral localhost port and drives it through the blepsis CLI to prove the declared analytics container actually executes - the container global holds and the loader request (gtm.js or gtag/js with the resolved public id) completed. Noops when no analytics config is declared; fails closed on unsupported container types.",
+      "description": "Runtime gate: serves dist/ on an ephemeral localhost port and drives it through the blepsis CLI to prove the declared analytics container actually executes - the container global holds and the loader request (gtm.js or gtag/js with the resolved public id) completed. Noops when no analytics config is declared; fails closed on unsupported container types. Prevents a site whose HTML carries a valid analytics ID but whose container never runs in a browser, for example because the loader request fails, so no data is recorded. Accepts a project with no analytics config or no declared container, which the gate reports as noop.",
       "timeout_ms": 60000
     }
   ]

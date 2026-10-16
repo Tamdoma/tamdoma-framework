@@ -420,6 +420,11 @@ test('SIGTERM and a normal exit that skipped closeBrowser leave no browser and n
   }
 }, 240000);
 
+// Prevents a .claude browser launch or playwright lane that bypasses the
+// browser owner, leaving untagged Chromium processes the owner cannot
+// attribute or reap (record-mockup-bundle shipped this way), and the owner
+// test dropping out of the cheap check. Accepts a launch through
+// launchTestBrowser or a playwright config that reads launchOptionsEnv.
 test('adoption: every .claude chromium.launch is wrapped, every playwright config tags launchOptions, the leaf is wired', { timeout: 120000 }, () => {
   const offenders: string[] = [];
   const stack: string[] = [join(REPO_ROOT, '.claude')];

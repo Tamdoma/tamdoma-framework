@@ -351,6 +351,11 @@ function wireOfferForms(
   return { ok: true, pages, entry: stamped[0] };
 }
 
+// Prevents a forms doc or kit edit from dropping a literal the agent copies at
+// run time (a source field, an upload placeholder, a page path,
+// formsKeyEnvFor), so built offer forms lose fields or post wrong while every
+// fixture case stays green. Accepts any surrounding wording that keeps each
+// literal.
 let docFailures = 0;
 for (const [doc, literals] of Object.entries(DOC_CONTRACTS)) {
   let body: string;

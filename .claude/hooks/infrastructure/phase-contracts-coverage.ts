@@ -44,28 +44,95 @@ export interface PhaseContractsCoverageReport {
 }
 
 export type CoverageFindingKind =
+  // Prevents a blueprint with no `## Phase Contracts` section, so none of its
+  // phase-boundary promises are recorded or checked. Accepts the section at
+  // any position among the other `##` sections.
   | 'missing-section'
+  // Prevents a missing table, headers in the wrong order, or a row with the
+  // wrong cell count from being skipped, which would drop that contract from
+  // every later check. Accepts cell values wrapped in backticks.
   | 'malformed-row'
+  // Prevents a row naming a phase the blueprint frontmatter does not declare,
+  // such as a typo or a renamed phase, so the contract binds to nothing.
+  // Accepts a non-phase blocks_at_target when blocks_at_kind is hook or a script kind.
   | 'unknown-phase'
+  // Prevents a phase added to the frontmatter with no row in any of the three
+  // tables, so its cross-phase promises are never reviewed. Accepts a phase
+  // listed only in the No Blocking table with a reason.
   | 'unclassified-phase'
+  // Prevents a phase listed in two different tables, which gives readers two
+  // answers on whether its boundary is enforced. Accepts a phase in several
+  // rows of the same table.
   | 'overclassified-phase'
+  // Prevents a blocking row naming an enforcement layer outside the six
+  // EnforcedBy values, which the cross-check matrix cannot verify. Accepts any
+  // of the six, including framework-verify.
   | 'unknown-enforced-by'
+  // Prevents a blocking row naming a block point outside the six BlocksAtKind
+  // values, so nobody can tell where the run stops. Accepts any of the six.
   | 'unknown-blocks-at-kind'
+  // Prevents a row claiming a layer blocks somewhere it never runs, such as
+  // handoff-schema blocking at a phase. Accepts
+  // deterministic-deliverable-verification at either phase or checkpoint.
   | 'enforced-by-mismatch'
+  // Prevents a row citing an evidence file that was moved or deleted, so the
+  // named enforcer no longer exists. Accepts the path with a leading slash.
   | 'evidence-not-on-disk'
+  // Prevents evidence that exists but belongs to another layer, such as a hook
+  // row citing a skill script, or a framework-verify row citing a script that
+  // `framework:verify` no longer runs. Accepts a skill-gate-script under
+  // integrations/<name>/commands/.
   | 'evidence-predicate-fail'
+  // Prevents a handoff-schema or deterministic-deliverable-verification row
+  // citing a file other than that layer's one owner, so moving the owner forces
+  // every row to follow. Accepts the owner path with a leading slash.
   | 'non-canonical-canonical-evidence'
+  // Prevents two blocking rows, in any blueprints, sharing a failure_code, so a
+  // reported code cannot be traced to one contract. Accepts the same producer
+  // and consumer pair in two blueprints under distinct codes.
   | 'duplicate-failure-code'
+  // Prevents a source_artifact cell naming a path that does not exist, so the
+  // producer's evidence shape cannot be found. Accepts '-' paired with '-', or a
+  // handoff:<key>->...<key> token on a test-verify row.
   | 'unresolved-source-artifact'
+  // Prevents a consumer_artifact cell naming a path that does not exist, so the
+  // consumer's read point cannot be found. Accepts '-' paired with '-', or a
+  // runtime:<name> token on a test-verify row.
   | 'unresolved-consumer-artifact'
+  // Prevents a row with '-' on one side and a real artifact on the other, which
+  // records only half of the boundary. Accepts '-' on both sides.
   | 'paired-artifact-mismatch'
+  // Prevents a blank artifact cell from passing as a recorded boundary. Accepts
+  // '-' as the explicit "no artifact" value.
   | 'empty-artifact-cell'
+  // Prevents an advisory row deferring its owner to a sibling issue without
+  // naming that issue, so nobody can follow the deferral up. Accepts advisory
+  // rows whose reason does not mention a sibling owner, with no slug.
   | 'sibling-advisory-missing-issue-slug'
+  // Prevents a sibling-owned advisory row with no stated condition for becoming
+  // blocking, so it stays advisory forever. Accepts "promotion criterion:" in
+  // any letter case.
   | 'sibling-advisory-missing-promotion-criterion'
+  // Prevents a phase declared as having no blocking contract with an empty
+  // reason. Accepts any non-blank reason.
   | 'no-blocking-row-missing-reason'
+  // Prevents a parallel-with pair where a later phase can start after only one
+  // sibling finished, because no paired deterministic-deliverable-verification
+  // rows gate that phase on both. Accepts a barrier on any phase after both
+  // siblings, not only the next one.
   | 'parallel-barrier-missing'
+  // Prevents a blueprint or extension phase on a routed skill with no `route:`,
+  // which inject-context refuses at dispatch, so the run halts at that phase.
+  // Accepts no route on a batch skill or on a skill without a routes map.
   | 'phase-route-missing'
+  // Prevents a phase `route:` that is not a key of the skill's routes map,
+  // which context-build refuses at dispatch. Accepts any declared key, in a
+  // blueprint or an extension.yaml manifest.
   | 'phase-route-unknown'
+  // Prevents the mockup lens-client-review phase from naming a route without
+  // connectors/publish, as e9e8fa5df did with site-review, so no mockup reaches
+  // the client review link. Accepts route default, and pull or resolve set as a
+  // handoff override.
   | 'phase-mockup-route-missing-publish';
 
 export interface CoverageFinding {

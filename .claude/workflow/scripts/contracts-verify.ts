@@ -264,6 +264,10 @@ function collectSubroutineConformanceWarnings(root: string): string[] {
   return warnings;
 }
 
+// Prevents a subroutine declaring `handoff` in inputs.required, inputs.optional
+// or a variant's required list, which asks the orchestrator for an
+// inputs.handoff key that handoff validation refuses as a nested envelope.
+// Accepts step text that reads handoff.inputs.* or handoff.outputs.* fields.
 function collectHandoffInputDeclarations(root: string): string[] {
   const declarations: string[] = [];
   const skillsDir = path.join(root, '.claude', 'skills');
@@ -332,6 +336,26 @@ const SCRIPT_LANE_SKILLS = new Set([
   'dev-build-redirects'
 ]);
 
+// One pair per refusal:
+// - Frontmatter does not parse: prevents a SKILL.md whose model, effort, lane
+//   and routes no loader can read. Accepts any parseable block, even one with
+//   no optional keys.
+// - disable-model-invocation: prevents the harness refusing the orchestrator's
+//   Skill-tool call before any hook runs. Accepts the key absent.
+// - lane other than script or fork: prevents a lane value the orchestrator has
+//   no dispatch path for. Accepts lane absent, which means fork.
+// - lane: script outside SCRIPT_LANE_SKILLS: prevents an unaudited skill being
+//   run by the orchestrator as bare Bash calls with no worker. Accepts lane:
+//   fork on any skill.
+// - libraries.required without context_loading.mode conditional: prevents a
+//   skill injecting its whole library set into every route. Accepts an empty
+//   libraries.required list.
+// - effort without context: fork: prevents an inline effort pin the host never
+//   applies, so the skill runs at session effort while claiming otherwise.
+//   Accepts effort on a forked skill.
+// - forked skill with model but no effort: prevents a forked worker running on
+//   its pinned model at whatever effort the session has. Accepts an inline
+//   skill that pins model alone.
 function collectSkillFrontmatterFindings(root: string): string[] {
   const findings: string[] = [];
   const skillsDir = path.join(root, '.claude', 'skills');
@@ -407,6 +431,19 @@ function readSkillRouteNames(root: string, skillDir: string): Set<string> {
   return new Set(Object.keys(routes as Record<string, unknown>));
 }
 
+// One pair per refusal:
+// - File does not parse: prevents advance-phase reading the skill as having no
+//   required gates, so its blocking gates are skipped at phase close. Accepts
+//   a file with no gates array.
+// - Gate with both routes and phases/phase: prevents the GATE_BINDING_CONFLICT
+//   halt skill-completion raises at the end of a real run. Accepts a legacy
+//   gate with only phases or phase.
+// - Malformed routes list: prevents a non-array value hitting the same
+//   GATE_BINDING_CONFLICT halt, and an empty list binding the gate to no route,
+//   so it never runs. Accepts a gate with no routes key.
+// - Route not declared in the skill's routes map: prevents the
+//   GATE_ROUTE_UNDECLARED halt at completion, and a gate that no dispatch route
+//   can match. Accepts any declared route name.
 function checkVerificationGatesFile(root: string, skillDir: string, filePath: string): string[] {
   const findings: string[] = [];
   const rel = nativePathForWarning(root, filePath);
@@ -453,6 +490,8 @@ function checkVerificationGatesFile(root: string, skillDir: string, filePath: st
   return findings;
 }
 
+// Runs checkVerificationGatesFile on every skill's verification-gates.json.
+// Accepts a skill with no gates file.
 function collectVerificationGateFindings(root: string): string[] {
   const findings: string[] = [];
   const skillsDir = path.join(root, '.claude', 'skills');
@@ -582,6 +621,32 @@ function readSlotPoolGroups(root: string): SlotPoolGroup[] | null {
   }
 }
 
+// One pair per refusal (the finding suffix names the case):
+// - missing-model / model-mismatch: prevents a skill running on the session's
+//   model or a tier the oracle does not assign. Accepts claude-sonnet-5-5 where
+//   the oracle names it for that skill.
+// - missing-effort / effort-mismatch (forked skills): prevents a fork running at
+//   session effort or at a tier other than its decided one. Accepts an inline
+//   skill with no effort.
+// - non-medium-without-basis: prevents a fork moving off medium with no
+//   operator decision or paired-check record. Accepts medium on an unlisted fork.
+// - slot-worker-pin-mismatch: prevents a batch worker rendered in a slot whose
+//   model or effort differs from the worker's own, so it runs at the slot's
+//   tier. Accepts a worker whose pin equals its group's slots.
+// - slot-group-pin-divergent: prevents one pool group mixing pins, so a worker's
+//   tier depends on which slot is free. Accepts groups pinned differently from
+//   each other.
+// - worker-pin-matches-no-group: prevents a worker that no slot group can render
+//   at its pin. Accepts a pin matching any one group.
+// - template-pin-mismatch: prevents new skills scaffolded from _template
+//   inheriting a non-default pin. Accepts a trailing # comment on the pin line.
+// - stale-oracle-entry: prevents an oracle entry for a renamed or deleted
+//   skill, which leaves the renamed skill on default expectations. Accepts
+//   entries for skills that exist.
+// - unknown-operator-basis: prevents an oracle pin edited away from the frozen
+//   operator list it cites. Accepts paired_check entries, which no list holds.
+// - paired-check-record-missing / -empty: prevents a paired_check basis with no
+//   record behind it. Accepts any non-blank record file.
 export function collectEffortOracleFindings(
   root: string,
   oracle: Record<string, ExpectedAssignment> = EFFORT_ORACLE,
@@ -711,6 +776,10 @@ export function collectEffortOracleFindings(
   return findings.sort((a, b) => a.localeCompare(b));
 }
 
+// Prevents a live doc or script under .claude selecting work from a singular
+// subroutine field on the handoff or its inputs mirror, which the handoff no
+// longer carries since selection moved to route, so the reader gets nothing.
+// Accepts the plural word and the handoff.route field.
 function collectLiveSingularSubroutineReferences(root: string): string[] {
   const claudeDir = path.join(root, '.claude');
   const selectedObjectPattern = new RegExp('(^|[^A-Za-z0-9_])' + 'handoff\\.' + 'subroutine' + '([^A-Za-z0-9_]|$)');
@@ -1155,6 +1224,9 @@ export function runBlueprintCoverageChecks(repoRoot: string = defaultRoot()): Co
 // hooks/infrastructure/log-facts.ts is the source, the doc under skills/_shared is
 // the committed copy writers read. Exported so tests can point the check at a
 // tampered copy without mutating the repo.
+// Prevents writers following a committed contract doc that no longer matches
+// the renderer the log reader enforces. Accepts a renderer change committed
+// together with the regenerated doc.
 export function checkLogFactsContractFreshness(docPath: string): { stale: boolean; firstDiffLine: number | null } {
   const expected = renderLogFactsContract();
   const committed = fs.existsSync(docPath) ? fs.readFileSync(docPath, 'utf8') : '';
@@ -1172,6 +1244,10 @@ export function verifyContracts(repoRoot: string = defaultRoot(), overrides?: Ve
   return verifyContractsDetailed(repoRoot, overrides).report;
 }
 
+// The skill-dependencies staleness check prevents handoff drafting and
+// handoff-resolver reading required inputs and canonical paths from a
+// skill-dependencies.yaml that no longer matches the skills. Accepts a file
+// that differs only in its generated # header or last_updated line.
 function verifyContractsDetailed(repoRoot: string, overrides?: VerifyOverrides): DetailedContractsReport {
   const root = path.resolve(repoRoot);
   const depsPath = path.join(root, '.claude', 'workflow', 'skill-dependencies.yaml');
