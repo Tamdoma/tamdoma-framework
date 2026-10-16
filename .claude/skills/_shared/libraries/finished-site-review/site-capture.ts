@@ -626,19 +626,25 @@ const routeScrollEvidence = async (
       : { found: false };
   let clicked: string | null = null;
   let dismissed: EvidenceGroup | null = null;
+  let clickError: string | null = null;
   if (overlay.found === true && overlay.identified === true) {
     clicked = "[data-consent-accept]";
-    await bcOk(browser.runtimeDir, ["click", target, clicked]);
-    dismissed = await tryEval(browser, target, EXPR_CONSENT_STATE);
+    try {
+      await bcOk(browser.runtimeDir, ["click", target, clicked]);
+    } catch (error) {
+      clickError = error instanceof Error ? error.message : String(error);
+    }
+    if (clickError === null) dismissed = await tryEval(browser, target, EXPR_CONSENT_STATE);
   }
   const imageResult = await tryEval(browser, target, EXPR_IMAGES);
   const { flags, ...images } = imageResult;
   return {
     first_screen: firstScreen,
     consent: {
-      status: firstVisit.status === "complete" && (dismissed === null || dismissed.status === "complete")
+      status: clickError === null && firstVisit.status === "complete" && (dismissed === null || dismissed.status === "complete")
         ? "complete"
         : "incomplete",
+      ...(clickError === null ? {} : { error: clickError }),
       overlay,
       covered_actions: firstVisit.covered_actions ?? [],
       measurements: { first_visit: firstVisit, dismissed },
