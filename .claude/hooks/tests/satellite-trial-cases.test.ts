@@ -192,3 +192,35 @@ test('judgeProbe: a gate rerun overwriting the shared repairs.json keeps the fir
   expect(judgeProbe({ ledger: buildLedger(collect().attempts, null), plant, observeUntilCompleted: true, targetNowSha256: 'c' }))
     .toEqual({ outcome: 'caught', step: 'content-verify', code: 'unknown_proper_noun', case_id: 'C7' });
 });
+
+test('a repair dispatched from the first gate run answers it after a gate rerun overwrites the shared repairs.json', async () => {
+  const { buildLedger, collectAttempts, countRounds } = await import('../../workflow/scripts/lib/satellite-trial-ledger');
+  const consumerRoot = tmp('trial-repair-rerun-');
+  const captureDir = path.join(consumerRoot, '.temp', 'hook-capture');
+  fs.mkdirSync(captureDir, { recursive: true });
+  const reviewDir = path.join(consumerRoot, 'seo/satellite-network/n/_variant-review');
+  fs.mkdirSync(reviewDir, { recursive: true });
+  fs.mkdirSync(path.join(consumerRoot, 'h'), { recursive: true });
+  const guardLogPath = path.join(consumerRoot, 'segment-guard.jsonl');
+  const rita = { unit_id: 'site-1/rita-ranch', kind: 'paragraphs', path: 'site-1/04-content/pages/rita-ranch.md', items: ['unknown_proper_noun: paragraph-3: Our SERP'], group: 'site-1' };
+  const dispatch = (skill: string, id: string, tu: string, doc: Record<string, unknown>): void => {
+    fs.writeFileSync(path.join(consumerRoot, 'h', id + '.json'), JSON.stringify({ id, ...doc }));
+    fs.writeFileSync(path.join(captureDir, 'pretool-' + tu + '.json'), JSON.stringify({ session_id: 's', tool_use_id: tu, tool_name: 'Skill', tool_input: { skill, args: 'h/' + id + '.json' } }));
+    fs.writeFileSync(path.join(captureDir, 'posttool-' + tu + '.json'), JSON.stringify({ session_id: 's', tool_use_id: tu, tool_response: { status: 'forked', agentId: 'a' } }));
+    fs.appendFileSync(guardLogPath, JSON.stringify({ tool_use_id: tu, session_id: 's', skill, phase: 'content-verify', decision: 'allow' }) + '\n');
+  };
+  const gate = (id: string, tu: string): void => {
+    fs.writeFileSync(path.join(reviewDir, 'repairs.json'), JSON.stringify({ gate_handoff_id: id, repairs: [rita] }));
+    dispatch('write-satellite-content', id, tu, { outputs: { deliverable_dir: '/seo/satellite-network/n', log_path: '/.spec/logs/' + id + '.md' } });
+  };
+  const collect = (): ReturnType<typeof collectAttempts> => collectAttempts({ consumerRoot, captureDir, blockLedgerPath: path.join(consumerRoot, 'none.jsonl'), guardLogPath, sessionIds: ['s'] });
+  // As in the 2026-10-16 C7 probe at 285d7aa34: batch-lane repair points the repair handoff at the shared repairs.json, and the second gate run rewrites it.
+  gate('content-verify-1', 'tu-v1');
+  collect();
+  dispatch('meta-batch-slot-6', 'repair-r1-b1', 'tu-r1', { inputs: { manifest_path: '/seo/satellite-network/n/_variant-review/repairs.json' }, work: { items: [{ unit_id: 'site-1/rita-ranch', repair: { kind: 'paragraphs' } }] } });
+  collect(); // a poll while the repair handoff's envelope still names the first gate run
+  gate('content-verify-2', 'tu-v2');
+  const ledger = buildLedger(collect().attempts, null);
+  expect(ledger.find((l) => l.tool_use_id === 'tu-r1')?.answers).toBe('tu-v1');
+  expect(countRounds(ledger)).toBe(1);
+});
