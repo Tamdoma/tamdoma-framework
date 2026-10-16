@@ -84,6 +84,7 @@ async function convertFirstOffer(projectDir: string): Promise<void> {
     "--deploy-config", path.join(projectDir, "inputs", "deploy.yaml"),
     "--analytics-config", path.join(projectDir, "inputs", "analytics-config.yaml"),
     "--registry", path.join(projectDir, "inputs", "deploy-registry.json"),
+    "--composition-maps", path.join(projectDir, "inputs", "composition-maps"),
     "--offer-slug", FIRST_OFFER,
   ]);
   run(path.join(SCRIPTS_DIR, "build-seed.ts"), [

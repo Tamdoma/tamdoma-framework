@@ -18,7 +18,7 @@
     },
     {
       "order": 3,
-      "component": "comp-section-cta",
+      "component": "comp-contact-form",
       "shape": "cta",
       "content_source": "cta"
     }

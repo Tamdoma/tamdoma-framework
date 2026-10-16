@@ -41,6 +41,8 @@ Run:
 bun .claude/skills/dev-build-emdash/scripts/add-offer.ts routes --project <project_path> --workspace <workspace> --offer <offer_slug> --site-url <site_url> --evidence-dir <evidence_dir> --composition-maps <composition_maps>
 ```
 
+The run reads the kit block map plus `<composition_maps>/block-map.project.json` when present, so project roles resolve to their registry entries. An invalid project rows file halts with `BLOCK_MAP_INVALID`.
+
 The run writes `add-offer-receipt.json` in the evidence dir and resumes from its last verified step. Resume codes: `RECEIPT_DRIFT`, `ENTRY_ID_CONFLICT`.
 
 Join prep (phase 4) and bring_up (phase 5) are the `dev-cf-workers-deploy` actions and follow it. They run after this route and are not part of it. Halt on non-zero with its code and detail. Never print env values, tokens, or header values; names only in errors.

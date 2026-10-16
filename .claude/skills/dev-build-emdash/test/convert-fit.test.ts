@@ -53,3 +53,61 @@ test("a converted fixture rerun has zero findings", async () => {
   expect(run.exitCode).toBe(0);
   expect(collect(projectDir)).toEqual([]);
 }, 120000);
+
+async function withSections(projectDir: string, file: string, sections: Array<Record<string, unknown>>): Promise<void> {
+  const page = "/" + file.replace(/\.json$/, "");
+  await Bun.write(
+    path.join(projectDir, "inputs", "composition-maps", "custom", file),
+    JSON.stringify({ $schema: "composition-v1", page, pageType: "CUSTOM", title: file, sections }, null, 2),
+  );
+}
+
+async function withComponent(projectDir: string, name: string): Promise<void> {
+  await Bun.write(
+    path.join(projectDir, "src", "components", name + ".astro"),
+    "---\nconst props = Astro.props;\n---\n<div>{JSON.stringify(props)}</div>\n",
+  );
+}
+
+test("two components under one registry key are a ROLE_COMPONENT_FORK finding", async () => {
+  const projectDir = await copyFixture("fixture", os.tmpdir());
+  scratchParents.push(path.dirname(projectDir));
+  await withComponent(projectDir, "comp-split-body");
+  await withSections(projectDir, "fork.json", [
+    { order: 1, component: "comp-split-body", shape: "body-prose", content_source: "story" },
+  ]);
+  const fork = collect(projectDir).find((finding) => finding.code === "ROLE_COMPONENT_FORK");
+  expect(fork).toBeDefined();
+  expect(fork?.detail).toContain("body-prose");
+  expect(fork?.detail).toContain("comp-section-body");
+  expect(fork?.detail).toContain("comp-split-body");
+});
+
+test("two different hero components are the same finding under the hero key", async () => {
+  const projectDir = await copyFixture("fixture", os.tmpdir());
+  scratchParents.push(path.dirname(projectDir));
+  await withComponent(projectDir, "comp-hero-alt");
+  await withSections(projectDir, "alt-hero.json", [
+    { order: 1, component: "comp-hero-alt", shape: "hero", content_source: "hero" },
+  ]);
+  const fork = collect(projectDir).find((finding) => finding.code === "ROLE_COMPONENT_FORK");
+  expect(fork).toBeDefined();
+  expect(fork?.detail).toContain("comp-hero");
+  expect(fork?.detail).toContain("comp-hero-alt");
+});
+
+test("a role shared between a page component and the grouped offer is not a fork", async () => {
+  const projectDir = await copyFixture("fixture", os.tmpdir());
+  scratchParents.push(path.dirname(projectDir));
+  await withComponent(projectDir, "comp-offer-body");
+  await withSections(projectDir, "spring-sale.json", [
+    { order: 1, component: "comp-offer-body", shape: "body-prose", content_source: "story" },
+  ]);
+  const input = {
+    projectDir,
+    deployConfigPath: path.join(projectDir, "inputs", "deploy.yaml"),
+    compositionMapsDir: path.join(projectDir, "inputs", "composition-maps"),
+    offerSlug: "spring-sale",
+  };
+  expect(collectConvertFitFindings(input).some((finding) => finding.code === "ROLE_COMPONENT_FORK")).toBe(false);
+});

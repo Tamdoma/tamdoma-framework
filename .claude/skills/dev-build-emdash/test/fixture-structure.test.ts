@@ -239,7 +239,7 @@ test('U10 fixture comp-* components are static-shaped and used by pages', () => 
     expect(source.includes('Astro.props')).toBe(true);
   }
   const index: string = readFileSync(path.join(FIX, 'src', 'pages', 'index.astro'), 'utf8');
-  for (const comp of ['comp-hero', 'comp-section-intro', 'comp-section-body', 'comp-section-gallery', 'comp-section-faq', 'comp-contact-form', 'comp-section-cta']) {
+  for (const comp of ['comp-hero', 'comp-section-intro', 'comp-section-body', 'comp-section-gallery', 'comp-section-faq', 'comp-contact-form']) {
     expect(index.includes(comp)).toBe(true);
   }
   expect(index.includes('../data/pages/home.json')).toBe(true);

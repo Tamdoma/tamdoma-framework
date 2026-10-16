@@ -52,6 +52,7 @@ import {
   type LabelCatalog,
 } from "./lib/labels";
 import {
+  loadMergedBlockMap,
   mapSectionsToSchema,
   type BlockMapRow,
   type CollectionSchemaPlan,
@@ -233,7 +234,7 @@ async function main(): Promise<void> {
   const mapsDir = path.resolve(args.compositionMaps);
   const written: string[] = [];
 
-  const blockMap = JSON.parse(readFileSync(path.join(KIT_EMDASH, "block-map.json"), "utf8")) as BlockMapRow[];
+  const blockMap = loadMergedBlockMap(args.compositionMaps);
   const rows = new Map<string, BlockMapRow>();
   for (const row of blockMap) rows.set(row.role, row);
   const boundary = JSON.parse(readFileSync(METADATA_BOUNDARY_PATH, "utf8")) as Boundary;

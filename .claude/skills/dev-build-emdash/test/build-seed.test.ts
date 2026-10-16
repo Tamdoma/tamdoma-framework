@@ -53,6 +53,7 @@ function profileArgs(projectDir: string, offerSlug: string | null): string[] {
     "--deploy-config", path.join(projectDir, "inputs", "deploy.yaml"),
     "--analytics-config", path.join(projectDir, "inputs", "analytics-config.yaml"),
     "--registry", path.join(projectDir, "inputs", "deploy-registry.json"),
+    "--composition-maps", path.join(projectDir, "inputs", "composition-maps"),
     ...(offerSlug === null ? [] : ["--offer-slug", offerSlug]),
   ];
 }
@@ -427,3 +428,49 @@ test("ROLE_UNMAPPED for an unknown composition shape", async () => {
   expect(out).toContain("ROLE_UNMAPPED");
   expect(out).toContain("nope-not-a-shape");
 }, 120000);
+
+test("a project block-map row seeds a new block type and keeps content_source binding", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const mapsDir = path.join(projectDir, "inputs", "composition-maps");
+  await Bun.write(path.join(mapsDir, "block-map.project.json"), JSON.stringify([
+    {
+      role: "promo-banner",
+      blockType: "promo-banner",
+      pageFields: null,
+      fields: [
+        { name: "heading", type: "text", required: true },
+        { name: "body", type: "text", required: false, markdown: true },
+      ],
+    },
+  ], null, 2));
+  const aboutPath = path.join(mapsDir, "custom", "about.json");
+  const about = JSON.parse(readFileSync(aboutPath, "utf8")) as { sections: Array<Record<string, unknown>> };
+  const story = about.sections.find((section) => section["shape"] === "body-prose");
+  if (story === undefined) throw new Error("fixture about.json lost its story section");
+  story["shape"] = "promo-banner";
+  story["component"] = "comp-promo-banner";
+  story["content_source"] = "story";
+  await Bun.write(aboutPath, JSON.stringify(about, null, 2));
+  await Bun.write(
+    path.join(projectDir, "src", "components", "comp-promo-banner.astro"),
+    "---\nconst { heading, body } = Astro.props;\n---\n<section><h2>{heading}</h2><p>{body}</p></section>\n",
+  );
+
+  const profile = run(WRITE_PROFILE, profileArgs(projectDir, null));
+  expect(profile.exitCode).toBe(0);
+  const { exitCode, out } = run(BUILD_SEED, seedArgs(projectDir, path.join(projectDir, "inputs", "approved-redirect-map.json"), null));
+  expect(out).not.toContain("FAILED");
+  expect(exitCode).toBe(0);
+
+  const setup = JSON.parse(readFileSync(path.join(projectDir, "seed", "seed.json"), "utf8"));
+  const blockSlugs = setup.blockTypes.map((b: { slug: string }) => b.slug);
+  expect(blockSlugs).toContain("promo_banner");
+  expect(blockSlugs).toContain("body_prose");
+  const registry = readFileSync(path.join(projectDir, "src", "emdash", "block-registry.ts"), "utf8");
+  expect(registry).toContain("promo_banner: CompPromoBanner");
+
+  const fill = JSON.parse(readFileSync(path.join(projectDir, ".emdash", "seed.json"), "utf8"));
+  const aboutEntry = fill.content.pages.find((entry: { slug: string }) => entry.slug === "about");
+  const promoBlock = aboutEntry.data.blocks.find((block: { _type: string }) => block._type === "promo_banner");
+  expect(promoBlock.heading).toBe("About story");
+}, 180000);
