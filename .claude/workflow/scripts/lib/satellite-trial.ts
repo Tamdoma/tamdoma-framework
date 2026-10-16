@@ -141,9 +141,9 @@ export interface TrialEnd { end: 'returned' | 'grace-kill' | 'time-limit' | 'no-
 // Grace starts only after the segment was left or the probe was decided, so a
 // grace-kill is never a stop. A null final phase counts as not left.
 export function trialStopReason(o: { end: TrialEnd['end']; finalPhase: string | null; probeDecided: boolean }): 'time-limit' | 'no-result' | 'returned-before-segment-end' | null {
-  if (o.end === 'time-limit' || o.end === 'no-result') return o.end;
-  if (o.end === 'grace-kill') return null;
-  return (o.finalPhase !== null && segmentLeft(o.finalPhase)) || o.probeDecided ? null : 'returned-before-segment-end';
+  if (o.end === 'time-limit') return o.end;
+  if (o.end === 'grace-kill' || (o.finalPhase !== null && segmentLeft(o.finalPhase)) || o.probeDecided) return null;
+  return o.end === 'no-result' ? o.end : 'returned-before-segment-end';
 }
 
 // Complete JSONL lines only: a killed session can leave an unterminated tail.
