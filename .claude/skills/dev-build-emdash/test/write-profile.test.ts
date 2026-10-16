@@ -669,3 +669,36 @@ test("two components under one registry key refuse conversion before any write",
   expect(out).toContain("comp-split-body");
   expect(existsSync(path.join(projectDir, "src", "middleware.ts"))).toBe(false);
 }, 60000);
+
+test("malformed project row fields refuse conversion before any write", async (): Promise<void> => {
+  const row = {
+    role: "promo-banner",
+    blockType: "promo-banner",
+    pageFields: null,
+    fields: [{ name: "blocks", type: "repeater", required: false, items: [null] }],
+  };
+  const invalidRows: readonly object[] = [
+    row,
+    { ...row, fields: [{ name: "blocks", type: "repeater", required: false, items: [{ type: "text", required: true }] }] },
+    { ...row, fields: [{ name: "blocks", type: "repeater", required: false, items: [{ name: "title", type: "bogus", required: true }] }] },
+    { ...row, fields: [{ name: "blocks", type: "repeater", required: false, items: [{ name: "title", type: "text", required: "false" }] }] },
+    { ...row, fields: [{ name: "blocks", type: "repeater", required: false, items: [{ name: "title", type: "text", required: true, markdown: false }] }] },
+    { ...row, fields: [{ name: "heading", type: "text", required: "false" }] },
+    { ...row, fields: [{ name: "heading", type: "text" }] },
+    { ...row, fields: [{ name: "heading", type: "text", required: false, markdown: false }] },
+    { ...row, fields: [{ name: "", type: "text", required: false }] },
+    { ...row, pageFields: [42], fields: [] },
+  ];
+  for (const invalidRow of invalidRows) {
+    const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+    await writeFile(path.join(projectDir, "inputs", "composition-maps", "block-map.project.json"), JSON.stringify([invalidRow]));
+    const before: Map<string, string> = await hashTree(projectDir);
+    const result: RunResult = runWriteProfile(baseArgs(projectDir));
+    expect(result.exitCode).toBe(1);
+    expect(result.out).toContain("CONVERT_UNFIT");
+    expect(result.out).toContain("BLOCK_MAP_INVALID");
+    expect(result.out).toContain("block-map.project.json");
+    expect(result.out).toContain("promo-banner");
+    expect(treeEqual(before, await hashTree(projectDir))).toBe(true);
+  }
+}, 60000);
