@@ -1661,6 +1661,74 @@ const specRootedInputPath = (ref: string, projectRoot: string, configPath: strin
     : path.join(projectRoot, ...normalized.replace(/^\/+/, "").split("/"));
 };
 
+const gitCapture = async (args: string[], projectRoot: string): Promise<{ exit_code: number; stdout: string }> => {
+  const proc = Bun.spawn({ cmd: ["git", ...args], cwd: projectRoot, stdout: "pipe", stderr: "pipe" });
+  const [stdout, exitCode] = await Promise.all([
+    new Response(proc.stdout).text(),
+    proc.exited,
+    new Response(proc.stderr).text(),
+  ]);
+  return { exit_code: exitCode, stdout };
+};
+
+type BringUpSourceProof = {
+  commit_sha: string;
+  remote_commit_verified: true;
+};
+
+const assertSourceTreeCommitted = async (config: ProjectDeployConfig, projectRoot: string): Promise<void> => {
+  const missingTree = (): never => halt(
+    "SOURCE_COMMIT_FAILED",
+    "the project root does not carry a committed source tree at HEAD",
+    "phases/bring-up",
+    { reason: "missing_tree", project_root: projectRoot, repo_subdirectory: config.worker.repo_subdirectory },
+  );
+  const status = await gitCapture(["status", "--porcelain", "--", "."], projectRoot);
+  if (status.exit_code !== 0) missingTree();
+  const dirtyPaths = status.stdout.split("\n").map((line) => line.slice(3).trim()).filter((line) => line.length > 0);
+  if (dirtyPaths.length > 0) {
+    halt("SOURCE_COMMIT_FAILED", "the project root has uncommitted changes", "phases/bring-up", {
+      reason: "dirty_source",
+      project_root: projectRoot,
+      repo_subdirectory: config.worker.repo_subdirectory,
+      dirty_paths: dirtyPaths.join(", "),
+    });
+  }
+  const tree = await gitCapture(["cat-file", "-t", "HEAD:./"], projectRoot);
+  if (tree.exit_code !== 0 || tree.stdout.trim() !== "tree") missingTree();
+};
+
+const proveBringUpSource = async (
+  account: ResolvedCloudflareAccount,
+  config: ProjectDeployConfig,
+  projectRoot: string,
+  deps: BringUpDependencies,
+): Promise<BringUpSourceProof> => {
+  await assertSourceTreeCommitted(config, projectRoot);
+  const sourceCommitSha = await localHeadSha(projectRoot, "phases/bring-up");
+  const remote = await (deps.resolveTransportRemote ?? resolveTransportRemote)({
+    account,
+    owner: config.repo.owner,
+    name: config.repo.name,
+    project_root: projectRoot,
+    production_branch: config.worker.production_branch,
+  });
+  await (deps.pushProductionBranch ?? pushProductionBranch)({
+    project_root: projectRoot,
+    production_branch: config.worker.production_branch,
+    remote,
+    dry_run: false,
+  });
+  await (deps.verifyRemoteProductionCommit ?? verifyRemoteProductionCommit)({
+    project_root: projectRoot,
+    production_branch: config.worker.production_branch,
+    remote,
+    expected_commit: sourceCommitSha,
+    dry_run: false,
+  });
+  return { commit_sha: sourceCommitSha, remote_commit_verified: true };
+};
+
 const localHeadSha = async (projectRoot: string, phase: string): Promise<string> => {
   const proc = Bun.spawn({ cmd: ["git", "rev-parse", "HEAD"], cwd: projectRoot, stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, exitCode] = await Promise.all([
@@ -2857,6 +2925,9 @@ export const runBringUp = async (
       await assertUploadKitWorkingBytes(handoff.inputs.project_root, "validation/upload-kit");
       await assertUploadKitHeadBytes(handoff.inputs.project_root, "validation/upload-kit");
     }
+    const sourceProof: BringUpSourceProof | null = dryRun
+      ? null
+      : await proveBringUpSource(account, config, handoff.inputs.project_root, deps);
     const wrangler = createWranglerRunner(account, dryRun, handoff.inputs.project_root);
     const client = (deps.createCfRestClient ?? createCfRestClient)(account, dryRun);
     if (projectHasUploads(config)) {
@@ -2957,6 +3028,7 @@ export const runBringUp = async (
       cf_account_id: account.resolved_account_id,
       worker_name: config.worker.name,
       worker_tag: workerTag,
+      ...(sourceProof === null ? {} : sourceProof),
       repo_connection_uuid: repoConnectionUuid,
       production_trigger_uuid: productionTriggerUuid,
       preview_trigger_uuid: previewTriggerUuid,

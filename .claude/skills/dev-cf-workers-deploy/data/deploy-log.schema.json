@@ -113,6 +113,8 @@
         "cf_account_id": { "type": "string" },
         "worker_name": { "type": "string" },
         "worker_tag": { "type": "string" },
+        "commit_sha": { "type": "string" },
+        "remote_commit_verified": { "const": true },
         "repo_connection_uuid": { "type": "string" },
         "production_trigger_uuid": { "type": "string" },
         "preview_trigger_uuid": { "type": "string" },

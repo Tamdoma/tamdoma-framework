@@ -213,7 +213,7 @@ export const verifyRemoteProductionCommit = async ({
   const remoteArgument = transportRemoteArgument(remote);
   const remoteTip = firstRemoteTip((await requireGit(git, ["ls-remote", "--heads", remoteArgument, production_branch], project_root)).stdout);
   if (remoteTip !== expected_commit) {
-    halt("REMOTE_COMMIT_MISMATCH", "remote production branch does not carry the expected review commit", provisionPhase, {
+    halt("REMOTE_COMMIT_MISMATCH", "remote production branch does not carry the expected commit", provisionPhase, {
       branch: production_branch,
       expected_commit,
       remote_commit: remoteTip,
