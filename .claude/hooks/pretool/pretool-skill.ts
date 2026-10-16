@@ -446,8 +446,8 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
     // Enforcement errors (including state write failures) fail closed
     // Prevents a skill from launching unchecked, or with no slot record, guard
     // decision or declared-output window, when enforcement or a hook-state
-    // write throws. Accepts a declared output directory that cannot be
-    // created, which only warns above.
+    // write or output-directory creation throws. Accepts a declared output
+    // directory outside the repo root, whose creation is skipped with a warning.
     console.error(`[pretool-skill] Enforcement error, blocking: ${(enforcementErr as Error).message}`);
     return {
       decision: 'block',
