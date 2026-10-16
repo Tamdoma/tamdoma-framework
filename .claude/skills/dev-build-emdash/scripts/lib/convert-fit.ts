@@ -29,13 +29,13 @@ import {
   listFilesRecursive,
   parseCustomComposition,
   parseTemplateComposition,
-  predictedWritePaths,
   readBuildOrigin,
   readConvertWrittenHashes,
   rewriteChrome,
   staticDistDir,
 } from "./convert-shared";
 import { CodedError, type CompositionSection, sectionRole } from "./offer-content";
+import { scanRouteFamilies } from "./route-families";
 
 const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname));
 const SKILLS_DIR = path.resolve(HERE, "..", "..", "..");
@@ -106,6 +106,7 @@ export function collectConvertFitFindings(input: ConvertFitInput): FitFinding[] 
   const siteChromeRead = readJsonFile(siteChromePath);
   const navigationRead = readJsonFile(navigationPath);
   const compositions = compositionFindings(projectDir, input.compositionMapsDir, input.offerSlug);
+  const scan = scanRouteFamilies(projectDir, input.compositionMapsDir, input.offerSlug);
 
   return [
     ...sorted(middlewareFindings),
@@ -117,7 +118,8 @@ export function collectConvertFitFindings(input: ConvertFitInput): FitFinding[] 
     ...sorted(brandFileFindings(projectDir, siteChromePath, siteChromeRead)),
     ...sorted(staticBuildFindings(projectDir)),
     ...sorted(compositions.findings),
-    ...sorted(importFindings(projectDir, input.offerSlug)),
+    ...sorted(importFindings(projectDir, input.offerSlug, scan.skipDataImports)),
+    ...sorted(scan.findings),
     ...sorted(chromeDataFindings(projectDir)),
     ...sorted(formsFindings(projectDir, input.deployConfigPath)),
     ...sorted(uploadFindings(projectDir, input.deployConfigPath)),
@@ -478,10 +480,9 @@ function resolveModuleFile(target: string): string | null {
   return null;
 }
 
-function importFindings(projectDir: string, offerSlug: string | null): FitFinding[] {
+function importFindings(projectDir: string, offerSlug: string | null, skipDataImports: ReadonlySet<string>): FitFinding[] {
   const srcDir = path.join(projectDir, "src");
   const dataDir = path.join(projectDir, "src", "data");
-  const predicted = predictedWritePaths(projectDir, offerSlug);
   const aliasRead = attempt(() => readTsconfigAliases(projectDir));
   const aliases: TsconfigAlias[] = aliasRead.ok ? aliasRead.value : [];
   const findings: FitFinding[] = aliasRead.ok ? [] : [{
@@ -494,8 +495,7 @@ function importFindings(projectDir: string, offerSlug: string | null): FitFindin
   for (const file of listFilesRecursive(srcDir)) {
     if (!CODE_EXTENSIONS.has(path.extname(file))) continue;
     const rel = projectRelative(projectDir, file);
-    if (rel.startsWith("src/pages/products/") || rel.startsWith("src/pages/categories/")) continue;
-    if (predicted.has(rel)) continue;
+    if (skipDataImports.has(rel)) continue;
     const source = readFileSync(file, "utf8");
     const isChrome = path.dirname(rel) === "src/components"
       && CHROME_FILES.includes(path.basename(file));
