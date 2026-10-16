@@ -2,7 +2,7 @@
 name: launch-preflight
 parent_skill: dev-build-emdash
 version: "1.0.0"
-description: Check registry keys, brand files, and the import guard before conversion.
+description: Check registry keys, brand files, the import guard, and the convert fit check before conversion.
 inputs:
   required:
     - key: project_path
@@ -20,6 +20,9 @@ inputs:
     - key: registry_path
       type: path
       description: Deploy accounts registry with the emdash block.
+    - key: composition_maps_path
+      type: path
+      description: Composition maps directory the fit check reads for section roles.
 outputs:
   - key: preflight_path
     type: path
@@ -38,7 +41,9 @@ Resolve the evidence dir once:
 Run the preflight from `scripts/launch-core.ts`:
 
 ```bash
-bun .claude/skills/dev-build-emdash/scripts/launch-core.ts --preflight --project <project_path> --registry <registry_path> --deploy-config <deploy_config_path> --evidence-dir <evidence_dir>
+bun .claude/skills/dev-build-emdash/scripts/launch-core.ts --preflight --project <project_path> --registry <registry_path> --deploy-config <deploy_config_path> --evidence-dir <evidence_dir> --composition-maps <composition_maps_path>
 ```
+
+The run also performs the read-only convert fit check. Any finding refuses the run with one `LAUNCH_PREFLIGHT_FAILED` error listing every finding as `code path: detail — fix:`, before the deploy config or the evidence dir is touched. The per-code fix table is in `subroutines/convert.md`'s Finding codes section.
 
 Halt on non-zero with its code and detail. The run writes `preflight.json` in the evidence dir and writes `worker.runtime: emdash` into the deploy config. Never print env values, tokens, or header values; names only in errors.

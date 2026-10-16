@@ -53,8 +53,33 @@ Resolve the evidence dir once before running the scripts:
 bun .claude/skills/dev-build-emdash/scripts/write-profile.ts \
   --project <project_path> \
   --deploy-config <deploy_config_path> \
-  --analytics-config <analytics_config_path>
+  --analytics-config <analytics_config_path> \
+  --composition-maps <composition_maps_path>
 ```
+
+write-profile runs the same read-only fit check launch-preflight runs, because this route can run without preflight. Any finding prints one `CONVERT_UNFIT` error listing every finding and exits 1 before any write and before the step records reset.
+
+| Finding code | What trips it | Fix |
+| --- | --- | --- |
+| `SITETITLE_MISSING` | the base layout has no literal `siteTitle` const | add the literal `siteTitle` const to BaseLayout |
+| `SHARED_DATA_MISSING` | `src/data/shared/site-chrome.json` or `navigation.json` is absent or invalid | restore the file as valid JSON |
+| `BRAND_FILE_MISSING` | the logo is not under `/images/brand/`, the logo file is gone, or no favicon exists | restore the logo and favicon under `public/images/brand/` |
+| `STATIC_BUILD_EVIDENCE` | no `dist/` or `dist-static/`, no `.build-origin.json` site literal, or no root `csp-policy.json` / `.page-map.json` | rebuild the static dist |
+| `MIDDLEWARE_EXISTS` | a hand-written `src/middleware.ts` without the generated marker | remove the hand-written file |
+| `DATA_IMPORT_REMAINS` | a source module outside the product and category routes imports from `src/data` | move the content into the EmDash seed and drop the import; only product and category routes keep data imports |
+| `ALIAS_UNRESOLVED` | a tsconfig path alias resolves to no file | fix the `paths` target or remove the import |
+| `ASTRO_CONFIG_EXTRA` | an integration, adapter, or vite plugin outside the kit config | remove it; the EmDash kit config replaces the project config |
+| `ASTRO_CONFIG_UNREADABLE` | `integrations` is not an inline array literal | write `integrations` as an inline array literal |
+| `REPLACED_FILE_EXTRA` | a file the kit replaces imports something the replacement drops | move the component or behaviour off that file |
+| `CHROME_DATA_OUTSIDE_REWRITE` | a component other than Header, MobileNav, Footer reads `src/data/shared` | move the read into those files or pass the value as a prop |
+| `ROLE_UNMAPPED` | a section role has no row in the kit block map | add a block-map row or rename the composition shape |
+| `BLOCK_RENDERER_MISSING` | a mapped section has no `src/components/<name>.astro` | add the component file |
+| `FORMS_DECLARED` | the project declares forms | remove them; EmDash has no forms until #269, stay static |
+| `FORMS_YAML_INVALID` | the forms declaration is unreadable or not a list | fix or remove the declaration |
+| `WORKER_UPLOADS` | the deploy config records `worker.uploads` | remove the upload bucket; EmDash has no uploads until #269 |
+| `DEPLOY_CONFIG_INVALID` | the deploy config is missing or unreadable | fix the deploy config |
+| `GENERATED_FILE_CHANGED` | a file write-profile generated changed or vanished since the conversion | restore it, or delete it and re-run clean |
+| `COMPOSITION_INVALID` | a composition map is unreadable or lacks its required shape | fix the composition file |
 
 2. Build the setup and fill seeds:
 

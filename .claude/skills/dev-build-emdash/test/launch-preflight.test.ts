@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -60,6 +60,7 @@ interface CompleteFixture {
   registryPath: string;
   deployConfigPath: string;
   evidenceDir: string;
+  compositionMapsDir: string;
 }
 
 const setupCompleteFixture = async (): Promise<CompleteFixture> => {
@@ -91,7 +92,28 @@ const setupCompleteFixture = async (): Promise<CompleteFixture> => {
   process.env[SENDER_ENV] = SENDER_VALUE;
   process.env[ADMIN_ENV] = ADMIN_VALUE;
   process.env[FOOTER_ENV] = FOOTER_VALUE;
-  return { projectRoot, registryPath, deployConfigPath, evidenceDir };
+  const compositionMapsDir = path.join(projectRoot, "inputs", "composition-maps");
+  return { projectRoot, registryPath, deployConfigPath, evidenceDir, compositionMapsDir };
+};
+
+/** Breaks mirroring negative/write-profile/CONVERT_UNFIT: computed siteTitle,
+ * no site-chrome.json, a tsconfig @data alias into src/data, one forms entry. */
+const applyUnfitBreaks = async (projectRoot: string): Promise<void> => {
+  const layoutPath = path.join(projectRoot, "src", "layouts", "BaseLayout.astro");
+  const layout = await readFile(layoutPath, "utf8");
+  await writeFile(layoutPath, layout.replace("const siteTitle = 'Fixture Site';", "const siteTitle = String('Fixture' + ' Site');"));
+  await rm(path.join(projectRoot, "src", "data", "shared", "site-chrome.json"));
+  await writeFile(
+    path.join(projectRoot, "tsconfig.json"),
+    JSON.stringify({ compilerOptions: { paths: { "@data/*": ["./src/data/*"] } } }, null, 2) + "\n",
+  );
+  await writeFile(
+    path.join(projectRoot, "src", "components", "Badge.astro"),
+    '---\nimport data from "@data/pages/home.json";\n---\n<p>{data.meta.title}</p>\n',
+  );
+  const formsDir = path.join(projectRoot, "deliverables", "development", "forms");
+  await mkdir(formsDir, { recursive: true });
+  await writeFile(path.join(formsDir, "forms.yaml"), "forms:\n  - name: contact\n");
 };
 
 test("AC1 env: missing registry key and empty env value halt naming the variable", async () => {
@@ -255,6 +277,22 @@ test("AC3 review absent stays absent", async () => {
   };
   expect(written.worker.runtime).toBe("emdash");
   expect(written.review).toBeUndefined();
+});
+
+test("fit check: findings refuse once, deploy config and evidence byte-unchanged", async () => {
+  const fix = await setupCompleteFixture();
+  await applyUnfitBreaks(fix.projectRoot);
+  const configBefore = await readFile(fix.deployConfigPath, "utf8");
+  const evidenceBefore = (await readdir(fix.evidenceDir)).sort();
+  const error = await captureCoded(() => runLaunchPreflight(fix));
+  expect(error.code).toBe("LAUNCH_PREFLIGHT_FAILED");
+  expect(error.message).toContain("SITETITLE_MISSING");
+  expect(error.message).toContain("SHARED_DATA_MISSING");
+  expect(error.message).toContain("DATA_IMPORT_REMAINS");
+  expect(error.message).toContain("Badge.astro");
+  expect(error.message).toContain("FORMS_DECLARED");
+  expect(await readFile(fix.deployConfigPath, "utf8")).toBe(configBefore);
+  expect((await readdir(fix.evidenceDir)).sort()).toEqual(evidenceBefore);
 });
 
 test("AC4 pin: exact equal passes, range or unequal halts EMDASH_PIN_INVALID", async () => {

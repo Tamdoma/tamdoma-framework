@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
-import { cp, mkdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import os from "node:os";
 import path from "node:path";
 import { dump } from "js-yaml";
@@ -81,12 +82,46 @@ async function applyNegative(projectDir: string, code: string): Promise<Record<s
   return env;
 }
 
+/** Recursive rel-path -> sha256 map over a tree, excluding .emdash/ (step telemetry). */
+async function hashTree(root: string): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const walk = async (dir: string): Promise<void> => {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      const rel = path.relative(root, full).split(path.sep).join("/");
+      if (rel === ".emdash" || rel.startsWith(".emdash/")) continue;
+      if (entry.isDirectory()) await walk(full);
+      else if (entry.isFile()) out.set(rel, createHash("sha256").update(await readFile(full)).digest("hex"));
+    }
+  };
+  await walk(root);
+  return out;
+}
+
+function treeEqual(a: Map<string, string>, b: Map<string, string>): boolean {
+  return a.size === b.size && [...a].every(([k, v]) => b.get(k) === v);
+}
+
+async function seedSteps(projectDir: string): Promise<string> {
+  const record = JSON.stringify({
+    name: "earlier-step",
+    exit_code: 0,
+    argv: ["earlier"],
+    started_at: "2026-01-01T00:00:00.000Z",
+    seconds: 0.1,
+  }) + "\n";
+  await mkdir(path.join(projectDir, ".emdash"), { recursive: true });
+  await writeFile(path.join(projectDir, ".emdash", "steps.jsonl"), record);
+  return record;
+}
+
 function baseArgs(projectDir: string): string[] {
   return [
     "--project", projectDir,
     "--deploy-config", path.join(projectDir, "inputs", "deploy.yaml"),
     "--analytics-config", path.join(projectDir, "inputs", "analytics-config.yaml"),
     "--registry", path.join(projectDir, "inputs", "deploy-registry.json"),
+    "--composition-maps", path.join(projectDir, "inputs", "composition-maps"),
   ];
 }
 
@@ -183,6 +218,224 @@ test("happy path converts the fixture", async () => {
   expect(layout).toContain('lang = "hr"');
 }, 120000);
 
+test("unfit fixture refuses once with every finding and writes nothing", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "CONVERT_UNFIT");
+  const seeded = await seedSteps(projectDir);
+  const before = await hashTree(projectDir);
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("SITETITLE_MISSING");
+  expect(out).toContain("SHARED_DATA_MISSING");
+  expect(out).toContain("site-chrome.json");
+  expect(out).toContain("DATA_IMPORT_REMAINS");
+  expect(out).toContain("Badge.astro");
+  expect(out).toContain("@data/pages/home.json");
+  expect(out).toContain("FORMS_DECLARED");
+  expect(out).toContain("forms.yaml");
+  const after = await hashTree(projectDir);
+  expect(treeEqual(before, after)).toBe(true);
+  const steps = readFileSync(path.join(projectDir, ".emdash", "steps.jsonl"), "utf8");
+  expect(steps.startsWith(seeded)).toBe(true);
+  const records = steps.trim().split("\n").map((l) => JSON.parse(l) as { name: string; exit_code: number });
+  expect(records.length).toBe(2);
+  expect(records[1]?.name).toBe("write-profile");
+  expect(records[1]?.exit_code).toBe(1);
+}, 60000);
+
+test("unfit refusal with no prior step log appends exactly one failure record", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "CONVERT_UNFIT");
+  const before = await hashTree(projectDir);
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(treeEqual(before, await hashTree(projectDir))).toBe(true);
+  const steps = readFileSync(path.join(projectDir, ".emdash", "steps.jsonl"), "utf8").trim().split("\n");
+  expect(steps.length).toBe(1);
+  expect((JSON.parse(steps[0] as string) as { name: string }).name).toBe("write-profile");
+}, 60000);
+
+test("tsconfig paths alias resolving into src/data is a finding", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "ALIAS_DATA_IMPORT");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("DATA_IMPORT_REMAINS");
+  expect(out).toContain("Badge.astro");
+  expect(out).toContain("@data/pages/home.json");
+}, 60000);
+
+test("tsconfig paths alias that resolves nowhere is a finding naming the specifier", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "ALIAS_UNRESOLVED");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("ALIAS_UNRESOLVED");
+  expect(out).toContain("Badge.astro");
+  expect(out).toContain("@data/no-such-thing");
+}, 60000);
+
+test("astro config extra integration, adapter and vite plugin are findings", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "ASTRO_CONFIG_EXTRA");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("ASTRO_CONFIG_EXTRA");
+  expect(out).toContain("mdx");
+  expect(out).toContain("node");
+  expect(out).toContain("vite-plugin-inspect");
+}, 60000);
+
+test("unreadable astro config integrations value is a finding", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "ASTRO_CONFIG_UNREADABLE");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("ASTRO_CONFIG_UNREADABLE");
+  expect(out).toContain("astro.config.mjs");
+}, 60000);
+
+test("a recorded worker.uploads is a finding", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "WORKER_UPLOADS");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("WORKER_UPLOADS");
+  expect(out).toContain("fixture-uploads");
+}, 60000);
+
+test("a component the kit replacement drops is a finding", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "REPLACED_FILE_EXTRA");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("REPLACED_FILE_EXTRA");
+  expect(out).toContain("BaseLayout.astro");
+  expect(out).toContain("CartDrawer");
+}, 60000);
+
+test("a component outside the rewritten chrome files reading chrome data is a finding", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "CHROME_DATA_OUTSIDE_REWRITE");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("CHROME_DATA_OUTSIDE_REWRITE");
+  expect(out).toContain("PromoBar.astro");
+}, 60000);
+
+test("unmapped roles and missing block components are findings before any write", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await applyNegative(projectDir, "ROLE_BLOCK_UNMAPPED");
+  const { exitCode, out } = runWriteProfile(baseArgs(projectDir));
+  expect(exitCode).toBe(1);
+  expect(out).toContain("CONVERT_UNFIT");
+  expect(out).toContain("ROLE_UNMAPPED");
+  expect(out).toContain("mega-banner");
+  expect(out).toContain("BLOCK_RENDERER_MISSING");
+  expect(out).toContain("comp-no-such-file");
+  expect(existsSync(path.join(projectDir, "src", "middleware.ts"))).toBe(false);
+}, 60000);
+
+test("a generated file edited after conversion is a finding on rerun", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const first = runStdout(baseArgs(projectDir));
+  expect(first.exitCode).toBe(0);
+  const notFound = path.join(projectDir, "src", "pages", "404.astro");
+  await writeFile(notFound, readFileSync(notFound, "utf8") + "\n<!-- edited after conversion -->\n");
+  const second = runStdout(baseArgs(projectDir));
+  expect(second.exitCode).toBe(1);
+  expect(second.stderr).toContain("CONVERT_UNFIT");
+  expect(second.stderr).toContain("GENERATED_FILE_CHANGED");
+  expect(second.stderr).toContain("404.astro");
+}, 120000);
+
+test("repair B-F1 refuses a comp-prefixed cart drawer mounted in BaseLayout", async () => {
+  const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const layoutPath: string = path.join(projectDir, "src/layouts/BaseLayout.astro");
+  await writeFile(path.join(projectDir, "src/components/comp-cart-drawer.astro"), '<aside id="cart-drawer">Cart</aside>');
+  await writeFile(layoutPath, readFileSync(layoutPath, "utf8")
+    .replace("import Header", "import CartDrawer from '../components/comp-cart-drawer.astro';\nimport Header")
+    .replace("<main", "<CartDrawer /><main"));
+  const result: RunResult = runWriteProfile(baseArgs(projectDir));
+  expect(result.exitCode).toBe(1);
+  expect(result.out).toContain("REPLACED_FILE_EXTRA");
+  expect(result.out).toContain("comp-cart-drawer.astro");
+  expect(readFileSync(layoutPath, "utf8")).toContain("<CartDrawer />");
+}, 60000);
+
+test("repair B-F2 refuses data imports retained by the chrome rewrite", async () => {
+  const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const headerPath: string = path.join(projectDir, "src/components/Header.astro");
+  await writeFile(headerPath, readFileSync(headerPath, "utf8")
+    .replace("---", "---\nimport home from '../data/pages/home.json';")
+    .replace("<nav", "<span>{home.meta.title}</span><nav"));
+  const result: RunResult = runWriteProfile(baseArgs(projectDir));
+  expect(result.exitCode).toBe(1);
+  expect(result.out).toContain("DATA_IMPORT_REMAINS");
+  expect(result.out).toContain("Header.astro");
+  expect(result.out).toContain("../data/pages/home.json");
+}, 60000);
+
+test("repair B-F3 resolves paths aliases in a JSONC tsconfig", async () => {
+  const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await writeFile(path.join(projectDir, "tsconfig.json"), '{ // Supported tsconfig comment\n "compilerOptions": { "paths": { "@data/*": ["./src/data/*"], }, }, }');
+  await writeFile(path.join(projectDir, "src/components/Badge.astro"), '---\nimport home from "@data/pages/home.json";\n---\n<span>{home.meta.title}</span>');
+  const result: RunResult = runWriteProfile(baseArgs(projectDir));
+  expect(result.exitCode).toBe(1);
+  expect(result.out).toContain("DATA_IMPORT_REMAINS");
+  expect(result.out).toContain("Badge.astro");
+  expect(result.out).toContain("@data/pages/home.json");
+}, 60000);
+
+test("repair B-F4 refuses an integration entry it cannot identify", async () => {
+  const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const configPath: string = path.join(projectDir, "astro.config.mjs");
+  await writeFile(configPath, 'const extraIntegration = { name: "custom-site-integration", hooks: {} };\n'
+    + readFileSync(configPath, "utf8").replace("integrations: [", "integrations: [\n    extraIntegration,"));
+  const result: RunResult = runWriteProfile(baseArgs(projectDir));
+  expect(result.exitCode).toBe(1);
+  expect(result.out).toContain("ASTRO_CONFIG_UNREADABLE");
+  expect(result.out).toContain("extraIntegration");
+}, 60000);
+
+test("repair B-F5 accepts the actual current static kit layout", async () => {
+  const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const templatePath: string = path.join(HERE, "../../dev-build-astro/kit/pattern-layout-template.astro");
+  await writeFile(path.join(projectDir, "src/layouts/BaseLayout.astro"), readFileSync(templatePath, "utf8"));
+  const result: RunResult = runWriteProfile(baseArgs(projectDir));
+  expect(result.exitCode, result.out).toBe(0);
+  expect(readFileSync(path.join(projectDir, "src/middleware.ts"), "utf8")).toContain("generated by dev-build-emdash write-profile");
+}, 120000);
+
+test("repair A-F1 scans a surviving about route when pages data exists", async () => {
+  const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await writeFile(path.join(projectDir, "tsconfig.json"), JSON.stringify({ compilerOptions: { paths: { "@data/*": ["./src/data/*"] } } }));
+  await writeFile(path.join(projectDir, "src/pages/about.astro"), '---\nimport home from "@data/pages/home.json";\n---\n<span>{home.meta.title}</span>');
+  const result: RunResult = runWriteProfile(baseArgs(projectDir));
+  expect(result.exitCode).toBe(1);
+  expect(result.out).toContain("DATA_IMPORT_REMAINS");
+  expect(result.out).toContain("src/pages/about.astro");
+}, 60000);
+
+test("repair A-F2 scans offer files the flat route writer preserves", async () => {
+  const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await mkdir(path.join(projectDir, "src/pages/campaign"), { recursive: true });
+  await writeFile(path.join(projectDir, "src/pages/campaign/index.astro"), '---\nimport home from "../../data/pages/home.json";\n---\n<span>{home.meta.title}</span>');
+  const result: RunResult = runWriteProfile([...baseArgs(projectDir), "--offer-slug", "campaign"]);
+  expect(result.exitCode).toBe(1);
+  expect(result.out).toContain("DATA_IMPORT_REMAINS");
+  expect(result.out).toContain("src/pages/campaign/index.astro");
+}, 60000);
+
 test("env names come from the registry, never the label", async () => {
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const { exitCode } = runWriteProfile(baseArgs(projectDir));
@@ -266,6 +519,7 @@ test("shared .spec registry resolves without --registry (F2)", async () => {
     "--project", projectDir,
     "--deploy-config", path.join(configDir, "deploy.yaml"),
     "--analytics-config", path.join(projectDir, "inputs", "analytics-config.yaml"),
+    "--composition-maps", path.join(projectDir, "inputs", "composition-maps"),
   ]);
   expect(out).not.toContain("INVALID_CONFIG");
   expect(exitCode).toBe(0);
@@ -287,6 +541,7 @@ test("explicit --registry still wins over the shared fallback (F2)", async () =>
     "--deploy-config", path.join(configDir, "deploy.yaml"),
     "--analytics-config", path.join(projectDir, "inputs", "analytics-config.yaml"),
     "--registry", path.join(projectDir, "inputs", "deploy-registry.json"),
+    "--composition-maps", path.join(projectDir, "inputs", "composition-maps"),
   ]);
   expect(out).not.toContain("INVALID_CONFIG");
   expect(exitCode).toBe(0);

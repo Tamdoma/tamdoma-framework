@@ -54,7 +54,7 @@ Pure libraries:
 
 ## Failure codes
 
-write-profile: `ENV_MISSING` names the registry variable, `BRAND_FILE_MISSING` for logo or favicon, `DATA_IMPORT_REMAINS` for unknown src/data import, `MIDDLEWARE_EXISTS` for hand-written middleware.
+write-profile: `USAGE` for missing or invalid arguments, `ENV_MISSING` names the registry variable, `CONVERT_UNFIT` lists every conversion fit finding before any write. See [the finding-code fix table](../subroutines/convert.md) for codes including `BRAND_FILE_MISSING`, `DATA_IMPORT_REMAINS`, and `MIDDLEWARE_EXISTS`.
 
 build-seed: `SEED_OPTION_NOT_STRING` for non-string select options, `IMAGE_TOO_LARGE` over 20 MB, `REDIRECT_LOOP` on loops, `REDIRECT_CHAIN` on chains, `REDIRECT_DUPLICATE_SOURCE` on duplicate sources, `LOSSY_MARKDOWN` on round-trip drift, `METADATA_IN_CONTENT` past the boundary, `BLOCK_RENDERER_MISSING` for unregistered block types, `ROLE_UNMAPPED` for unknown section roles.
 

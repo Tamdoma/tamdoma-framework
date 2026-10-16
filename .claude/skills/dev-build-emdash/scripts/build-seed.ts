@@ -69,6 +69,11 @@ import {
   type ContentContext,
   type CustomComposition,
 } from "./lib/offer-content";
+import {
+  loadCustomCompositions,
+  loadTemplateCompositions,
+  type TemplateComposition,
+} from "./lib/convert-shared";
 import { toCompImportName } from "./lib/offer-registry";
 import { splitRedirects, type RedirectEntry } from "./lib/redirect-split";
 import { recordStep } from "./lib/step-record";
@@ -111,11 +116,6 @@ function parseArgs(argv: string[]): Args {
     throw new CodedError("USAGE", "required: --project <path> --composition-maps <path>");
   }
   return args;
-}
-
-interface TemplateComposition {
-  templateType: string;
-  sections: CompositionSection[];
 }
 
 interface PageMapEntry {
@@ -186,33 +186,6 @@ function readSiteTitle(projectDir: string): string {
     if (match !== null && match[1] !== undefined) return match[1];
   }
   return "Site";
-}
-
-function loadCustomCompositions(dir: string): Array<{ file: string; comp: CustomComposition }> {
-  const customDir = path.join(dir, "custom");
-  if (!existsSync(customDir)) return [];
-  return readdirSync(customDir).filter((f) => f.endsWith(".json")).sort().map((file) => {
-    const comp = JSON.parse(readFileSync(path.join(customDir, file), "utf8")) as CustomComposition;
-    if (typeof comp.page !== "string" || !Array.isArray(comp.sections)) {
-      throw new CodedError("COMPOSITION_INVALID", "custom/" + file + " needs page string and sections array");
-    }
-    return { file, comp };
-  });
-}
-
-function loadTemplateCompositions(dir: string): TemplateComposition[] {
-  const templatesDir = path.join(dir, "templates");
-  if (!existsSync(templatesDir)) return [];
-  return readdirSync(templatesDir).filter((f) => f.endsWith(".json")).sort().map((file) => {
-    const raw = JSON.parse(readFileSync(path.join(templatesDir, file), "utf8")) as {
-      templateType?: string;
-      contentArea?: { sections?: CompositionSection[] };
-    };
-    if (typeof raw.templateType !== "string" || !Array.isArray(raw.contentArea?.sections)) {
-      throw new CodedError("COMPOSITION_INVALID", "templates/" + file + " needs templateType and contentArea.sections");
-    }
-    return { templateType: raw.templateType, sections: raw.contentArea.sections as CompositionSection[] };
-  });
 }
 
 function toSeedField(field: SchemaField): SeedField {
