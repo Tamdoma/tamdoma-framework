@@ -1,0 +1,6 @@
+/old /real 301
+/dead https://fixture-href-gate.test/gone 301
+/proto-missing //fixture-href-gate.test/gone 301
+/absolute-built https://fixture-href-gate.test/old 301
+/protocol-built //fixture-href-gate.test/real 301
+/external https://other-site.example/anything 301

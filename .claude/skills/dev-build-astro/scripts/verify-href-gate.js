@@ -451,6 +451,7 @@ const SELF_TEST_CASES = [
   { name: 'ok-variations', status: 0 },
   { name: 'base-pass', status: 0 },
   { name: 'redirect-missing-terminal', status: 1, missing: ['HREF_TARGET_MISSING:/:/dead:redirect-terminal-missing'] },
+  { name: 'same-site-redirect', status: 1, missing: ['HREF_TARGET_MISSING:/:/dead:redirect-terminal-missing', 'HREF_TARGET_MISSING:/:/proto-missing:redirect-terminal-missing'] },
   { name: 'redirect-loop', status: 1, missing: ['HREF_TARGET_MISSING:/:/a:redirect-loop'] },
   { name: 'ssr-pattern', status: 0, unproven: ['HREF_TARGET_UNPROVEN:/locations/[slug]@2'] },
   { name: 'ssr-missing', status: 1, missing: ['HREF_TARGET_MISSING:/:/gone:no-built-file'], unproven: ['HREF_TARGET_UNPROVEN:/locations/[slug]@1'] },
