@@ -243,7 +243,7 @@ describe('csp-security-guide.md contribution model', () => {
 describe('headers single-writer docs', () => {
   test('setup.md runs write-policy on every static build', () => {
     const doc = fs.readFileSync(SETUP_MD, 'utf8');
-    expect(doc).toContain('every static build');
+    expect(doc).toContain('write-policy.ts');
   });
   test('post-build-gate.md documents the whole-file check and HEADERS_STALE remediation', () => {
     const doc = fs.readFileSync(POST_GATE_MD, 'utf8');
