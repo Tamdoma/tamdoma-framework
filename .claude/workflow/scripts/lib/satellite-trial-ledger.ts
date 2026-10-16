@@ -1,0 +1,181 @@
+// SATELLITE TRIAL LEDGER - turns one trial's evidence into run-ledger lines.
+// Reads <captureDir>/pretool-<id>.json (every Skill call) and
+// posttool-<id>.json (admitted calls only), the block ledger (one JSONL line
+// per hook refusal) and the segment-guard log (one JSONL line per Skill call,
+// carrying the phase at decision time). buildLedger links each attempt to the
+// earlier refused/failed attempt it answers; countRounds counts repair rounds.
+
+import * as fs from 'fs';
+import * as path from 'path';
+import * as yaml from 'js-yaml';
+
+export interface AttemptLinks { handoff_id: string | null; gate_handoff_id: string | null; repair_units: string[]; failed_units: string[] }
+export interface Attempt { tool_use_id: string; session: string; skill: string; phase: string | null; handoff_path: string | null; at: string; admitted: boolean; outcome: 'ok' | 'failed' | 'refused' | 'loader-stop'; rule: string | null; code: string | null; file: string | null; diagnostic: string | null; links: AttemptLinks }
+export interface LedgerLine { skill: string; phase: string | null; session: string; attempt: string; tool_use_id: string; admitted: boolean; rule: string | null; code: string | null; file: string | null; diagnostic: string | null; retries: number; kind: 'dispatch' | 'loader-stop' | 'setup-stop' | 'trial-stop'; outcome: Attempt['outcome'] | null; cause: null; answers: string | null }
+export interface IncompleteEvidence { tool_use_id: string; reason: 'no-block-line' | 'multiple-block-lines' }
+
+type Json = Record<string, unknown>;
+
+interface Refusal { rule: string | null; code: string | null; file: string | null; diagnostic: string | null }
+
+const GUARD_RULE = 'trial-segment-guard';
+const GUARD_CODE = 'TRIAL_SEGMENT_CLOSED';
+
+const isRecord = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
+const str = (v: unknown): string | null => (typeof v === 'string' && v !== '' ? v : null);
+
+function parseJsonFile(file: string): Json {
+  const parsed: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!isRecord(parsed)) throw new Error('satellite-trial-ledger: ' + file + ' is not a JSON object');
+  return parsed;
+}
+
+// A missing file has no lines; a malformed line throws naming file and line.
+function readJsonl(file: string): Json[] {
+  if (!fs.existsSync(file)) return [];
+  return fs.readFileSync(file, 'utf8').split('\n').flatMap((text: string, i: number): Json[] => {
+    if (text.trim() === '') return [];
+    const fail = (why: string): never => { throw new Error('satellite-trial-ledger: ' + file + ':' + (i + 1) + ': ' + why); };
+    const parsed: unknown = ((): unknown => {
+      try { return JSON.parse(text); } catch (error) { return fail(error instanceof Error ? error.message : String(error)); }
+    })();
+    return isRecord(parsed) ? [parsed] : fail('line is not a JSON object');
+  });
+}
+
+const readOptionalJson = (file: string): Json | null => (fs.existsSync(file) ? parseJsonFile(file) : null);
+
+// Repair handoffs (batch-lane.ts repair) carry work.items[].repair and point
+// inputs.manifest_path at the repairs envelope holding gate_handoff_id. A gate
+// handoff's failed units are its repairs.json entries under run_dir/report_dir.
+function linksOf(consumerRoot: string, handoff: Json | null): AttemptLinks {
+  if (handoff === null) return { handoff_id: null, gate_handoff_id: null, repair_units: [], failed_units: [] };
+  const handoffId: string | null = str(handoff.id);
+  const work: Json = isRecord(handoff.work) ? handoff.work : {};
+  const items: Json[] = Array.isArray(work.items) ? work.items.filter(isRecord) : [];
+  const repairUnits: string[] = items.filter((item: Json) => isRecord(item.repair)).map((item: Json) => str(item.unit_id)).filter((id: string | null): id is string => id !== null);
+  const inputs: Json = isRecord(handoff.inputs) ? handoff.inputs : {};
+  const manifestRel: string | null = str(inputs.manifest_path);
+  const envelope: Json | null = repairUnits.length > 0 && manifestRel !== null ? readOptionalJsonOrYaml(path.resolve(consumerRoot, manifestRel)) : null;
+  const outputs: Json = isRecord(handoff.outputs) ? handoff.outputs : {};
+  const receiptDirs: string[] = [str(outputs.run_dir), str(outputs.report_dir)].filter((d: string | null): d is string => d !== null);
+  const failedUnits: string[] = receiptDirs.flatMap((dir: string): string[] => {
+    const repairs: Json | null = readOptionalJson(path.resolve(consumerRoot, dir, 'repairs.json'));
+    if (repairs === null || str(repairs.gate_handoff_id) !== handoffId || !Array.isArray(repairs.repairs)) return [];
+    return repairs.repairs.filter(isRecord).map((entry: Json) => str(entry.unit_id)).filter((id: string | null): id is string => id !== null);
+  });
+  return {
+    handoff_id: handoffId,
+    gate_handoff_id: envelope === null ? null : str(envelope.gate_handoff_id),
+    repair_units: repairUnits,
+    failed_units: [...new Set(failedUnits)],
+  };
+}
+
+// The repairs envelope is YAML or JSON (repairs-envelope.ts reads it with
+// js-yaml); JSON is valid YAML, so one loader covers both.
+function readOptionalJsonOrYaml(file: string): Json | null {
+  if (!fs.existsSync(file)) return null;
+  const parsed: unknown = yaml.load(fs.readFileSync(file, 'utf8'));
+  if (!isRecord(parsed)) throw new Error('satellite-trial-ledger: ' + file + ' is not a mapping');
+  return parsed;
+}
+
+// Admitted calls fail on a halted/failed step log or gate repairs to make.
+function admittedOutcome(consumerRoot: string, handoff: Json | null, links: AttemptLinks): Attempt['outcome'] {
+  if (links.failed_units.length > 0) return 'failed';
+  const outputs: Json = handoff !== null && isRecord(handoff.outputs) ? handoff.outputs : {};
+  const logRel: string | null = str(outputs.log_path);
+  const logAbs: string | null = logRel === null ? null : path.resolve(consumerRoot, logRel);
+  if (logAbs === null || !fs.existsSync(logAbs)) return 'ok';
+  const log: string = fs.readFileSync(logAbs, 'utf8');
+  return /HALT:/i.test(log) || /status:\s*failed/i.test(log) ? 'failed' : 'ok';
+}
+
+export function collectAttempts(input: { consumerRoot: string; captureDir: string; blockLedgerPath: string; guardLogPath: string; sessionIds: string[] }): { attempts: Attempt[]; incomplete: IncompleteEvidence[] } {
+  const sessions: Set<string> = new Set(input.sessionIds);
+  const blockLines: Json[] = readJsonl(input.blockLedgerPath);
+  const guardLines: Json[] = readJsonl(input.guardLogPath);
+  const captures = fs.readdirSync(input.captureDir)
+    .filter((name: string) => /^pretool-.+\.json$/.test(name))
+    .map((name: string) => {
+      const file: string = path.join(input.captureDir, name);
+      return { file, mtimeMs: fs.statSync(file).mtimeMs, raw: parseJsonFile(file) };
+    })
+    .filter((c) => {
+      const toolInput: Json = isRecord(c.raw.tool_input) ? c.raw.tool_input : {};
+      return sessions.has(String(c.raw.session_id)) && str(toolInput.skill) !== null;
+    })
+    .sort((a, b) => a.mtimeMs - b.mtimeMs);
+
+  const incomplete: IncompleteEvidence[] = [];
+  const attempts: Attempt[] = captures.map((c): Attempt => {
+    const id: string = String(c.raw.tool_use_id);
+    const session: string = String(c.raw.session_id);
+    const toolInput: Json = c.raw.tool_input as Json;
+    const handoffRel: string | null = str(toolInput.args);
+    const handoffAbs: string | null = handoffRel === null ? null : path.resolve(input.consumerRoot, handoffRel.trim());
+    const handoff: Json | null = handoffAbs !== null && fs.existsSync(handoffAbs) && fs.statSync(handoffAbs).isFile() ? parseJsonFile(handoffAbs) : null;
+    const links: AttemptLinks = linksOf(input.consumerRoot, handoff);
+    const guardForCall: Json[] = guardLines.filter((g: Json) => g.tool_use_id === id);
+    const phase: string | null = guardForCall.length > 0 ? str(guardForCall[guardForCall.length - 1].phase) : null;
+    const admitted: boolean = fs.existsSync(path.join(input.captureDir, 'posttool-' + id + '.json'));
+    const base = { tool_use_id: id, session, skill: String(toolInput.skill), phase, handoff_path: handoffRel, at: new Date(c.mtimeMs).toISOString(), admitted, links };
+    if (admitted) return { ...base, outcome: admittedOutcome(input.consumerRoot, handoff, links), rule: null, code: null, file: null, diagnostic: null };
+    const sources: Refusal[] = [
+      ...blockLines.filter((b: Json) => b.session === session && b.attempt === id)
+        .map((b: Json): Refusal => ({ rule: str(b.rule), code: str(b.code), file: str(b.file), diagnostic: str(b.diagnostic) })),
+      ...guardForCall.filter((g: Json) => g.decision === 'deny')
+        .map((g: Json): Refusal => ({ rule: GUARD_RULE, code: GUARD_CODE, file: handoffRel, diagnostic: 'segment guard denied ' + String(toolInput.skill) + ' in phase ' + String(g.phase) })),
+    ];
+    if (sources.length !== 1) incomplete.push({ tool_use_id: id, reason: sources.length === 0 ? 'no-block-line' : 'multiple-block-lines' });
+    const refusal: Refusal = sources.length === 1 ? sources[0] : { rule: null, code: null, file: null, diagnostic: null };
+    return { ...base, outcome: 'refused', ...refusal };
+  });
+  return { attempts, incomplete };
+}
+
+const answersAttempt = (b: Attempt, a: Attempt): boolean =>
+  a.outcome !== 'ok' && a.links.handoff_id !== null && (
+    b.links.handoff_id === a.links.handoff_id ||
+    (b.links.gate_handoff_id === a.links.handoff_id && b.links.repair_units.length > 0 &&
+      b.links.repair_units.every((unit: string) => a.links.failed_units.includes(unit)))
+  );
+
+export function buildLedger(attempts: Attempt[], stop: { reason: 'time-limit' | 'no-result'; at: string } | null): LedgerLine[] {
+  const lines: LedgerLine[] = attempts.reduce((acc: LedgerLine[], b: Attempt, i: number): LedgerLine[] => {
+    const answeredIndex: number = attempts.slice(0, i).findLastIndex((a: Attempt) => answersAttempt(b, a));
+    const line: LedgerLine = {
+      skill: b.skill, phase: b.phase, session: b.session, attempt: b.tool_use_id, tool_use_id: b.tool_use_id,
+      admitted: b.admitted, rule: b.rule, code: b.code, file: b.file, diagnostic: b.diagnostic,
+      retries: answeredIndex === -1 ? 0 : acc[answeredIndex].retries + 1,
+      kind: b.outcome === 'loader-stop' ? 'loader-stop' : 'dispatch',
+      outcome: b.outcome, cause: null,
+      answers: answeredIndex === -1 ? null : attempts[answeredIndex].tool_use_id,
+    };
+    return [...acc, line];
+  }, []);
+  const unanswered: LedgerLine[] = lines.filter((l: LedgerLine) => l.outcome !== 'ok' && !lines.some((o: LedgerLine) => o.answers === l.tool_use_id));
+  if (stop === null || unanswered.length === 0) return lines;
+  return [...lines, {
+    skill: unanswered[unanswered.length - 1].skill, phase: unanswered[unanswered.length - 1].phase, session: unanswered[unanswered.length - 1].session,
+    attempt: 'trial-stop', tool_use_id: 'trial-stop', admitted: false, rule: null, code: stop.reason,
+    file: null, diagnostic: 'trial stopped at ' + stop.at + ' with ' + unanswered.length + ' unanswered attempt(s)',
+    retries: 0, kind: 'trial-stop', outcome: null, cause: null, answers: null,
+  }];
+}
+
+export function countRounds(lines: LedgerLine[]): number {
+  const answered: number = lines.filter((l: LedgerLine) =>
+    (l.kind === 'dispatch' || l.kind === 'loader-stop') && l.outcome !== 'ok' && l.outcome !== null &&
+    lines.some((o: LedgerLine) => o.answers === l.tool_use_id)).length;
+  return answered + lines.filter((l: LedgerLine) => l.kind === 'trial-stop').length;
+}
+
+export function setupStopLine(input: { input: string; code: string; diagnostic: string }): LedgerLine {
+  return {
+    skill: 'trial-setup', phase: null, session: '', attempt: 'setup-stop', tool_use_id: 'setup-stop',
+    admitted: false, rule: 'trial-setup', code: input.code, file: input.input, diagnostic: input.diagnostic,
+    retries: 0, kind: 'setup-stop', outcome: null, cause: null, answers: null,
+  };
+}
