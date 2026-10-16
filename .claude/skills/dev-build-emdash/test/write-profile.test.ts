@@ -838,3 +838,19 @@ test("malformed project row fields refuse conversion before any write", async ()
     expect(treeEqual(before, await hashTree(projectDir))).toBe(true);
   }
 }, 60000);
+
+test("route-families repair B-F1 reruns its own offer routes and still rejects changed output", async () => {
+  const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await cp(path.join(LANDING, "src", "offers"), path.join(projectDir, "src", "offers"), { recursive: true });
+  await cp(path.join(LANDING, "public", "offers"), path.join(projectDir, "public", "offers"), { recursive: true });
+  const args: string[] = [...baseArgs(projectDir), "--offer-slug", "spring-sale"];
+  expect(runWriteProfile(args).exitCode).toBe(0);
+  const second: RunResult = runWriteProfile(args);
+  expect(second.out).not.toContain("OFFER_URL_TAKEN");
+  expect(second.exitCode).toBe(0);
+  const offerRoute: string = path.join(projectDir, "src", "pages", "spring-sale.astro");
+  await writeFile(offerRoute, readFileSync(offerRoute, "utf8") + "\n<p>Edited offer</p>\n");
+  const changed: RunResult = runWriteProfile(args);
+  expect(changed.exitCode).toBe(1);
+  expect(changed.out).toContain("GENERATED_FILE_CHANGED");
+}, 120000);
