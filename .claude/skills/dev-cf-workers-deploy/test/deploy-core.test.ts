@@ -9859,11 +9859,15 @@ describe("bring-up source proof", () => {
     const fixture = await createFixture("source-proof-order");
     await runPrep(repoRelativePath(fixture.prepHandoffPath));
     await commitFixtureProject(fixture, "site");
+    const remote = await bareRemoteFor(fixture);
+    await gitInProject(fixture.projectRoot, ["push", "-q", remote, "HEAD:main"]);
+    await writeFile(path.join(fixture.projectRoot, "ahead.txt"), "ahead of remote\n");
+    await gitInProject(fixture.projectRoot, ["add", "-A"]);
+    await gitInProject(fixture.projectRoot, ["commit", "-qm", "source ahead of remote"]);
     await nonDryBringUpHandoff(fixture);
     const spawnedCmds: string[][] = [];
     const requests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
     await installUploadSpawnStub(spawnedCmds);
-    const remote = await bareRemoteFor(fixture);
     let requestsAtVerify = -1;
 
     const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), {
@@ -9896,10 +9900,14 @@ describe("bring-up source proof", () => {
     await writeFormsYaml(fixture, [uploadFormsEntry]);
     await runPrep(repoRelativePath(fixture.prepHandoffPath));
     await commitFixtureProject(fixture, "upload site");
+    const remote = await bareRemoteFor(fixture);
+    await gitInProject(fixture.projectRoot, ["push", "-q", remote, "HEAD:main"]);
+    await writeFile(path.join(fixture.projectRoot, "ahead.txt"), "ahead of remote\n");
+    await gitInProject(fixture.projectRoot, ["add", "-A"]);
+    await gitInProject(fixture.projectRoot, ["commit", "-qm", "source ahead of remote"]);
     await nonDryBringUpHandoff(fixture);
     const spawnedCmds: string[][] = [];
     const requests = await installUploadBringUpStubs(spawnedCmds, [lifecycleRuleText("expire-30d", 30)], ["fixture-site-uploads"]);
-    const remote = await bareRemoteFor(fixture);
     let requestsAtVerify = -1;
 
     await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), {
@@ -10095,25 +10103,4 @@ describe("bring-up source proof", () => {
     expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
   });
 
-  test("deploy docs stop telling the operator to push before bring-up", async () => {
-    const skillDocs = [
-      ".claude/skills/dev-cf-workers-deploy/SKILL.md",
-      ".claude/skills/dev-cf-workers-deploy/subroutines/connectors/builds-wiring.md",
-      ".claude/skills/dev-cf-workers-deploy/subroutines/prep/emit-deploy-config.md",
-      ".claude/skills/dev-cf-workers-deploy/subroutines/prep/resolve-deploy-target.md",
-      ".claude/skills/dev-cf-workers-deploy/subroutines/validation/preflight.md",
-    ];
-    for (const doc of skillDocs) {
-      const text = await readFile(doc, "utf8");
-      expect(text, doc).not.toContain("already pushed by the operator");
-      expect(text, doc).not.toContain("after the operator push");
-      expect(text, doc).not.toContain("the operator push");
-    }
-    const wiring = await readFile(".claude/skills/dev-cf-workers-deploy/subroutines/connectors/builds-wiring.md", "utf8");
-    expect(wiring).toContain("Do not create the repository");
-    const blueprint = await readFile(".claude/workspaces/website/blueprints/local-business-website.md", "utf8");
-    expect(blueprint).toContain("publish the prepared outputs to the production branch");
-    expect(blueprint).not.toContain("pushes the repository");
-    expect(blueprint).not.toContain("Push the prepared repository");
-  });
 });
