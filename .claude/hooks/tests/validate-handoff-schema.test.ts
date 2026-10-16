@@ -2884,7 +2884,7 @@ test('Cloudflare prep admits zone_id null or placeholder forms with empty custom
     const handoff = canonicalCloudflarePrepHandoff();
     (handoff.inputs as Record<string, unknown>).zone_id = zone;
     (handoff.inputs as Record<string, unknown>).custom_domains = [];
-    const hookResult = validateHandoffSchema({ ...handoff, route: 'default' }, 'dev-cf-workers-deploy');
+    const hookResult = validateHandoffSchema({ ...handoff, route: 'prep' }, 'dev-cf-workers-deploy');
     expect(hookResult.valid, `prep admission should accept zone_id ${label}: ${hookResult.errors.join('; ')}`).toBe(true);
     expect(validate(handoff), `local prep schema should accept zone_id ${label}: ${ajv.errorsText(validate.errors)}`).toBe(true);
   }
