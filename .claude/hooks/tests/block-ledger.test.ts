@@ -288,6 +288,25 @@ describe('contracts-verify findings append to the common-dir ledger', () => {
     expect(lines.some((line) => line.file === '.claude/skills/test-bad/SKILL.md')).toBe(true);
   });
 
+  test('C3: singular-reference findings retain their file paths', () => {
+    const file: string = '.claude/workflow/legacy-dispatch.md';
+    const repo: Repo = makeRepo({
+      '.claude/workflow/skill-dependencies.yaml': fs.readFileSync(path.join(SOURCE_ROOT, '.claude/workflow/skill-dependencies.yaml'), 'utf8'),
+      '.claude/skills/_shared/log-facts-contract.md': renderLogFactsContract(),
+      [file]: `Use ${['handoff', 'subroutine'].join('.')} for dispatch.\n`
+    });
+    const sha: string = git(repo.main, ['rev-parse', 'HEAD']);
+    const result: SpawnSyncReturns<string> = spawnSync('bun', [CONTRACTS_VERIFY, '--root', repo.main], {
+      cwd: repo.main,
+      encoding: 'utf8',
+      timeout: 60000
+    });
+    expect(result.status, result.stderr).toBe(1);
+    const lines: LedgerLine[] = readLedger(repo).filter((line) => line.kind === 'singular-subroutine-reference');
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ source: 'contracts-verify', kind: 'singular-subroutine-reference', file, sha, test_run: 'bun-test' });
+  });
+
   test('C3: a clean run appends nothing', () => {
     const label = `clean-${process.pid}-${Date.now()}`;
     const ledger = path.join(git(SOURCE_ROOT, ['rev-parse', '--path-format=absolute', '--git-common-dir']), LEDGER_FILE);
