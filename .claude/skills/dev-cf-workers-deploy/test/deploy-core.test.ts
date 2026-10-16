@@ -739,22 +739,24 @@ const writeDistPages = async (projectRoot: string, pages: Record<string, string>
   }
 };
 
+const fixtureRegistry = (): DeployAccountsRegistry => ({
+  _schema_version: "1.0.0",
+  accounts: [
+    {
+      label: "primary",
+      cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+      cf_api_token_env: "CF_WORKERS_API_TOKEN",
+      build_token_uuid_env: "CF_WORKERS_BUILD_TOKEN_UUID",
+      github_owner: "tamdoma",
+      github_provider_account_id: "123456",
+      workers_dev_subdomain: "tamdoma",
+      github_token_env: "GITHUB_REPO_TOKEN",
+    },
+  ],
+});
+
 const writeFixtureRegistry = async (registryPath: string): Promise<void> => {
-  await writeYaml(registryPath, {
-    _schema_version: "1.0.0",
-    accounts: [
-      {
-        label: "primary",
-        cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
-        cf_api_token_env: "CF_WORKERS_API_TOKEN",
-        build_token_uuid_env: "CF_WORKERS_BUILD_TOKEN_UUID",
-        github_owner: "tamdoma",
-        github_provider_account_id: "123456",
-        workers_dev_subdomain: "tamdoma",
-        github_token_env: "GITHUB_REPO_TOKEN",
-      },
-    ],
-  });
+  await writeYaml(registryPath, fixtureRegistry());
 };
 
 const writePrepFixtureHandoff = async (fixture: Fixture): Promise<void> => {
@@ -2412,6 +2414,122 @@ test("prep maps missing and malformed package manifests to typed preflight failu
   });
   expect(existsSync(malformedFixture.projectConfigPath)).toBe(false);
   expect(existsSync(path.join(malformedFixture.logsDir, "workers-deploy-error.json"))).toBe(true);
+});
+
+const setPrepDistRoot = async (fixture: Fixture): Promise<void> => {
+  await writeDistPages(fixture.projectRoot, { "_headers": "/\n  X-Frame-Options: DENY\n" });
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { dist_root?: string } };
+  handoff.inputs.dist_root = repoRelativePath(path.join(fixture.projectRoot, "dist"));
+  await writeJson(fixture.prepHandoffPath, handoff);
+};
+
+const expectPrepRegistryHalt = async (
+  fixture: Fixture,
+  context: Record<string, string>,
+): Promise<void> => {
+  await setPrepDistRoot(fixture);
+  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toMatchObject({
+    code: "INVALID_CONFIG",
+    context,
+  });
+  const errorFilePath = path.join(fixture.logsDir, "workers-deploy-error.json");
+  expect(existsSync(errorFilePath)).toBe(true);
+  const deployError = JSON.parse(await readFile(errorFilePath, "utf8")) as { error_code: string; context?: Record<string, unknown> };
+  expect(deployError.error_code).toBe("INVALID_CONFIG");
+  expect(deployError.context?.registry_path).toBe(fixture.registryPath);
+  expect(existsSync(fixture.projectConfigPath)).toBe(false);
+  expect(existsSync(path.join(fixture.projectRoot, "wrangler.jsonc"))).toBe(false);
+  expect(existsSync(path.join(fixture.projectRoot, "public", "_headers"))).toBe(false);
+};
+
+test("prep halts INVALID_CONFIG when the deploy registry is missing", async () => {
+  const fixture = await createFixture("prep-missing-registry");
+  await rm(fixture.registryPath);
+  await expectPrepRegistryHalt(fixture, { registry_path: fixture.registryPath });
+});
+
+test("prep halts INVALID_CONFIG when the deploy registry is not valid YAML", async () => {
+  const fixture = await createFixture("prep-malformed-registry");
+  await writeFile(fixture.registryPath, "{[");
+  await expectPrepRegistryHalt(fixture, { registry_path: fixture.registryPath });
+});
+
+test("prep halts INVALID_CONFIG when the deploy registry entry is unusable", async () => {
+  const schemaFixture = await createFixture("prep-registry-missing-subdomain");
+  const { workers_dev_subdomain, ...incompleteAccount } = fixtureRegistry().accounts[0];
+  void workers_dev_subdomain;
+  await writeYaml(schemaFixture.registryPath, { _schema_version: "1.0.0", accounts: [incompleteAccount] });
+  await expectPrepRegistryHalt(schemaFixture, { registry_path: schemaFixture.registryPath });
+
+  const labelFixture = await createFixture("prep-registry-label-missing");
+  await writeYaml(labelFixture.registryPath, {
+    _schema_version: "1.0.0",
+    accounts: [{ ...fixtureRegistry().accounts[0], label: "other" }],
+  });
+  await expectPrepRegistryHalt(labelFixture, {
+    registry_path: labelFixture.registryPath,
+    account_label: "primary",
+  });
+});
+
+test("prep halts INVALID_CONFIG when workers_dev_url does not match the registry account", async () => {
+  const fixture = await createFixture("prep-workers-dev-url-mismatch");
+  const registryBytes = await readFile(fixture.registryPath, "utf8");
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { workers_dev_url?: string } };
+  handoff.inputs.workers_dev_url = "https://fixture-site.other.workers.dev/";
+  await writeJson(fixture.prepHandoffPath, handoff);
+
+  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toMatchObject({
+    code: "INVALID_CONFIG",
+    context: {
+      registry_path: fixture.registryPath,
+      workers_dev_url: "https://fixture-site.other.workers.dev/",
+      observed_host: "fixture-site.other.workers.dev",
+      expected_host: "fixture-site.tamdoma.workers.dev",
+    },
+  });
+  expect(existsSync(fixture.projectConfigPath)).toBe(false);
+  expect(await readFile(fixture.registryPath, "utf8")).toBe(registryBytes);
+
+  const matchingFixture = await createFixture("prep-workers-dev-url-match");
+  const evidence = await runPrep(repoRelativePath(matchingFixture.prepHandoffPath));
+  expect(evidence.worker_name).toBe("fixture-site");
+  expect(existsSync(matchingFixture.projectConfigPath)).toBe(true);
+});
+
+test("bring_up halts INVALID_CONFIG on a schema-broken registry and replaces the error file", async () => {
+  const fixture = await createFixture("bring-up-broken-registry");
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  const errorFilePath = path.join(fixture.logsDir, "workers-deploy-error.json");
+  await writeJson(errorFilePath, { _schema_version: "1.2.0", error_code: "SENTINEL_STALE_ERROR", error_message: "older halt", phase: "validation/preflight", _deploy_run_id: "old", iso_timestamp: new Date().toISOString() });
+  const { workers_dev_subdomain, ...incompleteAccount } = fixtureRegistry().accounts[0];
+  void workers_dev_subdomain;
+  await writeYaml(fixture.registryPath, { _schema_version: "1.0.0", accounts: [incompleteAccount] });
+
+  await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toMatchObject({
+    code: "INVALID_CONFIG",
+    phase: "validation/preflight",
+    context: { registry_path: fixture.registryPath },
+  });
+  const deployError = JSON.parse(await readFile(errorFilePath, "utf8")) as { error_code: string };
+  expect(validateWithSchema(deployErrorSchema, deployError)).toBe(true);
+  expect(deployError.error_code).toBe("INVALID_CONFIG");
+});
+
+test("a successful prep clears the error file a halted run left", async () => {
+  const fixture = await createFixture("prep-clears-stale-error");
+  const packagePath = path.join(fixture.projectRoot, "package.json");
+  const packageBytes = await readFile(packagePath, "utf8");
+  await rm(packagePath);
+  await expect(runPrep(repoRelativePath(fixture.prepHandoffPath))).rejects.toMatchObject({ code: "INVALID_CONFIG" });
+  const errorFilePath = path.join(fixture.logsDir, "workers-deploy-error.json");
+  expect(existsSync(errorFilePath)).toBe(true);
+
+  await writeFile(packagePath, packageBytes);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
+
+  expect(existsSync(errorFilePath)).toBe(false);
+  expect(await readFile(path.join(fixture.logsDir, "prep.log"), "utf8")).toStartWith("DONE");
 });
 
 test("detectAllNoindexDist reports all-noindex only when every built page opts out", async () => {

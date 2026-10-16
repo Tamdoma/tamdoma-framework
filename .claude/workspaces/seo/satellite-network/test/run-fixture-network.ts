@@ -519,6 +519,22 @@ export const execDomainPurchase = async (ctx: RunCtx): Promise<string> => {
 export const execDeployPrep = async (ctx: RunCtx): Promise<string> => {
   const mod = await import(join(REPO, '.claude', 'skills', 'dev-cf-workers-deploy', 'scripts', 'deploy-core.ts'));
   const ledger = readJson<any>(join(ctx.controlRoot, 'ledger.json'));
+  // runPrep reads the deploy account registry at the spec root derived from
+  // each handoff's project_config_path and requires account_label to exist
+  // and workers_dev_url to host-match <worker.name>.<subdomain>.workers.dev.
+  const registryPath = join(ctx.runRoot, 'seo', 'satellite-network', 'shared', 'infrastructure', 'deploy-accounts.yaml');
+  mkdirSync(dirname(registryPath), { recursive: true });
+  writeFileSync(registryPath, [
+    '_schema_version: "1.0.0"',
+    'accounts:',
+    '  - label: cf-fixture-a',
+    '    cf_account_id_env: CF_FIXTURE_ACCOUNT_ID',
+    '    cf_api_token_env: CF_FIXTURE_API_TOKEN',
+    '    github_owner: fixture-org',
+    '    github_provider_account_id: "fixture-1"',
+    '    workers_dev_subdomain: fixture',
+    '',
+  ].join('\n'));
   for (const s of SITES) {
     // site_url comes from the ledger's planned domain name (D13), not the config.
     const site = ledger.sites.find((entry: any) => entry.site_id === s.site_id);

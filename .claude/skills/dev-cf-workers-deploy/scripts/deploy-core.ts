@@ -223,6 +223,11 @@ const requireReviewDeployHandoff = async (handoffPath: string): Promise<ReviewDe
 const writeDone = async (logPath: string, evidencePath: string): Promise<void> => {
   await mkdir(path.dirname(logPath), { recursive: true });
   await writeFile(logPath, `DONE\nLog: ${evidencePath}\n`);
+  try {
+    await rm(path.join(path.dirname(logPath), DEPLOY_ERROR_NAME));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+  }
 };
 
 const writeFailure = async (
@@ -248,12 +253,6 @@ const writeFailure = async (
   };
   const errorPath = path.join(path.dirname(logPath), DEPLOY_ERROR_NAME);
   await writeJsonAtomic(errorPath, payload, deployErrorSchema);
-};
-
-const readYaml = async <T>(filePath: string, schema: object): Promise<T> => {
-  const value = load(await readFile(filePath, "utf8"));
-  assertValidSchema(schema, value, filePath);
-  return value as T;
 };
 
 type ProjectDeploySchemaNode = object & {
@@ -867,8 +866,28 @@ const readProjectConfig = async (configPath: string): Promise<ProjectDeployConfi
   return value as ProjectDeployConfig;
 };
 
-const readRegistry = async (registryPath: string): Promise<DeployAccountsRegistry> =>
-  await readYaml<DeployAccountsRegistry>(registryPath, registrySchema);
+const readRegistry = async (registryPath: string): Promise<DeployAccountsRegistry> => {
+  let value: unknown;
+  try {
+    value = load(await readFile(registryPath, "utf8"));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      halt("INVALID_CONFIG", "deploy accounts registry is missing", "validation/preflight", { registry_path: registryPath });
+    }
+    if (error instanceof YAMLException) {
+      halt("INVALID_CONFIG", `deploy accounts registry is not valid YAML: ${error.message}`, "validation/preflight", { registry_path: registryPath });
+    }
+    throw error;
+  }
+  const validation = validateForHalt(registrySchema, value);
+  if (!validation.ok) {
+    halt("INVALID_CONFIG", `deploy accounts registry schema validation failed: ${validation.errors}`, "validation/preflight", {
+      registry_path: registryPath,
+      validation_errors: validation.errors,
+    });
+  }
+  return value as DeployAccountsRegistry;
+};
 
 const workerTagFor = (scripts: Array<{ id: string; tag: string }>, workerName: string): string =>
   scripts.find((script) => script.id === workerName)?.tag ?? halt("WORKER_ESTABLISH_FAILED", "worker was not found after wrangler deploy", "connectors/worker-establish", { worker_name: workerName });
@@ -2047,6 +2066,24 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence | JoinP
       : await joinContextFor(handoff.inputs.project_config_path, path.dirname(handoff.outputs.log_path), handoff.inputs.dry_run === true);
     if (deployModeFor(join?.config ?? null, join?.hubCheck ?? null) === "join" && join !== null && offerSlug !== undefined) {
       return await runJoinPrep(runId, handoff, offerSlug, join);
+    }
+    const registryPath = joinRegistryPath(handoff.inputs.project_config_path);
+    const registry = await readRegistry(registryPath);
+    const registryAccount = registry.accounts.find((account) => account.label === handoff.inputs.account_label)
+      ?? halt("INVALID_CONFIG", "account_label not found in deploy registry", "validation/preflight", {
+        account_label: handoff.inputs.account_label,
+        registry_path: registryPath,
+      });
+    const workersDevUrl = handoff.inputs.workers_dev_url;
+    const observedHost = URL.canParse(workersDevUrl) ? new URL(workersDevUrl).host : "";
+    const expectedHost = `${handoff.inputs.worker_name}.${registryAccount.workers_dev_subdomain}.workers.dev`;
+    if (observedHost !== expectedHost) {
+      halt("INVALID_CONFIG", `workers_dev_url host ${observedHost || "<unparseable>"} does not match ${expectedHost}`, "validation/preflight", {
+        workers_dev_url: workersDevUrl,
+        observed_host: observedHost,
+        expected_host: expectedHost,
+        registry_path: registryPath,
+      });
     }
     const emdash = handoff.inputs.runtime === "emdash";
     const noindex = emdash
