@@ -1053,7 +1053,7 @@ worker:
   production_branch: <branch>
   compatibility_date: <date>
   build_command: <command>
-  output_dir: <directory>
+  output_dir: <directory counted from the repo clone root; includes repo_subdirectory when it is not `/`, e.g. `website/dist`>
   repo_subdirectory: <directory>
   workers_dev_url: <url>
   zone_id: <zone id>
