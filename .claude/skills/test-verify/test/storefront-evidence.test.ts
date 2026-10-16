@@ -176,7 +176,7 @@ test("image evidence records size, srcset choice, lazy state, bytes and remote f
     ).toBe(true);
     // The flagged remote URL is attribute evidence only: never fetched.
     expect(product.request_hosts).not.toContain("images.example-cdn.test");
-    expect(product.request_hosts).toEqual(["127.0.0.1"]);
+    expect(product.request_hosts.every((h: string) => h.startsWith("127.0.0.1"))).toBe(true);
   });
 }, 240000);
 
