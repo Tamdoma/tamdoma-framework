@@ -163,7 +163,7 @@ function resultLine(sessionJsonl: string): Json | null {
   return readJsonlLines(sessionJsonl).findLast((line: Json) => line.type === 'result') ?? null;
 }
 
-export async function launchOrchestrator(o: { consumerRoot: string; evidenceDir: string; env: Record<string, string>; argv: string[]; statePath: string; limitMs: number; graceMs: number; pollMs: number; endWhen?: () => boolean }): Promise<TrialEnd> {
+export async function launchOrchestrator(o: { consumerRoot: string; evidenceDir: string; env: Record<string, string>; argv: string[]; statePath: string; limitMs: number; graceMs: number; pollMs: number; endWhen?: () => boolean; onPoll?: () => void }): Promise<TrialEnd> {
   const bin = resolveOnPath(o.argv[0], o.env);
   if (bin === null) throw new Error('satellite-trial: ' + o.argv[0] + ' not found on the trial PATH ' + String(o.env.PATH));
   const sessionJsonl = path.join(o.evidenceDir, 'session.jsonl');
@@ -204,18 +204,23 @@ export async function launchOrchestrator(o: { consumerRoot: string; evidenceDir:
     };
   };
 
+  // never leave a detached session running behind a failed check
+  const guarded = async <T>(check: () => T): Promise<T> => {
+    try {
+      return check();
+    } catch (error) {
+      await killGroup();
+      throw error;
+    }
+  };
+
   let graceDeadline: number | null = null;
   for (;;) {
     if (exited) return finish('returned');
+    if (o.onPoll !== undefined) await guarded(o.onPoll);
     if (graceDeadline === null) {
       const phase = readStatePhase(o.statePath);
-      let ended: boolean;
-      try {
-        ended = (phase !== null && segmentLeft(phase)) || (o.endWhen !== undefined && o.endWhen());
-      } catch (error) {
-        await killGroup(); // never leave a detached session running behind a failed check
-        throw error;
-      }
+      const ended: boolean = await guarded((): boolean => (phase !== null && segmentLeft(phase)) || (o.endWhen !== undefined && o.endWhen()));
       if (ended) graceDeadline = Date.now() + o.graceMs;
     }
     if (graceDeadline !== null && Date.now() >= graceDeadline) {

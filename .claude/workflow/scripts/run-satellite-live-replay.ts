@@ -1846,6 +1846,15 @@ async function runTrial(args: TrialArgs): Promise<void> {
     limitMs: args.limitMinutes * 60_000,
     graceMs: TRIAL_GRACE_MS,
     pollMs: TRIAL_POLL_MS,
+    // Each poll archives gate receipts before a later gate run overwrites them;
+    // a half-written capture waits for the next tick, as in probeDecided.
+    onPoll: (): void => {
+      try {
+        collect();
+      } catch (error) {
+        if (!(error instanceof SyntaxError)) throw error;
+      }
+    },
     ...(plantCase !== null && !ALTERNATIVE_PLAN_CASES.includes(plantCase.id) ? { endWhen: (): boolean => probeDecided(plantCase) } : {}),
   });
   const endedAt = nowIso();
