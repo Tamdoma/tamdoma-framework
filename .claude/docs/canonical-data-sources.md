@@ -30,7 +30,7 @@ Sections must declare exactly one content authority:
 
 ## Navigation Closure
 
-`_navigation-spec.json` is also the canonical navigation inventory for build closure. The `nav-closure` development gate verifies that every built indexable route is either resident in that inventory or declared in `.navigation-closure-intent.json`, and that every internal navigation href points at a built route. Routes in `.navigation-closure-intent.json` require `schemaVersion: 1` and `routes: [{ "route": string, "reason": string }]`; the manifest is for deliberately non-navigable indexable routes, not for noindex pages or stale navigation residents.
+`_navigation-spec.json` is also the canonical navigation inventory for build closure. The `nav-closure` development gate verifies that every built indexable route is either resident in that inventory or declared in `.navigation-closure-intent.json`. Routes in `.navigation-closure-intent.json` require `schemaVersion: 1` and `routes: [{ "route": string, "reason": string }]`; the manifest is for deliberately non-navigable indexable routes, not for noindex pages or stale navigation residents.
 
 ## Production Projections
 

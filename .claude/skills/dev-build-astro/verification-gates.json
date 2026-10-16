@@ -98,7 +98,16 @@
       "blocking": true,
       "script": "scripts/verify-nav-closure.js",
       "args": ["${project_path}", "--composition-maps-path", "${composition_maps_path}", "--navigation-closure-intent-path", ".navigation-closure-intent.json", "--dist-root", "${dist_root}"],
-      "description": "Verifies every indexable built route is resident in the canonical navigation inventory or declared in .navigation-closure-intent.json, and every internal navigation href resolves to a built route. Prevents an indexable page that no navigation reaches, and a navigation link to a page the build never produced, which sends visitors to a 404. Accepts an orphan page listed with a reason in `.navigation-closure-intent.json`, and a project with no `_navigation-spec.json`, where closure is not asserted.",
+      "description": "Verifies every indexable built route is resident in the canonical navigation inventory or declared in .navigation-closure-intent.json. Prevents an indexable page that no navigation reaches. Accepts an orphan page listed with a reason in `.navigation-closure-intent.json`, and a project with no `_navigation-spec.json`, where closure is not asserted.",
+      "timeout_ms": 15000
+    },
+    {
+      "id": "href-gate",
+      "routes": ["default", "build-verify", "page-assembly-finalize"],
+      "blocking": true,
+      "script": "scripts/verify-href-gate.js",
+      "args": ["${project_path}", "--dist-root", "${dist_root}"],
+      "description": "Verifies every internal href in the built dist points at a built route, a real file in dist, or a _redirects chain whose final target exists. Emits HREF_TARGET_MISSING:<page>:<href>:<detail> for a link to a page the build never produced, which sends visitors to a 404 (#201), and reports HREF_TARGET_UNPROVEN:<pattern>:<count>:<examples> once per route pattern it cannot prove, which never fails. Accepts relative and same-site absolute links, base-path and trailing-slash forms, links to built files such as PDFs, and redirects whose final target is built. Reports links matched only by a prerender = false route pattern, and integration-injected routes such as /_emdash/api/media/file/, as not-proven, so they never fail on their own.",
       "timeout_ms": 15000
     },
     {
