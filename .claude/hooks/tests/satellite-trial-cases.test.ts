@@ -139,3 +139,30 @@ test('judgeProbe: a content-verify gate whose repairs.json lists the planted uni
   expect(judgeProbe({ ledger: buildLedger(attempts, null), plant, observeUntilCompleted: false, targetNowSha256: 'b' }))
     .toEqual({ outcome: 'caught', step: 'content-verify', code: 'unknown_proper_noun', case_id: 'C7' });
 });
+
+test('judgeProbe: a live gate handoff declaring only rooted deliverable_dir and log_path finds repairs.json under _variant-review', async () => {
+  const { buildLedger, collectAttempts } = await import('../../workflow/scripts/lib/satellite-trial-ledger');
+  const consumerRoot = tmp('trial-gate-live-');
+  const captureDir = path.join(consumerRoot, '.temp', 'hook-capture');
+  fs.mkdirSync(captureDir, { recursive: true });
+  const reviewDir = 'seo/satellite-network/n/_variant-review';
+  fs.mkdirSync(path.join(consumerRoot, reviewDir), { recursive: true });
+  fs.mkdirSync(path.join(consumerRoot, 'h'), { recursive: true });
+  // Outputs as the live orchestrator writes them (content-verify-1.json in the 2026-10-16 C7 probe).
+  fs.writeFileSync(path.join(consumerRoot, 'h', 'content-verify-1.json'), JSON.stringify({
+    id: 'content-verify-1',
+    outputs: { deliverable_dir: '/seo/satellite-network/n/', log_path: '/.spec/workspaces/seo/logs/writing/write-satellite-content/2026-10-16-content-verify.md' },
+  }));
+  fs.writeFileSync(path.join(consumerRoot, reviewDir, 'repairs.json'), JSON.stringify({
+    gate_handoff_id: 'content-verify-1',
+    repairs: [{ unit_id: 'site-1/rita-ranch', kind: 'paragraphs', path: 'site-1/04-content/pages/rita-ranch.md', items: ['unknown_proper_noun: paragraph-3: Our SERP'], group: 'site-1' }],
+  }));
+  fs.writeFileSync(path.join(captureDir, 'pretool-tu-v.json'), JSON.stringify({ session_id: 's', tool_use_id: 'tu-v', tool_name: 'Skill', tool_input: { skill: 'write-satellite-content', args: 'h/content-verify-1.json' } }));
+  fs.writeFileSync(path.join(captureDir, 'posttool-tu-v.json'), JSON.stringify({ session_id: 's', tool_use_id: 'tu-v', tool_response: { status: 'forked', agentId: 'a' } }));
+  const guardLogPath = path.join(consumerRoot, 'segment-guard.jsonl');
+  fs.writeFileSync(guardLogPath, JSON.stringify({ tool_use_id: 'tu-v', session_id: 's', skill: 'write-satellite-content', phase: 'content-verify', decision: 'allow' }) + '\n');
+  const { attempts } = collectAttempts({ consumerRoot, captureDir, blockLedgerPath: path.join(consumerRoot, 'none.jsonl'), guardLogPath, sessionIds: ['s'] });
+  const plant = { case_id: 'C7', target_rel: 'site-1/04-content/pages/rita-ranch.md', unit_id: 'site-1/rita-ranch', before_sha256: 'a', after_sha256: 'b' };
+  expect(judgeProbe({ ledger: buildLedger(attempts, null), plant, observeUntilCompleted: false, targetNowSha256: 'b' }))
+    .toEqual({ outcome: 'caught', step: 'content-verify', code: 'unknown_proper_noun', case_id: 'C7' });
+});
