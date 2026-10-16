@@ -176,8 +176,8 @@ export function predictedWritePaths(projectDir: string, offerSlug: string | null
       spec.startsWith(".") && isUnderDir(path.resolve(path.dirname(aboutPath), spec), dataDir));
   if (hasPagesData || dropAbout) {
     paths.add("src/pages/[slug].astro");
-    paths.add("src/pages/about.astro");
   }
+  if (dropAbout) paths.add("src/pages/about.astro");
   if (existsSync(pagesDir)) {
     for (const entry of readdirSync(pagesDir, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;
