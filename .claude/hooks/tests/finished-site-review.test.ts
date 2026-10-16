@@ -290,7 +290,7 @@ describe('review-unacceptable recording', () => {
 
 describe('review-acceptable recording', () => {
   describeRecording(REC_ACCEPTABLE);
-  const findings = readJson(path.join(REC_ACCEPTABLE, 'output', 'findings.json')) as FindingsDoc;
+  const findings = recordedFindings(REC_ACCEPTABLE);
   const siteReview = readJson(path.join(REC_ACCEPTABLE, 'output', 'site-review', 'site-review.json')) as SiteReviewDoc;
 
   test('recorded findings are empty with a pass verdict', () => {
@@ -400,14 +400,16 @@ function runEmit(tmp: string, recDir: string): any {
 
 function stageGateHandoff(tmp: string, recDir: string, findings: FindingsDoc): string {
   fs.mkdirSync(path.join(tmp, 'gate'), { recursive: true });
-  // The committed recording predates the log-facts contract: its gate log
-  // carries verdict but no result/coverage facts, so batch-lane repair
-  // rejects it as unresolved. The recorded run executed its route fully
-  // (findings are a DONE execution outcome, not a FAILED run), so the
-  // staged copy gains DONE/complete facts for the current contract while
-  // the committed recording stays verbatim.
-  const staged = fs.readFileSync(path.join(recDir, 'log.md'), 'utf8')
-    .replace('---\n', '---\nresult: DONE\ncoverage: complete\n');
+  // The committed recording may predate the log-facts contract: a gate log
+  // without result/coverage facts is rejected as unresolved. The recorded
+  // run executed its route fully (findings are a DONE execution outcome,
+  // not a FAILED run), so the staged copy gains DONE/complete facts only
+  // when the recorded log lacks them; the recording stays verbatim.
+  const raw = fs.readFileSync(path.join(recDir, 'log.md'), 'utf8');
+  const fm = raw.match(/^---\n([\s\S]*?)\n---/);
+  const staged = fm && /^result:/m.test(fm[1])
+    ? raw
+    : raw.replace('---\n', '---\nresult: DONE\ncoverage: complete\n');
   fs.writeFileSync(path.join(tmp, 'gate', 'gate.log.md'), staged);
   fs.writeFileSync(path.join(tmp, 'gate', 'gate-handoff.json'), JSON.stringify({
     $schema: 'handoff-v1',
