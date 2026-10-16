@@ -884,7 +884,7 @@ function processDirectSkillCompletion(input: SkillCompletionInput, leaseScope?: 
         total: 0
       });
     } catch (error) {
-      console.log(`[skill-completion] step commit warning: ${(error as Error).message}`);
+      console.error(`[skill-completion] step commit warning: ${(error as Error).message}`);
     }
   }
   processProgression({
@@ -918,7 +918,7 @@ function processVerifiedSkillCompletion(input: SkillCompletionInput, leaseScope?
     try {
       commitVerifiedStepOutputs(input.commitDispatch, input.skillName, input.commitArgsPath, input.handoff, input.opened_at, blueprintCommitPosition(input.handoff, phaseRead.resolution));
     } catch (error) {
-      console.log(`[skill-completion] step commit warning: ${(error as Error).message}`);
+      console.error(`[skill-completion] step commit warning: ${(error as Error).message}`);
     }
   }
   processProgression({
@@ -1543,7 +1543,7 @@ function closeSkillDeclaredOutputWindow(argsPath: string): void {
   try {
     closeDeclaredOutputWindow(normalizeRepoRelative(argsPath));
   } catch (error) {
-    console.log(`[posttool-skill] Declared-output window close warning: ${(error as Error).message}`);
+    console.error(`[posttool-skill] Declared-output window close warning: ${(error as Error).message}`);
   }
 }
 

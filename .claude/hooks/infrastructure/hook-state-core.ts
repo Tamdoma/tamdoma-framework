@@ -535,14 +535,14 @@ function acquireLock(): boolean {
     } catch (e: any) {
       if (e.code !== 'EEXIST') {
         // Unexpected error - log and retry (use stdout to avoid "hook error" label)
-        console.log(`[hook-state] Lock error: ${e.message}`);
+        console.error(`[hook-state] Lock error: ${e.message}`);
       }
       // Check if lock is stale (process died without releasing)
       try {
         const stat = fs.statSync(lockPath);
         if (Date.now() - stat.mtimeMs > LOCK_STALE_THRESHOLD_MS) {
           // Lock is stale, remove it and retry
-          console.log('[hook-state] Removing stale lock file');
+          console.error('[hook-state] Removing stale lock file');
           fs.unlinkSync(lockPath);
           continue;
         }
@@ -555,7 +555,7 @@ function acquireLock(): boolean {
       Atomics.wait(waitBuf, 0, 0, LOCK_RETRY_INTERVAL);
     }
   }
-  console.log('[hook-state] Failed to acquire lock within timeout');
+  console.error('[hook-state] Failed to acquire lock within timeout');
   return false;
 }
 
@@ -568,7 +568,7 @@ function releaseLock(): void {
     // Verify ownership before deleting: only the process that acquired the lock should release it
     const lockContent = fs.readFileSync(lockPath, 'utf8');
     if (lockContent.trim() !== process.pid.toString()) {
-      console.log(`[hook-state] Lock owned by PID ${lockContent.trim()}, not releasing (we are PID ${process.pid})`);
+      console.error(`[hook-state] Lock owned by PID ${lockContent.trim()}, not releasing (we are PID ${process.pid})`);
       return;
     }
     fs.unlinkSync(lockPath);
@@ -593,8 +593,8 @@ export function readHookState(bypassCache = false): HookStateData {
       writeHookState(diskRead.state);
       return cacheState(diskRead.state, statePath, readAt);
     } catch (error) {
-      console.log(`[hook-state] Backup recovery failed: ${error instanceof Error ? error.message : String(error)}`);
-      console.log('[hook-state] State corrupted and unrecoverable, resetting to empty');
+      console.error(`[hook-state] Backup recovery failed: ${error instanceof Error ? error.message : String(error)}`);
+      console.error('[hook-state] State corrupted and unrecoverable, resetting to empty');
       return cacheState({}, statePath, readAt);
     }
   }
@@ -623,22 +623,22 @@ function readHookStateFromDisk(): HookStateDiskRead {
   try {
     return { state: parseStateFile(statePath), recoveredFromBackup: false };
   } catch (error) {
-    console.log(`[hook-state] Warning: Could not read state file: ${(error as Error).message}`);
+    console.error(`[hook-state] Warning: Could not read state file: ${(error as Error).message}`);
   }
 
   const backupPath = getBackupPath();
   if (fs.existsSync(backupPath)) {
-    console.log('[hook-state] Attempting recovery from backup...');
+    console.error('[hook-state] Attempting recovery from backup...');
     try {
       const state = parseStateFile(backupPath);
-      console.log('[hook-state] Recovery successful, restoring from backup');
+      console.error('[hook-state] Recovery successful, restoring from backup');
       return { state, recoveredFromBackup: true };
     } catch (error) {
-      console.log(`[hook-state] Backup recovery failed: ${(error as Error).message}`);
+      console.error(`[hook-state] Backup recovery failed: ${(error as Error).message}`);
     }
   }
 
-  console.log('[hook-state] State corrupted and unrecoverable, resetting to empty');
+  console.error('[hook-state] State corrupted and unrecoverable, resetting to empty');
   return { state: {}, recoveredFromBackup: false };
 }
 
@@ -816,7 +816,7 @@ export function resetState(): void {
       }
     }
   } catch (e: any) {
-    console.log(`[hook-state] Warning: Could not reset state: ${e.message}`);
+    console.error(`[hook-state] Warning: Could not reset state: ${e.message}`);
   }
 }
 

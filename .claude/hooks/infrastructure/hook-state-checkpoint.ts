@@ -143,7 +143,7 @@ function syncPendingCheckpointToStateMd(gate: CheckpointGateState | null, status
   } catch (e: any) {
     // Non-fatal: state.md sync is for UX, hook-state is authoritative
     // Use stdout to avoid "hook error" label
-    console.log(`[hook-state] pending_checkpoint sync warning: ${e.message}`);
+    console.error(`[hook-state] pending_checkpoint sync warning: ${e.message}`);
   }
 }
 
@@ -442,7 +442,7 @@ function resolveGateTransition(outcome: CheckpointOutcome['outcome']): Checkpoin
       result.resolution.status === 'resolved' &&
       result.resolution.advancement?.status === 'advanced') {
     if (result.commitKey === null || (result.commitFiles.length === 0 && result.commitUnproven.length === 0)) {
-      console.log(`[hook-state] checkpoint resolve: no completed dispatch outputs for ${result.blueprint}:${result.clearedGate.phase}; skipping step commit`);
+      console.error(`[hook-state] checkpoint resolve: no completed dispatch outputs for ${result.blueprint}:${result.clearedGate.phase}; skipping step commit`);
     } else {
       try {
         commitStepOutputs({
@@ -456,7 +456,7 @@ function resolveGateTransition(outcome: CheckpointOutcome['outcome']): Checkpoin
           commitKey: result.commitKey
         });
       } catch (commitE) {
-        console.log(`[hook-state] step commit warning: ${(commitE as Error).message}`);
+        console.error(`[hook-state] step commit warning: ${(commitE as Error).message}`);
       }
     }
   }

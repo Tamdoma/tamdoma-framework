@@ -79,7 +79,7 @@ async function main(): Promise<void> {
     try {
       recordDispatchFailure(dispatch.window_key, evidence);
     } catch (error) {
-      console.log(`[posttool-failure-skill] Evidence warning: ${(error as Error).message}`);
+      console.error(`[posttool-failure-skill] Evidence warning: ${(error as Error).message}`);
     }
     exitAllow();
   }
@@ -100,7 +100,7 @@ async function main(): Promise<void> {
       writeHookSpecificOutput('PostToolUseFailure', { additionalContext: lines.join('\n') });
     }
   } catch (error) {
-    console.log(`[posttool-failure-skill] Completion warning: ${(error as Error).message}`);
+    console.error(`[posttool-failure-skill] Completion warning: ${(error as Error).message}`);
   }
   exitAllow();
 }
