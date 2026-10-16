@@ -317,6 +317,21 @@ describe("static rollback refusal (F5)", () => {
     staticClientRepo(repoRoot, storeDir);
   });
 
+  test("the project-local Wrangler rejects an unrecorded production argv", async () => {
+    const payload = path.join(tmpRoot, "payload.json");
+    writeFileSync(payload, "{}");
+    const proc = Bun.spawn({
+      cmd: [path.join(repoRoot, "node_modules/.bin/wrangler"), "r2", "object", "put", "u11-backups/key", "--file", payload, "--remote", "--unrecorded-flag"],
+      cwd: repoRoot,
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const [stderr, code] = await Promise.all([new Response(proc.stderr).text(), proc.exited]);
+    expect(code).not.toBe(0);
+    expect(stderr).toContain("recording-missing");
+    expect(existsSync(path.join(storeDir, "u11-backups/key"))).toBe(false);
+  });
+
   test("the backup-site CLI exits non-zero, prints a failed SiteResult last, and writes the failed run record and one alert", async () => {
     const proc = Bun.spawn({
       cmd: ["bun", BACKUP_SITE, "--workspace", WORKSPACE],
