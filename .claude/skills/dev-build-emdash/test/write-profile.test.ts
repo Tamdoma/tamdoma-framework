@@ -385,6 +385,17 @@ test("repair B-F2 refuses data imports retained by the chrome rewrite", async ()
   expect(result.out).toContain("../data/pages/home.json");
 }, 60000);
 
+test("repair B-F3 resolves paths aliases in a JSONC tsconfig", async () => {
+  const projectDir: string = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  await writeFile(path.join(projectDir, "tsconfig.json"), '{ // Supported tsconfig comment\n "compilerOptions": { "paths": { "@data/*": ["./src/data/*"], }, }, }');
+  await writeFile(path.join(projectDir, "src/components/Badge.astro"), '---\nimport home from "@data/pages/home.json";\n---\n<span>{home.meta.title}</span>');
+  const result: RunResult = runWriteProfile(baseArgs(projectDir));
+  expect(result.exitCode).toBe(1);
+  expect(result.out).toContain("DATA_IMPORT_REMAINS");
+  expect(result.out).toContain("Badge.astro");
+  expect(result.out).toContain("@data/pages/home.json");
+}, 60000);
+
 test("env names come from the registry, never the label", async () => {
   const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
   const { exitCode } = runWriteProfile(baseArgs(projectDir));
