@@ -157,7 +157,11 @@ function resolveRetryTransfers(state: HookStateData, record: SkillDispatch, chan
       decided.push({ path: p, sha256: null, state: 'hold', reason: 'claimed by an attempt with different work identity' });
       continue;
     }
-    if (claimant.baseline !== undefined && claimant.baseline.entries[p] !== undefined) {
+    if (claimant.baseline === undefined || claimant.baseline.error !== undefined) {
+      decided.push({ path: p, sha256: null, state: 'hold', reason: 'predecessor admission baseline missing or failed' });
+      continue;
+    }
+    if (claimant.baseline.entries[p] !== undefined) {
       decided.push({ path: p, sha256: null, state: 'hold', reason: 'page not clean at predecessor admission' });
       continue;
     }
