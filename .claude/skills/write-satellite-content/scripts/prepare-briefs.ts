@@ -22,6 +22,8 @@ import * as yaml from 'js-yaml';
 import Ajv2020 from 'ajv/dist/2020';
 import { rootSpecDir } from '../../../hooks/infrastructure/paths';
 import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
+import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
+import { loadDilutors, loadLinkPlan } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
 import {
   networkArtifactRoot,
   networkControlRoot,
@@ -80,15 +82,6 @@ const validateBriefSchema = ajv.compile(
 
 function halt(code: string, detail: string): never {
   throw new Error('PREP_' + code + ': ' + detail);
-}
-
-function readJson<T>(file: string, code: string): T {
-  if (!existsSync(file)) halt(code, file + ': missing');
-  try {
-    return JSON.parse(readFileSync(file, 'utf8')) as T;
-  } catch (error) {
-    halt(code, file + ': ' + (error as Error).message);
-  }
 }
 
 function atomicWrite(file: string, content: string): void {
@@ -240,9 +233,9 @@ function siteInputs(
   suppliedFacts = normalizeSuppliedFacts(suppliedFacts);
   const siteRoot = join(artifactRoot, siteId);
   const sitemap: SitemapDoc = loadSitemap(join(siteRoot, '03-ia', 'sitemap.json'));
-  const linkPlan = readJson<LinkPlanDoc>(join(siteRoot, '04-content', 'link-plan.json'), 'LINK_PLAN_MISSING');
-  const dilutors = readJson<DilutorsDoc>(join(siteRoot, '04-content', 'dilutors.json'), 'DILUTORS_MISSING');
-  const persona = readJson<PersonaDoc>(join(siteRoot, '01-persona', 'persona.json'), 'PERSONA_MISSING');
+  const linkPlan: LinkPlanDoc = loadLinkPlan(join(siteRoot, '04-content', 'link-plan.json'));
+  const dilutors: DilutorsDoc = loadDilutors(join(siteRoot, '04-content', 'dilutors.json'));
+  const persona: PersonaDoc = loadPersona(join(siteRoot, '01-persona', 'persona.json'));
   const geography = dossier.geographies.find((g) => g.target_city === targetCity) ?? null;
   const authorName = suppliedFacts?.author_name?.trim();
   const allowlist = geography === null

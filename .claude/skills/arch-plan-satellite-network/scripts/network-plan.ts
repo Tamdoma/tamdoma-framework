@@ -51,6 +51,8 @@ import {
 } from '../../arch-define-entity/scripts/generate-persona';
 import { generateSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
 import { loadSitemap, parseSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
+import { loadPersona, parsePersona } from '../../arch-define-entity/scripts/persona-contract';
+import { loadLinkPlan, parseDilutors, parseLinkPlan } from './link-plan-contract';
 import {
   renderSiteSchema,
   type EntityIntake,
@@ -70,7 +72,6 @@ import {
   type DilutorSwap,
   type DilutorsFile,
   type FrozenCitation,
-  type LinkPlanFile,
   type SitePlacement
 } from './link-allocator';
 import { ChromePlanHalt, parseChromePlan, planChrome } from './chrome-plan';
@@ -288,9 +289,9 @@ function peerState(ledger: NetworkLedger, artifactRoot: string, siteId: string):
   const linkPlanPath = join(root, '04-content', 'link-plan.json');
   const missing = [personaPath, sitemapPath, linkPlanPath].filter((path) => !existsSync(path));
   if (missing.length > 0) halt('PLAN_PEER_INPUT_MISSING', siteId + ': ' + missing.join(', '));
-  const persona = readJsonFile<PeerPersona>(personaPath, 'PLAN_PEER_INPUT_MISSING');
+  const persona: PeerPersona = loadPersona(personaPath);
   const sitemap: Sitemap = loadSitemap(sitemapPath);
-  const linkPlan = readJsonFile<LinkPlanFile>(linkPlanPath, 'PLAN_PEER_INPUT_MISSING');
+  const linkPlan = loadLinkPlan(linkPlanPath);
   // 0.2.0 plans carry exactly one site link; anchor_summary is the drawn count.
   const contactPages = sitemap.pages.filter((page) => page.page_kind === 'contact');
   return {
@@ -430,7 +431,8 @@ function checkDrift(
       continue;
     }
     if (file.relPath === '02-schema/schema.json' || file.relPath === '04-content/link-plan.json' || file.relPath === '06-images/slot-plan.json') {
-      const snapPages = (previous as { pages: Record<string, unknown> | Array<{ slug: string }> }).pages;
+      const snapshot = file.relPath === '04-content/link-plan.json' ? parseLinkPlan(previous, join(treeRoot, file.relPath)) : previous;
+      const snapPages = (snapshot as { pages: Record<string, unknown> | Array<{ slug: string }> }).pages;
       const newPages = current.pages as Record<string, unknown> | Array<{ slug: string }>;
       const snapEntries: Array<[string, unknown]> = Array.isArray(snapPages)
         ? snapPages.map((entry) => [entry.slug, entry])
@@ -447,7 +449,7 @@ function checkDrift(
       continue;
     }
     if (file.relPath === '04-content/dilutors.json') {
-      const snapFile = previous as unknown as DilutorsFile;
+      const snapFile = parseDilutors(previous, join(treeRoot, file.relPath));
       // Normalise the snapshot copy through the same recorded swaps so a
       // re-applied dilutor_refresh compares equal; verified_at is excluded
       // because it is a stamping field.
@@ -857,7 +859,7 @@ async function planSites(
           },
           outputs: { persona_path: personaTmpPath, log_path: personaLogTmpPath }
         });
-        return JSON.parse(readFileSync(personaTmpPath, 'utf8')) as Persona;
+        return loadPersona(personaTmpPath);
       };
       let personaDoc = drawPersona(identityBlacklist);
       if (reservedIdentityIds.has(personaDoc.editorial_identity.identity_id)) {
@@ -1119,6 +1121,9 @@ async function planSites(
         linkPlan = swapped.linkPlan;
         dilutors = swapped.dilutors;
       }
+      parsePersona(state.personaDoc, join(root, '01-persona', 'persona.json'));
+      parseLinkPlan(linkPlan, join(root, '04-content', 'link-plan.json'));
+      parseDilutors(dilutors, join(root, '04-content', 'dilutors.json'));
       const slotPlan = planImageSlots({
         persona: state.personaDoc,
         pageSchema: schema,

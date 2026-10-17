@@ -114,8 +114,8 @@ const skillDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const dilutorSkillDir = path.resolve(skillDir, '..', 'write-network-link-plan');
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 addFormats(ajv);
-const validateLinkPlan = ajv.compile<LinkPlanFile>(readJson<Record<string, unknown>>(path.join(skillDir, 'schemas', 'link-plan.schema.json')));
-const validateDilutors = ajv.compile<DilutorsFile>(readJson<Record<string, unknown>>(path.join(dilutorSkillDir, 'dilutors.schema.json')));
+export const validateLinkPlan = ajv.compile<LinkPlanFile>(readJson<Record<string, unknown>>(path.join(skillDir, 'schemas', 'link-plan.schema.json')));
+export const validateDilutors = ajv.compile<DilutorsFile>(readJson<Record<string, unknown>>(path.join(dilutorSkillDir, 'dilutors.schema.json')));
 
 function readJson<T>(filePath: string): T {
   return JSON.parse(fs.readFileSync(filePath, 'utf8')) as T;

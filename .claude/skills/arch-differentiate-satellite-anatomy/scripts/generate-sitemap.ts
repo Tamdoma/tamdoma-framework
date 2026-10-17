@@ -7,7 +7,7 @@ import * as path from 'node:path';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { fileURLToPath } from 'node:url';
 import type { Persona } from '../../arch-define-entity/scripts/generate-persona';
-import { BRAND_ARCHETYPES } from '../../arch-define-entity/scripts/generate-persona';
+import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
 import type { PoolNeed, PoolPaths, QuestionPool, QuestionRecord } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { geoKey } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import type { PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
@@ -278,17 +278,8 @@ function validateInput(input: GenerateInput): void {
   }
 }
 
-function loadPersona(personaPath: string): PersonaRef {
-  const persona = readJson<Partial<Persona>>(personaPath);
-  if (typeof persona.persona_id !== 'string' || persona.persona_id.length === 0) {
-    throw new SitemapGenerationError('INVALID_PERSONA', { persona_path: personaPath, reason: 'persona_id' });
-  }
-  if (typeof persona.brand_archetype !== 'string' || persona.brand_archetype.length === 0) {
-    throw new SitemapGenerationError('INVALID_PERSONA', { persona_path: personaPath, reason: 'brand_archetype' });
-  }
-  if (!(BRAND_ARCHETYPES as readonly string[]).includes(persona.brand_archetype)) {
-    throw new SitemapGenerationError('INVALID_PERSONA', { persona_path: personaPath, reason: persona.brand_archetype });
-  }
+function personaRef(personaPath: string): PersonaRef {
+  const persona = loadPersona(personaPath);
   return { persona_id: persona.persona_id, brand_archetype: persona.brand_archetype };
 }
 
@@ -727,7 +718,7 @@ export function readProductionJaccardThreshold(): number {
 
 export function generateSitemap(input: GenerateInput): Sitemap {
   validateInput(input);
-  const persona = loadPersona(resolveRepoPathField(input.persona_path));
+  const persona = personaRef(resolveRepoPathField(input.persona_path));
   const mixTables = readJson<PageMixTables>(path.join(skillRoot, 'data', 'page-mix-tables.json'));
   const rules = readJson<ParentChildRules>(path.join(skillRoot, 'data', 'parent-child-rules.json'));
   const digest = seedDigest(persona, input);

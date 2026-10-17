@@ -42,6 +42,8 @@ import {
   type ChromeJson,
 } from '../../_shared/libraries/chrome-copy';
 import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
+import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
+import { loadLinkPlan } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
 import { findChromeCollisions } from './dedupe-chrome';
 import type { SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { networkArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
@@ -286,6 +288,11 @@ function siteCity(config: SatelliteNetworkConfig, siteId: string): string | null
 function loadSite(artifactRoot: string, siteId: string, inputs: Inputs, config: SatelliteNetworkConfig): SiteCtx {
   const siteRoot = join(artifactRoot, siteId);
   const contentDir = join(siteRoot, '04-content');
+  // Sitemap supplies the chrome gate's section roots and their display
+  // titles plus the per-page geography the allowlist builder reads.
+  const sitemap = loadSitemap(join(siteRoot, '03-ia', 'sitemap.json'));
+  const persona = loadPersona(join(siteRoot, '01-persona', 'persona.json'));
+  const linkPlan: LinkPlanDoc = loadLinkPlan(join(contentDir, 'link-plan.json'));
   const manifestFile = join(contentDir, 'weave-manifest.json');
   if (!existsSync(manifestFile)) throw haltErr('WEAVE_MANIFEST_MISSING: ' + manifestFile);
   let manifest: unknown;
@@ -297,32 +304,18 @@ function loadSite(artifactRoot: string, siteId: string, inputs: Inputs, config: 
   if (!validateManifest(manifest)) {
     throw haltErr('WEAVE_MANIFEST_INVALID: ' + manifestFile + ': ' + JSON.stringify(validateManifest.errors));
   }
-  const planFile = join(contentDir, 'link-plan.json');
-  if (!existsSync(planFile)) throw haltErr('LINK_PLAN_MISSING: ' + planFile);
-  let linkPlan: unknown;
-  try {
-    linkPlan = JSON.parse(readFileSync(planFile, 'utf8'));
-  } catch (error) {
-    throw haltErr('LINK_PLAN_INVALID: ' + planFile + ': ' + (error as Error).message);
-  }
-  if (
-    typeof linkPlan !== 'object' || linkPlan === null ||
-    !Array.isArray((linkPlan as { pages?: unknown }).pages)
-  ) {
-    throw haltErr('LINK_PLAN_INVALID: ' + planFile + ': pages is not an array');
+  const woven = new Set((manifest as WeaveManifest).pages.map((page) => page.slug));
+  const missingPlanned = linkPlan.pages.map((page) => page.slug).filter((slug) => !woven.has(slug));
+  if (missingPlanned.length > 0) {
+    throw haltErr('PLANNED_PAGES_MISSING: site=' + siteId + ' slugs=' + missingPlanned.join(','));
   }
   const city = siteCity(config, siteId) ?? '';
   const geography = inputs.dossier.geographies.find((g) => g.target_city === city) ?? null;
   const suppliedFacts = normalizeSuppliedFacts((config.sites.find((s) => s.site_id === siteId) as { supplied_facts?: SuppliedFacts } | undefined)?.supplied_facts);
-  const personaPath = join(siteRoot, '01-persona', 'persona.json');
-  const persona = existsSync(personaPath) ? JSON.parse(readFileSync(personaPath, 'utf8')) as { editorial_identity?: EditorialIdentity } : null;
   const authorName = suppliedFacts?.author_name?.trim();
   const allowlist = geography === null
     ? [inputs.dossier.client.name, city, ...(authorName === undefined || authorName.length === 0 ? [] : [authorName])].sort()
     : buildReviewProperNounAllowlist(geography, persona, suppliedFacts);
-  // Sitemap supplies the chrome gate's section roots and their display
-  // titles plus the per-page geography the allowlist builder reads.
-  const sitemap = loadSitemap(join(siteRoot, '03-ia', 'sitemap.json'));
   const titles = new Map(sitemap.pages.map((page) => [page.url_path, page.display_title]));
   const chromeRoots: SiteCtx['chromeRoots'] = sectionRoots(sitemap.pages, sitemap.site_type)
     .map((root) => ({ ...root, display_title: titles.get(root.route) ?? root.route }));
@@ -335,10 +328,10 @@ function loadSite(artifactRoot: string, siteId: string, inputs: Inputs, config: 
     city,
     allowlist,
     geography,
-    editorialIdentity: persona?.editorial_identity,
+    editorialIdentity: persona.editorial_identity,
     suppliedFacts,
     manifest: manifest as WeaveManifest,
-    linkPlan: linkPlan as LinkPlanDoc,
+    linkPlan,
     bodies: new Map(),
     briefsBySlug: null,
     chromeRoots,
@@ -1161,6 +1154,7 @@ export async function main(args: string[]): Promise<number> {
   } catch (error) {
     verdict = 'halt';
     haltDetail = error instanceof Error ? error.message : String(error);
+    process.stderr.write(haltDetail + '\n');
   }
 
   const specRel = (siteId: string, slug: string): string =>
