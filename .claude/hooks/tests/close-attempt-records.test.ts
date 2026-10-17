@@ -253,3 +253,48 @@ test('same-args direct receipt preserves the replaced attempt through TTL cleanu
   expect(state.attempt_records![key + ':3000'].opened_at).toBe(3000);
   expect(state.skill_dispatches![key]).toBeUndefined();
 });
+
+// Denied-dispatch retirement (denied-dispatch leaf, criteria 1, 3, 7): the
+// one identity-checked mutation keeps the attempt as not-started evidence
+// with the denial kind and releases that attempt's window and slot claim.
+test('retirement keeps the denied attempt as not-started evidence and releases its window and claim', () => {
+  const { reconcileDeniedDispatchesInState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  const handoffPath = writeHandoff('testing/handoffs/denied.json', directHandoff(['u-denied']));
+  const key = '.spec/testing/handoffs/denied.json';
+  const transcript = path.join(TEMP_ROOT, '.temp', 'denied-transcript.jsonl');
+  fs.mkdirSync(path.dirname(transcript), { recursive: true });
+  fs.writeFileSync(transcript, [
+    JSON.stringify({ type: 'assistant', sessionId: 'sess-denied', version: '2.1.302', message: { role: 'assistant', content: [{ type: 'tool_use', id: 'tu-denied', name: 'Skill', input: {} }] } }),
+    JSON.stringify({ type: 'user', sessionId: 'sess-denied', version: '2.1.302', toolDenialKind: 'automode-blocked', message: { role: 'user', content: [{ type: 'tool_result', content: 'denied', is_error: true, tool_use_id: 'tu-denied' }] } })
+  ].join('\n') + '\n');
+  mutateHookStateStrict((state: Record<string, any>) => {
+    state.skill_dispatches = {
+      [key]: {
+        session_id: 'sess-denied', skill: 'test-worker', handoff_path: handoffPath,
+        log_path: '/.spec/testing/logs/direct.md', window_key: key, tool_use_id: 'tu-denied',
+        opened_at: 1000, caller_transcript_path: transcript
+      }
+    };
+    state.active_declared_output_windows = {
+      [key]: { handoff_path: handoffPath, exact_paths: [], directory_roots: [], opened_at: 1000, expires_at: 2000 }
+    };
+    state.slot_dispatches = {
+      'sess-denied:meta-batch-slot-1': { session_id: 'sess-denied', slot: 'meta-batch-slot-1', worker: 'test-worker', handoff_path: key, tool_use_id: 'tu-denied', claimed_at: 1100 },
+      'sess-denied:meta-batch-slot-2': { session_id: 'sess-denied', slot: 'meta-batch-slot-2', worker: 'test-worker', handoff_path: 'other.json', tool_use_id: 'tu-other', claimed_at: 1100 }
+    };
+  });
+
+  const report = mutateHookStateStrict((state: Record<string, any>) =>
+    reconcileDeniedDispatchesInState(state, { sessionId: 'sess-denied' }));
+  expect(report.conflicts, 'no conflicts on a clean denial').toEqual([]);
+  const state = readHookState(true);
+  const attempt = state.attempt_records![key + ':1000'];
+  expect(attempt).toBeDefined();
+  expect(attempt.not_started).toBe('denied');
+  expect(attempt.denial_kind).toBe('automode-blocked');
+  expect(attempt.completed_at, 'never counts as completed work').toBeUndefined();
+  expect(state.skill_dispatches ?? {}, 'record retired').not.toHaveProperty(key);
+  expect(state.active_declared_output_windows ?? {}, 'window released').not.toHaveProperty(key);
+  expect(state.slot_dispatches!['sess-denied:meta-batch-slot-1'], 'matching claim released').toBeUndefined();
+  expect(state.slot_dispatches!['sess-denied:meta-batch-slot-2'], 'another attempt\'s claim untouched').toBeDefined();
+});

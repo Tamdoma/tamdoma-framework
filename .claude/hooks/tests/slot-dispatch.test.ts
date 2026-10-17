@@ -163,7 +163,7 @@ function claimViaPretool(sessionId: string, slot: string, worker: string, label:
   return runPretool(slot, p.handoff, { session_id: sessionId, tool_use_id: toolUseIds[toolUseIds.length - 1], transcript_path: transcript });
 }
 
-function runPretool(skillName: string, args: string, opts: { session_id?: string; tool_use_id?: string; transcript_path?: string } = {}): ReturnType<typeof spawnSync> {
+function runPretool(skillName: string, args: string, opts: { session_id?: string; tool_use_id?: string; transcript_path?: string; agent_id?: string } = {}): ReturnType<typeof spawnSync> {
   const stdin: Record<string, unknown> = {
     tool_name: 'Skill',
     tool_input: { skill: skillName, args: args }
@@ -176,6 +176,9 @@ function runPretool(skillName: string, args: string, opts: { session_id?: string
   }
   if (opts.transcript_path !== undefined) {
     stdin.transcript_path = opts.transcript_path;
+  }
+  if (opts.agent_id !== undefined) {
+    stdin.agent_id = opts.agent_id;
   }
   return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks', 'pretool', 'pretool-skill.ts')], {
     cwd: TEMP_ROOT,
@@ -359,6 +362,194 @@ test('wrong-group dispatch is blocked at the guard with no claim record', () => 
   expect(combined.includes('pin'), 'block explains the pin mismatch: ' + combined).toBe(true);
   expect(getSlotDispatches()['sess-wrong-group:meta-batch-slot-6'], 'blocked dispatch left no claim record').toBe(undefined);
 }, { timeout: 60000 });
+
+// ============================================================================
+// Denied-dispatch retirement (denied-dispatch leaf, criteria 1, 3, 4, 7):
+// a Skill call the host denied before it ran releases what pretool reserved
+// for it. The dispatch record and its output window retire to not-started
+// attempt evidence, the slot claim frees, and the next dispatch admits.
+// ============================================================================
+
+const DENIED_FIXTURES = path.join(SOURCE_ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'denied-dispatch');
+
+function readDispatchState(): Record<string, any> {
+  return (readState() as Record<string, any>).skill_dispatches ?? {};
+}
+
+function readAttemptRecords(): Array<Record<string, any>> {
+  return Object.values((readState() as Record<string, any>).attempt_records ?? {}) as Array<Record<string, any>>;
+}
+
+// The host's denial stamp: an is_error tool_result whose enclosing transcript
+// entry carries toolDenialKind. Mirrors the recorded probe entries byte-for-
+// byte in the fields the sensor reads.
+function denialEntry(toolUseId: string, kind: string, sessionId: string): string {
+  return JSON.stringify({
+    type: 'user',
+    sessionId,
+    version: '2.1.302',
+    toolDenialKind: kind,
+    message: {
+      role: 'user',
+      content: [{ type: 'tool_result', content: 'denied by host', is_error: true, tool_use_id: toolUseId }]
+    }
+  });
+}
+
+test('a denied slot dispatch releases its claim and the re-dispatch admits', () => {
+  clearStateArtifacts();
+  const sessionId = 'sess-denied-retry';
+  const p = pathsFor('denied-retry');
+  writeHandoff(p.handoff, p.log, p.deliverable, 'denied-retry');
+  removeLog(p.log);
+  const transcript = writeTranscript(sessionId, ['tu-deny-1', 'tu-deny-2']);
+  const first = runPretool(SLOT, p.handoff, { session_id: sessionId, tool_use_id: 'tu-deny-1', transcript_path: transcript });
+  expect(first.status, 'first dispatch admitted: ' + first.stderr).toBe(0);
+  const windowKey = '.spec/orchestrator/handoffs/slot-denied-retry.json';
+  expect(getSlotDispatches()[sessionId + ':' + SLOT], 'claim held before denial').not.toBe(undefined);
+  expect(readDispatchState()[windowKey], 'dispatch record exists').not.toBe(undefined);
+
+  // The host denies the call before it runs; the stamp lands in the calling
+  // transcript between the two admissions.
+  fs.appendFileSync(transcript, denialEntry('tu-deny-1', 'permission-rule', sessionId) + '\n');
+
+  const second = runPretool(SLOT, p.handoff, { session_id: sessionId, tool_use_id: 'tu-deny-2', transcript_path: transcript });
+  expect(second.status, 're-dispatch admitted after denial: ' + second.stderr).toBe(0);
+  const record = readDispatchState()[windowKey];
+  expect(record, 'the admitted retry wrote a record').not.toBe(undefined);
+  expect(record.tool_use_id, 'the live record is the second attempt').toBe('tu-deny-2');
+  expect(record.caller_transcript_path, 'admission stored the calling transcript').toBe(transcript);
+
+  const retired = readAttemptRecords().filter((attempt) => attempt.not_started === 'denied');
+  expect(retired.length, 'denied attempt preserved as not-started evidence').toBe(1);
+  expect(retired[0].denial_kind).toBe('permission-rule');
+  expect(retired[0].completed_at, 'denied attempt never completed').toBe(undefined);
+  expect((readState() as Record<string, any>).active_declared_output_windows?.[windowKey], 'no window survives for the window key').toBe(undefined);
+}, { timeout: 60000 });
+
+test('a denied claim no longer counts toward the session cap', () => {
+  clearStateArtifacts();
+  const sessionId = 'sess-denied-cap';
+  const claims: { slot: string; worker: string }[] = [
+    { slot: 'meta-batch-slot-1', worker: WORKER },
+    { slot: 'meta-batch-slot-6', worker: SONNET_WORKER },
+    { slot: 'meta-batch-slot-2', worker: WORKER },
+    { slot: 'meta-batch-slot-7', worker: SONNET_WORKER },
+    { slot: 'meta-batch-slot-3', worker: WORKER }
+  ];
+  const toolUseIds = claims.map((_, j) => 'tu-cap-' + j);
+  const transcript = writeTranscript(sessionId, toolUseIds.concat('tu-cap-5'));
+  claims.forEach((c, i) => {
+    const res = claimViaPretool(sessionId, c.slot, c.worker, 'denied-cap-' + i, toolUseIds);
+    expect(res.status, 'claim ' + c.slot + ' admitted: ' + res.stderr).toBe(0);
+  });
+  // The host denied the fifth claim before it ran: freeing it leaves the cap.
+  fs.appendFileSync(transcript, denialEntry('tu-cap-4', 'user-rejected', sessionId) + '\n');
+
+  const sixth = claimViaPretool(sessionId, 'meta-batch-slot-8', SONNET_WORKER, 'denied-cap-5', toolUseIds);
+  expect(sixth.status, 'sixth claim admitted once the denied claim retired: ' + sixth.stderr).toBe(0);
+  const dispatches = getSlotDispatches();
+  expect(dispatches[sessionId + ':meta-batch-slot-3'], 'denied claim released').toBe(undefined);
+  expect(dispatches[sessionId + ':meta-batch-slot-8'], 'new claim recorded').not.toBe(undefined);
+}, { timeout: 120000 });
+
+test('a Skill denied inside a subagent retires through that subagent\'s transcript', () => {
+  clearStateArtifacts();
+  // p14 probe layout: the PreToolUse event carries the main transcript_path
+  // plus agent_id; the denial stamp lands only in the agent transcript.
+  const sessionId = '1314bbcb-7132-44dc-9aaf-c286af4fbdd3';
+  const agentId = 'ada0c75421617e51e';
+  const deniedToolUseId = 'toolu_01BGu1eukieSAQRa6YbKgDAT';
+  const p = pathsFor('denied-nested');
+  writeHandoff(p.handoff, p.log, p.deliverable, 'denied-nested');
+  removeLog(p.log);
+  const transcriptDir = path.join(TEMP_ROOT, '.temp', 'transcripts', 'nested');
+  fs.mkdirSync(path.join(transcriptDir, 'subagents'), { recursive: true });
+  const mainTranscript = path.join(transcriptDir, sessionId + '.jsonl');
+  fs.copyFileSync(path.join(DENIED_FIXTURES, 'p14-main.jsonl'), mainTranscript);
+  fs.copyFileSync(
+    path.join(DENIED_FIXTURES, 'subagents', 'agent-' + agentId + '.jsonl'),
+    path.join(transcriptDir, 'subagents', 'agent-' + agentId + '.jsonl')
+  );
+
+  const first = runPretool(SLOT, p.handoff, {
+    session_id: sessionId,
+    tool_use_id: deniedToolUseId,
+    transcript_path: mainTranscript,
+    agent_id: agentId
+  });
+  expect(first.status, 'nested dispatch admitted: ' + first.stderr).toBe(0);
+  const windowKey = '.spec/orchestrator/handoffs/slot-denied-nested.json';
+  const record = readDispatchState()[windowKey];
+  expect(record, 'dispatch record exists').not.toBe(undefined);
+  expect(record.caller_agent_id, 'caller agent recorded on its own field').toBe(agentId);
+  expect(record.agent_id, 'calling subagent never recorded as the dispatch worker').toBe(undefined);
+
+  const second = runPretool(SLOT, p.handoff, {
+    session_id: sessionId,
+    tool_use_id: 'tu-nested-2',
+    transcript_path: mainTranscript
+  });
+  expect(second.status, 're-dispatch after nested denial admitted: ' + second.stderr).toBe(0);
+  expect(readDispatchState()[windowKey].tool_use_id, 'live record is the second attempt').toBe('tu-nested-2');
+  expect(readAttemptRecords().some((a) => a.not_started === 'denied' && a.denial_kind === 'permission-rule'), 'nested denial preserved as not-started evidence').toBe(true);
+}, { timeout: 60000 });
+
+for (const kind of ['interrupted', 'cancelled']) {
+  test('a ' + kind + ' stamp keeps the record and its claim', () => {
+    clearStateArtifacts();
+    const sessionId = 'sess-denied-' + kind;
+    const p = pathsFor('denied-' + kind);
+    writeHandoff(p.handoff, p.log, p.deliverable, 'denied-' + kind);
+    removeLog(p.log);
+    const transcript = writeTranscript(sessionId, ['tu-keep-1', 'tu-keep-2']);
+    const first = runPretool(SLOT, p.handoff, { session_id: sessionId, tool_use_id: 'tu-keep-1', transcript_path: transcript });
+    expect(first.status, 'first dispatch admitted: ' + first.stderr).toBe(0);
+    fs.appendFileSync(transcript, denialEntry('tu-keep-1', kind, sessionId) + '\n');
+
+    const second = runPretool(SLOT, p.handoff, { session_id: sessionId, tool_use_id: 'tu-keep-2', transcript_path: transcript });
+    expect(second.status, 'ambiguous stamp keeps today\'s refusal').toBe(2);
+    const windowKey = '.spec/orchestrator/handoffs/slot-denied-' + kind + '.json';
+    expect(readDispatchState()[windowKey]?.tool_use_id, 'original attempt still holds').toBe('tu-keep-1');
+    expect(readAttemptRecords().filter((a) => a.not_started === 'denied'), 'nothing retired').toEqual([]);
+    expect(getSlotDispatches()[sessionId + ':' + SLOT], 'claim still held').not.toBe(undefined);
+  }, { timeout: 60000 });
+}
+
+test('an execution error without a denial stamp keeps the record', () => {
+  clearStateArtifacts();
+  const sessionId = 'sess-denied-unstamped';
+  const p = pathsFor('denied-unstamped');
+  writeHandoff(p.handoff, p.log, p.deliverable, 'denied-unstamped');
+  removeLog(p.log);
+  const transcript = writeTranscript(sessionId, ['tu-unstamped-1', 'tu-unstamped-2']);
+  const first = runPretool(SLOT, p.handoff, { session_id: sessionId, tool_use_id: 'tu-unstamped-1', transcript_path: transcript });
+  expect(first.status, 'first dispatch admitted: ' + first.stderr).toBe(0);
+  // is_error tool_result, no toolDenialKind: the tool ran and failed.
+  fs.appendFileSync(transcript, JSON.stringify({
+    type: 'user',
+    sessionId,
+    version: '2.1.302',
+    message: { role: 'user', content: [{ type: 'tool_result', content: 'execution failed', is_error: true, tool_use_id: 'tu-unstamped-1' }] }
+  }) + '\n');
+
+  const second = runPretool(SLOT, p.handoff, { session_id: sessionId, tool_use_id: 'tu-unstamped-2', transcript_path: transcript });
+  expect(second.status, 'unstamped error keeps today\'s refusal').toBe(2);
+  expect(readDispatchState()['.spec/orchestrator/handoffs/slot-denied-unstamped.json']?.tool_use_id, 'original attempt still holds').toBe('tu-unstamped-1');
+}, { timeout: 60000 });
+
+test('resolveDispatchByToolUse resolves only the calling session\'s record', () => {
+  clearStateArtifacts();
+  const resolver = (hookFacade as unknown as Record<string, (toolUseId: string, sessionId?: string | null) => Record<string, unknown> | null>).resolveDispatchByToolUse;
+  mutateHookStateStrict((state: Record<string, any>) => {
+    state.skill_dispatches = {
+      'a.json': { session_id: 'sess-dup-a', skill: 'test', handoff_path: 'a.json', log_path: '', window_key: 'a.json', tool_use_id: 'tu-dup', opened_at: 1 },
+      'b.json': { session_id: 'sess-dup-b', skill: 'test', handoff_path: 'b.json', log_path: '', window_key: 'b.json', tool_use_id: 'tu-dup', opened_at: 2 }
+    };
+  });
+  expect(resolver('tu-dup', 'sess-dup-b')?.window_key, 'session-scoped lookup finds the matching record').toBe('b.json');
+  expect(resolver('tu-dup', 'sess-dup-c'), 'another session never matches').toBe(null);
+}, { timeout: 30000 });
 
 afterAll(() => {
   clearStateArtifacts();

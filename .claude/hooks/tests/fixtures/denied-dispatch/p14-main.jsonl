@@ -1,0 +1,2 @@
+{"type": "user", "sessionId": "1314bbcb-7132-44dc-9aaf-c286af4fbdd3", "version": "2.1.302", "isSidechain": false, "message": {"role": "user", "content": [{"type": "text", "text": "launch a subagent"}]}, "uuid": "u1", "timestamp": "2026-10-17T19:22:31.920Z"}
+{"type": "assistant", "sessionId": "1314bbcb-7132-44dc-9aaf-c286af4fbdd3", "version": "2.1.302", "message": {"role": "assistant", "content": [{"type": "tool_use", "id": "toolu_0144EcDjvBmNhb8ZY9aZzb8S", "name": "Agent", "input": {"prompt": "call probe-skill"}}]}, "uuid": "u2", "timestamp": "2026-10-17T19:22:33.402Z"}
