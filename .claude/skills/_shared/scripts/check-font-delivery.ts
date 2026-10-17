@@ -314,6 +314,7 @@ const SELF_TEST_CASES: SelfTestCase[] = [
   { recording: 'variant-count-proofs/cases/mini-blueprint/plan', ok: true, expect: '' },
   { recording: 'variant-count-proofs/cases/one-design/plan', ok: true, expect: '' },
   { dir: 'synthetic-var-nested-fallback', ok: true, expect: '' },
+  { dir: 'synthetic-var-nested-fallback-missing', ok: true, expect: '' },
   { dir: 'synthetic-var-undeclared-fallback', ok: true, expect: '' },
   {
     dir: 'synthetic-var-undeclared-no-fallback',
