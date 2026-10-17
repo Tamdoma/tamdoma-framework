@@ -919,7 +919,9 @@ test('decide refuses live triage problems for the phase (leftover, checker, hard
   const checker = seedTriageProblem({ kind: 'checker', problem_id: checkerProblemId('gate-x', 'f-1', 'units'), location: 'checker:gate-x:f-1', obligation: 'units' });
 
   setHookField((s) => {
-    s.hard_breaks = { 'hb-1': { boundary: 'execution', category: 'dispatch-failure', detail: 'broke', phase: 'units', dispatch: fail.key, recorded_at: Date.now() } };
+    // Stamp after both records so a same-millisecond read can never make
+    // the proven record look newer than the break.
+    s.hard_breaks = { 'hb-1': { boundary: 'execution', category: 'dispatch-failure', detail: 'broke', phase: 'units', dispatch: fail.key, recorded_at: Date.now() + 10 } };
   });
   const hb = seedTriageProblem({ kind: 'hard-break', evidence_revision: 'hb-1', dispatch: fail.key, acceptable: false });
 

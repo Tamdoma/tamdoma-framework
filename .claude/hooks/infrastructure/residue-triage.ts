@@ -14,9 +14,14 @@ import * as path from 'node:path';
 import { load as loadYaml } from 'js-yaml';
 import { treeHashSync } from '../../skills/_shared/libraries/tree-hash';
 import { readPublishedBuildRecord } from './published-build';
+import { parseHandoffFile } from './handoff';
+import type { ParsedHandoff } from '../types';
 import { applyTriageProblems, checkerProblemId, effortProblemId, hardBreakProblem, mutateHookStateStrict, readHookState, triageProblemId, writeHardBreakFact } from './hook-state-core';
 import type {
+  AttemptRecord,
+  FindingGate,
   HardBreakBoundary,
+  HardBreakFact,
   HookStateData,
   ResidueAcceptance,
   TriageAnswer,
@@ -26,7 +31,7 @@ import type {
   TriageProblemKind,
   TriageRecommendation
 } from './hook-state-core';
-import { resolveDeclaredArtifact, resolveRepoPathField } from './paths';
+import { normalizeRepoRelative, resolveDeclaredArtifact, resolveRepoPathField } from './paths';
 import { readEffectivePhaseSnapshot } from './phase-actor';
 
 export type {
@@ -440,8 +445,10 @@ export function residueDisposition(state: HookStateData, problemId: string, fres
   }
   const acceptance = state.residue_acceptances?.[problemId];
   if (acceptance !== undefined) {
+    // Where the current phase entry is known, an acceptance stamped with no
+    // entry time or a different one is not current for this entry.
     if (fresh?.phaseEnteredAt !== undefined && fresh.phaseEnteredAt !== null
-      && acceptance.entered_at !== null && fresh.phaseEnteredAt !== acceptance.entered_at) {
+      && fresh.phaseEnteredAt !== acceptance.entered_at) {
       return { status: 'void', current: false };
     }
     if (!artifactCurrent(problem)) {
@@ -460,4 +467,228 @@ export function residueDisposition(state: HookStateData, problemId: string, fres
     return { status: 'fix', current: true };
   }
   return { status: 'open', current: true };
+}
+
+// ============================================================================
+// WORK-SCOPED EVIDENCE VERDICTS (residue-verdicts leaf)
+// One evaluation of whether a recorded gate finding or hard break is still
+// live for a given work identity. Same work means the same walk (the state
+// file itself plus the phase entry), skill, gate and phase, plus the unit
+// set for unit-scoped work.
+// ============================================================================
+
+/** Sorted unit ids a finding is attributed to, or null when unattributed. */
+export function findingUnitIds(finding: Pick<FindingGate, 'unit_ids' | 'origin'>): string[] | null {
+  if (finding.unit_ids !== undefined) {
+    return finding.unit_ids;
+  }
+  const unit = finding.origin?.unit_id;
+  return typeof unit === 'string' && unit !== '' ? [unit] : null;
+}
+
+/** Gate id and finding id behind a checker problem's location, or null. */
+export function checkerProblemGate(problem: Pick<TriageProblem, 'kind' | 'location'>): { gateId: string; findingId: string } | null {
+  const prefix = 'checker:';
+  if (problem.kind !== 'checker' || !problem.location.startsWith(prefix)) return null;
+  const rest = problem.location.slice(prefix.length);
+  const separator = rest.lastIndexOf(':');
+  if (separator < 0) return null;
+  return { gateId: rest.slice(0, separator), findingId: rest.slice(separator + 1) };
+}
+
+/**
+ * Whether a finished run covers a finding's work scope. An unscoped
+ * (phase-level) run covers every finding of its skill+gate+phase; a
+ * unit-scoped run covers only findings whose whole unit set is inside the
+ * run's set, and an unattributed finding stays uncovered.
+ */
+export function runCoversFinding(
+  run: { unit_ids: string[] | null | undefined },
+  findingUnits: string[] | null
+): boolean {
+  const runUnits = run.unit_ids ?? null;
+  if (runUnits === null || runUnits.length === 0) return true;
+  if (findingUnits === null || findingUnits.length === 0) return false;
+  const covered = new Set(runUnits);
+  return findingUnits.every((unit) => covered.has(unit));
+}
+
+// One attempt shape for the evidence verdict: the live dispatch record or
+// its preserved attempt_records copy.
+interface AttemptView {
+  key: string;
+  log_path: string | null;
+  failure_evidence?: string;
+}
+
+// Problems the attempt's own evidence produced: attributed to its dispatch
+// key, or dispatch-less problems naming its log. Hard-break problems are
+// excluded — their replacement is evaluated by hardBreakReplaced, so an
+// attempt carrying a break can never read clear through it. Retired
+// problems are history, not this attempt's live evidence.
+function attributedProblems(state: HookStateData, attempt: AttemptView): TriageProblem[] {
+  const logNorm = attempt.log_path === null ? null : normalizeRepoRelative(attempt.log_path);
+  return Object.values(state.triage_problems ?? {}).filter((problem) => {
+    if (problem.kind === 'hard-break' || problem.retired_at !== undefined) return false;
+    if (problem.dispatch !== undefined && problem.dispatch !== null) {
+      return problem.dispatch === attempt.key;
+    }
+    return logNorm !== null && normalizeRepoRelative(problem.location) === logNorm;
+  });
+}
+
+/**
+ * Whether the attempt completed with its own evidence passed or accepted:
+ * no failure evidence, or every attributed problem accepted-current with at
+ * least one attributed. A failed attempt with no attributed problems is
+ * never clear (mirrors recordExcusedByAcceptance's attribution shape).
+ */
+export function attemptEvidenceClear(
+  state: HookStateData,
+  attempt: AttemptView,
+  fresh?: DispositionFreshness
+): boolean {
+  if (attempt.failure_evidence === undefined) return true;
+  const attributed = attributedProblems(state, attempt);
+  if (attributed.length === 0) return false;
+  return attributed.every((problem) => {
+    const disposition = residueDisposition(state, problem.problem_id, fresh);
+    return disposition.status === 'accepted' && disposition.current;
+  });
+}
+
+// Skill of the dispatch a fact's `dispatch` names, from the live record, its
+// handoff file, or its preserved attempts; null when it cannot be derived.
+function factDispatchSkill(state: HookStateData, dispatchKey: string): string | null {
+  const live = state.skill_dispatches?.[dispatchKey];
+  if (live !== undefined) return live.skill;
+  for (const attempt of Object.values(state.attempt_records ?? {})) {
+    if (attempt.dispatch_id === dispatchKey && typeof attempt.skill === 'string' && attempt.skill !== '') {
+      return attempt.skill;
+    }
+  }
+  const handoff = parseHandoffFile(dispatchKey)?.handoff ?? null;
+  return typeof handoff?.skill === 'string' && handoff.skill !== '' ? handoff.skill : null;
+}
+
+// Unit ids a handoff covers for break-scope comparison. Mirrors
+// advance-phase's handoffUnitIds (work.items, then the top-level and
+// inputs.unit_id fallbacks); local because importing either copy would
+// cycle this module back through the tracking imports.
+function breakHandoffUnitIds(handoff: ParsedHandoff): string[] {
+  const work = handoff.work;
+  if (work !== null && typeof work === 'object' && !Array.isArray(work)) {
+    const items = (work as Record<string, unknown>).items;
+    if (Array.isArray(items)) {
+      const ids = items.flatMap((item): string[] => {
+        const unitId = item !== null && typeof item === 'object'
+          ? (item as Record<string, unknown>).unit_id
+          : undefined;
+        return typeof unitId === 'string' && unitId !== '' ? [unitId] : [];
+      });
+      if (ids.length > 0) return ids;
+    }
+  }
+  const topLevel = handoff.unit_id;
+  if (typeof topLevel === 'string' && topLevel !== '') return [topLevel];
+  const inputUnit = handoff.inputs?.unit_id;
+  return typeof inputUnit === 'string' && inputUnit !== '' ? [inputUnit] : [];
+}
+
+/**
+ * Whether a recorded hard-break fact stopped blocking: a later completed
+ * attempt replaced it — on the same dispatch window, or on a newer handoff
+ * for the same phase and skill — and that attempt completed with its own
+ * evidence passed or accepted (attemptEvidenceClear). Reads the live window
+ * plus attempt history; an unfinished replacing attempt, a
+ * completed-but-blocked one, or a replaced window with no completed
+ * replacement leaves the break blocking.
+ */
+export function hardBreakReplaced(
+  state: HookStateData,
+  fact: HardBreakFact,
+  fresh?: DispositionFreshness
+): boolean {
+  if (fact.dispatch === null) return true;
+  const factSkill = factDispatchSkill(state, fact.dispatch);
+  // The break's work scope: the units its origin handoff covered. Missing
+  // or unparsable handoff means the scope cannot be derived — another
+  // window never proves coverage and the break stays live.
+  const factHandoff = parseHandoffFile(fact.dispatch)?.handoff ?? null;
+  const factUnits = factHandoff === null ? null : breakHandoffUnitIds(factHandoff);
+  const candidates: AttemptView[] = [];
+  const collect = (key: string, record: {
+    opened_at?: number;
+    completed_at?: number;
+    failure_evidence?: string;
+    log_path?: string | null;
+    skill?: string;
+    handoff_path?: string;
+  }): void => {
+    if (record.completed_at === undefined || record.completed_at <= fact.recorded_at) return;
+    if (key !== fact.dispatch) {
+      // Another window replaces only when it opened after the break and is a
+      // newer handoff for the same phase, skill and unit scope; a
+      // missing/unparsable handoff or a missing skill attribution keeps the
+      // break live.
+      if ((record.opened_at ?? 0) <= fact.recorded_at) return;
+      if (factSkill === null || record.skill !== factSkill) return;
+      if (factUnits === null) return;
+      const handoff = typeof record.handoff_path === 'string' && record.handoff_path !== ''
+        ? parseHandoffFile(record.handoff_path)?.handoff ?? null
+        : null;
+      if (handoff === null || handoff.phase !== fact.phase) return;
+      if (factUnits.length > 0) {
+        const covered = new Set(breakHandoffUnitIds(handoff));
+        if (!factUnits.every((unit) => covered.has(unit))) return;
+      }
+    } else if (record.failure_evidence !== undefined && (record.opened_at ?? 0) <= fact.recorded_at) {
+      // The breaking record itself still carries its failure: a same-window
+      // replacement must open after the break.
+      return;
+    }
+    candidates.push({ key, log_path: record.log_path ?? null, failure_evidence: record.failure_evidence });
+  };
+  const live = state.skill_dispatches?.[fact.dispatch];
+  if (live !== undefined) {
+    collect(fact.dispatch, { ...live, log_path: live.log_path });
+  }
+  for (const attempt of Object.values(state.attempt_records ?? {})) {
+    if (attempt.dispatch_id === fact.dispatch) {
+      collect(attempt.dispatch_id, attempt);
+    }
+  }
+  for (const [key, record] of Object.entries(state.skill_dispatches ?? {})) {
+    if (key === fact.dispatch) continue;
+    collect(key, { ...record, log_path: record.log_path });
+  }
+  for (const attempt of Object.values(state.attempt_records ?? {})) {
+    if (attempt.dispatch_id === fact.dispatch) continue;
+    collect(attempt.dispatch_id, attempt);
+  }
+  return candidates.some((attempt) => attemptEvidenceClear(state, attempt, fresh));
+}
+
+/**
+ * The one blocking verdict a triage problem carries for close/report
+ * readers: retired problems and replaced hard breaks block nothing;
+ * everything else keeps residueDisposition's live/open/fix verdicts.
+ */
+export function problemBlocking(
+  state: HookStateData,
+  problem: TriageProblem,
+  fresh?: DispositionFreshness
+): boolean {
+  if (problem.retired_at !== undefined) return false;
+  if (problem.kind === 'hard-break') {
+    const fact = state.hard_breaks?.[problem.evidence_revision];
+    if (fact !== undefined && hardBreakReplaced(state, fact, fresh)) return false;
+  }
+  const disposition = residueDisposition(state, problem.problem_id, fresh);
+  return !(disposition.status === 'accepted' && disposition.current);
+}
+
+/** Problems still blocking under the shared verdict, for the active report. */
+export function readBlockingProblems(state: HookStateData, fresh?: DispositionFreshness): TriageProblem[] {
+  return Object.values(state.triage_problems ?? {}).filter((problem) => problemBlocking(state, problem, fresh));
 }

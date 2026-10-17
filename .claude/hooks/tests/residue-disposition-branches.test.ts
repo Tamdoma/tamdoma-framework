@@ -232,9 +232,10 @@ describe('close branch', () => {
     });
     expect(closeRefusals(ENTERED_AT).join(';')).toContain('exec-problem-1');
 
-    // Rerun overwrote the window without failure: the break is superseded.
+    // Rerun finished on the window without failure: the break is superseded.
     mutateHookStateStrict((state) => {
       delete state.skill_dispatches!['h/d1.json'].failure_evidence;
+      state.skill_dispatches!['h/d1.json'].completed_at = 2;
     });
     expect(closeRefusals(ENTERED_AT).join(';')).not.toContain('exec-problem-1');
   });

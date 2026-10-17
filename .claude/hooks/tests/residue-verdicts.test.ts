@@ -350,7 +350,7 @@ describe('criteria 4 and 5: hard-break replacement', () => {
   });
 
   test('a completed attempt on a newer handoff for the same phase and skill replaces the break', () => {
-    const oldWindow = '.spec/orchestrator/handoffs/h-hb2-old.json';
+    const oldWindow = handoffFile(unitHandoff('h-hb2-old', ['u1']));
     const { problemId: breakProblemId, recordedAt } = seedHardBreak(oldWindow, 'old handoff broke');
     // The broken attempt's own record is still live and failed.
     mutateHookStateStrict((state) => {

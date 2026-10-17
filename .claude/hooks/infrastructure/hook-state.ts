@@ -60,7 +60,6 @@ export {
   setPendingVerificationGate,
   getPendingVerificationGate,
   listPendingVerificationGates,
-  clearGateFindings,
   recordGateRun,
   resolveVerificationGate,
   DECLARED_OUTPUT_WINDOW_TTL_MS,

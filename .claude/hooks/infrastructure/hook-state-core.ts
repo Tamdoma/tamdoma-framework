@@ -90,6 +90,10 @@ export interface RetiredSignal {
   reason: string;
   origin: SignalOrigin | null;
   retired_at: string;
+  // Retirement detail for verification signals: the gate and the finding
+  // ids the same-work rerun retired.
+  gate_id?: string;
+  finding_ids?: string[];
 }
 
 export function appendRetiredSignal(state: HookStateData, signal: RetiredSignal): void {
@@ -106,6 +110,10 @@ export interface FindingGate {
   phase: string;
   output: string;
   set_at: number;
+  // Unit scope of the run that produced the finding: null/absent means the
+  // finding could not be attributed to a unit set (stays live under a
+  // unit-scoped rerun). Sorted unit ids otherwise.
+  unit_ids?: string[] | null;
 }
 
 export const DEFAULT_FINDING_ID = 'default';
@@ -121,10 +129,18 @@ export interface GateRun {
   at: number;
   artifacts: Record<string, string>;
   build?: TriageBuildBinding;
+  // state.md phase_entered_at the run executed under; absent on records
+  // written before residue-verdicts.
+  entered_at?: number | null;
+  // Sorted unit ids the run covered; null/absent means a phase-scoped run.
+  unit_ids?: string[] | null;
 }
 
-export function gateRunKey(skill: string, gateId: string, phase: string): string {
-  return `${skill.toLowerCase()}::${gateId}::${phase}`;
+export function gateRunKey(skill: string, gateId: string, phase: string, unitIds?: string[] | null): string {
+  const scope = unitIds !== undefined && unitIds !== null && unitIds.length > 0
+    ? `::${[...unitIds].sort().join(',')}`
+    : '';
+  return `${skill.toLowerCase()}::${gateId}::${phase}${scope}`;
 }
 
 export type HardBreakBoundary = 'contract-input' | 'context-delivery' | 'execution' | 'effort';
@@ -184,6 +200,10 @@ export interface TriageProblem {
   answer?: TriageAnswer;
   answered_by?: string;
   date?: string;
+  // Stamped when a later finished run of the same gate for the same work
+  // retired the finding: the problem stays readable as history but blocks
+  // nothing and leaves the active report.
+  retired_at?: number;
 }
 
 export interface ResidueAcceptance {
@@ -517,6 +537,11 @@ export interface AttemptRecord {
   terminal_snapshot?: TerminalOutputSnapshot;
   work_identity?: WorkIdentity;
   completion_outcome?: 'passed' | 'blocked';
+  // Copied from the record so hard-break replacement can attribute the
+  // attempt when the handoff file it names is gone; absent on entries
+  // preserved before residue-verdicts.
+  skill?: string;
+  log_path?: string;
 }
 
 export interface SlotDispatch {

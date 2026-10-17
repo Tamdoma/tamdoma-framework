@@ -32,16 +32,16 @@ import {
   buildSignalOrigin,
   claimDispatch,
   clearEffortFailure,
-  clearGateFindings,
   closeDeclaredOutputWindow,
   finalizeDispatch,
-  getPendingVerificationGate,
   mutateHookStateStrict,
   recordDeclaredRoots,
   recordGateRun,
   isSlotSkillName,
   listEffortFailures,
+  listPendingVerificationGates,
   putDeferredProgression,
+  readHookState,
   recordDispatchFailure,
   releaseSlotDispatch,
   resolveDispatchByWindowKey,
@@ -62,7 +62,7 @@ import { readPublishedBuildRecord } from '../infrastructure/published-build';
 import { loadDeclaredArgTypes } from '../infrastructure/subroutine-registry';
 import { treeHashSync } from '../../skills/_shared/libraries/tree-hash';
 import { load as loadYaml } from 'js-yaml';
-import { buildTriageProblems, canonicalJson, clearLogLeftovers, readTriageProblems, recordHardBreak, saveTriageProblems } from '../infrastructure/residue-triage';
+import { buildTriageProblems, canonicalJson, checkerProblemId, clearLogLeftovers, readTriageProblems, readResidueFreshness, recordHardBreak, residueDisposition, saveTriageProblems } from '../infrastructure/residue-triage';
 import type { TriageBindings, TriageProblem } from '../infrastructure/residue-triage';
 import type { TriageBuildBinding } from '../infrastructure/hook-state-core';
 import type { LogFacts } from '../infrastructure/log-facts';
@@ -314,9 +314,10 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
     : haltOrFailedMatch !== null ? `worker signal: ${haltOrFailedMatch[0]}`
     : null;
   const currentPhase = typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode';
-  const verificationGatesFailed = gateSkipReason === null && skill
+  const gateRunResult = gateSkipReason === null && skill
     ? withSignalOrigin(originCtx, () => runVerificationGates(skill, skillName, handoff, currentPhase, openedAt, { dispatchKey: dispatch?.window_key ?? null, handoffPath: argsPath }))
-    : false;
+    : { failed: false, produced: [] };
+  const verificationGatesFailed = gateRunResult.failed;
   if (gateSkipReason !== null && skill) {
     try {
       recordSkippedUnknowns(skill, skillName, handoff, currentPhase, dispatch?.window_key ?? null, gateSkipReason);
@@ -324,13 +325,24 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
       emit('WARN', 'triage-record', `Skipped-check triage record failed: ${(error as Error).message}`, { skill: skillName });
     }
   }
-  const failedGate = verificationGatesFailed ? getPendingVerificationGate() : null;
+  const failedGate = verificationGatesFailed && gateRunResult.produced.length > 0
+    ? listPendingVerificationGates()[gateRunResult.produced[0]] ?? null
+    : null;
   const failedGateId = verificationGatesFailed ? failedGate?.gateId ?? 'unknown' : null;
   const failureEvidence = deliveryEvidence ?? ctx.skillFailure ?? logFailureEvidence ?? (haltOrFailedMatch !== null
     ? haltOrFailedMatch[0]
     : failedGateId !== null
       ? 'verification gate failed: ' + failedGateId
       : null);
+  // Every finding this dispatch produced is already accepted-current: the
+  // residue is operator-acknowledged, so the gate run does not block the
+  // completion (the accepted findings stay live until a rerun retires or
+  // the acceptance voids).
+  const gateExcused = gateRunResult.produced.length > 0
+    && gateRunResult.produced.every((key) => {
+      const disposition = residueDisposition(readHookState(true), checkerProblemId(key.split('::')[0], key.split('::').slice(1).join('::'), currentPhase), readResidueFreshness());
+      return disposition.status === 'accepted' && disposition.current;
+    });
   recordDispatchSkillFailure(dispatch, failureEvidence, deliveryEvidence === null && ctx.skillFailure !== undefined);
   if (failedGateId === null) {
     recordUnattributedFailureProblem(dispatch, failureEvidence, currentPhase);
@@ -342,7 +354,7 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
   const effortEligible = effort === null || !effort.guarded || effort.status === 'verified' || effort.status === 'no-model-request';
 
   let completion: VerifiedCompletion | null = null;
-  if (logPath && failureEvidence === null) {
+  if (logPath && (failureEvidence === null || gateExcused)) {
     if (effortEligible) {
       const leaseScope: ProgressionLeaseScope | undefined = dispatch
         ? { sessionId: dispatch.session_id, leaseScoped: ctx.recheck === true ? false : isLeaseScoped(dispatch.skill, dispatch.handoff_path !== ''), held: held ?? null }
@@ -364,7 +376,7 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
     : haltOrFailedMatch !== null && /^HALT:/i.test(haltOrFailedMatch[0])
       ? blockedResult(skillName, 'HALT', haltMissingInputs === null || argsPath === '' ? null : argsPath, haltMissingInputs === null ? null : haltMissingInputs.join(', '), haltOrFailedMatch[0], logPath)
     : haltOrFailedMatch !== null ? blockedResult(skillName, 'STATUS_FAILED', null, null, haltOrFailedMatch[0], logPath)
-    : failedGateId !== null ? blockedResult(skillName, 'GATE_FAILED', failedGate?.script ?? null, null, 'verification gate failed: ' + failedGateId, logPath)
+    : failedGateId !== null && !gateExcused ? blockedResult(skillName, 'GATE_FAILED', failedGate?.script ?? null, null, 'verification gate failed: ' + failedGateId, logPath)
     : logPath === null ? blockedResult(skillName, 'NO_LOG', null, 'outputs.log_path', 'skill output and handoff name no log path', null)
     : completion === null ? blockedResult(skillName, 'EFFORT_UNVERIFIED', logPath, null, 'effort evidence unverified; progression deferred', logPath)
     : completion.verification !== null && !completion.verification.passed
@@ -578,6 +590,8 @@ export interface ProblemRecordContext {
   units: string[];
   artifacts: Record<string, string>;
   perUnitArtifacts: Map<string, Record<string, string>>;
+  // state.md phase_entered_at the runs under this context execute under.
+  enteredAt: number | null;
   manifest?: { path: string; sha: string };
   attempt?: { path: string | null; id: string; inputs_sha: string };
   evaluator?: { manifest_path: string; request_id: string; unit_revisions: Record<string, { attempt_id: string; input_revision: string }> };
@@ -628,7 +642,7 @@ export function problemRecordContext(handoff: ParsedHandoff | null, handoffPath:
   for (const [unitId, paths] of perUnit) perUnitArtifacts.set(unitId, hashArtifacts(paths));
   const artifacts: Record<string, string> = {};
   for (const hashed of perUnitArtifacts.values()) Object.assign(artifacts, hashed);
-  const ctx: ProblemRecordContext = { dispatchKey, units, artifacts, perUnitArtifacts };
+  const ctx: ProblemRecordContext = { dispatchKey, units, artifacts, perUnitArtifacts, enteredAt: readResidueFreshness().phaseEnteredAt };
   const manifestPath = typeof handoff?.inputs?.manifest_path === 'string' ? handoff.inputs.manifest_path : null;
   if (manifestPath !== null) {
     try {
@@ -1212,7 +1226,7 @@ function gateBindingMatches(gate: Record<string, unknown>, currentPhase: string,
   return true;
 }
 
-function failGate(skillName: string, gateId: string, script: string, phase: string, output: string, ctx: ProblemRecordContext | null = null, build?: TriageBuildBinding): true {
+function failGate(skillName: string, gateId: string, script: string, phase: string, output: string, ctx: ProblemRecordContext | null = null, build?: TriageBuildBinding): string {
   const finding_id: string = crypto.createHash('sha256').update(output).digest('hex').slice(0, 16);
   const problems: TriageProblem[] = buildTriageProblems({
     leftovers: [],
@@ -1235,8 +1249,8 @@ function failGate(skillName: string, gateId: string, script: string, phase: stri
     const bindings: TriageBindings | undefined = bindingsFor(ctx, ctx.artifacts, { unitIds: ctx.units, build });
     if (bindings !== undefined) problems[0].bindings = bindings;
   }
-  setPendingVerificationGate({ skill: skillName, gateId, script, phase, output, finding_id, origin: scopedSignalOrigin?.origin ?? null, isRetired: scopedSignalOrigin?.isRetired }, problems);
-  return true;
+  setPendingVerificationGate({ skill: skillName, gateId, script, phase, output, finding_id, origin: scopedSignalOrigin?.origin ?? null, isRetired: scopedSignalOrigin?.isRetired, unit_ids: ctx !== null && ctx.units.length > 0 ? [...ctx.units].sort() : null }, problems);
+  return `${gateId}::${finding_id}`;
 }
 
 function runVerificationGates(
@@ -1246,8 +1260,19 @@ function runVerificationGates(
   currentPhase: string,
   openedAt: number | null,
   recordCtx?: { dispatchKey: string | null; handoffPath: string | null }
-): boolean {
+): { failed: boolean; produced: string[] } {
   const problemCtx = problemRecordContext(handoff, recordCtx?.handoffPath ?? null, recordCtx?.dispatchKey ?? null);
+  // The work this run finished: its phase entry plus unit scope, and the
+  // findings it produced. recordGateRun retires earlier findings for the
+  // same work.
+  const produced: string[] = [];
+  const runWork = (): { entered_at: number | null; unit_ids: string[] | null; produced: string[] } => ({
+    entered_at: problemCtx.enteredAt,
+    unit_ids: problemCtx.units.length > 0 ? [...problemCtx.units].sort() : null,
+    produced
+  });
+  const gateRun = (gateId: string, build?: TriageBuildBinding): string[] =>
+    recordGateRun(skillName, gateId, currentPhase, Date.now(), problemCtx.artifacts, build, runWork()).retired;
   // Dist-tree hashing runs at most once per gate run, and only when a gate
   // actually inspects the published build.
   let cachedBuild: TriageBuildBinding | undefined;
@@ -1264,15 +1289,15 @@ function runVerificationGates(
     const skillDir = path.dirname(skill.path);
     const gatesFile = path.join(skillDir, 'verification-gates.json');
 
-    if (!fs.existsSync(gatesFile)) return false;
+    if (!fs.existsSync(gatesFile)) return { failed: false, produced };
 
     let gatesConfig: unknown;
     try {
       gatesConfig = JSON.parse(fs.readFileSync(gatesFile, 'utf8'));
     } catch (parseError) {
-      failGate(skillName, 'parse-error', gatesFile, currentPhase, `Failed to parse verification-gates.json: ${(parseError as Error).message}`, problemCtx);
+      produced.push(failGate(skillName, 'parse-error', gatesFile, currentPhase, `Failed to parse verification-gates.json: ${(parseError as Error).message}`, problemCtx));
       emit('WARN', 'verification-gate-parse-error', `Could not parse ${gatesFile}`, { skill: skillName });
-      return true;
+      return { failed: true, produced };
     }
 
     const gates = Array.isArray((gatesConfig as { gates?: unknown }).gates)
@@ -1288,24 +1313,26 @@ function runVerificationGates(
     for (const gate of routeBoundGates) {
       const routeGateId = typeof gate.id === 'string' ? gate.id : 'unknown';
       if (!Array.isArray(gate.routes) || gate.phases !== undefined || gate.phase !== undefined) {
-        return failGate(
+        produced.push(failGate(
           skillName,
           routeGateId,
           typeof gate.script === 'string' ? gate.script : 'verification-gates.json',
           currentPhase,
           'GATE_BINDING_CONFLICT: gate "' + routeGateId + '" declares a malformed binding; a gate carries exactly one binding key: routes, or the legacy phases/phase', problemCtx
-        );
+        ));
+        return { failed: true, produced };
       }
       for (const routeName of gate.routes) {
         const declared = skill.routes !== null && Object.prototype.hasOwnProperty.call(skill.routes, routeName);
         if (!declared) {
-          return failGate(
+          produced.push(failGate(
             skillName,
             routeGateId,
             typeof gate.script === 'string' ? gate.script : 'verification-gates.json',
             currentPhase,
             'GATE_ROUTE_UNDECLARED: gate "' + routeGateId + '" binds route "' + String(routeName) + '" which is not a key of ' + skillName + ' routes:', problemCtx
-          );
+          ));
+          return { failed: true, produced };
         }
       }
     }
@@ -1315,13 +1342,14 @@ function runVerificationGates(
       const resolved = resolveDispatchRoute(handoff, skillName, skill);
       if (resolved.route === null) {
         const named = routeBoundGates.map((g) => (typeof g.id === 'string' ? g.id : 'unknown')).join(', ');
-        return failGate(
+        produced.push(failGate(
           skillName,
           routeBoundGates.length === 1 && typeof routeBoundGates[0].id === 'string' ? routeBoundGates[0].id : 'route-unresolved',
           'verification-gates.json',
           currentPhase,
           'GATE_ROUTE_UNRESOLVED: skill ' + skillName + ' gates [' + named + '] are route-bound and the completion resolved no route: ' + resolved.reason, problemCtx
-        );
+        ));
+        return { failed: true, produced };
       }
       dispatchRoute = resolved;
     }
@@ -1343,13 +1371,13 @@ function runVerificationGates(
           `Gate "${String(gate.id || 'unknown')}" has unsupported type "${gateType}"`,
           { gateId: gate.id, skill: skillName, gateType }
         );
-        failGate(
+        produced.push(failGate(
           skillName,
           typeof gate.id === 'string' ? gate.id : 'invalid-type',
           typeof gate.script === 'string' ? gate.script : 'verification-gates.json',
           currentPhase,
           `Unsupported gate type "${gateType}" in verification-gates.json`, problemCtx
-        );
+        ));
         failed = true;
         continue;
       }
@@ -1379,7 +1407,7 @@ function runVerificationGates(
               'Evidence gate "' + String(gate.id || 'unknown') + '" evidence.path failed binding',
               { gateId: gate.id, skill: skillName }
             );
-            failGate(
+            produced.push(failGate(
               skillName,
               typeof gate.id === 'string' ? gate.id : 'unknown',
               'evidence',
@@ -1387,7 +1415,7 @@ function runVerificationGates(
               bound.code === 'GATE_DIST_ROOT_FOREIGN_BUILD'
                 ? bound.code + ': evidence gate "' + String(gate.id || 'unknown') + '" ' + bound.detail
                 : 'GATE_INPUT_UNBOUND: evidence gate "' + String(gate.id || 'unknown') + '" evidence.path placeholder "' + bound.key + '" ' + bound.reason, problemCtx
-            );
+            ));
             failed = true;
             continue;
           }
@@ -1403,13 +1431,13 @@ function runVerificationGates(
             `Evidence gate "${String(gate.id || 'unknown')}" has no source path`,
             { gateId: gate.id, skill: skillName }
           );
-          failGate(
+          produced.push(failGate(
             skillName,
             typeof gate.id === 'string' ? gate.id : 'unknown',
             'evidence',
             currentPhase,
             `Evidence gate "${String(gate.id || 'unknown')}" missing evidence.path and no handoff.outputs.log_path available`, problemCtx
-          );
+          ));
           failed = true;
           continue;
         }
@@ -1422,13 +1450,13 @@ function runVerificationGates(
             `Evidence file not found for gate "${String(gate.id || 'unknown')}"`,
             { gateId: gate.id, skill: skillName, sourcePath }
           );
-          failGate(
+          produced.push(failGate(
             skillName,
             typeof gate.id === 'string' ? gate.id : 'unknown',
             'evidence',
             currentPhase,
             `Evidence file not found: ${sourcePath}`, problemCtx
-          );
+          ));
           failed = true;
           continue;
         }
@@ -1443,13 +1471,13 @@ function runVerificationGates(
             `Could not read evidence file for gate "${String(gate.id || 'unknown')}"`,
             { gateId: gate.id, skill: skillName }
           );
-          failGate(
+          produced.push(failGate(
             skillName,
             typeof gate.id === 'string' ? gate.id : 'unknown',
             'evidence',
             currentPhase,
             `Could not read evidence file: ${(error as Error).message}`, problemCtx
-          );
+          ));
           failed = true;
           continue;
         }
@@ -1484,20 +1512,20 @@ function runVerificationGates(
             `Evidence gate "${String(gate.id || 'unknown')}" FAILED for ${skillName}.`,
             { gateId: gate.id, skill: skillName, output }
           );
-          failGate(
+          produced.push(failGate(
             skillName,
             typeof gate.id === 'string' ? gate.id : 'unknown',
             'evidence',
             currentPhase,
             output, problemCtx, evidenceBuild
-          );
-          if (typeof gate.id === 'string') recordGateRun(skillName, gate.id, currentPhase, Date.now(), problemCtx.artifacts, evidenceBuild);
+          ));
+          if (typeof gate.id === 'string') gateRun(gate.id, evidenceBuild);
           failed = true;
           continue;
         }
 
-        if (typeof gate.id === 'string') recordGateRun(skillName, gate.id, currentPhase, Date.now(), problemCtx.artifacts, evidenceBuild);
-        if (typeof gate.id === 'string' && clearGateFindings(skillName, gate.id) > 0) {
+        const retiredEvidence = typeof gate.id === 'string' ? gateRun(gate.id, evidenceBuild) : [];
+        if (retiredEvidence.length > 0) {
           emit('INFO', 'verification-gate-resolved', `Previously failing gate "${String(gate.id)}" now passes - unblocked`, {
             gateId: gate.id,
             skill: skillName
@@ -1516,13 +1544,13 @@ function runVerificationGates(
         emit('WARN', 'verification-gate-missing', `Gate script not found: ${String(gate.script || '')}`, {
           gateId: gate.id
         });
-        failGate(
+        produced.push(failGate(
           skillName,
           typeof gate.id === 'string' ? gate.id : 'unknown',
           typeof gate.script === 'string' ? gate.script : '',
           currentPhase,
           `Gate script not found: ${scriptPath}`, problemCtx
-        );
+        ));
         failed = true;
         continue;
       }
@@ -1535,7 +1563,7 @@ function runVerificationGates(
       for (let argIndex = 0; argIndex < rawArgs.length; argIndex += 1) {
         const bound = resolveGateArg(rawArgs[argIndex], gateArgBinding);
         if (!bound.ok) {
-          failGate(
+          produced.push(failGate(
             skillName,
             typeof gate.id === 'string' ? gate.id : 'unknown',
             typeof gate.script === 'string' ? gate.script : '',
@@ -1543,7 +1571,7 @@ function runVerificationGates(
             bound.code === 'GATE_DIST_ROOT_FOREIGN_BUILD'
               ? bound.code + ': gate "' + String(gate.id || 'unknown') + '" ' + bound.detail
               : 'GATE_INPUT_UNBOUND: gate "' + String(gate.id || 'unknown') + '" arg ' + argIndex + ' placeholder "' + bound.key + '" ' + bound.reason, problemCtx
-          );
+          ));
           failed = true;
           continue gateLoop;
         }
@@ -1564,20 +1592,20 @@ function runVerificationGates(
           skill: skillName,
           output
         });
-        failGate(
+        produced.push(failGate(
           skillName,
           typeof gate.id === 'string' ? gate.id : 'unknown',
           typeof gate.script === 'string' ? gate.script : '',
           currentPhase,
           output, problemCtx, argsBuild
-        );
-        if (typeof gate.id === 'string') recordGateRun(skillName, gate.id, currentPhase, Date.now(), problemCtx.artifacts, argsBuild);
+        ));
+        if (typeof gate.id === 'string') gateRun(gate.id, argsBuild);
         failed = true;
         continue;
       }
 
-      if (typeof gate.id === 'string') recordGateRun(skillName, gate.id, currentPhase, Date.now(), problemCtx.artifacts, argsBuild);
-      if (typeof gate.id === 'string' && clearGateFindings(skillName, gate.id) > 0) {
+      const retired = typeof gate.id === 'string' ? gateRun(gate.id, argsBuild) : [];
+      if (retired.length > 0) {
         emit('INFO', 'verification-gate-resolved', `Previously failing gate "${String(gate.id)}" now passes - unblocked`, {
           gateId: gate.id,
           skill: skillName
@@ -1590,7 +1618,7 @@ function runVerificationGates(
       }
     }
 
-    return failed;
+    return { failed, produced };
   } catch (gateLoadError) {
     try {
       recordRunnerUnknown(skillName, currentPhase, (gateLoadError as Error).message, recordCtx?.dispatchKey ?? null);
@@ -1612,7 +1640,7 @@ function runVerificationGates(
       `Verification gate runner error (fail-closed): ${(gateLoadError as Error).message}`,
       { skill: skillName }
     );
-    return true;
+    return { failed: true, produced };
   }
 }
 

@@ -764,7 +764,7 @@ describe('stage 8: close over stage 3, 6, 7 outputs', () => {
         },
         triage_problems: { [problem.problem_id]: problem }
       };
-      const applied = applyAnswerToState(state as Parameters<typeof applyAnswerToState>[0], problem.problem_id, 'good enough', 'good enough', 'operator', { phase: 'build', enteredAt: null });
+      const applied = applyAnswerToState(state as Parameters<typeof applyAnswerToState>[0], problem.problem_id, 'good enough', 'good enough', 'operator', { phase: 'build', enteredAt: seed.enteredAt });
       expect((applied as { problem_id?: string }).problem_id).toBe(problem.problem_id);
       expect(residueDisposition(state as Parameters<typeof residueDisposition>[0], problem.problem_id).status).toBe('accepted');
       recordTermination(seed.key, { dispatch_id: seed.key, task_id: 'task-8', stopped_at: new Date().toISOString(), confirmed: true });
