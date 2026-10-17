@@ -159,7 +159,7 @@ export function itemVisibilityExpr(selector) {
 // poll exits early once the post-click effect differs from the passed-in
 // pre-click effect, its post-scroll poll exits once the target reads
 // visible or its rect is stable across two consecutive polls.
-function reachSnapExpr(selector, withScroll) {
+export function reachSnapExpr(selector, withScroll) {
   return '(async () => {'
     + POLL_HELPER
     + DESCRIBE_FN + HIDDEN_ANCESTOR_FN + ZERO_SCALE_FN + SNAP_FN
@@ -169,7 +169,7 @@ function reachSnapExpr(selector, withScroll) {
     + ' () => { const snap = __mpSnap(sel); return { hit: snap.found === true, snap }; });'
     + 'w += p.wait_ms;'
     + 'const el = document.querySelector(sel);'
-    + (withScroll ? 'if (el) el.scrollIntoView({block: "center"});' : '')
+    + (withScroll ? 'if (el) el.scrollIntoView({block: "center", behavior: "instant"});' : '')
     + 'p = await __ppPoll(' + (withScroll ? SCROLL_SETTLE_MS : WAIT_DEADLINE_MS) + ','
     + ' () => { const snap = __mpSnap(sel); return { hit: snap.visible === true, snap }; });'
     + 'w += p.wait_ms;'
@@ -177,7 +177,7 @@ function reachSnapExpr(selector, withScroll) {
     + '})()';
 }
 
-function clickSnapExpr(selector, controlSelector, beforeEffectJson) {
+export function clickSnapExpr(selector, controlSelector, beforeEffectJson) {
   return '(async () => {'
     + POLL_HELPER
     + DESCRIBE_FN + HIDDEN_ANCESTOR_FN + ZERO_SCALE_FN + SNAP_FN + EFFECT_FN
@@ -192,7 +192,7 @@ function clickSnapExpr(selector, controlSelector, beforeEffectJson) {
     + ' return { hit: snap.found === true || JSON.stringify(eff) !== beforeEff }; });'
     + 'w += p.wait_ms;'
     + 'const el = document.querySelector(sel);'
-    + 'if (el) el.scrollIntoView({block: "center"});'
+    + 'if (el) el.scrollIntoView({block: "center", behavior: "instant"});'
     + 'let prevRect = null;'
     + 'p = await __ppPoll(' + WAIT_DEADLINE_MS + ', () => {'
     + ' const snap = __mpSnap(sel);'
@@ -211,16 +211,16 @@ function clickSnapExpr(selector, controlSelector, beforeEffectJson) {
 // Sync variant for loads under set_script_enabled:false: promise-based
 // evals time out there (page timers never fire), so scroll+snap runs in one
 // synchronous eval — no settle wait is meaningful without page JS anyway.
-function reachSnapExprSync(selector, withScroll) {
+export function reachSnapExprSync(selector, withScroll) {
   return 'JSON.stringify((() => {'
     + DESCRIBE_FN + HIDDEN_ANCESTOR_FN + ZERO_SCALE_FN + SNAP_FN
     + 'const el = document.querySelector(' + JSON.stringify(selector) + ');'
-    + (withScroll ? 'if (el) el.scrollIntoView({block: "center"});' : '')
+    + (withScroll ? 'if (el) el.scrollIntoView({block: "center", behavior: "instant"});' : '')
     + 'return __mpSnap(' + JSON.stringify(selector) + ');'
     + '})())';
 }
 
-function effectExpr(selector, controlSelector) {
+export function effectExpr(selector, controlSelector) {
   return 'JSON.stringify((() => {'
     + DESCRIBE_FN + HIDDEN_ANCESTOR_FN + ZERO_SCALE_FN + SNAP_FN + EFFECT_FN
     + ' return __mpEffect(' + JSON.stringify(selector) + ', ' + JSON.stringify(controlSelector) + ');'
