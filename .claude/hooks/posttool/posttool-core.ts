@@ -347,7 +347,7 @@ function resolveBlueprintProgression(ctx: ProgressionContext): ResolvedBlueprint
 }
 
 type CheckedProgression =
-  | { status: 'refused'; openedAt: number | null; enteredAt: number | null; currentPhase: string | null }
+  | { status: 'refused'; openedAt: number | null; enteredAt: number | null; currentPhase: string | null; staleTuple: boolean }
   | { status: 'stopped'; message: string }
   | { status: 'gated' }
   | { status: 'cohort-waiting' }
@@ -384,7 +384,11 @@ function checkedProgression(
   const slot = snapshot.currentPhaseIndex === null
     ? null
     : getSlotForPhaseIndex(computePhaseSlots(progression.phases), snapshot.currentPhaseIndex);
-  if (!slot || !slot.phaseIndices.includes(progression.matchedIdx) ||
+  const indexedPhase = snapshot.currentPhaseIndex === null
+    ? null
+    : progression.phases[snapshot.currentPhaseIndex]?.name ?? null;
+  const staleTuple = snapshot.phase !== null && snapshot.phase !== indexedPhase;
+  if (staleTuple || !slot || !slot.phaseIndices.includes(progression.matchedIdx) ||
       openedAt === null || enteredAt === null || openedAt <= enteredAt) {
     return {
       result: {
@@ -393,7 +397,8 @@ function checkedProgression(
         enteredAt,
         currentPhase: snapshot.phase ?? (snapshot.currentPhaseIndex !== null && snapshot.currentPhaseIndex < progression.phases.length
           ? progression.phases[snapshot.currentPhaseIndex].name
-          : null)
+          : null),
+        staleTuple
       },
       write: null
     };
@@ -488,7 +493,8 @@ function emitCheckedProgression(ctx: ProgressionContext, progression: ResolvedBl
   switch (outcome.status) {
     case 'refused':
       emit('INFO', 'stale-phase-completion',
-        'Refusing stale phase completion: dispatched "' + matchedPhase.name + '" is not the current phase "' + (outcome.currentPhase ?? 'unknown') + '" or did not open after it was entered',
+        'Refusing stale phase completion: dispatched "' + matchedPhase.name + '" is not the current phase "' + (outcome.currentPhase ?? 'unknown') + '" or did not open after it was entered' +
+        (outcome.staleTuple ? '; run .claude/workflow/scripts/reconcile-phase.ts to realign the saved phase' : ''),
         {
           dispatchedPhase: matchedPhase.name,
           currentPhase: outcome.currentPhase,

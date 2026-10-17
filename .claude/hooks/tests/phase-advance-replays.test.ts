@@ -35,6 +35,7 @@ const RECONCILE = path.join(SOURCE_ROOT, '.claude/hooks/scripts/effort-evidence-
 const ADVANCE_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/advance-phase.ts');
 const ACCEPT_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/record-residue-acceptance.ts');
 const ENTER_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/enter-blueprint.ts');
+const RECONCILE_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/reconcile-phase.ts');
 
 const SESSION = 'session-adv';
 let seq = 0;
@@ -551,6 +552,52 @@ test('entry phases: --at with no value is a usage error', () => {
   const r = enter(['test-adv-basic', '--at']);
   expect(r.status).toBe(2);
   expect(r.stderr).toContain('usage:');
+});
+
+test('reconcile-phase: arguments are a usage error; a stale tuple realigns, then no-ops', () => {
+  resetAll();
+  const junk = runScript(RECONCILE_CLI, ['junk']);
+  expect(junk.status).toBe(2);
+  expect(junk.stderr).toContain('usage:');
+
+  blueprintState('test-adv-basic', 'a2', 0);
+  const stale = runScript(RECONCILE_CLI, []);
+  expect(stale.status).toBe(0);
+  expect(stale.stdout).toContain('a2');
+  expect(readState().currentPhaseIndex).toBe(1);
+
+  const again = runScript(RECONCILE_CLI, []);
+  expect(again.status).toBe(0);
+  expect(again.stdout).toContain('already consistent');
+});
+
+test('reconcile-phase: close works after realign, refused stale close names it', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a2', 0);
+
+  const refused = advance(['--from', 'a2']);
+  expect(refused.status).toBe(1);
+  expect(refused.stderr).toContain('reconcile-phase');
+
+  const fixed = runScript(RECONCILE_CLI, []);
+  expect(fixed.status).toBe(0);
+  expect(readState().currentPhaseIndex).toBe(1);
+
+  const h = phaseHandoff('test-pa-worker', 'a2', 'test-adv-basic');
+  writeHandoff(h.abs, h.handoff);
+  const key = dispatchKey(h.abs);
+  setHookField((s) => {
+    s.skill_dispatches = {};
+    s.skill_dispatches[key] = {
+      session_id: SESSION, skill: 'test-pa-worker',
+      handoff_path: handoffArg(h.abs), log_path: h.handoff.outputs.log_path,
+      window_key: key, opened_at: readState().phaseEnteredAt + 1,
+      completed_at: readState().phaseEnteredAt + 2
+    };
+  });
+  const close = advance(['--from', 'a2']);
+  expect(close.status).toBe(0);
+  expect(close.stdout).toContain('a2 -> a3');
 });
 
 // ============================================================================

@@ -6,7 +6,8 @@
  *   phase_entered_at, is refused with zero side effects (no gate, no cohort
  *   mark, no advance, no Git signal).
  * - Blueprint state without a finite phase_entered_at stops with the
- *   enter-blueprint message and writes nothing.
+ *   reconcile-phase message and writes nothing.
+ * - A completion refused under a stale phase tuple points at reconcile-phase.
  * - parallelizable and repairs_with phases return without advancing.
  * - A passing completion advances once and emits Git signals only after the
  *   validated transition.
@@ -14,7 +15,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import { resetHookState } from './harness/index';
 import { specPath } from '../infrastructure/paths';
@@ -127,6 +128,35 @@ describe('processProgression blueprint check-first', () => {
     expect(readHookState(true).checkpoint_gate).toBeUndefined();
     expect(readHookState(true).cohort_tracker).toBeUndefined();
     expect(stepCommits()).toEqual([]);
+  });
+
+  test('completion refused under a stale tuple points at reconcile-phase', () => {
+    // state.md says phase-c but index 1 names phase-b: the tuple is stale.
+    const content = '---\nmode: blueprint\nblueprint: ' + BLUEPRINT + '\nworkflow_state: ready\nphase: phase-c\ncurrent_phase_index: 1\nphase_entered_at: 1000\nblueprint_bindings: {}\nselected_extension_ids: []\n---\n\n# state\n';
+    const statePath = writeBlueprintState(content);
+    const spy = spyOn(console, 'error');
+    processProgression(ctxFor(0, Date.now(), statePath, content));
+    const emitted = spy.mock.calls.map((call) => String(call[0])).join('\n');
+    spy.mockRestore();
+    expect(emitted).toContain('stale-phase-completion');
+    expect(emitted).toContain('reconcile-phase');
+    expect(fs.readFileSync(statePath, 'utf8')).toBe(content);
+    expect(stepCommits()).toEqual([]);
+  });
+
+  test('completion matching a stale index preserves the saved phase and names reconcile', () => {
+    const content = standardState(1, 1000).replace('phase: phase-b', 'phase: phase-a');
+    const statePath = writeBlueprintState(content);
+    const spy = spyOn(console, 'error');
+    processProgression(ctxFor(1, 2000, statePath, content));
+    const emitted = spy.mock.calls.map((call) => String(call[0])).join('\n');
+    spy.mockRestore();
+
+    expect(fs.readFileSync(statePath, 'utf8')).toBe(content);
+    expect(readHookState(true).checkpoint_gate).toBeUndefined();
+    expect(readHookState(true).cohort_tracker).toBeUndefined();
+    expect(stepCommits()).toEqual([]);
+    expect(emitted).toContain('reconcile-phase');
   });
 
   test('equal tick (opened_at == phase_entered_at) is refused with no effect', () => {

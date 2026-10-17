@@ -202,6 +202,37 @@ beforeAll(() => {
     ''
   ].join('\n'));
 
+  writeBlueprint('test-adv-dup.md', [
+    'blueprint: test-adv-dup',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: once',
+    '    skill: test-pa-worker',
+    '  - name: dup',
+    '    skill: test-pa-worker',
+    '  - name: dup',
+    '    skill: test-pa-worker',
+    ''
+  ].join('\n'));
+
+  writeBlueprint('test-adv-manual.md', [
+    'blueprint: test-adv-manual',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: intake',
+    '    skill: manual',
+    '    checkpoint: true',
+    '  - name: work',
+    '    skill: test-pa-worker',
+    ''
+  ].join('\n'));
+
   writeBlueprint('test-adv-bind.md', [
     'blueprint: test-adv-bind',
     'workspace_package: global',
@@ -516,6 +547,20 @@ function runEnter(input: { blueprint: string; bindings?: Record<string, string>;
       })));
 }
 
+// reconcileChecked is required lazily: the function does not exist until the
+// reconcile implementation lands, and these tests are the red-first proof.
+function runReconcile(): any {
+  const { reconcileChecked } = require('../infrastructure/hook-state');
+  return withLeaseLock(null, () =>
+    withProgression((state, snapshot, content) =>
+      reconcileChecked(state, snapshot, content)));
+}
+
+function runApprove(): any {
+  const { resolveCheckpointGate } = require('../infrastructure/hook-state');
+  return resolveCheckpointGate({ action: 'approve' });
+}
+
 // An accepted-current triage problem seed: the record-residue-acceptance
 // path without its CLI parse.
 function acceptProblem(problemId: string, phase: string): void {
@@ -584,13 +629,34 @@ test('decide refuses --from with no current phase index at all', () => {
   expect(outcome.message).toContain('not current');
 });
 
-test('decide refuses blueprint state without phase_entered_at and names the repair path', () => {
+test('decide refuses blueprint state without phase_entered_at and names the reconcile path', () => {
   resetAll();
   writeState('mode: blueprint\nblueprint: test-adv-basic\nphase: a1\ncurrent_phase_index: 0\n');
   const outcome = runDecide({ from: 'a1' });
   expect(outcome.status).toBe('refused');
   expect(outcome.message).toContain('phase_entered_at');
-  expect(outcome.message).toContain('enter-blueprint');
+  expect(outcome.message).toContain('reconcile-phase');
+});
+
+test('decide refuses a close when the saved index names another phase and names reconcile', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a2', 0);
+  const stateBytes = fs.readFileSync(statePath(), 'utf8');
+  const hookBefore = hookState();
+  const outcome = runDecide({ from: 'a2' });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('reconcile-phase');
+  expect(outcome.message).toContain('a2');
+  expect(fs.readFileSync(statePath(), 'utf8')).toBe(stateBytes);
+  expect(hookState()).toEqual(hookBefore);
+});
+
+test('decide refuses a close naming the index phase too: the tuple stays the authority', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a2', 0);
+  const outcome = runDecide({ from: 'a1' });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('reconcile-phase');
 });
 
 test('decide refuses a checkpoint phase close as operator-approval only', () => {
@@ -1676,6 +1742,288 @@ test('mixed cohort slot: ordinary completion first, then the parallelizable memb
 
   const again = runDecide({ from: 'm2', manifest: specRef(m) });
   expect(again.status).toBe('already-left');
+});
+
+// ============================================================================
+// reconcileChecked: checked reconcile of a stale phase tuple (phase-reconcile)
+// ============================================================================
+
+test('reconcile realigns a stale index to the saved phase name and keeps the entry time', () => {
+  resetAll();
+  writeState('mode: blueprint\nblueprint: test-adv-basic\nphase: a3\ncurrent_phase_index: 1\nphase_entered_at: 1000\n');
+  const outcome = runReconcile();
+  expect(outcome.status).toBe('realigned');
+  const st = readState();
+  expect(st.phase).toBe('a3');
+  expect(st.currentPhaseIndex).toBe(3);
+  expect(st.phaseEnteredAt).toBe(1000);
+});
+
+test('reconcile realigned walk closes through the usual path once its work completes', () => {
+  resetAll();
+  blueprintState('test-adv-plain', 'p2', 0);
+  const outcome = runReconcile();
+  expect(outcome.status).toBe('realigned');
+  expect(readState().currentPhaseIndex).toBe(1);
+  expect(readState().phaseEnteredAt).toBeGreaterThan(0);
+
+  seedRecord('test-pa-worker', 'p2', 'test-adv-plain');
+  const close = runDecide({ from: 'p2' });
+  expect(close.status).toBe('advanced');
+  expect(readState().phase).toBe('completed');
+});
+
+test('reconcile remaps gate index, cohort slot index and keeps recorded outcomes', () => {
+  resetAll();
+  blueprintState('test-adv-cohort2', 'c1', 2);
+  const enteredAt = readState().phaseEnteredAt;
+  const outcomeKey = 'test-adv-cohort2:1:c1:777';
+  setHookField((s) => {
+    s.checkpoint_gate = {
+      blueprint: 'test-adv-cohort2', phase: 'c1', phaseIndex: 1, skill: 'manual',
+      scope: null, status: 'awaiting_user', createdAt: Date.now(), resolvedAt: null,
+      phase_entered_at: enteredAt
+    };
+    s.cohort_tracker = {
+      slotIndex: 1, phases: ['c1', 'c2'], completed: ['c1'],
+      blueprint: 'test-adv-cohort2', set_at: Date.now()
+    };
+    s.checkpoint_outcomes = {};
+    s.checkpoint_outcomes[outcomeKey] = {
+      blueprint: 'test-adv-cohort2', phase: 'c1', phaseIndex: 1,
+      outcome: 'skipped', origin: 'user-command', resolvedAt: 777
+    };
+  });
+
+  const outcome = runReconcile();
+  expect(outcome.status).toBe('realigned');
+  const hs = hookState();
+  expect(hs.checkpoint_gate.phaseIndex).toBe(0);
+  expect(hs.checkpoint_gate.phase).toBe('c1');
+  expect(hs.cohort_tracker.slotIndex).toBe(0);
+  expect(hs.cohort_tracker.phases).toEqual(['c1', 'c2']);
+  expect(hs.checkpoint_outcomes[outcomeKey]).toEqual({
+    blueprint: 'test-adv-cohort2', phase: 'c1', phaseIndex: 1,
+    outcome: 'skipped', origin: 'user-command', resolvedAt: 777
+  });
+});
+
+test('reconcile refuses a saved phase name absent from the effective sequence and writes nothing', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'ghost', 0);
+  const stateBytes = fs.readFileSync(statePath(), 'utf8');
+  const hookBefore = hookState();
+
+  const outcome = runReconcile();
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('ghost');
+  expect(outcome.message).toContain('a1');
+  expect(fs.readFileSync(statePath(), 'utf8')).toBe(stateBytes);
+  expect(hookState()).toEqual(hookBefore);
+});
+
+test('reconcile refuses a saved phase name the sequence holds twice', () => {
+  resetAll();
+  blueprintState('test-adv-dup', 'dup', 0);
+  const stateBytes = fs.readFileSync(statePath(), 'utf8');
+  const hookBefore = hookState();
+
+  const outcome = runReconcile();
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('dup');
+  expect(fs.readFileSync(statePath(), 'utf8')).toBe(stateBytes);
+  expect(hookState()).toEqual(hookBefore);
+});
+
+test('reconcile with no entry time starts a fresh entry; pre-entry records do not close the phase', () => {
+  resetAll();
+  writeState('mode: blueprint\nblueprint: test-adv-plain\nphase: p2\ncurrent_phase_index: 0\n');
+  // A completed record, a gate run and a residue acceptance all predate the
+  // fresh entry this reconcile is about to write.
+  const h = phaseHandoff('test-pa-worker', 'p2', 'test-adv-plain');
+  writeHandoff(h.abs, h.handoff);
+  const key = dispatchKey(h.abs);
+  setHookField((s) => {
+    s.skill_dispatches = {};
+    s.skill_dispatches[key] = {
+      session_id: 'session-adv', skill: 'test-pa-worker',
+      handoff_path: handoffArg(h.abs), log_path: h.handoff.outputs.log_path,
+      window_key: key, opened_at: 10, completed_at: 20
+    };
+    s.gate_runs = { 'test-pa-worker::lint::p2': { skill: 'test-pa-worker', gateId: 'lint', phase: 'p2', at: 15, artifacts: {} } };
+    s.residue_acceptances = {
+      'acc-1': { problem_id: 'p-1', operator_words: 'ok', recommendation: 'fix', evidence_revision: 'r1', operator: 'op', date: 'd', phase: 'p2', entered_at: null }
+    };
+  });
+
+  const before = Date.now();
+  const outcome = runReconcile();
+  expect(outcome.status).toBe('realigned');
+  expect(outcome.freshEntry).toBe(true);
+  const st = readState();
+  expect(st.currentPhaseIndex).toBe(1);
+  expect(st.phaseEnteredAt).toBeGreaterThanOrEqual(before);
+
+  // The pre-entry completion, gate run and acceptance do not close the phase.
+  const early = runDecide({ from: 'p2' });
+  expect(early.status).toBe('refused');
+
+  // Work done and verified again in the fresh entry closes it.
+  seedRecord('test-pa-worker', 'p2', 'test-adv-plain');
+  const close = runDecide({ from: 'p2' });
+  expect(close.status).toBe('advanced');
+  expect(readState().phase).toBe('completed');
+});
+
+test('reconcile fresh cohort entry waits for every member to complete again', () => {
+  resetAll();
+  writeState('mode: blueprint\nblueprint: test-adv-cohort2\nphase: c1\ncurrent_phase_index: 2\n');
+  seedRecord('test-pa-worker', 'c2', 'test-adv-cohort2', {
+    record: { opened_at: 10, completed_at: 20 }
+  });
+  setHookField((s) => {
+    s.cohort_tracker = {
+      slotIndex: 1, phases: ['c1', 'c2'], completed: ['c2'],
+      blueprint: 'test-adv-cohort2', set_at: 20
+    };
+  });
+  const recordsBefore = hookState().skill_dispatches;
+
+  expect(runReconcile().status).toBe('realigned');
+  expect(hookState().skill_dispatches).toEqual(recordsBefore);
+  seedRecord('test-pa-worker', 'c1', 'test-adv-cohort2');
+  expect(runDecide({ from: 'c1' }).status).toBe('cohort-waiting');
+  expect(readState().phase).toBe('c1');
+
+  seedRecord('test-pa-worker', 'c2', 'test-adv-cohort2');
+  expect(runDecide({ from: 'c2' }).status).toBe('advanced');
+  expect(readState().phase).toBe('after');
+});
+
+test('reconcile fresh entry refuses while an unfinished record for the phase is open', () => {
+  resetAll();
+  writeState('mode: blueprint\nblueprint: test-adv-plain\nphase: p2\ncurrent_phase_index: 0\n');
+  const h = phaseHandoff('test-pa-worker', 'p2', 'test-adv-plain');
+  writeHandoff(h.abs, h.handoff);
+  const key = dispatchKey(h.abs);
+  setHookField((s) => {
+    s.skill_dispatches = {};
+    s.skill_dispatches[key] = {
+      session_id: 'session-adv', skill: 'test-pa-worker',
+      handoff_path: handoffArg(h.abs), log_path: h.handoff.outputs.log_path,
+      window_key: key, opened_at: 10
+    };
+  });
+  const stateBytes = fs.readFileSync(statePath(), 'utf8');
+  const hookBefore = hookState();
+
+  const outcome = runReconcile();
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain(key);
+  expect(fs.readFileSync(statePath(), 'utf8')).toBe(stateBytes);
+  expect(hookState()).toEqual(hookBefore);
+});
+
+test('reconcile arms a missing manual checkpoint gate and operator approval advances', () => {
+  resetAll();
+  blueprintState('test-adv-manual', 'intake', 1);
+  const outcome = runReconcile();
+  expect(outcome.status).toBe('realigned');
+  expect(readState().currentPhaseIndex).toBe(0);
+  const gate = hookState().checkpoint_gate;
+  expect(gate).toBeDefined();
+  expect(gate.phase).toBe('intake');
+  expect(gate.phaseIndex).toBe(0);
+  expect(gate.status).toBe('awaiting_user');
+
+  const approval = runApprove();
+  expect(approval.status).toBe('resolved');
+  expect(readState().phase).toBe('work');
+});
+
+test('reconcile keeps dispatch records through index fix and fresh entry', () => {
+  resetAll();
+  writeState('mode: blueprint\nblueprint: test-adv-plain\nphase: p2\ncurrent_phase_index: 0\n');
+  const h = phaseHandoff('test-pa-worker', 'p2', 'test-adv-plain');
+  writeHandoff(h.abs, h.handoff);
+  const key = dispatchKey(h.abs);
+  const record = {
+    session_id: 'session-adv', skill: 'test-pa-worker',
+    handoff_path: handoffArg(h.abs), log_path: h.handoff.outputs.log_path,
+    window_key: key, opened_at: 10, completed_at: 20
+  };
+  setHookField((s) => {
+    s.skill_dispatches = {};
+    s.skill_dispatches[key] = record;
+  });
+
+  const outcome = runReconcile();
+  expect(outcome.status).toBe('realigned');
+  expect(hookState().skill_dispatches[key]).toEqual(record);
+});
+
+test('reconcile on a consistent walk changes nothing', () => {
+  resetAll();
+  blueprintState('test-adv-cohort2', 'c1', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  setHookField((s) => {
+    s.checkpoint_gate = {
+      blueprint: 'test-adv-cohort2', phase: 'c1', phaseIndex: 0, skill: 'manual',
+      scope: null, status: 'awaiting_user', createdAt: Date.now(), resolvedAt: null,
+      phase_entered_at: enteredAt
+    };
+    s.cohort_tracker = {
+      slotIndex: 0, phases: ['c1', 'c2'], completed: ['c1'],
+      blueprint: 'test-adv-cohort2', set_at: Date.now()
+    };
+  });
+  const stateBytes = fs.readFileSync(statePath(), 'utf8');
+  const hookBefore = hookState();
+
+  const outcome = runReconcile();
+  expect(outcome.status).toBe('noop');
+  expect(fs.readFileSync(statePath(), 'utf8')).toBe(stateBytes);
+  expect(hookState()).toEqual(hookBefore);
+});
+
+test('checkpoint approval on a stale tuple names the reconcile operation', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a3', 0);
+  const enteredAt = readState().phaseEnteredAt;
+  setHookField((s) => {
+    s.checkpoint_gate = {
+      blueprint: 'test-adv-basic', phase: 'a3', phaseIndex: 3, skill: 'manual',
+      scope: null, status: 'awaiting_user', createdAt: Date.now(), resolvedAt: null,
+      phase_entered_at: enteredAt
+    };
+  });
+  const resolution = runApprove();
+  expect(resolution.status).toBe('invalid-gate');
+  expect(resolution.message).toContain('reconcile-phase');
+});
+
+test('reconcile realigns the shipped local-business-website #240 case in its workspace', () => {
+  resetAll();
+  fs.cpSync(
+    path.join(SOURCE_ROOT, '.claude', 'workspaces', 'website'),
+    path.join(TEMP_ROOT, '.claude', 'workspaces', 'website'),
+    { recursive: true }
+  );
+  writeRootWorkspaceSentinel('website');
+  const websiteDir = path.join(TEST_SPEC_ROOT, 'workspaces', 'website', 'orchestrator');
+  fs.mkdirSync(websiteDir, { recursive: true });
+  const websiteStatePath = path.join(websiteDir, 'state.md');
+  fs.writeFileSync(websiteStatePath, '---\nmode: blueprint\nblueprint: local-business-website\nphase: development-page-assembly-finalize\ncurrent_phase_index: 32\nphase_entered_at: 1000\nselected_extension_ids: []\n---\n# state\n');
+  resetWorkspaceCache();
+
+  const outcome = runReconcile();
+  expect(outcome.status).toBe('realigned');
+  const st = parseWorkspaceStateSnapshot(fs.readFileSync(websiteStatePath, 'utf8'), websiteStatePath);
+  expect(st.phase).toBe('development-page-assembly-finalize');
+  const phases = parseBlueprintPhases('local-business-website');
+  expect(st.currentPhaseIndex).toBe(phases.findIndex((p: any) => p.name === 'development-page-assembly-finalize'));
+  expect(st.currentPhaseIndex).toBeGreaterThan(32);
+  expect(st.phaseEnteredAt).toBe(1000);
 });
 
 test('mixed cohort slot: the parallelizable member hook completion writes no tracker', () => {

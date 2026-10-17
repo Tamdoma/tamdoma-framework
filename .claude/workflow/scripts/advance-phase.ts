@@ -716,6 +716,13 @@ export function decide(
     return refuse(advancement.message);
   }
 
+  // The saved tuple is the authority: a phase name that does not sit at the
+  // saved index is stale, and closing on it would advance the wrong slot.
+  const indexedPhase = snapshot.currentPhaseIndex === null ? undefined : phases[snapshot.currentPhaseIndex];
+  if (indexedPhase?.name !== snapshot.phase) {
+    return refuse(`phase ${args.from} is not current: saved phase ${snapshot.phase === null ? 'none' : `"${snapshot.phase}"`} sits at a different index in the effective blueprint; run .claude/workflow/scripts/reconcile-phase.ts`);
+  }
+
   const slots = computePhaseSlots(phases);
   const currentSlot = snapshot.currentPhaseIndex === null
     ? null
@@ -759,7 +766,8 @@ export function decide(
 
   const records = blueprintPhaseRecords(state, blueprint, args.from);
   if (!needsGate && !needsManifest) {
-    const completed = records.filter((entry) => entry.record.completed_at !== undefined);
+    const completed = records.filter((entry) =>
+      entry.record.completed_at !== undefined && entry.record.opened_at > enteredAt);
     if (completed.length === 0) {
       return refuse('this phase advances from its completion');
     }

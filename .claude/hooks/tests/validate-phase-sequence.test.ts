@@ -539,6 +539,24 @@ afterAll(() => {
     expect(result.message, 'Block message should mention skipping').toContain('Skipped');
   });
 
+  test('14b. A saved index naming another phase blocks and names reconcile-phase', () => {
+    const phaseSeq = loadPhaseSequence();
+    writeWorkspaceStateMd(`---
+mode: blueprint
+blueprint: website/local-business-website
+phase: development-page-assembly-finalize
+current_phase_index: 3
+---
+`);
+
+    const result = phaseSeq.validatePhaseSequence({
+      skillName: 'dev-build-astro',
+      phaseName: 'development-page-assembly-finalize'
+    });
+    expect(result.allowed, 'a stale phase tuple must block, not remap on read').toBe(false);
+    expect(result.message).toContain('reconcile-phase');
+  });
+
   test('14. partial status with Coverage: complete still counts as DONE', () => {
     const phaseSeq = loadPhaseSequence();
     writeStateAtPhase('development-data-extraction');

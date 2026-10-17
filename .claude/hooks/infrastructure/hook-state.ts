@@ -125,6 +125,7 @@ export {
   advanceFromChecked,
   missingEntryTimeStop,
   enterBlueprintChecked,
+  reconcileChecked,
   deleteBlueprintPhaseRecords,
   applyPendingCheckpointToStateContent,
   clearPendingCheckpointFromStateContent
@@ -135,5 +136,6 @@ export type {
   CheckedAdvanceResult,
   CheckpointResolutionResult,
   PhaseAdvanceResult,
-  ProgressionOutcome
+  ProgressionOutcome,
+  ReconcilePhaseResult
 } from './hook-state-checkpoint';
