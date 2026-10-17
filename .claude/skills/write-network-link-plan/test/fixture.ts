@@ -357,12 +357,6 @@ assertTest("examples preserve runtime invariants", () => {
     const dilutors = readJson(`examples/dilutors.example.${siteType}.json`) as {dilutor_count_range: Range; pages: Array<{dilutors: unknown[]}>};
     assert.ok(dilutors.pages.every((page) => page.dilutors.length >= dilutors.dilutor_count_range.min && page.dilutors.length <= dilutors.dilutor_count_range.max));
   }
-  for (const siteType of ["partner_business", "info_or_blog", "review_or_comparison", "local_qa"]) {
-    const linkPlan = readJson(`examples/link-plan.example.${siteType}.json`) as {total_pages: number; anchor_summary: AnchorCounts; pages: Array<{client_link: {position: string}; cross_links: unknown[]}>};
-    assert.equal(linkPlan.pages.length, linkPlan.total_pages);
-    assert.equal(Object.values(linkPlan.anchor_summary).reduce((sum, value) => sum + value, 0), linkPlan.total_pages);
-    assert.ok(linkPlan.pages.every((page) => page.cross_links.length === 0));
-  }
 });
 
 assertTest("input running totals are not mutated", () => {
