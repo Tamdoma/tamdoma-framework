@@ -51,7 +51,7 @@ import {
 import { writeFailure } from './effort-evidence-reconcile';
 import { readEffectivePhaseSnapshot } from '../infrastructure/phase-actor';
 import { withLeaseLock } from '../infrastructure/session-lease';
-import { completeDispatch } from '../posttool/skill-completion';
+import { completeDispatch, completeDispatchResult, formatCompletionNotice } from '../posttool/skill-completion';
 import type { ParsedHandoff } from '../types';
 
 const RECHECK_CLAIM_LIVE_MS = 5 * 60 * 1000;
@@ -311,14 +311,14 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
   if (deferred === null) {
     return 'unresolved: deferred progression already drained';
   }
-  completeDispatch(null, {
+  const result = completeDispatchResult(null, {
     skillName: deferred.skillName,
     argsPath: deferred.handoff_path ?? '',
     handoff: deferred.handoff_path !== null ? parseHandoffFile(deferred.handoff_path)?.handoff ?? null : null,
     toolOutput: 'Log: ' + deferred.logPath + '\n' + (terminal.handback ?? ''),
     opened_at: deferred.opened_at
   }, held);
-  return 'verified';
+  return result.outcome === 'passed' ? 'verified' : 'unresolved: ' + formatCompletionNotice(result);
 }
 
 function appendReplayEvidence(record: EffortEvidenceRecord): void {

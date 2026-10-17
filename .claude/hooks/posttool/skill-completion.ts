@@ -190,6 +190,13 @@ interface LogFailure {
 }
 
 export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDispatchContext, held?: HeldLease | null): string | null {
+  const result = completeDispatchResult(dispatch, ctx, held);
+  return result === null ? null : formatCompletionNotice(result);
+}
+
+export function completeDispatchResult(dispatch: null, ctx: CompleteDispatchContext, held?: HeldLease | null): CompletionResult;
+export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: CompleteDispatchContext, held?: HeldLease | null): CompletionResult | null;
+export function completeDispatchResult(dispatch: SkillDispatch | null, ctx: CompleteDispatchContext, held?: HeldLease | null): CompletionResult | null {
   if (dispatch) {
     // The recheck path re-enters only a claimed record; every other caller
     // must win the claim.
@@ -914,7 +921,7 @@ function recordEffortEvidence(dispatch: SkillDispatch, ctx: CompleteDispatchCont
   return { status: record.status, reason: record.reason, record_id: record.record_id, dispatchId, handoffPath, guarded };
 }
 
-function finalizeDispatchRecord(dispatch: SkillDispatch | null, skillName: string, result: CompletionResult, doneUnits: string[] = []): string {
+function finalizeDispatchRecord(dispatch: SkillDispatch | null, skillName: string, result: CompletionResult, doneUnits: string[] = []): CompletionResult {
   const line = formatCompletionNotice(result);
   if (dispatch) {
     // The blocked attempt's terminal output snapshot: the bytes the
@@ -937,7 +944,7 @@ function finalizeDispatchRecord(dispatch: SkillDispatch | null, skillName: strin
       releaseSlotDispatch(dispatch.session_id, dispatch.skill);
     }
   }
-  return line;
+  return result;
 }
 
 function resolveSkillLogPath(handoff: ParsedHandoff | null, toolOutput: string | undefined): string | null {
