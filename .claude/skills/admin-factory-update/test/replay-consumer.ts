@@ -27,6 +27,7 @@ import {
   snapshotInventory,
   type Inventory,
 } from "./fixture-harness";
+import { buildReleaseCommit } from "../scripts/release-build";
 
 const NL = String.fromCharCode(10);
 const NUL = String.fromCharCode(0);
@@ -217,7 +218,7 @@ const setupScratch = (consumer: string, pre: string): Scratch => {
   return scratch;
 };
 
-// --- Criterion 5: release build (release-branch.yml transform, bare repo) ---
+// --- Criterion 5: release build (shared builder, bare repo) ---
 
 type Release = { repo: string; sha: string; mainSha: string; statusBefore: string; statusAfter: string };
 
@@ -237,22 +238,13 @@ const buildRelease = (ref: string): Release => {
   const repo = path.join(repoRoot, "release.git");
   git(repoRoot, ["init", "-q", "--bare", repo]);
   git(repo, ["fetch", "-q", WORKTREE_ROOT, "+refs/*:refs/*"]);
-  const indexDir = mkdtempSync(path.join(tmpdir(), "replay-index-"));
-  const env = releaseEnv(path.join(indexDir, "index"));
-  try {
-    git(repo, ["read-tree", mainSha + "^{tree}"], env);
-    git(repo, ["rm", "-rq", "--cached", "--ignore-unmatch", "--", "issues"], env);
-    const tree = git(repo, ["write-tree"], env);
-    const sha = git(repo, ["commit-tree", tree, "-p", mainSha, "-m", "release: main " + mainSha + " without issues/"], env);
-    git(repo, ["update-ref", "refs/heads/release", sha]);
-    const statusAfter = git(WORKTREE_ROOT, ["status", "--porcelain"]);
-    if (statusAfter !== statusBefore) {
-      throw new Error("framework checkout mutated during release build");
-    }
-    return { repo, sha, mainSha, statusBefore, statusAfter };
-  } finally {
-    rmSync(indexDir, { recursive: true, force: true });
+  const sha = buildReleaseCommit({ repoDir: repo, ref: mainSha, previousRef: null });
+  git(repo, ["update-ref", "refs/heads/release", sha]);
+  const statusAfter = git(WORKTREE_ROOT, ["status", "--porcelain"]);
+  if (statusAfter !== statusBefore) {
+    throw new Error("framework checkout mutated during release build");
   }
+  return { repo, sha, mainSha, statusBefore, statusAfter };
 };
 
 // --- Criterion 6: SSH-wrapper serve (transition-single pattern) ---
