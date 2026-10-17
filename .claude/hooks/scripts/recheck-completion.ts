@@ -52,6 +52,7 @@ import { writeFailure } from './effort-evidence-reconcile';
 import { readEffectivePhaseSnapshot } from '../infrastructure/phase-actor';
 import { withLeaseLock } from '../infrastructure/session-lease';
 import { completeDispatch, completeDispatchResult, formatCompletionNotice } from '../posttool/skill-completion';
+import type { CompletionResult } from '../posttool/skill-completion';
 import type { ParsedHandoff } from '../types';
 
 const RECHECK_CLAIM_LIVE_MS = 5 * 60 * 1000;
@@ -331,7 +332,7 @@ function appendReplayEvidence(record: EffortEvidenceRecord): void {
 // only child terminal stops recorded before the stop count, a worker start
 // after it is never terminal, and a still-live suspension reports what is
 // still live or missing.
-function replaySuspended(state: HookStateData, attempt: Attempt, held: Parameters<typeof completeDispatch>[2]): string {
+function replaySuspended(state: HookStateData, attempt: Attempt, held: Parameters<typeof completeDispatch>[2]): CompletionResult | string {
   const { dispatch } = attempt.match;
   const stop = dispatch.suspended_stop as SuspendedStop;
   const agentId = dispatch.agent_id;
@@ -364,7 +365,7 @@ function replaySuspended(state: HookStateData, attempt: Attempt, held: Parameter
     dispatch.claimed_at = Date.now();
   }
   const evidence = entry.handback?.message ?? stop.last_assistant_message;
-  const line = completeDispatch(dispatch, {
+  const result = completeDispatchResult(dispatch, {
     skillName: dispatch.skill,
     argsPath: dispatch.handoff_path,
     handoff: attempt.match.handoff,
@@ -382,13 +383,13 @@ function replaySuspended(state: HookStateData, attempt: Attempt, held: Parameter
     evidenceSource: 'cli-replay',
     recheck: true
   }, held);
-  return line ?? 'unresolved: completer returned no line';
+  return result ?? 'unresolved: completer returned no result';
 }
 
 // A killed run completes again only on current terminal evidence plus the
 // landed log: the ledger or the legacy transcript rule, rebuilt fork effort,
 // and the completer's own gates (a HALT or failed handback still blocks).
-function replayKilled(state: HookStateData, attempt: Attempt, held: Parameters<typeof completeDispatch>[2]): string {
+function replayKilled(state: HookStateData, attempt: Attempt, held: Parameters<typeof completeDispatch>[2]): CompletionResult | string {
   const { dispatch, handoff } = attempt.match;
   const ledger = ledgerEntry(state, dispatch);
   let terminalEvidence: string | undefined;
@@ -408,7 +409,7 @@ function replayKilled(state: HookStateData, attempt: Attempt, held: Parameters<t
   if (!logExists) {
     return 'unresolved: worker log never landed';
   }
-  const line = completeDispatch(dispatch, {
+  const result = completeDispatchResult(dispatch, {
     skillName: dispatch.skill,
     argsPath: dispatch.handoff_path,
     handoff,
@@ -426,7 +427,7 @@ function replayKilled(state: HookStateData, attempt: Attempt, held: Parameters<t
     evidenceSource: 'cli-replay',
     recheck: true
   }, held);
-  return line ?? 'unresolved: completer returned no line';
+  return result ?? 'unresolved: completer returned no result';
 }
 
 type Eligibility = { eligible: true } | { eligible: false; reason: string };
@@ -538,45 +539,30 @@ function main(): number {
       console.log(`recheck-completion: refused: ${gate.reason} (step '${args.step}')`);
       return 1;
     }
-    const line = completeDispatch(dispatch, {
+    const result = completeDispatchResult(dispatch, {
       skillName: dispatch.skill,
       argsPath: dispatch.window_key,
       handoff: match.handoff,
       opened_at: dispatch.opened_at,
       recheck: true
     }, held);
-    return reportAfterCompleting(line ?? 'unresolved: completer returned no line', args.step, dispatch);
+    return reportAfterCompleting(result ?? 'unresolved: completer returned no result', args.step, dispatch);
   });
 }
 
 // Completion-path reporting: `completed` when the phase moved or the record
 // passed; `verified; still waits` when the attempt verified but other work
 // blocks the close; `unresolved` when the completer blocked.
-function reportAfterCompleting(outcome: string, step: string, dispatch: SkillDispatch): number {
-  const finished = matchPhaseFinished(dispatch);
-  if (finished) {
-    console.log(`recheck-completion: step '${step}' completed`);
-    return 0;
-  }
-  const fresh = readHookState(true);
-  const record = Object.values(fresh.skill_dispatches ?? {})
-    .find((candidate) => candidate.window_key === dispatch.window_key && candidate.opened_at === dispatch.opened_at);
-  if (record?.completion_outcome === 'passed') {
-    console.log(`recheck-completion: step '${step}' completed`);
-    return 0;
-  }
-  if (outcome.startsWith('unresolved') || outcome.startsWith('refused')) {
+function reportAfterCompleting(outcome: CompletionResult | string, step: string, dispatch: SkillDispatch): number {
+  if (typeof outcome === 'string') {
     console.log(`recheck-completion: ${outcome}`);
     return 1;
   }
-  const waiting = stillWaiting(fresh, step, dispatch.window_key);
-  if (waiting.length > 0) {
-    console.log(`recheck-completion: verified; phase '${step}' still waits on: ${waiting.join('; ')}`);
+  if (outcome.outcome === 'blocked') {
+    console.log(`recheck-completion: unresolved: ${formatCompletionNotice(outcome)}`);
     return 1;
   }
-  const evidence = record?.failure_evidence;
-  console.log(`recheck-completion: unresolved: completion still blocked for step '${step}'${typeof evidence === 'string' && evidence !== '' ? ': ' + evidence : ''}`);
-  return 1;
+  return reportVerified(readHookState(true), step, dispatch);
 }
 
 function matchPhaseFinished(dispatch: SkillDispatch): boolean {
