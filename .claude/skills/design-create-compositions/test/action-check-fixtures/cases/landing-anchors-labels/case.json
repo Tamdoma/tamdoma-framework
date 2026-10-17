@@ -1,0 +1,8 @@
+{
+  "name": "landing-anchors-labels",
+  "ia": null,
+  "flags": { "mockup": "mockup/landing-page.html" },
+  "expectFindings": [],
+  "expectUnverified": [],
+  "expectExit": 0
+}

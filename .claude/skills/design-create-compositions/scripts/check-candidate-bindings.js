@@ -35,8 +35,17 @@
  * --forms-config, wired forms print an UNVERIFIED line each (delivery
  * unproven, never a finding) and exit 0.
  *
- * Fragment anchors resolve against writer heading slugs per page route;
- * '#top' always passes and unknown routes pass unproven.
+ * --mockup <file> binds the page's approved mockup markup: its quoted
+ * id="..." attributes join the page's fragment anchors in addition to writer
+ * heading slugs. Valid only on single-page compositions; a template
+ * composition never carries one bound mockup and halts INVALID_INPUT. Absent
+ * the flag no mockup is read and anchors resolve on writer slugs alone.
+ * Landing-copy files (write-draft-landing-copy contract H1 'Landing Page
+ * Copy:') treat their `##`/`###` headings as structural labels, not required
+ * copy units.
+ *
+ * Fragment anchors resolve against writer heading slugs per page route plus
+ * bound mockup ids; '#top' always passes and unknown routes pass unproven.
  *
  * Iterates the composition's sections, builds the writer-source inventory per
  * page, runs checkBinding per (page, section) and prints one line per finding:
@@ -58,7 +67,7 @@ const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
 const { normalizeContentAuthority, consumerId } = require('../../dev-build-astro/scripts/lib/composition/content-authority.js');
-const { buildInventory, checkBinding } = require('./lib/candidate-binding.js');
+const { buildInventory, checkBinding, isLandingCopyMarkdown } = require('./lib/candidate-binding.js');
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
 const { checkActionSection } = require('./lib/action-check.js');
 
@@ -166,14 +175,14 @@ function iaRoutes(iaPath) {
 function main() {
   const rawArgs = process.argv.slice(2);
   if (rawArgs.includes('--help') || rawArgs.includes('-h')) {
-    console.log('usage: check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path] [--phone <v>] [--email <v>] [--forms-config <p>] [--intake-root <r>] [--component-root <dir>]');
+    console.log('usage: check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path] [--phone <v>] [--email <v>] [--forms-config <p>] [--intake-root <r>] [--component-root <dir>] [--mockup <f>]');
     process.exit(0);
   }
   const positionals = [];
   const flags = {};
   for (let i = 0; i < rawArgs.length; i += 1) {
     const token = rawArgs[i];
-    if (token === '--phone' || token === '--email' || token === '--forms-config' || token === '--intake-root' || token === '--component-root') {
+    if (token === '--phone' || token === '--email' || token === '--forms-config' || token === '--intake-root' || token === '--component-root' || token === '--mockup') {
       const value = rawArgs[i + 1];
       if (typeof value !== 'string' || value.startsWith('--')) halt('INVALID_INPUT', token + ' needs a value');
       flags[token] = value;
@@ -225,13 +234,25 @@ function main() {
     halt('INVALID_INPUT', compositionPath + ': no sections (contentArea.sections or sections)');
   }
 
+  // Bound mockup markup supplies fragment anchors for the composition's one
+  // page. A template composition has no single bound mockup and halts.
+  let mockupAnchors = null;
+  if (flags['--mockup']) {
+    if (isTemplate) halt('INVALID_INPUT', '--mockup is valid only on single-page compositions');
+    if (!fs.existsSync(flags['--mockup'])) halt('INVALID_INPUT', 'mockup missing: ' + flags['--mockup']);
+    const markup = fs.readFileSync(flags['--mockup'], 'utf8');
+    mockupAnchors = [...new Set(
+      [...markup.matchAll(/\bid\s*=\s*["']([^"']+)["']/g)].map((match) => match[1]))];
+  }
+
   // Discover writer pages: <slug>.md anywhere under content-root, keyed by
   // frontmatter slug.
   const writerPages = new Map();
   const writerRoutes = new Map();
   if (fs.existsSync(contentRoot)) {
     for (const file of walkMarkdown(contentRoot)) {
-      const { frontmatter, body } = parseFrontmatter(fs.readFileSync(file, 'utf8'));
+      const raw = fs.readFileSync(file, 'utf8');
+      const { frontmatter, body } = parseFrontmatter(raw);
       const slug = typeof frontmatter.slug === 'string' && frontmatter.slug.length > 0
         ? frontmatter.slug
         : path.basename(file, '.md');
@@ -240,6 +261,7 @@ function main() {
         file,
         route: typeof frontmatter.route === 'string' ? frontmatter.route : null,
         sections: parseSections(truncateAtMetadataBoundary(body)),
+        landingCopy: isLandingCopyMarkdown(raw),
       });
       if (typeof frontmatter.route === 'string' && frontmatter.route.length > 0) {
         writerRoutes.set(normalizeRouteValue(frontmatter.route), writerPages.get(slug));
@@ -311,6 +333,18 @@ function main() {
     };
     if (writerPage && writerPage.route) pageArg.routes.push(writerPage.route);
 
+    // Bound mockup ids join the page's fragment anchors, in addition to the
+    // writer heading slugs already collected.
+    if (mockupAnchors) {
+      const mockupRoutes = new Set();
+      if (typeof pageArg.route === 'string') mockupRoutes.add(normalizeRouteValue(pageArg.route));
+      if (typeof composition.page === 'string') mockupRoutes.add(normalizeRouteValue(composition.page));
+      for (const route of mockupRoutes) {
+        if (route.length === 0) continue;
+        fragments[route] = [...(fragments[route] || []), ...mockupAnchors];
+      }
+    }
+
     const active = normalizedSections.filter((entry) => {
       if (!entry.normalized || entry.normalized.kind !== 'writer') return true;
       if (entry.section.conditional !== true) return true;
@@ -321,7 +355,8 @@ function main() {
     // Page inventory covers every writer source in the file so refs and
     // sibling claims resolve even when a section lists a subset.
     const normalizedSources = writerPage
-      ? [...writerPage.sections.entries()].map(([id, markdown]) => ({ id, markdown }))
+      ? [...writerPage.sections.entries()].map(([id, markdown]) =>
+        ({ id, markdown, landingCopy: writerPage.landingCopy }))
       : [];
     const inventory = buildInventory(normalizedSources);
 

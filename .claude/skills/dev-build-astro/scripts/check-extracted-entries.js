@@ -56,7 +56,7 @@ const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
 const { normalizeContentAuthority, consumerId } = require('./lib/composition/content-authority.js');
-const { buildInventory, checkBinding } = require('../../design-create-compositions/scripts/lib/candidate-binding.js');
+const { buildInventory, checkBinding, isLandingCopyMarkdown } = require('../../design-create-compositions/scripts/lib/candidate-binding.js');
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
 const { parseLogFacts } = require('../../../hooks/infrastructure/log-facts.ts');
 
@@ -433,8 +433,9 @@ function auditCoverage(mySources, unitsById, direct, siblingDirect, brokenTarget
   const gaps = [];
   for (const unit of unitsById.values()) {
     if (!mySources.includes(unit.source_ref)) continue;
+    if (unit.role === 'label') continue;
     if (isCovered(unit.id) || brokenTargets.has(unit.id)) continue;
-    if (unit.container && !isCovered(unit.container)) continue;
+    if (unit.container && unitsById.get(unit.container).role !== 'label' && !isCovered(unit.container)) continue;
     if (unit.kind === 'table-row' && [...unitsById.values()].some((other) =>
       other.kind === 'table-row-part' && other.container === unit.id && brokenTargets.has(other.id))) continue;
     gaps.push(unit.id);
@@ -546,10 +547,12 @@ function main() {
     if (!fs.existsSync(writerFile)) {
       halt('INVALID_INPUT', 'writer page not found at ' + writerFile);
     }
-    const { frontmatter, body } = parseFrontmatter(fs.readFileSync(writerFile, 'utf8'));
+    const writerRaw = fs.readFileSync(writerFile, 'utf8');
+    const { frontmatter, body } = parseFrontmatter(writerRaw);
     const pageSections = parseSections(truncateAtMetadataBoundary(body));
+    const landingCopy = isLandingCopyMarkdown(writerRaw);
     const inventory = buildInventory(
-      [...pageSections.entries()].map(([id, markdown]) => ({ id, markdown })));
+      [...pageSections.entries()].map(([id, markdown]) => ({ id, markdown, landingCopy })));
     const unitsById = new Map(inventory.units.map((unit) => [unit.id, unit]));
     const routes = [...(typeof frontmatter.route === 'string' ? [frontmatter.route] : []),
       unit.unit_id, ...iaRoutes(args.ia)];
