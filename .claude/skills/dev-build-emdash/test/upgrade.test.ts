@@ -798,3 +798,72 @@ test("upgrade record, gate record and logs contain neither access credential", a
   }
 });
 
+
+// ---------- 10. real file-URL path sites under a spaced checkout ----------
+//
+// Leaf file-url-paths done-criterion 1: the upgrade's package read, spec
+// copy and helper launches must resolve to existing files when this module
+// lives under a path holding a space, `#`, `%` and `+`. The deps that own
+// the four `import.meta.url` sites are left at their real defaults
+// (runBackupSite, runRestoreDrill, runFreezeCheck, readFile); spawn and
+// readFile are wrapped only to observe the argv/path the default computes.
+// This test carries its proof when executed from the spaced copy by
+// spaced-checkout.test.ts; run from a normal checkout it still verifies the
+// defaults resolve real files.
+
+test("default runBackupSite, runRestoreDrill, runFreezeCheck and playwright pin resolve existing files", async () => {
+  const harness = await newRunHarness({ decisions: { bump: "go", push: "go" }, commitSha: BUMP_COMMIT });
+
+  const spawnCalls: UpgradeSpawnInput[] = [];
+  harness.deps.spawn = async (input: UpgradeSpawnInput): Promise<UpgradeRunnerResult> => {
+    spawnCalls.push(input);
+    const script = String(input.cmd[1] ?? "");
+    if (script.endsWith("backup-site.ts")) {
+      return { exit_code: 0, stdout: JSON.stringify({ run_id: "backup-run-1" }) + "\n", stderr: "" };
+    }
+    if (script.endsWith("run-restore-drill.ts")) {
+      return { exit_code: 0, stdout: "evidence evidence/drill-1/restore-drill-1.json\n", stderr: "" };
+    }
+    return { exit_code: 0, stdout: "", stderr: "" };
+  };
+  delete harness.deps.runBackupSite;
+  delete harness.deps.runRestoreDrill;
+  delete harness.deps.runFreezeCheck;
+
+  const realReadFile = (await import("node:fs/promises")).readFile;
+  const readPaths: string[] = [];
+  harness.deps.readFile = async (filePath: string): Promise<string> => {
+    readPaths.push(filePath);
+    return realReadFile(filePath, "utf8");
+  };
+
+  await cliMain(harness.runArgv(), harness.deps);
+
+  // Package read: playwrightPin reads the framework package.json by module
+  // URL. The pin equals PLAYWRIGHT_FALLBACK_PIN, so only the captured path
+  // proves the read reached a real file. Distinguish it from the project's
+  // own package.json load.
+  const projectPackage = path.join(harness.fixture.projectRoot, "package.json");
+  const pinReads = readPaths.filter((p) => p.endsWith("package.json") && p !== projectPackage);
+  expect(pinReads.length).toBeGreaterThan(0);
+  for (const p of pinReads) {
+    expect(existsSync(p)).toBe(true);
+    const parsed = JSON.parse(await readFile(p, "utf8")) as { devDependencies?: Record<string, string> };
+    expect(parsed.devDependencies?.["@playwright/test"]).toBe("1.63.0");
+  }
+
+  // Spec copy: the default runFreezeCheck cp() must have landed the spec
+  // before its spawn ran; assert the argv path exists too.
+  const freezeSpawns = spawnCalls.filter((c) => String(c.cmd[1]).endsWith("freeze-check.spec.ts"));
+  expect(freezeSpawns.length).toBeGreaterThan(0);
+  for (const c of freezeSpawns) expect(existsSync(String(c.cmd[1]))).toBe(true);
+
+  // Helper launches: backup-site and restore-drill scripts resolve by module
+  // URL inside their default deps.
+  const backupScript = spawnCalls.find((c) => String(c.cmd[1]).endsWith("backup-site.ts"));
+  const drillScript = spawnCalls.find((c) => String(c.cmd[1]).endsWith("run-restore-drill.ts"));
+  expect(backupScript).toBeDefined();
+  expect(drillScript).toBeDefined();
+  expect(existsSync(String(backupScript!.cmd[1]))).toBe(true);
+  expect(existsSync(String(drillScript!.cmd[1]))).toBe(true);
+});
