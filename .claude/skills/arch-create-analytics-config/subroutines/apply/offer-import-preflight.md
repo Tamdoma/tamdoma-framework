@@ -9,7 +9,7 @@ description: |
 inputs:
   required:
     - key: deliverable_dir
-      type: string
+      type: path
       description: "Deliverable directory receiving analytics-apply-branch.json, the before-export, and the serialized import"
     - key: offer_slug
       type: string

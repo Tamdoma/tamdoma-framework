@@ -116,6 +116,12 @@ inputs:
           type: path
           description: "Byte-identical Lens annotation snapshot produced by connectors/pull."
     - when:
+        subroutines: ["analytics/apply-config", "analytics/consent-lifecycle", "analytics/ga4-direct", "analytics/gtm", "phases/build-mockup"]
+      required:
+        - key: project_path
+          type: path
+          description: "Path to the built Astro project root; bound by post-build gates and dist_root resolution."
+    - when:
         subroutines: ["targeted/apply-change"]
       required: []
     - when:

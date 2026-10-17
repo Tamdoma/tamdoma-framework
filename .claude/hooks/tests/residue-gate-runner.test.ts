@@ -168,7 +168,7 @@ beforeAll(() => {
   fs.mkdirSync(skillDir, { recursive: true });
   fs.writeFileSync(
     path.join(skillDir, 'SKILL.md'),
-    ['---', 'name: ' + SKILL, 'version: "1.0.0"', 'description: "Fixture skill for residue runner"', 'argument-kind: handoff', 'output-type: log', '---', '', '# ' + SKILL, ''].join(NL)
+    ['---', 'name: ' + SKILL, 'version: "1.0.0"', 'description: "Fixture skill for residue runner"', 'argument-kind: handoff', 'output-type: log', 'inputs:', '  optional:', '    - key: project_path', '      type: path', '---', '', '# ' + SKILL, ''].join(NL)
   );
   markDir = path.join(project.root, '.temp', 'residue-marks');
   process.env.RESIDUE_MARK_DIR = markDir;

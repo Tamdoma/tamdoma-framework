@@ -8,7 +8,7 @@ description: |
 inputs:
   required:
     - key: deliverable_dir
-      type: string
+      type: path
       description: "Deliverable directory holding the branch artifact, operator evidence, and tracking output"
 outputs:
   - key: verify_path

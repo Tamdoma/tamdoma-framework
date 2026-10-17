@@ -165,6 +165,56 @@ export function resolveRouteEntries(
   return { route, entries: skill?.routes?.[route] ?? [] };
 }
 
+/**
+ * Declared types for every gate-bindable key of one skill: SKILL.md inputs,
+ * then each subroutine's inputs and outputs declarations. A key mapped to a
+ * type string is declared-typed, a key mapped to undefined is declared without
+ * a type, and an absent key is undeclared. First declaration wins.
+ */
+export function loadDeclaredArgTypes(skillDir: string): Map<string, string | undefined> {
+  const types = new Map<string, string | undefined>();
+  const record = (entry: unknown): void => {
+    if (typeof entry !== 'object' || entry === null) return;
+    const { key, type } = entry as { key?: unknown; type?: unknown };
+    if (typeof key !== 'string' || key === '') return;
+    if (!types.has(key)) types.set(key, typeof type === 'string' ? type : undefined);
+  };
+  const recordInputs = (inputs: unknown): void => {
+    if (typeof inputs !== 'object' || inputs === null) return;
+    const manifest = inputs as { required?: unknown; optional?: unknown; variants?: unknown };
+    for (const group of [manifest.required, manifest.optional]) {
+      if (Array.isArray(group)) group.forEach(record);
+    }
+    if (Array.isArray(manifest.variants)) {
+      for (const variant of manifest.variants) {
+        if (typeof variant === 'object' && variant !== null) {
+          const required = (variant as { required?: unknown }).required;
+          if (Array.isArray(required)) required.forEach(record);
+        }
+      }
+    }
+  };
+
+  const skillFile = path.join(skillDir, 'SKILL.md');
+  if (fs.existsSync(skillFile)) {
+    const frontmatter = extractFrontmatter(fs.readFileSync(skillFile, 'utf8'));
+    if (!isFrontmatterError(frontmatter)) recordInputs(frontmatter?.inputs);
+  }
+
+  // Subroutines resolve relative to the skillDir's own root, so a caller
+  // asking about a source checkout reads that checkout's declarations.
+  const skillName = path.basename(skillDir);
+  const resolutionRoot = path.resolve(skillDir, '..', '..', '..');
+  for (const file of canonicalSubroutineMarkdownFiles(resolutionRoot)) {
+    if (file.skill !== skillName) continue;
+    const frontmatter = extractFrontmatter(fs.readFileSync(file.path, 'utf8'));
+    if (isFrontmatterError(frontmatter) || !frontmatter) continue;
+    recordInputs(frontmatter.inputs);
+    if (Array.isArray(frontmatter.outputs)) frontmatter.outputs.forEach(record);
+  }
+  return types;
+}
+
 export function loadSubroutineInputs(skillName: string, subroutineId: string): InputManifest | null {
   const read = readSubroutineFrontmatter(skillName, subroutineId);
   if (read.status === 'file-missing') {

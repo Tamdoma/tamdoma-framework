@@ -8,7 +8,7 @@ description: |
 inputs:
   required:
     - key: deliverable_dir
-      type: string
+      type: path
       description: "Deliverable directory holding the branch artifact, import file, and operator evidence"
     - key: offer_slug
       type: string
