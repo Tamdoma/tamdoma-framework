@@ -266,13 +266,14 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
   const { dispatch } = attempt.match;
   const dispatchId = dispatchIdOf(dispatch);
   const ledger = ledgerEntry(state, dispatch);
+  const terminal = ledger === null
+    ? legacyTerminalEvidence(state, dispatch)
+    : { handback: ledger.handback?.message };
   if (ledger !== null) {
     const refusal = ledgerRefusal(state, ledger);
     if (refusal !== null) return 'unresolved: ' + refusal;
-  } else {
-    const terminal = legacyTerminalEvidence(state, dispatch);
-    if ('unresolved' in terminal) return 'unresolved: ' + terminal.unresolved;
   }
+  if ('unresolved' in terminal) return 'unresolved: ' + terminal.unresolved;
   const source = workerTranscript(state, dispatch);
   if (source.transcriptPath === null || dispatch.expected_pin === undefined) {
     return 'unresolved: no worker transcript to rebuild effort from';
@@ -314,7 +315,7 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
     skillName: deferred.skillName,
     argsPath: deferred.handoff_path ?? '',
     handoff: deferred.handoff_path !== null ? parseHandoffFile(deferred.handoff_path)?.handoff ?? null : null,
-    toolOutput: 'Log: ' + deferred.logPath,
+    toolOutput: 'Log: ' + deferred.logPath + '\n' + (terminal.handback ?? ''),
     opened_at: deferred.opened_at
   }, held);
   return 'verified';
