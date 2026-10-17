@@ -42,6 +42,7 @@ interface TestSite {
   target_city: string;
   target_keywords: string[];
   domain: SiteDomainConfig;
+  business_name_override?: string;
   entity_intake?: Record<string, unknown>;
 }
 
@@ -598,6 +599,26 @@ test('two affected sites draw disjoint record_ids, exclude the peer, and rerun b
     expect(after.get(path)?.equals(bytes) === true, path + ' should be byte-identical across reruns').toBe(true);
   }
   expect(readFileSync(poolPath).equals(poolBytes), 'the planner must not write the frozen record pool').toBe(true);
+});
+
+// brand-override D2/D3: an override site takes the configured name verbatim;
+// a site carrying no override keeps the persona writeSizedPools probed without
+// one, byte-identical.
+test('a site business_name_override names the persona; a site without keeps its generated name', async () => {
+  const sites = [
+    testSite('site-1', 'info_or_blog', 'Tucson'),
+    testSite('site-2', 'partner_business', 'Tucson')
+  ];
+  sites[0].business_name_override = 'Cottonwood Plumbing & Heating';
+  const config = testConfig(sites);
+  config.client.industry = 'plumbing';
+  const configPath = await setupNetwork(config);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const override = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '01-persona/persona.json'), 'utf8')) as Persona;
+  expect(override.business_name).toBe('Cottonwood Plumbing & Heating');
+  const planned = readFileSync(join(artifactRoot, 'site-2', '01-persona/persona.json'));
+  const probed = readFileSync(join(project.root, 'probe', 'site-2', 'persona.json'));
+  expect(planned.equals(probed), 'a site without the override keeps its generated persona byte-identical').toBe(true);
 });
 
 test('one-site network runs clean', async () => {
