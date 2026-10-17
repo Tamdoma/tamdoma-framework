@@ -2434,11 +2434,14 @@ realCase('site-first-form-status', async (root) => {
         && consumerExists(bc, spec.siteRel + '/src/pages/form-error.astro'),
       'thank-you.astro=' + String(consumerExists(bc, spec.siteRel + '/src/pages/thank-you.astro'))
         + ' form-error.astro=' + String(consumerExists(bc, spec.siteRel + '/src/pages/form-error.astro')));
-    const finalizeText = (leg.finalize?.transcript ?? '') + '\n' + legTranscripts(leg);
-    const check2Fail = /Check 2[^\n]*\n[^\n]*\[FAIL\]|\[FAIL\][^\n]*Check 2|Inline HTML/i.test(finalizeText)
-      || /composition-only|inline html in pages/i.test(finalizeText) && /\[FAIL\]/.test(finalizeText);
-    check(assertions, 'post-build-gate-clean', leg.finalize !== null && leg.finalize.launchError === null && !check2Fail,
-      check2Fail ? 'Check 2 failure in finalize transcript' : leg.finalize?.launchError ?? undefined);
+    const finalizeText = (leg.finalize?.transcript ?? '');
+    const gateFail = /\[FAIL\]/.test(finalizeText);
+    check(assertions, 'post-build-gate-clean',
+      leg.finalize !== null && leg.finalize.launchError === null
+        && !gateFail
+        && phaseLogResult(bc, 'real-site-first-form-status-finalize') === 'done',
+      gateFail ? 'gate failure in finalize transcript: ' + finalizeText.slice(finalizeText.indexOf('[FAIL]'), finalizeText.indexOf('[FAIL]') + 160)
+        : (leg.finalize?.launchError ?? 'finalize result=' + String(phaseLogResult(bc, 'real-site-first-form-status-finalize'))));
     const callLog = caseCallLog(bc);
     check(assertions, 'get-only-budget', callLog.mutations === 0 && callLog.other === 0 && callLog.invalid === 0,
       'mutations: ' + String(callLog.mutations));
