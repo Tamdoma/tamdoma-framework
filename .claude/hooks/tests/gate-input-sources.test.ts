@@ -533,6 +533,25 @@ test('build-verify handoff carrying project_path is admitted', () => {
   expect(result.errors.filter((e) => e.includes('project_path')), JSON.stringify(result.errors)).toEqual([]);
 });
 
+test('pitch assemble handoff preserves required startup inputs', () => {
+  const handoff: HandoffObject = {
+    $schema: 'handoff-v1',
+    id: 'gate-input-sources-pitch-assemble',
+    skill: 'dev-create-pitch',
+    mode: 'direct',
+    route: 'assemble',
+    inputs: { project_path: 'pitch-built' },
+    outputs: {
+      log_path: '.spec/workspaces/pitch/logs/review.md',
+      deliverable_dir: '.spec/workspaces/pitch/deliverables/review'
+    }
+  };
+  const result = validateHandoffSchema(handoff, 'dev-create-pitch', createHandoffValidationContext());
+  for (const key of ['pitch_id', 'client_slug', 'genre', 'output_root', 'business_data_path']) {
+    expect(result.errors.some((error: string): boolean => error.startsWith(`Missing required input: ${key}`)), key).toBe(true);
+  }
+});
+
 test('build-verify handoff missing analytics_config_path is refused naming the field', () => {
   const result = validateHandoffSchema(
     astroHandoff('build-verify', { output_path: 'x', project_name: 'p', project_path: 'x' }),
