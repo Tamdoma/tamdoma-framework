@@ -1446,10 +1446,8 @@ describe('stage 10: dev-assemble-batch recording', () => {
 // phase-capture (captureStage) on local-business-website's
 // composition-maps-finalize phase. The handoff is the resolver draft's own,
 // so the IA input is bound under ia_path and the run's Gate 0/Gate 12 IA
-// reads prove the renamed input end to end. The recorded run halted at
-// Gate 4 (BACKGROUND_UNDECLARED) on the fixture tokens.yaml's background
-// names — an environment defect in the recorded walk, unrelated to the
-// receiving contract; Gates 0 and 12 ran and reported before the halt.
+// reads prove the renamed input end to end. The criterion requires the
+// recorded run to finish with the gates passing.
 describe('finalize recording: receiving-contract run', () => {
   const recDir = FINALIZE;
 
@@ -1490,16 +1488,17 @@ describe('finalize recording: receiving-contract run', () => {
     expect(notes).toContain('Family Assignment');
     expect(notes).toMatch(/Assignment check passed: YES/);
     // The secondary set comes only from ia_path's SECONDARY rows.
-    expect(notes).toContain('secondary = privacy');
+    expect(notes).toContain('secondary = contact');
   });
 
-  test('Gate 12 ran its check against the same ia_path input', () => {
+  test('the recorded run finishes with the gates passing', () => {
     const notes = fs.readFileSync(path.join(recDir, 'output', '_composition-notes.md'), 'utf8');
     expect(notes).toContain('Candidate Bindings');
-    // The gate ran and reported (recorded fixture compositions carry real
-    // findings; the run halted earlier at Gate 4 on undeclared backgrounds).
-    expect(notes).toMatch(/All candidate bindings pass: (YES|NO)/);
-    expect(notes).toMatch(/Verdict: \*\*HALT at Gate 4\*\*/);
+    expect(notes).not.toMatch(/Verdict: \*\*HALT/);
+    expect(notes).toMatch(/All candidate bindings pass: YES/);
+    expect(notes).toMatch(/All action checks pass: YES/);
+    // A halted run never reaches Gate 7's vocabulary manifest.
+    expect(fs.existsSync(path.join(recDir, 'output', '_vocabulary-manifest.json'))).toBe(true);
   });
 });
 
