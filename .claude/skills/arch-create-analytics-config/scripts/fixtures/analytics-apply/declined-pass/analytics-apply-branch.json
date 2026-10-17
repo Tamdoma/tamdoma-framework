@@ -3,7 +3,6 @@
   "decision": "declined",
   "mode": "apply",
   "api_mode": "disabled",
-  "target_mode": "greenfield",
   "oauth_present": false,
   "integrations_present": true,
   "missing_env": [

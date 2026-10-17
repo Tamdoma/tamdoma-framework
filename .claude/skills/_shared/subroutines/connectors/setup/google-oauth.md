@@ -217,14 +217,15 @@ curl -s -H "Authorization: Bearer $ACCESS_TOKEN" \
 
 ## Account Configuration
 
-After OAuth setup, configure account IDs in `/.spec/shared/business/integrations/google-analytics.yaml`:
+After OAuth setup, configure the public target IDs in `/.spec/shared/business/integrations/google-analytics.yaml` (info-gathering writes this file):
 
 ```yaml
 gtm:
-  parent_account_id: "6001234567"  # From tagmanager.google.com
+  container_public_id: "GTM-XXXXXXX"  # From tagmanager.google.com
 
 ga4:
-  parent_account_id: "987654321"   # From analytics.google.com
+  measurement_id: "G-XXXXXXXXXX"     # From analytics.google.com
+  property_id: "987654321"           # From analytics.google.com
 
 gsc:
   default_site_url: "https://example.com/"  # Raw URL (encoded at call time)

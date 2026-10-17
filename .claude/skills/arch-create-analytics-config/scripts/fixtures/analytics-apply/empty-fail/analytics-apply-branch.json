@@ -3,7 +3,6 @@
   "decision": "apply-elected",
   "mode": "apply",
   "api_mode": "enabled",
-  "target_mode": "greenfield",
   "oauth_present": true,
   "integrations_present": true,
   "missing_env": [],

@@ -166,7 +166,7 @@ test('each website blueprint instructs the orchestrator ask before preflight dis
   for (const ref of WEBSITE_BLUEPRINTS) {
     const body = readText(blueprintRelPath(ref));
     expect(
-      /ask the operator/i.test(body) && /analytics_election/.test(body),
+      /orchestrator asks? the operator/i.test(body) && /analytics_election/.test(body),
       `${ref} must instruct the orchestrator ask and the analytics_election handoff input`
     ).toBe(true);
   }
