@@ -11,6 +11,8 @@ export interface DispatchIdentityInput {
   sessionId: string | null;
   toolUseId?: string | undefined;
   skillName: string;
+  callerAgentId?: string | undefined;
+  callerTranscriptPath?: string | undefined;
 }
 
 export function openDeclaredOutputAuthority(
@@ -33,6 +35,8 @@ export function openDeclaredOutputAuthority(
         skill: identity.skillName,
         log_path: typeof handoff.outputs?.log_path === 'string' ? handoff.outputs.log_path : '',
         tool_use_id: identity.toolUseId,
+        caller_agent_id: identity.callerAgentId,
+        caller_transcript_path: identity.callerTranscriptPath,
         baseline
       } : undefined
     );

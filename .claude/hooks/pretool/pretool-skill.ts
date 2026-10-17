@@ -24,6 +24,7 @@ import {
   isSlotSkillName,
   mutateHookStateStrict,
   readHookState,
+  reconcileDeniedDispatches,
   releaseSlotDispatch,
   resolveDispatchByWindowKey,
   resolveDispatchIdentity,
@@ -233,6 +234,18 @@ function storeExpectedPin(windowKey: string, pin: EffortPin): void {
   });
 }
 
+// Admission-time reconcile inputs: the calling lane's transcript and agent id
+// as the pretool event reports them.
+function rawTranscriptPath(raw: Record<string, unknown>): string | null {
+  const value = raw.transcript_path;
+  return typeof value === 'string' && value !== '' ? value : null;
+}
+
+function rawAgentId(raw: Record<string, unknown>): string | null {
+  const value = raw.agent_id ?? raw.agentId;
+  return typeof value === 'string' && value !== '' ? value : null;
+}
+
 interface AdmissionInput {
   raw: Record<string, unknown>;
   sessionId: string | null;
@@ -246,12 +259,17 @@ interface AdmissionInput {
 // lock before pretool exits on the returned decision.
 async function runAdmission(input: AdmissionInput, held: HeldLease | null): Promise<AdmissionOutcome> {
   const { raw, sessionId, skillName, invocation } = input;
+  const transcriptPath = input.skillKnown ? rawTranscriptPath(raw) : null;
+  const agentId = rawAgentId(raw);
 
   // Reconcile pending inline completions for this session before anything
   // else; this call's tool_use_id closes their transcript interval.
   if (sessionId !== null) {
     const rawToolUse = raw.tool_use_id;
     reconcilePendingInline(sessionId, typeof rawToolUse === 'string' ? rawToolUse : null, held);
+    // A host-denied attempt retires here, before the unfinished-record refusal,
+    // the slot occupancy check and the claim count can see it.
+    reconcileDeniedDispatches(sessionId, { transcriptPath, agentId });
   }
 
   const { runEnforcement, formatResult } = require('../infrastructure/enforcement');
@@ -293,9 +311,6 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
   // before the slot claim when the running version is unreadable or below
   // the floor. Skipped when stdin carries no transcript_path (synthetic
   // or test invocations).
-  const transcriptPath = input.skillKnown && typeof raw.transcript_path === 'string' && raw.transcript_path !== ''
-    ? raw.transcript_path
-    : null;
   if (transcriptPath !== null) {
     const decision = evaluateHostVersion(latestVersionStamp(transcriptPath), transcriptPath);
     // Prevents a fork from launching on a Claude Code version where the ten
@@ -424,7 +439,9 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
       openDeclaredOutputAuthority(invocation.handoffPath, invocation.handoff, {
         sessionId,
         skillName,
-        toolUseId
+        toolUseId,
+        callerAgentId: agentId ?? undefined,
+        callerTranscriptPath: transcriptPath ?? undefined
       });
       windowKey = normalizeRepoRelative(invocation.handoffPath);
 
@@ -517,10 +534,15 @@ async function main(): Promise<void> {
     const skill = getSkillByName(skillName);
     if (!skill && browserDecision.status !== 'blocked') {
       // Non-framework calls still reconcile this session's pending inline
-      // completions; no lease context exists on this path.
+      // completions and host-denied dispatches; no lease context exists on
+      // this path.
       if (sessionId !== null) {
         const rawToolUse = stdinResult.data.raw.tool_use_id;
         reconcilePendingInline(sessionId, typeof rawToolUse === 'string' ? rawToolUse : null);
+        reconcileDeniedDispatches(sessionId, {
+          transcriptPath: rawTranscriptPath(stdinResult.data.raw),
+          agentId: rawAgentId(stdinResult.data.raw)
+        });
       }
       deliverCompletionNotices(sessionId);
       exitAllow(); // Allow non-framework skills without enforcement
