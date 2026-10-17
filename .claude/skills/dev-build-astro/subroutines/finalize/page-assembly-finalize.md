@@ -18,25 +18,25 @@ inputs:
     - key: project_path
       type: path
       description: "Path to the built Astro project root; bound by the post-build gates and dist_root resolution"
-  optional:
-    - key: offer_slug
-      type: string
-      description: "Bound offer slug (join mode). Form entries are collected per-offer and emitted tagged with the slug; entries from other offers' runs are never dropped."
-    - key: composition_maps_path
-      type: path
-      description: "Path to composition maps directory"
-    - key: component_map
-      type: path
-      description: "Path to _component-map.json"
     - key: component_library_path
       type: path
       description: "Path to design component library HTML; bound by the composition-coverage and architecture-compliance gates"
+    - key: composition_maps_path
+      type: path
+      description: "Path to composition maps directory; bound by the composition-coverage, architecture-compliance and nav-closure gates"
     - key: analytics_config_path
       type: path
       description: "Path to analytics-config.yaml; bound by the consent-lifecycle, analytics-id-presence and script-execution gates"
     - key: schema_recommendations_path
       type: path
-      description: "Path to schema-recommendations artifact, when bound by the active blueprint/handoff"
+      description: "Path to schema-recommendations artifact; bound by the schema-conformance gate"
+  optional:
+    - key: offer_slug
+      type: string
+      description: "Bound offer slug (join mode). Form entries are collected per-offer and emitted tagged with the slug; entries from other offers' runs are never dropped."
+    - key: component_map
+      type: path
+      description: "Path to _component-map.json"
 outputs_written:
   - path: "[output_path]/src/pages/404.astro"
     description: "Framework default 404 page, written only when no project-authored override exists"

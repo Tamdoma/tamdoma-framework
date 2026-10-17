@@ -1,3 +1,15 @@
+---
+name: finalize/assemble-pitch-page
+parent_skill: dev-create-pitch
+version: "1.0.0"
+description: Assemble the Astro pitch page with rendered clips and approved copy.
+inputs:
+  required:
+    - key: project_path
+      type: path
+      description: "Path to the built pitch project root; bound by the assemble-phase gates."
+---
+
 # finalize/assemble-pitch-page
 
 Assemble the Astro pitch page with rendered clips and approved copy.
