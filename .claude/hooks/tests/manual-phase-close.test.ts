@@ -133,8 +133,9 @@ function seedEmptyWorkspace(ws: string): void {
   writeWorkspaceState(ws, 'mode: direct');
 }
 
-function seedSessionLease(ws: string): void {
-  writeFile(path.join(wsSpecDir(ws), 'orchestrator', 'session-lease.json'),
+/** One orchestration lease per checkout, at the root control plane. */
+function seedSessionLease(): void {
+  writeFile(rootSpecPath('orchestrator', 'session-lease.json'),
     JSON.stringify({ session_id: SESSION, last_seen: Date.now() }));
 }
 
@@ -179,6 +180,7 @@ function resetRuntime(): void {
   fs.rmSync(specRoot(), { recursive: true, force: true });
   resetHookState();
   writeFile(path.join(specRoot(), 'orchestrator', 'git-config.yaml'), 'git_automation:\n  enabled: true\n');
+  seedSessionLease();
   invalidateCaches();
 }
 
@@ -235,8 +237,11 @@ function completeWorkerPhase(opts: WorkerPhaseOpts): void {
   const record = readHookState(true).skill_dispatches?.[handoffRel];
   expect(record, `dispatch record for ${opts.phase}`).toBeDefined();
   completeDispatch(record!, { skillName: opts.skill, argsPath: handoffRel, handoff });
-  expect(readHookState(true).skill_dispatches?.[handoffRel]?.completed_at,
-    `${opts.phase} dispatch credited`).toBeDefined();
+  // A checkpointed phase keeps its credited records; a non-checkpoint phase
+  // auto-advances and purges them. Either way the completion passed.
+  const after = readHookState(true).skill_dispatches?.[handoffRel];
+  expect(after === undefined || after.completed_at !== undefined,
+    `${opts.phase} dispatch credited`).toBe(true);
 }
 
 function hookDispatches(): Record<string, SkillDispatch> {
@@ -409,11 +414,11 @@ blueprint_call:
   callee_blueprint: technical-seo-audit
   opened_at: "2026-10-17T00:00:00.000Z"`);
   seedEmptyWorkspace('seo');
-  seedSessionLease('seo');
-
   const calleeEntry = enterBlueprint(CALLEE_BP);
   expect(calleeEntry.status === 'entered' && calleeEntry.phase).toBe('seo-spider-preflight');
-  expect(getCheckpointGate(), 'non-manual checkpoint phase arms nothing at entry').toBeNull();
+  const preflightGate = getCheckpointGate();
+  expect(preflightGate?.phase, 'checkpointed worker phase arms its gate at entry').toBe('seo-spider-preflight');
+  expect(preflightGate?.skill).toBe('test-audit-technical-seo');
 
   // The caller's gate lives in the caller workspace's hook state, untouched
   // by the callee workspace's excursion.
@@ -578,10 +583,10 @@ test('C7: fixture-setup approval advances through the extension phases to fixtur
     'blueprint_bindings: {}',
     'selected_extension_ids: [fixture-extension-proof]'
   ].join('\n'));
-  seedSessionLease('global');
 
   expect(approve().advancement?.status).toBe('advanced');
   expect(wsPhase('global')).toBe('fixture-evidence-capture');
+
 
   completeWorkerPhase({
     ws: 'global', blueprint: BP, phase: 'fixture-evidence-capture',
