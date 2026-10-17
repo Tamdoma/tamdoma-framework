@@ -11,6 +11,7 @@ import {
   git,
   ownedFiles,
   runRunner,
+  runRunnerWithGenesis,
   setupPair,
   snapshotInventory,
 } from "./fixture-harness";
@@ -34,7 +35,7 @@ const pair = setupPair({
 const release = pair.releaseSha as string;
 const before = snapshotInventory(pair.consumerDir);
 const owned = ownedFiles(pair.consumerDir, pair.oldReleaseSha, release);
-const result = runRunner(pair.consumerDir, []);
+const result = runRunnerWithGenesis(pair.consumerDir, [], pair.oldReleaseSha);
 if (result.exitCode !== 0) {
   throw new Error("run failed: exit=" + String(result.exitCode) + " err=" + result.stderr.slice(0, 500));
 }

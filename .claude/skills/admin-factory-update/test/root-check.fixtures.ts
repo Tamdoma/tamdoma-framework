@@ -13,6 +13,7 @@ import {
   assertTreeUnchanged,
   cleanupPair,
   runRunner,
+  runRunnerWithGenesis,
   setupPair,
   snapshotInventory,
 } from "./fixture-harness";
@@ -143,11 +144,12 @@ const assertIdle = (label: string, pair: { consumerDir: string; pre: string; old
   });
   const dir: string = pair.consumerDir;
   const before = snapshotInventory(dir);
-  const check = runRunner(dir, ["--check"]);
+  const check = runRunnerWithGenesis(dir, ["--check"], pair.oldReleaseSha);
   if (check.exitCode !== 0) {
     throw new Error("case C --check failed: exit=" + String(check.exitCode) + " out=" + check.stdout.slice(0, 800));
   }
   const want: string =
+    "unresolved-retired: .npmrc" + NL +
     "shared: .gitignore unchanged" + NL +
     "shared: package.json keys taken=dep.newdep kept= removed=" + NL +
     "shared: bun.lock lock-rebuilt" + NL +

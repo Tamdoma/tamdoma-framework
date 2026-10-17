@@ -23,7 +23,7 @@ Default ref is `tamdomasource/release`. Exits are 0 done or no-op, 2 stopped wit
 
 ## Flags
 
-- `--check`: read-only preview. Prints planned `write:`/`remove:` operations, the `local-edit:` list and `shared:` root-file outcomes, writes nothing beyond the fetch, never aborts a merge.
+- `--check`: read-only preview. Prints planned `write:`/`remove:` operations, `unresolved-retired:` lines for kept files the releases once shipped but no longer match, the `local-edit:` list and `shared:` root-file outcomes, writes nothing beyond the fetch, never aborts a merge.
 - `--overwrite`: completes a stopped run. Overwritten edits are listed in the commit body.
 
 ## Stopped runs

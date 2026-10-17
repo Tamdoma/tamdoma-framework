@@ -11,6 +11,7 @@ import {
   cleanupPair,
   ownedFiles,
   runRunner,
+  runRunnerWithGenesis,
   setupPair,
   snapshotInventory,
 } from "./fixture-harness";
@@ -49,7 +50,7 @@ const OPTS = {
   const release = pair.releaseSha as string;
   const before = snapshotInventory(pair.consumerDir);
   const owned = ownedFiles(pair.consumerDir, pair.oldReleaseSha, release);
-  const result = runRunner(pair.consumerDir, []);
+  const result = runRunnerWithGenesis(pair.consumerDir, [], pair.oldReleaseSha);
   if (result.exitCode !== 0) {
     throw new Error("run failed: exit=" + String(result.exitCode) + " err=" + result.stderr.slice(0, 500));
   }
@@ -74,7 +75,7 @@ const OPTS = {
 // --check on an identical pair lists the five framework writes and no mine path.
 {
   const pair = setupPair(OPTS);
-  const check = runRunner(pair.consumerDir, ["--check"]);
+  const check = runRunnerWithGenesis(pair.consumerDir, ["--check"], pair.oldReleaseSha);
   if (check.exitCode !== 0) {
     throw new Error("check failed: exit=" + String(check.exitCode) + " err=" + check.stderr.slice(0, 500));
   }
@@ -84,8 +85,12 @@ const OPTS = {
     }
   }
   for (const rel of Object.keys(MINE)) {
-    if (check.stdout.includes(rel)) {
-      throw new Error("check output names consumer path " + rel + ": " + JSON.stringify(check.stdout));
+    const bad: RegExp = new RegExp("^" + "(?:write|remove|local-edit|shared): " + rel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "( |$)", "m");
+    if (bad.test(check.stdout)) {
+      throw new Error("check output operates on consumer path " + rel + ": " + JSON.stringify(check.stdout));
+    }
+    if (!check.stdout.includes("unresolved-retired: " + rel + NL)) {
+      throw new Error("check output missing unresolved-retired " + rel + ": " + JSON.stringify(check.stdout));
     }
   }
   cleanupPair(pair);

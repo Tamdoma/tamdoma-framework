@@ -16,6 +16,7 @@ import {
   cleanupPair,
   git,
   runRunner,
+  runRunnerWithGenesis,
   setupPair,
   snapshotInventory,
   writeFile,
@@ -58,7 +59,7 @@ const installedVersion = (dir: string, dep: string): string =>
   reg.stop();
   writeFile(dir, ".npmrc", "registry=http://127.0.0.1:1/" + NL);
   const coldCache: string = mkdtempSync(path.join(tmpdir(), "reg-cold-"));
-  const result = runRunner(dir, [], { env: { BUN_INSTALL_CACHE_DIR: coldCache } });
+  const result = runRunnerWithGenesis(dir, [], pair.oldReleaseSha, { env: { BUN_INSTALL_CACHE_DIR: coldCache } });
   rmSync(coldCache, { recursive: true, force: true });
   if (result.exitCode !== 0) {
     throw new Error("lock-kept run failed (staging would hit the dead registry): exit=" + String(result.exitCode) + " out=" + result.stdout.slice(0, 500) + " err=" + result.stderr.slice(0, 500));
@@ -94,7 +95,7 @@ const installedVersion = (dir: string, dep: string): string =>
     consumerExtraFiles: { ".npmrc": "registry=" + reg.url + NL },
   });
   const dir: string = pair.consumerDir;
-  const result = runRunner(dir, []);
+  const result = runRunnerWithGenesis(dir, [], pair.oldReleaseSha);
   if (result.exitCode !== 0) {
     throw new Error("lock-incoming run failed: exit=" + String(result.exitCode) + " out=" + result.stdout.slice(0, 500) + " err=" + result.stderr.slice(0, 500));
   }
@@ -129,7 +130,7 @@ const installedVersion = (dir: string, dep: string): string =>
     consumerExtraFiles: { "package.json": consumer.pkg, "bun.lock": consumer.lock, ".npmrc": "registry=" + reg.url + NL },
   });
   const dir: string = pair.consumerDir;
-  const result = runRunner(dir, []);
+  const result = runRunnerWithGenesis(dir, [], pair.oldReleaseSha);
   if (result.exitCode !== 0) {
     throw new Error("lock-rebuilt run failed: exit=" + String(result.exitCode) + " out=" + result.stdout.slice(0, 500) + " err=" + result.stderr.slice(0, 500));
   }
@@ -170,7 +171,7 @@ const installedVersion = (dir: string, dep: string): string =>
   });
   const dir: string = pair.consumerDir;
   const before = snapshotInventory(dir);
-  const result = runRunner(dir, []);
+  const result = runRunnerWithGenesis(dir, [], pair.oldReleaseSha);
   if (result.exitCode !== 1) {
     throw new Error("missing-dep run: expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
@@ -204,7 +205,7 @@ const installedVersion = (dir: string, dep: string): string =>
   });
   const dir: string = pair.consumerDir;
   const before = snapshotInventory(dir);
-  const result = runRunner(dir, []);
+  const result = runRunnerWithGenesis(dir, [], pair.oldReleaseSha);
   if (result.exitCode !== 1) {
     throw new Error("file: spec run: expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
@@ -290,7 +291,7 @@ const installedVersion = (dir: string, dep: string): string =>
     consumerExtraFiles: { "package.json": consumer.pkg, "bun.lock": consumer.lock, ".npmrc": "registry=" + reg.url + NL },
   });
   const dir: string = pair.consumerDir;
-  const result = runRunner(dir, []);
+  const result = runRunnerWithGenesis(dir, [], pair.oldReleaseSha);
   if (result.exitCode !== 0) {
     throw new Error("lock-adding divergent run failed: exit=" + String(result.exitCode) + " out=" + result.stdout.slice(0, 500) + " err=" + result.stderr.slice(0, 500));
   }
@@ -320,7 +321,7 @@ const installedVersion = (dir: string, dep: string): string =>
     consumerExtraFiles: { ".npmrc": "registry=" + reg.url + NL },
   });
   const dir: string = pair.consumerDir;
-  const result = runRunner(dir, []);
+  const result = runRunnerWithGenesis(dir, [], pair.oldReleaseSha);
   if (result.exitCode !== 0) {
     throw new Error("lock-adding anchor run failed: exit=" + String(result.exitCode) + " out=" + result.stdout.slice(0, 500) + " err=" + result.stderr.slice(0, 500));
   }
