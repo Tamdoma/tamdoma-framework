@@ -448,6 +448,13 @@ function astroHandoff(route: string, inputs: Record<string, unknown>): HandoffOb
   } as unknown as HandoffObject;
 }
 
+test('default handoff missing project_path is refused naming the field', () => {
+  const result = validateHandoffSchema(
+    astroHandoff('default', { output_path: 'x', project_name: 'p', site_url: 'https://example.com' }),
+    'dev-build-astro', createHandoffValidationContext());
+  expect(result.errors.some((error: string): boolean => error.startsWith('Missing required input: project_path'))).toBe(true);
+});
+
 test('build-verify handoff missing project_path is refused naming the field', () => {
   const result = validateHandoffSchema(
     astroHandoff('build-verify', { output_path: 'x', project_name: 'p' }),
