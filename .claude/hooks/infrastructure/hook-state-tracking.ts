@@ -906,6 +906,7 @@ export function evaluateAgentStop(state: HookStateData, sessionId: string, agent
 
 export interface RecordedStop extends AgentStopVerdict {
   at: number;
+  stop_event_index: number;
   handback: string | null;
 }
 
@@ -915,16 +916,18 @@ export function recordAgentStop(sessionId: string, agentId: string, stop: AgentS
   return mutateHookStateStrict((state) => {
     const verdict = evaluateAgentStop(state, sessionId, agentId, stop);
     const entry = lifecycleEntry(state, sessionId, agentId, now);
+    const stopEventIndex: number = entry.events.length;
     entry.events.push({ kind: 'stop', at: now, outcome: verdict.outcome });
-    return { ...verdict, at: now, handback: entry.handback?.message ?? null };
+    return { ...verdict, at: now, stop_event_index: stopEventIndex, handback: entry.handback?.message ?? null };
   });
 }
 
-// No SubagentStart of this agent after `at`: a held stop stays latest only
-// while nothing resumed the agent before its receipt drained it.
-export function noStartAfterStop(state: HookStateData, sessionId: string, agentId: string, at: number): boolean {
+// Ledger position preserves write order even when timestamps coincide or
+// the worker resumes before its stop is held for the receipt.
+export function noStartAfterStop(state: HookStateData, sessionId: string, agentId: string, stopEventIndex: number | undefined): boolean {
   const events = state.agent_lifecycle?.[lifecycleKey(sessionId, agentId)]?.events ?? [];
-  return !events.some((event) => event.kind === 'start' && event.at > at);
+  return stopEventIndex !== undefined && events[stopEventIndex]?.kind === 'stop'
+    && !events.slice(stopEventIndex + 1).some((event) => event.kind === 'start');
 }
 
 // Store a suspended stop's evidence on the bound dispatch record: the stop's
@@ -943,7 +946,7 @@ export function holdPendingStop(
   sessionId: string,
   agentId: string,
   lastAssistantMessage?: string,
-  fields?: Pick<PendingSkillStop, 'agent_transcript_path' | 'effort_level' | 'rule_outcome' | 'conditions' | 'permission_mode' | 'background_tasks'>,
+  fields?: Pick<PendingSkillStop, 'agent_transcript_path' | 'effort_level' | 'rule_outcome' | 'stop_event_index' | 'conditions' | 'permission_mode' | 'background_tasks'>,
   now: number = Date.now()
 ): void {
   mutateHookStateStrict((state) => {
@@ -965,6 +968,9 @@ export function holdPendingStop(
     }
     if (fields?.rule_outcome !== undefined) {
       stop.rule_outcome = fields.rule_outcome;
+    }
+    if (fields?.stop_event_index !== undefined) {
+      stop.stop_event_index = fields.stop_event_index;
     }
     if (fields?.conditions !== undefined) {
       stop.conditions = fields.conditions;

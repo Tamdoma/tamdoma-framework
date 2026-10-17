@@ -86,6 +86,7 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
         agent_transcript_path: agentTranscriptPath ?? undefined,
         effort_level: effortLevel ?? undefined,
         rule_outcome: recorded.outcome,
+        stop_event_index: recorded.stop_event_index,
         conditions: recorded.conditions,
         permission_mode: permissionMode ?? undefined,
         background_tasks: backgroundTasks

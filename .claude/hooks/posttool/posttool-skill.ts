@@ -160,7 +160,7 @@ async function main(): Promise<void> {
             ? freshState?.agent_lifecycle?.[lifecycleKey(sessionId, forkedReceipt.agentId)]
             : undefined;
           const stillLatest = sessionId !== null && freshState !== null
-            ? noStartAfterStop(freshState, sessionId, forkedReceipt.agentId, held.received_at)
+            ? noStartAfterStop(freshState, sessionId, forkedReceipt.agentId, held.stop_event_index)
             : false;
           if (held.rule_outcome === 'terminal' && stillLatest) {
             // The stop raced ahead of this receipt; the child transcript may

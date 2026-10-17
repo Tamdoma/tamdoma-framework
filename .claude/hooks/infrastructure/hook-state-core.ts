@@ -419,6 +419,7 @@ export interface PendingSkillStop {
   // The terminal-rule verdict computed when the stop arrived, judged again
   // by the drain when the receipt binds its agent.
   rule_outcome?: 'terminal' | 'suspended';
+  stop_event_index?: number;
   conditions?: StopCondition[];
   permission_mode?: string;
   background_tasks?: Array<{ id?: string; type?: string; status?: string }>;
