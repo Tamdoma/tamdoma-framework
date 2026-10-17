@@ -82,19 +82,54 @@ describe("file-url-pathname grit plugin", () => {
 });
 
 describe("biome scope is free of file-URL pathname", () => {
-  test("git grep finds no import.meta.url).pathname in lint scope", () => {
-    const out = execFileSync(
-      "git",
-      ["grep", "-n", "-F", "import.meta.url).pathname", "--", ".claude", "integrations", "shared"],
-      { cwd: REPO_ROOT, encoding: "utf8" },
+  // Minimal `**`/`*`/`?` segment matcher for biome files.includes patterns.
+  const matches = (pattern: string, file: string): boolean => {
+    const patSegs = pattern.split("/");
+    const fileSegs = file.split("/");
+    const rec = (pi: number, fi: number): boolean => {
+      for (;;) {
+        if (pi === patSegs.length) return fi === fileSegs.length;
+        if (patSegs[pi] === "**") {
+          for (let k = fi; k <= fileSegs.length; k++) {
+            if (rec(pi + 1, k)) return true;
+          }
+          return false;
+        }
+        if (fi === fileSegs.length) return false;
+        const segRe = new RegExp(
+          "^" + patSegs[pi].replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*").replace(/\?/g, "[^/]") + "$",
+        );
+        if (!segRe.test(fileSegs[fi])) return false;
+        pi++;
+        fi++;
+      }
+    };
+    return rec(0, 0);
+  };
+
+  test("no import.meta.url).pathname construction remains in files.includes scope", () => {
+    const config = JSON.parse(readFileSync(BIOME_CONFIG, "utf8")) as { files: { includes: string[] } };
+    const positive = config.files.includes.filter((p) => !p.startsWith("!"));
+    const negative = config.files.includes.filter((p) => p.startsWith("!")).map((p) => p.slice(1));
+    const allFiles = execFileSync("git", ["ls-files"], { cwd: REPO_ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 })
+      .split("\n")
+      .filter((f) => f !== "");
+    const inScope = allFiles.filter(
+      (f) =>
+        positive.some((p) => matches(p, f)) &&
+        !negative.some((p) => matches(p, f) || matches(p + "/**", f)),
     );
-    // This file and its sibling hold the literal only inside synthetic lint
-    // inputs and comments; real code constructions are what must be gone.
-    const hits = out.split("\n").filter((line) =>
-      line !== "" &&
-      !line.includes("file-url-lint.test.ts") &&
-      !line.includes("spaced-checkout.test.ts"),
-    );
+    const hits: string[] = [];
+    for (const rel of inScope) {
+      // The two proof files hold the literal only inside synthetic lint
+      // inputs and comments; executable constructions in them are still
+      // linted by the plugin, so the text grep may skip them.
+      if (rel.endsWith("file-url-lint.test.ts") || rel.endsWith("spaced-checkout.test.ts")) continue;
+      const text = readFileSync(path.join(REPO_ROOT, rel), "utf8");
+      text.split("\n").forEach((line, i) => {
+        if (line.includes("import.meta.url).pathname")) hits.push(`${rel}:${i + 1}`);
+      });
+    }
     expect(hits).toEqual([]);
   });
 });
