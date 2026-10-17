@@ -1,6 +1,5 @@
 {
   "meta": { "title": "Home" },
-  "cta": { "content": "This nested content string is never rendered on the page." },
   "sections": {
     "intro": {
       "sectionId": "intro",
