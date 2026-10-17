@@ -111,7 +111,7 @@ interface ProvidersFile {
 // them, so plan validates with assertValidSatelliteConfig then reads them here.
 interface PlanConfigFull extends PlanConfig {
   client: PlanConfig['client'] & { name: string; primary_site: string; expert_name?: string; expert_title?: string };
-  sites: Array<PlanConfig['sites'][number] & { entity_intake?: EntityIntake }>;
+  sites: Array<PlanConfig['sites'][number] & { entity_intake?: EntityIntake; business_name_override?: string }>;
   anchor_distribution: AnchorDistribution;
   dilutor_count_range: { min: number; max: number };
 }
@@ -207,6 +207,7 @@ interface EffectiveSite {
   target_city: string;
   region: string;
   entity_intake: EntityIntake | null;
+  business_name_override: string | undefined;
   domain_name: string;
 }
 
@@ -220,6 +221,7 @@ function effectiveSite(config: PlanConfigFull, siteId: string): EffectiveSite {
     target_city: override?.target_city ?? site.target_city,
     region: siteRegion(site, config.geography.region),
     entity_intake: site.entity_intake ?? null,
+    business_name_override: site.business_name_override,
     domain_name: effectiveSiteDomain(config, siteId).preferred_name
   };
 }
@@ -866,6 +868,7 @@ async function planSites(
             seed,
             archetype_blacklist: blacklist,
             identity_blacklist: identityBlacklistInput,
+            ...(site.business_name_override === undefined ? {} : { business_name_override: site.business_name_override }),
             pool_paths: planPoolPaths(cli.artifactRoot, geography)
           },
           outputs: { persona_path: personaTmpPath, log_path: personaLogTmpPath }
