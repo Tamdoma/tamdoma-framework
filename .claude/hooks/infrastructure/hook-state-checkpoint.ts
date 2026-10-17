@@ -988,6 +988,9 @@ export function reconcileChecked(
     if (trackerSlot === undefined) {
       changes.push(`cohort_tracker dropped: no slot covers ${tracker.phases.join(', ')}`);
       delete state.cohort_tracker;
+    } else if (freshEntry && tracker.blueprint === blueprint && trackerSlot.phaseIndices.includes(phaseIndex)) {
+      changes.push('cohort_tracker cleared for fresh entry');
+      delete state.cohort_tracker;
     } else if (tracker.slotIndex !== trackerSlot.index) {
       changes.push(`cohort_tracker.slotIndex ${tracker.slotIndex} -> ${trackerSlot.index}`);
       tracker.slotIndex = trackerSlot.index;
