@@ -164,12 +164,22 @@ const main = async (): Promise<void> => {
   const denied = await run(["/usr/bin/env", "-i", `PATH=${restricted}`, wranglerBin, "--version"], { allowFail: true });
   if (denied.code !== 127) throw new ProofFailure(`wrangler under node-less PATH exited ${denied.code}, expected 127 by name: ${denied.stderr}`);
 
-  // Cleaned child through the real childEnv, the same environment run-backup
-  // and run-health hand to their spawned children: bun, node, python3 and git
-  // all resolve when the unit's PATH is the only environment carried.
-  for (const tool of REQUIRED_TOOLS) {
-    const resolved = await transient([...Object.entries(clean()).map(([key, value]) => `${key}=${value}`), "which", tool]);
-    if (resolved.stdout.trim() === "") throw new ProofFailure(`childEnv child cannot resolve ${tool}`);
+  // Cleaned children through the real childEnv, the same environment
+  // run-backup and run-health hand to their spawned children: each tool
+  // launches --version under env -i carrying only the child's ordinary
+  // variables with the unit's PATH, proving a runtime can start without the
+  // login environment.
+  const launches: ReadonlyArray<readonly [string, string[]]> = [
+    ["bun", ["--version"]],
+    ["node", ["--version"]],
+    ["python3", ["--version"]],
+    ["git", ["--version"]],
+  ];
+  for (const [tool, args] of launches) {
+    const launched = await transient([...Object.entries(clean()).map(([key, value]) => `${key}=${value}`), tool, ...args]);
+    if (launched.stdout.trim() === "" && launched.stderr.trim() === "") {
+      throw new ProofFailure(`childEnv child launched ${tool} but printed nothing`);
+    }
   }
 
   console.log(
