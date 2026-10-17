@@ -15,6 +15,9 @@ inputs:
       type: path
       path_class: workspace-artifact-root
       description: "Astro project root"
+    - key: project_path
+      type: path
+      description: "Path to the built Astro project root; bound by the post-build gates and dist_root resolution"
   optional:
     - key: offer_slug
       type: string
@@ -25,6 +28,12 @@ inputs:
     - key: component_map
       type: path
       description: "Path to _component-map.json"
+    - key: component_library_path
+      type: path
+      description: "Path to design component library HTML; bound by the composition-coverage and architecture-compliance gates"
+    - key: analytics_config_path
+      type: path
+      description: "Path to analytics-config.yaml; bound by the consent-lifecycle, analytics-id-presence and script-execution gates"
     - key: schema_recommendations_path
       type: path
       description: "Path to schema-recommendations artifact, when bound by the active blueprint/handoff"

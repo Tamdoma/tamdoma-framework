@@ -420,10 +420,11 @@ test('an absent value fails the real binder with GATE_INPUT_UNBOUND', () => {
       })
     });
     const out2 = `${result.stdout}${result.stderr}`;
-    // The block message names the gate; GATE_INPUT_UNBOUND detail lives in the
-    // pending-gate record. The runner's emits carry the unbound key's path.
+    // The block names the gate; GATE_INPUT_UNBOUND detail lives in the
+    // pending-gate record, not stdout. No verification-gate-fail means the
+    // script never launched — the binder refused it pre-launch.
     expect(out2).toContain('token-contrast');
-    expect(out2).toContain('output_path');
+    expect(out2).not.toContain('verification-gate-fail');
     expect(out2).not.toContain('Gate "token-contrast" passed');
   } finally {
     fs.rmSync(fixtureRoot, { recursive: true, force: true });
@@ -482,17 +483,26 @@ test('criterion 1+2: default route passes with output_path/tokens.yaml and fails
   const miss = runDesignSystemCompletion('default', { writeSatelliteTokens: true });
   expect(miss).not.toContain('Gate "token-contrast" passed');
   expect(miss).toContain('token-contrast');
-  expect(miss).toContain('tokens.yaml');
+  expect(miss).toContain('tokens file not found');
+
+  // kv() truncates meta values at 80 chars, so the bound path never reaches
+  // the runner's emits; the CLI itself names the file it was given.
+  const absentPath = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gate-absent-')), 'tokens.yaml');
+  const cli = spawnSync(process.execPath, [CONTRAST, '--verify', absentPath], { cwd: REPO, encoding: 'utf8' });
+  expect(cli.status).toBe(1);
+  expect(`${cli.stderr}${cli.stdout}`).toContain(absentPath);
 });
 
 test('criterion 3: satellite route checks only output_path/05-design-system/tokens.yaml', () => {
   const pass = runDesignSystemCompletion('satellite', { writeSatelliteTokens: true });
   expect(pass).toContain('Gate "token-contrast" passed');
 
-  // default-route file present, satellite file absent → must fail.
+  // default-route file present, satellite file absent → must fail on the
+  // absent bound file, never on the present default file's content.
   const miss = runDesignSystemCompletion('satellite', { writeDefaultTokens: true });
   expect(miss).not.toContain('Gate "token-contrast" passed');
-  expect(miss).toContain('05-design-system');
+  expect(miss).toContain('tokens file not found');
+  expect(miss).not.toContain('CONTRAST_VERIFIED_STALE');
 });
 
 test('criterion 3: targeted route checks only its bound design_system_path', () => {

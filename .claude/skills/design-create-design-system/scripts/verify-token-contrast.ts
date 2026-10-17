@@ -388,14 +388,19 @@ function main(args: string[]): number {
   if (args.includes('--self-test')) return selfTest();
   const flag = args.includes('--stamp') ? '--stamp' : args.includes('--verify') ? '--verify' : null;
   if (flag === null) {
-    console.error('usage: verify-token-contrast.ts --verify <tokens.yaml|dir> [...] | --stamp <tokens.yaml> | --self-test');
+    console.error('usage: verify-token-contrast.ts --verify <tokens.yaml|dir> | --stamp <tokens.yaml> | --self-test');
     return 1;
   }
   const candidates = args.slice(args.indexOf(flag) + 1).filter((arg) => !arg.startsWith('--'));
-  const tokensPath = candidates.map(resolveTokensPath).find((path): path is string => path !== null);
-  if (tokensPath === undefined) {
-    if (flag === '--verify') return 0;
-    console.error(`verify-token-contrast: no existing tokens file among: ${candidates.join(', ') || '(none)'}`);
+  if (candidates.length !== 1) {
+    console.error(`verify-token-contrast: ${flag} takes exactly one tokens path; received ${candidates.length} (${candidates.join(', ') || 'none'})`);
+    return 2;
+  }
+  const tokensPath = resolveTokensPath(candidates[0]);
+  if (tokensPath === null) {
+    // A gate binds exactly one file per route; an absent file fails naming
+    // that file — never a vacuous pass, never a stand-in (#262).
+    console.error(`verify-token-contrast: tokens file not found: ${candidates[0]}`);
     return 1;
   }
   return flag === '--stamp' ? stampFile(tokensPath) : verifyFile(tokensPath);

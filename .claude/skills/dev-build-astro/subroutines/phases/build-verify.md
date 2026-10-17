@@ -14,6 +14,9 @@ inputs:
   - key: project_name
     type: string
     description: Project identifier (from blueprint)
+  - key: project_path
+    type: path
+    description: Path to the built Astro project root; bound by the post-build gates and dist_root resolution
   optional:
   - key: mockup_path
     type: path
