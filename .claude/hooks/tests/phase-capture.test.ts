@@ -27,9 +27,9 @@ import {
   captureStage,
   type CaptureStageResult,
   type StageSpec,
-} from '../workflow/scripts/lib/phase-capture';
-import type { ReplayConsumer } from '../workflow/scripts/lib/satellite-replay-consumer';
-import type { SessionRecord } from '../workflow/scripts/lib/session-trace';
+} from '../../workflow/scripts/lib/phase-capture';
+import type { ReplayConsumer } from '../../workflow/scripts/lib/satellite-replay-consumer';
+import type { SessionRecord } from '../../workflow/scripts/lib/session-trace';
 
 const REPO = join(import.meta.dir, '..', '..', '..');
 const WS_REL = '.spec/workspaces/landing-pages';
@@ -139,7 +139,7 @@ describe('phase-capture captureStage', () => {
   const consumer = makeConsumer(scratch);
   afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
-  test('resolved research draft writes the handoff, launches, and every required input is draft- or operator-sourced', () => {
+  test('resolved research draft writes the handoff, launches, and every required input is draft- or operator-sourced', async () => {
     seed(consumer, [BUSINESS_REL + '/']);
     const calls = { launch: [] as unknown[] };
     const staged = { from: join(consumer.root, 'x-recorded.md'), to: BUSINESS_REL + '/voc/research.md' };
