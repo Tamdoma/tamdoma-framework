@@ -131,7 +131,7 @@ export function hashOrder(values: string[], label: string, seed: string): string
   });
 }
 
-function digestMod(input: string, modulus: number): number {
+export function digestMod(input: string, modulus: number): number {
   return Number(BigInt('0x' + sha256(input)) % BigInt(modulus));
 }
 

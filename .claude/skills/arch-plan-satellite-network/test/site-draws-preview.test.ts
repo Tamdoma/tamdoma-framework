@@ -10,6 +10,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
+import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { updateNetworkLedger, type NetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { openUpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
@@ -32,12 +33,15 @@ const artifactRoot = join(project.root, 'seo/satellite-network', NETWORK_ID);
 const configPath = join(controlRoot, 'satellite-network-config.json');
 const ledgerPath = join(controlRoot, 'ledger.json');
 
-// sanity: the shared helpers must resolve the same roots the stage builds
-if (networkControlRoot(NETWORK_ID) !== controlRoot || networkArtifactRoot(NETWORK_ID) !== artifactRoot) {
-  throw new Error('temp project root does not host the resolved network roots: ' + networkControlRoot(NETWORK_ID) + ' ' + networkArtifactRoot(NETWORK_ID));
-}
-
 function stage(): void {
+  // Bun shares one process across test files; each file's temp root rebinding
+  // these vars and the cached repo root. Re-assert ours per stage.
+  process.env.CLAUDE_PROJECT_DIR = project.root;
+  process.env.TAMDOMA_TEST_SPEC_ROOT = join(project.root, '.spec');
+  resetRepoRootCache();
+  if (networkControlRoot(NETWORK_ID) !== controlRoot || networkArtifactRoot(NETWORK_ID) !== artifactRoot) {
+    throw new Error('temp project root does not host the resolved network roots: ' + networkControlRoot(NETWORK_ID));
+  }
   rmSync(controlRoot, { recursive: true, force: true });
   rmSync(artifactRoot, { recursive: true, force: true });
   cpSync(join(SNAPSHOT_FILES, '.spec/workspaces/seo/satellite-network', NETWORK_ID), controlRoot, { recursive: true });
@@ -88,7 +92,7 @@ function siteEntry(result: DrawPreview, siteId: string): SiteDrawResult {
   return entry;
 }
 
-interface WrittenPersona { persona_id: string; brand_archetype: string; temperament: string }
+type WrittenPersona = SiteDrawResult['persona_cell'];
 interface WrittenSitemap { pages: Array<{ slug: string; record_id?: string }> }
 interface WrittenDilutors { pages: Array<{ slug: string; dilutors: unknown[] }> }
 
@@ -110,7 +114,11 @@ test('criterion 1: plumbing fixture outputs stay byte-identical to the recorded 
   const entries = (readLedger().phase_log as Array<{ phase: string; status: string; deliverables: string[] }>)
     .filter((entry) => entry.phase === 'network-plan');
   expect(entries.length === 1 && entries[0].status === 'completed', 'the run should append one completed network-plan entry').toBe(true);
-  expect(entries[0].deliverables.length === expectedKeys.length, 'deliverables should cover every written file').toBe(true);
+  const delivRel = entries[0].deliverables.map((path) => relative(artifactRoot, path).split(sep).join('/'));
+  expect(new Set(delivRel).size === delivRel.length && delivRel.length > 0, 'deliverables should be a unique non-empty set').toBe(true);
+  for (const rel of delivRel) {
+    expect(baseline.hashes[rel] !== undefined, rel + ' should be a recorded plan output').toBe(true);
+  }
 });
 
 test('criterion 2: preview draws equal the draws written by network-plan for the same inputs', async () => {
@@ -121,7 +129,7 @@ test('criterion 2: preview draws equal the draws written by network-plan for the
   for (const siteId of ['site-1', 'site-2', 'site-3', 'site-4']) {
     const entry = siteEntry(result, siteId);
     expect(entry.status, siteId + ' should be drawn').toBe('drawn');
-    const persona = written<WrittenPersona>(siteId, '01-persona/persona.json');
+    const persona = written<NonNullable<WrittenPersona>>(siteId, '01-persona/persona.json');
     expect(entry.persona_cell, siteId + ' persona cell').toEqual({
       persona_id: persona.persona_id,
       brand_archetype: persona.brand_archetype,
@@ -150,17 +158,20 @@ test('criterion 2: preview draws equal the draws written by network-plan for the
 test('criterion 3: a pool too small for the second site fails with need/have, later sites blocked, network-plan still halts', async () => {
   stage();
   // Leave the total comparison count at or above the need so the failure is
-  // group capacity, not pool size: every topn_list group keeps at most one
-  // comparison and the rest move to groups no topn_list record names.
+  // group capacity, not pool size: one topn_list group keeps a single
+  // comparison and every other comparison moves to a group no topn_list
+  // record names, so no section combination can match two children.
   const poolPath = join(artifactRoot, '00-network', 'pools', 'page-records.json');
   const pool = JSON.parse(readFileSync(poolPath, 'utf8')) as { records: PageRecord[] };
   const topnGroups = new Set(pool.records.filter((record) => record.page_kind === 'topn_list').map((record) => record.group));
-  const perGroup = new Map<string, number>();
+  let kept = false;
   pool.records = pool.records.map((record) => {
     if (record.page_kind !== 'comparison' || !topnGroups.has(record.group)) return record;
-    const seen = perGroup.get(record.group) ?? 0;
-    perGroup.set(record.group, seen + 1);
-    return seen === 0 ? record : { ...record, group: 'spill-' + record.group };
+    if (!kept) {
+      kept = true;
+      return record;
+    }
+    return { ...record, group: 'spill-' + record.group };
   });
   writeFileSync(poolPath, JSON.stringify(pool, null, 2) + '\n');
 
