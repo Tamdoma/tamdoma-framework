@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
-import { normalizePath, repoRoot, resolveInClaude } from './paths';
+import { normalizePath, resolveInClaude } from './paths';
 import { getSkillByName } from './skill-registry';
 import type { ParsedPhase } from './phase-actor';
 import type { InputManifest } from '../types/contracts';
@@ -201,13 +201,16 @@ export function loadDeclaredArgTypes(skillDir: string): Map<string, string | und
     if (!isFrontmatterError(frontmatter)) recordInputs(frontmatter?.inputs);
   }
 
+  // Subroutines resolve relative to the skillDir's own root, so a caller
+  // asking about a source checkout reads that checkout's declarations.
   const skillName = path.basename(skillDir);
-  for (const file of canonicalSubroutineMarkdownFiles(repoRoot())) {
+  const resolutionRoot = path.resolve(skillDir, '..', '..', '..');
+  for (const file of canonicalSubroutineMarkdownFiles(resolutionRoot)) {
     if (file.skill !== skillName) continue;
-    const read = readSubroutineFrontmatter(skillName, file.subroutine);
-    if (read.status !== 'ok') continue;
-    recordInputs(read.frontmatter.inputs);
-    if (Array.isArray(read.frontmatter.outputs)) read.frontmatter.outputs.forEach(record);
+    const frontmatter = extractFrontmatter(fs.readFileSync(file.path, 'utf8'));
+    if (isFrontmatterError(frontmatter) || !frontmatter) continue;
+    recordInputs(frontmatter.inputs);
+    if (Array.isArray(frontmatter.outputs)) frontmatter.outputs.forEach(record);
   }
   return types;
 }
