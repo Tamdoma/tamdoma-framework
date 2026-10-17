@@ -88,7 +88,7 @@ export function compositionJson(page: FixturePage): string {
     const base: Record<string, unknown> = {
       order: i + 1,
       component: s.component,
-      content_source: 'data',
+      content_source: s.id,
     };
     if (page.gate12 === true) {
       base.binding = {
