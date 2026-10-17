@@ -18,6 +18,10 @@
  *              wireframe_path: the resolver reports it MISSING and the case
  *              records the stop with no session (the durable copy-prep draft
  *              gap, also on main before landing-copy-sequence lands)
+ *   prep-omitted-value
+ *              copy-prep whose recorded operator values omit the required
+ *              ask-user cta_goal: the resolver reports cta_goal MISSING and
+ *              the case records the stop with no session
  *   happy      research, copy-prep, copy-execution, copy-verify in order;
  *              copy-prep stops MISSING on a base without a wireframe_path
  *              producer until the walk fixes the phase inputs
@@ -27,12 +31,13 @@
  *   no-voc-approved
  *              copy-prep with an empty voc/research.md, with no_customer_words_approval
  *
- * stop, neutral and prep-missing stage voc/research.md from the committed
+ * stop, neutral, prep-missing and prep-omitted-value stage voc/research.md
+ * from the committed
  * landing/happy/01-research/research-after.md before the draft.
  * no-voc cases stage the committed research/empty/01-research/research-after.md.
  *
  * Usage:
- *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts --case <research|prep-missing|happy|stop|neutral|no-voc|no-voc-approved>[+<case>...]
+ *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts --case <research|prep-missing|prep-omitted-value|happy|stop|neutral|no-voc|no-voc-approved>[+<case>...]
  *     [--evidence-root <dir>]   default: a fresh mkdtemp under os.tmpdir() (the grant marker)
  *
  * Cases joined with + run in order in one consumer. Each case reseeds the
@@ -83,13 +88,14 @@ const RECORDING_ROOT: string = path.join(ROOT, '.claude/hooks/tests/fixtures/cli
 const RESEARCH_SOURCE: string = path.join(RECORDING_ROOT, 'happy', '01-research', 'research-after.md');
 const EMPTY_RESEARCH_SOURCE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/research/empty/01-research/research-after.md');
 
-const CASES = ['research', 'prep-missing', 'happy', 'stop', 'neutral', 'no-voc', 'no-voc-approved'] as const;
+const CASES = ['research', 'prep-missing', 'prep-omitted-value', 'happy', 'stop', 'neutral', 'no-voc', 'no-voc-approved'] as const;
 type CaseName = (typeof CASES)[number];
 
 // Evidence folder pin per case: the pin of the case's first dispatched skill.
 const CASE_PIN: Record<CaseName, string> = {
   research: 'opus-5-5-medium',
   'prep-missing': 'sonnet-5-5-high',
+  'prep-omitted-value': 'sonnet-5-5-high',
   happy: 'opus-5-5-medium',
   stop: 'sonnet-5-5-high',
   neutral: 'sonnet-5-5-high',
@@ -186,7 +192,7 @@ function copyPrepSpec(caseName: CaseName): StageSpec {
   const spec = stageSpec(caseName, 'copy-prep', 'write-draft-landing-copy', 'copy-prep');
   // stop/neutral and the durable prep-missing record stage a recorded research
   // file; the no-voc cases stage the committed empty research.
-  if (caseName === 'stop' || caseName === 'neutral' || caseName === 'prep-missing') {
+  if (caseName === 'stop' || caseName === 'neutral' || caseName === 'prep-missing' || caseName === 'prep-omitted-value') {
     if (!fs.existsSync(RESEARCH_SOURCE)) fail('missing ' + path.relative(ROOT, RESEARCH_SOURCE) + '; capture happy first');
     spec.stageArtifacts = [{ from: RESEARCH_SOURCE, to: RESEARCH_REL }];
   }
@@ -205,6 +211,7 @@ function stageSpecs(caseName: CaseName): StageSpec[] {
     case 'research':
       return [research()];
     case 'prep-missing':
+    case 'prep-omitted-value':
       return [copyPrepSpec(caseName)];
     case 'happy':
       return [research(), copyPrepSpec(caseName), execution(), verify()];
