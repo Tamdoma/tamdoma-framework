@@ -746,7 +746,9 @@ function callingTranscriptPath(record: SkillDispatch, input: DeniedDispatchInput
   if (transcript === null) {
     return null;
   }
-  const agentId = firstNonEmpty(record.caller_agent_id, input.agentId);
+  const agentId = record.caller_transcript_path === undefined
+    ? firstNonEmpty(record.caller_agent_id, input.agentId)
+    : record.caller_agent_id ?? null;
   return agentId === null ? transcript : deriveAgentTranscriptPath(transcript, record.session_id, agentId);
 }
 
