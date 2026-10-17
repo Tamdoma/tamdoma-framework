@@ -18,7 +18,9 @@
  *   - component_map        family/component-library/_component-map.json
  *   - component_root       family/component-library/ (operator-bound input)
  *   - ia_path              family/ia/architecture.md (staged at the producer pattern)
- *   - content_path         family/content/
+ *   - content_path         finalize-inputs/content/ (family's writer units + an
+ *                          authored home unit so Gate 11's orphan check resolves
+ *                          the IA's only CUSTOM page)
  *   - design_system_path   family/design-system/tokens.yaml
  *   - unit_specs_path      recordings/write-content/artifacts/unit-specs/
  *   - asset surface        family/public/ (heater.png resolves under repo root)
@@ -140,7 +142,9 @@ function stageSpec(): StageSpec {
         to: DELIV + '/design/components/' + PROJECT + '/component-library',
       },
       { from: path.join(FIXTURES, 'family', 'ia', 'architecture.md'), to: DELIV + '/architecture/ia/' + PROJECT + '.md' },
-      { from: path.join(FIXTURES, 'family', 'content'), to: DELIV + '/writing/pages/' + PROJECT },
+      // finalize-inputs/content = family's writer units + manifest plus the
+      // authored `home` unit Gate 11 resolves for custom/home.json.
+      { from: path.join(FIXTURES, 'finalize-inputs', 'content'), to: DELIV + '/writing/pages/' + PROJECT },
       {
         from: path.join(FIXTURES, 'family', 'design-system', 'tokens.yaml'),
         to: DELIV + '/design/systems/' + PROJECT + '/tokens.yaml',

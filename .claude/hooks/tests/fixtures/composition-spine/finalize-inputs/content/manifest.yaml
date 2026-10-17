@@ -1,0 +1,10 @@
+units:
+  - unit_id: home
+    path: writer/core-pages/home.md
+    page_type: core
+  - unit_id: plumbing
+    path: writer/service-pages/plumbing.md
+    page_type: service
+  - unit_id: drain-cleaning
+    path: writer/service-pages/drain-cleaning.md
+    page_type: service

@@ -2,48 +2,55 @@
   "$schema": "composition-v1",
   "page": "/",
   "pageType": "CUSTOM",
-  "title": "Spine Fixture Plumbing — Home",
+  "title": "Spine Plumbing Co — Harrison's Plumber",
   "bodyBackground": "base",
   "sections": [
     {
       "order": 1,
       "component": "comp-section-content",
       "variant": "base",
-      "rationale": "Home intro block; the fixture writer walk never produced a home unit, so the composition binds literal props instead of writer sources.",
-      "content_mapping": "props",
+      "rationale": "Home hero intro: the writer hero section renders as the opening content block.",
+      "content_source": "hero",
       "shape": "body-prose",
-      "consumer": "home-intro",
       "binding": {
-        "consumer_id": "home-intro",
-        "sources": [],
+        "consumer_id": "hero",
+        "sources": ["hero"],
         "component": "comp-section-content",
-        "props": {
-          "blocks": {
-            "literal": [
-              "Spine Fixture Plumbing serves Fairbrook, OH with licensed plumbing repair, drain cleaning and water heater service. Same-day response inside Fairbrook and the Lake County suburbs."
-            ]
-          }
-        },
+        "props": { "blocks": { "ref": "hero" } },
         "shown": ["blocks"]
       }
     },
     {
       "order": 2,
+      "component": "comp-section-content",
+      "variant": "base",
+      "rationale": "Service overview: the writer services section lists the three service lines.",
+      "content_source": "services",
+      "shape": "list-items",
+      "binding": {
+        "consumer_id": "services",
+        "sources": ["services"],
+        "component": "comp-section-content",
+        "props": { "blocks": { "ref": "services" } },
+        "shown": ["blocks"]
+      }
+    },
+    {
+      "order": 3,
       "component": "comp-section-cta",
       "variant": "base",
-      "rationale": "Terminal CTA with a bound action target so the action-function gate sees a wired call to the contact route.",
-      "content_mapping": "props",
+      "rationale": "Terminal CTA binds the writer cta section's heading, body and its /contact/ link target.",
+      "content_source": "cta",
       "shape": "cta",
-      "consumer": "home-cta",
       "binding": {
-        "consumer_id": "home-cta",
-        "sources": [],
+        "consumer_id": "cta",
+        "sources": ["cta"],
         "component": "comp-section-cta",
         "props": {
-          "headline": { "literal": "Schedule plumbing repair today" },
-          "body": { "literal": "Call the Fairbrook team for same-day service." },
-          "ctaText": { "literal": "Call now" },
-          "ctaHref": { "literal": "/contact/" }
+          "headline": { "ref": "cta" },
+          "body": { "ref": "cta" },
+          "ctaText": { "ref": "cta" },
+          "ctaHref": { "ref": "cta" }
         },
         "shown": ["headline", "body", "ctaText", "ctaHref"]
       }
