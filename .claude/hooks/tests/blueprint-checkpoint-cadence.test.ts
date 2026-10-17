@@ -5,8 +5,44 @@ import { listAvailableBlueprints } from '../infrastructure/blueprint-resolution'
 import { parseBlueprintPhases } from '../infrastructure/phase-actor';
 import { test, expect } from 'bun:test';
 
+interface ManualPhaseViolation {
+  file: string;
+  phase: string;
+}
+
+// Manual phases close only through a checkpoint gate: entry and advance arm
+// it and approval advances without a dispatch, so a manual phase without
+// checkpoint: true has no close path. Read every blueprint file on disk —
+// never a copied list — and refuse any `skill: manual` phase that is not
+// `checkpoint: true`.
+function manualCheckpointViolations(sourceRoot: string): ManualPhaseViolation[] {
+  const violations: ManualPhaseViolation[] = [];
+  for (const source of blueprintSources(sourceRoot)) {
+    const rel = path.relative(process.cwd(), source).replace(/\\/g, '/');
+    const lines = fs.readFileSync(source, 'utf8').split('\n');
+    let phase = '';
+    let manual = false;
+    let checkpoint = false;
+    for (const line of lines) {
+      const name = line.match(/^\s*- name: (\S+)/);
+      if (name) {
+        if (manual && !checkpoint) violations.push({ file: rel, phase });
+        phase = name[1];
+        manual = false;
+        checkpoint = false;
+        continue;
+      }
+      if (/^\s*skill: manual\s*$/.test(line)) manual = true;
+      if (/^\s*checkpoint: true\s*$/.test(line)) checkpoint = true;
+    }
+    if (manual && !checkpoint) violations.push({ file: rel, phase });
+  }
+  return violations;
+}
+
 const EXPECTED_CHECKPOINTS: Record<string, string[]> = {
   'landing-pages/advertising-landing-page': [
+    'project-init',
     'info-gathering',
     'info-gathering-research',
     'lens-client-review',
@@ -24,7 +60,8 @@ const EXPECTED_CHECKPOINTS: Record<string, string[]> = {
     'pr-research-qa',
     'pr-press-release',
     'pr-research-article',
-    'pr-journalist-pitch'
+    'pr-journalist-pitch',
+    'pr-final-review'
   ],
   'seo/satellite-network-v2': ['network-human-gate'],
   'seo/technical-seo-audit': ['seo-spider-preflight', 'seo-review'],
@@ -37,16 +74,19 @@ const EXPECTED_CHECKPOINTS: Record<string, string[]> = {
     'report-review'
   ],
   'website/ecommerce-website': [
+    'project-init',
     'info-gathering',
     'information-architecture',
     'lens-client-review',
     'mockups-refine',
     'deployment-prep',
     'seo-audit-offer',
+    'seo-audit-call',
     'seo-fix-call',
     'url-indexing'
   ],
   'website/local-business-website': [
+    'project-init',
     'info-gathering',
     'information-architecture',
     'lens-client-review',
@@ -55,20 +95,23 @@ const EXPECTED_CHECKPOINTS: Record<string, string[]> = {
     'deployment-prep',
     'site-client-review',
     'seo-audit-offer',
+    'seo-audit-call',
     'seo-fix-call',
     'url-indexing'
   ],
   'website/national-brand-website': [
+    'project-init',
     'info-gathering',
     'information-architecture',
     'lens-client-review',
     'mockups-refine',
     'deployment-prep',
     'seo-audit-offer',
+    'seo-audit-call',
     'seo-fix-call',
     'url-indexing'
   ],
-  'website/technical-seo-fix': ['deliverable-discovery', 'review-and-plan']
+  'website/technical-seo-fix': ['deliverable-discovery', 'review-and-plan', 'consumption-finalize']
 };
 
 function blueprintSources(directory: string): string[] {
@@ -95,6 +138,39 @@ test('production blueprint checkpoint cadence matches the reviewed exact sets', 
     const checkpoints = phases.filter((phase) => phase.checkpoint).map((phase) => phase.name);
     const expected = EXPECTED_CHECKPOINTS[blueprint.qualified_name];
     expect(JSON.stringify(checkpoints) === JSON.stringify(expected), `${blueprint.qualified_name} checkpoint cadence drift: expected ${JSON.stringify(expected)}, got ${JSON.stringify(checkpoints)}`).toBe(true);
+  }
+});
+
+test('every shipped manual phase carries checkpoint: true', () => {
+  const sourceRoot = path.join(process.cwd(), '.claude', 'workspaces');
+  const violations = manualCheckpointViolations(sourceRoot);
+  expect(violations, `manual phases without a checkpoint have no close path: ${JSON.stringify(violations)}`).toEqual([]);
+});
+
+test('the manual-checkpoint check reports a planted non-checkpoint manual phase', () => {
+  const scratch = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'manual-checkpoint-planted-'));
+  try {
+    const dir = path.join(scratch, 'blueprints');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'planted.md'), [
+      '---',
+      'name: planted',
+      'type: blueprint',
+      'phases:',
+      '  - name: unclosable',
+      '    skill: manual',
+      '    checkpoint: false',
+      '  - name: done',
+      '    skill: test-worker',
+      '---',
+      '',
+      '# Planted',
+      ''
+    ].join('\n'));
+    const violations = manualCheckpointViolations(dir);
+    expect(violations).toEqual([{ file: path.relative(process.cwd(), path.join(dir, 'planted.md')).replace(/\\/g, '/'), phase: 'unclosable' }]);
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
   }
 });
 
