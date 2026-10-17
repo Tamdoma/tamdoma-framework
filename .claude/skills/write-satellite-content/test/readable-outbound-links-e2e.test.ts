@@ -45,6 +45,47 @@ const TOPN_SLUG = 'best-tucson-hvac';
 const ARTICLE_SLUG = 'phoenix-ac-coil-care';
 const REVIEW_SITE = 'site-1';
 const INFO_SITE = 'site-2';
+// Writer-valid persona (arch-define-entity/data/persona.schema.json 1.1.0).
+const PERSONA = {
+  _schema_version: '1.1.0',
+  persona_id: '4bac4a58ea96d8ba',
+  business_name: 'Field Summit Dispatch',
+  brand_archetype: 'pragmatic',
+  temperament: 'neutral',
+  tone_of_voice: 'Field Summit Dispatch sounds measured, clear, and observant, through the pragmatic lens for hvac in Tucson, AZ.',
+  writing_instructions: 'Write as Field Summit Dispatch: Favor plain comparisons, evidence order, and restrained claims that give readers room to decide, keep the pragmatic stance visible, and make Tucson, AZ feel specific without overloading copy with place names.',
+  voice_seed: {
+    sentence_length_band: { min: 8, max: 22, target_mean: 16, target_variance: 5 },
+    formality: 3,
+    signature_transitions: [
+      'for day to day decisions, the working test is',
+      'with that context, the choice often turns on',
+      'in practical terms, the service angle is',
+      'in local use, the useful distinction is',
+      'on the ground, the better question is',
+      'after the basics, the evidence points to',
+      'from the reader side, the next point is'
+    ],
+    banned_transitions: [
+      'worth noting, it goes without saying',
+      'in a world where, the landscape is changing',
+      'it is important to mention, this is a game changer',
+      'at the end of the day, one must consider',
+      'in conclusion, this solution unlocks',
+      'moving forward, there are many factors',
+      'needless to say, readers should remember'
+    ],
+    sensory_preference: 'tactile',
+    clause_depth_target: 2
+  },
+  editorial_identity: {
+    identity_id: 'ed-01',
+    site_reason: 'Help Tucson homeowners compare cooling service.',
+    topic_focus: 'Residential cooling repair and upkeep',
+    research_method: 'Provider documentation and permit records',
+    voice: 'Plain-spoken local explainer'
+  }
+};
 
 const ajv = addFormats(new Ajv2020({ allErrors: true, strict: false }));
 const validateBrief = ajv.compile(JSON.parse(fs.readFileSync(BRIEF_SCHEMA, 'utf8')) as object);
@@ -71,14 +112,14 @@ function writeFile(file: string, content: string): void {
 }
 const writeJson = (file: string, value: unknown): void => writeFile(file, JSON.stringify(value, null, 2) + '\n');
 
-// Shape-valid chrome.json for the verify chrome gate; this suite writes no
-// sitemap so nav_labels is empty (chromeRoots null skips root checks). Every
-// string embeds the site id like run-fixtures' chromeJsonFixture.
-function chromeJsonFor(siteId: string): Record<string, unknown> {
+// Shape-valid chrome.json for the verify chrome gate: one nav label per
+// section root of the site's sitemap. Every string embeds the site id like
+// run-fixtures' chromeJsonFixture.
+function chromeJsonFor(siteId: string, navLabels: Record<string, string>): Record<string, unknown> {
   return {
     _schema_version: '1.0.0',
     site_id: siteId,
-    nav_labels: {},
+    nav_labels: navLabels,
     menu_label: 'Menu ' + siteId,
     not_found: { heading: 'Not found ' + siteId, body: 'Missing page copy for ' + siteId + '.', return_link: 'Return ' + siteId },
     footer_line: 'Footer line for ' + siteId + '.'
@@ -290,7 +331,31 @@ describe('readable-outbound-links e2e', () => {
     // body-linked article page.
     for (const [siteId, slug, kind, clientPosition, placement] of [[REVIEW_SITE, TOPN_SLUG, 'topn_list', 'footer', 'rank'], [INFO_SITE, ARTICLE_SLUG, 'article', 'body', 'home']] as const) {
       const dir = contentDir(repo.root, siteId);
-      writeJson(path.join(dir, 'chrome.json'), chromeJsonFor(siteId));
+      const siteRoot = path.dirname(dir);
+      // Writer-valid sitemap (arch-differentiate-satellite-anatomy/data/sitemap.schema.json):
+      // one home page plus the woven page under it. A top-N page under home is a section root.
+      writeJson(path.join(siteRoot, '03-ia', 'sitemap.json'), {
+        _schema_version: '0.1.0',
+        site_id: siteId,
+        site_type: kind === 'topn_list' ? 'review_or_comparison' : 'info_or_blog',
+        niche: 'hvac',
+        geography: { city: 'Tucson', region: 'AZ', country: 'US' },
+        seed: 'seed',
+        pages: [
+          { url_path: '/', slug: 'home', page_kind: 'home', parent_url_path: null, display_title: 'Home ' + siteId, depth: 0 },
+          {
+            url_path: '/' + slug,
+            slug,
+            page_kind: kind,
+            parent_url_path: '/',
+            display_title: 'Page ' + siteId,
+            depth: 1,
+            ...(kind === 'topn_list' ? { providers: geography.ranking.order } : {})
+          }
+        ]
+      });
+      writeJson(path.join(siteRoot, '01-persona', 'persona.json'), PERSONA);
+      writeJson(path.join(dir, 'chrome.json'), chromeJsonFor(siteId, kind === 'topn_list' ? { ['/' + slug]: 'Top picks ' + siteId } : {}));
       writeJson(path.join(dir, 'link-plan.json'), {
         schema_version: '0.2.0',
         site_id: siteId,
