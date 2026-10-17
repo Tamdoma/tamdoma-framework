@@ -1,0 +1,125 @@
+{
+  "status": "pass",
+  "checked_routes": [
+    "/404.html",
+    "/form-error/",
+    "/thank-you/"
+  ],
+  "failed_routes": [],
+  "skipped_files": [],
+  "skipped": [],
+  "unclassified": [],
+  "reports": [
+    {
+      "route": "/404.html",
+      "data_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/src/data/pages/404.json",
+      "status": "pass",
+      "missing_count": 0,
+      "paragraphs": [
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/src/data/pages/404.json",
+          "line": 1,
+          "text": "This page could not be found.",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/dist/404.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/src/data/pages/404.json",
+          "line": 2,
+          "text": "Use the main navigation to continue browsing the site.",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/dist/404.html"
+        }
+      ],
+      "unclassified": []
+    },
+    {
+      "route": "/form-error/",
+      "data_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/src/data/pages/form-error.json",
+      "status": "pass",
+      "missing_count": 0,
+      "paragraphs": [
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/src/data/pages/form-error.json",
+          "line": 1,
+          "text": "Fixture error notice",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/dist/form-error/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/src/data/pages/form-error.json",
+          "line": 2,
+          "text": "Something went wrong with your submission.",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/dist/form-error/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/src/data/pages/form-error.json",
+          "line": 3,
+          "text": "Your submission could not be completed this time.",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/dist/form-error/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/src/data/pages/form-error.json",
+          "line": 4,
+          "text": "Try again when you are ready.",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/dist/form-error/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/src/data/pages/form-error.json",
+          "line": 5,
+          "text": "Use the navigation to return to the form and resubmit it.",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/dist/form-error/index.html"
+        }
+      ],
+      "unclassified": []
+    },
+    {
+      "route": "/thank-you/",
+      "data_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/src/data/pages/thank-you.json",
+      "status": "pass",
+      "missing_count": 0,
+      "paragraphs": [
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/src/data/pages/thank-you.json",
+          "line": 1,
+          "text": "Request received",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/dist/thank-you/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/src/data/pages/thank-you.json",
+          "line": 2,
+          "text": "Thank you for reaching out to our team.",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/dist/thank-you/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/src/data/pages/thank-you.json",
+          "line": 3,
+          "text": "A specialist will contact you within one business day.",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/dist/thank-you/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/src/data/pages/thank-you.json",
+          "line": 4,
+          "text": "What happens next after your request.",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/dist/thank-you/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/src/data/pages/thank-you.json",
+          "line": 5,
+          "text": "We review every message personally and respond as soon as possible.",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-secondary-archetypes/.tmp/project/dist/thank-you/index.html"
+        }
+      ],
+      "unclassified": []
+    }
+  ]
+}

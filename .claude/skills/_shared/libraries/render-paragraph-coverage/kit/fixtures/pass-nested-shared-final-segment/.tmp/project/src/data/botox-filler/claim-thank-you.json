@@ -1,0 +1,13 @@
+{
+  "meta": { "title": "Botox claim thank you" },
+  "sections": {
+    "intro": {
+      "sectionId": "intro",
+      "parseStatus": "structured",
+      "component": "comp-section-body",
+      "blocks": [
+        { "heading": "Thank you", "content": "Your Botox consultation claim was received by our team.", "shape": "body-prose" }
+      ]
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "inputs": {
+    "project_path": ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-dropped-paragraph-nonfirst-route/.tmp/project",
+    "dist_root": ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-dropped-paragraph-nonfirst-route/.tmp/project/dist",
+    "composition_maps_path": ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-dropped-paragraph-nonfirst-route/.tmp/project/composition-maps"
+  },
+  "outputs": {}
+}

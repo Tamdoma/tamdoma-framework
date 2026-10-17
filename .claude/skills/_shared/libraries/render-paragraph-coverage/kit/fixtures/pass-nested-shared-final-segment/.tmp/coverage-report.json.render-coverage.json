@@ -1,0 +1,59 @@
+{
+  "status": "pass",
+  "checked_routes": [
+    "/botox-filler/claim-thank-you/",
+    "/hydrafacial/claim-thank-you/"
+  ],
+  "failed_routes": [],
+  "skipped_files": [],
+  "skipped": [],
+  "unclassified": [],
+  "reports": [
+    {
+      "route": "/botox-filler/claim-thank-you/",
+      "data_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-nested-shared-final-segment/.tmp/project/src/data/botox-filler/claim-thank-you.json",
+      "status": "pass",
+      "missing_count": 0,
+      "paragraphs": [
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-nested-shared-final-segment/.tmp/project/src/data/botox-filler/claim-thank-you.json",
+          "line": 1,
+          "text": "Your Botox consultation claim was received by our team.",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-nested-shared-final-segment/.tmp/project/dist/botox-filler/claim-thank-you/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-nested-shared-final-segment/.tmp/project/src/data/botox-filler/claim-thank-you.json",
+          "line": 2,
+          "text": "Thank you",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-nested-shared-final-segment/.tmp/project/dist/botox-filler/claim-thank-you/index.html"
+        }
+      ],
+      "unclassified": []
+    },
+    {
+      "route": "/hydrafacial/claim-thank-you/",
+      "data_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-nested-shared-final-segment/.tmp/project/src/data/hydrafacial/claim-thank-you.json",
+      "status": "pass",
+      "missing_count": 0,
+      "paragraphs": [
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-nested-shared-final-segment/.tmp/project/src/data/hydrafacial/claim-thank-you.json",
+          "line": 1,
+          "text": "Your Hydrafacial booking claim is now confirmed with us.",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-nested-shared-final-segment/.tmp/project/dist/hydrafacial/claim-thank-you/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-nested-shared-final-segment/.tmp/project/src/data/hydrafacial/claim-thank-you.json",
+          "line": 2,
+          "text": "Thank you",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-nested-shared-final-segment/.tmp/project/dist/hydrafacial/claim-thank-you/index.html"
+        }
+      ],
+      "unclassified": []
+    }
+  ]
+}

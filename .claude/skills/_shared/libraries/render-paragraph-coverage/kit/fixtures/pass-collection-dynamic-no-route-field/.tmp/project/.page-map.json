@@ -1,0 +1,12 @@
+[
+  {
+    "route": "/services/drain-cleaning",
+    "data_file": "src/data/services/drain-cleaning.json",
+    "template": "src/layouts/BaseLayout.astro",
+    "sources": [
+      "src/data/services/drain-cleaning.json",
+      "src/layouts/BaseLayout.astro",
+      "src/pages/services/[...slug].astro"
+    ]
+  }
+]

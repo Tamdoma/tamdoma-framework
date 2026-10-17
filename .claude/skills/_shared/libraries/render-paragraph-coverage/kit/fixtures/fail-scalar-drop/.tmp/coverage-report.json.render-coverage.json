@@ -1,0 +1,141 @@
+{
+  "status": "fail",
+  "checked_routes": [
+    "/"
+  ],
+  "failed_routes": [
+    "/"
+  ],
+  "skipped_files": [],
+  "skipped": [],
+  "unclassified": [],
+  "reports": [
+    {
+      "route": "/",
+      "data_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/src/data/pages/home.json",
+      "status": "fail",
+      "missing_count": 1,
+      "paragraphs": [
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/src/data/pages/home.json",
+          "line": 1,
+          "text": "Flat-rate pricing with no hidden fees.",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/dist/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/src/data/pages/home.json",
+          "line": 2,
+          "text": "Rates",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/dist/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/src/data/pages/home.json",
+          "line": 3,
+          "text": "Leak tracing",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/dist/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/src/data/pages/home.json",
+          "line": 4,
+          "text": "$50",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/dist/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/src/data/pages/home.json",
+          "line": 5,
+          "text": "Pipe replacement",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/dist/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/src/data/pages/home.json",
+          "line": 6,
+          "text": "120",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/dist/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/src/data/pages/home.json",
+          "line": 7,
+          "text": "Licensed crew",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/dist/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/src/data/pages/home.json",
+          "line": 8,
+          "text": "Every visit by a licensed plumber.",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/dist/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/src/data/pages/home.json",
+          "line": 9,
+          "text": "Same-week visits",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/dist/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/src/data/pages/home.json",
+          "line": 10,
+          "text": "Book today, fixed this week.",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/dist/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/src/data/pages/home.json",
+          "line": 11,
+          "text": "Drain",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/dist/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/src/data/pages/home.json",
+          "line": 12,
+          "text": "2 inch",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/dist/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/src/data/pages/home.json",
+          "line": 13,
+          "text": "Vent",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/dist/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/src/data/pages/home.json",
+          "line": 14,
+          "text": "Through roof",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/dist/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/src/data/pages/home.json",
+          "line": 15,
+          "text": "Our crew on site in Harrison",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/dist/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/src/data/pages/home.json",
+          "line": 16,
+          "text": "24",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/dist/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-scalar-drop/.tmp/project/src/data/pages/home.json",
+          "line": 17,
+          "text": "Emergency line",
+          "status": "MISSING"
+        }
+      ],
+      "unclassified": []
+    }
+  ]
+}

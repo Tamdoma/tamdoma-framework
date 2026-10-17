@@ -1,0 +1,49 @@
+{
+  "status": "pass",
+  "checked_routes": [
+    "/"
+  ],
+  "failed_routes": [],
+  "skipped_files": [],
+  "skipped": [],
+  "unclassified": [],
+  "reports": [
+    {
+      "route": "/",
+      "data_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-data-comments-emphasis/.tmp/project/src/data/pages/home.json",
+      "status": "pass",
+      "missing_count": 0,
+      "paragraphs": [
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-data-comments-emphasis/.tmp/project/src/data/pages/home.json",
+          "line": 3,
+          "text": "We offer same-day service and weekend visits.",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-data-comments-emphasis/.tmp/project/dist/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-data-comments-emphasis/.tmp/project/src/data/pages/home.json",
+          "line": 4,
+          "text": "Our snake_case pipeline keeps every job on schedule.",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-data-comments-emphasis/.tmp/project/dist/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-data-comments-emphasis/.tmp/project/src/data/pages/home.json",
+          "line": 5,
+          "text": "Welcome",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-data-comments-emphasis/.tmp/project/dist/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-data-comments-emphasis/.tmp/project/src/data/pages/home.json",
+          "line": 6,
+          "text": "Ops",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-data-comments-emphasis/.tmp/project/dist/index.html"
+        }
+      ],
+      "unclassified": []
+    }
+  ]
+}

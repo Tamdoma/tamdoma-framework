@@ -1,0 +1,68 @@
+{
+  "status": "pass",
+  "checked_routes": [
+    "/",
+    "/services/plumbing/"
+  ],
+  "failed_routes": [],
+  "skipped_files": [
+    {
+      "file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-restored/.tmp/project/src/data/_draft.ts",
+      "reason": "private data module"
+    },
+    {
+      "file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-restored/.tmp/project/src/data/shared/nav.json",
+      "reason": "shared projection"
+    }
+  ],
+  "skipped": [],
+  "unclassified": [],
+  "reports": [
+    {
+      "route": "/",
+      "data_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-restored/.tmp/project/src/data/pages/home.json",
+      "status": "pass",
+      "missing_count": 0,
+      "paragraphs": [
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-restored/.tmp/project/src/data/pages/home.json",
+          "line": 1,
+          "text": "We keep homes running across the county every day.",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-restored/.tmp/project/dist/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-restored/.tmp/project/src/data/pages/home.json",
+          "line": 2,
+          "text": "Welcome",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-restored/.tmp/project/dist/index.html"
+        }
+      ],
+      "unclassified": []
+    },
+    {
+      "route": "/services/plumbing/",
+      "data_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-restored/.tmp/project/src/data/services/plumbing.json",
+      "status": "pass",
+      "missing_count": 0,
+      "paragraphs": [
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-restored/.tmp/project/src/data/services/plumbing.json",
+          "line": 1,
+          "text": "Licensed plumbers handle repairs, installs, and emergencies.",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-restored/.tmp/project/dist/services/plumbing/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-restored/.tmp/project/src/data/services/plumbing.json",
+          "line": 2,
+          "text": "Plumbing",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-restored/.tmp/project/dist/services/plumbing/index.html"
+        }
+      ],
+      "unclassified": []
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "meta": { "title": "Drain cleaning", "collection": "services" },
+  "hero": {
+    "sectionId": "hero",
+    "parseStatus": "structured",
+    "component": "comp-hero",
+    "blocks": [
+      { "heading": "Drain cleaning", "content": "Crews clear clogged drains and restore full flow the same day.", "shape": "body-prose" }
+    ]
+  }
+}

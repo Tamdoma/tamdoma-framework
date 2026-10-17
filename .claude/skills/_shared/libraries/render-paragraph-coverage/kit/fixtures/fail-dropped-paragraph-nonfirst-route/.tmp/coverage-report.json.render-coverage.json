@@ -1,0 +1,74 @@
+{
+  "status": "fail",
+  "checked_routes": [
+    "/about/",
+    "/"
+  ],
+  "failed_routes": [
+    "/about/"
+  ],
+  "skipped_files": [],
+  "skipped": [],
+  "unclassified": [],
+  "reports": [
+    {
+      "route": "/about/",
+      "data_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-dropped-paragraph-nonfirst-route/.tmp/project/src/data/pages/about.json",
+      "status": "fail",
+      "missing_count": 1,
+      "paragraphs": [
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-dropped-paragraph-nonfirst-route/.tmp/project/src/data/pages/about.json",
+          "line": 1,
+          "text": "Founded by two tradespeople who wanted honest work.",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-dropped-paragraph-nonfirst-route/.tmp/project/dist/about/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-dropped-paragraph-nonfirst-route/.tmp/project/src/data/pages/about.json",
+          "line": 2,
+          "text": "This paragraph never made it into the built about page.",
+          "status": "MISSING"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-dropped-paragraph-nonfirst-route/.tmp/project/src/data/pages/about.json",
+          "line": 3,
+          "text": "Our Story",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-dropped-paragraph-nonfirst-route/.tmp/project/dist/about/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-dropped-paragraph-nonfirst-route/.tmp/project/src/data/pages/about.json",
+          "line": 4,
+          "text": "Dropped",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-dropped-paragraph-nonfirst-route/.tmp/project/dist/about/index.html"
+        }
+      ],
+      "unclassified": []
+    },
+    {
+      "route": "/",
+      "data_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-dropped-paragraph-nonfirst-route/.tmp/project/src/data/pages/home.json",
+      "status": "pass",
+      "missing_count": 0,
+      "paragraphs": [
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-dropped-paragraph-nonfirst-route/.tmp/project/src/data/pages/home.json",
+          "line": 1,
+          "text": "We keep homes running across the county every day.",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-dropped-paragraph-nonfirst-route/.tmp/project/dist/index.html"
+        },
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-dropped-paragraph-nonfirst-route/.tmp/project/src/data/pages/home.json",
+          "line": 2,
+          "text": "Welcome",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/fail-dropped-paragraph-nonfirst-route/.tmp/project/dist/index.html"
+        }
+      ],
+      "unclassified": []
+    }
+  ]
+}

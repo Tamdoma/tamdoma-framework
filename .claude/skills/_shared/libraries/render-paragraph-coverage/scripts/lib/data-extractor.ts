@@ -133,6 +133,10 @@ function extractDataFile(file: string, archetypeStems: Set<string>, compositionM
 function walkNode(state: WalkState, value: unknown, scope: WalkScope): void {
   if (Array.isArray(value)) {
     for (const item of value) {
+      if (isScalar(item)) {
+        emitLeaf(state, { ...scope, path: `${scope.path}[]` }, item, {});
+        continue;
+      }
       walkNode(state, item, { ...scope, path: `${scope.path}[]` });
     }
     return;
@@ -144,6 +148,17 @@ function walkNode(state: WalkState, value: unknown, scope: WalkScope): void {
   for (const [fieldName, child] of Object.entries(value)) {
     const path = joinPath(scope.path, fieldName);
     if (scope.path.length === 0 && fieldName === 'meta' && isRecord(child)) continue;
+    // A root record that is neither the sections wrapper nor a section entry
+    // is a private container (e.g. a content-reference payload): its subtree
+    // never holds copy on its own. Archetype files keep the walk for
+    // secondary prose keys.
+    if (
+      scope.path.length === 0 &&
+      fieldName !== 'sections' &&
+      isRecord(child) &&
+      !isSectionEntry(child) &&
+      !state.archetype
+    ) continue;
     if (isScalar(child)) {
       emitLeaf(state, { path, fieldName, entry, imagePath }, child, value);
       continue;
@@ -182,7 +197,9 @@ function emitLeaf(
     return;
   }
   if (leafClass !== 'copy') return;
-  if (scope.fieldName === 'content' && !isContentReference(parent, text)) {
+  if (scope.fieldName === 'content') {
+    // A content value naming a sibling object key is a reference, not copy.
+    if (isContentReference(parent, text)) return;
     state.copyStrings.push(text);
     return;
   }

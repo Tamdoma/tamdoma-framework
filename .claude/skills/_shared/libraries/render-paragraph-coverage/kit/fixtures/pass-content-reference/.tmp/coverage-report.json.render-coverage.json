@@ -1,0 +1,28 @@
+{
+  "status": "pass",
+  "checked_routes": [
+    "/"
+  ],
+  "failed_routes": [],
+  "skipped_files": [],
+  "skipped": [],
+  "unclassified": [],
+  "reports": [
+    {
+      "route": "/",
+      "data_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-content-reference/.tmp/project/src/data/pages/home.json",
+      "status": "pass",
+      "missing_count": 0,
+      "paragraphs": [
+        {
+          "writer_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-content-reference/.tmp/project/src/data/pages/home.json",
+          "line": 1,
+          "text": "Every treatment plan starts with a consultation and ends with aftercare.",
+          "status": "MATCHED",
+          "matched_file": "/home/ivan/.akrogon/worktrees/framework/coverage-roles/.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-content-reference/.tmp/project/dist/index.html"
+        }
+      ],
+      "unclassified": []
+    }
+  ]
+}

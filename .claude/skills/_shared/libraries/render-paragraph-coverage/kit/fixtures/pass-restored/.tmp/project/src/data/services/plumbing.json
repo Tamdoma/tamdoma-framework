@@ -1,0 +1,11 @@
+{
+  "meta": { "title": "Plumbing" },
+  "hero": {
+    "sectionId": "hero",
+    "parseStatus": "structured",
+    "component": "comp-hero",
+    "blocks": [
+      { "heading": "Plumbing", "content": "Licensed plumbers handle repairs, installs, and emergencies.", "shape": "body-prose" }
+    ]
+  }
+}
