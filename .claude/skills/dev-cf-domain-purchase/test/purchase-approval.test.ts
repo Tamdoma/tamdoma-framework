@@ -18,6 +18,7 @@ import {
   plannedDomainCandidate,
 } from '../libraries/domain-purchase-core';
 import {
+  assignedHostingAccounts,
   assertNetworkPurchaseComplete,
   checkPurchaseApproval,
   purchaseApprovalFor,
@@ -25,9 +26,17 @@ import {
   runRendererPurchase,
   type RendererPurchaseDeps,
 } from '../libraries/purchase-approval';
+import {
+  buildLegacyApprovalMatrix,
+  legacyPurchaseApprovalPath,
+  readLegacyPurchaseApproval,
+  runLegacyRegistration,
+  type LegacyPurchaseApproval,
+} from '../libraries/legacy-purchase-approval';
 import type { NetworkLedger, PurchaseApproval, SatelliteNetworkConfig, SiteLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 
 const NETWORK_ID = 'purchase-renderer-2026-q3';
+const LEGACY_NETWORK_ID = 'purchase-legacy-2026-q3';
 
 function response(status: number, body: unknown, headers: Record<string, string> = {}): FetchLikeResponse {
   return {
@@ -39,10 +48,10 @@ function response(status: number, body: unknown, headers: Record<string, string>
   };
 }
 
-function configFixture(siteIds: string[], modes: Record<string, 'new' | 'existing'> = {}): SatelliteNetworkConfig {
+function configFixture(siteIds: string[], modes: Record<string, 'new' | 'existing'> = {}, networkId: string = NETWORK_ID): SatelliteNetworkConfig {
   return {
     _schema_version: '1.0.0',
-    network_id: NETWORK_ID,
+    network_id: networkId,
     client: { industry: 'roofing' },
     geography: { region: 'AZ', country: 'US' },
     strategy: { audit_evidence_ttl_days: 30 },
@@ -79,10 +88,10 @@ function siteRow(siteId: string, mode: 'new' | 'existing', state: string, domain
   };
 }
 
-function ledgerFixture(sites: SiteLedger[], approval?: PurchaseApproval): NetworkLedger {
+function ledgerFixture(sites: SiteLedger[], approval?: PurchaseApproval, networkId: string = NETWORK_ID, schemaVersion: string = '0.4.0'): NetworkLedger {
   const ledger: NetworkLedger = {
-    _schema_version: '0.4.0',
-    network_id: NETWORK_ID,
+    _schema_version: schemaVersion,
+    network_id: networkId,
     config_hash: 'hash',
     current_state: 'approved',
     created_at: '2026-05-10T00:00:00.000Z',
@@ -148,6 +157,55 @@ function deps(stub: RegistrarStub): RendererPurchaseDeps {
 }
 
 const resolveToken = (account: { cf_hosting_label: string }): string => 'token-' + account.cf_hosting_label;
+
+// forked-decisions criterion 4: the legacy 0.3.0 registration entry point
+// refuses a missing or plan-mismatched approval record before any registrar
+// registration request, and proceeds when the record matches the recomputed
+// plan. The shared registrar stub counts every HTTP call.
+function legacyConfigFixture(siteIds: string[], modes: Record<string, 'new' | 'existing'> = {}): SatelliteNetworkConfig {
+  return configFixture(siteIds, modes, LEGACY_NETWORK_ID);
+}
+
+function legacyLedgerFixture(sites: SiteLedger[]): NetworkLedger {
+  return ledgerFixture(sites, undefined, LEGACY_NETWORK_ID, '0.3.0');
+}
+
+function legacyApprovalRecord(config: SatelliteNetworkConfig, ledger: NetworkLedger, overrides?: Partial<LegacyPurchaseApproval>): LegacyPurchaseApproval {
+  return {
+    _schema_version: '1.0.0',
+    network_id: ledger.network_id,
+    recorded_at: '2026-05-11T00:00:00.000Z',
+    max_network_spend: 100,
+    max_account_spend: 60,
+    sites: ledger.sites.map((site) => ({
+      site_id: site.site_id,
+      domain: site.domain === null ? '' : site.domain.name,
+      account_id: configFixtureRecordAccount(config, site.site_id),
+      price: 10,
+      currency: 'USD'
+    })),
+    ...overrides
+  };
+}
+
+// Round robin over the config pool in site order; mirrors the two-account
+// fixtures below (site-1 -> acct-a, site-2 -> acct-b, alternating).
+function configFixtureRecordAccount(config: SatelliteNetworkConfig, siteId: string): string {
+  const pool = config.infrastructure?.cf_hosting_pool ?? [];
+  const index = config.sites.findIndex((site) => site.site_id === siteId);
+  const account = pool[index % Math.max(pool.length, 1)];
+  return account === undefined ? '' : account.account_id;
+}
+
+async function writeLegacyApproval(record: LegacyPurchaseApproval | string): Promise<{ dir: string; ledgerPath: string; approvalPath: string }> {
+  const dir = mkdtempSync(join(tmpdir(), 'legacy-approval-'));
+  const ledgerPath = join(dir, 'ledger.json');
+  const approvalPath = legacyPurchaseApprovalPath(ledgerPath);
+  writeFileSync(approvalPath, typeof record === 'string' ? record : JSON.stringify(record));
+  return { dir, ledgerPath, approvalPath };
+}
+
+const registrationPost = (stub: RegistrarStub) => stub.calls.filter((call) => call.method === 'POST' && call.url.includes('/registrar/registrations'));
 
 test('purchaseApprovalFor records planned names, assigned accounts and caps for affected sites', () => {
   const config = configFixture(['site-1', 'site-2', 'site-3'], { 'site-3': 'existing' });
@@ -370,4 +428,214 @@ test('approve refuses a frozen 0.3.0 ledger; matrix math stays byte-identical', 
   expect(matrix.total_cost).toBe(25);
   expect(enforceSpendCaps(matrix, 30, 30).ok).toBe(true);
   expect(!enforceSpendCaps(matrix, 20, 30).ok).toBe(true);
+});
+
+test('legacy 0.3.0: missing approval record halts PURCHASE_APPROVAL_MISSING with no registrar call', async () => {
+  const config = legacyConfigFixture(['site-1']);
+  const ledger = legacyLedgerFixture([siteRow('site-1', 'new', 'approved')]);
+  const dir = mkdtempSync(join(tmpdir(), 'legacy-approval-missing-'));
+  const ledgerPath = join(dir, 'ledger.json');
+  const stub: RegistrarStub = { availability: {}, calls: [] };
+  await expect(runLegacyRegistration({ config, ledger, siteId: 'site-1', ledgerPath, fetcher: registrarFetcher(stub), resolveToken }))
+    .rejects.toMatchObject({ code: 'PURCHASE_APPROVAL_MISSING' });
+  expect(stub.calls.length).toBe(0);
+});
+
+test('legacy 0.3.0: schema-invalid approval record halts PURCHASE_APPROVAL_MISSING with no registrar call', async () => {
+  const config = legacyConfigFixture(['site-1']);
+  const ledger = legacyLedgerFixture([siteRow('site-1', 'new', 'approved')]);
+  const { ledgerPath } = await writeLegacyApproval('{"_schema_version":"1.0.0","network_id":"purchase-legacy-2026-q3"}');
+  const stub: RegistrarStub = { availability: {}, calls: [] };
+  await expect(runLegacyRegistration({ config, ledger, siteId: 'site-1', ledgerPath, fetcher: registrarFetcher(stub), resolveToken }))
+    .rejects.toMatchObject({ code: 'PURCHASE_APPROVAL_MISSING' });
+  expect(stub.calls.length).toBe(0);
+});
+
+test('legacy 0.3.0: recorded domain differing from the run plan halts PURCHASE_APPROVAL_STALE naming the site with no registrar call', async () => {
+  const config = legacyConfigFixture(['site-1']);
+  const ledger = legacyLedgerFixture([siteRow('site-1', 'new', 'approved')]);
+  const record = legacyApprovalRecord(config, ledger);
+  record.sites[0].domain = 'other-name.example';
+  const { ledgerPath } = await writeLegacyApproval(record);
+  const stub: RegistrarStub = { availability: {}, calls: [] };
+  await expect(runLegacyRegistration({ config, ledger, siteId: 'site-1', ledgerPath, fetcher: registrarFetcher(stub), resolveToken }))
+    .rejects.toMatchObject({ code: 'PURCHASE_APPROVAL_STALE' });
+  expect(stub.calls.length).toBe(0);
+});
+
+test('legacy 0.3.0: recorded account differing from the run plan halts PURCHASE_APPROVAL_STALE naming the site with no registrar call', async () => {
+  const config = legacyConfigFixture(['site-1']);
+  const ledger = legacyLedgerFixture([siteRow('site-1', 'new', 'approved')]);
+  const record = legacyApprovalRecord(config, ledger);
+  record.sites[0].account_id = 'acct-other';
+  const { ledgerPath } = await writeLegacyApproval(record);
+  const stub: RegistrarStub = { availability: {}, calls: [] };
+  await expect(runLegacyRegistration({ config, ledger, siteId: 'site-1', ledgerPath, fetcher: registrarFetcher(stub), resolveToken }))
+    .rejects.toMatchObject({ code: 'PURCHASE_APPROVAL_STALE' });
+  expect(stub.calls.length).toBe(0);
+});
+
+test('legacy 0.3.0: recorded price differing from fresh availability halts PURCHASE_APPROVAL_STALE naming the site and sends no registration request', async () => {
+  const config = legacyConfigFixture(['site-1']);
+  const ledger = legacyLedgerFixture([siteRow('site-1', 'new', 'approved')]);
+  const record = legacyApprovalRecord(config, ledger);
+  record.sites[0].price = 8;
+  const { ledgerPath } = await writeLegacyApproval(record);
+  const stub: RegistrarStub = { availability: { 'site-1.example': { registrable: true, cost: 12 } }, calls: [] };
+  await expect(runLegacyRegistration({ config, ledger, siteId: 'site-1', ledgerPath, fetcher: registrarFetcher(stub), resolveToken }))
+    .rejects.toMatchObject({ code: 'PURCHASE_APPROVAL_STALE' });
+  expect(registrationPost(stub).length).toBe(0);
+});
+
+test('legacy 0.3.0: recorded currency differing from fresh availability halts PURCHASE_APPROVAL_STALE naming the site and sends no registration request', async () => {
+  const config = legacyConfigFixture(['site-1']);
+  const ledger = legacyLedgerFixture([siteRow('site-1', 'new', 'approved')]);
+  const record = legacyApprovalRecord(config, ledger);
+  record.sites[0].currency = 'EUR';
+  const { ledgerPath } = await writeLegacyApproval(record);
+  const stub: RegistrarStub = { availability: { 'site-1.example': { registrable: true, cost: 10 } }, calls: [] };
+  await expect(runLegacyRegistration({ config, ledger, siteId: 'site-1', ledgerPath, fetcher: registrarFetcher(stub), resolveToken }))
+    .rejects.toMatchObject({ code: 'PURCHASE_APPROVAL_STALE' });
+  expect(registrationPost(stub).length).toBe(0);
+});
+
+test('legacy 0.3.0: matching record lets the registration proceed with one registrar POST', async () => {
+  const config = legacyConfigFixture(['site-1']);
+  const ledger = legacyLedgerFixture([siteRow('site-1', 'new', 'approved')]);
+  const { ledgerPath } = await writeLegacyApproval(legacyApprovalRecord(config, ledger));
+  const stub: RegistrarStub = { availability: { 'site-1.example': { registrable: true, cost: 10 } }, calls: [] };
+  const outcome = await runLegacyRegistration({ config, ledger, siteId: 'site-1', ledgerPath, fetcher: registrarFetcher(stub), resolveToken });
+  expect(outcome.status === 'registered' && outcome.domain === 'site-1.example').toBe(true);
+  expect(registrationPost(stub).length).toBe(1);
+  expect(stub.calls.some((call) => call.url.includes('/registrar/domain-check'))).toBe(true);
+});
+
+test('legacy 0.3.0: record without caps halts PURCHASE_CAPS_MISSING and sends no registration request', async () => {
+  const config = legacyConfigFixture(['site-1']);
+  const ledger = legacyLedgerFixture([siteRow('site-1', 'new', 'approved')]);
+  const record = legacyApprovalRecord(config, ledger);
+  delete record.max_network_spend;
+  delete record.max_account_spend;
+  const { ledgerPath } = await writeLegacyApproval(record);
+  const stub: RegistrarStub = { availability: { 'site-1.example': { registrable: true, cost: 10 } }, calls: [] };
+  await expect(runLegacyRegistration({ config, ledger, siteId: 'site-1', ledgerPath, fetcher: registrarFetcher(stub), resolveToken }))
+    .rejects.toMatchObject({ code: 'PURCHASE_CAPS_MISSING' });
+  expect(registrationPost(stub).length).toBe(0);
+});
+
+test('legacy 0.3.0: priced plan over the recorded caps halts NETWORK_TOTAL_SPEND_CAP_EXCEEDED and sends no registration request', async () => {
+  const config = legacyConfigFixture(['site-1']);
+  const ledger = legacyLedgerFixture([siteRow('site-1', 'new', 'approved')]);
+  const record = legacyApprovalRecord(config, ledger);
+  record.sites[0].price = 70;
+  const { ledgerPath } = await writeLegacyApproval(record);
+  const stub: RegistrarStub = { availability: { 'site-1.example': { registrable: true, cost: 70 } }, calls: [] };
+  await expect(runLegacyRegistration({ config, ledger, siteId: 'site-1', ledgerPath, fetcher: registrarFetcher(stub), resolveToken }))
+    .rejects.toMatchObject({ code: 'NETWORK_TOTAL_SPEND_CAP_EXCEEDED' });
+  expect(registrationPost(stub).length).toBe(0);
+});
+
+test('legacy 0.3.0: availability flipped since approval halts DOMAIN_TAKEN_BETWEEN_APPROVAL_AND_PURCHASE and sends no registration request', async () => {
+  const config = legacyConfigFixture(['site-1']);
+  const ledger = legacyLedgerFixture([siteRow('site-1', 'new', 'approved')]);
+  const { ledgerPath } = await writeLegacyApproval(legacyApprovalRecord(config, ledger));
+  const stub: RegistrarStub = { availability: { 'site-1.example': { registrable: false } }, calls: [] };
+  await expect(runLegacyRegistration({ config, ledger, siteId: 'site-1', ledgerPath, fetcher: registrarFetcher(stub), resolveToken }))
+    .rejects.toMatchObject({ code: 'DOMAIN_TAKEN_BETWEEN_APPROVAL_AND_PURCHASE' });
+  expect(registrationPost(stub).length).toBe(0);
+});
+
+test('legacy 0.3.0: site without a pending new-mode domain halts PURCHASE_APPROVAL_STALE naming it with no registrar call', async () => {
+  const config = legacyConfigFixture(['site-1']);
+  const ledger = legacyLedgerFixture([siteRow('site-1', 'existing', 'approved')]);
+  const record = legacyApprovalRecord(config, ledger);
+  const { ledgerPath } = await writeLegacyApproval(record);
+  const stub: RegistrarStub = { availability: {}, calls: [] };
+  await expect(runLegacyRegistration({ config, ledger, siteId: 'site-1', ledgerPath, fetcher: registrarFetcher(stub), resolveToken }))
+    .rejects.toMatchObject({ code: 'PURCHASE_APPROVAL_STALE' });
+  expect(stub.calls.length).toBe(0);
+});
+
+test('legacy 0.3.0: readLegacyPurchaseApproval returns the recorded file beside the ledger', async () => {
+  const config = legacyConfigFixture(['site-1']);
+  const ledger = legacyLedgerFixture([siteRow('site-1', 'new', 'approved')]);
+  const record = legacyApprovalRecord(config, ledger);
+  const { ledgerPath, approvalPath } = await writeLegacyApproval(record);
+  expect(approvalPath.endsWith('legacy-purchase-approval.json')).toBe(true);
+  const read = await readLegacyPurchaseApproval(approvalPath);
+  expect(read.ok && read.value.sites[0].domain === 'site-1.example').toBe(true);
+});
+
+
+test('legacy approval uses the same network account assignments when registering a later site', async () => {
+  const config: SatelliteNetworkConfig = legacyConfigFixture(['site-1', 'site-2']);
+  const ledger: NetworkLedger = legacyLedgerFixture([siteRow('site-1', 'new', 'approved'), siteRow('site-2', 'new', 'approved')]);
+  const siteIds: string[] = ['site-1', 'site-2'];
+  const record: LegacyPurchaseApproval = {
+    ...buildLegacyApprovalMatrix(config, ledger, siteIds, assignedHostingAccounts(config, ledger, siteIds), (siteId): AvailabilityResult => ({
+      name: siteId + '.example', registrable: true, reason: null, premium: false,
+      pricing: { registration_cost: 10, renewal_cost: 10, currency: 'USD' }
+    })),
+    max_network_spend: 100,
+    max_account_spend: 60
+  };
+  const { dir, ledgerPath } = await writeLegacyApproval(record);
+  const stub: RegistrarStub = { availability: {}, calls: [] };
+  try {
+    const outcome = await runLegacyRegistration({ config, ledger, siteId: 'site-2', ledgerPath, pendingNewSiteIds: siteIds, fetcher: registrarFetcher(stub), resolveToken });
+    expect(outcome.status).toBe('registered');
+    expect(registrationPost(stub).map((call) => new URL(call.url).pathname)).toEqual(['/client/v4/accounts/acct-b/registrar/registrations']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+
+test('legacy registration enforces full approved network and account costs for per-site calls', async () => {
+  const config: SatelliteNetworkConfig = legacyConfigFixture(['site-1', 'site-2']);
+  const ledger: NetworkLedger = legacyLedgerFixture([siteRow('site-1', 'new', 'approved'), siteRow('site-2', 'new', 'approved')]);
+  const cases: { networkCap: number; accountCap: number; sharedAccount: boolean }[] = [
+    { networkCap: 15, accountCap: 60, sharedAccount: false },
+    { networkCap: 100, accountCap: 15, sharedAccount: true }
+  ];
+  for (const scenario of cases) {
+    const runLedger: NetworkLedger = scenario.sharedAccount
+      ? { ...ledger, sites: ledger.sites.map((site) => ({ ...site, cf_hosting_label: 'pool-a', cf_account_id: 'acct-a' })) }
+      : ledger;
+    const record: LegacyPurchaseApproval = legacyApprovalRecord(config, ledger, { max_network_spend: scenario.networkCap, max_account_spend: scenario.accountCap });
+    if (scenario.sharedAccount) record.sites[1].account_id = 'acct-a';
+    const { dir, ledgerPath } = await writeLegacyApproval(record);
+    const stub: RegistrarStub = { availability: {}, calls: [] };
+    try {
+      const scopes: (string[] | undefined)[] = [undefined, ['site-1']];
+      for (const pendingNewSiteIds of scopes) {
+        await expect(runLegacyRegistration({ config, ledger: runLedger, siteId: 'site-1', ledgerPath, pendingNewSiteIds, fetcher: registrarFetcher(stub), resolveToken }))
+          .rejects.toMatchObject({ code: 'NETWORK_TOTAL_SPEND_CAP_EXCEEDED' });
+        expect(registrationPost(stub).length).toBe(0);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
+
+
+test('legacy missing or invalid approval HALTs identify the requested site before any request', async () => {
+  const config: SatelliteNetworkConfig = legacyConfigFixture(['site-1']);
+  const ledger: NetworkLedger = legacyLedgerFixture([siteRow('site-1', 'new', 'approved')]);
+  const dir: string = mkdtempSync(join(tmpdir(), 'legacy-site-halt-'));
+  const ledgerPath: string = join(dir, 'ledger.json');
+  const approvalPath: string = legacyPurchaseApprovalPath(ledgerPath);
+  const stub: RegistrarStub = { availability: {}, calls: [] };
+  const contents: (string | null)[] = [null, '{', '{}'];
+  try {
+    for (const content of contents) {
+      if (content !== null) writeFileSync(approvalPath, content);
+      await expect(runLegacyRegistration({ config, ledger, siteId: 'site-1', ledgerPath, fetcher: registrarFetcher(stub), resolveToken }))
+        .rejects.toMatchObject({ code: 'PURCHASE_APPROVAL_MISSING', context: { site_id: 'site-1', approval_path: approvalPath } });
+      expect(stub.calls.length).toBe(0);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

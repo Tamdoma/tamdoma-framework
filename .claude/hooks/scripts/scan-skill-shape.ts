@@ -34,6 +34,8 @@
  *   Accepts a leaf that names other subroutines in prose.
  * - subroutine_input_shape: prevents a subroutine inputs entry without key, type and description, which the handoff
  *   validator needs to match and type-check handoff inputs. Accepts any non-empty strings and variant sections.
+ * - forked_tools: prevents a context: fork skill listing AskUserQuestion in tools or allowed-tools, where the forked
+ *   agent cannot ask the operator and the decision is lost. Accepts AskUserQuestion in inline skills.
  * - tracker orphans and scanner_errors: prevent a tracker row for a deleted skill, or a malformed tracker table,
  *   from silently granting or losing a size allowlist. Accepts free text in the notes column.
  * The report-only families block only for skills whose tracker row is migrated, so a migrated skill cannot regress.
@@ -55,7 +57,8 @@ type FindingKind =
   | 'singular_residue'
   | 'plural_residue'
   | 'leaf_static'
-  | 'subroutine_input_shape';
+  | 'subroutine_input_shape'
+  | 'forked_tools';
 type ScannerErrorKind =
   | 'tracker_missing'
   | 'header_drift'
@@ -168,7 +171,8 @@ const FINDING_CLASSIFICATION: Record<FindingKind, 'blocking' | 'report-only'> = 
   singular_residue: 'report-only',
   plural_residue: 'blocking',
   leaf_static: 'report-only',
-  subroutine_input_shape: 'blocking'
+  subroutine_input_shape: 'blocking',
+  forked_tools: 'blocking'
 };
 
 function defaultRoot(): string {
@@ -474,6 +478,20 @@ function checkRoutesFieldVisibility(skill: Skill, root: string): Finding[] {
   return [makeFinding(skill.skill, root, 'routes_field', 'Partitioned skill does not declare a routes: frontmatter map', skill.skillPath, null)];
 }
 
+function toolNames(value: unknown): string[] {
+  if (typeof value === 'string') return value.split(',').map((name) => name.trim());
+  if (Array.isArray(value)) return value.filter((name): name is string => typeof name === 'string').map((name) => name.trim());
+  return [];
+}
+
+function checkForkedTools(skill: Skill, root: string): Finding[] {
+  const frontmatter = extractFrontmatter(skill.content);
+  if (!frontmatter || isFrontmatterError(frontmatter) || frontmatter.context !== 'fork') return [];
+  const fields = ['tools', 'allowed-tools'].filter((field) => toolNames(frontmatter[field]).includes('AskUserQuestion'));
+  if (fields.length === 0) return [];
+  return [makeFinding(skill.skill, root, 'forked_tools', `Context-fork skill lists AskUserQuestion in ${fields.join(' and ')}`, skill.skillPath, null)];
+}
+
 function checkSingularResidue(file: MarkdownFile, skillName: string, root: string): Finding[] {
   const findings: Finding[] = [];
   const singularHandoffField = 'handoff.' + 'subroutine';
@@ -676,6 +694,7 @@ export function scanRepo(options: ScanOptions = {}): ScanReport {
       ...checkCatalogPresence(skill, catalog, root),
       ...checkIdSurjection(skill, catalog.rows, root),
       ...checkRoutesFieldVisibility(skill, root),
+      ...checkForkedTools(skill, root),
       ...(residueFindingsByOwner.get(skill.skill) ?? []),
       ...checkLeafStatic(skill, root),
       ...checkSubroutineInputShape(skill, root)

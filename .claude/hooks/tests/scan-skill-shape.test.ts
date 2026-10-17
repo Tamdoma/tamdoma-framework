@@ -552,6 +552,85 @@ test('T-IMPORT has no import side effects and exported renderers work', async ()
   expect(module.renderHumanReport(report).includes('COMPLIANT'), 'Expected human renderer output').toBe(true);
 });
 
+// forked-decisions criterion 2: a fork-context skill listing AskUserQuestion
+// in tools or allowed-tools is a blocking violation; an inline skill listing
+// it stays clean. The scanner reads every SKILL.md under .claude/skills/.
+function skillWithTools(name: string, context: string, frontmatterLines: string[]): string {
+  return [
+    '---',
+    `name: ${name}`,
+    'description: Test skill.',
+    context,
+    ...frontmatterLines,
+    '---',
+    '',
+    '# Skill',
+    ''
+  ].join('\n');
+}
+
+function forkedToolsViolations(report: ReturnType<typeof scanRepo>) {
+  return report.violations.filter((finding) => finding.kind === 'forked_tools');
+}
+
+test('forked-decisions: fork skill listing AskUserQuestion in tools string fails', () => {
+  const report = run({
+    '.claude/skills/dev-fixture-skill/SKILL.md': skillWithTools('dev-fixture-skill', 'context: fork', [
+      'tools: Read, Write, AskUserQuestion'
+    ])
+  });
+  expect(toExitCode(report) === 1, `Expected exit 1, got ${toExitCode(report)}`).toBe(true);
+  expect(forkedToolsViolations(report).length === 1, `Expected one forked_tools violation, got ${JSON.stringify(report.violations)}`).toBe(true);
+});
+
+test('forked-decisions: fork skill listing AskUserQuestion in tools array fails', () => {
+  const report = run({
+    '.claude/skills/dev-fixture-skill/SKILL.md': skillWithTools('dev-fixture-skill', 'context: fork', [
+      'tools:',
+      '  - Read',
+      '  - AskUserQuestion'
+    ])
+  });
+  expect(toExitCode(report) === 1, `Expected exit 1, got ${toExitCode(report)}`).toBe(true);
+  expect(forkedToolsViolations(report).length === 1, `Expected one forked_tools violation, got ${JSON.stringify(report.violations)}`).toBe(true);
+});
+
+test('forked-decisions: fork skill listing AskUserQuestion in allowed-tools fails', () => {
+  const report = run({
+    '.claude/skills/dev-fixture-skill/SKILL.md': skillWithTools('dev-fixture-skill', 'context: fork', [
+      'tools: Read, Write, Bash',
+      'allowed-tools: [Read, Write, Bash, AskUserQuestion]'
+    ])
+  });
+  expect(toExitCode(report) === 1, `Expected exit 1, got ${toExitCode(report)}`).toBe(true);
+  expect(forkedToolsViolations(report).length === 1, `Expected one forked_tools violation, got ${JSON.stringify(report.violations)}`).toBe(true);
+});
+
+test('forked-decisions: inline skill listing AskUserQuestion stays clean', () => {
+  const report = run({
+    '.claude/skills/dev-fixture-skill/SKILL.md': skillWithTools('dev-fixture-skill', 'context: inline', [
+      'tools: Read, Write, AskUserQuestion',
+      'allowed-tools: [Read, Write, AskUserQuestion]'
+    ])
+  });
+  expect(toExitCode(report) === 0, `Expected exit 0, got ${toExitCode(report)} with ${JSON.stringify(report.violations)}`).toBe(true);
+});
+
+test('forked-decisions: fork skill without AskUserQuestion stays clean', () => {
+  const report = run({
+    '.claude/skills/dev-fixture-skill/SKILL.md': skillWithTools('dev-fixture-skill', 'context: fork', [
+      'tools: Read, Write, Glob, Grep, Bash',
+      'allowed-tools: [Read, Write, Glob, Grep, Bash]'
+    ])
+  });
+  expect(toExitCode(report) === 0, `Expected exit 0, got ${toExitCode(report)} with ${JSON.stringify(report.violations)}`).toBe(true);
+});
+
+test('forked-decisions: live tree has no forked skill listing AskUserQuestion', () => {
+  const report = scanRepo();
+  expect(forkedToolsViolations(report).length === 0, `Expected zero forked_tools violations on the live tree, got ${JSON.stringify(forkedToolsViolations(report))}`).toBe(true);
+});
+
 afterAll(() => {
   for (const cleanupPath of cleanupPaths) {
     fs.rmSync(cleanupPath, { recursive: true, force: true });

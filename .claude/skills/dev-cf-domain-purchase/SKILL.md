@@ -3,14 +3,14 @@ name: dev-cf-domain-purchase
 version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
-  Registers per-site Cloudflare Registrar domains directly on each site's assigned hosting account for satellite-network sites. Generates deterministic candidates, checks availability, filters premium or risky choices, collects one operator approval round, performs same-account registration and zone resolution, verifies activation, and emits purchase logs plus network indexes without centralizing purchasing.
+  Registers per-site Cloudflare Registrar domains directly on each site's assigned hosting account for satellite-network sites. Generates deterministic candidates, checks availability, filters premium or risky choices, reads a parent-recorded operator approval before each billable registration, performs same-account registration and zone resolution, verifies activation, and emits purchase logs plus network indexes without centralizing purchasing.
 model: claude-opus-5-5
 effort: medium
-tools: Read, Write, Glob, Grep, Bash, AskUserQuestion
+tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: development
 context: fork
-allowed-tools: [Read, Write, Glob, Grep, Bash, AskUserQuestion]
+allowed-tools: [Read, Write, Glob, Grep, Bash]
 argument-hint: "[handoff-json-path]"
 argument-kind: handoff
 inputs:
@@ -65,7 +65,7 @@ routes:
 
 ## Purpose
 
-Buy and verify one Cloudflare Registrar domain per satellite-network site using the Cloudflare account already assigned to host that site. The skill keeps cost-bearing registration behind an explicit operator approval boundary and writes durable purchase artifacts for deploy, status, teardown, and orchestrator consumers.
+Buy and verify one Cloudflare Registrar domain per satellite-network site using the Cloudflare account already assigned to host that site. The skill keeps cost-bearing registration behind a parent-recorded operator approval and writes durable purchase artifacts for deploy, status, teardown, and orchestrator consumers. This skill never asks the operator: it reports the approval item or HALTs so the parent can collect it.
 
 Operator setup must be beginner-friendly and repeatable. For every project, generate an operator readiness report from `data/operator-readiness.schema.json`, then use `connectors/browser-automation` for dashboard-only setup that the Cloudflare API cannot verify. Exploratory dashboard automation is recorded as a browser dry run under `.spec/workspaces/<workspace>/browser-automation/runs/<run-id>/`; repeated stable dashboard flows are promoted to project recipes under `.spec/workspaces/<workspace>/browser-automation/recipes/<recipe-id>/`. Do not call raw `blepsis` commands directly as the normal framework path.
 
@@ -81,7 +81,7 @@ Operator setup must be beginner-friendly and repeatable. For every project, gene
 | `prep/generate-slug-candidates` | Produce deterministic exact, partial, branded, and operator-supplied candidates. | Candidate lists are needed before availability checks. | yes | network_id, site_id | candidates |
 | `prep/check-availability` | Batch Cloudflare Registrar availability checks and prefilter results. | Candidate prices and registrability are needed. | yes | account_id, candidates | availability results |
 | `prep/adopt-existing-zone` | Verify and adopt an operator-owned zone on the assigned account without purchase. | A site's `domain.mode` is `existing`. | yes | site_id, network_config_path, ledger_path | purchase log, ledger domain record, domain_ready state |
-| `prep/operator-approve` | Shape one network-level approval matrix and enforce spend caps. | Operator approval is required before purchase. | yes | availability results | approved selections |
+| `prep/operator-approve` | Shape one network-level approval matrix and enforce recorded spend caps. | Operator approval is required before purchase. | yes | availability results | approval matrix artifact |
 | `connectors/cf-zone-list` | List Cloudflare zones for one account with pagination. | Preflight or status reporting needs zone inventory. | yes | account_id | zone list |
 | `connectors/cf-registrar-register` | Start registration and poll registration status. | A selected domain is approved for billable registration. | yes | account_id, domain | registration result |
 | `connectors/cf-zone-resolve` | Resolve or create the same-account zone after registration. | Registered domain needs a usable zone id and nameservers. | yes | account_id, domain | zone resolution |
@@ -122,7 +122,7 @@ Optional handoff inputs:
 
 Verify the network config, ledger, Cloudflare account token environment names, operator readiness report, Browser Core automation plan, and per-account settings exist before mutation. Do not log tokens. Do not use central purchasing-account fields.
 
-For dashboard-only Cloudflare setup, invoke the shared `connectors/browser-automation` subroutine. Use Browser Core through the framework connector, not as a raw subprocess. Legal acceptance, payment-method changes, and the final billable registration POST each require an explicit operator approval boundary.
+For dashboard-only Cloudflare setup, invoke the shared `connectors/browser-automation` subroutine. Use Browser Core through the framework connector, not as a raw subprocess. Legal acceptance, payment-method changes, and the final billable registration POST each require a parent-recorded operator approval; this skill HALTs instead of asking.
 
 ### Step 2: Dispatch or Plan
 

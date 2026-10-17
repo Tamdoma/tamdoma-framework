@@ -167,6 +167,8 @@ Invoking without input validation, or bypassing a blocking gate, violates the fr
 - Default behavior is documented and appropriate
 - Question is trivial or does not affect outcome
 
+This protocol covers inline skills only. A `context: fork` skill never asks: it returns the item in its artifact or HALTs with the [halt.md](./halt.md) signal, and the parent runs the question.
+
 ## Post-Phase Checkpoint Protocol
 
 **AFTER every skill completes:**
