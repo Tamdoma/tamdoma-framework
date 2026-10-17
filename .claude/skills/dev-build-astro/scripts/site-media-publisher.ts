@@ -303,6 +303,12 @@ const bundleReferences = (bundleRoot: string): Set<string> => {
   return refs;
 };
 
+/** abs expressed relative to root as a posix path, when it stays inside root; else null. */
+const underRoot = (abs: string, root: string): string | null => {
+  const under = toPosix(path.relative(root, abs));
+  return under !== '' && !under.startsWith('..') && !path.isAbsolute(under) ? under : null;
+};
+
 /** media/photos/<rel> when path sits below prefix, else null. */
 const underPrefix = (rel: string, prefix: string): string | null => {
   const under = path.posix.relative(prefix, rel);
@@ -321,17 +327,33 @@ const collect = (input: PublisherInput, mediaRoot: string): { items: PlannedItem
   };
   let groups: VideoGroup[] = [];
   const bundleByPath = new Map<string, BundleFileEntry & { bytes: Buffer }>();
+  const bundleRootAbs = input.bundleRoot !== undefined ? path.resolve(input.bundleRoot) : null;
+  /** A reviewed assignment records its source_identity project-relative
+   * ('/.spec/...' or '/public/...'); the publisher speaks the bundle's
+   * contained delivered_path. First candidate landing on a provenance-bound
+   * bundle path wins; anything else stays verbatim so the lookup fails by
+   * name. No basename or hash joining. */
+  const containedIdentity = (identity: string): string => {
+    if (bundleRootAbs === null) return identity;
+    if (bundleByPath.has(identity)) return identity;
+    const rel = identity.replace(/^\/+/, '');
+    for (const base of [specRoot, path.resolve(input.projectPath)]) {
+      const under = underRoot(path.resolve(base, rel), bundleRootAbs);
+      if (under !== null && bundleByPath.has(under)) return under;
+    }
+    return identity;
+  };
   // Assignments are read before the bundle lane: a reviewed-bundle assignment
   // is itself a declared reference, so its delivered_path stays in closure.
   const assignments = assignedImages(input.compositionsDir !== undefined ? path.resolve(input.compositionsDir) : undefined);
-  const reviewedAssigned = new Set(
-    assignments.filter((a) => a.pool_revision === 'reviewed').map((a) => a.source_identity),
-  );
 
   if (input.bundleRoot !== undefined) {
     const bundle = loadBundle(input.bundleRoot);
     groups = bundle.video_groups;
     for (const file of bundle.files) bundleByPath.set(file.delivered_path, file);
+    const reviewedAssigned = new Set(
+      assignments.filter((a) => a.pool_revision === 'reviewed').map((a) => containedIdentity(a.source_identity)),
+    );
     const memberDest = new Map<string, string>();
     for (const group of groups) {
       const dir = mediaRoot + 'videos/' + sanitizeUseId(group.use_id) + '-' + group.video.hash.slice(0, 8) + '/';
@@ -387,13 +409,18 @@ const collect = (input: PublisherInput, mediaRoot: string): { items: PlannedItem
   for (const assigned of assignments) {
     const identity = assigned.source_identity;
     if (assigned.pool_revision === 'reviewed') {
-      const file = bundleByPath.get(identity);
+      const file = bundleByPath.get(containedIdentity(identity));
       if (file === undefined) {
         throw derivativeMissing(identity, 'reviewed assignment is not in the reviewed bundle (or no --bundle-root was given)');
       }
       if (file.derivative_hash !== assigned.derivative_hash) {
         throw derivativeMissing(identity, 'recorded hash ' + assigned.derivative_hash + ' but bundle binds ' + file.derivative_hash);
       }
+      // Entry key stays the verbatim identity (data rewrites and provenance
+      // read it); the alias shares the delivered_path's destination. push's
+      // seen makes it a no-op when the identity already is the delivered_path.
+      const planned = items.find((i) => i.identity === file.delivered_path);
+      if (planned !== undefined) push({ ...planned, identity: assigned.source_identity });
       continue; // the bundle lane already planned this delivered_path
     }
     const entry = poolBySource.get(identity);
