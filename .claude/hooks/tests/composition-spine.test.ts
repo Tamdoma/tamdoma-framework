@@ -1484,7 +1484,7 @@ describe('finalize recording: receiving-contract run', () => {
 
   test('Gate 0 read the IA file bound as ia_path and passed its assignment check', () => {
     const notes = fs.readFileSync(path.join(recDir, 'output', '_composition-notes.md'), 'utf8');
-    expect(notes).toContain('IA `spine.md`');
+    expect(notes).toMatch(/IA `[^`]*spine\.md`/);
     expect(notes).toContain('Family Assignment');
     expect(notes).toMatch(/Assignment check passed: YES/);
     // The secondary exclusion comes only from ia_path's SECONDARY rows.

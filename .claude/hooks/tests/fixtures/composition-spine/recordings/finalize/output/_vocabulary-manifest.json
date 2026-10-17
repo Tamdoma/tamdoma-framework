@@ -20,7 +20,17 @@
     },
     "cta": {
       "canonicalDataKey": "cta",
-      "pages": ["plumbing", "drain-cleaning"],
+      "pages": ["plumbing", "drain-cleaning", "home"],
+      "source": "wireframe"
+    },
+    "hero": {
+      "canonicalDataKey": "hero",
+      "pages": ["home"],
+      "source": "wireframe"
+    },
+    "services": {
+      "canonicalDataKey": "services",
+      "pages": ["home"],
       "source": "wireframe"
     }
   }
