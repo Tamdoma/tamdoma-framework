@@ -363,13 +363,14 @@ function captureStdio(fn: () => number): { code: number; stdout: string; stderr:
   }
 }
 
-interface SiteInputs {
+interface SiteOutputs {
   siteId: string;
-  site: SiteContent;
-  plan: LinkPlanFile;
-  dilutorsPath: string;
-  dilutorsDoc: DilutorsFile;
-  order: string[];
+  contentDir: string;
+  manifest: string;
+  refusals: string;
+  refusalsExplained: string;
+  dilutors: { path: string; content: string } | null;
+  cycle: { id: string; outcomes: SiteOutcomes } | null;
 }
 
 export async function main(args: string[]): Promise<number> {
@@ -385,37 +386,20 @@ export async function main(args: string[]): Promise<number> {
   const config = await readSatelliteConfig(networkId);
   const ledger = await readNetworkLedger(networkId);
   const affected = affectedSites(ledger, config);
+  const isoTimestamp: string = new Date().toISOString();
 
   // Every site input is read and checked before the first write (sync included).
-  const inputs: SiteInputs[] = affected.flatMap((siteId): SiteInputs[] => {
+  const outputs: SiteOutputs[] = affected.flatMap((siteId): SiteOutputs[] => {
     const site = loadSite(join(artifactRoot, siteId));
     if (site.evidenceBySlug.size === 0) {
       const selected = selectedPageSlugs(manifestPath, siteId);
       if (selected.length === 0) return [];
       fail('EVIDENCE_MISSING: site=' + siteId + ' slugs=' + selected.join(','));
     }
-    const dilutorsPath = join(site.contentDir, 'dilutors.json');
-    return [{
-      siteId,
-      site,
-      plan: loadLinkPlan(join(site.contentDir, 'link-plan.json')),
-      dilutorsPath,
-      dilutorsDoc: loadDilutors(dilutorsPath),
-      order: slugOrder(site),
-    }];
-  });
-
-  const sync = captureStdio(() => batchLaneMain(['sync', manifestPath]));
-  if (sync.code !== 0) {
-    process.stderr.write(sync.stderr);
-    return 1;
-  }
-  process.stdout.write(sync.stdout);
-
-  const isoTimestamp = new Date().toISOString();
-
-  for (const { siteId, site, plan, dilutorsPath, dilutorsDoc, order } of inputs) {
-    const pages = order.map((slug) => manifestEntry(siteId, slug, site, plan, dilutorsDoc));
+    const plan: LinkPlanFile = loadLinkPlan(join(site.contentDir, 'link-plan.json'));
+    const dilutorsPath: string = join(site.contentDir, 'dilutors.json');
+    const dilutorsDoc: DilutorsFile = loadDilutors(dilutorsPath);
+    const pages: ManifestPage[] = slugOrder(site).map((slug) => manifestEntry(siteId, slug, site, plan, dilutorsDoc));
     const placed = pages.flatMap((page) =>
       page.links
         .filter((link) => link.kind === 'dilutor')
@@ -435,28 +419,47 @@ export async function main(args: string[]): Promise<number> {
     if (!validateRefusals(refusalsDoc)) {
       fail('REFUSALS_SCHEMA_INVALID: ' + siteId + ': ' + JSON.stringify(validateRefusals.errors));
     }
-    atomicWrite(join(site.contentDir, 'weave-manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
-    atomicWrite(join(site.contentDir, 'refusals.json'), JSON.stringify(refusalsDoc, null, 2) + '\n');
-    atomicWrite(join(site.contentDir, 'refusals-explained.md'), renderRefusals(refusals));
+    const openCycle = openCycleSite(ledger, siteId);
+    const cycle: SiteOutputs['cycle'] = openCycle === null
+      ? null
+      : { id: openCycle.cycle_id, outcomes: resolveCycleSite(site, openCycle.cycle_id, openCycle.site.ideas) };
+    const dilutors: SiteOutputs['dilutors'] = cycle === null || cycle.outcomes.swaps.length === 0
+      ? null
+      : {
+        path: dilutorsPath,
+        content: JSON.stringify(parseDilutors(applyDilutorSwaps(plan, dilutorsDoc, cycle.outcomes.swaps).dilutors, dilutorsPath), null, 2) + '\n',
+      };
+    return [{
+      siteId,
+      contentDir: site.contentDir,
+      manifest: JSON.stringify(manifest, null, 2) + '\n',
+      refusals: JSON.stringify(refusalsDoc, null, 2) + '\n',
+      refusalsExplained: renderRefusals(refusals),
+      dilutors,
+      cycle,
+    }];
+  });
 
-    // The update-cycle slice: choice application plus outcome computation.
-    const cycle = openCycleSite(ledger, siteId);
-    if (cycle === null) continue;
-    const outcomes = resolveCycleSite(site, cycle.cycle_id, cycle.site.ideas);
+  const sync = captureStdio(() => batchLaneMain(['sync', manifestPath]));
+  if (sync.code !== 0) {
+    process.stderr.write(sync.stderr);
+    return 1;
+  }
+  process.stdout.write(sync.stdout);
 
-    if (outcomes.swaps.length > 0) {
-      // link-plan.json is never rewritten by this stage: swap results touch
-      // dilutors.json only, so the plan file stays byte-identical.
-      const swapped = applyDilutorSwaps(plan, dilutorsDoc, outcomes.swaps);
-      atomicWriteIfChanged(dilutorsPath, JSON.stringify(parseDilutors(swapped.dilutors, dilutorsPath), null, 2) + '\n');
+  for (const output of outputs) {
+    atomicWrite(join(output.contentDir, 'weave-manifest.json'), output.manifest);
+    atomicWrite(join(output.contentDir, 'refusals.json'), output.refusals);
+    atomicWrite(join(output.contentDir, 'refusals-explained.md'), output.refusalsExplained);
+    if (output.dilutors !== null) {
+      atomicWriteIfChanged(output.dilutors.path, output.dilutors.content);
     }
-
-    if (outcomes.writes.length > 0) {
-      const cycleId = cycle.cycle_id;
+    if (output.cycle !== null && output.cycle.outcomes.writes.length > 0) {
+      const cycle: NonNullable<SiteOutputs['cycle']> = output.cycle;
       await updateNetworkLedger(networkLedgerPath(networkId), (current) => {
         let next = current;
-        for (const write of outcomes.writes) {
-          next = setIdeaOutcome(next, cycleId, siteId, write.ideaId, write.outcome);
+        for (const write of cycle.outcomes.writes) {
+          next = setIdeaOutcome(next, cycle.id, output.siteId, write.ideaId, write.outcome);
         }
         return next;
       });
