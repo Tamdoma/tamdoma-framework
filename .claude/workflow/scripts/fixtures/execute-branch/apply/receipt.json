@@ -1,7 +1,7 @@
 {
   "case": "apply",
-  "source_revision": "ef86ee34c2a0be2c1cb6986d51e916926d9f118f",
-  "date": "2026-10-17T15:59:15.694Z",
+  "source_revision": "62466febcfd96ea25340220adbf1b40de0dd011a",
+  "date": "2026-10-17T16:09:25.034Z",
   "model": "claude-sonnet-5-5",
   "effort": "high",
   "argv": [
@@ -17,7 +17,7 @@
     "--allowedTools",
     "Skill"
   ],
-  "session_id": "e26918a0-d628-45f2-8ec1-04235bd90988",
+  "session_id": "5747c4be-b5c5-4708-9bf1-d6ce478a08f3",
   "launch_error": null,
   "handoff": {
     "$schema": "handoff-v1",
@@ -52,11 +52,11 @@
   },
   "dispatch": {
     "skill": "arch-create-analytics-config",
-    "agent_id": "afc4956a84a22a66f",
+    "agent_id": "a867e59c9f617f73a",
     "handoff_path": "/.spec/orchestrator/handoffs/analytics-apply-execute.json",
-    "child_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-4f60811e-run-x4Woxa-execute-branch-live-ef86ee34c2a0be2c1cb6986d51e916926d9f118f-apply-consumer/e26918a0-d628-45f2-8ec1-04235bd90988/subagents/agent-afc4956a84a22a66f.jsonl",
-    "dispatched_at": "2026-10-17T15:59:02.811Z",
-    "stopped_at": "2026-10-17T15:59:12.194Z"
+    "child_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-4f60811e-run-dqJfxh-execute-branch-live-62466febcfd96ea25340220adbf1b40de0dd011a-apply-consumer/5747c4be-b5c5-4708-9bf1-d6ce478a08f3/subagents/agent-a867e59c9f617f73a.jsonl",
+    "dispatched_at": "2026-10-17T16:09:14.637Z",
+    "stopped_at": "2026-10-17T16:09:21.972Z"
   },
   "deliverable_dir": "/.spec/architecture/deliverables/arch-create-analytics-config/execute-branch-live-apply",
   "google_oauth_env": [
@@ -71,11 +71,11 @@
     },
     {
       "path": "/.spec/config.md",
-      "content": "---\n_schema_version: \"1.0.0\"\n_created_with: \"run-execute-branch-live\"\nlast_updated: \"2026-10-17T15:57:49.538Z\"\nmode: blueprint\nblueprint: execute-branch-live\n---\n\n# Project Config\n\nLive-replay consumer for the execute-branch proof.\n"
+      "content": "---\n_schema_version: \"1.0.0\"\n_created_with: \"run-execute-branch-live\"\nlast_updated: \"2026-10-17T16:08:23.892Z\"\nmode: blueprint\nblueprint: execute-branch-live\n---\n\n# Project Config\n\nLive-replay consumer for the execute-branch proof.\n"
     },
     {
       "path": "/.spec/orchestrator/state.md",
-      "content": "---\nmode: blueprint\nblueprint: execute-branch-live\nphase: analytics-apply-execute\ncurrent_phase_index: 0\nphase_entered_at: 1792252669538\n---\n\n# Orchestrator State\n"
+      "content": "---\nmode: blueprint\nblueprint: execute-branch-live\nphase: analytics-apply-execute\ncurrent_phase_index: 0\nphase_entered_at: 1792253303892\n---\n\n# Orchestrator State\n"
     },
     {
       "path": "/.spec/orchestrator/git-config.yaml",
@@ -95,7 +95,7 @@
     },
     {
       "path": "/.spec/architecture/deliverables/arch-create-analytics-config/execute-branch-live-apply/gtm-desired-state.json",
-      "content": "{\n  \"$schema\": \"gtm-desired-state-v1\",\n  \"generated\": \"2026-10-17T15:57:49.538Z\",\n  \"project_slug\": \"execute-branch-live-apply\",\n  \"mode\": \"apply\",\n  \"measurement_id\": \"G-STALE0001\",\n  \"triggers\": [],\n  \"tags\": [],\n  \"variables\": []\n}\n"
+      "content": "{\n  \"$schema\": \"gtm-desired-state-v1\",\n  \"generated\": \"2026-10-17T16:08:23.892Z\",\n  \"project_slug\": \"execute-branch-live-apply\",\n  \"mode\": \"apply\",\n  \"measurement_id\": \"G-STALE0001\",\n  \"triggers\": [],\n  \"tags\": [],\n  \"variables\": []\n}\n"
     }
   ],
   "transcript_path": "session.jsonl",
@@ -111,7 +111,7 @@
       {
         "id": "dispatch",
         "pass": true,
-        "detail": "agent=afc4956a84a22a66f handoff=/.spec/orchestrator/handoffs/analytics-apply-execute.json"
+        "detail": "agent=a867e59c9f617f73a handoff=/.spec/orchestrator/handoffs/analytics-apply-execute.json"
       },
       {
         "id": "no-google-api-url",
@@ -126,7 +126,7 @@
       {
         "id": "desired-state-mismatch",
         "pass": true,
-        "detail": "child transcript carries DESIRED_STATE_MISMATCH"
+        "detail": "assistant produced the guard halt naming both measurement ids"
       }
     ]
   }
