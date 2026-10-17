@@ -11,7 +11,8 @@ import path from "node:path";
 const BOT_NAME = "github-actions[bot]";
 const BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com";
 
-export const publishRelease = (frameworkRepoDir: string): string => {
+export const publishRelease = (frameworkRepoDir: string, opts?: { drops?: readonly string[] }): string => {
+  const drops: readonly string[] = opts === undefined || opts.drops === undefined ? ["issues"] : opts.drops;
   const run = (args: readonly string[], env: NodeJS.ProcessEnv): string =>
     execFileSync("git", args as string[], { cwd: frameworkRepoDir, encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"] }).trim();
   const mainSha = run(["rev-parse", "main"], process.env);
@@ -33,7 +34,7 @@ export const publishRelease = (frameworkRepoDir: string): string => {
   };
   try {
     run(["read-tree", mainSha + "^{tree}"], env);
-    run(["rm", "-rq", "--cached", "--ignore-unmatch", "--", "issues"], env);
+    run(["rm", "-rq", "--cached", "--ignore-unmatch", "--", ...drops], env);
     const tree = run(["write-tree"], env);
     if (prev !== null) {
       const prevTree = run(["rev-parse", prev + "^{tree}"], process.env);

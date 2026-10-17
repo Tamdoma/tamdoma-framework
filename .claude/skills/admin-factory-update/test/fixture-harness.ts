@@ -289,6 +289,7 @@ export type PairOptions = {
   consumerOrigin?: string | null;
   marker?: "old" | "release" | "none" | string;
   publishRelease?: boolean;
+  oldReleaseDrops?: readonly string[];
 };
 
 export type Pair = {
@@ -321,7 +322,7 @@ const buildFramework = (frameworkDir: string, opts: PairOptions): { oldSha: stri
   git(frameworkDir, ["add", "-f", "-A"]);
   git(frameworkDir, ["commit", "-m", "framework old"]);
   const oldSha = git(frameworkDir, ["rev-parse", "HEAD"]);
-  const oldReleaseSha = publishRelease(frameworkDir);
+  const oldReleaseSha = publishRelease(frameworkDir, { drops: opts.oldReleaseDrops });
   const update = opts.frameworkUpdate === undefined ? {} : opts.frameworkUpdate;
   let newSha = oldSha;
   if (Object.keys(update).length > 0) {
