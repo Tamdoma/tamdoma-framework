@@ -329,7 +329,7 @@ export const assignImageSlots = (input: AssignInput): AssignmentManifest => {
             const rel = decl.fill.startsWith('/') ? decl.fill.slice(1) : decl.fill;
             const relSet = new Set(eligible.map((e) => e.source_path));
             if (relSet.has(rel)) claimed.add(decl.slot + '|' + rel);
-            if (bytes === null) continue;
+            if (bytes === null) throw new Error('SITE_MEDIA_DERIVATIVE_MISSING:' + page + ':' + sectionId + ':' + decl.slot + ':' + decl.fill);
             slots.push({
               page,
               section: sectionId,
