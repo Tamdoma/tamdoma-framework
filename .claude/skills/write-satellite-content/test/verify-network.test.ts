@@ -684,6 +684,194 @@ describe('verify-network', () => {
     expect(readRepairs(repo).repairs).toEqual([]);
   });
 
+  // #289 F1, criterion 1: the assigned parenthesized dilutor URL must survive
+  // real assembly, finalization and network verification — the manifest
+  // handoff, not just the claim-binding helpers. Synthetic case, labelled.
+  test('a parenthesized dilutor URL survives assembly, finalize and verify end to end', async () => {
+    const PAREN_URL = 'https://en.wikipedia.org/wiki/Eastside_(King_County,_Washington)';
+    const PAREN_DILUTOR = { url: PAREN_URL, title: 'Eastside' };
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writeDilutors(repo, 'site-1', { 'page-01': [PAREN_DILUTOR] });
+    writeBriefWith(repo, 'site-1', 'page-01', 'article', {
+      client_url: CLIENT.url,
+      dilutors: [PAREN_DILUTOR],
+      editorial_identity: IDENTITY
+    });
+    writeSitemap(repo, 'site-1', 'info_or_blog', [
+      { url_path: '/topics', slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics' },
+      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' }
+    ]);
+    writeChrome(repo, 'site-1');
+    writePersona(repo, 'site-1');
+    const sessionBody = 'intro paragraph one.\n\nSee [the Eastside guide](' + PAREN_URL + ') for context.\n\n' + BODY_LINK_SENTINEL + '\n';
+    const bodyPath = path.join(contentDir(repo, 'site-1'), 'bodies', 'page-01.body.md');
+    writeFile(bodyPath, sessionBody);
+    const planPage: LinkPlanPage = { slug: 'page-01', page_kind: 'article', client_link: CLIENT, cross_links: [] };
+    const injected = injectClientLink(sessionBody, planPage).body;
+    const finalBody = parseMarkdownDocument(serializeMarkdownDocument({ slug: 'page-01' }, injected)).body;
+    writeJson(path.join(contentDir(repo, 'site-1'), 'evidence', 'page-01.json'), {
+      _schema_version: '1.0.0',
+      slug: 'page-01',
+      meta_description: 'Description for page-01',
+      anchor_judgments_body_sha256: sha256(finalBody),
+      anchor_judgments: judgmentsFor(finalBody),
+      claim_bindings: [],
+      applied_ideas: [],
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1'
+    });
+
+    const asm = await runScript(repo, ASSEMBLE, [
+      path.join(contentDir(repo, 'site-1'), 'briefs', 'page-01.json'),
+      bodyPath
+    ]);
+    expect(asm.code, 'assembly: ' + asm.stderr + asm.stdout).toBe(0);
+    expect(asm.stdout).toContain('ASSEMBLY_OK page-01');
+
+    writeContentManifest(repo, [{
+      unit_id: 'site-1/page-01',
+      unit_type: 'article',
+      group: 'site-1',
+      path: 'site-1/04-content/pages/page-01.md',
+      spec_path: 'seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/briefs/page-01.json',
+      evidence_path: 'seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/evidence/page-01.json',
+      status: 'pending'
+    }]);
+    const fin = await runScript(repo, FINALIZE, [NETWORK_ID]);
+    expect(fin.code, 'finalize: ' + fin.stderr + fin.stdout).toBe(0);
+
+    // Finalization rebuilt the manifest from the plan and written body: the
+    // dilutor entry must carry the full untruncated URL and emitted anchor.
+    const manifest = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'), 'utf8')) as {
+      pages: { slug: string; links: Record<string, string>[] }[];
+      placed_dilutor_urls: { url: string }[];
+    };
+    const entry = manifest.pages.find((page) => page.slug === 'page-01');
+    expect(entry).toBeDefined();
+    expect(entry!.links).toContainEqual({
+      kind: 'dilutor',
+      anchor_text: 'the Eastside guide',
+      anchor_type: 'dilutor',
+      target_url: PAREN_URL,
+      position: 'dilutor'
+    });
+    expect(manifest.placed_dilutor_urls.map((placed) => placed.url)).toEqual([PAREN_URL]);
+
+    const handoff = writeGateHandoff(repo);
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'verify: ' + r.stderr + r.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
+  // #289 F1: the recorded writer run's own brief/body/evidence through all
+  // three stages, per the design's real producer case. Real recording inputs,
+  // copied unmodified from the satellite-write recording.
+  test('the recorded writer bodies assemble, finalize and verify clean on the real inputs', async () => {
+    const rec = path.join(WORKTREE, '.claude/hooks/tests/fixtures/client-voice-spine/satellite-write/recording');
+    const REC_CLIENT_URL = 'https://hollowbrookpt.example/';
+    const REC_DILUTORS = {
+      about: { url: 'https://www.nia.nih.gov/health/exercise-and-physical-activity', title: 'National Institute on Aging: exercise and physical activity' },
+      'walking-back-after-a-knee-injury': { url: 'https://www.cdc.gov/falls/', title: 'CDC: preventing falls among older adults' }
+    };
+    const recSlugs = ['home', 'about', 'contact', 'walking-back-after-a-knee-injury'];
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1'], { 'site-1': { author_name: 'Mara Ellison' } });
+    writeLedger(repo, ['site-1'], null);
+    writeJson(path.join(repo.artifact, '00-network/providers.json'), {
+      _schema_version: '1.0.0',
+      network_id: NETWORK_ID,
+      active: false,
+      client: { name: 'Hollow Brook Physical Therapy', website: REC_CLIENT_URL },
+      geographies: []
+    });
+    writeJson(path.join(contentDir(repo, 'site-1'), 'link-plan.json'), {
+      schema_version: '0.2.0',
+      site_id: 'site-1',
+      mode: 'production',
+      generated_at: '2026-09-01T00:00:00Z',
+      client_url: REC_CLIENT_URL,
+      site_placement: 'home',
+      total_pages: recSlugs.length,
+      anchor_summary: { branded: 1, partial_match: 0, naked: 0, exact_match: 0 },
+      pages: recSlugs.map((slug) => ({
+        slug,
+        page_kind: slug === 'walking-back-after-a-knee-injury' ? 'article' : slug,
+        ...(slug === 'home'
+          ? { client_link: { url: REC_CLIENT_URL, anchor_type: 'branded', anchor_text: 'Hollow Brook Physical Therapy', position: 'body' } }
+          : {}),
+        cross_links: []
+      }))
+    });
+    writeJson(path.join(contentDir(repo, 'site-1'), 'dilutors.json'), {
+      schema_version: '0.1.0',
+      site_id: 'site-1',
+      mode: 'production',
+      generated_at: '2026-09-01T00:00:00Z',
+      dilutor_count_range: { min: 1, max: 10 },
+      pages: Object.entries(REC_DILUTORS).map(([slug, dilutor]) => ({
+        slug,
+        dilutors: [{ ...dilutor, source: 'fresh', verified_at: '2026-09-01T00:00:00Z' }]
+      }))
+    });
+    writeSitemap(repo, 'site-1', 'info_or_blog', [
+      { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' },
+      { url_path: '/contact', slug: 'contact', page_kind: 'contact', display_title: 'Contact' },
+      { url_path: '/walking-back-after-a-knee-injury', slug: 'walking-back-after-a-knee-injury', page_kind: 'article', display_title: 'Walking back after a knee injury' }
+    ]);
+    writeChrome(repo, 'site-1', { nav_labels: { '/about': 'About' } });
+    writePersona(repo, 'site-1');
+    for (const slug of recSlugs) {
+      const dir = contentDir(repo, 'site-1');
+      writeFile(path.join(dir, 'briefs', slug + '.json'), fs.readFileSync(path.join(rec, 'briefs', slug + '.json'), 'utf8'));
+      writeFile(path.join(dir, 'evidence', slug + '.json'), fs.readFileSync(path.join(rec, 'evidence', slug + '.json'), 'utf8'));
+      const bodyPath = path.join(dir, 'bodies', slug + '.body.md');
+      writeFile(bodyPath, fs.readFileSync(path.join(rec, 'bodies', slug + '.body.md'), 'utf8'));
+      const asm = await runScript(repo, ASSEMBLE, [path.join(dir, 'briefs', slug + '.json'), bodyPath]);
+      expect(asm.code, 'assembly ' + slug + ': ' + asm.stderr + asm.stdout).toBe(0);
+      expect(asm.stdout).toContain('ASSEMBLY_OK ' + slug);
+    }
+
+    writeContentManifest(repo, recSlugs.map((slug) => ({
+      unit_id: 'site-1/' + slug,
+      unit_type: slug === 'walking-back-after-a-knee-injury' ? 'article' : slug,
+      group: 'site-1',
+      path: 'site-1/04-content/pages/' + slug + '.md',
+      spec_path: 'seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/briefs/' + slug + '.json',
+      evidence_path: 'seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/evidence/' + slug + '.json',
+      status: 'pending'
+    })));
+    const fin = await runScript(repo, FINALIZE, [NETWORK_ID]);
+    expect(fin.code, 'finalize: ' + fin.stderr + fin.stdout).toBe(0);
+
+    const manifest = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'), 'utf8')) as {
+      pages: { slug: string; links: Record<string, string>[] }[];
+      placed_dilutor_urls: { page_slug: string; url: string }[];
+    };
+    for (const [slug, dilutor] of Object.entries(REC_DILUTORS)) {
+      const entry = manifest.pages.find((page) => page.slug === slug);
+      expect(entry).toBeDefined();
+      expect(entry!.links).toContainEqual({
+        kind: 'dilutor',
+        anchor_text: bodyLinks(parseMarkdownDocument(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'pages', slug + '.md'), 'utf8')).body).find((link) => link.target_url === dilutor.url)!.anchor_text,
+        anchor_type: 'dilutor',
+        target_url: dilutor.url,
+        position: 'dilutor'
+      });
+    }
+    expect(new Set(manifest.placed_dilutor_urls.map((placed) => placed.url))).toEqual(
+      new Set(Object.values(REC_DILUTORS).map((dilutor) => dilutor.url))
+    );
+
+    const handoff = writeGateHandoff(repo);
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'verify: ' + r.stderr + r.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
   test('R1.1 a refused client link assembles, finalizes without it, and verifies clean', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
