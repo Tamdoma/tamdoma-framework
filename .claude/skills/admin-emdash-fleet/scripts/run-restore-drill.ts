@@ -198,15 +198,24 @@ const searchItems = (response: { status: number; bytes: Uint8Array }): SearchIte
 const searchFinds = (response: { status: number; bytes: Uint8Array }, collection: string, entryId: string): boolean =>
   searchItems(response).some((item) => item.collection === collection && item.id === entryId);
 
-type SearchTarget = { table: string; entryId: string; field: string; value: string; word: string };
+type SearchFragment = { text: string; jsonPath: string | null };
+type SearchCandidate = SearchFragment & { field: string; value: string; word: string };
+type SearchTarget = SearchCandidate & { table: string; entryId: string };
 type SearchPick = { kind: "target"; target: SearchTarget } | { kind: "skip"; reason: string };
+
+const searchFragments = (db: Database, fieldType: string, value: string): SearchFragment[] => {
+  if (fieldType !== "portableText") return [{ text: value, jsonPath: null }];
+  const { structured } = db.query("SELECT CASE WHEN json_valid(?) THEN json_type(?) IN ('array', 'object') ELSE 0 END AS structured").get(value, value) as { structured: number };
+  if (structured === 0) return [{ text: value, jsonPath: null }];
+  return db.query("SELECT value AS text, fullkey AS jsonPath FROM json_tree(?) WHERE key IN ('text', 'alt', 'caption', 'code') AND type = 'text'").all(value) as SearchFragment[];
+};
 
 // Deterministic pick: the first published entry by id, the longest word across its
 // searchable fields, and the field that word came from.
 const searchTarget = (db: Database, collectionId: string, slug: string): SearchPick => {
   const table = `ec_${slug}`;
   if (!tablePresent(db, "_emdash_fields")) return { kind: "skip", reason: "_emdash_fields is not in the backup" };
-  const fields = db.query("SELECT slug FROM _emdash_fields WHERE collection_id = ? AND searchable = 1 ORDER BY slug").all(collectionId) as Array<{ slug: string }>;
+  const fields = db.query("SELECT slug, type FROM _emdash_fields WHERE collection_id = ? AND searchable = 1 ORDER BY slug").all(collectionId) as Array<{ slug: string; type: string }>;
   if (fields.length === 0) return { kind: "skip", reason: "the collection has no searchable field" };
   if (!tablePresent(db, table)) return { kind: "skip", reason: `${table} is not in the backup` };
   const entry = db.query(`SELECT * FROM ${sqlName(table)} WHERE status = 'published' AND deleted_at IS NULL ORDER BY id LIMIT 1`).get() as Record<string, unknown> | null;
@@ -215,9 +224,11 @@ const searchTarget = (db: Database, collectionId: string, slug: string): SearchP
   const longest = fields
     .flatMap((field) => {
       const value = typeof entry[field.slug] === "string" ? (entry[field.slug] as string) : "";
-      return searchWords(value).map((word) => ({ field: field.slug, value, word }));
+      return searchFragments(db, field.type, value).flatMap((fragment) =>
+        searchWords(fragment.text).map((word) => ({ ...fragment, field: field.slug, value, word })),
+      );
     })
-    .reduce<{ field: string; value: string; word: string } | null>((best, candidate) => (best === null || candidate.word.length > best.word.length ? candidate : best), null);
+    .reduce<SearchCandidate | null>((best, candidate) => (best === null || candidate.word.length > best.word.length ? candidate : best), null);
   return longest === null
     ? { kind: "skip", reason: `${table} entry ${entryId} holds no word of four letters or more` }
     : { kind: "target", target: { table, entryId, ...longest } };
@@ -241,7 +252,10 @@ const checkSearch = async (deps: DrillDeps, name: string, siteUrl: string, backu
     }
     const editWord = `drill${ts}`;
     const editFile = path.join(tmp, "edit.sql");
-    writeFileSync(editFile, `UPDATE ${sqlName(target.table)} SET ${sqlName(target.field)} = '${sqlText(target.value)} ${editWord}' WHERE "id" = '${sqlText(target.entryId)}';\n`);
+    const editedValue: string = target.jsonPath === null
+      ? `${target.value} ${editWord}`
+      : (db.query("SELECT json_set(?, ?, ?) AS value").get(target.value, target.jsonPath, `${target.text} ${editWord}`) as { value: string }).value;
+    writeFileSync(editFile, `UPDATE ${sqlName(target.table)} SET ${sqlName(target.field)} = '${sqlText(editedValue)}' WHERE "id" = '${sqlText(target.entryId)}';\n`);
     await deps.runner.text(["d1", "execute", name, "--remote", "--file", editFile, "--yes"], PHASE, "EMDASH_RESOURCE_CREATE_FAILED");
     const after = await fetchUntilOk(deps, `${siteUrl}/_emdash/api/search?q=${encodeURIComponent(editWord)}`);
     if (!searchFinds(after, collection.slug, target.entryId)) {
