@@ -287,6 +287,28 @@ describe('criterion 2: a finished rerun replaces earlier findings', () => {
 });
 
 describe('criterion 3: another unit never retires a finding', () => {
+  test('B-F1: identical failures remain separate when a sibling unit passes', () => {
+    writeScript('echo-fail.ts', ECHO_FAIL_SCRIPT);
+    writeGates([{ id: 'g1', type: 'script', script: 'scripts/echo-fail.ts', blocking: true }]);
+    for (const unit of ['u1', 'u2']) {
+      const handoff: ParsedHandoff = unitHandoff('identical-' + unit, [unit]);
+      const dispatch: SkillDispatch = seedDispatch(handoff, Date.now());
+      writeLog(dispatch.log_path);
+      completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+    }
+    const firstFinding = Object.values(listPendingVerificationGates()).find((finding) => finding.unit_ids?.includes('u1'));
+    expect(firstFinding).toBeDefined();
+    expect(findingIds()).toHaveLength(2);
+
+    writeScript('echo-fail.ts', PASS_SCRIPT);
+    const handoff: ParsedHandoff = unitHandoff('identical-u2-pass', ['u2']);
+    const dispatch: SkillDispatch = seedDispatch(handoff, Date.now());
+    writeLog(dispatch.log_path);
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+    expect(Object.values(listPendingVerificationGates()).map((finding) => finding.unit_ids)).toEqual([['u1']]);
+    expect(readHookState().triage_problems![checkerProblemId('g1', firstFinding!.finding_id, PHASE)].retired_at).toBeUndefined();
+  });
+
   test('a passing unit-scoped run leaves the sibling unit finding live', () => {
     setMarker('u1-broke');
     writeScript('echo-fail.ts', ECHO_FAIL_SCRIPT);
