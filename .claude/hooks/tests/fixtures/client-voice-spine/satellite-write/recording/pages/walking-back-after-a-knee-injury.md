@@ -3,7 +3,7 @@ _schema_version: 2.0.0
 _weave_run_id: content-batch-site-1
 _weaver_seed: 2ae3f34a686293cb
 _weaver_skill_version: 1.0.0
-kind: blog_post
+kind: article
 meta_description: Questions to ask and things to check before walking again after a knee injury, from a Summit walker who read the research after her own surgery.
 schema_payload_path: 02-schema/schema.json
 slug: walking-back-after-a-knee-injury

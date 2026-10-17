@@ -20,10 +20,6 @@ Used by `.claude/hooks/tests/client-voice-spine.test.ts` (stage 4, satellite lan
 
 `_fixture` is set only where the file's schema allows extra keys: `editorial-identity-ed-07.json`, `02-schema/schema.json` and the pool files. The other schemas forbid it, so those files are marked FIXTURE by this README only: config, ledger, persona, sitemap, link plan, dilutors, `providers.json`, and the brief files the run produces.
 
-## Known seed deviation
-
-The sitemap lists the blog page as `blog_post` (the lane under test). The sitemap schema does not allow that kind for `info_or_blog` (it allows `article`). No reader in the prep, write, finalize or verify path validates the sitemap against that schema.
-
 ## Recapture
 
 Needs a clean committed tree, the operator's Claude Code login, and `claude-sonnet-5-5` access (grant 2026-10-07, once per final commit).

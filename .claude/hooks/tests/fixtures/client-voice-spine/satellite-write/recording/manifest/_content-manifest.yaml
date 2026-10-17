@@ -18,7 +18,7 @@ units:
   evidence_path: seo/satellite-network/summit-notes-2026-q4/site-1/04-content/evidence/about.json
   status: complete
 - unit_id: site-1/walking-back-after-a-knee-injury
-  unit_type: blog_post
+  unit_type: article
   group: site-1
   path: site-1/04-content/pages/walking-back-after-a-knee-injury.md
   spec_path: seo/satellite-network/summit-notes-2026-q4/site-1/04-content/briefs/walking-back-after-a-knee-injury.json
