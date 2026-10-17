@@ -131,13 +131,13 @@ function hasToolResultFor(entry: Record<string, unknown>, toolUseId: string): bo
 }
 
 // The host's denial stamp for one tool_use_id: the outer toolDenialKind of the
-// first transcript entry whose tool_result block carries that id. An
-// unreadable or unstamped transcript answers null, so the record is kept.
-export function deniedToolUseKind(transcriptPath: string, toolUseId: string): string | null {
+// first transcript entry for sessionId whose tool_result block carries that id.
+// An unreadable or unstamped transcript answers null, so the record is kept.
+export function deniedToolUseKind(transcriptPath: string, toolUseId: string, sessionId: string): string | null {
   try {
     for (const line of transcriptLines(transcriptPath)) {
       const entry = parseTranscriptLine(line);
-      if (entry === null || !hasToolResultFor(entry, toolUseId)) {
+      if (entry === null || entry.sessionId !== sessionId || !hasToolResultFor(entry, toolUseId)) {
         continue;
       }
       const kind = entry.toolDenialKind;
@@ -796,7 +796,7 @@ export function reconcileDeniedDispatchesInState(
     if (sessionId !== null && record.session_id !== sessionId) continue;
     const transcript = callingTranscriptPath(record, input);
     if (transcript === null) continue;
-    const kind = deniedToolUseKind(transcript, record.tool_use_id);
+    const kind = deniedToolUseKind(transcript, record.tool_use_id, record.session_id);
     if (kind === null || !isDenialKind(kind)) continue;
     if (denialConflict(record)) {
       conflicts.push({ key, kind });

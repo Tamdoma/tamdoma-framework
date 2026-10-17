@@ -413,6 +413,8 @@ test('a denied slot dispatch releases its claim and the re-dispatch admits', () 
   // transcript between the two admissions.
   fs.appendFileSync(transcript, denialEntry('tu-deny-1', 'permission-rule', sessionId) + '\n');
 
+  const firstWindowOpenedAt = ((readState() as Record<string, any>).active_declared_output_windows?.[windowKey] ?? {}).opened_at ?? 0;
+
   const second = runPretool(SLOT, p.handoff, { session_id: sessionId, tool_use_id: 'tu-deny-2', transcript_path: transcript });
   expect(second.status, 're-dispatch admitted after denial: ' + second.stderr).toBe(0);
   const record = readDispatchState()[windowKey];
@@ -424,7 +426,9 @@ test('a denied slot dispatch releases its claim and the re-dispatch admits', () 
   expect(retired.length, 'denied attempt preserved as not-started evidence').toBe(1);
   expect(retired[0].denial_kind).toBe('permission-rule');
   expect(retired[0].completed_at, 'denied attempt never completed').toBe(undefined);
-  expect((readState() as Record<string, any>).active_declared_output_windows?.[windowKey], 'no window survives for the window key').toBe(undefined);
+  const retryWindow = (readState() as Record<string, any>).active_declared_output_windows?.[windowKey];
+  expect(retryWindow, 'the admitted re-dispatch holds its own declared-output window').not.toBe(undefined);
+  expect(retryWindow.opened_at > firstWindowOpenedAt, 'the denied window was released and the retry re-opened it').toBe(true);
 }, { timeout: 60000 });
 
 test('a denied claim no longer counts toward the session cap', () => {
@@ -440,13 +444,17 @@ test('a denied claim no longer counts toward the session cap', () => {
   const toolUseIds = claims.map((_, j) => 'tu-cap-' + j);
   const transcript = writeTranscript(sessionId, toolUseIds.concat('tu-cap-5'));
   claims.forEach((c, i) => {
-    const res = claimViaPretool(sessionId, c.slot, c.worker, 'denied-cap-' + i, toolUseIds);
+    // One tool_use_id per claim so the denial retires exactly one record.
+    const res = claimViaPretool(sessionId, c.slot, c.worker, 'denied-cap-' + i, [toolUseIds[i]]);
     expect(res.status, 'claim ' + c.slot + ' admitted: ' + res.stderr).toBe(0);
   });
   // The host denied the fifth claim before it ran: freeing it leaves the cap.
   fs.appendFileSync(transcript, denialEntry('tu-cap-4', 'user-rejected', sessionId) + '\n');
 
-  const sixth = claimViaPretool(sessionId, 'meta-batch-slot-8', SONNET_WORKER, 'denied-cap-5', toolUseIds);
+  const p = pathsFor('denied-cap-5');
+  writeHandoff(p.handoff, p.log, p.deliverable, 'denied-cap-5', SONNET_WORKER);
+  removeLog(p.log);
+  const sixth = runPretool('meta-batch-slot-8', p.handoff, { session_id: sessionId, tool_use_id: 'tu-cap-5', transcript_path: transcript });
   expect(sixth.status, 'sixth claim admitted once the denied claim retired: ' + sixth.stderr).toBe(0);
   const dispatches = getSlotDispatches();
   expect(dispatches[sessionId + ':meta-batch-slot-3'], 'denied claim released').toBe(undefined);
