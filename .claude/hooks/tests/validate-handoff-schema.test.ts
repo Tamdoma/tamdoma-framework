@@ -1641,6 +1641,7 @@ describe('input-manifest-vocabulary', () => {
     'arch-create-analytics-config/api/check-credentials:mode',
     'arch-create-analytics-config/api/resolve-target:mode',
     'arch-create-analytics-config/api/workspace-resolver:mode',
+    'arch-create-analytics-config/apply/execute-run:mode',
     'design-create-mockup/build/page-builder:assignments_path',
     'design-create-mockup/finalize/page-assembler:assignments_path',
     'design-create-mockup/finalize/variant-assembler:assignments_path',

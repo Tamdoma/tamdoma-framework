@@ -856,8 +856,7 @@ test('dev-build-astro page-assembly-prep route emits its locked subroutine list'
 test('arch-create-analytics-config execute route emits its locked subroutine list', () => {
   const subs = runBlueprintRoute('analytics-apply-execute', 'arch-create-analytics-config');
   const expected = [
-    'apply/execute-api-sequence',
-    'apply/declined-import',
+    'apply/execute-run',
   ];
   expect(JSON.stringify(subs) === JSON.stringify(expected), `execute subs mismatch:\n  got ${subs.join(', ')}`).toBeTruthy();
 });
