@@ -92,9 +92,20 @@ def check(args):
         fail("integrity_check failed: " + str(integrity))
 
 
+CREATE_FLAG = re.compile(r"^(\s*CREATE\s+(?:UNIQUE\s+)?(?:TABLE|INDEX|TRIGGER|VIRTUAL\s+TABLE))\s+IF\s+NOT\s+EXISTS\s+", re.I)
+
+
+def canonical(statement):
+    """sqlite_master's own form: no IF NOT EXISTS flag and no whitespace before the semicolon."""
+    text = body(statement)
+    if text.endswith(";"):
+        text = text[:-1].rstrip() + ";"
+    return CREATE_FLAG.sub(r"\1 ", text)
+
+
 def sorted_equal(args):
-    a = sorted(read_statements(args.a))
-    b = sorted(read_statements(args.b))
+    a = sorted(canonical(statement) for statement in read_statements(args.a))
+    b = sorted(canonical(statement) for statement in read_statements(args.b))
     print("a=" + str(len(a)) + " b=" + str(len(b)))
     if a != b:
         fail("statement lists differ, differing positions: " + str(sum(x != y for x, y in zip(a, b)) + abs(len(a) - len(b))))

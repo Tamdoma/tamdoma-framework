@@ -25,7 +25,7 @@ test('criterion 1: every case resolves to its pin file and the pin content equal
     expect(fs.existsSync(recordingsRoot)).toBe(true);
     for (const entry of fs.readdirSync(recordingsRoot, { recursive: true }) as string[]) {
       // Pending live captures (.capture-<ts>/) sit inside a case dir and are
-      // not canonical cases; hidden segments never count toward the 49.
+      // not canonical cases; hidden segments never count toward the 52.
       if (entry.split(path.sep).some((segment) => segment.startsWith('.'))) continue;
       if (!entry.endsWith('case.json')) continue;
       const casePath = path.join(recordingsRoot, entry);
@@ -36,7 +36,7 @@ test('criterion 1: every case resolves to its pin file and the pin content equal
       seen.push(caseJson.case);
     }
   }
-  expect(seen.length).toBe(49);
+  expect(seen.length).toBe(52);
 });
 
 test('criterion 2: a recorded success replays its exit code and streams exactly', () => {

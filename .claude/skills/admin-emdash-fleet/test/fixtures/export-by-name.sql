@@ -1,0 +1,15 @@
+PRAGMA defer_foreign_keys=TRUE;
+CREATE TABLE _emdash_collections (id TEXT PRIMARY KEY, slug TEXT NOT NULL, search_config TEXT);
+INSERT INTO "_emdash_collections" ("id","slug","search_config") VALUES('c-blog','blog','{"enabled":true}');
+INSERT INTO "_emdash_collections" ("id","slug","search_config") VALUES('c-pages','pages',NULL);
+CREATE TABLE media_folders (id TEXT PRIMARY KEY, name TEXT NOT NULL);
+INSERT INTO "media_folders" ("id","name") VALUES('f1','Brand');
+CREATE TABLE media (id TEXT PRIMARY KEY, folder_id TEXT REFERENCES media_folders(id), storage_key TEXT NOT NULL, content_hash TEXT);
+INSERT INTO "media" ("id","folder_id","storage_key","content_hash") VALUES('m1','f1','logo.png','sha1:0000000000000000000000000000000000000000');
+CREATE TABLE ec_blog (id TEXT PRIMARY KEY, title TEXT NOT NULL, excerpt TEXT, status TEXT NOT NULL, deleted_at TEXT);
+INSERT INTO "ec_blog" ("id","title","excerpt","status","deleted_at") VALUES('b1','fleetprobeterm post','holds _emdash_fts_ literal text','published',NULL);
+CREATE TABLE _emdash_fields (id TEXT PRIMARY KEY, collection_id TEXT NOT NULL REFERENCES _emdash_collections(id), slug TEXT NOT NULL, searchable INTEGER NOT NULL DEFAULT 0, type TEXT NOT NULL DEFAULT 'string');
+INSERT INTO "_emdash_fields" ("id","collection_id","slug","searchable") VALUES('f-blog-title','c-blog','title',1);
+INSERT INTO "_emdash_fields" ("id","collection_id","slug","searchable") VALUES('f-blog-excerpt','c-blog','excerpt',1);
+INSERT INTO "_emdash_fields" ("id","collection_id","slug","searchable") VALUES('f-pages-title','c-pages','title',0);
+CREATE TABLE audit_log (entry_id TEXT NOT NULL);

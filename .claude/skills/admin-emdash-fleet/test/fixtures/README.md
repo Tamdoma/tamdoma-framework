@@ -1,5 +1,13 @@
 # Test fixtures
 
+## export-by-name.sql
+
+By-name export world, hand-written from the `fts-discover-schema` and `fts-export-by-name` recordings (2026-10-17). It carries the five tables those recordings report: `_emdash_collections` (`blog` with `search_config {"enabled":true}`, `pages` with none), `media_folders`, `media` (with `content_hash`), `ec_blog` and `_emdash_fields` (two searchable `blog` fields, one non-searchable `pages` field), plus `audit_log`. Statement form matches a by-name dump: bare `CREATE TABLE`, no `IF NOT EXISTS`.
+
+`ec_blog` row `b1` is `published` and its `excerpt` holds a literal `_emdash_fts_` string, so a restore must keep that text and a crash that leaks FTS handling is visible. The FK from `_emdash_fields` to `_emdash_collections` keeps `export-tool.py check` green.
+
+Use it with `test/helpers/fleet-dump.ts`: `withAppended` adds the `APPENDED_SQL` index and trigger statements a by-name export ends with, `withDiscoverRows` injects a schema answer into the `fts-discover-schema` recording, and `canonicalizeDump` reproduces `export-tool.py`'s `sorted-equal` canonical form.
+
 ## export-raw.sql
 
 Real D1 export, recorded 2026-10-02 with wrangler 4.143.1. Never edit it by hand. Re-record instead.

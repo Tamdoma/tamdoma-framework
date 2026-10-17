@@ -12,7 +12,11 @@ export type FleetHaltCode =
   | "UPLOAD_READBACK_MISMATCH"
   | "BACKUP_KEY_EXISTS"
   | "RESTORE_COMPARE_FAILED"
-  | "DRILL_CLEANUP_UNPROVEN";
+  | "DRILL_CLEANUP_UNPROVEN"
+  | "EXPORT_SCHEMA_CHANGED"
+  | "EXPORT_UNSUPPORTED_OBJECT"
+  | "SUBFOLDER_LOCKFILE_MISSING"
+  | "DRILL_SEARCH_FAILED";
 
 export type FleetHaltContext = Record<string, string | number | boolean | null>;
 

@@ -1,0 +1,10 @@
+PRAGMA defer_foreign_keys=TRUE;
+CREATE TABLE _emdash_collections (slug TEXT PRIMARY KEY, search_config TEXT);
+INSERT INTO "_emdash_collections" ("slug","search_config") VALUES('blog','{"enabled":true}');
+CREATE TABLE media_folders (id TEXT PRIMARY KEY, name TEXT NOT NULL);
+INSERT INTO "media_folders" ("id","name") VALUES('f1','Brand');
+CREATE TABLE media (id TEXT PRIMARY KEY, folder_id TEXT REFERENCES media_folders(id), storage_key TEXT NOT NULL);
+INSERT INTO "media" ("id","folder_id","storage_key") VALUES('m1','f1','logo.png');
+CREATE TABLE ec_blog (id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT, status TEXT NOT NULL);
+INSERT INTO "ec_blog" ("id","title","body","status") VALUES('b1','fleetprobeterm post','synthetic body','published');
+CREATE TABLE audit_log (entry_id TEXT NOT NULL);

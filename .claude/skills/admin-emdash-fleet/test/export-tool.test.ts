@@ -126,6 +126,22 @@ test("criterion 3: sorted-equal fails for one missing statement", async () => {
   expect(run.out + run.err).not.toMatch(/media_folders|INSERT|CREATE/);
 });
 
+test("sorted-equal treats the old whole-export form equal to its canonical re-export (criterion 9)", async () => {
+  // sqlite_master stores the canonical form: no IF NOT EXISTS flag and no
+  // whitespace before the terminating semicolon. The by-name re-export emits
+  // that form, so both must compare equal.
+  const canonical = write("canonical.sql", rawText.replace(/ IF NOT EXISTS/g, "").replace(/\s+;/g, ";"));
+  expect(readFileSync(canonical, "utf8")).not.toBe(rawText);
+  const run = await tool(["sorted-equal", RAW, canonical]);
+  expect(run.code).toBe(0);
+});
+
+test("sorted-equal still fails a real data difference after canonicalization (criterion 9)", async () => {
+  const canonical = write("canonical-diff.sql", rawText.replace(/ IF NOT EXISTS/g, "").replace(/\s+;/g, ";") + "INSERT INTO \"media\" (\"id\") VALUES('planted');\n");
+  const run = await tool(["sorted-equal", RAW, canonical]);
+  expect(run.code).not.toBe(0);
+});
+
 test("criterion 4: media-keys prints storage_key and content_hash, null stays null", async () => {
   const run = await tool(["media-keys", RAW]);
   expect(run.code).toBe(0);
