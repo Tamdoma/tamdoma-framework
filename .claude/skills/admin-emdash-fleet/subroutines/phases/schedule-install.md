@@ -37,7 +37,7 @@ The script, in order:
 4. Starts each service once (blocking) and reads `systemctl --user show <service> -p Result -p ExecMainStatus` requiring `Result=success` and `ExecMainStatus=0`. The health service's first run is a real hourly health check.
 5. Only after both service checks pass: for each unit pair, runs `systemctl --user enable --now <timer>`, reads `systemctl --user list-timers <timer>` and requires the timer with a next run. A failed check enables no timer and never disables one that was already enabled.
 
-The unit carries no credentials beyond the captured PATH. Each site's backup loads its own client repo `.env`, and the runner passes only ordinary variables (`PATH`, `HOME` and similar) to it. The unit paths point at the checkout that runs this script, so run it from the checkout that will stay, not from a worktree. When the checkout moves, re-run this script from the new location before removing the old one.
+The unit carries no credentials beyond the captured PATH. Each site's backup loads its own client repo `.env`, and the runner passes only ordinary variables (`PATH`, `HOME` and similar) to it. The unit paths point at the checkout that runs this script, so run it from the checkout that will stay, not from a worktree. When the checkout moves, re-run this script from the new location before removing the old one. When Bun or another runtime moves, re-run this script with the new runtime on PATH before removing the old runtime.
 
 ## Outputs
 
