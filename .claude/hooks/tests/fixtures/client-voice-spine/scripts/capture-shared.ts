@@ -26,6 +26,7 @@ import {
   captureClaudeStdout,
   CONSUMER_TOKEN,
   declaredPin,
+  PARENT,
   readTranscript,
   record,
   releaseSessionLease,
