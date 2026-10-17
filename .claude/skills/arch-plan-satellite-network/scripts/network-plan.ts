@@ -289,7 +289,7 @@ function peerState(ledger: NetworkLedger, artifactRoot: string, siteId: string):
   const linkPlanPath = join(root, '04-content', 'link-plan.json');
   const missing = [personaPath, sitemapPath, linkPlanPath].filter((path) => !existsSync(path));
   if (missing.length > 0) halt('PLAN_PEER_INPUT_MISSING', siteId + ': ' + missing.join(', '));
-  const persona: PeerPersona = loadPersona(personaPath);
+  const persona = readJsonFile<PeerPersona>(personaPath, 'PLAN_PEER_INPUT_MISSING');
   const sitemap: Sitemap = loadSitemap(sitemapPath);
   const linkPlan = loadLinkPlan(linkPlanPath);
   // 0.2.0 plans carry exactly one site link; anchor_summary is the drawn count.
