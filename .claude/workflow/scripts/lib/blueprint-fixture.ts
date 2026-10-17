@@ -297,10 +297,32 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
   consumerWrite(bc, secondaryRel, '');
 
   // dev-build-astro declares schema_recommendations_path as a required handoff
-  // input (bound by the schema-conformance gate); plant a stub artifact.
+  // input (bound by the schema-conformance gate), and the schema injector
+  // requires the <!-- schema-plan:v1 --> machine plan or it halts
+  // SCHEMA_PLAN_MISSING. Plant one BASIC template per fixture route.
   const schemaRecsRel = fxRel + '/seo/schema-recommendations.md';
+  const schemaRoutes = Object.fromEntries(spec.pages.map((p) => [p.route, {
+    template: 'BASIC',
+    tokens: { 'site-url': spec.siteUrl, 'page-url': spec.siteUrl + p.route },
+  }]));
+  const schemaPlan = {
+    plan_format: 'schema-plan/v1',
+    scope: 'local',
+    producer_revision: 'f3-fixture@1',
+    tokens: ['site-url', 'page-url'],
+    templates: {
+      BASIC: {
+        graph: [
+          { '@type': 'LocalBusiness', '@id': '[site-url]#organization', name: 'Fixture Business', url: '[site-url]' },
+          { '@type': 'WebPage', '@id': '[page-url]#webpage', url: '[page-url]' },
+        ],
+      },
+    },
+    routes: schemaRoutes,
+  };
   consumerWrite(bc, schemaRecsRel,
-    '# Schema Recommendations\n\nNo schema recommendations for the fixture site.\n');
+    '# Schema recommendations\n\nLocal scope: Fixture Business.\n\n'
+      + '<!-- schema-plan:v1 -->\n```json\n' + JSON.stringify(schemaPlan, null, 2) + '\n```\n');
 
   const componentLibraryRel = fxRel + '/component-library/_component-library.html';
   consumerWrite(bc, componentLibraryRel,
