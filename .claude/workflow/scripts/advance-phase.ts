@@ -209,11 +209,10 @@ function isRepairRecord(handoff: ParsedHandoff): boolean {
   }
 }
 
-// A failed record is excused when every triage problem attributed to it is
-// accepted-current: problems recorded with its dispatch key, or dispatch-less
-// problems against its log. Failures with no problem stay on the normal
-// supersede path; the evaluator coverage rule below never consults
-// acceptance.
+// A failed record is excused by its live accepted evidence; retired findings
+// and earlier attempts' breaks are history. Failures with no live problem
+// stay on the supersede path. coverageMissingUnits reads evaluator output;
+// acceptedCoverageUnits subtracts accepted units before checking what is missing.
 function recordExcusedByAcceptance(state: HookStateData, record: SkillDispatch, key: string, fresh: { phaseEnteredAt: number }): boolean {
   return record.failure_evidence !== undefined
     && attemptEvidenceClear(state, { key, log_path: record.log_path, opened_at: record.opened_at, failure_evidence: record.failure_evidence }, fresh);
