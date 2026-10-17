@@ -1,0 +1,15 @@
+// Refuses `new URL(..., import.meta.url).pathname`: raw pathname keeps
+// %20/%23/%25 and breaks filesystem consumers under paths with spaces,
+// `#` or `%`. Use fileURLToPath(new URL(..., import.meta.url)) instead.
+// HTTP URL pathnames are unaffected: the pattern only matches an
+// import.meta.url base. Aliased URL variables are not traced (design D4).
+or {
+  `new URL(import.meta.url).pathname`,
+  `new URL($relative, import.meta.url).pathname`
+} as $bad where {
+  register_diagnostic(
+    span = $bad,
+    message = "Use fileURLToPath for filesystem paths",
+    severity = "error"
+  )
+}

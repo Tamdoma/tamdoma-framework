@@ -88,6 +88,13 @@ describe("biome scope is free of file-URL pathname", () => {
       ["grep", "-n", "-F", "import.meta.url).pathname", "--", ".claude", "integrations", "shared"],
       { cwd: REPO_ROOT, encoding: "utf8" },
     );
-    expect(out.trim()).toBe("");
+    // This file and its sibling hold the literal only inside synthetic lint
+    // inputs and comments; real code constructions are what must be gone.
+    const hits = out.split("\n").filter((line) =>
+      line !== "" &&
+      !line.includes("file-url-lint.test.ts") &&
+      !line.includes("spaced-checkout.test.ts"),
+    );
+    expect(hits).toEqual([]);
   });
 });
