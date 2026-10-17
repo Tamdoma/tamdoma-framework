@@ -10,6 +10,34 @@ export class MockupDependencyError extends Error {
 
 const NON_LOCAL: RegExp = /^(https?:|data:|mailto:|tel:|#|\/\/)/i;
 
+// Page relations: a <link> whose rel lists only these is navigation.
+const PAGE_RELATIONS: Set<string> = new Set<string>([
+  'alternate', 'author', 'bookmark', 'canonical', 'help', 'license', 'next', 'prev', 'search', 'tag',
+]);
+
+// Reference kinds: resource loads are dependencies; page links, canonical
+// and alternate links and form destinations are navigation, which is left
+// unchanged and never required to exist as a file. The kind is decided by
+// element, attribute and relation, not by attribute name alone.
+function navigationReference(text: string, index: number, attribute: string): boolean {
+  const lt: number = text.lastIndexOf('<', index);
+  if (lt < 0) return false;
+  const gt: number = text.indexOf('>', index);
+  if (gt < 0) return false;
+  const tag: string = text.slice(lt, gt + 1);
+  const name: RegExpExecArray | null = /^<\s*\/?\s*([a-zA-Z][\w-]*)/.exec(tag);
+  if (name === null) return false;
+  const element: string = name[1].toLowerCase();
+  if (attribute === 'action') return element === 'form';
+  if (attribute !== 'href') return false;
+  if (element === 'a' || element === 'area' || element === 'base') return true;
+  if (element !== 'link') return false;
+  const rel: RegExpExecArray | null = /\brel\s*=\s*["']([^"']*)["']/i.exec(tag);
+  if (rel === null) return false;
+  const tokens: string[] = rel[1].toLowerCase().split(/\s+/).filter((t: string): boolean => t !== '');
+  return tokens.length > 0 && tokens.every((t: string): boolean => PAGE_RELATIONS.has(t));
+}
+
 export function mapMockupReferences(content: string, extension: string, map: (ref: string) => string): string {
   const replace = (text: string, pattern: RegExp): string => text.replace(pattern,
     (_match: string, prefix: string, ref: string, suffix: string): string => prefix + map(ref) + suffix);
@@ -22,7 +50,9 @@ export function mapMockupReferences(content: string, extension: string, map: (re
   if (!['.html', '.htm', '.css'].includes(extension)) return content;
   const urls: string = replace(content, /(url\(\s*["']?)([^"')]+)(["']?\s*\))/gi);
   if (extension === '.css') return replace(urls, /(@import\s*["'])([^"']+)(["'])/gi);
-  const attributes: string = replace(urls, /((?:src|href|poster|action)\s*=\s*["'])([^"']+)(["'])/gi);
+  const attributes: string = urls.replace(/((src|href|poster|action)\s*=\s*["'])([^"']+)(["'])/gi,
+    (_match: string, prefix: string, attribute: string, ref: string, suffix: string, offset: number, str: string): string =>
+      prefix + (navigationReference(str, offset, attribute.toLowerCase()) ? ref : map(ref)) + suffix);
   return attributes.replace(/(srcset\s*=\s*["'])([^"']+)(["'])/gi,
     (_match: string, prefix: string, candidates: string, suffix: string): string =>
       prefix + candidates.replace(/(^|,\s*)(\S+)/g,

@@ -6,8 +6,11 @@
 // .js/.mjs — recursively), copies the closure into a staging dir under the
 // mockups dir preserving the source-root-relative layout, then atomically
 // renames it into <variantsDir>/imported/<slug>-<hash8>/. Copied bytes are
-// mapped to snapshot-relative URLs with query/fragment suffixes retained. Unresolvable local refs, escapes above sourceRoot, and
-// missing files refuse; the caller decides the exit.
+// mapped to snapshot-relative URLs with query/fragment suffixes retained.
+// Navigation references (page links, canonical/alternate links, form
+// destinations) are never demanded nor rewritten; unresolvable local
+// resource refs, escapes above sourceRoot, and missing files refuse;
+// the caller decides the exit.
 import {
   copyFileSync,
   existsSync,
