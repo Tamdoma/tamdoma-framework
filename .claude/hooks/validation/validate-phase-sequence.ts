@@ -177,27 +177,7 @@ function matchesRevisionItem(candidate: string, revisionItem: string): boolean {
 
 function getCurrentPhaseIndex(state: StateFrontmatter, phases: BlueprintPhase[]): number {
   if (typeof state.current_phase_index === 'number') {
-    const index = state.current_phase_index;
-
-    if (state.phase && index >= 0 && index < phases.length && phases[index].name !== state.phase) {
-      const remappedIndex = phases.findIndex((phase) => phase.name === state.phase);
-      if (remappedIndex >= 0) {
-        emit('WARN', 'phase-migration', 'Stale phase index remapped via phase name', {
-          staleIndex: index,
-          phaseName: state.phase,
-          remappedIndex
-        });
-        return remappedIndex;
-      }
-
-      emit('WARN', 'phase-migration', 'Stale phase index and name remap failed - fail closed', {
-        staleIndex: index,
-        phaseName: state.phase
-      });
-      return -1;
-    }
-
-    return index;
+    return state.current_phase_index;
   }
 
   if (state.phase) {
@@ -690,6 +670,22 @@ function validateResolvedTarget(
   phases: ParsedPhase[]
 ): PhaseValidationResult {
   warnBlueprintVersion(state, target.blueprint);
+  if (state.phase && typeof state.current_phase_index === 'number') {
+    const savedIndex = state.current_phase_index;
+    const indexedName = phases[savedIndex]?.name;
+    if (indexedName !== state.phase) {
+      const message = 'Saved phase "' + state.phase + '" does not match current_phase_index ' + savedIndex +
+        ' (' + (indexedName ? '"' + indexedName + '"' : 'out of range') + ') in blueprint ' + target.blueprint +
+        '; run .claude/workflow/scripts/reconcile-phase.ts to realign the saved phase';
+      emit('BLOCK', 'phase-sequence', message, {
+        blueprint: target.blueprint,
+        phase: state.phase,
+        current_phase_index: savedIndex,
+        indexedPhase: indexedName ?? null
+      });
+      return { allowed: false, message: '[tamdoma][BLOCK][phase-sequence] ' + message };
+    }
+  }
   const expectedNextIndex = getCurrentPhaseIndex(state, phases) - 1 + 1;
   const slots = computePhaseSlots(phases);
   const expectedSlot = expectedNextIndex < phases.length
