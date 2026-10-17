@@ -41,6 +41,7 @@ import {
   sectionRoots,
   type ChromeJson,
 } from '../../_shared/libraries/chrome-copy';
+import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import { findChromeCollisions } from './dedupe-chrome';
 import type { SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { networkArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
@@ -200,7 +201,7 @@ interface SiteCtx {
   linkPlan: LinkPlanDoc;
   bodies: Map<string, MarkdownDocument | null>;
   briefsBySlug: Map<string, JsonRecord> | null;
-  chromeRoots: { route: string; kind: string; display_title: string }[] | null;
+  chromeRoots: { route: string; kind: string; display_title: string }[];
   pagesBySlug: Map<string, { city?: string; geo_scope?: string }>;
 }
 
@@ -320,27 +321,14 @@ function loadSite(artifactRoot: string, siteId: string, inputs: Inputs, config: 
     ? [inputs.dossier.client.name, city, ...(authorName === undefined || authorName.length === 0 ? [] : [authorName])].sort()
     : buildReviewProperNounAllowlist(geography, persona, suppliedFacts);
   // Sitemap supplies the chrome gate's section roots and their display
-  // titles plus the per-page geography the allowlist builder reads. A missing
-  // or unreadable sitemap leaves chromeRoots null and pagesBySlug empty: root
-  // label checks are skipped, a chrome repair brief carries no roots, and
-  // per-page allowlists fall back to the site allowlist.
-  let chromeRoots: SiteCtx['chromeRoots'] = null;
-  const pagesBySlug: SiteCtx['pagesBySlug'] = new Map();
-  try {
-    const sitemap = JSON.parse(readFileSync(join(siteRoot, '03-ia', 'sitemap.json'), 'utf8')) as {
-      site_type: SiteType;
-      pages: { url_path: string; slug: string; page_kind: string; parent_url_path: string | null; noindex?: boolean; display_title?: string; city?: string; geo_scope?: string }[];
-    };
-    const titles = new Map(sitemap.pages.map((page) => [page.url_path, page.display_title]));
-    chromeRoots = sectionRoots(sitemap.pages, sitemap.site_type)
-      .map((root) => ({ ...root, display_title: titles.get(root.route) ?? root.route }));
-    for (const page of sitemap.pages) {
-      pagesBySlug.set(page.slug, { city: page.city, geo_scope: page.geo_scope });
-    }
-  } catch {
-    chromeRoots = null;
-    pagesBySlug.clear();
-  }
+  // titles plus the per-page geography the allowlist builder reads.
+  const sitemap = loadSitemap(join(siteRoot, '03-ia', 'sitemap.json'));
+  const titles = new Map(sitemap.pages.map((page) => [page.url_path, page.display_title]));
+  const chromeRoots: SiteCtx['chromeRoots'] = sectionRoots(sitemap.pages, sitemap.site_type)
+    .map((root) => ({ ...root, display_title: titles.get(root.route) ?? root.route }));
+  const pagesBySlug: SiteCtx['pagesBySlug'] = new Map(
+    sitemap.pages.map((page) => [page.slug, { city: page.city, geo_scope: page.geo_scope }])
+  );
   return {
     siteId,
     contentDir,
@@ -681,7 +669,7 @@ function checkChrome(buckets: Map<string, Bucket>, site: SiteCtx): void {
     return;
   }
   try {
-    parseChromeJson(value, site.siteId, site.chromeRoots === null ? undefined : site.chromeRoots.map((root) => root.route));
+    parseChromeJson(value, site.siteId, site.chromeRoots.map((root) => root.route));
   } catch (error) {
     chromeBucket(buckets, site).items.push({
       code: 'chrome_copy_invalid',
@@ -1028,7 +1016,7 @@ function repairBrief(
     return {
       site_id: siteId,
       editorial_identity: site.editorialIdentity ?? null,
-      section_roots: site.chromeRoots ?? [],
+      section_roots: site.chromeRoots,
       label_constraints: { min_words: 1, max_words: 3, max_length: MAX_LABEL_LENGTH },
       colliding_fields: repeat?.colliding_fields ?? [],
       peer_strings: repeat?.peer_strings ?? [],

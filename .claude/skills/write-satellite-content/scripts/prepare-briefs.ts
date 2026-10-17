@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import * as yaml from 'js-yaml';
 import Ajv2020 from 'ajv/dist/2020';
 import { rootSpecDir } from '../../../hooks/infrastructure/paths';
+import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import {
   networkArtifactRoot,
   networkControlRoot,
@@ -238,7 +239,7 @@ function siteInputs(
 ): SiteInputs {
   suppliedFacts = normalizeSuppliedFacts(suppliedFacts);
   const siteRoot = join(artifactRoot, siteId);
-  const sitemap = readJson<SitemapDoc>(join(siteRoot, '03-ia', 'sitemap.json'), 'SITEMAP_MISSING');
+  const sitemap: SitemapDoc = loadSitemap(join(siteRoot, '03-ia', 'sitemap.json'));
   const linkPlan = readJson<LinkPlanDoc>(join(siteRoot, '04-content', 'link-plan.json'), 'LINK_PLAN_MISSING');
   const dilutors = readJson<DilutorsDoc>(join(siteRoot, '04-content', 'dilutors.json'), 'DILUTORS_MISSING');
   const persona = readJson<PersonaDoc>(join(siteRoot, '01-persona', 'persona.json'), 'PERSONA_MISSING');

@@ -54,6 +54,7 @@ import {
 	type PhotoEntry,
 	validatePhotoEntries,
 } from "./photo-image";
+import { loadSitemap } from "../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract";
 import { listPhotoTargets } from "./photo-targets";
 import {
 	RENDERER_VERSION,
@@ -132,26 +133,8 @@ const versionLt = (a: string, b: string): boolean => {
 	return false;
 };
 
-function readSitemapRows(siteRoot: string, siteId: string): SitemapPageRow[] {
-	const sitemapPath = path.join(siteRoot, "03-ia", "sitemap.json");
-	if (!existsSync(sitemapPath)) {
-		throw new PhotoGateHalt(
-			"INPUT_MISSING",
-			siteId,
-			`site ${siteId}: required input missing: ${sitemapPath}`,
-		);
-	}
-	const raw = JSON.parse(readFileSync(sitemapPath, "utf8")) as {
-		pages?: unknown;
-	};
-	if (!Array.isArray(raw.pages)) {
-		throw new PhotoGateHalt(
-			"INPUT_MISSING",
-			siteId,
-			`site ${siteId}: sitemap.json has no pages`,
-		);
-	}
-	return raw.pages as SitemapPageRow[];
+function readSitemapRows(siteRoot: string): SitemapPageRow[] {
+	return loadSitemap(path.join(siteRoot, "03-ia", "sitemap.json")).pages;
 }
 
 const FM_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/;
@@ -402,7 +385,7 @@ export async function runPhotoGate(
 				`site ${siteId} resolved renderer ${rendererVersion} has no photo support; upgrade the site to ${RENDERER_VERSION} or newer`,
 			);
 		}
-		const rows = readSitemapRows(siteRoot, siteId);
+		const rows = readSitemapRows(siteRoot);
 		const eligible = rows.filter(
 			(row) => !NO_FOLDER_KINDS.has(row.page_kind) && row.url_path !== "/404",
 		);

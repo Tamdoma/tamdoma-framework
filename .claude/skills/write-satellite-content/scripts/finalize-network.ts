@@ -42,6 +42,7 @@ import {
   type DilutorSwap,
   type LinkPlanFile,
 } from '../../arch-plan-satellite-network/scripts/link-allocator';
+import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import { main as batchLaneMain } from '../../_shared/scripts/batch-lane';
 
 import {
@@ -84,11 +85,6 @@ function atomicWriteIfChanged(file: string, content: string): void {
 }
 
 // ---------- producer shapes, read-only at this boundary ----------
-
-interface SitemapPage {
-  slug: string;
-  page_kind: string;
-}
 
 interface BriefDoc {
   page_kind?: string;
@@ -174,11 +170,7 @@ function loadSite(siteRootAbs: string): SiteContent {
 
 function slugOrder(site: SiteContent): string[] {
   const sitemapFile = join(dirname(site.contentDir), '03-ia', 'sitemap.json');
-  const order: string[] = [];
-  if (existsSync(sitemapFile)) {
-    const sitemap = readJsonFile<{ pages?: SitemapPage[] }>(sitemapFile);
-    for (const page of sitemap.pages ?? []) order.push(page.slug);
-  }
+  const order = loadSitemap(sitemapFile).pages.map((page) => page.slug);
   const extras = [...site.evidenceBySlug.keys()].filter((slug) => !order.includes(slug)).sort();
   return order.filter((slug) => site.evidenceBySlug.has(slug)).concat(extras);
 }
