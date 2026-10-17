@@ -509,6 +509,75 @@ test("recorded body fixtures contain one canonical body per page kind", () => {
   }
 });
 
+test("bodyLinks reads balanced-paren URLs, skips images, keeps document order", () => {
+  const PAREN_URL = "https://en.wikipedia.org/wiki/Eastside_(King_County,_Washington)";
+  const body = [
+    "Intro [First](https://a.example/first) text.",
+    "",
+    "![diagram](https://img.example/d.png) is a picture, not a link.",
+    "",
+    "See [the Eastside guide](" + PAREN_URL + ") for context.",
+    "",
+    "<footer><a href=\"https://f.example/trail\">Trail footer</a></footer>",
+    "",
+    "Tail [Last](https://z.example/last) text."
+  ].join("\n");
+  assert.deepEqual(bodyLinks(body), [
+    { anchor_text: "First", target_url: "https://a.example/first" },
+    { anchor_text: "the Eastside guide", target_url: PAREN_URL },
+    { anchor_text: "Trail footer", target_url: "https://f.example/trail" },
+    { anchor_text: "Last", target_url: "https://z.example/last" }
+  ]);
+  // assertClaimBindings reads the same reader: the full URL must satisfy a
+  // planned dilutor, a different paren URL must not, and the image target is
+  // never a link.
+  const geo = { target_city: "", providers: [], ranking: { criterion: "", direction: "desc", evidence: [], order: [] } };
+  const opts = { dilutorUrls: [PAREN_URL], clientUrl: "https://client.example/", pageKind: "article", pageSlug: "s", plannedTopnSlug: null };
+  assertClaimBindings(body, [], geo, opts);
+  assertCode(body, [], "OUTBOUND_LINK_UNPLANNED", geo, { ...opts, dilutorUrls: ["https://en.wikipedia.org/wiki/Madison_(village)"] });
+});
+
+// Criterion 4 keep-equal guard: the recorded writer run's bodies must yield
+// exactly these links in this order through bodyLinks.
+test("recorded writer bodies yield the same links in the same order", () => {
+  const rec = path.join(root, ".claude", "hooks", "tests", "fixtures", "client-voice-spine", "satellite-write", "recording");
+  const expected: Record<string, { anchor_text: string; target_url: string }[]> = {
+    home: [{ anchor_text: "Hollow Brook Physical Therapy", target_url: "https://hollowbrookpt.example/" }],
+    about: [{ anchor_text: "exercise and physical activity information", target_url: "https://www.nia.nih.gov/health/exercise-and-physical-activity" }],
+    contact: [],
+    "walking-back-after-a-knee-injury": [{ anchor_text: "preventing falls among older adults", target_url: "https://www.cdc.gov/falls/" }]
+  };
+  for (const [slug, links] of Object.entries(expected)) {
+    const page = parseMarkdownDocument(fs.readFileSync(path.join(rec, "pages", slug + ".md"), "utf8"));
+    assert.deepEqual(bodyLinks(page.body), links, slug);
+  }
+});
+
+test("the recorded satellite-write body assembles end to end", async () => {
+  const rec = path.join(root, ".claude", "hooks", "tests", "fixtures", "client-voice-spine", "satellite-write", "recording");
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "body-links-rec-"));
+  const contentDir = path.join(tempDir, "site-1", "04-content");
+  const slug = "home";
+  const write = (file: string, content: string) => {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, content);
+  };
+  const briefPath = path.join(contentDir, "briefs", slug + ".json");
+  const bodyPath = path.join(contentDir, "bodies", slug + ".body.md");
+  write(briefPath, fs.readFileSync(path.join(rec, "briefs", slug + ".json"), "utf8"));
+  write(bodyPath, fs.readFileSync(path.join(rec, "bodies", slug + ".body.md"), "utf8"));
+  write(path.join(contentDir, "evidence", slug + ".json"), fs.readFileSync(path.join(rec, "evidence", slug + ".json"), "utf8"));
+  const { main: assembleMain } = require("../scripts/assemble-page.ts");
+  const { runMain } = require("./run-in-process.ts");
+  const res = await runMain(assembleMain, [briefPath, bodyPath], { repoRoot: tempDir });
+  assert.equal(res.code, 0, res.stdout + res.stderr);
+  assert.match(res.stdout, /ASSEMBLY_OK home /);
+  const page = parseMarkdownDocument(fs.readFileSync(path.join(contentDir, "pages", slug + ".md"), "utf8"));
+  assert.deepEqual(bodyLinks(page.body), [
+    { anchor_text: "Hollow Brook Physical Therapy", target_url: "https://hollowbrookpt.example/" }
+  ]);
+});
+
 test("canonical JSON is stable across key order", () => {
   assert.equal(canonicalJson({ b: 2, a: 1 }), canonicalJson({ a: 1, b: 2 }));
 });

@@ -4,16 +4,18 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
 import {
+  assertClaimBindings,
   bodyLinks,
   injectClientLink,
   parseMarkdownDocument,
   serializeMarkdownDocument,
   sha256,
+  validateAnchorJudgments,
   type AnchorJudgment,
   type Dilutor,
   type LinkPlanPage,
 } from '../scripts/content-weaver-contract';
-import { main as assembleMain } from '../scripts/assemble-page';
+import { EMPTY_GEOGRAPHY, main as assembleMain } from '../scripts/assemble-page';
 import { runMain } from './run-in-process';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
@@ -632,6 +634,50 @@ describe('AC3.1 writer links and claim bindings on the final body', () => {
     expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG);
     expect(res.stdout).toContain('dilutor_link_missing: ' + DILUTOR.url);
     expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('a parenthesized dilutor URL assembles and survives verify-bound checks', async () => {
+    const PAREN_URL = 'https://en.wikipedia.org/wiki/Eastside_(King_County,_Washington)';
+    const parenDilutor = { url: PAREN_URL, title: 'Eastside' };
+    const fx = makeSite();
+    const brief = baseBrief({ dilutors: [parenDilutor] });
+    writeJson(fx.briefPath, brief);
+    const body = 'Cold mornings strain old pipe joints in Tucson homes.\n\nSee [the Eastside guide](' + PAREN_URL + ') before starting.\n\nCrews photograph each shutoff before work begins.\n';
+    write(fx.bodyPath, body);
+    writeDraft(fx, expectedFinalBody(body, brief));
+    const res = await assemble(fx.root, fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
+    expect(page.body).toContain(PAREN_URL);
+    // The verify-network path reruns both readers on the finalized body.
+    assertClaimBindings(page.body, [], EMPTY_GEOGRAPHY, { dilutorUrls: [PAREN_URL], clientUrl: CLIENT.url, pageKind: 'article', pageSlug: SLUG, plannedTopnSlug: null });
+    validateAnchorJudgments(page.body, sha256(page.body), judgmentsFor(page.body));
+  });
+
+  test('a removed or retargeted parenthesized dilutor still fails dilutor_link_missing', async () => {
+    const PAREN_URL = 'https://en.wikipedia.org/wiki/Eastside_(King_County,_Washington)';
+    const OTHER_URL = 'https://en.wikipedia.org/wiki/Madison_(village)';
+    const parenDilutor = { url: PAREN_URL, title: 'Eastside' };
+
+    const removed = makeSite();
+    const briefRemoved = baseBrief({ dilutors: [parenDilutor] });
+    writeJson(removed.briefPath, briefRemoved);
+    const bodyRemoved = 'Cold mornings strain old pipe joints in Tucson homes.\n\nCrews photograph each shutoff before work begins.\n';
+    write(removed.bodyPath, bodyRemoved);
+    writeDraft(removed, expectedFinalBody(bodyRemoved, briefRemoved));
+    const resRemoved = await assemble(removed.root, removed.briefPath, removed.bodyPath);
+    expect(resRemoved.exit).toBe(1);
+    expect(resRemoved.stdout).toContain('dilutor_link_missing: ' + PAREN_URL);
+
+    const swapped = makeSite();
+    const briefSwapped = baseBrief({ dilutors: [parenDilutor] });
+    writeJson(swapped.briefPath, briefSwapped);
+    const bodySwapped = 'Cold mornings strain old pipe joints in Tucson homes.\n\nSee [the Madison guide](' + OTHER_URL + ') before starting.\n';
+    write(swapped.bodyPath, bodySwapped);
+    writeDraft(swapped, expectedFinalBody(bodySwapped, briefSwapped));
+    const resSwapped = await assemble(swapped.root, swapped.briefPath, swapped.bodyPath);
+    expect(resSwapped.exit).toBe(1);
+    expect(resSwapped.stdout).toContain('dilutor_link_missing: ' + PAREN_URL);
   });
 
   test('a planned dilutor linked twice fails dilutor_link_duplicate', async () => {
