@@ -42,7 +42,7 @@ goals and runs the serializer.
 
 ## When to Use
 
-- Landing blueprint `analytics-apply-execute` phase, route `execute`, second entry
+- Called by `apply/execute-run` on the declined branch
 - Only on the declined apply-mode GTM branch (`decision=declined` and `container.type=gtm`)
 
 ## Skip Conditions

@@ -61,9 +61,11 @@ const FORBIDDEN_PREFLIGHT_TARGETS = [
   'api/resolve-target'
 ];
 
-// Execute stays bounded to the apply sequence plus the declined-import step:
-// target resolution, doc fetching, and deliverable writing happened earlier.
+// Execute stays bounded to one receiving procedure; declined-import is called
+// inside apply/execute-run, and target resolution plus deliverable writing
+// happen inside it too.
 const FORBIDDEN_EXECUTE_TARGETS = [
+  'apply/declined-import',
   'api/resolve-target',
   'api/fetch-docs',
   'output/write-deliverables'
@@ -125,7 +127,7 @@ function assertApplyDefaultWiring(): void {
     expect(Boolean(execute!.inputs) && Boolean(execute!.inputs!.analytics_config_path), `${relPath} analytics-apply-execute must take analytics_config_path`).toBe(true);
     expect(execute!.route, `${relPath} analytics-apply-execute must stay on the programmatic route`).toBe('execute');
     const executeEntries = resolveRouteEntries('arch-create-analytics-config', { route: 'execute' }).entries;
-    expect(executeEntries.includes('apply/declined-import'), `${relPath} execute route must include apply/declined-import`).toBe(true);
+    expect(executeEntries, `${relPath} execute route must resolve to exactly [apply/execute-run]`).toEqual(['apply/execute-run']);
     for (const target of FORBIDDEN_EXECUTE_TARGETS) {
       expect(!executeEntries.includes(target), `${relPath} execute route must not resolve ${target} (declined-import owns the post-plan steps)`).toBe(true);
     }
