@@ -168,7 +168,7 @@ This auto-resolution runs during Step 1 of spawning (input validation) before sp
 **Integration with input resolution:**
 
 1. **Resolve** the expected path (using manifest, `skill-dependencies.yaml`, or project conventions)
-2. **Verify** ordinary paths exist via Glob. For `path_class: workspace-artifact-root`, verify path security and require equality with or descent from the active named workspace's `<workspace>/`; the target may not exist yet. For `path_class: write-destination`, verify path security only; the destination may not exist yet and carries no workspace placement requirement. Classed destinations stay listed in `verified_inputs`.
+2. **Verify** ordinary paths exist via Glob. For `path_class: workspace-artifact-root`, verify path security and require equality with or descent from the active named workspace's `<workspace>/`; the target may not exist yet. For `path_class: write-destination`, verify path security only; the destination may not exist yet and carries no workspace placement requirement.
 3. **Confirm structure** via targeted Read for complex inputs (see [kit/input-verification-prompts.md](./kit/input-verification-prompts.md))
 4. **Use verified path** in the handoff JSON -- verbatim, not modified
 
@@ -221,7 +221,6 @@ When invoking a skill, write resolved inputs to handoff JSON (see [handoff-schem
 - `outputs.ownership` is resolved at execution time from subroutine contract, explicit handoff value, skill manifest `output_scope: shared`, or `workspace` fallback. Omit it for the normal project-local path; set it only for intentional shared promotion or an explicit override.
 - `user_confirmation` is optional compatibility metadata and never supplies spawn authority
 - **Path inputs** with `type: path` are validated by hooks (no `..`, no absolute Windows paths)
-- **Deliverable-sourced inputs** with `source: deliverable` must be listed in `verified_inputs` -- hooks enforce verification for object inputs backed by disk deliverables
 - **Delta handoffs**: For revision/followup/retry, include `delta` field -- see [kit/delta-handoff-checklist.md](./kit/delta-handoff-checklist.md)
 
 ### Manifest Fallback Behavior

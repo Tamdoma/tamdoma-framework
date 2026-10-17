@@ -215,6 +215,33 @@ export function loadDeclaredArgTypes(skillDir: string): Map<string, string | und
   return types;
 }
 
+export type SubroutineInputsRead =
+  | { kind: 'inputs'; manifest: InputManifest }
+  | { kind: 'no-inputs' }
+  | { kind: 'missing'; file: string }
+  | { kind: 'unparseable'; file: string; cause: string };
+
+export function readSubroutineInputs(skillName: string, subroutineId: string): SubroutineInputsRead {
+  const read = readSubroutineFrontmatter(skillName, subroutineId);
+  switch (read.status) {
+    case 'file-missing':
+      return { kind: 'missing', file: read.path };
+    case 'no-frontmatter':
+      return { kind: 'no-inputs' };
+    case 'frontmatter-unparseable':
+    case 'read-failed':
+      return { kind: 'unparseable', file: read.path, cause: read.error };
+    case 'ok': {
+      const inputs = read.frontmatter.inputs;
+      if (inputs === undefined || inputs === null) return { kind: 'no-inputs' };
+      if (typeof inputs !== 'object' || Array.isArray(inputs)) {
+        return { kind: 'unparseable', file: read.path, cause: 'inputs must be a mapping' };
+      }
+      return { kind: 'inputs', manifest: inputs as InputManifest };
+    }
+  }
+}
+
 export function loadSubroutineInputs(skillName: string, subroutineId: string): InputManifest | null {
   const read = readSubroutineFrontmatter(skillName, subroutineId);
   if (read.status === 'file-missing') {

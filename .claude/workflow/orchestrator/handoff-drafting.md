@@ -86,5 +86,5 @@ Shared-business inputs resolve only when `skill-dependencies.yaml` declares an e
 | Treating `RESOLVED` as verified | Run Step 3 Glob/Read verification. |
 | Replacing a user overlay path with a blueprint default | Report `AMBIGUOUS` and fix the overlay. |
 | Guessing output paths from naming conventions | Mark missing unless the path came from existing handoff, overlay, or explicit phase contract. |
-| Writing `verified_inputs` or `user_confirmation.proceed` from the resolver | Leave verification to invoke-contract Step 3 and any optional compatibility metadata to Steps 4 and 5. The resolver never authors authority. |
+| Writing `user_confirmation.proceed` from the resolver | Leave optional compatibility metadata to invoke-contract Steps 4 and 5. The resolver never authors authority. |
 | Choosing among shared-business candidates by folder name | Ask the user or add an exact canonical contract. |

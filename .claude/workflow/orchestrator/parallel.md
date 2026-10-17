@@ -166,7 +166,6 @@ The 60-minute declared-output window TTL (`DECLARED_OUTPUT_WINDOW_TTL_MS`) is ne
     "batch_assignments_path": "/.spec/workspaces/[workspace]/context/writing/project/unit-specs/_batch-assignments.yaml",
     "output_path": "/.spec/workspaces/[workspace]/deliverables/writing/pages/"
   },
-  "verified_inputs": ["manifest_path", "batch_assignments_path", "output_path"],
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/[workspace]/deliverables/writing/pages/",
     "log_path": "/.spec/workspaces/[workspace]/logs/writing/write-batch/2026-01-27-2026-01-27t10-00-00z-content-writing-execution-r1-b3.md"

@@ -67,7 +67,6 @@ Before writing the handoff JSON, verify every path-backed input against its mani
 - For `path_class: workspace-artifact-root`, verify path security and require the path to equal or descend from the active named workspace's `<workspace>/` artifact root. The target may not exist yet. A missing active workspace or `global` is invalid.
 - For `path_class: write-destination`, verify path security only. The destination may not exist yet and carries no workspace placement requirement.
 - Verify every `source: deliverable` input against the deliverable path on disk.
-- Record every verified path-backed or deliverable-backed input key in `verified_inputs`, including workspace artifact roots and write destinations.
 
 ### Step 4: Skill-Lane Gates
 
@@ -96,8 +95,7 @@ Create the handoff JSON at the active runtime handoff location:
 
 Include `blueprint` and `phase` in Blueprint mode.
 
-- Keep the handoff aligned to the field tiers in [handoff-schema.md](./handoff-schema.md). The handoff carries `id`, `blueprint`, `phase`, `objective`, `inputs`, `verified_inputs`, and `outputs`, plus `route` when required or overriding the phase route.
-- Include `verified_inputs` whenever the manifest declares path-backed or deliverable-backed inputs.
+- Keep the handoff aligned to the field tiers in [handoff-schema.md](./handoff-schema.md). The handoff carries `id`, `blueprint`, `phase`, `objective`, `inputs`, and `outputs`, plus `route` when required or overriding the phase route.
 - Omit `user_confirmation` for ordinary continuations. If compatibility or resume metadata requires it, record the value without treating it as authority.
 - Leave `outputs.ownership` unset for the normal project-local path. Write it only when the blueprint phase or user chose shared promotion or an explicit override; otherwise the pre-execution hook resolves ownership from the resolved route's output contracts, the skill manifest `output_scope`, or the workspace fallback. See the resolution chain in [handoff-schema.md](./handoff-schema.md).
 

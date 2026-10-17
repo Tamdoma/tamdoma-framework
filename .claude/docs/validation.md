@@ -21,9 +21,8 @@ Hooks validate handoffs against the live skill contract.
 Checks include:
 - required handoff fields
 - mode and phase shape
-- required inputs
+- required inputs, checked against the receiving procedure's own manifest only (see [handoff-schema.md](../workflow/orchestrator/handoff-schema.md#warnings))
 - path safety
-- `verified_inputs`
 - `operator_invariant_refs` propagation for active workspace `INV-N.md` declarations
 - one-of and conditional requirements
 

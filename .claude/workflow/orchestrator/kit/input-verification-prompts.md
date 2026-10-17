@@ -78,7 +78,7 @@ This reference defines what to verify per input type. All patterns use the orche
 ### `content_path` / `writer_content_path` (Page Content)
 
 **Mode:** Deep
-**Enforcement:** `content_path` is `type: path` in skill manifests — hooks require it in `verified_inputs`.
+**Enforcement:** `content_path` is `type: path` in skill manifests — hooks check its path security, not its existence.
 
 ```
 1. Glob: /.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/manifest.yaml

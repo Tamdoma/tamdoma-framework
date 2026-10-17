@@ -122,7 +122,7 @@ For `type: path` inputs (and all output paths), hooks enforce:
 | No UNC paths | `\\server\share`, `//server/share` |
 | No sensitive paths | `.git/`, `.env*`, `credentials`, `secrets/` |
 
-Unclassed path inputs retain their existing on-disk existence validation. A path with `path_class: workspace-artifact-root` instead enforces path security plus exact-or-descendant placement under the active workspace folder. The target may be a not-yet-existing scaffold location, so this class does not perform a filesystem existence check. A path with `path_class: write-destination` names a target the skill will write and enforces path security only: no existence check, no workspace placement. Classed paths remain listed in `verified_inputs`.
+Admission never checks that a path input exists on disk; the reading step owns that. A path with `path_class: workspace-artifact-root` also enforces exact-or-descendant placement under the active workspace folder. A path with `path_class: write-destination` enforces path security only, with no workspace placement.
 
 **Allowed paths:**
 - `/.spec/...` or `.spec/...`
