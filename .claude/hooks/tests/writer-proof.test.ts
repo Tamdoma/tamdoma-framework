@@ -253,6 +253,7 @@ describe('proof extraction check', () => {
       '--writer-manifest', writerById.manifest,
       '--composition', path.join(INPUTS, 'compositions'),
       '--component-map', path.join(SPINE_FAMILY, 'component-library', '_component-map.json'),
+      '--component-root', path.join(SPINE_FAMILY, 'component-library'),
       '--manifest', path.join(EREC, 'inputs', 'manifest.json'),
       '--log', path.join(EREC, 'output', 'log.md'),
       '--ia', path.join(SPINE_FAMILY, 'ia', 'architecture.md'),

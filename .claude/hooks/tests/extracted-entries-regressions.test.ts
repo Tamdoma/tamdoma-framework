@@ -29,6 +29,7 @@ function checkEntries(data: string, composition: string): SpawnSyncReturns<strin
     '--writer-manifest', join(FAMILY, 'family/content/manifest.yaml'),
     '--composition', composition,
     '--component-map', join(FAMILY, 'family/component-library/_component-map.json'),
+    '--component-root', join(FAMILY, 'family/component-library'),
     '--manifest', join(STAGE6, 'inputs/manifest.json'),
     '--log', join(STAGE6, 'output/log.md'),
     '--asset-root', join(FAMILY, 'family'),
