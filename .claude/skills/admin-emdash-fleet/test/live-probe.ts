@@ -101,7 +101,8 @@ const main = async (): Promise<void> => {
 
   if (!existsSync(EXPORT_TOOL)) throw new Error(`export-tool missing at ${EXPORT_TOOL}`);
   const scratch = mkdtempSync(path.join(tmpdir(), "live-probe-"));
-  const created: string[] = [];
+  const created: Array<{ name: string; id: string }> = [];
+  let cleanupFailure: string | null = null;
   let fixture: { fixtureDir: string; dispose: () => void } | null = null;
   let local: { origin: string; stop: () => Promise<void> } | null = null;
 
@@ -159,8 +160,8 @@ const main = async (): Promise<void> => {
     // creates the shadow tables and reserves their names) and the sync
     // triggers. Shadow-table DDL cannot be executed remotely.
     const ftsDdl = rows
-      .filter((row) => FTS_NAME.test(row.name) && row.sql !== null && (row.sql!.startsWith("CREATE VIRTUAL TABLE") || row.type === "trigger"))
-      .map((row) => `${row.sql!.trimEnd()};`)
+      .filter((row) => FTS_NAME.test(row.name) && row.sql !== null && (row.sql?.startsWith("CREATE VIRTUAL TABLE") || row.type === "trigger"))
+      .map((row) => `${row.sql?.trimEnd()};`)
       .join("\n");
     const ftsPath = path.join(scratch, "fts.sql");
     writeFileSync(ftsPath, `${ftsDdl}\n`);
@@ -169,10 +170,9 @@ const main = async (): Promise<void> => {
     await exportTool(["reorder", seedDump, baseReordered]);
 
     const runner = createFleetRunner(account, false, fixture.fixtureDir);
-    const d1List = async (): Promise<Array<{ name: string }>> => runner.json<Array<{ name: string }>>(["d1", "list", "--json"], "live-probe/list", "EMDASH_RESOURCE_CREATE_FAILED");
     const d1Create = async (name: string): Promise<void> => {
-      await runner.text(["d1", "create", name], "live-probe/create", "EMDASH_RESOURCE_CREATE_FAILED");
-      created.push(name);
+      const createdOut = await runner.text(["d1", "create", name], "live-probe/create", "EMDASH_RESOURCE_CREATE_FAILED");
+      created.push({ name, id: createdOut.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/)?.[0] ?? "id-unknown" });
     };
 
     // --- Source D1: base tables, then old-format bytes, then FTS objects.
@@ -236,21 +236,37 @@ const main = async (): Promise<void> => {
     local = null;
     note(`criterion 8: restored site rebuilt search, found entry by ${SEARCH_WORD}, then by ${EDIT_WORD}, old word absent`);
   } finally {
+    // Cleanup is a proof obligation: every created database must be deleted and
+    // proven absent by an authenticated read-back. A failure here fails the
+    // run; a thrown primary error still takes precedence.
+    const cleanupErrors: string[] = [];
     if (local !== null) await local.stop().catch((error: Error) => note(`stop failed: ${error.message}`));
     if (fixture !== null) {
       const runner = createFleetRunner(account, false, fixture.fixtureDir);
-      for (const name of created) {
-        await runner.text(["d1", "delete", name, "-y"], "live-probe/delete", "EMDASH_RESOURCE_CREATE_FAILED").catch((error: Error) => note(`delete ${name} failed: ${error.message}`));
+      for (const db of created) {
+        await runner.text(["d1", "delete", db.name, "-y"], "live-probe/delete", "EMDASH_RESOURCE_CREATE_FAILED").catch((error: Error) => cleanupErrors.push(`delete ${db.name} (${db.id}) failed: ${error.message}`));
       }
-      const listed = await runner.json<Array<{ name: string }>>(["d1", "list", "--json"], "live-probe/list", "EMDASH_RESOURCE_CREATE_FAILED").catch(() => null);
-      const leftovers = (listed ?? []).filter((db) => db.name.startsWith(PREFIX)).map((db) => db.name);
-      note(`cleanup: deleted ${created.join(", ") || "none"}; read-back leftovers: ${leftovers.join(", ") || "none"}`);
+      const listed = await runner
+        .json<Array<{ name: string; uuid?: string }>>(["d1", "list", "--json"], "live-probe/list", "EMDASH_RESOURCE_CREATE_FAILED")
+        .then(
+          (dbs) => dbs,
+          (error: Error) => {
+            cleanupErrors.push(`authenticated d1 list read-back failed: ${error.message}`);
+            return null;
+          },
+        );
+      const leftovers = listed === null ? [] : listed.filter((db) => db.name.startsWith(PREFIX)).map((db) => `${db.name} (${db.uuid ?? "id-unknown"})`);
+      if (leftovers.length > 0) cleanupErrors.push(`read-back leftovers still present: ${leftovers.join(", ")}`);
+      note(`cleanup: created ${created.map((db) => `${db.name} (${db.id})`).join(", ") || "none"}; read-back leftovers: ${leftovers.join(", ") || "none"}; errors: ${cleanupErrors.join(" | ") || "none"}`);
       fixture.dispose();
     }
     rmSync(scratch, { recursive: true, force: true });
     mkdirSync(path.dirname(REPORT), { recursive: true });
     writeFileSync(REPORT, `# Live proof run (backup-real-layouts)\n\n${lines.map((l) => `- ${l}`).join("\n")}\n`);
+    cleanupFailure = cleanupErrors.length > 0 ? `cleanup unproven: ${cleanupErrors.join(" | ")}` : null;
   }
+  // Thrown after the finally: a primary error still propagates over it.
+  if (cleanupFailure !== null) throw new Error(cleanupFailure);
 };
 
 await main();
