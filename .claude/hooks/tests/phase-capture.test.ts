@@ -153,7 +153,7 @@ describe('phase-capture captureStage', () => {
       operatorValues: RESEARCH_VALUES,
       stageArtifacts: [staged],
     };
-    const result: CaptureStageResult = captureStage(consumer, LANDING_TARGET, spec, { launch: fakeLaunch(calls) });
+    const result: CaptureStageResult = await captureStage(consumer, LANDING_TARGET, spec, { launch: fakeLaunch(calls) });
     expect(result.status).toBe('resolved');
     expect(calls.launch.length).toBe(1);
 
@@ -184,7 +184,8 @@ describe('phase-capture captureStage', () => {
     }
   });
 
-  test('copy-prep draft without the wireframe ask-user value stops MISSING before launch, naming the field', () => {
+  test('copy-prep draft without the wireframe ask-user value stops MISSING before launch, naming the field', async () => {
+    seed(consumer, [BUSINESS_REL + '/voc/research.md', WS_REL + '/deliverables/writing/landing-page-copy/' + PROJECT + '/']);
     const calls = { launch: [] as unknown[] };
     const spec: StageSpec = {
       label: 'copy-prep',
@@ -195,7 +196,7 @@ describe('phase-capture captureStage', () => {
       operatorValues: PREP_VALUES_NO_WIREFRAME,
       stageArtifacts: [],
     };
-    const result = captureStage(consumer, LANDING_TARGET, spec, { launch: fakeLaunch(calls) });
+    const result = await captureStage(consumer, LANDING_TARGET, spec, { launch: fakeLaunch(calls) });
     expect(result.status).toBe('stopped');
     expect(result.report.status).toBe('MISSING');
     const names = result.report.missing_fields.map((f) => f.key);
@@ -204,7 +205,7 @@ describe('phase-capture captureStage', () => {
     expect(existsSync(join(consumer.root, PREP_HANDOFF_REL))).toBe(false);
   });
 
-  test('an ambiguous draft never launches (synthetic report through the launch gate)', () => {
+  test('an ambiguous draft never launches (synthetic report through the launch gate)', async () => {
     const calls = { launch: [] as unknown[] };
     const ambiguousReport = {
       status: 'AMBIGUOUS' as const,
@@ -224,7 +225,7 @@ describe('phase-capture captureStage', () => {
       operatorValues: PREP_VALUES_NO_WIREFRAME,
       stageArtifacts: [],
     };
-    const result = captureStage(consumer, LANDING_TARGET, spec, { launch: fakeLaunch(calls), draft: () => ambiguousReport });
+    const result = await captureStage(consumer, LANDING_TARGET, spec, { launch: fakeLaunch(calls), draft: () => ambiguousReport });
     expect(result.status).toBe('stopped');
     expect(result.report.status).toBe('AMBIGUOUS');
     expect(calls.launch.length).toBe(0);
