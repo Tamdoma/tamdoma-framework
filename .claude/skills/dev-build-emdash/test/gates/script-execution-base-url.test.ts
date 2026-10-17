@@ -3,15 +3,16 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const GATE = new URL(
+const GATE = fileURLToPath(new URL(
   "../../../dev-build-astro/scripts/verify-script-execution.js",
   import.meta.url,
-).pathname;
-const STUB_BIN_DIR = new URL(
+));
+const STUB_BIN_DIR = fileURLToPath(new URL(
   "../../../dev-build-astro/scripts/fixtures/script-execution-gate/bin",
   import.meta.url,
-).pathname;
+));
 const stubEnv = { ...process.env, PATH: STUB_BIN_DIR + ":" + process.env.PATH };
 
 const CONTAINER_ID = "GTM-STUB123";
