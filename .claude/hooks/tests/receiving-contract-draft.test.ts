@@ -388,6 +388,28 @@ test('redrafting the recorded finalize handoff uses its preserved route', () => 
   expect(report.missing_fields).toEqual([]);
 });
 
+test('website finalize phase unit specs resolve to the staged writer directory', () => {
+  const unitSpecsPath: string = `/.spec/workspaces/${WS}/context/writing/${PROJECT}/unit-specs/`;
+  stage(unitSpecsPath, path.join(FIXTURES, 'composition-spine', 'recordings', 'write-content', 'artifacts', 'unit-specs'));
+  for (const blueprint of WEBSITE_BLUEPRINTS) {
+    seedBlueprintState(blueprint, 'composition-maps-finalize');
+    stageDeliverables();
+    const report: ResolverReport = runDraft({
+      skillName: 'design-create-compositions',
+      mode: 'blueprint',
+      blueprint,
+      phase: 'composition-maps-finalize',
+      workspace: WS,
+      project: PROJECT,
+      blueprintPhases: blueprintPhases(blueprint),
+      blueprintBindings: {},
+      userOverlay: { ...OUTPUTS_OVERLAY, inputs: { output_path: `${DELIV}/design/compositions/${PROJECT}/` } },
+    });
+    expect(report.draft_handoff.inputs?.unit_specs_path).toBe(unitSpecsPath);
+    expect(fs.statSync(path.join(tempRoot, report.draft_handoff.inputs?.unit_specs_path as string)).isDirectory()).toBe(true);
+  }
+});
+
 // ---------------------------------------------------------------------------
 // Criterion 4: skill-dependencies.yaml matches a fresh generation
 // ---------------------------------------------------------------------------
