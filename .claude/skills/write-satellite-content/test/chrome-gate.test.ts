@@ -134,8 +134,8 @@ function writeChrome(repo: RepoFixture, siteId: string, roots: string[], overrid
   });
 }
 
-function runGate(repo: RepoFixture): { code: number; output: string } {
-  const proc = Bun.spawnSync([process.execPath, GATE_SCRIPT, repo.configPath, repo.artifact, NETWORK_ID], {
+function runGate(repo: RepoFixture, gateArgs: string[] = [repo.configPath, repo.artifact, NETWORK_ID]): { code: number; output: string } {
+  const proc = Bun.spawnSync([process.execPath, GATE_SCRIPT, ...gateArgs], {
     cwd: repo.root,
     env: {
       ...process.env,
@@ -206,6 +206,18 @@ describe('chrome-copy-complete gate', () => {
     expect(r.code, r.output).toBe(1);
     expect(r.output).toContain('CHROME_COPY_MISSING');
     expect(r.output).toContain(chromeRel('site-2'));
+  });
+
+  test('repo-rooted handoff paths (/.spec/..., /seo/...) resolve against the repository root', () => {
+    const repo = makeRepo(['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeChrome(repo, 'site-1', writeSitemap(repo, 'site-1'));
+    const r = runGate(repo, [
+      '/' + path.relative(repo.root, repo.configPath),
+      '/' + path.relative(repo.root, repo.artifact),
+      NETWORK_ID
+    ]);
+    expect(r.code, r.output).toBe(0);
   });
 
   test('verification-gates.json binds one blocking script gate to the prep route', () => {
