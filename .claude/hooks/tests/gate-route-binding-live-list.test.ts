@@ -151,20 +151,14 @@ test('every real gate-file placeholder resolves to a declared type in its skill'
     'design-create-design-system',
     'arch-create-analytics-config'
   ];
-  for (const skillName of gateSkills) {
-    const skillPath = path.join(SOURCE_ROOT, '.claude', 'skills', skillName);
-    const gateFile = path.join(skillPath, 'verification-gates.json');
-    const declared = loadDeclaredArgTypes(skillPath);
-    // Negative control: an undeclared key resolves to no entry, so a gate
-    // placeholder without a declaration fails this check.
-    expect(declared.has('gate_file_undeclared_sentinel')).toBe(false);
-    const gatesList = (JSON.parse(fs.readFileSync(gateFile, 'utf8')) as { gates: Array<Record<string, unknown>> }).gates;
+  // The census covers every gate entry: launch selection (enabled/blocking)
+  // is a runtime concern and does not exempt a placeholder from declaration.
+  const collectPlaceholders = (gatesList: Array<Record<string, unknown>>): Set<string> => {
     const keys = new Set<string>();
     const collect = (template: string): void => {
       for (const match of template.matchAll(/\$\{(\w+)\}/g)) keys.add(match[1]);
     };
     for (const gate of gatesList) {
-      if (gate.enabled === false || gate.blocking !== true) continue;
       for (const arg of Array.isArray(gate.args) ? gate.args : []) {
         if (typeof arg === 'string') collect(arg);
       }
@@ -173,7 +167,25 @@ test('every real gate-file placeholder resolves to a declared type in its skill'
         : undefined;
       if (typeof evidencePath === 'string') collect(evidencePath);
     }
-    for (const key of keys) {
+    return keys;
+  };
+  for (const skillName of gateSkills) {
+    const skillPath = path.join(SOURCE_ROOT, '.claude', 'skills', skillName);
+    const gateFile = path.join(skillPath, 'verification-gates.json');
+    const declared = loadDeclaredArgTypes(skillPath);
+    const sentinel = 'gate_file_undeclared_sentinel';
+    // Negative controls: the key is undeclared, and adding it to a disabled
+    // gate or a non-blocking gate still puts it in the census, so the
+    // declared-type assertions below would fail for it.
+    expect(declared.has(sentinel)).toBe(false);
+    const gatesList = (JSON.parse(fs.readFileSync(gateFile, 'utf8')) as { gates: Array<Record<string, unknown>> }).gates;
+    const probed = collectPlaceholders([
+      ...gatesList,
+      { args: ['${' + sentinel + '}'], enabled: false, blocking: true },
+      { blocking: false, evidence: { path: '${' + sentinel + '}/proof.md' } }
+    ]);
+    expect(probed.has(sentinel)).toBe(true);
+    for (const key of collectPlaceholders(gatesList)) {
       if (key === 'dist_root') continue;
       expect(declared.has(key)).toBe(true);
       expect(declared.get(key)).not.toBeUndefined();
