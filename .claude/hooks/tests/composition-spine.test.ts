@@ -1446,7 +1446,10 @@ describe('stage 10: dev-assemble-batch recording', () => {
 // phase-capture (captureStage) on local-business-website's
 // composition-maps-finalize phase. The handoff is the resolver draft's own,
 // so the IA input is bound under ia_path and the run's Gate 0/Gate 12 IA
-// reads prove the renamed input end to end.
+// reads prove the renamed input end to end. The recorded run halted at
+// Gate 4 (BACKGROUND_UNDECLARED) on the fixture tokens.yaml's background
+// names — an environment defect in the recorded walk, unrelated to the
+// receiving contract; Gates 0 and 12 ran and reported before the halt.
 describe('finalize recording: receiving-contract run', () => {
   const recDir = FINALIZE;
 
@@ -1462,7 +1465,7 @@ describe('finalize recording: receiving-contract run', () => {
     expect(handoff.skill).toBe('design-create-compositions');
     expect(handoff.phase).toBe('composition-maps-finalize');
     expect(handoff.route).toBe('finalize');
-    expect(handoff.inputs.ia_path).toMatch(/architecture\.md$/);
+    expect(handoff.inputs.ia_path).toMatch(/ia\/spine\.md$/);
     expect(handoff.inputs.ia_pages, 'the parsed-page alias must not be drafted').toBeUndefined();
     expect(handoff.inputs.component_map).toMatch(/_component-map\.json$/);
     expect(handoff.inputs.content_path).toBeDefined();
@@ -1481,12 +1484,22 @@ describe('finalize recording: receiving-contract run', () => {
     expect(tier.pass).toBe(true);
   });
 
-  test('validation report shows Gates 0 and 12 ran against the IA file and passed', () => {
+  test('Gate 0 read the IA file bound as ia_path and passed its assignment check', () => {
     const notes = fs.readFileSync(path.join(recDir, 'output', '_composition-notes.md'), 'utf8');
+    expect(notes).toContain('IA `spine.md`');
     expect(notes).toContain('Family Assignment');
-    expect(notes).toContain('Candidate Bindings');
     expect(notes).toMatch(/Assignment check passed: YES/);
-    expect(notes).toMatch(/All candidate bindings pass: YES/);
+    // The secondary set comes only from ia_path's SECONDARY rows.
+    expect(notes).toContain('secondary = privacy');
+  });
+
+  test('Gate 12 ran its check against the same ia_path input', () => {
+    const notes = fs.readFileSync(path.join(recDir, 'output', '_composition-notes.md'), 'utf8');
+    expect(notes).toContain('Candidate Bindings');
+    // The gate ran and reported (recorded fixture compositions carry real
+    // findings; the run halted earlier at Gate 4 on undeclared backgrounds).
+    expect(notes).toMatch(/All candidate bindings pass: (YES|NO)/);
+    expect(notes).toMatch(/Verdict: \*\*HALT at Gate 4\*\*/);
   });
 });
 

@@ -1,0 +1,22 @@
+{
+  "$schema": "handoff-v1",
+  "id": "fe196384-8a94-4343-b2cc-4854f4aea192",
+  "mode": "blueprint",
+  "skill": "design-create-compositions",
+  "inputs": {
+    "unit_specs_path": "/.spec/workspaces/[workspace]/context/writing/[project]/unit-specs/",
+    "output_path": "/.spec/workspaces/website/deliverables/design/compositions/spine/",
+    "component_map": "/.spec/workspaces/website/deliverables/design/components/spine/_component-map.json",
+    "ia_path": "/.spec/workspaces/website/deliverables/architecture/ia/spine.md",
+    "content_path": "/.spec/workspaces/website/deliverables/writing/pages/spine/",
+    "design_system_path": "/.spec/workspaces/website/deliverables/design/systems/spine/tokens.yaml"
+  },
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/design/compositions/spine/",
+    "log_path": "/.spec/workspaces/website/logs/design/design-create-compositions/2026-10-18-spine-compositions-finalize.md"
+  },
+  "blueprint": "local-business-website",
+  "phase": "composition-maps-finalize",
+  "objective": "Validate the composition deliverables for the Spine Fixture Plumbing site. Run every composition-validator gate in order over the staged custom/about.json and templates/service.json, write the validation report to _composition-notes.md and the vocabulary manifest to _vocabulary-manifest.json under output_path, and record the run in the handoff log.",
+  "route": "finalize"
+}

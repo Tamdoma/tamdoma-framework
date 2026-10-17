@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "high",
+    "Invoke the Skill tool with skill \"design-create-compositions\" and args \"/.spec/workspaces/website/orchestrator/handoffs/spine-compositions-finalize.json\". Then stop.",
+    "--dangerously-skip-permissions"
+  ],
+  "cwd": "<consumer>",
+  "session_id": "65d1dbf7-e110-4565-864a-a05e74fd019d",
+  "dispatches": [
+    {
+      "session_id": "65d1dbf7-e110-4565-864a-a05e74fd019d",
+      "skill": "design-create-compositions",
+      "handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/spine-compositions-finalize.json",
+      "tool_use_id": "toolu_01MeNbqNruMSUajoZord9fhg",
+      "agent_id": "a97c9e4582410092b",
+      "child_transcript_path": "transcript-child.jsonl",
+      "dispatched_at": "2026-10-17T22:30:15.966Z",
+      "stopped_at": "2026-10-17T22:31:42.712Z"
+    }
+  ]
+}

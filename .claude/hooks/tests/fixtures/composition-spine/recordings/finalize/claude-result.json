@@ -1,0 +1,113 @@
+{
+  "duration_api_ms": 90711,
+  "stop_reason": "end_turn",
+  "session_id": "65d1dbf7-e110-4565-864a-a05e74fd019d",
+  "total_cost_usd": 0.8390171000000001,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 21338,
+    "cache_read_input_tokens": 44969,
+    "output_tokens": 707,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 21338,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 598,
+        "cache_read_input_tokens": 32612,
+        "cache_creation_input_tokens": 1083,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 1083
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 4,
+      "outputTokens": 707,
+      "cacheReadInputTokens": 44969,
+      "cacheCreationInputTokens": 21338,
+      "webSearchRequests": 0,
+      "costUSD": 0.0969269,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-opus-5-5": {
+      "inputTokens": 26,
+      "outputTokens": 9832,
+      "cacheReadInputTokens": 855156,
+      "cacheCreationInputTokens": 74863,
+      "webSearchRequests": 0,
+      "costUSD": 0.7420902000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 3029,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 2,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Result: PARTIAL. Validation stopped at Gate 4, so `_vocabulary-manifest.json` was not written.\n\n**Blockers**\n- **F1 (Gate 4):** `tokens.yaml` declares only the backgrounds `default` and `card`. Both compositions use `bg-surface-base` and `bg-surface-elevated`, which resolve to undeclared names. That fails 2 bodyBackgrounds and 6 section backgrounds. Either use the declared names or have the design system declare `base` and `elevated`.\n- **F2 (Gate 12):** On all 5 service pages, the `process-steps#ordered-step-1..5` slices don't resolve (`broken-relation`).\n- **F3 (Gates 12/13):** The CTA section on all 6 pages has only a heading and body, with no action (`action-missing`).\n- **F4 (Gate 12):** There is no `component_root` and no `src/components`. Every section reports `props-unavailable`, so bindings couldn't be checked against component props.\n\n**Not checked**\n- Gate 13's phone/email and form checks were skipped. There is no `/.spec/shared/business/` folder and no `forms.yaml`.\n- The handoff's `unit_specs_path` still contains `[workspace]`/`[project]` placeholders. That didn't affect this run.\n\nGates 0, 1, 2, 3, 4.5, 4.6, 10 and 11 passed. Gates 5, 8 and 9 had nothing to check.\n\n**Files**\n- Log: `/.spec/workspaces/website/logs/design/design-create-compositions/2026-10-18-spine-compositions-finalize.md`\n- Notes: `/.spec/workspaces/website/deliverables/design/compositions/spine/_composition-notes.md`",
+  "ttft_ms": 2027,
+  "type": "result",
+  "duration_ms": 92212,
+  "uuid": "4a9270d6-bc21-4e8a-aaca-348540fbb811",
+  "ttft_stream_ms": 1277,
+  "time_to_request_ms": 88,
+  "first_content_frame_ms": 1277,
+  "queued_turn_count": 0,
+  "result_index": 0
+}

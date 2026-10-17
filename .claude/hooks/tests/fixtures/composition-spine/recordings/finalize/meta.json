@@ -1,0 +1,24 @@
+{
+  "case": "finalize",
+  "capture_command": "bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture-finalize.ts",
+  "source_revision": "4e261c0d6826399a26cf545094fb68d190c636ec",
+  "recorded_at": "2026-10-18T00:34:40.647964",
+  "claude_version": "2.1.302 (Claude Code)",
+  "blueprint": "local-business-website",
+  "workspace": "website",
+  "project": "spine",
+  "phase": "composition-maps-finalize",
+  "artifact_root": ".spec/workspaces/website/deliverables/design/compositions/spine",
+  "halted": {
+    "gate": 4,
+    "rule": "BACKGROUND_UNDECLARED",
+    "note": "fixture tokens.yaml declares backgrounds default/card; recorded compositions use base/elevated. Later gates ran read-only; _vocabulary-manifest.json (Gate 7) not emitted."
+  },
+  "session": {
+    "skill": "design-create-compositions",
+    "phase": "composition-maps-finalize",
+    "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/spine-compositions-finalize.json",
+    "session_id": "65d1dbf7-e110-4565-864a-a05e74fd019d",
+    "total_cost_usd": 0.8390171000000001
+  }
+}

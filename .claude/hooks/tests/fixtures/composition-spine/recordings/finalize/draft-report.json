@@ -1,0 +1,97 @@
+{
+  "status": "RESOLVED",
+  "draft_handoff": {
+    "$schema": "handoff-v1",
+    "id": "fe196384-8a94-4343-b2cc-4854f4aea192",
+    "mode": "blueprint",
+    "skill": "design-create-compositions",
+    "inputs": {
+      "unit_specs_path": "/.spec/workspaces/[workspace]/context/writing/[project]/unit-specs/",
+      "output_path": "/.spec/workspaces/website/deliverables/design/compositions/spine/",
+      "component_map": "/.spec/workspaces/website/deliverables/design/components/spine/_component-map.json",
+      "ia_path": "/.spec/workspaces/website/deliverables/architecture/ia/spine.md",
+      "content_path": "/.spec/workspaces/website/deliverables/writing/pages/spine/",
+      "design_system_path": "/.spec/workspaces/website/deliverables/design/systems/spine/tokens.yaml"
+    },
+    "outputs": {
+      "deliverable_dir": "/.spec/workspaces/website/deliverables/design/compositions/spine/",
+      "log_path": "/.spec/workspaces/website/logs/design/design-create-compositions/2026-10-18-spine-compositions-finalize.md"
+    },
+    "blueprint": "local-business-website",
+    "phase": "composition-maps-finalize",
+    "objective": "Validate the composition deliverables for the Spine Fixture Plumbing site. Run every composition-validator gate in order over the staged custom/about.json and templates/service.json, write the validation report to _composition-notes.md and the vocabulary manifest to _vocabulary-manifest.json under output_path, and record the run in the handoff log.",
+    "route": "finalize"
+  },
+  "resolved_fields": [
+    {
+      "key": "output_path",
+      "status": "RESOLVED",
+      "source": "user_overlay",
+      "verification_required": true,
+      "value": "/.spec/workspaces/website/deliverables/design/compositions/spine/"
+    },
+    {
+      "key": "component_map",
+      "status": "RESOLVED",
+      "source": "canonical_path",
+      "verification_required": true,
+      "value": "/.spec/workspaces/website/deliverables/design/components/spine/_component-map.json"
+    },
+    {
+      "key": "ia_path",
+      "status": "RESOLVED",
+      "source": "canonical_path",
+      "verification_required": true,
+      "value": "/.spec/workspaces/website/deliverables/architecture/ia/spine.md"
+    },
+    {
+      "key": "content_path",
+      "status": "RESOLVED",
+      "source": "canonical_path",
+      "verification_required": true,
+      "value": "/.spec/workspaces/website/deliverables/writing/pages/spine/"
+    },
+    {
+      "key": "design_system_path",
+      "status": "RESOLVED",
+      "source": "canonical_path",
+      "verification_required": true,
+      "value": "/.spec/workspaces/website/deliverables/design/systems/spine/tokens.yaml"
+    }
+  ],
+  "ambiguous_fields": [],
+  "missing_fields": [],
+  "verification_actions": [
+    {
+      "key": "output_path",
+      "action": "glob",
+      "target": "/.spec/workspaces/website/deliverables/design/compositions/spine/",
+      "reason": "user overlay path-backed input must be verified before spawn"
+    },
+    {
+      "key": "component_map",
+      "action": "glob",
+      "target": "/.spec/workspaces/website/deliverables/design/components/spine/_component-map.json",
+      "reason": "canonical path-backed input must be verified before spawn"
+    },
+    {
+      "key": "ia_path",
+      "action": "glob",
+      "target": "/.spec/workspaces/website/deliverables/architecture/ia/spine.md",
+      "reason": "canonical path-backed input must be verified before spawn"
+    },
+    {
+      "key": "content_path",
+      "action": "glob",
+      "target": "/.spec/workspaces/website/deliverables/writing/pages/spine/",
+      "reason": "canonical path-backed input must be verified before spawn"
+    },
+    {
+      "key": "design_system_path",
+      "action": "glob",
+      "target": "/.spec/workspaces/website/deliverables/design/systems/spine/tokens.yaml",
+      "reason": "canonical path-backed input must be verified before spawn"
+    }
+  ],
+  "orchestrator_next_steps": []
+}

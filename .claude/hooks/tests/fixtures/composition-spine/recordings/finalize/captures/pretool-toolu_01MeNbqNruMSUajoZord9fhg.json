@@ -1,0 +1,17 @@
+{
+  "session_id": "65d1dbf7-e110-4565-864a-a05e74fd019d",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-00bd4d07-run-sRv3rS-composition-finalize-G6SfWW-finalize-sonnet-5-5-high-consumer/65d1dbf7-e110-4565-864a-a05e74fd019d.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "ffae1543-dd3c-4b06-a573-316ec27b959e",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "design-create-compositions",
+    "args": "/.spec/workspaces/website/orchestrator/handoffs/spine-compositions-finalize.json"
+  },
+  "tool_use_id": "toolu_01MeNbqNruMSUajoZord9fhg"
+}

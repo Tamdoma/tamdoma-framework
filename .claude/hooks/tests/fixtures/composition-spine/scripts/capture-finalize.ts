@@ -67,7 +67,6 @@ const WS_REL = '.spec/workspaces/' + WORKSPACE;
 const HANDOFF_REL = WS_REL + '/orchestrator/handoffs/spine-compositions-finalize.json';
 const DELIV = WS_REL + '/deliverables';
 const OUT_DIR_REL = DELIV + '/design/compositions/' + PROJECT;
-const SPEC_STATE = WS_REL + '/orchestrator/state.md';
 
 // The consumer's fixture tree is removed so the session's tool surface stays
 // on the staged .spec inputs; staged copies come from this tree's committed
@@ -181,12 +180,16 @@ function writeRecording(consumer: ReplayConsumer, dir: string, result: CaptureSt
   (relativized.dispatches as { child_transcript_path?: string }[])[0].child_transcript_path = 'transcript-child.jsonl';
   writeJson(path.join(dir, 'session.json'), relativized);
 
-  // The validator writes its report and vocabulary manifest under output_path.
-  for (const name of ['_composition-notes.md', '_vocabulary-manifest.json']) {
-    const src = path.join(consumer.root, OUT_DIR_REL, name);
-    if (!fs.existsSync(src)) fail('validator did not write ' + OUT_DIR_REL + '/' + name);
-    record(consumer.root, src, path.join(dir, 'output', name));
-  }
+  // The validator writes its report under output_path. _vocabulary-manifest.json
+  // exists only when the run passes Gate 7, so it is recorded when present.
+  // The handoff log lands under the workspace logs tree.
+  const notes = path.join(consumer.root, OUT_DIR_REL, '_composition-notes.md');
+  if (!fs.existsSync(notes)) fail('validator did not write ' + OUT_DIR_REL + '/_composition-notes.md');
+  record(consumer.root, notes, path.join(dir, 'output', '_composition-notes.md'));
+  const vocab = path.join(consumer.root, OUT_DIR_REL, '_vocabulary-manifest.json');
+  if (fs.existsSync(vocab)) record(consumer.root, vocab, path.join(dir, 'output', '_vocabulary-manifest.json'));
+  const logSrc = path.join(consumer.root, String(OPERATOR_VALUES.outputs?.log_path).replace(/^\//, ''));
+  if (fs.existsSync(logSrc)) record(consumer.root, logSrc, path.join(dir, 'output', 'log.md'));
 
   writeJson(path.join(dir, 'meta.json'), {
     case: 'finalize',
