@@ -8,7 +8,7 @@ CREATE TABLE media (id TEXT PRIMARY KEY, folder_id TEXT REFERENCES media_folders
 INSERT INTO "media" ("id","folder_id","storage_key","content_hash") VALUES('m1','f1','logo.png','sha1:0000000000000000000000000000000000000000');
 CREATE TABLE ec_blog (id TEXT PRIMARY KEY, title TEXT NOT NULL, excerpt TEXT, status TEXT NOT NULL, deleted_at TEXT);
 INSERT INTO "ec_blog" ("id","title","excerpt","status","deleted_at") VALUES('b1','fleetprobeterm post','holds _emdash_fts_ literal text','published',NULL);
-CREATE TABLE _emdash_fields (id TEXT PRIMARY KEY, collection_id TEXT NOT NULL REFERENCES _emdash_collections(id), slug TEXT NOT NULL, searchable INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE _emdash_fields (id TEXT PRIMARY KEY, collection_id TEXT NOT NULL REFERENCES _emdash_collections(id), slug TEXT NOT NULL, searchable INTEGER NOT NULL DEFAULT 0, type TEXT NOT NULL DEFAULT 'string');
 INSERT INTO "_emdash_fields" ("id","collection_id","slug","searchable") VALUES('f-blog-title','c-blog','title',1);
 INSERT INTO "_emdash_fields" ("id","collection_id","slug","searchable") VALUES('f-blog-excerpt','c-blog','excerpt',1);
 INSERT INTO "_emdash_fields" ("id","collection_id","slug","searchable") VALUES('f-pages-title','c-pages','title',0);

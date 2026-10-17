@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
+import { prosemirrorToPortableText } from "emdash";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -608,6 +610,42 @@ describe("search-enabled backup export (criteria 3, 4)", () => {
     expect((evidence as { search?: Array<{ collection: string; outcome: string; entry_id?: string }> }).search).toEqual([
       { collection: "blog", outcome: "passed", entry_id: "b1" },
     ]);
+  });
+
+  test("a searchable Portable Text field uses indexed prose and stays valid after the SQL edit (F1)", async () => {
+    const blocks = prosemirrorToPortableText({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hello world" }] }] });
+    const stored: string = JSON.stringify(blocks);
+    const dump: string = BYNAME_EXPORT
+      .replace("fleetprobeterm post", stored)
+      .replace("DEFAULT 'string'", "DEFAULT 'portableText'")
+      .replace("'f-blog-excerpt','c-blog','excerpt',1", "'f-blog-excerpt','c-blog','excerpt',0");
+    seedBackup(world.store, RUN_ID, withAppended(dump));
+    knobs.exportBody = dump;
+    const restored: Database = new Database(":memory:");
+    restored.exec(withAppended(dump));
+    restored.exec("CREATE VIRTUAL TABLE search USING fts5(id UNINDEXED, title)");
+    const deps: DrillDeps = makeDeps();
+    try {
+      const evidence: DrillEvidence = await runDrill({
+        ...deps,
+        fetchUrl: async (url: string): Promise<{ status: number; bytes: Uint8Array }> => {
+          if (!url.includes("/_emdash/api/search?")) return deps.fetchUrl(url);
+          if (world.editedSql.length === 1) restored.exec(world.editedSql[0]);
+          expect(restored.query("SELECT json_valid(title) AS valid FROM ec_blog WHERE id = 'b1'").get()).toEqual({ valid: 1 });
+          // EmDash FtsManager.searchValueExpr indexes these JSON leaves, excluding generated keys.
+          restored.exec("DELETE FROM search; INSERT INTO search SELECT id, (SELECT group_concat(j.value, ' ') FROM json_tree(title) AS j WHERE j.key IN ('text','alt','caption','code') AND j.type = 'text') FROM ec_blog");
+          const word: string = new URL(url).searchParams.get("q")!;
+          const items: Array<{ collection: string; id: string }> = restored.query("SELECT 'blog' AS collection, id FROM search WHERE search MATCH ?").all(word) as Array<{ collection: string; id: string }>;
+          return { status: 200, bytes: new TextEncoder().encode(JSON.stringify({ data: { items } })) };
+        },
+      }, input());
+      expect(evidence.search).toEqual([{ collection: "blog", entry_id: "b1", outcome: "passed" }]);
+      expect(world.editedSql).toHaveLength(1);
+      const edited: { title: string } = restored.query("SELECT title FROM ec_blog WHERE id = 'b1'").get() as { title: string };
+      expect(JSON.parse(edited.title)[0].children[0].text).toContain("Hello world");
+    } finally {
+      restored.close();
+    }
   });
 
   test("a 200 search answer without the entry fails DRILL_SEARCH_FAILED (criterion 4)", async () => {
