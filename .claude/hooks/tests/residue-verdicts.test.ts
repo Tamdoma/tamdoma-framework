@@ -353,6 +353,19 @@ describe('criterion 3: another unit never retires a finding', () => {
 describe('criteria 4 and 5: hard-break replacement', () => {
   const refusals = () => triageRefusals(readHookState(), PHASE, { enteredAt: ENTERED_AT, skill: SKILL }, []);
 
+  test('A-F2: another blueprint cannot replace the original handoff break', () => {
+    const original: SkillDispatch = seedDispatch(unitHandoff('blueprint-old', ['u1']), Date.now());
+    const { problemId, recordedAt } = seedHardBreak(original.window_key, 'original blueprint failed');
+    const handoff: ParsedHandoff = { ...unitHandoff('blueprint-new', ['u1']), blueprint: 'other-blueprint' };
+    const replacement: SkillDispatch = seedDispatch(handoff, recordedAt + 10);
+    mutateHookStateStrict((state) => {
+      state.skill_dispatches![replacement.window_key].completed_at = recordedAt + 20;
+    });
+    expect(refusals().join(';')).toContain(problemId);
+    handoffFile({ ...handoff, blueprint: 'rv-bp' });
+    expect(refusals().join(';')).not.toContain(problemId);
+  });
+
   test('a completed attempt with accepted residue replaces the break', () => {
     const window = '.spec/orchestrator/handoffs/h-hb1.json';
     const { problemId: breakProblemId, recordedAt } = seedHardBreak(window, 'first attempt broke');
