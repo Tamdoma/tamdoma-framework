@@ -18,6 +18,7 @@ import {
   plannedDomainCandidate,
 } from '../libraries/domain-purchase-core';
 import {
+  assignedHostingAccounts,
   assertNetworkPurchaseComplete,
   checkPurchaseApproval,
   purchaseApprovalFor,
@@ -26,6 +27,7 @@ import {
   type RendererPurchaseDeps,
 } from '../libraries/purchase-approval';
 import {
+  buildLegacyApprovalMatrix,
   legacyPurchaseApprovalPath,
   readLegacyPurchaseApproval,
   runLegacyRegistration,
@@ -562,4 +564,28 @@ test('legacy 0.3.0: readLegacyPurchaseApproval returns the recorded file beside 
   expect(approvalPath.endsWith('legacy-purchase-approval.json')).toBe(true);
   const read = await readLegacyPurchaseApproval(approvalPath);
   expect(read.ok && read.value.sites[0].domain === 'site-1.example').toBe(true);
+});
+
+
+test('legacy approval uses the same network account assignments when registering a later site', async () => {
+  const config: SatelliteNetworkConfig = legacyConfigFixture(['site-1', 'site-2']);
+  const ledger: NetworkLedger = legacyLedgerFixture([siteRow('site-1', 'new', 'approved'), siteRow('site-2', 'new', 'approved')]);
+  const siteIds: string[] = ['site-1', 'site-2'];
+  const record: LegacyPurchaseApproval = {
+    ...buildLegacyApprovalMatrix(config, ledger, siteIds, assignedHostingAccounts(config, ledger, siteIds), (siteId): AvailabilityResult => ({
+      name: siteId + '.example', registrable: true, reason: null, premium: false,
+      pricing: { registration_cost: 10, renewal_cost: 10, currency: 'USD' }
+    })),
+    max_network_spend: 100,
+    max_account_spend: 60
+  };
+  const { dir, ledgerPath } = await writeLegacyApproval(record);
+  const stub: RegistrarStub = { availability: {}, calls: [] };
+  try {
+    const outcome = await runLegacyRegistration({ config, ledger, siteId: 'site-2', ledgerPath, pendingNewSiteIds: siteIds, fetcher: registrarFetcher(stub), resolveToken });
+    expect(outcome.status).toBe('registered');
+    expect(registrationPost(stub).map((call) => new URL(call.url).pathname)).toEqual(['/client/v4/accounts/acct-b/registrar/registrations']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
