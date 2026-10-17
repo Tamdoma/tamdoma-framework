@@ -240,6 +240,36 @@ test('criterion 5: an update without its state inputs returns uncertified naming
   ).toBe(true);
 });
 
+test('F1: contact pool failures return diagnostics and block dependent draws', async () => {
+  for (const mode of ['undersized', 'missing'] as const) {
+    stage();
+    const contactPath = join(artifactRoot, '00-network', 'pools', 'slug-pools', 'contact', 'default.json');
+    if (mode === 'missing') {
+      rmSync(contactPath);
+    } else {
+      const pool = JSON.parse(readFileSync(contactPath, 'utf8')) as { slugs: string[] };
+      writeFileSync(contactPath, JSON.stringify({ ...pool, slugs: pool.slugs.slice(0, 1) }));
+    }
+    const code = mode === 'missing' ? 'CONTACT_POOL_MISSING' : 'CONTACT_POOL_TOO_SMALL';
+    const result = await preview(null);
+    expect(result.run_failures.map((failure) => failure.code)).toEqual([code]);
+    for (const site of result.sites) {
+      expect(site.status).toBe('blocked');
+      expect(site.persona_cell).toBeUndefined();
+      expect(site.sitemap).toBeUndefined();
+    }
+
+    const qaPath = join(artifactRoot, '00-network', 'pools', 'qa-questions.json');
+    rmSync(qaPath);
+    const incomplete = await preview(null);
+    expect(incomplete.run_failures.map((failure) => failure.code)).toEqual([code]);
+    for (const site of incomplete.sites) {
+      expect(site.status).toBe('blocked');
+      expect(site.independent_failures).toContainEqual({ code: 'POOL_PATH_MISSING', detail: qaPath });
+    }
+  }
+});
+
 afterAll(() => {
   rmSync(controlRoot, { recursive: true, force: true });
   rmSync(artifactRoot, { recursive: true, force: true });
