@@ -12,6 +12,14 @@
 // BUN_OPTIONS is not a bun feature (verified on bun 1.4.2): env propagation
 // via BUN_OPTIONS does nothing, which is why the proof writes the consumer
 // bunfig instead of exporting a flag.
+//
+// CALL_LOG_READ_ONLY arms the read-only request boundary
+// (forms-capture-cases): with it set non-empty, a fetch whose method is not
+// GET, HEAD or OPTIONS is logged as {method, path, refused: 'read-only'} and
+// rejected with FORMSPARK_READ_ONLY_REFUSED before it is sent — a provider
+// mutation is refused before the wire, never logged after forwarding. Read
+// methods pass unchanged. The flag is unset for every existing case, so their
+// behavior is byte-identical.
 
 import { appendFileSync } from 'node:fs';
 
@@ -51,12 +59,21 @@ if (CALL_LOG !== undefined && CALL_LOG !== '' && globalThis.__formsparkCallLogWr
     return 'GET';
   }
 
+  const READ_ONLY = process.env.CALL_LOG_READ_ONLY;
+  const readOnly = READ_ONLY !== undefined && READ_ONLY !== '';
+  const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
   globalThis.fetch = (async (input: unknown, init?: RequestInit): Promise<Response> => {
-    const entry = { method: methodOf(input, init), path: urlPath(input) };
+    const method = methodOf(input, init);
+    const entry = { method, path: urlPath(input) };
+    const refused = readOnly && !READ_METHODS.has(method);
     try {
-      appendFileSync(logPath, JSON.stringify(entry) + '\n');
+      appendFileSync(logPath, JSON.stringify(refused ? { ...entry, refused: 'read-only' } : entry) + '\n');
     } catch (error) {
       process.stderr.write('fetch-call-log-shim: append failed: ' + String(error) + '\n');
+    }
+    if (refused) {
+      throw new Error('FORMSPARK_READ_ONLY_REFUSED: ' + entry.method + ' ' + entry.path);
     }
     return await original.call(globalThis, input as Parameters<typeof fetch>[0], init);
   }) as typeof fetch;
