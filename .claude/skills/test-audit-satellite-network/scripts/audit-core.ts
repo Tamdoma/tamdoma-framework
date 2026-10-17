@@ -15,6 +15,9 @@ import { distRoute, type PageKind, pageRoute } from '../../../workspaces/seo/sat
 import type { LedgerSchemaVersion } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import type { SiteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { siteSeed } from '../../arch-plan-satellite-network/scripts/init';
+import { loadDilutors } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
+import type { DilutorsFile } from '../../arch-plan-satellite-network/scripts/link-allocator';
+import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
 import { identityBindingHash, type EntityIntake } from '../../arch-plan-satellite-network/scripts/schema-mapper';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
@@ -140,10 +143,6 @@ export interface LinkPlan {
       position: 'footer' | 'body';
     };
   }>;
-}
-
-export interface DilutorManifest {
-  urls?: Array<{ url: string; status?: number; live?: boolean }>;
 }
 
 interface PhotosDocument {
@@ -382,7 +381,7 @@ export async function runNamedCheck(checkId: string, handoff: AuditHandoff): Pro
   const siteId = resolveSiteId(handoff, siteRoot, config);
   auditContract(handoff);
   if (checkId === 'check-link-payload') return checkLinkPayload(siteRoot, siteId);
-  if (checkId === 'check-dilutor-liveness') checkDilutorLiveness(siteRoot);
+  if (checkId === 'check-dilutor-liveness') return await checkDilutorLiveness(siteRoot, config);
   if (checkId === 'check-generator-metadata') checkGeneratorMetadata(siteRoot);
   if (checkId === 'check-image-slots-and-exif') checkImageSlotsAndExif(siteRoot, handoff);
   if (checkId === 'check-lighthouse') await checkLighthouse(siteRoot, handoff, config);
@@ -844,7 +843,6 @@ function requiredInputPaths(siteRoot: string): string[] {
     join(siteRoot, '01-persona', 'persona.json'),
     join(siteRoot, '03-ia', 'sitemap.json'),
     join(siteRoot, '04-content', 'link-plan.json'),
-    join(siteRoot, '04-content', 'dilutors.json'),
     join(siteRoot, '05-design-system', 'tokens.yaml'),
     buildRecordPath(siteRoot)
   ].filter((filePath) => !existsSync(filePath));
@@ -1087,10 +1085,156 @@ function checkLinkPayload(siteRoot: string, siteId: string): CheckResult {
 }
 
 
-function checkDilutorLiveness(siteRoot: string): void {
-  const dilutors = readJson<DilutorManifest>(join(siteRoot, '04-content', 'dilutors.json'));
-  const failed = (dilutors.urls || []).filter((entry) => entry.live === false || (entry.status !== undefined && (entry.status < 200 || entry.status > 399))).map((entry) => entry.url);
-  if (failed.length > 0) throw new AuditHalt('DILUTOR_LIVENESS_FAILED', failed.join(','));
+// dilutor-liveness: every distinct pages[].dilutors[].url is probed once over
+// direct HTTP. Redirects are followed by hand so a loop or a deep chain is
+// evidence rather than a fetch error, and challenge detection is header-only.
+const DILUTOR_USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
+const DILUTOR_TIMEOUT_MS = 20000;
+const DILUTOR_MAX_HOPS = 5;
+const DILUTOR_MAX_ATTEMPTS = 2;
+const DILUTOR_RETRY_DELAY_MS = 50;
+const DILUTOR_CHALLENGE_DETECTION = 'cf-mitigated header only; challenges served without the header are not detected';
+
+type DilutorOutcome = 'live' | 'unverified' | 'challenge' | 'dead';
+
+interface DilutorEvidenceRow {
+  url: string;
+  final_url: string;
+  status: number | null;
+  outcome: DilutorOutcome;
+  reason: string | null;
+  cited_by: string[];
+  attempts: number;
+}
+
+interface DilutorAttempt {
+  kind: 'response' | 'challenge' | 'timeout' | 'connection_failure' | 'redirect_loop' | 'redirect_hop_limit';
+  status: number | null;
+  final_url: string;
+}
+
+function dilutorsManifest(filePath: string): DilutorsFile {
+  try {
+    return loadDilutors(filePath);
+  } catch (error) {
+    if (error instanceof ArtifactLoadStop) throw new AuditHalt(error.code, error.message);
+    throw error;
+  }
+}
+
+function citedDilutorUrls(manifest: DilutorsFile): Map<string, string[]> {
+  const cited = new Map<string, Set<string>>();
+  for (const page of manifest.pages) {
+    for (const entry of page.dilutors) {
+      const slugs = cited.get(entry.url) ?? new Set<string>();
+      slugs.add(page.slug);
+      cited.set(entry.url, slugs);
+    }
+  }
+  return new Map([...cited].map(([url, slugs]) => [url, [...slugs]]));
+}
+
+async function fetchDilutorOnce(url: string): Promise<DilutorAttempt> {
+  const visited = new Set([url]);
+  let current = url;
+  let hops = 0;
+  while (true) {
+    let response: Response;
+    try {
+      response = await fetch(current, {
+        redirect: 'manual',
+        headers: { 'user-agent': DILUTOR_USER_AGENT },
+        signal: AbortSignal.timeout(DILUTOR_TIMEOUT_MS)
+      });
+    } catch (error) {
+      const kind = (error as Error).name === 'TimeoutError' ? 'timeout' : 'connection_failure';
+      return { kind, status: null, final_url: current };
+    }
+    if ((response.headers.get('cf-mitigated') ?? '').includes('challenge')) {
+      return { kind: 'challenge', status: response.status, final_url: current };
+    }
+    const location = response.headers.get('location');
+    if (response.status < 300 || response.status >= 400 || location === null) {
+      return { kind: 'response', status: response.status, final_url: current };
+    }
+    const next = new URL(location, current).href;
+    if (visited.has(next)) return { kind: 'redirect_loop', status: response.status, final_url: current };
+    if (hops >= DILUTOR_MAX_HOPS) return { kind: 'redirect_hop_limit', status: response.status, final_url: current };
+    hops += 1;
+    visited.add(next);
+    current = next;
+  }
+}
+
+function dilutorRetryable(attempt: DilutorAttempt): boolean {
+  return attempt.kind === 'timeout' || attempt.kind === 'connection_failure' || (attempt.kind === 'response' && (attempt.status ?? 0) >= 500);
+}
+
+function dilutorOutcome(attempt: DilutorAttempt): { outcome: DilutorOutcome; reason: string | null } {
+  if (attempt.kind === 'challenge') return { outcome: 'challenge', reason: 'challenge' };
+  if (attempt.kind !== 'response') return { outcome: 'dead', reason: attempt.kind };
+  const status = attempt.status ?? 0;
+  if (status >= 200 && status < 300) return { outcome: 'live', reason: null };
+  const unverified = status === 401 || status === 403 || status === 429;
+  return { outcome: unverified ? 'unverified' : 'dead', reason: `status-${status}` };
+}
+
+function sleepMs(milliseconds: number): Promise<void> {
+  return new Promise((done) => setTimeout(done, milliseconds));
+}
+
+async function probeDilutorUrl(url: string, citedBy: string[]): Promise<DilutorEvidenceRow> {
+  let attempt = await fetchDilutorOnce(url);
+  let attempts = 1;
+  while (attempts < DILUTOR_MAX_ATTEMPTS && dilutorRetryable(attempt)) {
+    await sleepMs(DILUTOR_RETRY_DELAY_MS);
+    attempts += 1;
+    attempt = await fetchDilutorOnce(url);
+  }
+  const { outcome, reason } = dilutorOutcome(attempt);
+  return { url, final_url: attempt.final_url, status: attempt.status, outcome, reason, cited_by: citedBy, attempts };
+}
+
+async function probeDilutorUrls(cited: Map<string, string[]>, concurrency: number): Promise<DilutorEvidenceRow[]> {
+  const entries = [...cited];
+  const rows: DilutorEvidenceRow[] = [];
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    while (next < entries.length) {
+      const index = next;
+      next += 1;
+      const [url, slugs] = entries[index];
+      rows[index] = await probeDilutorUrl(url, slugs);
+    }
+  };
+  const workerCount = Math.min(Math.max(concurrency, 1), entries.length);
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+  return rows;
+}
+
+async function checkDilutorLiveness(siteRoot: string, config: AuditConfig): Promise<CheckResult> {
+  const cited = citedDilutorUrls(dilutorsManifest(join(siteRoot, '04-content', 'dilutors.json')));
+  const rows = await probeDilutorUrls(cited, config.dilutor_liveness_concurrency ?? 4);
+  const live = rows.length > 0 && rows.every((row) => row.outcome === 'live');
+  const checkResult: CheckResult = {
+    id: 'check-dilutor-liveness',
+    name: 'check dilutor liveness',
+    status: live ? 'pass' : 'fail',
+    severity: 'critical',
+    // requests counts probe requests: one per attempt, so a retried URL counts
+    // twice and the redirect hops a probe followed are not counted again.
+    details: stableJson({
+      urls: rows,
+      distinct_urls: cited.size,
+      requests: rows.reduce((total, row) => total + row.attempts, 0),
+      challenge_detection: DILUTOR_CHALLENGE_DETECTION
+    }),
+    evidence_paths: []
+  };
+  if (rows.length === 0) throw new CheckResultHalt('DILUTOR_LIVENESS_FAILED', checkResult);
+  if (rows.some((row) => row.outcome === 'unverified' || row.outcome === 'challenge')) throw new CheckResultHalt('DILUTOR_LIVENESS_UNVERIFIED', checkResult);
+  if (rows.some((row) => row.outcome === 'dead')) throw new CheckResultHalt('DILUTOR_LIVENESS_FAILED', checkResult);
+  return checkResult;
 }
 
 function checkGeneratorMetadata(siteRoot: string): void {
