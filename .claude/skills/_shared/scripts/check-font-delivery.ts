@@ -1,6 +1,6 @@
 // Validates font delivery notes for a directory of variants or a component library.
 // Usage: bun check-font-delivery.ts --dir <dir> | --self-test
-// Exit 0 when every note passes; exit 1 on any FONT_INPUT_MISSING or FONT_NOTE_STALE line.
+// Exit 0 when every note passes; exit 1 on any FONT_INPUT_MISSING, FONT_NOTE_STALE or FONT_VAR_UNRESOLVED line.
 // No network calls: kit access is judged from the recorded access.status only.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
@@ -41,6 +41,8 @@ const NOTE_RE: RegExp = /<script\b[^>]*\bid=["']font-delivery["'][^>]*>([\s\S]*?
 const STYLE_BLOCK_RE: RegExp = /<style\b[^>]*>([\s\S]*?)<\/style>/gi;
 const STYLE_ATTR_RE: RegExp = /\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
 const FONT_FAMILY_RE: RegExp = /font-family\s*:\s*([^;}]+)/gi;
+const CUSTOM_PROP_RE: RegExp = /(--[A-Za-z0-9_-]+)\s*:\s*([^;}]+)/g;
+const CSS_WIDE_KEYWORDS: ReadonlySet<string> = new Set(['inherit', 'initial', 'revert', 'revert-layer', 'unset']);
 
 const parseNote = (raw: string, origin: string): FontNote => {
   const data: unknown = JSON.parse(raw);
@@ -84,22 +86,140 @@ const parseNote = (raw: string, origin: string): FontNote => {
   return { assets_root: note.assets_root, fonts };
 };
 
-const cssFamilies = (css: string): string[] => {
-  const names: string[] = [];
-  for (const m of css.matchAll(FONT_FAMILY_RE)) {
-    for (const part of m[1].split(',')) {
-      const name: string = part.trim().replace(/^['"]+|['"]+$/g, '').trim();
-      if (name !== '' && !GENERIC_FAMILIES.has(name.toLowerCase())) names.push(name);
+interface FamilyScan {
+  families: string[];
+  unresolved: string[];
+}
+
+const collectProps = (bodies: string[]): Map<string, string[]> => {
+  const props: Map<string, string[]> = new Map();
+  for (const body of bodies) {
+    for (const m of body.matchAll(CUSTOM_PROP_RE)) {
+      const name: string = m[1];
+      const value: string = m[2].replace(/!\s*important\s*$/i, '').trim();
+      const declared: string[] | undefined = props.get(name);
+      if (declared === undefined) props.set(name, [value]);
+      else declared.push(value);
     }
   }
-  return names;
+  return props;
 };
 
-const htmlFamilies = (html: string): string[] => {
-  const names: string[] = [];
-  for (const m of html.matchAll(STYLE_BLOCK_RE)) names.push(...cssFamilies(m[1]));
-  for (const m of html.matchAll(STYLE_ATTR_RE)) names.push(...cssFamilies(m[1] ?? m[2]));
-  return names;
+const closeParen = (value: string, open: number): number => {
+  let depth: number = 0;
+  for (let i = open; i < value.length; i++) {
+    if (value.charAt(i) === '(') depth++;
+    else if (value.charAt(i) === ')') {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+};
+
+const splitArgs = (args: string): { head: string; tail: string | null } => {
+  let depth: number = 0;
+  for (let i = 0; i < args.length; i++) {
+    const c: string = args.charAt(i);
+    if (c === '(') depth++;
+    else if (c === ')') depth--;
+    else if (c === ',' && depth === 0) return { head: args.slice(0, i), tail: args.slice(i + 1) };
+  }
+  return { head: args, tail: null };
+};
+
+const substitute = (
+  name: string,
+  fallback: string | null,
+  props: Map<string, string[]>,
+  seen: Set<string>,
+  dead: Set<string>,
+  touched: string[],
+): string => {
+  if (seen.has(name)) {
+    dead.add(name);
+    return '';
+  }
+  const declared: string[] | undefined = props.get(name);
+  if (declared !== undefined) {
+    const next: Set<string> = new Set(seen);
+    next.add(name);
+    return declared.map((v: string): string => resolveValue(v, props, next, dead, touched)).join(',');
+  }
+  if (fallback === null) {
+    dead.add(name);
+    return '';
+  }
+  const resolved: string = resolveValue(fallback, props, seen, dead, touched);
+  if (resolved.trim() === '') {
+    dead.add(name);
+    return '';
+  }
+  return resolved;
+};
+
+const resolveValue = (
+  value: string,
+  props: Map<string, string[]>,
+  seen: Set<string>,
+  dead: Set<string>,
+  touched: string[],
+): string => {
+  let out: string = '';
+  let i: number = 0;
+  while (i < value.length) {
+    const start: number = value.indexOf('var(', i);
+    if (start < 0) return out + value.slice(i);
+    const prev: string = start > 0 ? value.charAt(start - 1) : '';
+    if (prev !== '' && /[A-Za-z0-9_-]/.test(prev)) {
+      out += value.slice(i, start + 4);
+      i = start + 4;
+      continue;
+    }
+    out += value.slice(i, start);
+    const close: number = closeParen(value, start + 3);
+    if (close < 0) return out + value.slice(start);
+    const args: { head: string; tail: string | null } = splitArgs(value.slice(start + 4, close));
+    const name: string = args.head.trim();
+    if (!touched.includes(name)) touched.push(name);
+    out += substitute(name, args.tail, props, seen, dead, touched);
+    i = close + 1;
+  }
+  return out;
+};
+
+const stripQuotes = (part: string): string => part.trim().replace(/^['"]+|['"]+$/g, '').trim();
+
+const scanFamilies = (bodies: string[]): FamilyScan => {
+  const props: Map<string, string[]> = collectProps(bodies);
+  const families: string[] = [];
+  const unresolved: string[] = [];
+  for (const body of bodies) {
+    for (const m of body.matchAll(FONT_FAMILY_RE)) {
+      const dead: Set<string> = new Set();
+      const touched: string[] = [];
+      const resolved: string = resolveValue(m[1], props, new Set(), dead, touched);
+      const parts: string[] = resolved
+        .split(',')
+        .map(stripQuotes)
+        .filter((part: string): boolean => part !== '' && !CSS_WIDE_KEYWORDS.has(part.toLowerCase()));
+      if (parts.length === 0) {
+        for (const name of touched) if (dead.has(name) && !unresolved.includes(name)) unresolved.push(name);
+        continue;
+      }
+      for (const part of parts) {
+        if (!GENERIC_FAMILIES.has(part.toLowerCase())) families.push(part);
+      }
+    }
+  }
+  return { families, unresolved };
+};
+
+const htmlBodies = (html: string): string[] => {
+  const bodies: string[] = [];
+  for (const m of html.matchAll(STYLE_BLOCK_RE)) bodies.push(m[1]);
+  for (const m of html.matchAll(STYLE_ATTR_RE)) bodies.push(m[1] ?? m[2]);
+  return bodies;
 };
 
 const gateEntry = (entry: FontEntry, assetsRoot: string): string[] => {
@@ -148,10 +268,14 @@ const checkDir = (dir: string): CheckResult => {
         errors.push('check-font-delivery: ' + (e as Error).message);
       }
     }
-    for (const name2 of htmlFamilies(html)) {
-      if (!families.includes(name2.toLowerCase())) {
-        lines.push('FONT_NOTE_STALE file=' + name + ' family=' + name2);
+    const scan: FamilyScan = scanFamilies(htmlBodies(html));
+    for (const family of scan.families) {
+      if (!families.includes(family.toLowerCase())) {
+        lines.push('FONT_NOTE_STALE file=' + name + ' family=' + family);
       }
+    }
+    for (const name2 of scan.unresolved) {
+      lines.push('FONT_VAR_UNRESOLVED file=' + name + ' var=' + name2);
     }
   }
 
