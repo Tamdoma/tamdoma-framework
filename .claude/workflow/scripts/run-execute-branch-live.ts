@@ -34,7 +34,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
 import { launchSkillSession, type SessionRecord, type SkillDispatchRecord } from './lib/session-trace';
-import { createReplayConsumer } from './lib/satellite-replay-consumer';
+import { createReplayConsumer, type ReplayConsumer } from './lib/satellite-replay-consumer';
 import { defaultRoot } from './shared-utils';
 
 // ---------------------------------------------------------------------------
@@ -457,16 +457,21 @@ async function launchCase(consumerRoot: string, spec: CaseSpec): Promise<Session
   });
 }
 
-async function runCase(base: string, spec: CaseSpec, evidenceDir: string): Promise<CaseOutcome> {
+async function buildCaseConsumer(base: string, spec: CaseSpec): Promise<{ consumer: ReplayConsumer; handoff: Record<string, unknown>; seeded: string[] }> {
   // A prior run of this revision would leave its deliverable artifacts (and
   // its gtm-container-import.json) behind, which would weaken the declined
   // judgment: start each case from a fresh consumer holder.
   fs.rmSync(path.join(base, spec.id), { recursive: true, force: true });
   const consumer = await createReplayConsumer(path.join(base, spec.id));
+  const { handoff, seeded } = seedConsumer(consumer.root, spec);
+  return { consumer, handoff, seeded };
+}
+
+async function runCase(spec: CaseSpec, evidenceDir: string, built: { consumer: ReplayConsumer; handoff: Record<string, unknown>; seeded: string[] }): Promise<CaseOutcome> {
+  const { consumer, handoff, seeded } = built;
   // session-trace spawns inherit process.env; consumer.env is the stripped set.
   Object.assign(process.env, consumer.env);
 
-  const { handoff, seeded } = seedConsumer(consumer.root, spec);
   let record: SessionRecord | null = null;
   let launchError: string | null = null;
   try {
@@ -554,9 +559,16 @@ async function main(): Promise<void> {
   // biome.json, which the repo lint flags as a nested root configuration.
   const base = path.join(process.env.TMPDIR ?? os.tmpdir(), 'execute-branch-live', head);
 
+  // Build every consumer before launching: createReplayConsumer refuses a
+  // dirty source tree, and receipts below write into the in-tree evidence dir.
+  const built = new Map<CaseId, { consumer: ReplayConsumer; handoff: Record<string, unknown>; seeded: string[] }>();
+  for (const spec of CASES) {
+    built.set(spec.id, await buildCaseConsumer(base, spec));
+  }
+
   const outcomes: CaseOutcome[] = [];
   for (const spec of CASES) {
-    outcomes.push(await runCase(base, spec, evidence));
+    outcomes.push(await runCase(spec, evidence, built.get(spec.id)!));
   }
 
   for (const outcome of outcomes) {
