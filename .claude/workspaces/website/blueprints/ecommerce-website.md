@@ -11,6 +11,7 @@ phases:
   - name: project-init
     skill: manual
     checkpoint: true
+    actor: system
   - name: info-gathering
     skill: manual
     checkpoint: true
