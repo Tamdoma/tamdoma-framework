@@ -32,6 +32,9 @@ inputs:
       type: path
       description: "Agency business folder (.spec/shared/business/). In a pitch consumer this is the pitching agency, never the prospect."
   optional:
+    - key: project_path
+      type: path
+      description: "Path to the built pitch project root; bound by the assemble-phase gates."
 kit:
   quickref: kit/quickref.md
 libraries:

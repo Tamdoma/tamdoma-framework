@@ -20,6 +20,9 @@ inputs:
       type: string
       description: "Project identifier (from blueprint)"
   optional:
+    - key: project_path
+      type: path
+      description: "Path to the built Astro project root; bound by post-build gates and dist_root resolution."
     - key: mockup_path
       type: path
       description: "Path to HTML/Tailwind mockup file(s) to convert"

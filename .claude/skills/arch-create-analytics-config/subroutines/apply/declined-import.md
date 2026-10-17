@@ -8,7 +8,7 @@ description: |
 inputs:
   required:
     - key: deliverable_dir
-      type: string
+      type: path
       description: "Deliverable directory holding analytics-apply-branch.json and receiving the import artifacts"
     - key: analytics_config_path
       type: path
