@@ -6,7 +6,14 @@
  *   check-extracted-entries.js --data <page-data.json|dir> --writer <dir>
  *     --writer-manifest <yaml> --composition <composition.json|dir>
  *     --component-map <json> --manifest <yaml> --log <md>
- *     [--asset-root <dir>] [--ia <md>]
+ *     [--asset-root <dir>] [--ia <md>] [--component-root <dir>]
+ *
+ * --component-root binds the component root a matched map entry's
+ * astroComponent resolves under (the project's src/components, or
+ * src/offers/<slug>/components for an offer build); entries whose status is
+ * not 'matched' are never read, and a matched entry that is empty, missing,
+ * a directory or has no bound root prints a props-unavailable finding as
+ * <component>:unreadable instead of reading a file or crashing.
  *
  * For each manifest unit it rebuilds the writer-source inventory with the
  * merged candidate-binding contract, synthesizes per-prop refs by matching
@@ -49,7 +56,8 @@ const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
 const { normalizeContentAuthority, consumerId } = require('./lib/composition/content-authority.js');
-const { buildInventory, checkBinding, loadComponentProps } = require('../../design-create-compositions/scripts/lib/candidate-binding.js');
+const { buildInventory, checkBinding } = require('../../design-create-compositions/scripts/lib/candidate-binding.js');
+const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
 const { parseLogFacts } = require('../../../hooks/infrastructure/log-facts.ts');
 
 const PRODUCER = 'dev-extract-batch';
@@ -461,7 +469,11 @@ function main() {
   const componentMap = readJson(args['component-map'], 'component-map');
   const dispatchManifest = readYaml(args.manifest, 'manifest');
   const writerManifest = readYaml(args['writer-manifest'], 'writer-manifest');
-  const componentDir = path.dirname(path.resolve(args['component-map']));
+  // --component-root binds the root astroComponent resolves under (the
+  // project's src/components, or src/offers/<slug>/components for an offer
+  // build). The map's own folder is never a component root; a matched entry
+  // with no bound root reports props-unavailable instead of guessing.
+  const componentRoot = args['component-root'];
   const components = componentMap && typeof componentMap === 'object' && componentMap.components
     ? componentMap.components
     : (componentMap || {});
@@ -503,22 +515,9 @@ function main() {
         (section.order !== undefined ? section.order : index + 1) + ': ' + error.message);
     }
     const mapEntry = typeof section.component === 'string' ? components[section.component] : null;
-    let componentProps = {};
-    let propsUnavailable = false;
-    if (mapEntry && typeof mapEntry.astroComponent === 'string') {
-      const astroPath = path.join(componentDir, mapEntry.astroComponent);
-      if (!fs.existsSync(astroPath)) {
-        propsUnavailable = true;
-      } else {
-        const loaded = loadComponentProps(fs.readFileSync(astroPath, 'utf8'));
-        if (loaded === null ||
-            (Object.keys(loaded).length === 0 && /interface\s+Props\b/.test(fs.readFileSync(astroPath, 'utf8')))) {
-          propsUnavailable = true;
-        } else {
-          componentProps = loaded;
-        }
-      }
-    }
+    const loadedEntry = componentPropsFor(section.component, mapEntry, componentRoot);
+    const componentProps = loadedEntry.props || {};
+    const propsUnavailable = loadedEntry.finding === 'unreadable';
     return {
       section, normalized, cons, componentProps, propsUnavailable,
       authority: {
@@ -596,7 +595,7 @@ function main() {
       const { entry, binding, direct } = current;
       if (entry.propsUnavailable) {
         report(unit.unit_id, entry.cons, 'props-unavailable',
-          String(entry.section.component) + ':' + components[entry.section.component].astroComponent);
+          String(entry.section.component) + ':unreadable');
       }
       if (!entry.section.binding || typeof entry.section.binding !== 'object') {
         report(unit.unit_id, entry.cons, 'binding-missing', String(entry.section.component));

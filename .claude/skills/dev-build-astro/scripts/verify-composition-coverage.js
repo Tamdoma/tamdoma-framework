@@ -79,6 +79,7 @@ const { validateImagePropWiring, runImageSlotRecheck } = require('./lib/composit
 const { validateTemplateSectionAtoms } = require('./lib/composition/template-atoms.js');
 const { checkAliasShadowPatterns } = require('./lib/composition/alias-shadow.js');
 const { loadSanctions, matchSanction } = require('../../_shared/libraries/sanctions-register/index.js');
+const { componentFileFor } = require('../../_shared/libraries/component-loader/index.js');
 
 function main() {
   const args = process.argv.slice(2);
@@ -91,10 +92,18 @@ function main() {
   const libIdx = args.indexOf('--component-library-path');
   const componentLibraryPath = libIdx >= 0 ? path.resolve(args[libIdx + 1]) : null;
 
+  // Component root a matched map entry's astroComponent resolves under;
+  // defaults to the project's built components dir, overridable for
+  // offer-scoped roots (src/offers/<slug>/components).
+  const rootIdx = args.indexOf('--component-root');
+  const componentRoot = rootIdx >= 0
+    ? path.resolve(args[rootIdx + 1])
+    : (projectPath ? path.join(projectPath, 'src', 'components') : null);
+
   const strict = !args.includes('--no-strict');
 
   if (!projectPath || !compositionMapsPath) {
-    console.error('Usage: verify-composition-coverage.js --project-path <path> --composition-maps-path <path> [--component-library-path <path>] [--no-strict]');
+    console.error('Usage: verify-composition-coverage.js --project-path <path> --composition-maps-path <path> [--component-library-path <path>] [--component-root <dir>] [--no-strict]');
     process.exit(2);
   }
 
@@ -317,19 +326,19 @@ function main() {
       && Object.prototype.hasOwnProperty.call(section, 'consumer');
   }
 
-  // Approved component source for hero carrier resolution: map entry joined
-  // to the map's directory (check-candidate-bindings precedent). Null when
-  // the map, entry, or file is missing; the purity check skips then.
+  // Approved component source for hero carrier resolution: resolved through
+  // the shared component loader under the bound component root
+  // (check-candidate-bindings precedent). Null when the map, entry, or file
+  // is missing or unreadable; the purity check skips then.
   function componentSourceFor(section) {
     if (!componentMapResult.mapPath || !componentMapResult.components) return null;
     const mapEntry = typeof section.component === 'string'
       ? componentMapResult.components[section.component]
       : null;
-    const rel = mapEntry && typeof mapEntry.astroComponent === 'string' ? mapEntry.astroComponent : null;
-    if (!rel) return null;
-    const abs = path.join(path.dirname(componentMapResult.mapPath), rel);
+    const resolved = componentFileFor(section.component, mapEntry, componentRoot);
+    if (!resolved || resolved.finding) return null;
     try {
-      return fs.existsSync(abs) && fs.statSync(abs).isFile() ? fs.readFileSync(abs, 'utf8') : null;
+      return fs.readFileSync(resolved.path, 'utf8');
     } catch (_) {
       return null;
     }

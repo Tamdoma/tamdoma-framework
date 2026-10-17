@@ -23,6 +23,9 @@ inputs:
     - key: unit_specs_path
       type: path
       description: "Path to writer-copy unit specs used to resolve propsSource bindings against canonical_section_props"
+    - key: component_root
+      type: path
+      description: "Component root a matched component-map astroComponent resolves under: <project>/src/components, or <project>/src/offers/<slug>/components when offer_slug is bound"
 outputs:
   - key: composition_notes
     type: path
@@ -51,6 +54,7 @@ Invoke during Step 5 of design-create-compositions (Round 3, sequential). Runs a
 | `ia_pages` | array | Yes | All pages from IA with pageType classifications |
 | `content_path` | string | Yes | Writer deliverables root containing `manifest.yaml` and written page files |
 | `unit_specs_path` | string | No | Writer-copy unit specs used to resolve `propsSource` bindings against `canonical_section_props` |
+| `component_root` | path | No | Component root a matched map entry resolves under: `<project>/src/components`, or `<project>/src/offers/<slug>/components` when `offer_slug` is bound |
 | `design_system_path` | string | Yes | Design system tokens; the declared background names that string `background`/`bodyBackground` values must resolve to |
 
 ## Process
@@ -299,16 +303,16 @@ An unreferenced id or an unresolvable page file -> `HALT: ORPHAN_SECTION: [page,
 Run the candidate-binding check over every composition file and every member page:
 
 ```
-bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <content_path> <component_map> <asset_root> <ia_pages>
+bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <content_path> <component_map> <asset_root> <ia_pages> --component-root <component_root>
 ```
 
-Once per composition file (each `custom/[slug].json` and `templates/[type].json`); `<content_path>` is the writer deliverables root, `<component_map>` is `_component-map.json`, `<asset_root>` is the filesystem root bound media values must exist beneath after the `/.spec/` or `/public/` prefix gate (a missing file fails `unresolved-ref`), and `<ia_pages>` is the IA `architecture.md` path whose site tree supplies the known route set for link resolution (pass `-` when no IA file applies).
+Once per composition file (each `custom/[slug].json` and `templates/[type].json`); `<content_path>` is the writer deliverables root, `<component_map>` is `_component-map.json`, `<asset_root>` is the filesystem root bound media values must exist beneath after the `/.spec/` or `/public/` prefix gate (a missing file fails `unresolved-ref`), `<component_root>` is the bound component root from the `component_root` input, and `<ia_pages>` is the IA `architecture.md` path whose site tree supplies the known route set for link resolution (pass `-` when no IA file applies). A `matched` map entry's `astroComponent` resolves under `<component_root>` — never the map's folder; entries whose `status` is not `matched` are never read, and a `matched` entry that is empty, names a directory or a missing file, or has no bound `--component-root` reports `props-unavailable` as `<component>:unreadable` instead of reading a file.
 
 Rules:
 
 1. For template compositions the check runs once per `pages[]` member — the same `binding` is applied against each member page's own writer source inventory, so a blank `shown` prop fails on that page only.
 2. A conditional section absent on a page is skipped for that page.
-3. Each finding line names `page`, `consumerId`, `rule`, `target`, `producer`. Rules: `unbound-unit`, `broken-relation`, `n1-unresolved`, `binding-invalid`, `props-misfit`, `blank-shown`, `unresolved-ref`, plus the CLI-emitted `binding-missing`, `props-unavailable` and `error`. `binding-invalid` fires when the binding's consumer ID, component or ordered sources disagree with the normalized section authority, or when a ref (or ref-list element) points at a source outside `binding.sources`. `props-unavailable` fires when the component map names an `astroComponent` that is missing, unparseable, or declares an `interface Props` yielding no props — a declared Props contract never silently disables. Findings route to `design-create-compositions`.
+3. Each finding line names `page`, `consumerId`, `rule`, `target`, `producer`. Rules: `unbound-unit`, `broken-relation`, `n1-unresolved`, `binding-invalid`, `props-misfit`, `blank-shown`, `unresolved-ref`, plus the CLI-emitted `binding-missing`, `props-unavailable` and `error`. `binding-invalid` fires when the binding's consumer ID, component or ordered sources disagree with the normalized section authority, or when a ref (or ref-list element) points at a source outside `binding.sources`. `props-unavailable` fires when a `matched` component-map entry is unreadable — no bound component root, an empty `astroComponent`, a missing path, a directory, an unparseable file, or an `interface Props` yielding no props — as `<component>:unreadable`; a declared Props contract never silently disables. Findings route to `design-create-compositions`.
 
 Any finding -> **HALT** listing every finding line. Findings are never HALT-skipped silently.
 
@@ -317,7 +321,7 @@ Any finding -> **HALT** listing every finding line. Findings are never HALT-skip
 Run the same binding CLI with the action-function flags over every composition file and every member page:
 
 ```
-bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <content_path> <component_map> <asset_root> <ia_pages> [--phone V] [--email V] [--forms-config P] [--intake-root R]
+bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <content_path> <component_map> <asset_root> <ia_pages> --component-root <component_root> [--phone V] [--email V] [--forms-config P] [--intake-root R]
 ```
 
 Beyond the Gate 12 rules, the CLI emits findings under rules `placeholder-target` (blank or placeholder link/form-action target), `contact-mismatch` (phone/email props and `tel:`/`mailto:` hrefs disagreeing with the business source), `action-missing` (a `cta`-role section showing no action prop, target suffixed `condition-resolved` when a conditional section's sources are present), `form-provenance` (a wired form action matching zero or 2+ `forms.yaml` entries on its page route + action — an entry matches when its `source` normalizes to the page route and its `action` equals the wired value — or a matched entry whose `source_ref` provision receipt does not resolve under `--intake-root`), and fragment `unresolved-ref` (a `#frag` or `/route/#frag` target whose anchor is missing on a known page).
