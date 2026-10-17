@@ -1108,7 +1108,7 @@ interface DilutorEvidenceRow {
 }
 
 interface DilutorAttempt {
-  kind: 'response' | 'challenge' | 'timeout' | 'connection_failure' | 'redirect_loop' | 'redirect_hop_limit';
+  kind: 'response' | 'challenge' | 'timeout' | 'connection_failure' | 'redirect_loop' | 'redirect_hop_limit' | 'redirect_invalid_location';
   status: number | null;
   final_url: string;
 }
@@ -1157,6 +1157,7 @@ async function fetchDilutorOnce(url: string): Promise<DilutorAttempt> {
     if (response.status < 300 || response.status >= 400 || location === null) {
       return { kind: 'response', status: response.status, final_url: current };
     }
+    if (!URL.canParse(location, current)) return { kind: 'redirect_invalid_location', status: response.status, final_url: current };
     const next = new URL(location, current).href;
     if (visited.has(next)) return { kind: 'redirect_loop', status: response.status, final_url: current };
     if (hops >= DILUTOR_MAX_HOPS) return { kind: 'redirect_hop_limit', status: response.status, final_url: current };
