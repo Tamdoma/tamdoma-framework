@@ -144,6 +144,21 @@ describe('processProgression blueprint check-first', () => {
     expect(stepCommits()).toEqual([]);
   });
 
+  test('completion matching a stale index preserves the saved phase and names reconcile', () => {
+    const content = standardState(1, 1000).replace('phase: phase-b', 'phase: phase-a');
+    const statePath = writeBlueprintState(content);
+    const spy = spyOn(console, 'error');
+    processProgression(ctxFor(1, 2000, statePath, content));
+    const emitted = spy.mock.calls.map((call) => String(call[0])).join('\n');
+    spy.mockRestore();
+
+    expect(fs.readFileSync(statePath, 'utf8')).toBe(content);
+    expect(readHookState(true).checkpoint_gate).toBeUndefined();
+    expect(readHookState(true).cohort_tracker).toBeUndefined();
+    expect(stepCommits()).toEqual([]);
+    expect(emitted).toContain('reconcile-phase');
+  });
+
   test('equal tick (opened_at == phase_entered_at) is refused with no effect', () => {
     const content = standardState(1, 5000);
     const statePath = writeBlueprintState(content);
