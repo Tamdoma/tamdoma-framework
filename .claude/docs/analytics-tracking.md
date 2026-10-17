@@ -829,18 +829,16 @@ Before using analytics automation, you need to configure API credentials.
 │  GOOGLE_OAUTH_CLIENT_SECRET=your-client-secret                  │
 │  GOOGLE_OAUTH_REFRESH_TOKEN=your-refresh-token                  │
 │                                                                 │
-│  STEP 6: Configure Account IDs                                  │
-│  ═════════════════════════════                                  │
-│  Create /.spec/shared/business/integrations/google-analytics.yaml:         │
+│  STEP 6: Configure Target IDs                                   │
+│  ═══════════════════════════                                    │
+│  Info-gathering writes                                          │
+│  /.spec/shared/business/integrations/google-analytics.yaml:     │
 │                                                                 │
 │  gtm:                                                           │
-│    parent_account_id: "123456789"     # greenfield create       │
-│    container_public_id: "GTM-XXXXXX"  # or an existing container│
+│    container_public_id: "GTM-XXXXXX"  # existing container     │
 │  ga4:                                                           │
-│    parent_account_id: "987654321"     # greenfield create       │
-│    measurement_id: "G-XXXXXXXXXX"     # or an existing stream   │
-│  analytics_apply:                                               │
-│    decision: declined                 # ship un-configured      │
+│    measurement_id: "G-XXXXXXXXXX"     # existing web stream    │
+│    property_id: "987654321"          # existing property       │
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
 ```

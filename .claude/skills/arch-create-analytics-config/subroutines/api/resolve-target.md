@@ -3,9 +3,10 @@ name: api/resolve-target
 parent_skill: arch-create-analytics-config
 version: "1.0.0"
 description: |
-  Resolves the GTM container and GA4 property/stream to operate on.
-  Greenfield creates new resources; configure-existing resolves operator-supplied
-  public IDs to canonical API paths. Runs before workspace resolution.
+  Resolves the existing GTM container and GA4 property/stream to operate on,
+  translating operator-supplied public IDs to canonical API paths.
+  Runs before workspace resolution. Apply only ever configures existing
+  resources; info-gathering owns creation of anything missing.
 inputs:
   required:
     - key: mode
@@ -14,31 +15,16 @@ inputs:
     - key: api_mode
       type: string
       description: "API availability from check-credentials ('enabled' or 'disabled')"
-    - key: target_mode
-      type: string
-      description: "Resource target shape from check-credentials ('greenfield' or 'existing')"
   optional:
     - key: gtm_container_public_id
       type: string
-      description: "Operator GTM container public ID (GTM-XXXX) for configure-existing"
+      description: "Operator GTM container public ID (GTM-XXXX) to configure"
     - key: ga4_measurement_id
       type: string
-      description: "Operator GA4 measurement ID (G-XXXX) for configure-existing"
+      description: "Operator GA4 measurement ID (G-XXXX) for stream selection"
     - key: ga4_property_id
       type: string
-      description: "Operator GA4 property ID for configure-existing"
-    - key: gtm_parent_account
-      type: string
-      description: "GTM parent account ID for greenfield container creation"
-    - key: ga4_parent_account
-      type: string
-      description: "GA4 parent account ID for greenfield property creation"
-    - key: client_name
-      type: string
-      description: "Display name for created GTM/GA4 resources (greenfield)"
-    - key: website_url
-      type: string
-      description: "Website URL for the GA4 data stream (greenfield)"
+      description: "Operator GA4 property ID needed to resolve the data stream"
 outputs:
   - key: container_path
     type: string
@@ -54,7 +40,7 @@ outputs:
     description: "GA4 measurement ID (G-XXXX)"
   - key: target_resolution_mode
     type: string
-    description: "How the target was resolved ('greenfield-created' or 'existing-resolved')"
+    description: "How the target was resolved ('existing-resolved')"
 ---
 
 # Resolve Target
@@ -67,11 +53,15 @@ IDs to canonical API paths, so this subroutine sits in front of the unchanged
 `api/workspace-resolver` and `apply/execute-api-sequence` and feeds them the same
 downstream values they already expect.
 
+Apply only ever configures existing resources. A client missing a GTM
+container or GA4 property creates it in their Google account during
+info-gathering; no apply step creates Google resources.
+
 ## When to Use
 
 - Only in `mode=apply` with `api_mode=enabled`
 - At the head of Phase 5 (Apply), before `api/workspace-resolver`
-- After `api/check-credentials` has set `target_mode`
+- After `api/check-credentials` has confirmed the election and credentials
 
 ## Input
 
@@ -79,9 +69,7 @@ downstream values they already expect.
 |-------|--------|-------------|
 | `mode` | load-handoff | Execution mode |
 | `api_mode` | check-credentials | API availability |
-| `target_mode` | check-credentials | "greenfield" or "existing" |
-| existing-target IDs | check-credentials / integrations | Operator container/property IDs |
-| parent accounts | check-credentials / integrations | Greenfield create IDs |
+| target IDs | check-credentials / integrations | Operator container/property IDs |
 
 ## Skip Conditions
 
@@ -96,8 +84,6 @@ IF api_mode == "disabled":
 ```
 
 ## Process
-
-### Branch A: target_mode == "existing" (configure-existing)
 
 ```
 # 1. Resolve the GTM container path from the public ID
@@ -142,43 +128,15 @@ IF ga4_property_id is present:
 ELSE IF ga4_measurement_id is present:
   HALT: TARGET_AMBIGUOUS: ga4.measurement_id given without ga4.property_id; add property_id to resolve the stream
 ELSE:
-  HALT: TARGET_NOT_FOUND: configure-existing needs a GA4 property_id (and measurement_id)
+  HALT: TARGET_NOT_FOUND: apply needs a GA4 property_id (and measurement_id)
 
 target_resolution_mode = "existing-resolved"
-```
-
-### Branch B: target_mode == "greenfield" (create new)
-
-```
-# Create the container (needs gtm_parent_account)
-Invoke subroutine: _shared/connectors/gtm-api
-  endpoint: {gtm_parent_account}/containers
-  method: POST
-  body: { "name": client_name, "usageContext": ["web"] }
-
-container_path = response.path
-public_container_id = response.publicId
-
-# Create the property + web data stream (needs ga4_parent_account)
-Invoke subroutine: _shared/connectors/ga4-admin-api
-  endpoint: properties
-  method: POST
-  body: { "parent": "accounts/{ga4_parent_account}", "displayName": client_name, ... }
-property_name = response.name
-
-Invoke subroutine: _shared/connectors/ga4-admin-api
-  endpoint: {property_name}/dataStreams
-  method: POST
-  body: { "type": "WEB_DATA_STREAM", "webStreamData": { "defaultUri": website_url }, "displayName": client_name }
-measurement_id = response.webStreamData.measurementId
-
-target_resolution_mode = "greenfield-created"
 ```
 
 ### Converge
 
 ```
-Both branches return: container_path, public_container_id, property_name, measurement_id
+Returns: container_path, public_container_id, property_name, measurement_id
 These feed api/workspace-resolver (container_path) and apply/execute-api-sequence.
 ```
 
@@ -190,7 +148,7 @@ These feed api/workspace-resolver (container_path) and apply/execute-api-sequenc
 | `public_container_id` | string | GTM container public ID |
 | `property_name` | string | Canonical GA4 property path |
 | `measurement_id` | string | GA4 measurement ID |
-| `target_resolution_mode` | string | "greenfield-created" or "existing-resolved" |
+| `target_resolution_mode` | string | "existing-resolved" |
 
 ## Error Handling
 
@@ -204,7 +162,6 @@ These feed api/workspace-resolver (container_path) and apply/execute-api-sequenc
 ## Validation
 
 - [ ] Skip conditions checked (plan / API disabled)
-- [ ] Existing branch resolves container_path from public ID (with list fallback)
-- [ ] Existing branch HALTs on an already Tamdoma-published container
-- [ ] Greenfield branch creates container + property + stream
-- [ ] Both branches return container_path, property_name, measurement_id
+- [ ] Container path resolved from public ID (with list fallback)
+- [ ] HALTs on an already Tamdoma-published container
+- [ ] Returns container_path, property_name, measurement_id

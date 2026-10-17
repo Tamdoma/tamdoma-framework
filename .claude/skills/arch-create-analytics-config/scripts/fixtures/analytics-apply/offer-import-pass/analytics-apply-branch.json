@@ -3,7 +3,6 @@
   "decision": "offer-import",
   "mode": "apply",
   "api_mode": "disabled",
-  "target_mode": "existing",
   "offer_slug": "offer-b",
   "oauth_present": false,
   "integrations_present": true,

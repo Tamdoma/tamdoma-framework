@@ -3,7 +3,6 @@
   "decision": "declined",
   "mode": "apply",
   "api_mode": "disabled",
-  "target_mode": "existing",
   "oauth_present": false,
   "integrations_present": false,
   "missing_env": [

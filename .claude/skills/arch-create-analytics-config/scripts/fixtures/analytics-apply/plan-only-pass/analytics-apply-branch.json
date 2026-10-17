@@ -3,7 +3,6 @@
   "decision": "declined",
   "mode": "apply",
   "api_mode": "disabled",
-  "target_mode": "greenfield",
   "oauth_present": false,
   "integrations_present": false,
   "missing_env": [
@@ -12,8 +11,8 @@
     "GOOGLE_OAUTH_REFRESH_TOKEN"
   ],
   "missing_integrations": [
-    "gtm.parent_account_id",
-    "ga4.parent_account_id"
+    "gtm.container_public_id",
+    "ga4.property_id"
   ],
   "existing_targets": {
     "gtm_container_public_id": null,
