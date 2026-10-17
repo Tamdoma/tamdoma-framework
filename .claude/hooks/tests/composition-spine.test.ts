@@ -1487,8 +1487,8 @@ describe('finalize recording: receiving-contract run', () => {
     expect(notes).toContain('IA `spine.md`');
     expect(notes).toContain('Family Assignment');
     expect(notes).toMatch(/Assignment check passed: YES/);
-    // The secondary set comes only from ia_path's SECONDARY rows.
-    expect(notes).toContain('secondary = contact');
+    // The secondary exclusion comes only from ia_path's SECONDARY rows.
+    expect(notes).toContain('SECONDARY pages: 1 excluded (contact');
   });
 
   test('the recorded run finishes with the gates passing', () => {

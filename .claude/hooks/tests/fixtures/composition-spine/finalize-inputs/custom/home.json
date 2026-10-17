@@ -1,0 +1,52 @@
+{
+  "$schema": "composition-v1",
+  "page": "/",
+  "pageType": "CUSTOM",
+  "title": "Spine Fixture Plumbing — Home",
+  "bodyBackground": "base",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-section-content",
+      "variant": "base",
+      "rationale": "Home intro block; the fixture writer walk never produced a home unit, so the composition binds literal props instead of writer sources.",
+      "content_mapping": "props",
+      "shape": "body-prose",
+      "consumer": "home-intro",
+      "binding": {
+        "consumer_id": "home-intro",
+        "sources": [],
+        "component": "comp-section-content",
+        "props": {
+          "blocks": {
+            "literal": [
+              "Spine Fixture Plumbing serves Fairbrook, OH with licensed plumbing repair, drain cleaning and water heater service. Same-day response inside Fairbrook and the Lake County suburbs."
+            ]
+          }
+        },
+        "shown": ["blocks"]
+      }
+    },
+    {
+      "order": 2,
+      "component": "comp-section-cta",
+      "variant": "base",
+      "rationale": "Terminal CTA with a bound action target so the action-function gate sees a wired call to the contact route.",
+      "content_mapping": "props",
+      "shape": "cta",
+      "consumer": "home-cta",
+      "binding": {
+        "consumer_id": "home-cta",
+        "sources": [],
+        "component": "comp-section-cta",
+        "props": {
+          "headline": { "literal": "Schedule plumbing repair today" },
+          "body": { "literal": "Call the Fairbrook team for same-day service." },
+          "ctaText": { "literal": "Call now" },
+          "ctaHref": { "literal": "/contact/" }
+        },
+        "shown": ["headline", "body", "ctaText", "ctaHref"]
+      }
+    }
+  ]
+}

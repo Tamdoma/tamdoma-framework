@@ -91,7 +91,7 @@ const OPERATOR_VALUES: UserOverlay = {
   objective:
     'Validate the composition deliverables for the Spine Fixture Plumbing site. ' +
     'Run every composition-validator gate in order over the staged ' +
-    'templates/service.json, write the validation report ' +
+    'templates/service.json and custom/home.json, write the validation report ' +
     'to _composition-notes.md and the vocabulary manifest to _vocabulary-manifest.json ' +
     'under output_path, and record the run in the handoff log.',
   inputs: {
@@ -116,6 +116,12 @@ function stageSpec(): StageSpec {
       // The composition deliverables the finalize run validates: stage-2's
       // composer output (the only recorded all-gates-YES composition set).
       { from: path.join(REC, 'stage-2', 'output', 'templates'), to: OUT_DIR_REL + '/templates' },
+      // Gate 1 requires a composition for every CUSTOM IA page; the family IA
+      // lists Home `/` as CUSTOM but the recorded walk never composed it (out
+      // of stage-2's objective scope). finalize-inputs/custom/home.json is the
+      // composer-shaped coverage file the live run validates — props-only
+      // literal bindings, verified against check-candidate-bindings.js.
+      { from: path.join(FIXTURES, 'finalize-inputs', 'custom'), to: OUT_DIR_REL + '/custom' },
       // Pre-staged SECONDARY list (contact) so Gate 0's --secondary file exists.
       { from: path.join(REC, 'stage-2', 'output', '_secondary-units.txt'), to: OUT_DIR_REL + '/_secondary-units.txt' },
       // Producer-pattern destinations the resolver's canonical bindings hit.
