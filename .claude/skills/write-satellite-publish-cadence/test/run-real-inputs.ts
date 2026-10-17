@@ -519,9 +519,22 @@ assert(wrongNet.output.includes("NETWORK_ID_MISMATCH") || wrongNet.output.includ
 assertTreeUnchanged(wrongBefore, wrongConsumer, "wrong-network config refusal");
 writeJson(configPathOf(wrongConsumer), wrongConfig);
 
-// Stale config: the ledger's recorded config_hash no longer matches.
+// Wrong-network ledger: config intact with a valid hash, only the ledger's
+// network_id changes. The ledger/config ID comparison must refuse by name.
 const wrongLedgerPath = ledgerPathOf(wrongConsumer);
 const wrongLedger = readJson<Ledger>(wrongLedgerPath);
+const trueLedgerNetworkId = wrongLedger.network_id;
+wrongLedger.network_id = "other-network-2026-q1";
+writeJson(wrongLedgerPath, wrongLedger);
+const wrongLedgerBefore = treeBytes(wrongConsumer);
+const wrongLedgerRun = runEngine(wrongConsumer, ["--dry-run"]);
+assert(wrongLedgerRun.exitCode !== 0, "wrong-network ledger must fail");
+assert(wrongLedgerRun.output.includes("NETWORK_ID_MISMATCH"), `wrong-network ledger must fail naming NETWORK_ID_MISMATCH\n${wrongLedgerRun.output}`);
+assertTreeUnchanged(wrongLedgerBefore, wrongConsumer, "wrong-network ledger refusal");
+wrongLedger.network_id = trueLedgerNetworkId;
+writeJson(wrongLedgerPath, wrongLedger);
+
+// Stale config: the ledger's recorded config_hash no longer matches.
 wrongLedger.config_hash = "stale";
 writeJson(wrongLedgerPath, wrongLedger);
 const staleBefore = treeBytes(wrongConsumer);
