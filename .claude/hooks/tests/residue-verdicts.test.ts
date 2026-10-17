@@ -287,6 +287,23 @@ describe('criterion 2: a finished rerun replaces earlier findings', () => {
 });
 
 describe('criterion 3: another unit never retires a finding', () => {
+  test('B-F2 A-F1: retirement keeps findings from a previous entry and unattributed history', () => {
+    for (const finding_id of ['previous', 'current']) {
+      setPendingVerificationGate({ skill: SKILL, gateId: 'entry-gate', script: 's.sh', phase: PHASE, output: finding_id, finding_id });
+      seedCheckerProblem('entry-gate', finding_id);
+    }
+    const orphanId: string = seedCheckerProblem('entry-gate', 'orphan');
+    mutateHookStateStrict((state) => {
+      state.pending_verification_gates!['entry-gate::previous'].set_at = ENTERED_AT - 1;
+      state.pending_verification_gates!['entry-gate::current'].set_at = ENTERED_AT + 1;
+    });
+    recordGateRun(SKILL, 'entry-gate', PHASE, ENTERED_AT + 10, {}, undefined, { entered_at: ENTERED_AT, unit_ids: null });
+    expect(findingIds()).toEqual(['previous']);
+    expect(readHookState().triage_problems![checkerProblemId('entry-gate', 'previous', PHASE)].retired_at).toBeUndefined();
+    expect(readHookState().triage_problems![checkerProblemId('entry-gate', 'current', PHASE)].retired_at).toBe(ENTERED_AT + 10);
+    expect(readHookState().triage_problems![orphanId].retired_at).toBeUndefined();
+  });
+
   test('B-F1: identical failures remain separate when a sibling unit passes', () => {
     writeScript('echo-fail.ts', ECHO_FAIL_SCRIPT);
     writeGates([{ id: 'g1', type: 'script', script: 'scripts/echo-fail.ts', blocking: true }]);
