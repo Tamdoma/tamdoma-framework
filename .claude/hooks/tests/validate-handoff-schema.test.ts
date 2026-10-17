@@ -3144,13 +3144,18 @@ function makeAstroArtifactRootHandoff(outputPath: string): Record<string, unknow
     inputs: {
       output_path: outputPath,
       project_name: 'test-project',
-      site_url: 'https://test-project.example'
+      site_url: 'https://test-project.example',
+      project_path: '.spec/development/projects/test-project',
+      component_library_path: '.spec/development/deliverables/design/components/test-project/',
+      composition_maps_path: '.spec/development/deliverables/design/compositions/test-project/',
+      analytics_config_path: '.spec/development/deliverables/architecture/analytics-config/test-project/analytics-config.yaml',
+      schema_recommendations_path: '.spec/development/deliverables/testing/seo-planning/test-project/schema-recommendations.md'
     },
     outputs: {
       deliverable_dir: '.spec/development/deliverables/test-subroutine-contracts/',
       log_path: '.spec/development/logs/dev-build-astro/test.md'
     },
-    verified_inputs: ['output_path'],
+    verified_inputs: ['output_path', 'project_path', 'component_library_path', 'composition_maps_path', 'analytics_config_path', 'schema_recommendations_path'],
     user_confirmation: { proceed: true }
   };
 }
@@ -4717,7 +4722,12 @@ test('dev-build-astro handoff without subroutine remains valid', () => {
       output_path: 'website/test-project',
       project_name: 'test-project',
       site_url: 'https://test-project.example',
-      business_data_path: '.spec/shared/business/'
+      business_data_path: '.spec/shared/business/',
+      project_path: '.spec/development/projects/test-project',
+      component_library_path: '.spec/development/deliverables/design/components/test-project/',
+      composition_maps_path: '.spec/development/deliverables/design/compositions/test-project/',
+      analytics_config_path: '.spec/development/deliverables/architecture/analytics-config/test-project/analytics-config.yaml',
+      schema_recommendations_path: '.spec/development/deliverables/testing/seo-planning/test-project/schema-recommendations.md'
     },
     outputs: {
       deliverable_dir: '.spec/development/deliverables/test-subroutine-contracts/',

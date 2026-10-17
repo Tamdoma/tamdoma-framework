@@ -1648,7 +1648,12 @@ test('complete synthetic handoff is admitted with or without verified_inputs', (
       output_path: 'website/resolver-test',
       project_name: 'resolver-test',
       site_url: 'https://resolver-test.example',
-      business_data_path: '.spec/shared/business/'
+      business_data_path: '.spec/shared/business/',
+      project_path: '.spec/development/projects/resolver-test',
+      component_library_path: '.spec/development/deliverables/design/components/resolver-test/',
+      composition_maps_path: '.spec/development/deliverables/design/compositions/resolver-test/',
+      analytics_config_path: '.spec/development/deliverables/architecture/analytics-config/resolver-test/analytics-config.yaml',
+      schema_recommendations_path: '.spec/development/deliverables/testing/seo-planning/resolver-test/schema-recommendations.md'
     },
     outputs: {
       deliverable_dir: '.spec/development/deliverables/resolver-test/',
