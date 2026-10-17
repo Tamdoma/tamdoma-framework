@@ -77,6 +77,8 @@ const {
 } = require('../infrastructure/hook-state-core') as typeof import('../infrastructure/hook-state-core');
 const {
   bindDispatchAgent,
+  holdPendingStop,
+  recordAgentStart,
   stampDispatchForked
 } = require('../infrastructure/hook-state-tracking') as typeof import('../infrastructure/hook-state-tracking');
 const { openDeclaredOutputAuthority } = require('../pretool/declared-output-window') as typeof import('../pretool/declared-output-window');
@@ -570,6 +572,34 @@ test('drain: a held terminal stop completes with the same handback report a live
     expect(records.length, 'one evidence record from the drain').toBe(1);
     expect(records[0].source, 'drained stop stamps the early-stop source').toBe('early-stop');
   });
+}, { timeout: 120000 });
+
+test('drain: a resumed worker stays open when its start shares the stop timestamp or precedes the hold write', async () => {
+  const scenarios: readonly string[] = ['same-millisecond', 'before-hold'];
+  for (const scenario of scenarios) {
+    await inTempRoot(async () => {
+      const run: RunCtx = seedRun('drain-resumed-' + scenario, 'sess-drain-resumed-' + scenario);
+      await seedAdmission(SKILL, run.handoff, run.sessionId, run.toolUseId);
+      writeSuccessLog(run.log);
+      await replay({ probe: 'p10', worker: P10_WORKER, sessionId: run.sessionId, ending: { kind: 'handback' }, through: 8 });
+      const held: import('../infrastructure/hook-state-core').PendingSkillStop = getPendingStops()[run.sessionId + ':' + P10_WORKER];
+      expect(held.rule_outcome).toBe('terminal');
+
+      // Synthetic timing on the recorded stop/resume pattern (p12): force
+      // equal timestamps or a resume between the stop and hold mutations.
+      recordAgentStart(run.sessionId, P10_WORKER, held.received_at);
+      if (scenario === 'before-hold') {
+        holdPendingStop(run.sessionId, P10_WORKER, held.last_assistant_message, held, held.received_at + 1);
+      }
+
+      const receipt: ReturnType<typeof spawnSync> = runPosttoolReceipt(run.sessionId, run.handoff, run.toolUseId, P10_WORKER);
+      expect(receipt.status, scenario + ': ' + receipt.stderr).toBe(0);
+      const dispatch: import('../infrastructure/hook-state-core').SkillDispatch = getDispatches()[normalizeRepoRelative(run.handoff)];
+      expect(dispatch.claimed_at, scenario).toBe(undefined);
+      expect(dispatch.completed_at, scenario).toBe(undefined);
+      expect(readEvidenceRecords().length, scenario).toBe(0);
+    });
+  }
 }, { timeout: 120000 });
 
 test('effort: p6 and p10 unmodified transcripts verify on the handback-result tail with stop_reason null', async () => {
