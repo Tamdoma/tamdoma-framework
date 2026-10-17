@@ -8,7 +8,7 @@ import { buildRecordFileHash, ledgerBuildContract, parseBuildRecord, staleBuildI
 import { openCycleSite } from "../../../../../workspaces/seo/satellite-network/lib/update-cycle";
 import type { NetworkLedger } from "../../../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import { BUILD_DIST_PATH, BUILD_REPORT_PATH, BUILD_SUMMARY_PATH, DEPLOY_LOG_PATH, DOMAIN_PURCHASE_LOG_PATH } from "../../../scripts/libraries/paths";
-import { assertWranglerVersion, WranglerRunner } from "../../../scripts/libraries/wrangler-runner";
+import { assertWranglerVersion } from "../../../scripts/libraries/wrangler-runner";
 import { redact } from "../../../../_shared/libraries/secret-env";
 import { requestCloudflareWorkersApi, workersQuotaExhausted } from "../../../../_shared/libraries/cf-workers-deploy";
 
@@ -83,33 +83,34 @@ const rendererSiteUrl = (site: SiteLedger, siteId: string): string => {
   return "https://" + name.replace(/^https?:\/\//, "").replace(/\/+$/, "");
 };
 
-export const assertWhoami = async (wrangler: WranglerRunner, account: ResolvedCloudflareAccount): Promise<void> => {
-  const whoami = await wrangler.json<{ account_id?: string; account?: { id?: string } }>(["whoami", "--json"], "validation/preflight");
-  const actual = whoami.account_id ?? whoami.account?.id;
-  if (actual !== account.resolved_account_id) {
-    halt("CF_ACCOUNT_FINGERPRINT_MISMATCH", "wrangler token resolves to a different account", "validation/preflight", {
-      expected_account_id: account.resolved_account_id,
-      actual_account_id: actual ?? null,
-    });
-  }
-};
-
-export const assertProjectQuota = async (run: DeploymentRun): Promise<DeployLog["quota_check"]> => {
-  const response = await requestCloudflareWorkersApi<{ result?: WorkerScriptRecord[] }>({
-    url: `https://api.cloudflare.com/client/v4/accounts/${run.account.resolved_account_id}/workers/scripts`,
-    apiToken: run.account.resolved_api_token,
+// The one access check for deploy and shutdown: the account-scoped Workers
+// scripts list. A valid envelope passes even with an empty result; a denied
+// read or a malformed success halts. Quota math stays in assertProjectQuota.
+export const listWorkerScripts = async (
+  account: ResolvedCloudflareAccount,
+  retry: { retries: number; initialBackoffSeconds: number; maxBackoffSeconds: number },
+): Promise<WorkerScriptRecord[]> => {
+  const response = await requestCloudflareWorkersApi<{ success?: boolean; result?: WorkerScriptRecord[] }>({
+    url: `https://api.cloudflare.com/client/v4/accounts/${account.resolved_account_id}/workers/scripts`,
+    apiToken: account.resolved_api_token,
     method: "GET",
-    retries: run.config.infrastructure.cf_api_max_retries ?? 5,
-    initialBackoffSeconds: run.config.infrastructure.cf_api_initial_backoff_seconds ?? 2,
-    maxBackoffSeconds: run.config.infrastructure.cf_api_max_backoff_seconds ?? 60,
+    retries: retry.retries,
+    initialBackoffSeconds: retry.initialBackoffSeconds,
+    maxBackoffSeconds: retry.maxBackoffSeconds,
   });
   if (!response.ok) {
     const redactedBody = redact(response.bodyText);
     if (workersQuotaExhausted(response.bodyText)) halt("CF_ACCOUNT_QUOTA_EXHAUSTED", redactedBody, "validation/preflight", { status: response.status });
     halt("WRANGLER_PROJECT_FAILED", redactedBody, "validation/preflight", { status: response.status });
   }
-  const scripts = response.payload;
-  const projectList = Array.isArray(scripts.result) ? scripts.result : [];
+  const envelope = response.payload;
+  if (envelope.success !== true || !Array.isArray(envelope.result)) {
+    halt("WRANGLER_PROJECT_FAILED", "workers scripts list returned a malformed success envelope", "validation/preflight", { status: response.status });
+  }
+  return envelope.result;
+};
+
+export const assertProjectQuota = (projectList: WorkerScriptRecord[], run: DeploymentRun): DeployLog["quota_check"] => {
   const hardLimit = run.config.infrastructure.cf_account_project_hard_limit ?? 25;
   const warningThreshold = run.config.infrastructure.cf_account_quota_warn_threshold_pct ?? 80;
   const existing = projectList.some((project) => project.id === run.projectName);
@@ -136,8 +137,12 @@ export const runPreflight = async (run: DeploymentRun, requiredWranglerVersion: 
   let quotaCheck: DeployLog["quota_check"] = { project_count: null, hard_limit: null, warn_threshold_pct: null, warning: null };
   if (!run.dryRun) {
     await assertWranglerVersion(requiredWranglerVersion);
-    await assertWhoami(run.wrangler, run.account);
-    quotaCheck = await assertProjectQuota(run);
+    const scripts = await listWorkerScripts(run.account, {
+      retries: run.config.infrastructure.cf_api_max_retries ?? 5,
+      initialBackoffSeconds: run.config.infrastructure.cf_api_initial_backoff_seconds ?? 2,
+      maxBackoffSeconds: run.config.infrastructure.cf_api_max_backoff_seconds ?? 60,
+    });
+    quotaCheck = assertProjectQuota(scripts, run);
   }
   const recordedHash = readRecordedOutputHash(ledger, run.handoff.inputs.site_id);
   const distHash = rendererContract
@@ -149,16 +154,25 @@ export const runPreflight = async (run: DeploymentRun, requiredWranglerVersion: 
 
 // Shutdown preflight (plan D6): account and worker name come from the site
 // receipt, so there is no ledger read, quota projection, or build freshness
-// check. Dry run skips both wrangler calls.
+// check. A receipt account id differing from the resolved account is refused
+// before any check, including dry runs. Dry run skips the wrangler and API
+// calls.
 export const runShutdownPreflight = async (input: {
   account: ResolvedCloudflareAccount;
-  wrangler: WranglerRunner;
   requiredWranglerVersion: string;
   dryRun: boolean;
+  expectedAccountId: string;
+  cfApiRetry: { retries: number; initialBackoffSeconds: number; maxBackoffSeconds: number };
 }): Promise<void> => {
+  if (input.expectedAccountId !== input.account.resolved_account_id) {
+    halt("CF_ACCOUNT_FINGERPRINT_MISMATCH", "receipt account id differs from the resolved account", "validation/preflight", {
+      expected_account_id: input.account.resolved_account_id,
+      actual_account_id: input.expectedAccountId,
+    });
+  }
   if (input.dryRun) return;
   await assertWranglerVersion(input.requiredWranglerVersion);
-  await assertWhoami(input.wrangler, input.account);
+  await listWorkerScripts(input.account, input.cfApiRetry);
 };
 
 export const existingSkippedDeployLog = async (run: DeploymentRun): Promise<DeployLog | null> => {

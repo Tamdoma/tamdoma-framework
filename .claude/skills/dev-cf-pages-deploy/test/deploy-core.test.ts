@@ -699,6 +699,9 @@ test("liveness retry exhaustion halts after retriable fetch failures", async () 
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes("api.cloudflare.com")) {
+      if (url.includes("/workers/scripts")) {
+        return new Response(JSON.stringify({ success: true, result: [], errors: [], messages: [] }), { status: 200 });
+      }
       return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
     }
     attempts += 1;
@@ -734,6 +737,9 @@ test("liveness rejects non-html success responses", async () => {
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes("api.cloudflare.com")) {
+      if (url.includes("/workers/scripts")) {
+        return new Response(JSON.stringify({ success: true, result: [], errors: [], messages: [] }), { status: 200 });
+      }
       return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
     }
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "content-type": "application/json" } });

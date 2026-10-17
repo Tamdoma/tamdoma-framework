@@ -169,7 +169,13 @@ export const runShutdownDeploy = async (handoffPath: string): Promise<ShutdownSi
     const wrangler = createWranglerRunner(account, dryRun);
     invocations = wrangler.invocations;
     const wranglerVersion = await requiredWranglerVersion();
-    await runShutdownPreflight({ account, wrangler, requiredWranglerVersion: wranglerVersion, dryRun });
+    await runShutdownPreflight({
+      account,
+      requiredWranglerVersion: wranglerVersion,
+      dryRun,
+      expectedAccountId: receipt.cf_account_id,
+      cfApiRetry: SHUTDOWN_RETRY,
+    });
 
     const safeSiteId = inputs.site_id.replace(/[^a-zA-Z0-9-]/g, "-");
     workRoot = await mkdtemp(path.join(tmpdir(), `shutdown-${safeSiteId}-`));
