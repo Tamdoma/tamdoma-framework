@@ -154,6 +154,9 @@ function forkInput(transcriptPath: string | null, overrides: Record<string, unkn
     agentId: AGENT,
     sessionId: SESSION,
     hookEffortLevel: 'medium' as string | null,
+    // These fixtures end on an assistant entry whose text is the default
+    // 'done'; the stop's last message proves arrival.
+    lastAssistantMessage: 'done' as string | null,
     ...overrides,
   };
 }
@@ -202,7 +205,7 @@ describe('buildForkEvidence', () => {
       toolResultEntry('toolu_read'),
       forkAssistant({ content: [{ type: 'text', text: 'part one' }, { type: 'text', text: 'part two' }] }),
     ]);
-    const record = buildForkEvidence(EXPECTED, forkInput(transcriptPath), meta());
+    const record = buildForkEvidence(EXPECTED, forkInput(transcriptPath, { lastAssistantMessage: 'part onepart two' }), meta());
     expect(record.status).toBe('verified');
     expect(record.observed.assistant_messages).toBe(2);
   });
@@ -327,7 +330,7 @@ describe('waitForForkComplete', () => {
     // waitForForkComplete blocks via Atomics.wait so the test thread cannot
     // append mid-wait itself; the spawned process simulates the flush.
     const closerPath = path.join(path.dirname(transcriptPath), 'closer.js');
-    fs.writeFileSync(closerPath, 'setTimeout(function () { require("fs").appendFileSync(process.argv[2], ' + JSON.stringify(JSON.stringify(forkAssistant())) + ' + String.fromCharCode(10)); }, 300);');
+    fs.writeFileSync(closerPath, 'setTimeout(function () { require("fs").appendFileSync(process.argv[2], ' + JSON.stringify(JSON.stringify(forkAssistant({ content: [{ type: 'text', text: 'last message' }] }))) + ' + String.fromCharCode(10)); }, 300);');
     Bun.spawn(['bun', closerPath, transcriptPath], { stdout: 'ignore', stderr: 'ignore' });
 
     holdPendingStop(SESSION, AGENT, 'last message', {
@@ -338,13 +341,14 @@ describe('waitForForkComplete', () => {
     expect(held?.agent_transcript_path).toBe(transcriptPath);
 
     // Mirrors posttool-skill.ts early-stop drain: wait, then build evidence.
-    waitForForkComplete(held!.agent_transcript_path!, AGENT, SESSION);
+    waitForForkComplete(held!.agent_transcript_path!, AGENT, SESSION, held!.last_assistant_message ?? null);
     const record = buildForkEvidence(EXPECTED, {
       kind: 'fork',
       transcriptPath: held!.agent_transcript_path!,
       agentId: AGENT,
       sessionId: SESSION,
       hookEffortLevel: held!.effort_level ?? null,
+      lastAssistantMessage: held!.last_assistant_message ?? null,
     }, meta({ source: 'early-stop' }));
 
     expect(record.status).toBe('verified');

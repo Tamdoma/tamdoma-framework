@@ -2,10 +2,16 @@
 /**
  * SUBAGENTSTOP SKILL HOOK
  *
- * Observational infrastructure only. Completes the Skill dispatch bound to the
- * stopping worker through the shared completeDispatch path. A stop that
- * arrives before its forked receipt is held until the receipt binds the
- * agent; a stop for an unknown agent is held until it expires.
+ * Observational infrastructure only. Completes the Skill dispatch bound to
+ * the stopping worker through the shared completeDispatch path, but only at
+ * the worker's terminal stop: a correlated stop judged against the
+ * agent-lifecycle ledger must carry the worker's successful handback in auto
+ * mode, none of its own background shells listed running, and a terminal
+ * latest stop on every background Agent child it launched. Any earlier stop
+ * is a suspension that leaves the record, window and slot open and stores
+ * its conditions on the record. A stop that arrives before its forked
+ * receipt is held until the receipt binds the agent; a stop for an unknown
+ * agent is held until it expires.
  *
  * Always exits 0: a stop hook never blocks the worker shutdown.
  */
@@ -13,7 +19,8 @@
 import { exitAllow, readHookStdinJson } from '../infrastructure/hook-logger';
 import { captureHookStdin } from './dispatch-costs';
 import { parseHandoffFile } from '../infrastructure/handoff';
-import { holdPendingStop, resolveDispatchByAgent } from '../infrastructure/hook-state';
+import { holdPendingStop, recordAgentStop, recordSuspendedStop, resolveDispatchByAgent } from '../infrastructure/hook-state';
+import type { StopCondition, SuspendedStop } from '../infrastructure/hook-state';
 import { waitForForkComplete } from '../infrastructure/effort-evidence';
 import { completeDispatch } from './skill-completion';
 import { leaseNow, refreshLease } from '../infrastructure/session-lease';
@@ -36,9 +43,22 @@ function effortLevelOf(raw: Record<string, unknown>): string | null {
   return typeof level === 'string' && level !== '' ? level : null;
 }
 
+function backgroundTasksOf(raw: Record<string, unknown>): SuspendedStop['background_tasks'] {
+  const tasks = raw.background_tasks;
+  if (!Array.isArray(tasks)) return undefined;
+  return tasks.filter(
+    (task): task is { id?: string; type?: string; status?: string } =>
+      task !== null && typeof task === 'object' && !Array.isArray(task)
+  ).map((task) => ({
+    id: typeof task.id === 'string' ? task.id : undefined,
+    type: typeof task.type === 'string' ? task.type : undefined,
+    status: typeof task.status === 'string' ? task.status : undefined
+  }));
+}
 
+export type StopOutcome = 'held' | 'completed' | 'noop' | 'suspended' | 'terminal';
 
-export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitMs?: number): Promise<'held' | 'completed' | 'noop'> {
+export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitMs?: number): Promise<StopOutcome> {
   const sessionId = firstNonEmptyString([raw.session_id, raw.sessionId]);
   if (sessionId !== null) {
     try { refreshLease(sessionId, leaseNow()); } catch {}
@@ -46,15 +66,29 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
   const agentId = firstNonEmptyString([raw.agent_id, raw.agentId]);
   if (!sessionId || !agentId) return 'noop';
 
-  const terminalEvidence = firstNonEmptyString([raw.last_assistant_message, raw.lastAssistantMessage]) ?? undefined;
+  const lastAssistantMessage = firstNonEmptyString([raw.last_assistant_message, raw.lastAssistantMessage]);
   const agentTranscriptPath = firstNonEmptyString([raw.agent_transcript_path, raw.agentTranscriptPath]);
   const effortLevel = effortLevelOf(raw);
+  const permissionMode = firstNonEmptyString([raw.permission_mode, raw.permissionMode]);
+  const backgroundTasks = backgroundTasksOf(raw);
+
+  // The rule is judged on the ledger first so a child's terminal stop lands
+  // on its own entry whether or not it binds a dispatch.
+  const recorded = recordAgentStop(sessionId, agentId, {
+    permission_mode: permissionMode ?? undefined,
+    background_tasks: backgroundTasks
+  });
+
   const dispatch = resolveDispatchByAgent(sessionId, agentId);
   if (!dispatch) {
     try {
-      holdPendingStop(sessionId, agentId, terminalEvidence, {
+      holdPendingStop(sessionId, agentId, lastAssistantMessage ?? undefined, {
         agent_transcript_path: agentTranscriptPath ?? undefined,
-        effort_level: effortLevel ?? undefined
+        effort_level: effortLevel ?? undefined,
+        rule_outcome: recorded.outcome,
+        conditions: recorded.conditions,
+        permission_mode: permissionMode ?? undefined,
+        background_tasks: backgroundTasks
       });
     } catch (error) {
       console.log(`[subagentstop-skill] Hold warning: ${(error as Error).message}`);
@@ -62,9 +96,26 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
     return 'held';
   }
 
+  if (recorded.outcome === 'suspended') {
+    try {
+      recordSuspendedStop(dispatch.window_key, {
+        at: recorded.at,
+        agent_transcript_path: agentTranscriptPath ?? undefined,
+        last_assistant_message: lastAssistantMessage ?? undefined,
+        background_tasks: backgroundTasks,
+        permission_mode: permissionMode ?? undefined,
+        effort_level: effortLevel ?? undefined,
+        conditions: recorded.conditions
+      });
+    } catch (error) {
+      console.log(`[subagentstop-skill] Suspension warning: ${(error as Error).message}`);
+    }
+    return 'suspended';
+  }
+
   if (agentTranscriptPath !== null) {
     try {
-      waitForForkComplete(agentTranscriptPath, agentId, sessionId, forkWaitMs);
+      waitForForkComplete(agentTranscriptPath, agentId, sessionId, lastAssistantMessage, forkWaitMs);
     } catch (error) {
       console.log(`[subagentstop-skill] Evidence wait warning: ${(error as Error).message}`);
     }
@@ -76,13 +127,16 @@ export async function handleSubagentStop(raw: Record<string, unknown>, forkWaitM
       skillName: dispatch.skill,
       argsPath: dispatch.handoff_path,
       handoff: parsed ? parsed.handoff : null,
-      terminalEvidence,
+      // The handback report is the evidence HALT and status:failed read; the
+      // stop after a handback carries an empty last message (H5).
+      terminalEvidence: recorded.handback ?? lastAssistantMessage ?? undefined,
       effortEvidence: {
         kind: 'fork',
         transcriptPath: agentTranscriptPath,
         agentId,
         sessionId,
-        hookEffortLevel: effortLevel
+        hookEffortLevel: effortLevel,
+        lastAssistantMessage
       }
     });
   } catch (error) {

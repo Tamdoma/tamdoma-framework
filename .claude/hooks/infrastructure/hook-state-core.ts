@@ -381,6 +381,28 @@ export interface SkillDispatch {
   notice_pending?: boolean;
   notice_line?: string;
   notice_emitted?: boolean;
+  // Latest suspended SubagentStop judged against the terminal rule: the
+  // stop's own fields plus every failed condition. Kept after completion as
+  // the last suspension the record saw; replay readers own its meaning.
+  suspended_stop?: SuspendedStop;
+}
+
+export type StopConditionKind = 'missing-handback' | 'shell-running' | 'child-not-terminal';
+
+export interface StopCondition {
+  kind: StopConditionKind;
+  id?: string;
+  detail: string;
+}
+
+export interface SuspendedStop {
+  at: number;
+  agent_transcript_path?: string;
+  last_assistant_message?: string;
+  background_tasks?: Array<{ id?: string; type?: string; status?: string }>;
+  permission_mode?: string;
+  effort_level?: string;
+  conditions: StopCondition[];
 }
 
 export type CompletionNoticeState = Pick<SkillDispatch,
@@ -394,6 +416,40 @@ export interface PendingSkillStop {
   last_assistant_message?: string;
   agent_transcript_path?: string;
   effort_level?: string;
+  // The terminal-rule verdict computed when the stop arrived, judged again
+  // by the drain when the receipt binds its agent.
+  rule_outcome?: 'terminal' | 'suspended';
+  conditions?: StopCondition[];
+  permission_mode?: string;
+  background_tasks?: Array<{ id?: string; type?: string; status?: string }>;
+}
+
+// Lifecycle ledger: one entry per session+agent, fed by launch receipts,
+// handback receipts, SubagentStart and SubagentStop in their write order.
+// The terminal-stop rule reads this ledger; a child's latest stop event
+// carries the outcome the parent's rule consumes.
+export interface AgentLifecycleEvent {
+  kind: 'start' | 'stop';
+  at: number;
+  outcome?: 'terminal' | 'suspended';
+}
+
+export interface AgentLifecycleHandback {
+  tool_use_id: string;
+  message: string;
+  at: number;
+}
+
+export interface AgentLifecycleEntry {
+  session_id: string;
+  agent_id: string;
+  launched_agents: string[];
+  launched_shells: string[];
+  // First successful SubagentHandback only; a later refused or successful
+  // handback never replaces it.
+  handback?: AgentLifecycleHandback;
+  events: AgentLifecycleEvent[];
+  updated_at: number;
 }
 
 export interface ConfirmedTermination {
@@ -438,6 +494,7 @@ export interface HookStateData {
   attempt_records?: Record<string, AttemptRecord>;
   slot_dispatches?: Record<string, SlotDispatch>;
   pending_skill_stops?: Record<string, PendingSkillStop>;
+  agent_lifecycle?: Record<string, AgentLifecycleEntry>;
   termination_records?: Record<string, ConfirmedTermination>;
   retired_signals?: RetiredSignal[];
   pending_inline_completions?: Record<string, PendingInlineCompletion>;
@@ -715,6 +772,11 @@ function preserveStrictOwnedState(
     mergedState.pending_skill_stops = currentState.pending_skill_stops;
   } else {
     delete mergedState.pending_skill_stops;
+  }
+  if (currentState.agent_lifecycle !== undefined) {
+    mergedState.agent_lifecycle = currentState.agent_lifecycle;
+  } else {
+    delete mergedState.agent_lifecycle;
   }
   if (currentState.pending_inline_completions !== undefined) {
     mergedState.pending_inline_completions = currentState.pending_inline_completions;

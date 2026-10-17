@@ -129,6 +129,21 @@ function writeForkTranscript(name: string, agentId: string, sessionId: string, e
   return filePath;
 }
 
+// The worker's closing exchange in recorded transcripts: the handback call
+// and its successful tool_ends_turn result. Reconcile records carry no stop
+// message, so the handback-result tail is the only completeness proof.
+function handbackTailEntries(agentId: string, sessionId: string, effort: string = 'medium'): Array<Record<string, unknown>> {
+  const toolUseId = 'toolu_handback';
+  return [
+    { type: 'assistant', agentId, sessionId, version: '2.1.280', effort, message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: toolUseId, name: 'SubagentHandback', input: { message: 'DONE' } }] } },
+    { type: 'user', agentId, sessionId, toolUseResult: { success: true, message: 'Handback delivered to parent' }, toolEndsTurn: true, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: toolUseId, content: 'Handback delivered to parent' }] } }
+  ];
+}
+
+function appendHandbackTail(transcript: string, agentId: string, sessionId: string, effort: string = 'medium'): void {
+  fs.appendFileSync(transcript, handbackTailEntries(agentId, sessionId, effort).map((entry) => JSON.stringify(entry)).join('\n') + '\n', 'utf8');
+}
+
 // A dispatch record carrying the effort pin; terminal fields come from the
 // caller (claimed_at/completed_at mark a cleared dispatch).
 function seedDispatch(label: string, overrides: Partial<SkillDispatch> = {}): SkillDispatch {
@@ -159,7 +174,10 @@ function seedUnverifiedForkRecord(dispatch: SkillDispatch, transcriptPath: strin
     transcriptPath,
     agentId: AGENT,
     sessionId: dispatch.session_id,
-    hookEffortLevel: 'medium'
+    hookEffortLevel: 'medium',
+    // The lag-time records this seeds were written before the stop's last
+    // message was threaded through; they carry none.
+    lastAssistantMessage: null
   }, {
     session_id: dispatch.session_id,
     skill: dispatch.skill,
@@ -258,13 +276,13 @@ for (const delivery of ['persisted', 'complete'] as const) {
       argsPath: dispatch.handoff_path,
       handoff,
       toolOutput: 'Log: /' + logRel(label),
-      effortEvidence: { kind: 'fork', transcriptPath: transcript, agentId: AGENT, sessionId: SESSION, hookEffortLevel: null }
+      effortEvidence: { kind: 'fork', transcriptPath: transcript, agentId: AGENT, sessionId: SESSION, hookEffortLevel: null, lastAssistantMessage: null }
     });
     const stored: SkillDispatch = readHookState(true).skill_dispatches![dispatch.window_key];
     if (delivery === 'persisted') expect(stored.failure_evidence).toMatch(/context-delivery persisted/);
     else expect(stored.failure_evidence).toBeUndefined();
     const commitsBefore: string[] = stepCommits();
-    fs.appendFileSync(transcript, JSON.stringify(forkAssistant(AGENT, SESSION)) + '\n');
+    appendHandbackTail(transcript, AGENT, SESSION);
     const result: SpawnSyncReturns<string> = runReconcile();
     expect(result.status, result.stderr).toBe(0);
     if (delivery === 'persisted') {
@@ -346,8 +364,9 @@ test('deferred dispatch whose transcript completed upgrades to verified and appl
   const dispatchId = SESSION + ':tu-deferred';
   putDeferredProgression(dispatchId, { skillName: SKILL, logPath: logRel('deferred'), handoff_path: handoffRel('deferred'), opened_at: dispatch.opened_at });
   setEffortFailure(dispatchId, { skill: SKILL, phase: 'direct-mode', handoff_path: handoffRel('deferred'), status: 'unverified', record_id: 'legacy' });
-  // The fork transcript finished after the lagging record: append end_turn.
-  fs.appendFileSync(truncated, JSON.stringify(forkAssistant(AGENT, SESSION)) + '\n', 'utf8');
+  // The fork transcript finished after the lagging record: the handback
+  // exchange is the last attributed entry.
+  appendHandbackTail(truncated, AGENT, SESSION);
 
   const first = runReconcile();
   expect(first.status, 'reconcile exit: ' + first.stderr).toBe(0);
@@ -385,6 +404,7 @@ test('deferred dispatch rebuilding to mismatch appends and writes the failure', 
   const dispatchId = SESSION + ':tu-mismatch';
   putDeferredProgression(dispatchId, { skillName: SKILL, logPath: logRel('mismatch'), handoff_path: handoffRel('mismatch'), opened_at: dispatch.opened_at });
   fs.appendFileSync(truncated, JSON.stringify(forkAssistant(AGENT, SESSION, { effort: 'high' })) + '\n', 'utf8');
+  appendHandbackTail(truncated, AGENT, SESSION, 'high');
 
   const result = runReconcile();
   expect(result.status, 'reconcile exit: ' + result.stderr).toBe(0);
@@ -436,7 +456,8 @@ test('deferred dispatch retired by a verified re-run is not replayed', () => {
   const rerun = seedDispatch(label, { tool_use_id: 'tu-retired-b', agent_id: 'agent-reconcile-2' });
   const rerunTranscript = writeForkTranscript('retired-rerun', 'agent-reconcile-2', SESSION, [
     forkPromptEntry('agent-reconcile-2', SESSION),
-    forkAssistant('agent-reconcile-2', SESSION)
+    forkAssistant('agent-reconcile-2', SESSION),
+    ...handbackTailEntries('agent-reconcile-2', SESSION)
   ]);
   const handoff: ParsedHandoff = {
     id: 'reconcile-' + label,
@@ -455,7 +476,8 @@ test('deferred dispatch retired by a verified re-run is not replayed', () => {
       transcriptPath: rerunTranscript,
       agentId: 'agent-reconcile-2',
       sessionId: SESSION,
-      hookEffortLevel: 'medium'
+      hookEffortLevel: 'medium',
+      lastAssistantMessage: null
     }
   });
   expect(hookState().deferred_progressions?.[firstDispatchId], 'verified re-run retires the deferred entry').toBe(undefined);

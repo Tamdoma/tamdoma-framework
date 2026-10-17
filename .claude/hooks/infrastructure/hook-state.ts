@@ -93,8 +93,17 @@ export {
   terminationBlocking,
   terminationBlockForPath,
   pendingSkillStopKey,
+  lifecycleKey,
   holdPendingStop,
   drainPendingStop,
+  recordAgentLaunch,
+  recordShellLaunch,
+  recordHandback,
+  recordAgentStart,
+  recordAgentStop,
+  evaluateAgentStop,
+  noStartAfterStop,
+  recordSuspendedStop,
   openPendingInlineCompletion,
   takePendingInlineCompletion,
   setEffortFailure,
@@ -110,7 +119,8 @@ export {
   resolveDispatchIdentity,
   tryMarkStepCommitted
 } from './hook-state-tracking';
-export type { DispatchIdentity, SignalWriteOptions } from './hook-state-tracking';
+export type { AgentLifecycleEntry, AgentLifecycleEvent, AgentLifecycleHandback, StopCondition, StopConditionKind, SuspendedStop } from './hook-state-core';
+export type { AgentStopInput, AgentStopVerdict, DispatchIdentity, RecordedStop, SignalWriteOptions } from './hook-state-tracking';
 
 export {
   setCheckpointGate,

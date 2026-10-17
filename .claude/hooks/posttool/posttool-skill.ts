@@ -22,7 +22,7 @@ import { normalizeRepoRelative } from '../infrastructure/paths';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import { emit, exitAllow, readHookStdinJson, writeHookSpecificOutput } from '../infrastructure/hook-logger';
 import { getSkillByName, getSkillEffortPin } from '../infrastructure/skill-registry';
-import { bindDispatchAgent, drainPendingStop, openPendingInlineCompletion, resolveDispatchByWindowKey, stampDispatchForked, takeCompletionNotices } from '../infrastructure/hook-state';
+import { bindDispatchAgent, drainPendingStop, lifecycleKey, noStartAfterStop, openPendingInlineCompletion, readHookState, recordSuspendedStop, resolveDispatchByWindowKey, stampDispatchForked, takeCompletionNotices } from '../infrastructure/hook-state';
 import { waitForForkComplete } from '../infrastructure/effort-evidence';
 import { captureHookStdin, captureSkillResponse } from './dispatch-costs';
 import { isLeaseScoped, leaseNow, refreshLease, withLeaseOwner } from '../infrastructure/session-lease';
@@ -151,32 +151,59 @@ async function main(): Promise<void> {
         const sessionId = hookData.sessionId ?? bind.record.session_id ?? null;
         const held = sessionId ? drainPendingStop(sessionId, forkedReceipt.agentId) : null;
         if (held) {
-          // The stop raced ahead of this receipt; the child transcript may
-          // still be mid-flush. Wait for end_turn so evidence verifies
-          // instead of recording unverified and poisoning the skill pool.
-          if (held.agent_transcript_path && sessionId) {
-            try {
-              waitForForkComplete(held.agent_transcript_path, forkedReceipt.agentId, sessionId);
-            } catch (waitError) {
-              emit('WARN', 'early-stop-evidence-wait', 'Fork completion wait failed; proceeding with drained evidence', {
-                error: (waitError as Error).message
-              });
+          // The drain judges the held stop by the same terminal rule it was
+          // evaluated with at arrival: a held suspended stop keeps the
+          // record open, and a held terminal stop completes only while no
+          // SubagentStart superseded it before this receipt.
+          const freshState = sessionId !== null ? readHookState(true) : null;
+          const ledgerEntry = sessionId !== null
+            ? freshState?.agent_lifecycle?.[lifecycleKey(sessionId, forkedReceipt.agentId)]
+            : undefined;
+          const stillLatest = sessionId !== null && freshState !== null
+            ? noStartAfterStop(freshState, sessionId, forkedReceipt.agentId, held.received_at)
+            : false;
+          if (held.rule_outcome === 'terminal' && stillLatest) {
+            // The stop raced ahead of this receipt; the child transcript may
+            // still be mid-flush. Wait for the closing entry so evidence
+            // verifies instead of recording unverified and poisoning the
+            // skill pool.
+            if (held.agent_transcript_path && sessionId) {
+              try {
+                waitForForkComplete(held.agent_transcript_path, forkedReceipt.agentId, sessionId, held.last_assistant_message ?? null);
+              } catch (waitError) {
+                emit('WARN', 'early-stop-evidence-wait', 'Fork completion wait failed; proceeding with drained evidence', {
+                  error: (waitError as Error).message
+                });
+              }
             }
+            completeDispatch(bind.record, {
+              skillName,
+              argsPath,
+              handoff,
+              // Same report a live terminal stop would pass: the recorded
+              // handback message, else the stop's last assistant message.
+              terminalEvidence: ledgerEntry?.handback?.message ?? held.last_assistant_message,
+              effortEvidence: {
+                kind: 'fork',
+                transcriptPath: held.agent_transcript_path ?? null,
+                agentId: forkedReceipt.agentId,
+                sessionId: sessionId ?? '',
+                hookEffortLevel: held.effort_level ?? null,
+                lastAssistantMessage: held.last_assistant_message ?? null
+              },
+              evidenceSource: 'early-stop'
+            });
+          } else {
+            recordSuspendedStop(bind.record.window_key, {
+              at: held.received_at,
+              agent_transcript_path: held.agent_transcript_path,
+              last_assistant_message: held.last_assistant_message,
+              background_tasks: held.background_tasks,
+              permission_mode: held.permission_mode,
+              effort_level: held.effort_level,
+              conditions: held.conditions ?? (stillLatest ? [] : [{ kind: 'child-not-terminal', detail: 'held stop superseded by a later SubagentStart' }])
+            });
           }
-          completeDispatch(bind.record, {
-            skillName,
-            argsPath,
-            handoff,
-            terminalEvidence: held.last_assistant_message,
-            effortEvidence: {
-              kind: 'fork',
-              transcriptPath: held.agent_transcript_path ?? null,
-              agentId: forkedReceipt.agentId,
-              sessionId: sessionId ?? '',
-              hookEffortLevel: held.effort_level ?? null
-            },
-            evidenceSource: 'early-stop'
-          });
         }
       }
       exitAllow();

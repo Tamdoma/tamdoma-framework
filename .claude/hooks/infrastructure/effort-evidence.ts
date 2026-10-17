@@ -31,6 +31,10 @@ export interface ForkObservationInput {
   agentId: string | null;
   sessionId: string;
   hookEffortLevel: string | null;
+  // The stop's last_assistant_message: arrival equality is judged against
+  // it, not against stop_reason. Null when the source carries none
+  // (TaskStop, cli reconcile).
+  lastAssistantMessage: string | null;
 }
 
 export interface InlineObservationInput {
@@ -109,6 +113,8 @@ export interface TranscriptEntry {
   version?: unknown;
   effort?: unknown;
   message?: unknown;
+  toolUseResult?: unknown;
+  toolEndsTurn?: unknown;
 }
 
 export interface InlineInterval {
@@ -264,6 +270,71 @@ function buildRecord(
   };
 }
 
+function assistantText(entry: TranscriptEntry): string {
+  const content = messageContent(entry);
+  if (content === null) return '';
+  return content
+    .filter((block): block is Record<string, unknown> => block !== null && typeof block === 'object')
+    .filter((block) => block.type === 'text' && typeof block.text === 'string')
+    .map((block) => block.text as string)
+    .join('');
+}
+
+function toolResultToolUseId(entry: TranscriptEntry): string | null {
+  for (const block of contentBlocks(entry)) {
+    if (block.type === 'tool_result' && typeof block.tool_use_id === 'string' && block.tool_use_id !== '') {
+      return block.tool_use_id;
+    }
+  }
+  return null;
+}
+
+// The result entry of the worker's successful SubagentHandback: a user entry
+// whose toolUseResult succeeded and whose toolEndsTurn closed the run,
+// correlated to a prior tool_use block named SubagentHandback. The result's
+// own message is only the host acknowledgement.
+function isHandbackResult(entry: TranscriptEntry, entries: TranscriptEntry[], index: number): boolean {
+  if (entry.type !== 'user') return false;
+  const result = entry.toolUseResult;
+  const succeeded = typeof result === 'object' && result !== null && !Array.isArray(result)
+    && (result as Record<string, unknown>).success === true;
+  if (!succeeded || entry.toolEndsTurn !== true) return false;
+  const toolUseId = toolResultToolUseId(entry);
+  if (toolUseId === null) return false;
+  for (let i = index - 1; i >= 0; i -= 1) {
+    const prior = entries[i];
+    if (prior.type !== 'assistant') continue;
+    for (const block of contentBlocks(prior)) {
+      if (block.type === 'tool_use' && block.id === toolUseId) {
+        return block.name === 'SubagentHandback';
+      }
+    }
+  }
+  return false;
+}
+
+// Arrival proof for a forked run: the last attributed entry (user or
+// assistant carrying the dispatch's agentId and sessionId) closes the run
+// the stop reports. `stop_reason` is not read: a finished handback run keeps
+// it null.
+function lastEntryClosesRun(
+  entries: TranscriptEntry[],
+  agentId: string,
+  lastAssistantMessage: string | null,
+): boolean {
+  const attributed = entries
+    .map((entry, index) => ({ entry, index }))
+    .filter(({ entry }) => (entry.type === 'assistant' || entry.type === 'user')
+      && entry.agentId === agentId);
+  const last = attributed[attributed.length - 1];
+  if (last === undefined) return false;
+  if (last.entry.type === 'user') {
+    return isHandbackResult(last.entry, entries, last.index);
+  }
+  return lastAssistantMessage !== null && lastAssistantMessage !== ''
+    && assistantText(last.entry) === lastAssistantMessage;
+}
+
 export function buildForkEvidence(
   expected: EvidenceExpected,
   input: ForkObservationInput,
@@ -282,17 +353,10 @@ export function buildForkEvidence(
     (entry) => entry.agentId === input.agentId && entry.sessionId === input.sessionId,
   )) {
     reason = 'unattributed-entries';
+  } else if (input.agentId !== null && lastEntryClosesRun(entries, input.agentId, input.lastAssistantMessage)) {
+    complete = true;
   } else {
-    const last = assistantEntries[assistantEntries.length - 1];
-    const message = last.message;
-    const stopReason = message !== null && typeof message === 'object'
-      ? (message as { stop_reason?: unknown }).stop_reason
-      : undefined;
-    if (stopReason === 'end_turn') {
-      complete = true;
-    } else {
-      reason = 'incomplete-transcript';
-    }
+    reason = 'incomplete-transcript';
   }
 
   const observed = collectObserved(assistantEntries, input.hookEffortLevel, complete);
@@ -396,13 +460,14 @@ const PROBE_META: EvidenceMeta = {
 };
 
 /**
- * Poll the child transcript until it classifies as complete (last attributed
- * assistant entry ends with stop_reason end_turn) or the wait expires. A
- * mismatch cannot resolve by waiting, so it stops the poll early. Shared by
- * both fork-completion sites: the SubagentStop hook and the PostToolUse
- * early-stop drain, where a held stop completes through the forked receipt.
+ * Poll the child transcript until it classifies as complete (the last
+ * attributed entry is the handback result or matches the stop's last
+ * message) or the wait expires. A mismatch cannot resolve by waiting, so it
+ * stops the poll early. Shared by both fork-completion sites: the
+ * SubagentStop hook and the PostToolUse early-stop drain, where a held stop
+ * completes through the forked receipt.
  */
-export function waitForForkComplete(transcriptPath: string, agentId: string, sessionId: string, maxWaitMs: number = FORK_WAIT_MS): void {
+export function waitForForkComplete(transcriptPath: string, agentId: string, sessionId: string, lastAssistantMessage: string | null = null, maxWaitMs: number = FORK_WAIT_MS): void {
   const deadline = Date.now() + maxWaitMs;
   for (;;) {
     const probe = buildForkEvidence(PROBE_PIN, {
@@ -410,7 +475,8 @@ export function waitForForkComplete(transcriptPath: string, agentId: string, ses
       transcriptPath,
       agentId,
       sessionId,
-      hookEffortLevel: null
+      hookEffortLevel: null,
+      lastAssistantMessage
     }, PROBE_META);
     if (probe.status !== 'unverified' || probe.reason === 'unattributed-entries') {
       return;

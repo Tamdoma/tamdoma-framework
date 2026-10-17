@@ -320,6 +320,7 @@ function writeGuardEntry(root: string, sessionId: string, toolUseId: string): vo
 
 function writeVerifiedForkTranscript(root: string, sessionId: string, agentId: string): string {
   const p = path.join(root, '.temp', 'transcripts', sessionId, 'subagents', 'agent-' + agentId + '.jsonl');
+  const handbackId = 'toolu_handback';
   writeFile(p, JSON.stringify(forkPromptEntry(agentId, sessionId)) + '\n' + JSON.stringify({
     type: 'assistant',
     agentId,
@@ -327,6 +328,20 @@ function writeVerifiedForkTranscript(root: string, sessionId: string, agentId: s
     version: '2.1.280',
     effort: 'medium',
     message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'done' }] }
+  }) + '\n' + JSON.stringify({
+    type: 'assistant',
+    agentId,
+    sessionId,
+    version: '2.1.280',
+    effort: 'medium',
+    message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: handbackId, name: 'SubagentHandback', input: { message: 'DONE' } }] }
+  }) + '\n' + JSON.stringify({
+    type: 'user',
+    agentId,
+    sessionId,
+    toolUseResult: { success: true, message: 'Handback delivered to parent' },
+    toolEndsTurn: true,
+    message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: handbackId, content: 'Handback delivered to parent' }] }
   }) + '\n');
   return p;
 }

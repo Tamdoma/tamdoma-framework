@@ -439,12 +439,14 @@ test('p12: a stop while its background child is mid-run suspends; completion fol
     // 18, so it is not the child's terminal stop), 21 = worker stop after
     // its handback while the child is resumed, 22 = child's terminal stop,
     // 24 = worker terminal stop.
+    // Child and grandchild stops bind no dispatch, so they are held while
+    // their verdicts land on the ledger for the worker's rule.
     expect(byIndex.get(5), 'worker waiting stop').toBe('suspended');
-    expect(byIndex.get(8), 'child waiting stop').toBe('suspended');
-    expect(byIndex.get(14), 'grandchild terminal stop').toBe('terminal');
-    expect(byIndex.get(17), 'child stop superseded by its resume').toBe('suspended');
+    expect(byIndex.get(8), 'child waiting stop').toBe('held');
+    expect(byIndex.get(14), 'grandchild terminal stop').toBe('held');
+    expect(byIndex.get(17), 'child stop superseded by its resume').toBe('held');
     expect(byIndex.get(21), 'worker stop while child resumed').toBe('suspended');
-    expect(byIndex.get(22), 'child terminal stop').toBe('terminal');
+    expect(byIndex.get(22), 'child terminal stop').toBe('held');
     expect(byIndex.get(24), 'worker terminal stop').toBe('completed');
 
     const dispatch = getDispatches()[normalizeRepoRelative(run.handoff)];

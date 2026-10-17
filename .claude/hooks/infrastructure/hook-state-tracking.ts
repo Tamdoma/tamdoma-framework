@@ -16,6 +16,7 @@ import {
 } from './phase-actor';
 import { applyTriageProblems, appendRetiredSignal, DEFAULT_FINDING_ID, effortProblemId, gateRunKey, hardBreakProblem, mutateHookStateStrict, readHookState, verificationGateKey, writeHardBreakFact } from './hook-state-core';
 import type {
+  AgentLifecycleEntry,
   AttemptRecord,
   CompletionNoticeState,
   DeclaredOutputWindow,
@@ -36,6 +37,8 @@ import type {
   SkillDispatch,
   SlotDispatch,
   StepBaseline,
+  StopCondition,
+  SuspendedStop,
   TriageBuildBinding,
   TriageProblem
 } from './hook-state-core';
@@ -266,6 +269,7 @@ function pruneSkillDispatches(state: HookStateData, now: number): void {
   if (state.skill_dispatches && Object.keys(state.skill_dispatches).length === 0) {
     delete state.skill_dispatches;
   }
+  pruneAgentLifecycle(state, now);
   for (const [key, notice] of Object.entries(state.retired_completion_notices ?? {})) {
     if (!notice.notice_pending && (notice.completed_at ?? notice.opened_at) + DECLARED_OUTPUT_WINDOW_TTL_MS <= now) {
       delete state.retired_completion_notices![key];
@@ -282,6 +286,20 @@ function prunePendingSkillStops(state: HookStateData, now: number): void {
   }
   if (Object.keys(state.pending_skill_stops).length === 0) {
     delete state.pending_skill_stops;
+  }
+}
+
+// Ledger entries expire on the dispatch horizon alongside the other
+// session-scoped state; pruneSkillDispatches owns the call site.
+function pruneAgentLifecycle(state: HookStateData, now: number): void {
+  if (!state.agent_lifecycle) return;
+  for (const [key, entry] of Object.entries(state.agent_lifecycle)) {
+    if (entry.updated_at + DECLARED_OUTPUT_WINDOW_TTL_MS <= now) {
+      delete state.agent_lifecycle[key];
+    }
+  }
+  if (Object.keys(state.agent_lifecycle).length === 0) {
+    delete state.agent_lifecycle;
   }
 }
 
@@ -786,11 +804,146 @@ export function pendingSkillStopKey(sessionId: string, agentId: string): string 
   return `${sessionId}:${agentId}`;
 }
 
+export function lifecycleKey(sessionId: string, agentId: string): string {
+  return `${sessionId}:${agentId}`;
+}
+
+function lifecycleEntry(state: HookStateData, sessionId: string, agentId: string, now: number): AgentLifecycleEntry {
+  state.agent_lifecycle = state.agent_lifecycle || {};
+  const key = lifecycleKey(sessionId, agentId);
+  const entry = state.agent_lifecycle[key] ?? {
+    session_id: sessionId,
+    agent_id: agentId,
+    launched_agents: [],
+    launched_shells: [],
+    events: [],
+    updated_at: now
+  };
+  state.agent_lifecycle[key] = entry;
+  entry.updated_at = now;
+  return entry;
+}
+
+// PostToolUse Agent receipt: an async launch binds the child id to the
+// launcher's entry; `status: "completed"` and missing agent ids record nothing.
+export function recordAgentLaunch(sessionId: string, launcherAgentId: string, childAgentId: string, now: number = Date.now()): void {
+  mutateHookStateStrict((state) => {
+    const entry = lifecycleEntry(state, sessionId, launcherAgentId, now);
+    if (!entry.launched_agents.includes(childAgentId)) {
+      entry.launched_agents.push(childAgentId);
+    }
+    // The child's own entry is created on demand so its events land even if
+    // no receipt for it ever arrives.
+    lifecycleEntry(state, sessionId, childAgentId, now);
+  });
+}
+
+// PostToolUse Bash receipt: `tool_response.backgroundTaskId` marks a
+// background shell; foreground responses carry none and never reach here.
+export function recordShellLaunch(sessionId: string, launcherAgentId: string, backgroundTaskId: string, now: number = Date.now()): void {
+  mutateHookStateStrict((state) => {
+    const entry = lifecycleEntry(state, sessionId, launcherAgentId, now);
+    if (!entry.launched_shells.includes(backgroundTaskId)) {
+      entry.launched_shells.push(backgroundTaskId);
+    }
+  });
+}
+
+// PostToolUse SubagentHandback receipt: the first success stores the
+// worker's report; refused and repeat successes never replace it.
+export function recordHandback(sessionId: string, agentId: string, toolUseId: string, message: string, now: number = Date.now()): void {
+  mutateHookStateStrict((state) => {
+    const entry = lifecycleEntry(state, sessionId, agentId, now);
+    if (entry.handback === undefined) {
+      entry.handback = { tool_use_id: toolUseId, message, at: now };
+    }
+  });
+}
+
+export function recordAgentStart(sessionId: string, agentId: string, now: number = Date.now()): void {
+  mutateHookStateStrict((state) => {
+    lifecycleEntry(state, sessionId, agentId, now).events.push({ kind: 'start', at: now });
+  });
+}
+
+export interface AgentStopInput {
+  permission_mode?: string;
+  background_tasks?: Array<{ id?: string; type?: string; status?: string }>;
+}
+
+export interface AgentStopVerdict {
+  outcome: 'terminal' | 'suspended';
+  conditions: StopCondition[];
+}
+
+// The one terminal-stop rule, evaluated inside `recordAgentStop`'s lock and
+// consumed identically by the stop handler, the held-stop drain and
+// completion-replay. Only auto mode requires a handback (H5); own shells
+// must not be listed running; every launched child must hold a terminal
+// latest stop with no later SubagentStart.
+export function evaluateAgentStop(state: HookStateData, sessionId: string, agentId: string, stop: AgentStopInput): AgentStopVerdict {
+  const entry = state.agent_lifecycle?.[lifecycleKey(sessionId, agentId)];
+  const conditions: StopCondition[] = [];
+  if (stop.permission_mode === 'auto' && entry?.handback === undefined) {
+    conditions.push({ kind: 'missing-handback', detail: 'missing handback in auto mode (CLAUDE_CODE_SENDMESSAGE_HANDBACK)' });
+  }
+  const tasks = stop.background_tasks ?? [];
+  for (const shell of entry?.launched_shells ?? []) {
+    const task = tasks.find((t) => t.id === shell);
+    if (task !== undefined && task.status === 'running') {
+      conditions.push({ kind: 'shell-running', id: shell, detail: `background shell ${shell} still running` });
+    }
+  }
+  for (const child of entry?.launched_agents ?? []) {
+    const childEntry = state.agent_lifecycle?.[lifecycleKey(sessionId, child)];
+    const latest = childEntry?.events[childEntry.events.length - 1];
+    if (latest === undefined || latest.kind !== 'stop' || latest.outcome !== 'terminal') {
+      conditions.push({ kind: 'child-not-terminal', id: child, detail: `background child ${child} not yet terminal` });
+    }
+  }
+  return { outcome: conditions.length === 0 ? 'terminal' : 'suspended', conditions };
+}
+
+export interface RecordedStop extends AgentStopVerdict {
+  at: number;
+  handback: string | null;
+}
+
+// Evaluate then append the stop on the agent's ledger entry in one mutation,
+// so write order under the state lock is also event order.
+export function recordAgentStop(sessionId: string, agentId: string, stop: AgentStopInput, now: number = Date.now()): RecordedStop {
+  return mutateHookStateStrict((state) => {
+    const verdict = evaluateAgentStop(state, sessionId, agentId, stop);
+    const entry = lifecycleEntry(state, sessionId, agentId, now);
+    entry.events.push({ kind: 'stop', at: now, outcome: verdict.outcome });
+    return { ...verdict, at: now, handback: entry.handback?.message ?? null };
+  });
+}
+
+// No SubagentStart of this agent after `at`: a held stop stays latest only
+// while nothing resumed the agent before its receipt drained it.
+export function noStartAfterStop(state: HookStateData, sessionId: string, agentId: string, at: number): boolean {
+  const events = state.agent_lifecycle?.[lifecycleKey(sessionId, agentId)]?.events ?? [];
+  return !events.some((event) => event.kind === 'start' && event.at > at);
+}
+
+// Store a suspended stop's evidence on the bound dispatch record: the stop's
+// own fields plus every failed condition. The record stays open; the latest
+// suspended stop wins. Completed records keep their first record, since a
+// later stop never reopens them (idempotent completer).
+export function recordSuspendedStop(windowKey: string, suspended: SuspendedStop, now: number = Date.now()): void {
+  mutateHookStateStrict((state) => {
+    const dispatch = state.skill_dispatches?.[windowKey];
+    if (!dispatch || dispatch.completed_at !== undefined) return;
+    dispatch.suspended_stop = suspended;
+  });
+}
+
 export function holdPendingStop(
   sessionId: string,
   agentId: string,
   lastAssistantMessage?: string,
-  fields?: Pick<PendingSkillStop, 'agent_transcript_path' | 'effort_level'>,
+  fields?: Pick<PendingSkillStop, 'agent_transcript_path' | 'effort_level' | 'rule_outcome' | 'conditions' | 'permission_mode' | 'background_tasks'>,
   now: number = Date.now()
 ): void {
   mutateHookStateStrict((state) => {
@@ -809,6 +962,18 @@ export function holdPendingStop(
     }
     if (fields?.effort_level !== undefined) {
       stop.effort_level = fields.effort_level;
+    }
+    if (fields?.rule_outcome !== undefined) {
+      stop.rule_outcome = fields.rule_outcome;
+    }
+    if (fields?.conditions !== undefined) {
+      stop.conditions = fields.conditions;
+    }
+    if (fields?.permission_mode !== undefined) {
+      stop.permission_mode = fields.permission_mode;
+    }
+    if (fields?.background_tasks !== undefined) {
+      stop.background_tasks = fields.background_tasks;
     }
     state.pending_skill_stops[pendingSkillStopKey(sessionId, agentId)] = stop;
   });

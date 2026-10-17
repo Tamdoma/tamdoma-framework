@@ -261,12 +261,23 @@ function writeForkTranscript(filePath: string, agentId: string, sessionId: strin
   fs.writeFileSync(filePath, lines.join('\n') + '\n', 'utf8');
 }
 
+// The worker's closing exchange in recorded transcripts: the handback call
+// and its successful tool_ends_turn result. Completeness proofs read the
+// last attributed entry, not stop_reason.
+function handbackTailEntries(agentId: string, sessionId: string, opts: { effort?: string; model?: string } = {}): Array<Record<string, unknown>> {
+  const toolUseId = 'toolu_handback';
+  return [
+    { type: 'assistant', agentId, sessionId, version: '2.1.280', effort: opts.effort ?? 'medium', message: { role: 'assistant', model: opts.model ?? 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: toolUseId, name: 'SubagentHandback', input: { message: 'DONE' } }] } },
+    { type: 'user', agentId, sessionId, toolUseResult: { success: true, message: 'Handback delivered to parent' }, toolEndsTurn: true, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: toolUseId, content: 'Handback delivered to parent' }] } }
+  ];
+}
+
 function writeVerifiedForkTranscript(filePath: string, agentId: string, sessionId: string, blocks: number = 1): void {
   const entries: Array<Record<string, unknown>> = [];
   for (let i = 0; i < blocks; i += 1) {
     entries.push({ stop_reason: i === blocks - 1 ? 'end_turn' : null });
   }
-  writeForkTranscript(filePath, agentId, sessionId, entries);
+  writeForkTranscript(filePath, agentId, sessionId, [...entries, ...handbackTailEntries(agentId, sessionId)]);
 }
 
 function readEvidenceRecords(): Array<Record<string, any>> {
@@ -651,7 +662,7 @@ test('effort-g: mismatch with passing ordinary gates still blocks progression', 
     JSON.stringify({ gates: [{ id: 'coverage-complete', type: 'evidence', blocking: true, evidence: { mustContain: ['Coverage: complete'] } }] }, null, 2) + '\n'
   );
   const run = runEffortDispatch('gated', EFFORT_GATED_WORKER);
-  writeForkTranscript(run.forkTranscript, run.agentId, run.sessionId, [{ model: 'claude-opus-5-0', stop_reason: 'end_turn' }]);
+  writeForkTranscript(run.forkTranscript, run.agentId, run.sessionId, [{ model: 'claude-opus-5-0', stop_reason: 'end_turn' }, ...handbackTailEntries(run.agentId, run.sessionId, { model: 'claude-opus-5-0' })]);
   writeLiveSuccessLog(run.log, EFFORT_GATED_WORKER);
   const commitsBefore = stepCommits();
 
