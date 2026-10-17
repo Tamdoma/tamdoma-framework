@@ -7,7 +7,7 @@ import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { AuditHalt, runNamedCheck, type AuditHandoff, type CheckResult } from '../scripts/audit-core';
+import { AuditHalt, CheckResultHalt, runNamedCheck, type AuditHandoff, type CheckResult } from '../scripts/audit-core';
 import {
   allocateSiteLinks,
   applyDilutorSwaps,
@@ -24,6 +24,7 @@ const server = Bun.serve({
     const path = new URL(req.url).pathname;
     if (path === '/live' || path === '/new-authority') return new Response('ok', { status: 200 });
     if (path === '/redirect') return Response.redirect(base + '/live', 302);
+    if (path === '/malformed-redirect') return new Response(null, { status: 302, headers: { location: 'http://[unclosed' } });
     if (path === '/challenge') return new Response('ok', { status: 200, headers: { 'cf-mitigated': 'challenge' } });
     if (path === '/forbidden') return new Response('no', { status: 403 });
     if (path === '/missing') return new Response('gone', { status: 404 });
@@ -226,6 +227,37 @@ describe('check-dilutor-liveness', () => {
     expect(row.url).toBe(`${base}/redirect`);
     expect(row.final_url).toBe(`${base}/live`);
     expect(row.status).toBe(200);
+  });
+
+  test('malformed redirect halts dead with response evidence instead of throwing a raw parse error', async () => {
+    const root: string = siteRoot();
+    const manifest: DilutorsFile = parseDilutors({
+      schema_version: '0.1.0',
+      site_id: 'site-1',
+      mode: 'production',
+      generated_at: NOW,
+      dilutor_count_range: { min: 1, max: 1 },
+      pages: [{ slug: 'home', dilutors: [{ url: `${base}/malformed-redirect`, title: 'R', source: 'fresh', verified_at: NOW }] }]
+    }, 'dilutors.json');
+    writeManifest(root, manifest);
+    try {
+      await runCheck(root);
+      expect.unreachable('no halt');
+    } catch (error) {
+      expect(error).toBeInstanceOf(CheckResultHalt);
+      const halt: CheckResultHalt = error as CheckResultHalt;
+      expect(halt.code).toBe('DILUTOR_LIVENESS_FAILED');
+      expect(halt.checkResult.status).toBe('fail');
+      expect(detailsOf(halt.checkResult).urls).toEqual([{
+        url: `${base}/malformed-redirect`,
+        final_url: `${base}/malformed-redirect`,
+        status: 302,
+        outcome: 'dead',
+        reason: 'redirect_invalid_location',
+        cited_by: ['home'],
+        attempts: 1
+      }]);
+    }
   });
 
   test('cf-mitigated challenge on a 200 halts unverified, not dead', async () => {
