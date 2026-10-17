@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import {
-  resolveEffectiveInputManifest,
+  resolveReceivingManifest,
   validateHandoffSchema,
 } from "../../../hooks/validation/validate-handoff-schema";
 import { resetWorkspaceCache, rootSpecPath } from "../../../hooks/infrastructure/paths";
@@ -98,12 +98,11 @@ test("direct handoff validates without the retired key and ignores it", () => {
 });
 
 test("skill manifest required list is the 5 network keys", () => {
-  const manifest = resolveEffectiveInputManifest(
-    { id: "manifest-probe", skill: "write-satellite-content", inputs: {} },
-    []
-  );
-  expect(manifest?.required?.map((entry) => entry.key)).toEqual(REQUIRED_KEYS);
-  const variantKeys = (manifest?.variants ?? []).flatMap((variant) =>
+  const receiving = resolveReceivingManifest("write-satellite-content", null);
+  if (receiving.kind !== "manifest") throw new Error("write-satellite-content declares SKILL.md inputs");
+  const manifest = receiving.manifest;
+  expect(manifest.required?.map((entry) => entry.key)).toEqual(REQUIRED_KEYS);
+  const variantKeys = (manifest.variants ?? []).flatMap((variant) =>
     (variant.required ?? []).map((entry) => entry.key)
   );
   expect(variantKeys).toEqual([
