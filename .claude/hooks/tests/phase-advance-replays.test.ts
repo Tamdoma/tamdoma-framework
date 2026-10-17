@@ -1487,3 +1487,18 @@ test('repair F3: deferred replay reports the selected attempt verification failu
   expect(r.status).toBe(1);
 }, 90000);
 
+
+// Synthetic handback veto plus a second real same-phase dispatch record.
+test('repair A-F2: a blocked attempt stays failed when another dispatch waits', () => {
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  const rec = seedKilledRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: 'sess-halt', agent_id: 'agent-halt', transcript_path: synthPinnedTranscript('agent-halt', 'sess-halt', { handbackMessage: 'HALT: MISSING_INPUT units' }) });
+  seedSuspendedRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: 'sess-other', agent_id: 'agent-other' }, {});
+  const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
+  expect(r.status).toBe(1);
+  expect(dispatches()[rec.key].completion_outcome).toBe('blocked');
+  expect(r.stdout).not.toContain('verified;');
+  expect(r.stdout).toContain('HALT');
+}, 90000);
