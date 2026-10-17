@@ -478,11 +478,43 @@ test("missing env halts before external mutation", async () => {
   await expect(runPerSiteDeploy(fixture.handoffPath)).rejects.toThrow("MISSING_ENV");
 });
 
-test("account fingerprint mismatch halts during preflight", async () => {
-  const fixture = await createFixture("fingerprint-mismatch");
+test("denied scripts list halts deploy preflight before wrangler deploy", async () => {
+  const fixture = await createFixture("access-denied");
   process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
-  await writeWranglerWrapper(fixture, { CLOUDFLARE_ACCOUNT_ID: "acc-2" });
-  await expect(runPerSiteDeploy(fixture.handoffPath)).rejects.toThrow("CF_ACCOUNT_FINGERPRINT_MISMATCH");
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("api.cloudflare.com")) {
+      if (url.includes("/workers/scripts")) {
+        return new Response(JSON.stringify({ success: false, result: null, errors: [{ code: 10000, message: "Authentication error" }], messages: [] }), { status: 401 });
+      }
+      return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
+    }
+    return new Response("<!doctype html><title>ok</title>", { status: 200, headers: { "content-type": "text/html" } });
+  }) as unknown as typeof fetch;
+  await expect(runPerSiteDeploy(fixture.handoffPath)).rejects.toThrow("WRANGLER_PROJECT_FAILED");
+  const failedDir = (await readdir(fixture.siteRoot)).find((entry) => entry.startsWith("09-deploy"));
+  const deployError = JSON.parse(await readFile(path.join(fixture.siteRoot, failedDir ?? "09-deploy", "deploy_error.json"), "utf8")) as {
+    error_code: string;
+    wrangler_invocations: Array<{ args: string[] }>;
+  };
+  expect(deployError.error_code).toBe("WRANGLER_PROJECT_FAILED");
+  expect(deployError.wrangler_invocations.some((invocation) => invocation.args[0] === "deploy")).toBe(false);
+});
+
+test("malformed scripts envelope halts deploy preflight", async () => {
+  const fixture = await createFixture("access-malformed");
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("api.cloudflare.com")) {
+      if (url.includes("/workers/scripts")) {
+        return new Response(JSON.stringify({ success: false, result: [{ id: "w-1" }], errors: [], messages: [] }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
+    }
+    return new Response("<!doctype html><title>ok</title>", { status: 200, headers: { "content-type": "text/html" } });
+  }) as unknown as typeof fetch;
+  await expect(runPerSiteDeploy(fixture.handoffPath)).rejects.toThrow("WRANGLER_PROJECT_FAILED");
 });
 
 test("pool account drift halts on sticky resume", async () => {

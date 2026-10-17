@@ -175,6 +175,86 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
   return { root, siteRoot, networkRoot, configPath, ledgerPath, handoffPath, binDir };
 };
 
+export type ShutdownFixture = {
+  root: string;
+  siteRoot: string;
+  deployLogPath: string;
+  handoffPath: string;
+  binDir: string;
+  outputLogPath: string;
+};
+
+// Shutdown fixture: a deployed site's dist with one client anchor, a complete
+// deploy receipt and a link-removal-only handoff. No ledger is written; the
+// receipt is the source of truth. `receiptAccountId` sets cf_account_id to a
+// value that can differ from the env-resolved account (CF_TEST_ACCOUNT_ID).
+export const createShutdownFixture = async (name: string, options: { receiptAccountId?: string; dryRun?: boolean } = {}): Promise<ShutdownFixture> => {
+  const root = await mkdtemp(path.join(os.tmpdir(), `dev-cf-pages-deploy-shutdown-${name}-`));
+  fixtureRoots.push(root);
+  const siteRoot = path.join(root, "network", "site-1");
+  const dist = path.join(siteRoot, "07-build", "dist");
+  const handoffPath = path.join(root, "shutdown-handoff.json");
+  const outputLogPath = path.join(root, "shutdown.log");
+  const binDir = path.resolve(root, "bin");
+  await mkdir(dist, { recursive: true });
+  await writeFile(path.join(dist, "index.html"), '<!doctype html><title>site-1</title><a href="https://client.example.test/">Client</a>');
+  const distHash = await treeHash(dist, []);
+  const deployLogPath = path.join(siteRoot, "09-deploy", "deploy_log.json");
+  await writeJson(deployLogPath, {
+    _schema_version: "1.1.0",
+    _deploy_run_id: "deploy-prior-site-1",
+    _deployer_skill_version: "1.0.0",
+    _wrangler_version: "4.54.0",
+    _deploy_log_parser_version: "1.0.0",
+    site_id: "site-1",
+    network_id: "test-network-2026-q2",
+    dry_run: false,
+    cf_hosting_label: "pool-a",
+    cf_account_id: options.receiptAccountId ?? "acc-1",
+    cf_account_id_env: "CF_TEST_ACCOUNT_ID",
+    cf_api_token_env: "CF_TEST_API_TOKEN",
+    hosting_platform: "cloudflare_workers",
+    cf_pages_project_name: null,
+    cf_worker_name: "test-network-2026-q2-site-1",
+    _deployment_id: "dep-1",
+    cf_pages_preview_url: null,
+    domain: "site-1.example.test",
+    live_url: "https://site-1.example.test/",
+    _deployed_dist_tree_hash: distHash,
+    deploy_at_planned: null,
+    deploy_at_actual: "2026-05-09T00:00:00.000Z",
+    quota_check: { project_count: 1, hard_limit: 25, warn_threshold_pct: 80, warning: null },
+    liveness_check: { skipped: false, attempts: 1, status_code: 200, url: "https://site-1.example.test/", title: "site-1", duration_seconds: 0 },
+    wrangler_invocations: [],
+    iso_timestamp: "2026-05-09T00:00:00.000Z",
+  });
+  await writeJson(handoffPath, {
+    $schema: "handoff-v1",
+    inputs: {
+      mode: "link-removal-only",
+      site_id: "site-1",
+      site_root: siteRoot,
+      deploy_log_path: deployLogPath,
+      dry_run: options.dryRun === true,
+      routes: [{
+        slug: "home",
+        route_path: "/",
+        dist_file: "index.html",
+        live_url: "https://site-1.example.test/",
+        client_links: [{ url: "https://client.example.test/", anchor_text: "Client", position: "body" }],
+      }],
+    },
+    outputs: { log_path: outputLogPath },
+  });
+  await mkdir(binDir, { recursive: true });
+  const shimPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "wrangler-shim.mjs");
+  await writeFile(path.join(binDir, "wrangler.cmd"), `@echo off\r\nbun "${shimPath}" %*\r\n`);
+  const shimWrapperPath = path.join(binDir, "wrangler");
+  await writeFile(shimWrapperPath, `#!/usr/bin/env sh\nbun "${shimPath}" "$@"\n`);
+  await chmod(shimWrapperPath, 0o755);
+  return { root, siteRoot, deployLogPath, handoffPath, binDir, outputLogPath };
+};
+
 // Renderer-contract (ledger 0.4.0) fixture: a real build record over the dist
 // tree and a completed site-render receipt replace the 0.3.0 build artifacts.
 export const createRendererFixture = async (name: string, options: Parameters<typeof createFixture>[1] = {}): Promise<Fixture> => {

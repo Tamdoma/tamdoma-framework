@@ -42,6 +42,8 @@ test("satellite-network deploys every domain-ready affected site in order and re
   const deploys = await deployCalls(fixture, /^deploy /);
   expect(deploys).toHaveLength(3);
   expect(await deployCalls(fixture, /^versions/)).toHaveLength(0);
+  // Preflight proves access with the REST scripts list; no whoami argv exists.
+  expect(await deployCalls(fixture, /^whoami/)).toHaveLength(0);
   expect(await unmatched(fixture)).toHaveLength(0);
   expect(existsSync(fixture.statusPath)).toBe(true);
   const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
