@@ -58,7 +58,7 @@ import { readPublishedBuildRecord } from '../infrastructure/published-build';
 import { loadDeclaredArgTypes } from '../infrastructure/subroutine-registry';
 import { treeHashSync } from '../../skills/_shared/libraries/tree-hash';
 import { load as loadYaml } from 'js-yaml';
-import { buildTriageProblems, canonicalJson, clearLogLeftovers, recordHardBreak, saveTriageProblems } from '../infrastructure/residue-triage';
+import { buildTriageProblems, canonicalJson, clearLogLeftovers, haltProblemId, readTriageProblems, recordHardBreak, saveTriageProblems } from '../infrastructure/residue-triage';
 import type { TriageBindings, TriageProblem } from '../infrastructure/residue-triage';
 import type { TriageBuildBinding } from '../infrastructure/hook-state-core';
 import type { LogFacts } from '../infrastructure/log-facts';
@@ -324,6 +324,9 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
       ? 'verification gate failed: ' + failedGateId
       : null);
   recordDispatchSkillFailure(dispatch, failureEvidence, deliveryEvidence === null && ctx.skillFailure !== undefined);
+  if (failedGateId === null) {
+    recordUnattributedFailureProblem(dispatch, failureEvidence, currentPhase, skillName);
+  }
 
   if (deliveryEvidence === null && effort && effort.guarded && effort.status === 'unverified' && logPath) {
     putDeferredProgression(effort.dispatchId, { skillName, logPath, handoff_path: effort.handoffPath, opened_at: dispatch!.opened_at }, originCtx);
@@ -440,6 +443,37 @@ function recordDispatchSkillFailure(dispatch: SkillDispatch | null, evidence: st
     return;
   }
   recordDispatchFailure(dispatch.window_key, evidence, Date.now(), hardBreak);
+}
+
+// A failure with no attributed triage problem (a HALT or a loader stop) gets
+// one acceptable problem keyed by the dispatch, so the operator can accept it.
+// Gate failures are left to the gate runner, which owns their problems and
+// retirement. A HALT's problem takes the halt problem id, so the same
+// acceptance also admits the pending_halt gate while that gate exists.
+function recordUnattributedFailureProblem(dispatch: SkillDispatch | null, evidence: string | null, phase: string, skillName: string): void {
+  if (!dispatch || evidence === null) {
+    return;
+  }
+  if (readTriageProblems().some((problem) => problem.dispatch === dispatch.window_key)) {
+    return;
+  }
+  let evidenceRevision: string;
+  try {
+    evidenceRevision = crypto.createHash('sha256').update(fs.readFileSync(resolveRepoPathField(dispatch.log_path))).digest('hex');
+  } catch {
+    evidenceRevision = `log:${dispatch.log_path}`;
+  }
+  const [problem]: TriageProblem[] = buildTriageProblems({
+    leftovers: [{ location: dispatch.log_path, obligation: 'dispatch-failure', effect: 'dispatch failed', evidence, uncertainty: '', evidence_revision: evidenceRevision }],
+    gateFindings: [],
+    unrunChecks: [],
+    hardBreaks: []
+  }, { phase });
+  saveTriageProblems([{
+    ...problem,
+    ...(/^HALT:/i.test(evidence) ? { problem_id: haltProblemId(skillName) } : {}),
+    dispatch: dispatch.window_key
+  }]);
 }
 
 // Handoff unit ids, mirroring advance-phase handoffUnitIds (work.items,
