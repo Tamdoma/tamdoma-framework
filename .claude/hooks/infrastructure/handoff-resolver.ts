@@ -741,12 +741,18 @@ function createDraftHandoff(
   blueprintContext: EffectiveBlueprintContext | undefined
 ): HandoffObject {
   const existing: Partial<HandoffObject> = input.existingHandoff || {};
+  const phaseInputs: Record<string, unknown> = Object.fromEntries(
+    Object.entries(effectivePhaseInputs(input, blueprintContext)).map(([key, value]) => [
+      key,
+      typeof value === 'string' ? interpolatePattern(value, input) : value
+    ])
+  );
   const draftHandoff: HandoffObject = {
     $schema: 'handoff-v1',
     id: existing.id || randomUUID(),
     mode: input.mode,
     skill: input.skillName,
-    inputs: { ...effectivePhaseInputs(input, blueprintContext), ...(existing.inputs || {}) },
+    inputs: { ...phaseInputs, ...(existing.inputs || {}) },
     outputs: existing.outputs ? { ...existing.outputs } : undefined
   };
   applyDraftBlueprintIdentity(draftHandoff, input, blueprintContext);
