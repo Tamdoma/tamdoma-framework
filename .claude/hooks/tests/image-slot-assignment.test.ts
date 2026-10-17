@@ -476,6 +476,52 @@ test('manifest exists on disk at compositions_dir/assignment-manifest.json', () 
   }
 });
 
+// media-identity leaf, synthetic: a nonempty reviewed CUSTOM fill whose
+// bytes resolve nowhere fails by name with page, section, slot and source
+// path instead of silently dropping the slot.
+test('a nonempty reviewed CUSTOM fill with missing bytes fails SITE_MEDIA_DERIVATIVE_MISSING by name', () => {
+  const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg'), poolEntry('pool-c.jpg')]);
+  try {
+    const gone = photoPath('gone.jpg');
+    writeJson(path.join(f.compositions, 'custom', 'gone.json'), {
+      $schema: 'composition-v1',
+      slug: 'gone',
+      sections: [{ order: 1, component: 'comp-hero', images: [{ slot: 'hero', media_path: gone }] }],
+    });
+    expect(() => assignAll(f)).toThrowError('SITE_MEDIA_DERIVATIVE_MISSING:gone:comp-hero:hero:' + gone);
+  } finally {
+    cleanup(f);
+  }
+});
+
+// media-identity leaf, synthetic guard: the named failure lives only in the
+// CUSTOM-fill branch — a template media_path and unfilled slots keep their
+// gap/pool behavior even when the placeholder's bytes resolve nowhere.
+test('a template media_path and unfilled slots keep gap behavior when the reviewed bytes are missing', () => {
+  const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg')]);
+  try {
+    writeJson(path.join(f.compositions, 'templates', 'service.json'), {
+      ...serviceTemplate,
+      pages: ['alpha', 'beta'],
+      contentArea: {
+        sections: [
+          { order: 1, component: 'comp-hero', images: [{ slot: 'hero', media_path: photoPath('not-there.jpg') }] },
+        ],
+      },
+    });
+    const manifest = assignAll(f);
+    const templateSlots = manifest.slots.filter((s) => s.page === 'alpha' || s.page === 'beta');
+    expect(templateSlots).toHaveLength(2);
+    expect(templateSlots.every((s) => s.assigned.pool_revision === 'poolrev0001')).toBe(true);
+    const gaps = checkImageSlots({ compositions_dir: f.compositions, pool_map_path: f.poolMap });
+    expect(gaps.filter((g) => g.page === 'alpha' || g.page === 'beta')).toEqual([]);
+    expect(gapOf(gaps, 'home', 'cards', 'card-4')?.code).toBe('missing');
+    expect(gapOf(gaps, 'home', 'feature', 'image')?.code).toBe('suggestion_only');
+  } finally {
+    cleanup(f);
+  }
+});
+
 test('a shared template media_path is inert: assign pool-picks per entity, never a reviewed fan-out', () => {
   const f = makeFixture([poolEntry('pool-a.jpg'), poolEntry('pool-b.jpg'), poolEntry('pool-c.jpg')]);
   try {
