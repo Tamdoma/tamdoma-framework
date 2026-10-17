@@ -215,7 +215,8 @@ function isRepairRecord(handoff: ParsedHandoff): boolean {
 // supersede path; the evaluator coverage rule below never consults
 // acceptance.
 function recordExcusedByAcceptance(state: HookStateData, record: SkillDispatch, key: string, fresh: { phaseEnteredAt: number }): boolean {
-  return attemptEvidenceClear(state, { key, log_path: record.log_path, opened_at: record.opened_at, failure_evidence: record.failure_evidence }, fresh);
+  return record.failure_evidence !== undefined
+    && attemptEvidenceClear(state, { key, log_path: record.log_path, opened_at: record.opened_at, failure_evidence: record.failure_evidence }, fresh);
 }
 
 // A failed record is superseded by a later clean completion of the same

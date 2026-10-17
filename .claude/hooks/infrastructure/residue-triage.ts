@@ -552,6 +552,7 @@ export function attemptEvidenceClear(
   attempt: AttemptView,
   fresh?: DispositionFreshness
 ): boolean {
+  if (attempt.failure_evidence === undefined) return true;
   const attributed = attributedProblems(state, attempt);
   const carriesBreak: boolean = attributed.some((problem) => {
     if (problem.kind !== 'hard-break') return false;
@@ -559,7 +560,6 @@ export function attemptEvidenceClear(
     return fact === undefined || attempt.opened_at === undefined || fact.recorded_at >= attempt.opened_at;
   });
   if (carriesBreak) return false;
-  if (attempt.failure_evidence === undefined) return true;
   const evidence: TriageProblem[] = attributed.filter((problem) => problem.kind !== 'hard-break');
   if (evidence.length === 0) return false;
   return evidence.every((problem) => {
