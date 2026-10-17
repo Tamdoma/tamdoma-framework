@@ -1,9 +1,24 @@
 {
   "components": {
-    "comp-section-content": { "astroComponent": "components/comp-section-content.astro" },
-    "comp-section-prices": { "astroComponent": "components/comp-section-prices.astro" },
-    "comp-section-steps": { "astroComponent": "components/comp-section-steps.astro" },
-    "comp-section-gallery": { "astroComponent": "components/comp-section-gallery.astro" },
-    "comp-section-cta": { "astroComponent": "components/comp-section-cta.astro" }
+    "comp-section-content": {
+      "astroComponent": "components/comp-section-content.astro",
+      "status": "matched"
+    },
+    "comp-section-prices": {
+      "astroComponent": "components/comp-section-prices.astro",
+      "status": "matched"
+    },
+    "comp-section-steps": {
+      "astroComponent": "components/comp-section-steps.astro",
+      "status": "matched"
+    },
+    "comp-section-gallery": {
+      "astroComponent": "components/comp-section-gallery.astro",
+      "status": "matched"
+    },
+    "comp-section-cta": {
+      "astroComponent": "components/comp-section-cta.astro",
+      "status": "matched"
+    }
   }
 }
