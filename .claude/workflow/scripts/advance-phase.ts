@@ -614,13 +614,14 @@ function uncoveredRequiredGates(state: HookStateData, skillName: string, from: s
         if (gate.phase !== from && gate.phase !== '*') continue;
       }
       if (typeof gate.id !== 'string') continue;
-      const run = Object.values(state.gate_runs ?? {}).find((entry) =>
-        entry.skill.toLowerCase() === skillName.toLowerCase() && entry.gateId === gate.id && entry.phase === from);
       // Runs recorded before residue-verdicts carry no entered_at: they
       // count by execution time like before. Newer records count only in
       // the entry they executed under.
-      const inEntry = run !== undefined && (run.entered_at === undefined ? run.at > enteredAt : run.entered_at === enteredAt);
-      if (!inEntry || !runArtifactsCurrent(run.artifacts ?? {}) || (run.build !== undefined && !buildCurrent(run.build))) missing.push(gate.id);
+      const covered: boolean = Object.values(state.gate_runs ?? {}).some((run) =>
+        run.skill.toLowerCase() === skillName.toLowerCase() && run.gateId === gate.id && run.phase === from
+        && (run.entered_at === undefined ? run.at > enteredAt : run.entered_at === enteredAt)
+        && runArtifactsCurrent(run.artifacts ?? {}) && (run.build === undefined || buildCurrent(run.build)));
+      if (!covered) missing.push(gate.id);
     }
     return missing;
   } catch {
