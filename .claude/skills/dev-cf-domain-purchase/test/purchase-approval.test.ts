@@ -618,3 +618,24 @@ test('legacy registration enforces full approved network and account costs for p
     }
   }
 });
+
+
+test('legacy missing or invalid approval HALTs identify the requested site before any request', async () => {
+  const config: SatelliteNetworkConfig = legacyConfigFixture(['site-1']);
+  const ledger: NetworkLedger = legacyLedgerFixture([siteRow('site-1', 'new', 'approved')]);
+  const dir: string = mkdtempSync(join(tmpdir(), 'legacy-site-halt-'));
+  const ledgerPath: string = join(dir, 'ledger.json');
+  const approvalPath: string = legacyPurchaseApprovalPath(ledgerPath);
+  const stub: RegistrarStub = { availability: {}, calls: [] };
+  const contents: (string | null)[] = [null, '{', '{}'];
+  try {
+    for (const content of contents) {
+      if (content !== null) writeFileSync(approvalPath, content);
+      await expect(runLegacyRegistration({ config, ledger, siteId: 'site-1', ledgerPath, fetcher: registrarFetcher(stub), resolveToken }))
+        .rejects.toMatchObject({ code: 'PURCHASE_APPROVAL_MISSING', context: { site_id: 'site-1', approval_path: approvalPath } });
+      expect(stub.calls.length).toBe(0);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
