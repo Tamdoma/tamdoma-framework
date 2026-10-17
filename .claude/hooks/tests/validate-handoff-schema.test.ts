@@ -58,11 +58,9 @@ import type {
 import {
   activeManifestEntries,
   createHandoffValidationContext,
-  resolveEffectiveInputManifest,
   validateHandoffSchema,
   validateManifestStructure,
-  validateOneOfGroups,
-  validateVerifiedInputs
+  validateOneOfGroups
 } from '../validation/validate-handoff-schema';
 import {
   backupFile,
@@ -720,495 +718,13 @@ describe('handoff-schema-ownership', () => {
   afterAll(() => fs.rmSync(TEST_DIR, { recursive: true, force: true }));
 });
 
-describe('handoff-schema-verified-inputs', () => {
-  /**
-   * Handoff Schema verified_inputs Enforcement Tests
-   *
-   * Tests the verified_inputs field enforcement for path and deliverable-sourced inputs:
-   * - Backward compat: missing verified_inputs â†’ no enforcement
-   * - Path enforcement: required path inputs must be listed
-   * - Deliverable enforcement: source: deliverable inputs must be listed
-   * - Optional deliverable: only enforced when present in inputs
-   * - Warnings: verified key not in inputs
-   * - Structural: not array, empty string
-   * - Manifest structure: source: deliverable valid, source: invalid rejected
-   * - Null manifest: only structural checks
-   *
-   * Uses exported validateVerifiedInputs and validateManifestStructure directly
-   * with synthetic manifests (no registry mocking needed).
-   */
-
-
-
-
+describe('handoff-schema-manifest-source-field', () => {
   function assertContains(haystack: string[], needle: string, msg: string): void {
     const found = haystack.some((s: string) => s.includes(needle));
     if (!found) {
       throw new Error(`${msg}: expected to contain "${needle}", got: ${JSON.stringify(haystack)}`);
     }
   }
-
-  function assertNotContains(haystack: string[], needle: string, msg: string): void {
-    const found = haystack.some((s: string) => s.includes(needle));
-    if (found) {
-      throw new Error(`${msg}: expected NOT to contain "${needle}", got: ${JSON.stringify(haystack)}`);
-    }
-  }
-
-  // ============================================================================
-  // Synthetic Manifests
-  // ============================================================================
-
-  // Manifest with path + deliverable entries (mimics design-create-mockup)
-  const MANIFEST_MIXED = {
-    required: [
-      { key: 'output_path', type: 'path', description: 'Output directory' },
-      { key: 'design_system_path', type: 'path', description: 'Design tokens' },
-      { key: 'content', type: 'object', source: 'deliverable', description: 'Content object' },
-      { key: 'pages', type: 'array', description: 'Page types' }
-    ],
-    optional: [
-      { key: 'wireframes_path', type: 'path', description: 'Wireframes' },
-      { key: 'navigation', type: 'object', source: 'deliverable', description: 'Nav structure' },
-      { key: 'asset_map', type: 'object', description: 'Asset metadata (not deliverable-sourced)' }
-    ]
-  };
-
-  // Manifest with only path entries (no deliverable sources)
-  const MANIFEST_PATHS_ONLY = {
-    required: [
-      { key: 'output_path', type: 'path', description: 'Output' },
-      { key: 'ia_path', type: 'path', description: 'IA file' }
-    ],
-    optional: [
-      { key: 'brand_assets_path', type: 'path', description: 'Brand assets' }
-    ]
-  };
-
-  // Manifest with no verifiable entries
-  const MANIFEST_NO_PATHS = {
-    required: [
-      { key: 'target_url', type: 'string', description: 'Target URL' },
-      { key: 'enabled', type: 'boolean', description: 'Enabled flag' }
-    ]
-  };
-
-  // Manifest with variant entries containing deliverable source
-  const MANIFEST_WITH_VARIANTS = {
-    required: [
-      { key: 'output_path', type: 'path', description: 'Output' }
-    ],
-    optional: [],
-    variants: [
-      {
-        when: { mode: 'blueprint' },
-        required: [
-          { key: 'variant_content', type: 'object', source: 'deliverable', description: 'Variant content' }
-        ]
-      }
-    ]
-  };
-
-  // ============================================================================
-  // Tests: Mandatory verified_inputs
-  // ============================================================================
-
-  console.log('Handoff Schema verified_inputs Enforcement Tests');
-  console.log('=================================================');
-  console.log('');
-
-  console.log('Mandatory verified_inputs:');
-
-  test('missing verified_inputs + manifest with verifiable entries â†’ error', () => {
-    const h = { skill: 'test-skill', inputs: { output_path: '.spec/out' } } as any;
-    const errors: string[] = [];
-    const warnings: string[] = [];
-    validateVerifiedInputs(h, MANIFEST_MIXED, errors, warnings);
-    expect(errors.length, 'Should have 1 error').toBe(1);
-    assertContains(errors, 'verified_inputs is required', 'Should require verified_inputs');
-  });
-
-  test('missing verified_inputs + manifest with NO verifiable entries â†’ no enforcement', () => {
-    const h = { skill: 'test-skill', inputs: { target_url: 'https://example.com' } } as any;
-    const errors: string[] = [];
-    const warnings: string[] = [];
-    validateVerifiedInputs(h, MANIFEST_NO_PATHS, errors, warnings);
-    expect(errors.length, 'Should have no errors â€” no verifiable entries').toBe(0);
-    expect(warnings.length, 'Should have no warnings').toBe(0);
-  });
-
-  test('missing verified_inputs + null manifest â†’ no enforcement (backward compat)', () => {
-    const h = { skill: 'test-skill', inputs: { output_path: '.spec/out' } } as any;
-    const errors: string[] = [];
-    const warnings: string[] = [];
-    validateVerifiedInputs(h, null, errors, warnings);
-    expect(errors.length, 'Should have no errors with null manifest').toBe(0);
-  });
-
-  test('in-phase produced path must still be listed in verified_inputs', () => {
-    // Route resolution needs a blueprint phase carrying route: analysis. Stage a
-    // temporary workspace package in a private .claude mirror and point the sandbox state at it.
-    const workspace = '__verified-inputs-test__';
-    const mirrorRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'handoff-schema-verified-inputs-'));
-    copyClaudeMirror(path.resolve(__dirname, '../../..'), mirrorRoot);
-    resetRepoRootCache();
-    setRepoRootOverride(mirrorRoot);
-    const packageDir = path.join(mirrorRoot, '.claude', 'workspaces', workspace);
-    fs.mkdirSync(path.join(packageDir, 'blueprints'), { recursive: true });
-    fs.writeFileSync(
-      path.join(packageDir, 'manifest.yaml'),
-      `name: ${workspace}\nscope: named\ndefault_artifact_root: ${workspace}/\ndefault_planning_root: .spec/workspaces/${workspace}/\n`,
-      'utf8'
-    );
-    fs.writeFileSync(
-      path.join(packageDir, 'blueprints', 'provenance-fixture.md'),
-      [
-        '---',
-        'name: provenance-fixture',
-        'version: "1.0.0"',
-        'type: blueprint',
-        `workspace_package: ${workspace}`,
-        'workspace_scope: named',
-        `artifact_root: ${workspace}/`,
-        `planning_root: .spec/workspaces/${workspace}/`,
-        'phases:',
-        '  - name: analysis-run',
-        '    skill: test-audit-technical-seo',
-        '    checkpoint: false',
-        '    route: analysis',
-        '---',
-        ''
-      ].join('\n'),
-      'utf8'
-    );
-    const rootStateDir = rootSpecPath('orchestrator');
-    fs.mkdirSync(rootStateDir, { recursive: true });
-    fs.writeFileSync(path.join(rootStateDir, 'state.md'), `---\nworkspace: ${workspace}\n---\n`, 'utf8');
-    const workspaceStateDir = rootSpecPath('workspaces', workspace, 'orchestrator');
-    fs.mkdirSync(workspaceStateDir, { recursive: true });
-    fs.writeFileSync(
-      path.join(workspaceStateDir, 'state.md'),
-      '---\nmode: blueprint\nblueprint: provenance-fixture\nphase: analysis-run\n---\n',
-      'utf8'
-    );
-    // Merged-file isolation: earlier describes can leave activeWorkspace() cached;
-    // the standalone file relied on the cache still being unset at this point.
-    resetWorkspaceCache();
-
-    try {
-      const deliverableDir = rootSpecPath('_test-verified-inputs/provenance');
-      const manifestPath = rootSpecPath('_test-verified-inputs/manifest.json');
-      fs.mkdirSync(deliverableDir, { recursive: true });
-      fs.writeFileSync(manifestPath, '{}', 'utf8');
-      const h: HandoffObject = {
-        $schema: 'handoff-v1',
-        id: 'verified-in-phase-provenance',
-        skill: 'test-audit-technical-seo',
-        mode: 'blueprint',
-        blueprint: 'provenance-fixture',
-        phase: 'analysis-run',
-        inputs: {
-          manifest_path: manifestPath,
-          site_slug: 'fixture-site',
-          deliverable_dir: deliverableDir,
-          findings_path: `${deliverableDir}/findings.json`
-        },
-        outputs: {
-          log_path: '.spec/_test-verified-inputs/provenance.log',
-          deliverable_dir: deliverableDir
-        },
-        verified_inputs: ['manifest_path', 'deliverable_dir'],
-        user_confirmation: { proceed: true }
-      };
-      const result = validateHandoffSchema(h, 'test-audit-technical-seo');
-      assertContains(result.errors, 'findings_path" is not listed in verified_inputs', 'Matched provenance must not bypass verified-input listing');
-      assertNotContains(result.errors, 'findings_path" references non-existent file', 'Fixture must prove the omitted key is a matched in-phase output');
-    } finally {
-      resetRepoRootCache();
-      resetWorkspaceCache();
-      fs.rmSync(mirrorRoot, { recursive: true, force: true });
-    }
-  });
-
-  // ============================================================================
-  // Tests: Path Enforcement
-  // ============================================================================
-
-  console.log('');
-  console.log('Path enforcement:');
-
-  test('all paths listed â†’ pass', () => {
-    const h = {
-      skill: 'test-skill',
-      inputs: { output_path: '.spec/out', ia_path: '.spec/ia.md' },
-      verified_inputs: ['output_path', 'ia_path']
-    } as any;
-    const errors: string[] = [];
-    const warnings: string[] = [];
-    validateVerifiedInputs(h, MANIFEST_PATHS_ONLY, errors, warnings);
-    expect(errors.length, 'Should have no errors').toBe(0);
-  });
-
-  test('missing required path â†’ error', () => {
-    const h = {
-      skill: 'test-skill',
-      inputs: { output_path: '.spec/out', ia_path: '.spec/ia.md' },
-      verified_inputs: ['output_path']
-    } as any;
-    const errors: string[] = [];
-    const warnings: string[] = [];
-    validateVerifiedInputs(h, MANIFEST_PATHS_ONLY, errors, warnings);
-    expect(errors.length, 'Should have 1 error').toBe(1);
-    assertContains(errors, 'ia_path', 'Should mention missing key');
-    assertContains(errors, 'Required path', 'Should use "Required path" label');
-  });
-
-  test('non-path types not enforced', () => {
-    const h = {
-      skill: 'test-skill',
-      inputs: { target_url: 'https://example.com', enabled: true },
-      verified_inputs: []
-    } as any;
-    const errors: string[] = [];
-    const warnings: string[] = [];
-    validateVerifiedInputs(h, MANIFEST_NO_PATHS, errors, warnings);
-    expect(errors.length, 'Should have no errors for non-path types').toBe(0);
-  });
-
-  // ============================================================================
-  // Tests: Deliverable Enforcement
-  // ============================================================================
-
-  console.log('');
-  console.log('Deliverable enforcement:');
-
-  test('required deliverable listed â†’ pass', () => {
-    const h = {
-      skill: 'test-skill',
-      inputs: {
-        output_path: '.spec/out',
-        design_system_path: '.spec/ds/tokens.yaml',
-        content: { headline: 'Test' },
-        pages: ['homepage']
-      },
-      verified_inputs: ['output_path', 'design_system_path', 'content']
-    } as any;
-    const errors: string[] = [];
-    const warnings: string[] = [];
-    validateVerifiedInputs(h, MANIFEST_MIXED, errors, warnings);
-    expect(errors.length, 'Should have no errors').toBe(0);
-  });
-
-  test('missing required deliverable â†’ error with "Deliverable-sourced" message', () => {
-    const h = {
-      skill: 'test-skill',
-      inputs: {
-        output_path: '.spec/out',
-        design_system_path: '.spec/ds/tokens.yaml',
-        content: { headline: 'Test' },
-        pages: ['homepage']
-      },
-      verified_inputs: ['output_path', 'design_system_path']
-    } as any;
-    const errors: string[] = [];
-    const warnings: string[] = [];
-    validateVerifiedInputs(h, MANIFEST_MIXED, errors, warnings);
-    expect(errors.length, 'Should have 1 error').toBe(1);
-    assertContains(errors, 'content', 'Should mention content key');
-    assertContains(errors, 'Deliverable-sourced', 'Should use "Deliverable-sourced" label');
-  });
-
-  test('non-deliverable object not enforced', () => {
-    const h = {
-      skill: 'test-skill',
-      inputs: {
-        output_path: '.spec/out',
-        design_system_path: '.spec/ds/tokens.yaml',
-        content: { headline: 'Test' },
-        pages: ['homepage'],
-        asset_map: { hero: { width: 1200 } }
-      },
-      verified_inputs: ['output_path', 'design_system_path', 'content']
-    } as any;
-    const errors: string[] = [];
-    const warnings: string[] = [];
-    validateVerifiedInputs(h, MANIFEST_MIXED, errors, warnings);
-    expect(errors.length, 'Should not enforce non-deliverable object (asset_map)').toBe(0);
-  });
-
-  // ============================================================================
-  // Tests: Optional Deliverable
-  // ============================================================================
-
-  console.log('');
-  console.log('Optional deliverable:');
-
-  test('optional deliverable present but not verified â†’ error', () => {
-    const h = {
-      skill: 'test-skill',
-      inputs: {
-        output_path: '.spec/out',
-        design_system_path: '.spec/ds/tokens.yaml',
-        content: { headline: 'Test' },
-        pages: ['homepage'],
-        navigation: { items: [{ label: 'Home' }] }
-      },
-      verified_inputs: ['output_path', 'design_system_path', 'content']
-    } as any;
-    const errors: string[] = [];
-    const warnings: string[] = [];
-    validateVerifiedInputs(h, MANIFEST_MIXED, errors, warnings);
-    expect(errors.length, 'Should have 1 error for unverified navigation').toBe(1);
-    assertContains(errors, 'navigation', 'Should mention navigation');
-    assertContains(errors, 'Deliverable-sourced', 'Should use deliverable label');
-  });
-
-  test('optional deliverable absent from inputs â†’ no enforcement', () => {
-    const h = {
-      skill: 'test-skill',
-      inputs: {
-        output_path: '.spec/out',
-        design_system_path: '.spec/ds/tokens.yaml',
-        content: { headline: 'Test' },
-        pages: ['homepage']
-      },
-      verified_inputs: ['output_path', 'design_system_path', 'content']
-    } as any;
-    const errors: string[] = [];
-    const warnings: string[] = [];
-    validateVerifiedInputs(h, MANIFEST_MIXED, errors, warnings);
-    expect(errors.length, 'Should have no errors when optional deliverable absent').toBe(0);
-  });
-
-  test('optional deliverable present + verified â†’ pass', () => {
-    const h = {
-      skill: 'test-skill',
-      inputs: {
-        output_path: '.spec/out',
-        design_system_path: '.spec/ds/tokens.yaml',
-        content: { headline: 'Test' },
-        pages: ['homepage'],
-        navigation: { items: [{ label: 'Home' }] }
-      },
-      verified_inputs: ['output_path', 'design_system_path', 'content', 'navigation']
-    } as any;
-    const errors: string[] = [];
-    const warnings: string[] = [];
-    validateVerifiedInputs(h, MANIFEST_MIXED, errors, warnings);
-    expect(errors.length, 'Should have no errors when all verified').toBe(0);
-  });
-
-  test('optional path present but not verified â†’ error', () => {
-    const h = {
-      skill: 'test-skill',
-      inputs: {
-        output_path: '.spec/out',
-        ia_path: '.spec/ia.md',
-        brand_assets_path: '.spec/brand/'
-      },
-      verified_inputs: ['output_path', 'ia_path']
-    } as any;
-    const errors: string[] = [];
-    const warnings: string[] = [];
-    validateVerifiedInputs(h, MANIFEST_PATHS_ONLY, errors, warnings);
-    expect(errors.length, 'Should have 1 error for unverified optional path').toBe(1);
-    assertContains(errors, 'brand_assets_path', 'Should mention brand_assets_path');
-  });
-
-  // ============================================================================
-  // Tests: Variant Entries
-  // ============================================================================
-
-  console.log('');
-  console.log('Variant entries:');
-
-  test('variant deliverable present but not verified â†’ error', () => {
-    const h = {
-      skill: 'test-skill',
-      inputs: {
-        output_path: '.spec/out',
-        variant_content: { data: 'test' }
-      },
-      verified_inputs: ['output_path']
-    } as any;
-    const errors: string[] = [];
-    const warnings: string[] = [];
-    validateVerifiedInputs(h, MANIFEST_WITH_VARIANTS, errors, warnings);
-    expect(errors.length, 'Should have 1 error for unverified variant deliverable').toBe(1);
-    assertContains(errors, 'variant_content', 'Should mention variant_content');
-  });
-
-  test('variant deliverable absent â†’ no enforcement', () => {
-    const h = {
-      skill: 'test-skill',
-      inputs: { output_path: '.spec/out' },
-      verified_inputs: ['output_path']
-    } as any;
-    const errors: string[] = [];
-    const warnings: string[] = [];
-    validateVerifiedInputs(h, MANIFEST_WITH_VARIANTS, errors, warnings);
-    expect(errors.length, 'Should not enforce absent variant entry').toBe(0);
-  });
-
-  // ============================================================================
-  // Tests: Warnings
-  // ============================================================================
-
-  console.log('');
-  console.log('Warnings:');
-
-  test('verified key not in inputs â†’ warning', () => {
-    const h = {
-      skill: 'test-skill',
-      inputs: { output_path: '.spec/out' },
-      verified_inputs: ['output_path', 'nonexistent_key']
-    } as any;
-    const errors: string[] = [];
-    const warnings: string[] = [];
-    validateVerifiedInputs(h, MANIFEST_NO_PATHS, errors, warnings);
-    expect(warnings.length, 'Should have 1 warning').toBe(1);
-    assertContains(warnings, 'nonexistent_key', 'Should mention the unknown key');
-  });
-
-  // ============================================================================
-  // Tests: Structural Validation
-  // ============================================================================
-
-  console.log('');
-  console.log('Structural:');
-
-  test('verified_inputs not array â†’ error', () => {
-    const h = {
-      skill: 'test-skill',
-      inputs: {},
-      verified_inputs: 'not_an_array'
-    } as any;
-    const errors: string[] = [];
-    const warnings: string[] = [];
-    validateVerifiedInputs(h, MANIFEST_NO_PATHS, errors, warnings);
-    expect(errors.length, 'Should have 1 error').toBe(1);
-    assertContains(errors, 'array', 'Should mention array');
-  });
-
-  test('verified_inputs with empty string â†’ error', () => {
-    const h = {
-      skill: 'test-skill',
-      inputs: {},
-      verified_inputs: ['valid_key', '']
-    } as any;
-    const errors: string[] = [];
-    const warnings: string[] = [];
-    validateVerifiedInputs(h, MANIFEST_NO_PATHS, errors, warnings);
-    expect(errors.length, 'Should have 1 error').toBe(1);
-    assertContains(errors, 'non-empty string', 'Should mention non-empty string');
-  });
-
-  // ============================================================================
-  // Tests: Manifest Structure (source field)
-  // ============================================================================
-
-  console.log('');
-  console.log('Manifest structure (source field):');
 
   test('source: deliverable valid in manifest structure', () => {
     const manifest = {
@@ -1239,38 +755,6 @@ describe('handoff-schema-verified-inputs', () => {
     };
     const errors = validateManifestStructure(manifest, 'test-skill');
     expect(errors.length, 'Should have no structure errors').toBe(0);
-  });
-
-  // ============================================================================
-  // Tests: Null Manifest
-  // ============================================================================
-
-  console.log('');
-  console.log('Null manifest:');
-
-  test('null manifest â†’ only structural checks, no enforcement', () => {
-    const h = {
-      skill: 'test-skill',
-      inputs: { output_path: '.spec/out' },
-      verified_inputs: ['output_path']
-    } as any;
-    const errors: string[] = [];
-    const warnings: string[] = [];
-    validateVerifiedInputs(h, null, errors, warnings);
-    expect(errors.length, 'Should have no errors with null manifest').toBe(0);
-  });
-
-  test('null manifest with structural issue â†’ still caught', () => {
-    const h = {
-      skill: 'test-skill',
-      inputs: {},
-      verified_inputs: 'bad'
-    } as any;
-    const errors: string[] = [];
-    const warnings: string[] = [];
-    validateVerifiedInputs(h, null, errors, warnings);
-    expect(errors.length, 'Should catch structural issue even with null manifest').toBe(1);
-    assertContains(errors, 'array', 'Should mention array');
   });
 });
 
@@ -3019,8 +2503,6 @@ let repoFixtureRoot: string;
 
 const {
   createHandoffValidationContext,
-  resolveEffectiveInputManifest,
-  resolveInPhaseInputKeys,
   subroutineFileExists,
   validateHandoffSchema,
   validateNoFillInputValue
@@ -3844,9 +3326,9 @@ beforeAll(() => {
 
   try {
   subroutineRequiredInputs = parseSubroutineRequiredInputs(SKILL_NAME, STRUCTURE_A_SUBROUTINE_ID);
-  const defaultRouteManifest = resolveEffectiveInputManifest(
-    { skill: SKILL_NAME, inputs: {} },
-    resolveRouteEntries(SKILL_NAME, null, 'default').entries
+  const defaultRouteManifest = loadSubroutineInputs(
+    SKILL_NAME,
+    resolveRouteEntries(SKILL_NAME, null, 'default').entries[0]
   );
   routeRequiredInputs = (defaultRouteManifest?.required ?? [])
     .filter((entry) => typeof entry?.key === 'string' && typeof entry?.type === 'string')
@@ -4051,10 +3533,11 @@ test('handoff satisfying the default route manifest passes validation', () => {
   expect(result.errors.length, `Should have no errors. Got: ${JSON.stringify(result.errors)}`).toBe(0);
 });
 
-test('default route manifest enforces verified_inputs for path inputs', () => {
+test('default route manifest admits a handoff without verified_inputs', () => {
   const handoff = makeSubroutineHandoff(routeRequiredInputs, {}, {}, false);
   const result = validateHandoffSchema(handoff, SKILL_NAME);
-  assertContains(result.errors, 'verified_inputs is required', 'Route manifest should enforce verified_inputs for path inputs');
+  assertNotContains(result.errors, 'verified_inputs', 'Admission no longer enforces verified_inputs');
+  expect(result.valid, `Handoff without verified_inputs should validate: ${JSON.stringify(result.errors)}`).toBe(true);
 });
 
 console.log('');
@@ -4136,11 +3619,11 @@ test('route entries without inputs pass with all skill manifest inputs', () => {
   assertNotContains(result.errors, 'Missing required input: wireframes_path', 'Should not complain about wireframes_path');
 });
 
-test('skill manifest still enforces verified_inputs after fallthrough', () => {
+test('skill manifest admits a handoff without verified_inputs after fallthrough', () => {
   const handoff = makeFallbackSubroutineHandoff();
   delete (handoff as any).verified_inputs;
   const result = validateHandoffSchema(handoff, SKILL_NAME);
-  assertContains(result.errors, 'verified_inputs is required', 'Should enforce verified_inputs after falling through to the skill manifest');
+  assertNotContains(result.errors, 'verified_inputs', 'Admission no longer enforces verified_inputs after falling through to the skill manifest');
 });
 
 console.log('');
@@ -4169,28 +3652,15 @@ function writeBasicProvenancePair(producerOutput = '[deliverable_dir]/findings.j
 `);
 }
 
-test('strictly earlier file output satisfies an absent required path input', () => {
-  writeBasicProvenancePair();
-  const handoff = makeProvenanceHandoff('provenance');
-  const findingsPath = (handoff.inputs as Record<string, string>).findings_path;
-  expect(fs.existsSync(path.join(repoRoot(), findingsPath)), 'Forward target must not be materialized by the fixture').toBe(false);
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
-  assertNotContains(result.errors, 'findings_path" references non-existent file', 'Matched earlier output should exempt existence only');
-  expect(result.valid, `Matched provenance handoff should validate: ${JSON.stringify(result.errors)}`).toBe(true);
-});
 
-test('later producer does not satisfy an earlier consumer', () => {
-  writeBasicProvenancePair();
-  const handoff = makeProvenanceHandoff('provenance-reversed');
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance-reversed')));
-  assertContains(result.errors, 'findings_path" references non-existent file', 'Reversed order must retain existence enforcement');
-});
 
 test('handoff.route overrides the phase route for entry resolution', () => {
   writeBasicProvenancePair();
-  const handoff = { ...makeProvenanceHandoff('provenance'), route: 'provenance-reversed' };
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
-  assertContains(result.errors, 'findings_path" references non-existent file', 'handoff.route must switch resolution to the reversed route');
+  const base = makeProvenanceHandoff('provenance', { external_path: undefined });
+  const phaseRoute = validateHandoffSchema(base, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
+  assertNotContains(phaseRoute.errors, 'Missing required input: external_path', 'The phase route first entry does not require external_path');
+  const overridden = validateHandoffSchema({ ...base, route: 'provenance-reversed' }, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
+  assertContains(overridden.errors, 'Missing required input: external_path', 'handoff.route must switch the receiving entry to the reversed route first entry');
 });
 
 test('handoff.route naming an undeclared route is rejected', () => {
@@ -4361,152 +3831,24 @@ test('design-create-components refuses the retired prep route', () => {
   assertContains(result.errors, 'phase-route-unknown', 'Retired prep route must fail closed');
 });
 
-test('different earlier file output reports candidates and retains existence enforcement', () => {
-  writeBasicProvenancePair();
-  const handoff = makeProvenanceHandoff(
-    'provenance',
-    { findings_path: `${createPlaceholderDir('provenance')}other.json` }
-  );
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
-  assertContains(result.errors, 'findings_path" references non-existent file', 'Unmatched target must retain existence enforcement');
-  assertContains(result.errors, 'earlier declared outputs considered', 'Mismatch should name the candidates considered');
-  assertContains(result.errors, 'provenance-producer-test', 'Candidate diagnostic should name the producer');
-});
 
-test('directory-shaped earlier declaration grants no provenance to contained inputs', () => {
-  writeProvenanceSubroutine('validation/provenance-directory-test', `  required:
-    - key: deliverable_dir
-      type: path
-`, '[deliverable_dir]/');
-  writeProvenanceSubroutine('validation/provenance-consumer-test', `  required:
-    - key: findings_path
-      type: path
-  `);
-  const handoff = makeProvenanceHandoff('provenance-directory');
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance-directory')));
-  expect(resolveInPhaseInputKeys(handoff, routeEntriesFor('provenance-directory')).has('findings_path'), 'Directory-shaped output must not grant provenance to contained inputs').toBe(false);
-  assertContains(result.errors, 'findings_path" references non-existent file', 'Contained input under a directory declaration must retain existence enforcement');
-});
 
-test('nonexistent required file inside deliverable_dir with no producer fails naming the file', () => {
-  writeProvenanceSubroutine('validation/provenance-consumer-test', `  required:
-    - key: findings_path
-      type: path
-  `);
-  const deliverableDir = '.spec/_test-subroutine-contracts/provenance-forward';
-  const handoff = {
-    ...makeProvenanceHandoff('provenance-consumer-only', {
-      deliverable_dir: deliverableDir,
-      findings_path: `${deliverableDir}/findings.json`
-    }),
-    outputs: {
-      log_path: '.spec/_test-subroutine-contracts/provenance.log',
-      deliverable_dir: `${deliverableDir}/`
-    }
-  };
-  expect(fs.existsSync(path.join(repoRoot(), deliverableDir)), 'deliverable_dir must not exist for this case').toBe(false);
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance-consumer-only')));
-  expect(result.valid, 'Undeclared file inside deliverable_dir must fail').toBe(false);
-  assertContains(result.errors, 'findings_path" references non-existent file', 'Failure must name the missing file input');
-});
 
-test('exact file declared only by a later producer fails', () => {
-  writeBasicProvenancePair();
-  const handoff = makeProvenanceHandoff('provenance-reversed');
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance-reversed')));
-  expect(resolveInPhaseInputKeys(handoff, routeEntriesFor('provenance-reversed')).has('findings_path'), 'Later producer must not grant provenance').toBe(false);
-  assertContains(result.errors, 'findings_path" references non-existent file', 'Later producer must retain existence enforcement');
-});
 
-test('sibling file of an exact earlier file producer fails', () => {
-  writeBasicProvenancePair();
-  const handoff = makeProvenanceHandoff(
-    'provenance',
-    { findings_path: `${createPlaceholderDir('provenance')}sibling.json` }
-  );
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
-  expect(resolveInPhaseInputKeys(handoff, routeEntriesFor('provenance')).has('findings_path'), 'Sibling of the declared file must not grant provenance').toBe(false);
-  assertContains(result.errors, 'findings_path" references non-existent file', 'Sibling file must retain existence enforcement');
-});
 
-test('exact earlier file producer grants provenance without the file existing', () => {
-  writeBasicProvenancePair();
-  const handoff = makeProvenanceHandoff('provenance');
-  const findingsPath = (handoff.inputs as Record<string, string>).findings_path;
-  expect(fs.existsSync(path.join(repoRoot(), findingsPath)), 'Forward target must not be materialized by the fixture').toBe(false);
-  expect(resolveInPhaseInputKeys(handoff, routeEntriesFor('provenance')).has('findings_path'), 'Exact earlier file output must grant provenance').toBe(true);
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
-  expect(result.valid, `Exact earlier file producer should validate: ${JSON.stringify(result.errors)}`).toBe(true);
-});
 
-test('input equal to deliverable_dir is exempt in trailing-slash and leading-slash spellings', () => {
-  writeBasicProvenancePair();
-  const deliverableDir = '.spec/_test-subroutine-contracts/provenance-forward';
-  for (const spelling of [`${deliverableDir}/`, `/${deliverableDir}`]) {
-    const handoff = {
-      ...makeProvenanceHandoff('provenance', {
-        deliverable_dir: deliverableDir,
-        findings_path: spelling
-      }),
-      outputs: {
-        log_path: '.spec/_test-subroutine-contracts/provenance.log',
-        deliverable_dir: `${deliverableDir}/`
-      }
-    };
-    const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
-    assertNotContains(result.errors, 'findings_path" references non-existent file', `deliverable_dir spelling ${spelling} must skip existence enforcement`);
-    expect(result.valid, `deliverable_dir spelling ${spelling} should validate: ${JSON.stringify(result.errors)}`).toBe(true);
-  }
-});
 
-test('unresolved earlier output placeholder does not grant provenance', () => {
+test('unresolved earlier output placeholder retains its parity diagnostic', () => {
   writeBasicProvenancePair('[missing_key]/findings.json');
   const handoff = makeProvenanceHandoff('provenance');
   const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
   assertContains(result.errors, 'subroutine-output-placeholder-unresolved', 'Existing parity diagnostic should remain');
-  assertContains(result.errors, 'findings_path" references non-existent file', 'Unresolved output must not grant provenance');
 });
 
-test('a producer that first requires the same key does not grant provenance', () => {
-  writeProvenanceSubroutine('validation/provenance-precondition-test', `  required:
-    - key: findings_path
-      type: path
-`, '[findings_path]');
-  writeProvenanceSubroutine('validation/provenance-consumer-test', `  required:
-    - key: findings_path
-      type: path
-  `);
-  const handoff = makeProvenanceHandoff('provenance-precondition');
-  expect(resolveInPhaseInputKeys(handoff, routeEntriesFor('provenance-precondition')).has('findings_path'), 'Earlier precondition must exclude the key').toBe(false);
-});
 
-test('inactive variant path input receives no provenance exemption', () => {
-  writeProvenanceSubroutine('validation/provenance-producer-test', `  required:
-    - key: deliverable_dir
-      type: path
-`, '[deliverable_dir]/findings.json');
-  writeProvenanceSubroutine('validation/provenance-variant-test', `  required: []
-  variants:
-    - when:
-        gate: active
-      required:
-        - key: findings_path
-          type: path
-  `);
-  const handoff = makeProvenanceHandoff('provenance-variant', { gate: 'inactive' });
-  expect(resolveInPhaseInputKeys(handoff, routeEntriesFor('provenance-variant')).has('findings_path'), 'Inactive variant must not contribute provenance').toBe(false);
-});
 
-test('missing subroutine manifest does not fall back to the skill manifest for provenance', () => {
-  writeProvenanceSubroutine('validation/provenance-producer-test', `  required:
-    - key: deliverable_dir
-      type: path
-  `, '[deliverable_dir]/findings.json');
-  const handoff = makeProvenanceHandoff('provenance-missing');
-  expect(resolveInPhaseInputKeys(handoff, routeEntriesFor('provenance-missing')).has('findings_path'), 'Missing manifest contributes no required inputs, so no provenance keys').toBe(false);
-});
 
-test('unparseable producer frontmatter grants no provenance and retains its parity diagnostic', () => {
+test('unparseable producer frontmatter retains its parity diagnostic', () => {
   writeUnparseableProvenanceSubroutine();
   writeProvenanceSubroutine('validation/provenance-consumer-test', `  required:
     - key: findings_path
@@ -4515,7 +3857,6 @@ test('unparseable producer frontmatter grants no provenance and retains its pari
   const handoff = makeProvenanceHandoff('provenance-unparseable');
   const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance-unparseable')));
   assertContains(result.errors, 'subroutine-outputs-written-unparseable', 'Unparseable producer should retain the parity diagnostic');
-  assertContains(result.errors, 'findings_path" references non-existent file', 'Unparseable producer must not grant provenance');
 });
 
 test('path traversal remains blocked for an otherwise matched in-phase input', () => {
@@ -4528,15 +3869,6 @@ test('path traversal remains blocked for an otherwise matched in-phase input', (
   assertContains(result.errors, 'path traversal', 'Existence exemption must retain path security');
 });
 
-test('unrelated absent required path remains blocked', () => {
-  writeBasicProvenancePair();
-  const handoff = makeProvenanceHandoff(
-    'provenance',
-    { external_path: '.spec/_test-subroutine-contracts/missing-external.json' }
-  );
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
-  assertContains(result.errors, 'external_path" references non-existent file', 'External precondition must still exist before dispatch');
-});
 
 console.log('');
 console.log('Route-resolved subroutine output parity:');
@@ -4624,7 +3956,7 @@ test('route output parity rejects unparseable outputs_written frontmatter', () =
 console.log('');
 console.log('test-verify writing route evidence inputs:');
 
-test('writing route blocks dispatch when proper_noun_evidence_path is missing', () => {
+test('writing route admits a handoff without the second-entry proper_noun_evidence_path', () => {
   const handoff = {
     $schema: 'handoff-v1',
     id: 'proper-noun-evidence-missing',
@@ -4643,17 +3975,12 @@ test('writing route blocks dispatch when proper_noun_evidence_path is missing', 
     user_confirmation: { proceed: true }
   };
   const result = validateHandoffSchema(handoff, 'test-verify');
-  expect(result.valid, 'Missing evidence path should fail validation').toBe(false);
-  assertContains(result.errors, 'Missing required input: proper_noun_evidence_path', 'Should name the missing evidence input');
-  const missingRequired = result.errors.filter((error: string) => error.startsWith('Missing required input:'));
-  expect(missingRequired.length, 'Only the evidence path should be missing-required: ' + JSON.stringify(result.errors)).toBe(1);
+  assertNotContains(result.errors, 'Missing required input: proper_noun_evidence_path', 'Only the first route entry is the receiving contract');
+  expect(result.valid, 'Handoff satisfying the first entry should validate: ' + JSON.stringify(result.errors)).toBe(true);
 });
 
 test('verify/proper-noun-consistency manifest retains all three required keys', () => {
-  const manifest = resolveEffectiveInputManifest(
-    { skill: 'test-verify', inputs: {} },
-    ['verify/proper-noun-consistency']
-  );
+  const manifest = loadSubroutineInputs('test-verify', 'verify/proper-noun-consistency');
   const requiredKeys = (manifest?.required ?? []).map((entry) => entry.key);
   for (const key of ['phase_handoff_path', 'previous_phase_handoff_path', 'proper_noun_evidence_path']) {
     expect(requiredKeys.includes(key), 'required should list ' + key + ': ' + JSON.stringify(requiredKeys)).toBe(true);
@@ -4830,7 +4157,7 @@ const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
 test('leaf single-entry manifests resolve every touched subroutine declared keys', () => {
   for (const row of LEAF_DECLARED_INPUTS) {
     const label = row.skill + '/' + row.entry;
-    const manifest = resolveEffectiveInputManifest({ skill: row.skill, inputs: {} }, [row.entry]);
+    const manifest = loadSubroutineInputs(row.skill, row.entry);
     expect(manifest !== null, label + ': manifest should resolve').toBe(true);
     if (!manifest) continue;
     const requiredKeys = (manifest.required ?? []).map((entry) => entry.key);
@@ -4861,17 +4188,6 @@ test('leaf single-entry manifests resolve every touched subroutine declared keys
   }
 });
 
-test('writing route union contains both entries required keys', () => {
-  // writing route per test-verify SKILL.md: verify/content-writing-coverage + verify/proper-noun-consistency.
-  const manifest = resolveEffectiveInputManifest(
-    { skill: 'test-verify', inputs: {} },
-    ['verify/content-writing-coverage', 'verify/proper-noun-consistency']
-  );
-  const requiredKeys = (manifest?.required ?? []).map((entry) => entry.key);
-  for (const key of ['phase_handoff_path', 'previous_phase_handoff_path', 'proper_noun_evidence_path']) {
-    expect(requiredKeys.includes(key), 'union required should list ' + key + ': ' + JSON.stringify(requiredKeys)).toBe(true);
-  }
-});
 
 
 test('variant-declared project_root is required when deploy_action prep holds', () => {
@@ -5480,12 +4796,13 @@ test('provided optional workspace artifact roots are value-validated', () => {
   expect(omitted.valid, `Omitted optional classed path should not become required: ${JSON.stringify(omitted.errors)}`).toBe(true);
 });
 
-test('ordinary path inputs retain on-disk existence validation', () => {
+test('ordinary path inputs are admitted without on-disk existence', () => {
   writeWorkspaceState('website');
   const handoff = makePagesDeployHandoff();
   (handoff.inputs as Record<string, unknown>).network_config_path = '.spec/_test-subroutine-contracts/missing-network-config.json';
   const result = validateHandoffSchema(handoff, 'dev-cf-pages-deploy');
-  assertContains(result.errors, 'references non-existent file', 'Unclassed paths should retain existence checks');
+  assertNotContains(result.errors, 'references non-existent file', 'Admission no longer checks path existence');
+  expect(result.valid, `Absent ordinary path should validate: ${JSON.stringify(result.errors)}`).toBe(true);
 });
 
 test('data-extraction-prep route refuses a bound offer_slug naming offer-data-extraction-prep', () => {
@@ -5743,34 +5060,14 @@ test('declared-path input missing on disk passes as absent by decision with a sk
   expect(result.valid, 'Absent-by-decision handoff should validate: ' + JSON.stringify(result.errors)).toBe(true);
 });
 
-test('the same handoff without a skip record fails existence', () => {
+test('the same handoff without a skip record is admitted', () => {
   const result = validateHandoffSchema(makeSkipHandoff(), SKIP_SKILL, skipContext());
-  expect(result.valid, 'Missing declared-path input without a record must fail').toBe(false);
-  assertContains(result.errors, 'references non-existent file', 'Missing chosen_variant_path must fail existence');
+  assertNotContains(result.errors, 'references non-existent file', 'Admission no longer checks path existence');
+  expect(result.valid, 'Missing declared-path input without a record should validate: ' + JSON.stringify(result.errors)).toBe(true);
 });
 
-test('absent-by-decision keys are exempt from verified_inputs listing', () => {
-  const handoff = makeSkipHandoff({ skipped_phases: ['mockups'] });
-  handoff.verified_inputs = ['output_path', 'design_system_path', 'content_path', 'business_data_path'];
-  const result = validateHandoffSchema(handoff, SKIP_SKILL, skipContext());
-  expect(result.valid, 'verified_inputs exemption should validate: ' + JSON.stringify(result.errors)).toBe(true);
-});
 
-test('non-declared missing path inputs still fail under a skip record', () => {
-  const handoff = makeSkipHandoff({ skipped_phases: ['mockups'] });
-  (handoff.inputs as Record<string, unknown>).design_system_path = '.spec/_test-subroutine-contracts/missing-design-system.md';
-  const result = validateHandoffSchema(handoff, SKIP_SKILL, skipContext());
-  expect(result.valid, 'Non-declared missing input must still fail').toBe(false);
-  assertContains(result.errors, 'references non-existent file', 'design_system_path is not declared on the phase');
-});
 
-test('a declared-path input whose value does not match the template still fails', () => {
-  const handoff = makeSkipHandoff({ skipped_phases: ['mockups'] });
-  (handoff.inputs as Record<string, unknown>).chosen_variant_path = '.spec/_test-subroutine-contracts/missing-variant.html';
-  const result = validateHandoffSchema(handoff, SKIP_SKILL, skipContext());
-  expect(result.valid, 'Non-matching declared-path value must still fail').toBe(false);
-  assertContains(result.errors, 'references non-existent file', 'Value outside the declared template keeps existence checks');
-});
 
 test('an existing declared-path input is unchanged under a skip record', () => {
   const handoff = makeSkipHandoff({ skipped_phases: ['mockups'] });
@@ -5779,12 +5076,6 @@ test('an existing declared-path input is unchanged under a skip record', () => {
   expect(result.valid, 'Existing declared-path input should validate: ' + JSON.stringify(result.errors)).toBe(true);
 });
 
-test('a skip record without declared phase inputs keeps existence checks', () => {
-  const phases = skipPhases({ inputs: undefined });
-  const result = validateHandoffSchema(makeSkipHandoff({ skipped_phases: ['mockups'] }), SKIP_SKILL, skipContext(phases));
-  expect(result.valid, 'No declared inputs means no absent-by-decision').toBe(false);
-  assertContains(result.errors, 'references non-existent file', 'Undeclared phase inputs keep existence checks');
-});
 });
 
 describe('wireframe-default-route-parity', () => {
@@ -5872,7 +5163,6 @@ describe('wireframe-default-route-parity', () => {
     }
     const result = validateHandoffSchema(handoff, WIREFRAME_SKILL, wireframeContext());
     assertNotContains(result.errors, 'output-parity-mismatch', 'Default route should satisfy output parity');
-    assertNotContains(result.errors, 'references non-existent file', 'In-phase inputs should be provenanced');
     expect(result.valid, `Default wireframing handoff should validate: ${JSON.stringify(result.errors)}`).toBe(true);
   });
 
@@ -5894,14 +5184,6 @@ describe('wireframe-default-route-parity', () => {
     assertContains(result.errors, 'Missing required input: ia_path', 'Should name the missing ia_path');
   });
 
-  test('finalizer before producer grants no provenance for manifest_path', () => {
-    seedWebsiteWorkspace();
-    const handoff = makeWireframeHandoff();
-    const entries = resolveRouteEntries(WIREFRAME_SKILL, wireframePhase()).entries;
-    const reversed = [...entries].reverse();
-    expect(resolveInPhaseInputKeys(handoff as any, reversed).has('manifest_path'), 'Reversed order must not grant manifest_path provenance').toBe(false);
-    expect(resolveInPhaseInputKeys(handoff as any, entries).has('manifest_path'), 'Declared order must grant manifest_path provenance').toBe(true);
-  });
 
   test('preWriteValidation allows both unit-specs declared outputs', () => {
     seedWebsiteWorkspace();
@@ -6424,7 +5706,8 @@ describe('blueprint-output-declarations', () => {
       outputs: { log_path: '.spec/testing/logs/blueprint-output-declarations.md' },
       user_confirmation: { proceed: true }
     };
-    const manifest = resolveEffectiveInputManifest(handoff, resolveRouteEntries(phase.skill, phase).entries);
+    const entries = resolveRouteEntries(phase.skill, phase).entries;
+    const manifest = entries.length === 0 ? getSkillInputs(phase.skill) : loadSubroutineInputs(phase.skill, entries[0]);
     if (manifest) populateInputs({ handoff, manifest, blueprint, phase });
 
     const logPosture = getSkillByName(phase.skill)?.outputType === 'log';
@@ -6840,15 +6123,6 @@ last_updated: null`);
       expect(result.valid, `${missingInput} omission should fail validation`).toBe(false);
       expect(result.errors.some((error: string) => error.includes(`Missing required PCC-DLPR-003 input: ${missingInput}`)), `${missingInput} omission should report PCC-DLPR-003 missing input, got: ${result.errors.join('; ')}`).toBe(true);
     }
-
-    const unverifiedResult = validateHandoffSchema({
-      ...baseHandoff,
-      inputs: requiredInputs,
-      verified_inputs: ['business_data_path', 'angle_options_path', 'checkpoint_approval_log_path', 'ideation_evidence_path']
-    }, 'blepsis');
-
-    expect(unverifiedResult.valid, 'unverified selected angle should fail validation').toBe(false);
-    expect(unverifiedResult.errors.some((error: string) => error.includes('PCC-DLPR-003 input "selected_angle_path" is not listed in verified_inputs')), `unverified selected angle should report missing verified_inputs entry, got: ${unverifiedResult.errors.join('; ')}`).toBe(true);
   });
 
   afterAll(() => {
@@ -7198,18 +6472,14 @@ describe('handoff-schema-write-destination', () => {
     }
   });
 
-  test('absent ordinary required input is invalid and names the key', () => {
+  test('absent ordinary required input path is admitted without an existence check', () => {
     wdResetFixture();
     wdCreatePath(WD_REL('existing-url-inventory.json'));
     wdCreatePath(WD_REL('mapping-decisions.yaml'));
     const step = WD_STEPS[1];
     const handoff = wdHandoff(step, { pages_root: WD_REL('missing-pages-root/') });
     const result = validateHandoffSchema(handoff, step.skill);
-    expect(result.valid, 'Absent ordinary required input should fail validation').toBe(false);
-    expect(
-      result.errors.some((error: string) => error.includes('Input path "pages_root" references non-existent file')),
-      `Expected non-existent-file error naming pages_root, got: ${result.errors.join('; ')}`
-    ).toBe(true);
+    expect(result.valid, `Absent ordinary path should validate, got errors: ${result.errors.join('; ')}`).toBe(true);
   });
 
   test('.. traversal destination is invalid via path security', () => {

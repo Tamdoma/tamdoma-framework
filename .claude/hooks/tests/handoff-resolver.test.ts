@@ -1636,7 +1636,7 @@ test('canonical-path drift source includes the IA verification runbook path', ()
   assertContains(kit, iaPath, 'Runbook should contain IA canonical path from machine-readable source');
 });
 
-test('complete synthetic handoff isolates verified_inputs hook parity', () => {
+test('complete synthetic handoff is admitted with or without verified_inputs', () => {
   setWorkspace('website');
   const handoff: HandoffObject = {
     $schema: 'handoff-v1',
@@ -1664,8 +1664,8 @@ test('complete synthetic handoff isolates verified_inputs hook parity', () => {
 
   const omitted = { ...handoff };
   delete omitted.verified_inputs;
-  const invalid = validateHandoffSchema(omitted, 'dev-build-astro');
-  expect(invalid.errors.some(error => error.includes('verified_inputs is required')), 'Expected omitted verified_inputs to block').toBe(true);
+  const admitted = validateHandoffSchema(omitted, 'dev-build-astro');
+  expect(admitted.valid, `Expected omitted verified_inputs to be admitted: ${JSON.stringify(admitted.errors)}`).toBe(true);
 
   const withoutProjectName: HandoffObject = { ...handoff, inputs: { ...handoff.inputs } };
   delete withoutProjectName.inputs!.project_name;
