@@ -1948,6 +1948,21 @@ describe('stage 12: rendered typed-payload coverage', () => {
     expect(report.unclassified).toContain('unmapped.slogan');
     expect(report.failed_routes).toContain('/services/plumbing/');
   }, 300000);
+
+  test('synthetic: a shown literal CTA target stays a link rather than visible copy', () => {
+    const report: SpineCoverageReport = spineCoverage(spineVariant((project: string) => {
+      const mapFile: string = path.join(project, 'composition-maps', 'templates', 'service.json');
+      const map: Record<string, unknown> = readJsonFile(mapFile);
+      const sections: Array<{ binding: { consumer_id: string; props: Record<string, unknown> } }> =
+        (map.contentArea as { sections: Array<{ binding: { consumer_id: string; props: Record<string, unknown> } }> }).sections;
+      const cta: { binding: { consumer_id: string; props: Record<string, unknown> } } =
+        sections.find((section) => section.binding.consumer_id === 'cta')!;
+      cta.binding.props.ctaHref = { literal: '/contact/' };
+      writeJsonFile(mapFile, map);
+    }));
+    expect(report.status).toBe('pass');
+    expect(report.reports.flatMap((route) => route.paragraphs).some((paragraph) => paragraph.text === '/contact/')).toBe(false);
+  }, 300000);
 });
 
 // ---------------------------------------------------------------------------
