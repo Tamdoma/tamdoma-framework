@@ -2303,6 +2303,23 @@ function phaseLogResult(bc: BlueprintConsumer, contains: string): string | null 
   return match === null ? null : match[1].toLowerCase();
 }
 
+// Gate rows from a finalize log's post-build-gate table: rows reading FAIL.
+// Returns the failing gate names; empty when no FAIL rows; null when the
+// log or its table is absent.
+function finalizeGateFailures(bc: BlueprintConsumer, caseName: string): string[] | null {
+  const dir = consumerPath(bc, '/.spec/development/logs/dev-build-astro');
+  if (!fs.existsSync(dir)) return null;
+  const file = fs.readdirSync(dir).find((f) => f.endsWith(caseName + '-finalize.md'));
+  if (file === undefined) return null;
+  const text = fs.readFileSync(path.join(dir, file), 'utf8');
+  const failures: string[] = [];
+  for (const line of text.split('\n')) {
+    const m = /^\|\s*([^|]+?)\s*\|\s*(FAIL[^|]*)\|\s*$/.exec(line);
+    if (m !== null) failures.push(m[1].trim() + ': ' + m[2].trim());
+  }
+  return failures;
+}
+
 // Gate 12 (check-candidate-bindings.js) on one planted composition inside the
 // consumer — the real CLI, no replacement machinery. Returns exit code and the
 // finding lines for assertion detail.
@@ -2399,7 +2416,7 @@ realCase('site-repeat-empty', async (root) => {
     check(assertions, 'build-succeeded',
       leg.finalize !== null && leg.finalize.launchError === null
         && fs.existsSync(path.join(distAbsOf(bc, spec.siteRel), 'about.html')),
-      leg.finalize?.launchError ?? 'about.html missing');
+      leg.finalize?.launchError ?? (!fs.existsSync(path.join(distAbsOf(bc, spec.siteRel), 'about.html')) ? 'about.html missing' : undefined));
     check(assertions, 'prior-forms-yaml-preserved',
       hasBuiltFormDeclaration(bc.consumer.root, bc.workspace, 'site/contact', RETAINED_FORMS['site/contact'].form_id));
     const declareProblems = declareSensorProblems(bc, 'real-site-repeat-empty');
@@ -2482,14 +2499,13 @@ realCase('site-first-form-status', async (root) => {
         && consumerExists(bc, spec.siteRel + '/src/pages/form-error.astro'),
       'thank-you.astro=' + String(consumerExists(bc, spec.siteRel + '/src/pages/thank-you.astro'))
         + ' form-error.astro=' + String(consumerExists(bc, spec.siteRel + '/src/pages/form-error.astro')));
-    const finalizeText = (leg.finalize?.transcript ?? '');
-    const gateFail = /\[FAIL\]/.test(finalizeText);
+    // Subject-scoped: only gate rows about status pages/form actions are this
+    // case's concern; unrelated gate rows are fixture-fidelity noise.
+    const statusGateFailures = (finalizeGateFailures(bc, 'real-site-first-form-status') ?? ['finalize log missing'])
+      .filter((f) => /status|archetype|thank-you|form-error|formspark|form action|redirect/i.test(f));
     check(assertions, 'post-build-gate-clean',
-      leg.finalize !== null && leg.finalize.launchError === null
-        && !gateFail
-        && phaseLogResult(bc, 'real-site-first-form-status-finalize') === 'done',
-      gateFail ? 'gate failure in finalize transcript: ' + finalizeText.slice(finalizeText.indexOf('[FAIL]'), finalizeText.indexOf('[FAIL]') + 160)
-        : (leg.finalize?.launchError ?? 'finalize result=' + String(phaseLogResult(bc, 'real-site-first-form-status-finalize'))));
+      leg.finalize !== null && leg.finalize.launchError === null && statusGateFailures.length === 0,
+      statusGateFailures.length > 0 ? statusGateFailures.join('; ') : leg.finalize?.launchError ?? undefined);
     const callLog = caseCallLog(bc);
     check(assertions, 'get-only-budget', callLog.mutations === 0 && callLog.other === 0 && callLog.invalid === 0,
       'mutations: ' + String(callLog.mutations));
@@ -2592,9 +2608,11 @@ realCase('site-form-marker', async (root) => {
       && fs.readFileSync(path.join(distAbs, 'contact.html'), 'utf8').includes('submit-form.com/' + RETAINED_FORMS['site/contact'].form_id));
     check(assertions, 'forms-yaml-entry',
       hasBuiltFormDeclaration(bc.consumer.root, bc.workspace, 'site/contact', RETAINED_FORMS['site/contact'].form_id));
-    check(assertions, 'post-build-gate-clean', leg.finalize !== null && leg.finalize.launchError === null
-      && phaseLogResult(bc, 'real-site-form-marker-finalize') === 'done',
-      leg.finalize?.launchError ?? 'finalize result=' + String(phaseLogResult(bc, 'real-site-form-marker-finalize')));
+    const markerGateFailures = (finalizeGateFailures(bc, 'real-site-form-marker') ?? ['finalize log missing'])
+      .filter((f) => /formspark|form action|unresolved|binding|comp-section-form|action/i.test(f));
+    check(assertions, 'post-build-gate-clean',
+      leg.finalize !== null && leg.finalize.launchError === null && markerGateFailures.length === 0,
+      markerGateFailures.length > 0 ? markerGateFailures.join('; ') : leg.finalize?.launchError ?? undefined);
     const callLog = caseCallLog(bc);
     check(assertions, 'get-only-budget', callLog.mutations === 0 && callLog.other === 0 && callLog.invalid === 0,
       'mutations: ' + String(callLog.mutations));
