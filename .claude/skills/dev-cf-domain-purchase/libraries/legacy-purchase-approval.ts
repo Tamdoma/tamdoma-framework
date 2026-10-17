@@ -128,7 +128,7 @@ export async function runLegacyRegistration(options: LegacyRegistrationOptions):
     });
   }
   const domain = site.domain.name;
-  const account = assignedHostingAccounts(config, ledger, [siteId]).get(siteId) as CfHostingPoolEntry;
+  const account = assignedHostingAccounts(config, ledger, record.sites.map((entry) => entry.site_id)).get(siteId) as CfHostingPoolEntry;
   const row = record.sites.find((entry) => entry.site_id === siteId);
   if (row === undefined || row.domain !== domain || row.account_id !== account.account_id) {
     throw new DomainPurchaseHalt('PURCHASE_APPROVAL_STALE', 'Recorded legacy approval no longer matches the ledger plan or the config assignment.', {
