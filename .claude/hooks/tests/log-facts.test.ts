@@ -240,6 +240,28 @@ describe('criterion 4: context checks', () => {
       ['ghost-plan']
     );
   });
+
+  test('local_plans resolve under the batch.parent skill when not under the dispatched skill', () => {
+    const skillsDir = path.join(TEMP_ROOT, '.claude', 'skills');
+    fs.mkdirSync(path.join(skillsDir, 'test-batch-child'), { recursive: true });
+    fs.writeFileSync(
+      path.join(skillsDir, 'test-batch-child', 'SKILL.md'),
+      '---\nname: test-batch-child\nargument-kind: none\nbatch:\n  parent: test-batch-parent\n---\n# child\n',
+      'utf8'
+    );
+    fs.mkdirSync(path.join(skillsDir, 'test-batch-parent', 'subroutines', 'targeted'), { recursive: true });
+    fs.writeFileSync(path.join(skillsDir, 'test-batch-parent', 'subroutines', 'targeted', 'page-kind-home.md'), 'x', 'utf8');
+    const childContext = { ...CONTEXT, skill: 'test-batch-child' };
+    const log = factsLog(
+      'skill: test-batch-child\nresult: DONE\ncoverage: complete\nunits:\n  - { unit_id: u1, result: done }\n  - { unit_id: u2, result: done }\nlocal_plans: [targeted/page-kind-home]'
+    );
+    expect(parseLogFacts(log, childContext).local_plans).toEqual(['targeted/page-kind-home']);
+    expectUnresolved(
+      log.replace('targeted/page-kind-home', 'targeted/page-kind-ghost'),
+      childContext,
+      ['targeted/page-kind-ghost']
+    );
+  });
 });
 
 describe('criterion 5: null context skips context checks only', () => {
