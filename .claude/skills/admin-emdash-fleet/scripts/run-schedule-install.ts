@@ -6,12 +6,12 @@ import path from "path";
 import { parseArgs } from "util";
 import { FleetHalt } from "./libraries/halt";
 
-export type UnitContext = { consumerRepo: string; fleetPath: string; bunPath: string };
+export type UnitContext = { consumerRepo: string; fleetPath: string; bunPath: string; unitPath: string };
 
 export type ScheduleDeps = {
   user: string;
   unitDir: string;
-  exec: (cmd: string[]) => Promise<string>;
+  exec: (cmd: string[], env?: Record<string, string>) => Promise<string>;
   writeFile: (filePath: string, content: string) => Promise<void>;
 };
 
@@ -47,15 +47,26 @@ Persistent=true
 WantedBy=timers.target
 `;
 
-export const renderService = (ctx: UnitContext): string =>
+// systemd quoting: a quoted ExecStart argument escapes \\ as \\\\, " as \\" and
+// % as %%; the : prefix keeps $ literal. WorkingDirectory takes the raw path
+// with %% only. Environment assignments are one quoted string with the same
+// escapes.
+const quoteExecArg = (arg: string): string => `"${arg.replaceAll("\\", "\\\\").replaceAll('"', '\\"').replaceAll("%", "%%")}"`;
+const pathDirective = (value: string): string => value.replaceAll("%", "%%");
+const envAssignment = (value: string): string => value.replaceAll("\\", "\\\\").replaceAll('"', '\\"').replaceAll("%", "%%");
+
+const renderFleetService = (ctx: UnitContext, description: string, script: string): string =>
   `[Unit]
-Description=EmDash fleet backup
+Description=${description}
 
 [Service]
 Type=oneshot
-WorkingDirectory=${ctx.consumerRepo}
-ExecStart=${ctx.bunPath} ${ctx.consumerRepo}/.claude/skills/admin-emdash-fleet/scripts/run-backup.ts --fleet ${ctx.fleetPath}
+WorkingDirectory=${pathDirective(ctx.consumerRepo)}
+Environment="PATH=${envAssignment(ctx.unitPath)}"
+ExecStart=:${[ctx.bunPath, `${ctx.consumerRepo}/.claude/skills/admin-emdash-fleet/scripts/${script}`, "--fleet", ctx.fleetPath].map(quoteExecArg).join(" ")}
 `;
+
+export const renderService = (ctx: UnitContext): string => renderFleetService(ctx, "EmDash fleet backup", "run-backup.ts");
 
 export const renderHealthTimer = (): string =>
   `[Unit]
@@ -69,15 +80,7 @@ Persistent=true
 WantedBy=timers.target
 `;
 
-export const renderHealthService = (ctx: UnitContext): string =>
-  `[Unit]
-Description=EmDash fleet health checks
-
-[Service]
-Type=oneshot
-WorkingDirectory=${ctx.consumerRepo}
-ExecStart=${ctx.bunPath} ${ctx.consumerRepo}/.claude/skills/admin-emdash-fleet/scripts/run-health.ts --fleet ${ctx.fleetPath}
-`;
+export const renderHealthService = (ctx: UnitContext): string => renderFleetService(ctx, "EmDash fleet health checks", "run-health.ts");
 
 export type FleetUnit = {
   timer: string;
@@ -110,17 +113,43 @@ const requireNextRun = (listing: string, timer: string): string => {
   return line.trim();
 };
 
+// Bun cannot load a script under a path holding a backslash, so both fleet
+// paths are refused before any install step. The unit's tools must resolve
+// from the captured PATH the service will run under, checked before writes.
+const REQUIRED_TOOLS = ["bun", "node", "python3", "git"] as const;
+
+const checkUnitPaths = (ctx: UnitContext): void => {
+  for (const [name, value] of Object.entries({ consumerRepo: ctx.consumerRepo, fleetPath: ctx.fleetPath })) {
+    if (value.includes("\\")) {
+      throw new ScheduleInstallError(`${name} contains a backslash and cannot host a runnable unit: ${value}`, { [name]: value });
+    }
+  }
+};
+
+const checkUnitTools = async (ctx: UnitContext, deps: ScheduleDeps): Promise<void> => {
+  for (const tool of REQUIRED_TOOLS) {
+    try {
+      await deps.exec(["which", tool], { PATH: ctx.unitPath });
+    } catch (error) {
+      throw new ScheduleInstallError(`${tool} does not resolve on the captured PATH`, {
+        tool,
+        unit_path: ctx.unitPath,
+        cause: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+};
+
 export const installSchedule = async (ctx: UnitContext, deps: ScheduleDeps): Promise<string[]> => {
+  checkUnitPaths(ctx);
+  await checkUnitTools(ctx, deps);
   checkLinger(await deps.exec(["loginctl", "show-user", deps.user, "-p", "Linger"]));
   for (const unit of FLEET_UNITS) {
     await deps.writeFile(path.join(deps.unitDir, unit.service), unit.renderService(ctx));
     await deps.writeFile(path.join(deps.unitDir, unit.timer), unit.renderTimer());
   }
   await deps.exec(["systemctl", "--user", "daemon-reload"]);
-  const nextRuns: string[] = [];
   for (const unit of FLEET_UNITS) {
-    await deps.exec(["systemctl", "--user", "enable", "--now", unit.timer]);
-    nextRuns.push(requireNextRun(await deps.exec(["systemctl", "--user", "list-timers", unit.timer]), unit.timer));
     await deps.exec(["systemctl", "--user", "start", unit.service]);
     const shown = await deps.exec(["systemctl", "--user", "show", unit.service, "-p", "Result", "-p", "ExecMainStatus"]);
     const { Result, ExecMainStatus } = parseProperties(shown);
@@ -131,11 +160,16 @@ export const installSchedule = async (ctx: UnitContext, deps: ScheduleDeps): Pro
       );
     }
   }
+  const nextRuns: string[] = [];
+  for (const unit of FLEET_UNITS) {
+    await deps.exec(["systemctl", "--user", "enable", "--now", unit.timer]);
+    nextRuns.push(requireNextRun(await deps.exec(["systemctl", "--user", "list-timers", unit.timer]), unit.timer));
+  }
   return nextRuns;
 };
 
-const spawnExec = async (cmd: string[], cwd?: string): Promise<string> => {
-  const proc = Bun.spawn(cmd, { stdout: "pipe", stderr: "pipe", cwd });
+const spawnExec = async (cmd: string[], env?: Record<string, string>): Promise<string> => {
+  const proc = Bun.spawn({ cmd, env, stdout: "pipe", stderr: "pipe" });
   const [stdout, stderr, exitCode] = await Promise.all([
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),
@@ -152,9 +186,20 @@ if (import.meta.main) {
   if (values.fleet === undefined || !path.isAbsolute(values.fleet)) {
     throw new ScheduleInstallError("--fleet <absolute path> is required", { fleet: String(values.fleet) });
   }
-  const consumerRepo = (await spawnExec(["git", "rev-parse", "--show-toplevel"], import.meta.dir)).trim();
+  const consumerProc = Bun.spawn({ cmd: ["git", "rev-parse", "--show-toplevel"], cwd: import.meta.dir, stdout: "pipe", stderr: "pipe" });
+  const [consumerOut, consumerErr, consumerCode] = await Promise.all([
+    new Response(consumerProc.stdout).text(),
+    new Response(consumerProc.stderr).text(),
+    consumerProc.exited,
+  ]);
+  if (consumerCode !== 0) {
+    throw new ScheduleInstallError("command failed: git rev-parse --show-toplevel", { exit_code: String(consumerCode), stdout: consumerOut, stderr: consumerErr });
+  }
+  const consumerRepo = consumerOut.trim();
+  const bunDir = path.dirname(process.execPath);
+  const unitPath = [bunDir, ...(process.env.PATH ?? "").split(":").filter((dir) => dir !== "" && dir !== bunDir)].join(":");
   const nextRuns = await installSchedule(
-    { consumerRepo, fleetPath: values.fleet, bunPath: process.execPath },
+    { consumerRepo, fleetPath: values.fleet, bunPath: process.execPath, unitPath },
     {
       user: userInfo().username,
       unitDir: path.join(homedir(), ".config", "systemd", "user"),

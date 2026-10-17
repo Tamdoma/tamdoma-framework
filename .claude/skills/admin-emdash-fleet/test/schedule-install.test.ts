@@ -109,7 +109,7 @@ describe("renderService (criterion 3)", () => {
   test("oneshot running run-backup.ts from the consumer repo", () => {
     const service = renderService(ctx);
     expect(service).toContain(
-      'ExecStart=:"/usr/bin/bun" "/repo/consumer/.claude/skills/admin-emdash-fleet/scripts/run-backup.ts" --fleet "/home/op/emdash-fleet.yaml"',
+      'ExecStart=:"/usr/bin/bun" "/repo/consumer/.claude/skills/admin-emdash-fleet/scripts/run-backup.ts" "--fleet" "/home/op/emdash-fleet.yaml"',
     );
     expect(service).toContain("WorkingDirectory=/repo/consumer");
     expect(service).toContain('Environment="PATH=/unit/test-path"');
@@ -120,11 +120,11 @@ describe("renderService (criterion 3)", () => {
       consumerRepo: '/tmp/probe/consumer repo %q',
       fleetPath: '/tmp/probe/fleet file #.yaml',
       bunPath: '/opt/b un/bin/bun',
-      unitPath: '/opt/b un/bin:/p%%ath',
+      unitPath: '/opt/b un/bin:/p%ath',
     };
     const service = renderService(hostile);
     expect(service).toContain(
-      'ExecStart=:"/opt/b un/bin/bun" "/tmp/probe/consumer repo %q/.claude/skills/admin-emdash-fleet/scripts/run-backup.ts" --fleet "/tmp/probe/fleet file #.yaml"',
+      'ExecStart=:"/opt/b un/bin/bun" "/tmp/probe/consumer repo %%q/.claude/skills/admin-emdash-fleet/scripts/run-backup.ts" "--fleet" "/tmp/probe/fleet file #.yaml"',
     );
     expect(service).toContain("WorkingDirectory=/tmp/probe/consumer repo %%q");
     expect(service).toContain('Environment="PATH=/opt/b un/bin:/p%%ath"');
@@ -138,7 +138,7 @@ describe("renderService (criterion 3)", () => {
     };
     const service = renderService(hostile);
     expect(service).toContain(
-      'ExecStart=:"/usr/bin/bun" "/tmp/probe/back\\\\\\\\slash \\"q\\" repo/.claude/skills/admin-emdash-fleet/scripts/run-backup.ts" --fleet "/tmp/probe/fleet\\\\file.yaml"',
+      'ExecStart=:"/usr/bin/bun" "/tmp/probe/back\\\\\\\\slash \\"q\\" repo/.claude/skills/admin-emdash-fleet/scripts/run-backup.ts" "--fleet" "/tmp/probe/fleet\\\\file.yaml"',
     );
     expect(service).toContain('Environment="PATH=/unit/with\\\\\\\\sep \\"q\\""');
   });
@@ -154,7 +154,7 @@ describe("health units (criterion 4)", () => {
   test("the health service runs run-health.ts hourly from the consumer repo", () => {
     const service = renderHealthService(ctx);
     expect(service).toContain(
-      'ExecStart=:"/usr/bin/bun" "/repo/consumer/.claude/skills/admin-emdash-fleet/scripts/run-health.ts" --fleet "/home/op/emdash-fleet.yaml"',
+      'ExecStart=:"/usr/bin/bun" "/repo/consumer/.claude/skills/admin-emdash-fleet/scripts/run-health.ts" "--fleet" "/home/op/emdash-fleet.yaml"',
     );
     expect(service).toContain("WorkingDirectory=/repo/consumer");
     expect(service).toContain('Environment="PATH=/unit/test-path"');
@@ -253,14 +253,13 @@ describe("installSchedule (criterion 5)", () => {
     expect(calls.some((call) => call.includes("enable --now"))).toBe(false);
     expect(calls.some((call) => call.includes("disable"))).toBe(false);
   });
-  test("a failed health service check still leaves backup's timer enabled but never enables health's", async () => {
+  test("a failed second service check issues no timer-enable command", async () => {
     const { deps, calls } = fakes({
       ...happy,
       "systemctl --user show emdash-fleet-health.service -p Result -p ExecMainStatus": "Result=exit-code\nExecMainStatus=1\n",
     });
     await expect(installSchedule(ctx, deps)).rejects.toThrow();
-    expect(calls).toContain("systemctl --user enable --now emdash-fleet-backup.timer");
-    expect(calls.some((call) => call.includes("emdash-fleet-health.timer"))).toBe(false);
+    expect(calls.some((call) => call.includes("enable --now"))).toBe(false);
     expect(calls.some((call) => call.includes("disable"))).toBe(false);
   });
   test("a non-zero ExecMainStatus fails the install", async () => {
