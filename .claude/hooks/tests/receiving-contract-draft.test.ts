@@ -62,7 +62,7 @@ const dependencyRegistry = loadSkillDependencies();
 
 const WS = 'website';
 const PROJECT = 'spine-plumbing';
-const DELIV = `.spec/workspaces/${WS}/deliverables`;
+const DELIV = `/.spec/workspaces/${WS}/deliverables`;
 
 const WEBSITE_BLUEPRINTS = [
   'website/local-business-website',
@@ -96,6 +96,8 @@ function stageDeliverables(): void {
   stage(`${DELIV}/architecture/ia/${PROJECT}.md`, path.join(SPINE_FAMILY, 'ia', 'architecture.md'));
   stage(`${DELIV}/writing/pages/${PROJECT}/`, path.join(SPINE_FAMILY, 'content'));
   stage(`${DELIV}/design/systems/${PROJECT}/tokens.yaml`, path.join(SPINE_FAMILY, 'design-system', 'tokens.yaml'));
+  // finalize's output_path is a path-typed overlay input and must exist on disk.
+  fs.mkdirSync(path.join(tempRoot, DELIV, 'design', 'compositions', PROJECT), { recursive: true });
 }
 
 function blueprintPhases(blueprint: string): ParsedPhase[] {
@@ -121,18 +123,51 @@ const OUTPUTS_OVERLAY = {
   },
 };
 
-function draftedRequiredKeys(report: ResolverReport): string[] {
+function allManifestEntryKeys(manifest: InputManifest): Set<string> {
+  const keys = new Set<string>();
+  for (const group of [manifest.required || [], manifest.optional || []]) {
+    group.forEach((entry) => keys.add(entry.key));
+  }
+  for (const variant of manifest.variants || []) {
+    (variant.required || []).forEach((entry) => keys.add(entry.key));
+  }
+  return keys;
+}
+
+// Criterion 2 compares keys the resolver drafts as required against the
+// receiving manifest's required set. Resolver-internal derivations like
+// fidelity_sources are handoff fields, not manifest inputs, so the census
+// only counts manifest-declared keys.
+function draftedRequiredKeys(report: ResolverReport, manifest: InputManifest): string[] {
+  const declared = allManifestEntryKeys(manifest);
   return Array.from(new Set(
     [...report.resolved_fields, ...report.ambiguous_fields, ...report.missing_fields]
       .map((field) => field.key)
-      .filter((key) => !key.startsWith('outputs.'))
+      .filter((key) => !key.startsWith('outputs.') && declared.has(key))
   )).sort();
 }
 
-function admissionRequiredKeys(skill: string, route: string | null): string[] {
+function receivingManifest(skill: string, route: string | null): InputManifest {
   const receiving = resolveReceivingManifest(skill, route);
-  if (receiving.kind === 'none') return [];
-  return (receiving.manifest.required || []).map((entry: ManifestEntry) => entry.key).sort();
+  if (receiving.kind !== 'manifest') return { required: [], optional: [] };
+  return receiving.manifest;
+}
+
+// Mirrors activeVariantInputs in validate-handoff-schema.ts: variant `when`
+// clauses match on inputs first, then top-level handoff fields.
+function admissionRequiredKeys(skill: string, route: string | null, handoff: HandoffObject): string[] {
+  const manifest = receivingManifest(skill, route);
+  const inputs = handoff.inputs || {};
+  const required = new Set<string>((manifest.required || []).map((entry) => entry.key));
+  for (const variant of manifest.variants || []) {
+    if (!variant.when || !variant.required) continue;
+    const matches = Object.entries(variant.when).every(([key, expected]) => {
+      const value = inputs[key] !== undefined ? inputs[key] : handoff[key];
+      return Array.isArray(expected) ? expected.includes(value) : value === expected;
+    });
+    if (matches) variant.required.forEach((entry) => required.add(entry.key));
+  }
+  return [...required].sort();
 }
 
 function seedBlueprintState(blueprint: string, phaseName: string): void {
@@ -185,8 +220,10 @@ describe('criterion 1: website composition phases draft + admit', () => {
           .toBe(`${DELIV}/architecture/ia/${PROJECT}.md`);
         expect(inputs.content_path, 'content_path must bind the writer deliverables')
           .toBe(`${DELIV}/writing/pages/${PROJECT}/`);
-        expect(inputs.design_system_path, 'design_system_path must bind tokens.yaml')
-          .toBe(`${DELIV}/design/systems/${PROJECT}/tokens.yaml`);
+        if (phaseName === 'composition-maps-finalize') {
+          expect(inputs.design_system_path, 'finalize requires design_system_path bound to tokens.yaml')
+            .toBe(`${DELIV}/design/systems/${PROJECT}/tokens.yaml`);
+        }
         expect(inputs.ia_pages, 'no parsed-page alias may be drafted').toBeUndefined();
         expect(inputs.component_library_path, 'no hand-added alias may be drafted').toBeUndefined();
 
@@ -229,7 +266,6 @@ describe('criterion 2: required-key census across blueprint phases', () => {
       if (!skill || skill === 'manual' || skill === 'internal') continue;
       test(`${blueprint} ${phase.name}: draft required keys equal admission's`, () => {
         const { route } = resolveRouteEntries(skill, phase);
-        const expected = admissionRequiredKeys(skill, route);
         seedBlueprintState(blueprint, phase.name);
         const report = runDraft({
           skillName: skill,
@@ -243,7 +279,8 @@ describe('criterion 2: required-key census across blueprint phases', () => {
           userOverlay: OUTPUTS_OVERLAY,
           fileExists: () => true,
         });
-        expect(draftedRequiredKeys(report), `${blueprint} ${phase.name} resolver/admission required-key drift`)
+        const expected = admissionRequiredKeys(skill, route, report.draft_handoff);
+        expect(draftedRequiredKeys(report, receivingManifest(skill, route)), `${blueprint} ${phase.name} resolver/admission required-key drift`)
           .toEqual(expected);
       });
     }
@@ -294,6 +331,7 @@ describe('criterion 3: explicit values still replace drafted bindings', () => {
       project: PROJECT,
       blueprintPhases: blueprintPhases(blueprint),
       blueprintBindings: {},
+      fileExists: () => true,
       userOverlay: {
         ...OUTPUTS_OVERLAY,
         objective: 'x',
@@ -323,8 +361,9 @@ describe('criterion 3: explicit values still replace drafted bindings', () => {
     // prep/page-planner's manifest requires ia_path + content_path + component_map
     // (no output_path); finalize's requires output_path. The draft must follow
     // the overlay route, so output_path is absent from the drafted required set.
+    // Note: overlay route is a pass-through, so draft_handoff.route = 'prep'.
     expect(report.draft_handoff.route).toBe('prep');
-    const keys = draftedRequiredKeys(report);
+    const keys = draftedRequiredKeys(report, receivingManifest('design-create-compositions', 'prep'));
     expect(keys).toContain('component_map');
     expect(keys).toContain('ia_path');
     expect(keys).not.toContain('output_path');

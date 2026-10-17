@@ -120,6 +120,8 @@ phases:
     skill: design-create-compositions
     checkpoint: false
     route: finalize
+    inputs:
+      unit_specs_path: /.spec/workspaces/[workspace]/context/writing/[project]/unit-specs/
   - name: composition-maps-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false

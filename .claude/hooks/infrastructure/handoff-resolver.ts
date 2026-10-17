@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { randomUUID } from 'crypto';
 import * as yaml from 'js-yaml';
-import { getSkillInputs } from './skill-registry';
+import { resolveReceivingManifest, resolveRouteEntries } from './subroutine-registry';
 import { activeWorkspace, repoRoot, resolveRepoPathField, specPath } from './paths';
 import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
 import { validateOutputPathPolicy, validatePathSecurity } from './path-security';
@@ -1071,15 +1071,32 @@ export function draft(input: ResolverInput): ResolverReport {
     }
   }
   const projectInput = bound === undefined ? resolvedInput : { ...resolvedInput, project: bound, boundProject: bound };
-  const draftHandoff = createDraftHandoff(projectInput, blueprintContext);
-  applyOperatorInvariantRefs(projectInput, draftHandoff, blueprintContext);
-  const context = createDraftContext(projectInput, draftHandoff, blueprintContext);
-  const manifest = projectInput.manifest || null;
+  const parsedPhase = blueprintContext?.phases.find((phase) => phase.name === projectInput.phase);
+  const { route: draftRoute } = resolveRouteEntries(
+    projectInput.skillName,
+    parsedPhase,
+    typeof projectInput.userOverlay?.route === 'string' && projectInput.userOverlay.route !== ''
+      ? projectInput.userOverlay.route
+      : undefined
+  );
+  // The draft's required keys come from the same receiving manifest admission
+  // selects (subroutine-registry.ts). ResolverInput.manifest stays an override.
+  const receiving = resolveReceivingManifest(projectInput.skillName, draftRoute);
+  const draftInput = projectInput.manifest === undefined && receiving.kind === 'manifest'
+    ? { ...projectInput, manifest: receiving.manifest }
+    : projectInput;
+  const draftHandoff = createDraftHandoff(draftInput, blueprintContext);
+  if (draftHandoff.route === undefined && parsedPhase?.route) {
+    draftHandoff.route = parsedPhase.route;
+  }
+  applyOperatorInvariantRefs(draftInput, draftHandoff, blueprintContext);
+  const context = createDraftContext(draftInput, draftHandoff, blueprintContext);
+  const manifest = draftInput.manifest || null;
   const requiredEntries = activeRequiredEntries(manifest, context.overlay?.inputs
     ? { ...draftHandoff, inputs: { ...(draftHandoff.inputs || {}), ...context.overlay.inputs } }
     : draftHandoff);
   applyPageAssemblyFidelityDerivation({
-    input: projectInput,
+    input: draftInput,
     draftHandoff,
     dependencies: context.dependencies,
     resolvedFields: context.resolvedFields,
@@ -1176,7 +1193,6 @@ function parseCliArgs(args: string[]): ResolverInput {
 
   const overlayPath = typeof values.overlay === 'string' ? values.overlay : undefined;
   const existingPath = typeof values['existing-handoff'] === 'string' ? values['existing-handoff'] : undefined;
-  const skillManifest = getSkillInputs(skillName);
   const blueprint = typeof values.blueprint === 'string' ? values.blueprint : undefined;
   const phase = typeof values.phase === 'string' ? values.phase : undefined;
   return {
@@ -1187,7 +1203,6 @@ function parseCliArgs(args: string[]): ResolverInput {
     scope: typeof values.scope === 'string' ? values.scope : undefined,
     workspace: typeof values.workspace === 'string' ? values.workspace : undefined,
     project: typeof values.project === 'string' ? values.project : undefined,
-    manifest: skillManifest,
     dependencyRegistry: loadSkillDependencies(),
     userOverlay: overlayPath ? validateUserOverlayShape(readJsonFile<unknown>(overlayPath)) : undefined,
     existingHandoff: existingPath ? readJsonFile<HandoffObject>(existingPath) : undefined,
