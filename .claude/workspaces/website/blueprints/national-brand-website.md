@@ -1200,7 +1200,6 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 - Updated `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/api-log.md`
 
 **What the skill does in apply mode:**
-- Re-runs planning (same desired state from Phase 4e)
 - `apply-elected`: checks the planned `gtm-desired-state.json` against the branch artifact, then resolves the target, the GTM workspace, and the API sequence
 - `apply-elected`: creates variables, triggers, and tags in the workspace, marks conversion events in GA4 (including funnel-stage conversions), publishes a container version, and writes real resource IDs to `outputs.json`
 - `declined`: writes `gtm-container-import.json` with zero API calls
