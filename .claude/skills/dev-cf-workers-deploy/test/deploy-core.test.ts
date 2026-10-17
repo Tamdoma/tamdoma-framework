@@ -2272,6 +2272,9 @@ test("prep anchors the local build root to project_root and derives assets.direc
 
 test("bring_up wires both build triggers with worker.repo_subdirectory", async () => {
   const fixture = await createFixture("bring-up-subfolder-trigger");
+  await writeDistPages(fixture.projectRoot, {
+    "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+  });
   const prepHandoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { repo_subdirectory?: string; output_dir: string } };
   prepHandoff.inputs.repo_subdirectory = "website";
   prepHandoff.inputs.output_dir = "website/dist";
@@ -2724,17 +2727,17 @@ test("a successful prep clears the error file a halted run left", async () => {
 
 test("detectAllNoindexDist reports all-noindex only when every built page opts out", async () => {
   const fixture = await createFixture("detect-all-noindex");
-  await expect(detectAllNoindexDist(fixture.projectRoot, "test/noindex")).resolves.toEqual({ allNoindex: false, pageCount: 0 });
+  await expect(detectAllNoindexDist(fixture.projectRoot, "test/noindex")).resolves.toEqual({ status: "missing", allNoindex: false, pageCount: 0 });
 
   await writeDistPages(fixture.projectRoot, { "favicon.svg": "<svg></svg>" });
-  await expect(detectAllNoindexDist(fixture.projectRoot, "test/noindex")).resolves.toEqual({ allNoindex: false, pageCount: 0 });
+  await expect(detectAllNoindexDist(fixture.projectRoot, "test/noindex")).resolves.toEqual({ status: "empty", allNoindex: false, pageCount: 0 });
 
   await writeDistPages(fixture.projectRoot, {
     "index.html": '<html><head><meta name="robots" content="noindex, nofollow"></head></html>',
     "nested/POST.HTML": '<html><head><meta name="robots" content="NOINDEX"><meta name="robots" content="max-snippet:-1"></head></html>',
     "about.html": '<html><head><title>no robots meta</title><meta name="viewport" content="width=device-width"><meta name="ROBOTS" content="NoIndex"></head></html>',
   });
-  await expect(detectAllNoindexDist(fixture.projectRoot, "test/noindex")).resolves.toEqual({ allNoindex: true, pageCount: 3 });
+  await expect(detectAllNoindexDist(fixture.projectRoot, "test/noindex")).resolves.toEqual({ status: "scanned", allNoindex: true, pageCount: 3 });
 });
 
 test("detectAllNoindexDist reports not all-noindex when any built page stays indexable", async () => {
@@ -2751,7 +2754,7 @@ test("detectAllNoindexDist reports not all-noindex when any built page stays ind
   for (const [index, pages] of cases.entries()) {
     const fixture = await createFixture("detect-indexable-" + index);
     await writeDistPages(fixture.projectRoot, pages);
-    await expect(detectAllNoindexDist(fixture.projectRoot, "test/noindex")).resolves.toEqual({ allNoindex: false, pageCount: Object.keys(pages).length });
+    await expect(detectAllNoindexDist(fixture.projectRoot, "test/noindex")).resolves.toEqual({ status: "scanned", allNoindex: false, pageCount: Object.keys(pages).length });
   }
 });
 
@@ -2810,6 +2813,189 @@ test("prep still enforces the finalizer pair for an indexable or empty dist", as
   await writeFile(path.join(empty.projectRoot, "sitemap-finalizer.cjs"), "module.exports = () => {};\n");
   await expect(runPrep(repoRelativePath(empty.prepHandoffPath))).rejects.toThrow("INVALID_CONFIG: SITEMAP_FINALIZER_STALE");
   expect(existsSync(empty.projectConfigPath)).toBe(false);
+
+  const emptyValid = await createFixture("prep-empty-dist-pair");
+  await mkdir(path.join(emptyValid.projectRoot, "dist"), { recursive: true });
+  const emptyEvidence = await runPrep(repoRelativePath(emptyValid.prepHandoffPath));
+  expect(emptyEvidence.dist_scan).toEqual({ status: "empty", page_count: 0 });
+  expect(emptyEvidence.sitemap_skip).toBeUndefined();
+});
+
+// noindex-dist-root: the scan must read the same base assetsDirectoryFor
+// gives the deploy (project_root + output_dir resolved through
+// repo_subdirectory), a missing build folder is a named bring-up failure, and
+// zero HTML pages stays distinct from an indexable page.
+const NOINDEX_ASTRO_PAGE = `---\ntitle: "T"\n---\n<html><head><meta name="robots" content="noindex"><title>T</title></head><body><h1>T</h1></body></html>`;
+
+const writeNoindexAstroConfig = async (projectRoot: string): Promise<void> => {
+  await writeFile(path.join(projectRoot, "astro.config.mjs"), `import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'astro/config';
+import finalizeSitemapOutput from './sitemap-finalizer.cjs';
+
+export default defineConfig({
+  output: 'static',
+  outDir: 'dist',
+  integrations: [
+    {
+      name: 'sitemap-finalizer',
+      hooks: {
+        'astro:build:done': ({ dir }) => {
+          const hasSitemap = fs.existsSync(path.join(fileURLToPath(dir), 'sitemap.xml')) || fs.existsSync(path.join(fileURLToPath(dir), 'sitemap-index.xml'));
+          if (hasSitemap) finalizeSitemapOutput(fileURLToPath(dir));
+        },
+      },
+    },
+  ],
+});
+`);
+};
+
+const writeNoindexAstroPages = async (projectRoot: string): Promise<void> => {
+  const pagesDir = path.join(projectRoot, "src", "pages");
+  await mkdir(pagesDir, { recursive: true });
+  await writeFile(path.join(pagesDir, "index.astro"), NOINDEX_ASTRO_PAGE);
+  await writeFile(path.join(pagesDir, "about.astro"), NOINDEX_ASTRO_PAGE.replace('<h1>T</h1>', '<p>A</p>'));
+};
+
+const buildAstroSite = (projectRoot: string): void => {
+  const build = Bun.spawnSync([process.execPath, "run", "build"], {
+    cwd: projectRoot,
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  expect(build.exitCode, build.stderr.toString()).toBe(0);
+};
+
+const setSubfolderHandoff = async (handoffPath: string): Promise<void> => {
+  const handoff = JSON.parse(await readFile(handoffPath, "utf8")) as { inputs: { repo_subdirectory?: string; output_dir: string } };
+  handoff.inputs.repo_subdirectory = "website";
+  handoff.inputs.output_dir = "website/dist";
+  await writeJson(handoffPath, handoff);
+};
+
+const liveBringUp = async (fixture: Fixture): Promise<{ evidence: Awaited<ReturnType<typeof runBringUp>>; requests: CloudflareRequest[] }> => {
+  await commitFixtureProject(fixture, "site");
+  const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+  delete handoff.inputs.dry_run;
+  await writeJson(fixture.bringUpHandoffPath, handoff);
+  const requests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
+  await installUploadSpawnStub();
+  const remote = await bareRemoteFor(fixture);
+  const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote));
+  return { evidence, requests };
+};
+
+test("noindex scan root: prep records all_noindex for a real astro build in a subfolder and at the root", async () => {
+  for (const layout of ["subfolder", "root"] as const) {
+    const fixture = await createFixture(`scan-root-prep-${layout}`);
+    await writeNoindexAstroConfig(fixture.projectRoot);
+    await writeNoindexAstroPages(fixture.projectRoot);
+    buildAstroSite(fixture.projectRoot);
+    expect(existsSync(path.join(fixture.projectRoot, "dist", "index.html"))).toBe(true);
+    if (layout === "subfolder") await setSubfolderHandoff(fixture.prepHandoffPath);
+
+    const evidence = await runPrep(repoRelativePath(fixture.prepHandoffPath));
+
+    expect(evidence.sitemap_skip).toEqual({ reason: "all_noindex", page_count: 2 });
+    expect(evidence.dist_scan).toEqual({ status: "scanned", page_count: 2 });
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    expect(config.worker.artifact_authority).toEqual({ mode: "canonical_build_closure" });
+    if (layout === "subfolder") {
+      const wranglerConfig = JSON.parse(await readFile(path.join(fixture.projectRoot, "wrangler.jsonc"), "utf8")) as { assets: { directory: string } };
+      expect(wranglerConfig.assets.directory).toBe("dist");
+    }
+    expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+  }
+}, 30_000);
+
+test("noindex scan root: bring_up skips the served sitemap check for a subfolder project's all-noindex build", async () => {
+  const fixture = await createFixture("scan-root-bring-up-subfolder-noindex");
+  await writeNoindexAstroConfig(fixture.projectRoot);
+  await writeNoindexAstroPages(fixture.projectRoot);
+  buildAstroSite(fixture.projectRoot);
+  await setSubfolderHandoff(fixture.prepHandoffPath);
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
+
+  const { evidence, requests } = await liveBringUp(fixture);
+
+  expect(evidence.sitemap_verification).toEqual({ skipped: true, reason: "all_noindex" });
+  expect(evidence.dist_scan).toEqual({ status: "scanned", page_count: 2 });
+  expect(requests.filter((request) => request.url.includes("sitemap"))).toHaveLength(0);
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+});
+
+test("noindex scan root: a subfolder project with an indexable page keeps the finalizer pair and the served sitemap check", async () => {
+  const fixture = await createFixture("scan-root-subfolder-indexable");
+  await writeDistPages(fixture.projectRoot, {
+    "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+    "about/index.html": "<html><head></head><body><p>A</p></body></html>",
+  });
+  await setSubfolderHandoff(fixture.prepHandoffPath);
+
+  const evidence = await runPrep(repoRelativePath(fixture.prepHandoffPath));
+
+  expect(evidence.sitemap_skip).toBeUndefined();
+  expect(evidence.dist_scan).toEqual({ status: "scanned", page_count: 2 });
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(config.worker.artifact_authority?.mode).toBe("canonical_build_closure");
+  expect(typeof (config.worker.artifact_authority as { finalizer_contract_version?: string }).finalizer_contract_version).toBe("string");
+
+  const { evidence: bringUp, requests } = await liveBringUp(fixture);
+
+  expect(bringUp.sitemap_verification).toMatchObject({ skipped: false, status: "ok" });
+  expect(requests.some((request) => request.url.includes("sitemap"))).toBe(true);
+  expect(validateWithSchema(deployLogSchema, bringUp)).toBe(true);
+});
+
+test("noindex scan root: prep records a missing build folder as not scanned and still enforces the finalizer pair", async () => {
+  const fixture = await createFixture("scan-root-prep-missing-dist");
+
+  const evidence = await runPrep(repoRelativePath(fixture.prepHandoffPath));
+
+  expect(evidence.dist_scan).toEqual({ status: "missing", page_count: 0 });
+  expect(evidence.sitemap_skip).toBeUndefined();
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+
+  const stale = await createFixture("scan-root-prep-missing-dist-stale");
+  await writeFile(path.join(stale.projectRoot, "sitemap-finalizer.cjs"), "module.exports = () => {};\n");
+  await expect(runPrep(repoRelativePath(stale.prepHandoffPath))).rejects.toThrow("INVALID_CONFIG: SITEMAP_FINALIZER_STALE");
+  expect(existsSync(stale.projectConfigPath)).toBe(false);
+});
+
+test("noindex scan root: bring_up halts BUILD_OUTPUT_MISSING with the resolved path when the build folder is absent", async () => {
+  const fixture = await createFixture("scan-root-bring-up-missing");
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
+  await commitFixtureProject(fixture, "site");
+  const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+  delete handoff.inputs.dry_run;
+  await writeJson(fixture.bringUpHandoffPath, handoff);
+  await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
+  await installUploadSpawnStub();
+  const remote = await bareRemoteFor(fixture);
+
+  const error = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), bringUpRemoteDeps(remote)).then(
+    () => { throw new Error("expected BUILD_OUTPUT_MISSING halt"); },
+    (reason) => reason as DeployHalt,
+  );
+  expect(error).toBeInstanceOf(DeployHalt);
+  expect(error.code).toBe("BUILD_OUTPUT_MISSING");
+  expect(error.phase).toBe("validation/sitemap-host");
+  expect(error.context).toMatchObject({ path: path.join(fixture.projectRoot, "dist") });
+});
+
+test("noindex scan root: bring_up reports an existing build folder with zero HTML pages as empty and still verifies the sitemap", async () => {
+  const fixture = await createFixture("scan-root-bring-up-empty");
+  await mkdir(path.join(fixture.projectRoot, "dist"), { recursive: true });
+  await runPrep(repoRelativePath(fixture.prepHandoffPath));
+
+  const { evidence, requests } = await liveBringUp(fixture);
+
+  expect(evidence.dist_scan).toEqual({ status: "empty", page_count: 0 });
+  expect(evidence.sitemap_verification).toMatchObject({ skipped: false, status: "ok" });
+  expect(requests.some((request) => request.url.includes("sitemap"))).toBe(true);
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
 });
 
 test("bring_up skips the live sitemap check for an all-noindex dist", async () => {
@@ -3100,6 +3286,9 @@ test("project config schema rejects provisioned builds missing every identifier"
 
 test("bring_up resumes partial builds and stamps provisioned completion", async () => {
   const fixture = await createFixture("bring-up-partial-provisioning");
+  await writeDistPages(fixture.projectRoot, {
+    "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+  });
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
   await commitFixtureProject(fixture, "site");
   const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
@@ -3130,6 +3319,9 @@ test("bring_up resumes partial builds and stamps provisioned completion", async 
 
 test("bring_up stamps a complete legacy build set without recreating resources", async () => {
   const fixture = await createFixture("bring-up-stamps-legacy-complete");
+  await writeDistPages(fixture.projectRoot, {
+    "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+  });
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
   const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
   delete handoff.inputs.dry_run;
@@ -3178,6 +3370,9 @@ test("bring_up leaves an already-provisioned config byte-identical", async () =>
 
 test("bring_up persists provisioned completion before the first build trigger", async () => {
   const fixture = await createFixture("bring-up-marker-before-trigger");
+  await writeDistPages(fixture.projectRoot, {
+    "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+  });
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
   await commitFixtureProject(fixture, "site");
   const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
@@ -3203,6 +3398,9 @@ test("bring_up persists provisioned completion before the first build trigger", 
 
 test("bring_up reuses recorded Builds resources without duplicate trigger POSTs", async () => {
   const fixture = await createFixture("bring-up-rerun");
+  await writeDistPages(fixture.projectRoot, {
+    "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+  });
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
   await commitFixtureProject(fixture, "site");
   const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
@@ -3234,6 +3432,9 @@ test("bring_up reuses recorded Builds resources without duplicate trigger POSTs"
 
 test("bring_up live liveness produces config-sync smoke evidence", async () => {
   const fixture = await createFixture("bring-up-smoke");
+  await writeDistPages(fixture.projectRoot, {
+    "index.html": "<html><head></head></html>",
+  });
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
   await commitFixtureProject(fixture, "site");
   const handoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
@@ -3277,6 +3478,9 @@ test("bring_up live liveness produces config-sync smoke evidence", async () => {
 
 test("prep bring_up and greenfield go_live complete without hand-authored config-sync fixture", async () => {
   const fixture = await createFixture("greenfield-no-smoke-fixture");
+  await writeDistPages(fixture.projectRoot, {
+    "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+  });
   await runPrep(repoRelativePath(fixture.prepHandoffPath));
   await commitFixtureProject(fixture, "site");
   const bringUpHandoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
@@ -10252,6 +10456,9 @@ describe("bring-up source proof", () => {
 
   test("bring_up pushes and proves the source commit before any Cloudflare call", async () => {
     const fixture = await createFixture("source-proof-order");
+    await writeDistPages(fixture.projectRoot, {
+      "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+    });
     await runPrep(repoRelativePath(fixture.prepHandoffPath));
     await commitFixtureProject(fixture, "site");
     const remote = await bareRemoteFor(fixture);
@@ -10289,6 +10496,9 @@ describe("bring-up source proof", () => {
 
   test("bring_up pins its build to the proven source commit and records it even when HEAD moves during the build", async () => {
     const fixture = await createFixture("source-proof-pinned-build");
+    await writeDistPages(fixture.projectRoot, {
+      "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+    });
     await runPrep(repoRelativePath(fixture.prepHandoffPath));
     await commitFixtureProject(fixture, "site");
     const remote = await bareRemoteFor(fixture);
@@ -10504,6 +10714,9 @@ describe("bring-up source proof", () => {
 
   test("bring_up ignores dirty files outside repo_subdirectory", async () => {
     const fixture = await createFixture("source-proof-outside-dirty");
+    await writeDistPages(fixture.projectRoot, {
+      "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+    });
     const prepHandoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { repo_subdirectory?: string; output_dir: string } };
     prepHandoff.inputs.repo_subdirectory = "project";
     prepHandoff.inputs.output_dir = "project/dist";
@@ -10529,6 +10742,9 @@ describe("bring-up source proof", () => {
 
   test("bring_up rerun pushes nothing when the remote tip already equals HEAD", async () => {
     const fixture = await createFixture("source-proof-rerun");
+    await writeDistPages(fixture.projectRoot, {
+      "index.html": '<html><head><meta name="robots" content="noindex"></head></html>',
+    });
     await runPrep(repoRelativePath(fixture.prepHandoffPath));
     await commitFixtureProject(fixture, "site");
     await nonDryBringUpHandoff(fixture);
