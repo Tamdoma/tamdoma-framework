@@ -46,6 +46,7 @@ const CRITICAL_HOOKS: string[] = [
   'posttool/posttool-failure-skill.ts',
   'posttool/posttool-taskstop-skill.ts',
   'userprompt/userprompt-controls.ts',
+  'userprompt/typed-entry.ts',
   'infrastructure/git-config.ts',
   'infrastructure/git-ops.ts',
   'infrastructure/step-commit.ts'
@@ -171,7 +172,8 @@ const ENTRYPOINT_HOOKS: ReadonlySet<string> = new Set([
   'posttool/subagentstop-skill.ts',
   'posttool/posttool-failure-skill.ts',
   'posttool/posttool-taskstop-skill.ts',
-  'userprompt/userprompt-controls.ts'
+  'userprompt/userprompt-controls.ts',
+  'userprompt/typed-entry.ts'
 ]);
 
 const GENERIC_PAYLOAD = JSON.stringify({
