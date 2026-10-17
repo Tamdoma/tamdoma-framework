@@ -1108,7 +1108,8 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
     if (unit.role === 'label') continue;
     if (claimed.has(unit.id) || siblingClaims.has(unit.id)) continue;
     if (suppressedSources.has(unit.source_ref)) continue;
-    if (unit.container && !claimed.has(unit.container) && !siblingClaims.has(unit.container)) {
+    if (unit.container && unitsById.get(unit.container).role !== 'label' &&
+        !claimed.has(unit.container) && !siblingClaims.has(unit.container)) {
       continue;
     }
     if (brokenSeen.has(unit.id)) continue;

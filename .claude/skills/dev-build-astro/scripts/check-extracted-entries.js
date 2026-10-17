@@ -435,7 +435,7 @@ function auditCoverage(mySources, unitsById, direct, siblingDirect, brokenTarget
     if (!mySources.includes(unit.source_ref)) continue;
     if (unit.role === 'label') continue;
     if (isCovered(unit.id) || brokenTargets.has(unit.id)) continue;
-    if (unit.container && !isCovered(unit.container)) continue;
+    if (unit.container && unitsById.get(unit.container).role !== 'label' && !isCovered(unit.container)) continue;
     if (unit.kind === 'table-row' && [...unitsById.values()].some((other) =>
       other.kind === 'table-row-part' && other.container === unit.id && brokenTargets.has(other.id))) continue;
     gaps.push(unit.id);
