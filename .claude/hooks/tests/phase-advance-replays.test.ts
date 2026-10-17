@@ -1423,3 +1423,41 @@ test('replay: rerun on a declared DONE log is still refused by the collision gua
   expect(diag).toContain('recheck-completion.ts');
   expect(diag).toContain('--opened_at');
 }, 90000);
+
+// Synthetic state follows recorded worker resume/wait sequences (p11/p12).
+test('repair F1: deferred and killed replays require the latest worker stop to remain terminal', () => {
+  const results: number[][] = [];
+  {
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  const rec = seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: P6_SESSION, agent_id: P6_CHILD_AGENT, transcript_path: fixtureTranscript('transcript-p6-child') });
+  writeLogFor(rec.handoff);
+  setHookField((s: any) => {
+    s.agent_lifecycle = { [P6_SESSION + ':' + P6_CHILD_AGENT]: {
+      session_id: P6_SESSION, agent_id: P6_CHILD_AGENT, launched_agents: [], launched_shells: [],
+      events: [{ kind: 'stop', at: rec.opened + 10, outcome: 'terminal' }, { kind: 'start', at: rec.opened + 20 }],
+      updated_at: rec.opened + 20
+    } };
+  });
+  const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
+  results.push([r.status, Object.keys(hookState().deferred_progressions ?? {}).length]);
+  }
+  {
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  const rec = seedKilledRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: 'sess-killed', agent_id: 'agent-killed', transcript_path: synthPinnedTranscript('agent-killed', 'sess-killed') });
+  setHookField((s: any) => {
+    s.agent_lifecycle = { 'sess-killed:agent-killed': {
+      session_id: 'sess-killed', agent_id: 'agent-killed', launched_agents: ['child-live'], launched_shells: [],
+      handback: { tool_use_id: 'tu-hb', message: 'done report', at: rec.opened + 10 },
+      events: [{ kind: 'stop', at: rec.opened + 11, outcome: 'terminal' }, { kind: 'start', at: rec.opened + 12 }, { kind: 'stop', at: rec.opened + 13, outcome: 'suspended' }],
+      updated_at: rec.opened + 13
+    } };
+  });
+  const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
+  results.push([r.status, dispatches()[rec.key].completion_outcome === 'blocked' ? 1 : 0]);
+  }
+  expect(results).toEqual([[1, 1], [1, 1]]);
+}, 90000);
