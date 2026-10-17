@@ -15,6 +15,9 @@ inputs:
   - key: project_name
     type: string
     description: Project identifier (from blueprint)
+  - key: project_path
+    type: path
+    description: Path to the built Astro project root; bound by the post-build gates and dist_root resolution
   - key: site_url
     type: string
     description: Canonical site URL. Required for whole-build routes (phases/whole-skill-default); written to <output_path>/.env as SITE.
