@@ -1506,3 +1506,40 @@ test('repair A-F2: a blocked attempt stays failed when another dispatch waits', 
   expect(r.stdout).not.toContain('verified;');
   expect(r.stdout).toContain('HALT');
 }, 90000);
+
+
+// Synthetic replay states use the recorded worker handback/context contracts.
+test('repair F2 retry: every fork replay keeps its worker checks after refusal', () => {
+  const observations: Array<{ kind: string; mode: string; statuses: number[]; checked: boolean[]; outcome: string }> = [];
+  for (const kind of ['deferred', 'killed', 'suspended']) {
+    for (const mode of ['context', 'handback']) {
+      resetAll();
+      blueprintState('test-adv-haiku', 'hp1', 0);
+      const message = mode === 'handback' ? 'HALT: MISSING_INPUT scope' : 'done';
+      const transcript = mode === 'context'
+        ? fixtureTranscript('transcript-p6-child')
+        : synthPinnedTranscript(P6_CHILD_AGENT, P6_SESSION, { handbackMessage: message });
+      const worker = { session_id: P6_SESSION, agent_id: P6_CHILD_AGENT, transcript_path: transcript };
+      const rec = kind === 'deferred'
+        ? seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku', worker)
+        : kind === 'killed'
+          ? seedKilledRecord('test-pa-haiku', 'hp1', 'test-adv-haiku', worker)
+          : seedSuspendedRecord('test-pa-haiku', 'hp1', 'test-adv-haiku', worker, {}, (entry) => {
+              entry.events.push({ kind: 'stop', at: 0, outcome: 'terminal' });
+              entry.handback = { tool_use_id: 'tu-retry-handback', message, at: 0 };
+            });
+      writeLogFor(rec.handoff);
+      const selector = selectorArgs('hp1', dispatches()[rec.key]);
+      const runs = [runRecheck(selector), runRecheck(selector), runRecheck(selector)];
+      const code = mode === 'context' ? 'CONTEXT_DELIVERY_FAILED' : 'HALT';
+      observations.push({
+        kind, mode,
+        statuses: runs.map((run) => run.status),
+        checked: runs.map((run) => run.stdout.includes(code)),
+        outcome: dispatches()[rec.key].completion_outcome
+      });
+    }
+  }
+  expect(observations).toEqual(['deferred', 'killed', 'suspended'].flatMap((kind) =>
+    ['context', 'handback'].map((mode) => ({ kind, mode, statuses: [1, 1, 1], checked: [true, true, true], outcome: 'blocked' }))));
+}, 90000);
