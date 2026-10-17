@@ -1,0 +1,14 @@
+<!doctype html>
+<html><head>
+<style>
+:root {
+  --primary: "Acme Sans", serif;
+  --brand: var(--primary, "Fallback Sans");
+  --font-body: var(--brand, system-ui), serif;
+}
+body { font-family: var(--font-body); }
+</style>
+<script type="application/json" id="font-delivery">{"assets_root":"assets","fonts":[{"family":"Acme Sans","source":"google","files":[],"embed_url":"https://fonts.googleapis.com/css2?family=Acme+Sans&display=swap","license_evidence":"SIL Open Font License 1.1, served by Google Fonts","access":{"status":"granted","owner":"operator"}},{"family":"Inline Sans","source":"google","files":[],"embed_url":"https://fonts.googleapis.com/css2?family=Inline+Sans&display=swap","license_evidence":"SIL Open Font License 1.1, served by Google Fonts","access":{"status":"granted","owner":"operator"}}]}</script>
+</head>
+<body><p style="font-family: 'Inline Sans', sans-serif;">x</p></body>
+</html>

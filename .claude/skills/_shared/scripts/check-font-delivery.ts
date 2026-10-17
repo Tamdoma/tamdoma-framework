@@ -169,7 +169,8 @@ const checkDir = (dir: string): CheckResult => {
 };
 
 interface SelfTestCase {
-  dir: string;
+  dir?: string;
+  recording?: string;
   ok: boolean;
   expect: string;
 }
@@ -186,19 +187,37 @@ const SELF_TEST_CASES: SelfTestCase[] = [
   { dir: 'repaired-variant-added-font', ok: false, expect: 'FONT_INPUT_MISSING family=Added input=files owner=client' },
   { dir: 'final-stale-font', ok: false, expect: 'FONT_NOTE_STALE file=final.html family=Sneaky' },
   { dir: 'empty-fonts', ok: true, expect: '' },
+  { recording: 'variant-count-proofs/cases/mini-blueprint/plan', ok: true, expect: '' },
+  { recording: 'variant-count-proofs/cases/one-design/plan', ok: true, expect: '' },
+  { dir: 'synthetic-var-nested-fallback', ok: true, expect: '' },
+  { dir: 'synthetic-var-undeclared-fallback', ok: true, expect: '' },
+  {
+    dir: 'synthetic-var-undeclared-no-fallback',
+    ok: false,
+    expect: 'FONT_VAR_UNRESOLVED file=variant-x.html var=--never-declared',
+  },
+  {
+    dir: 'synthetic-custom-prop-stale-inactive',
+    ok: false,
+    expect: 'FONT_NOTE_STALE file=variant-x.html family=Sneaky Sans',
+  },
+  { dir: 'synthetic-var-generic-only', ok: true, expect: '' },
 ];
 
 const runSelfTest = (): number => {
   const fixtureRoot: string = join(import.meta.dir, 'fixtures', 'font-delivery');
+  const recordingsRoot: string = join(import.meta.dir, '..', '..', '..', 'workflow', 'scripts', 'recordings');
   let failures = 0;
   for (const c of SELF_TEST_CASES) {
-    const result: CheckResult = checkDir(join(fixtureRoot, c.dir));
+    const target: string =
+      c.recording !== undefined ? join(recordingsRoot, c.recording) : join(fixtureRoot, c.dir ?? '');
+    const result: CheckResult = checkDir(target);
     const ok: boolean = result.lines.length === 0 && result.errors.length === 0;
     const output: string = [...result.lines, ...result.errors].join('\n');
     const pass: boolean = ok === c.ok && (c.expect === '' || output.includes(c.expect));
     if (!pass) failures++;
     const detail: string = pass ? '' : ' got: ' + (output === '' ? '<no output>' : output);
-    console.log((pass ? '[PASS] ' : '[FAIL] ') + c.dir + detail);
+    console.log((pass ? '[PASS] ' : '[FAIL] ') + (c.dir ?? c.recording) + detail);
   }
   if (failures > 0) {
     console.error('check-font-delivery: ' + failures + ' self-test case(s) failed');
