@@ -160,20 +160,56 @@ interface PageSpec {
   geo_scope?: string;
 }
 
+// The home page plus count info_or_blog content pages: a real sitemap has
+// exactly one home page and only its site type's page kinds.
 function pages(count: number): PageSpec[] {
-  return Array.from({ length: count }, (_, i) => ({
-    slug: 'page-' + String(i + 1).padStart(2, '0'),
-    page_kind: i % 3 === 0 ? 'article' : i % 3 === 1 ? 'blog_post' : 'service',
-    display_title: 'Page ' + (i + 1)
-  }));
+  return [
+    { slug: 'home', page_kind: 'home', display_title: 'Home', url_path: '/' },
+    ...Array.from({ length: count }, (_, i) => ({
+      slug: 'page-' + String(i + 1).padStart(2, '0'),
+      page_kind: i % 3 === 1 ? 'topic_hub' : 'article',
+      display_title: 'Page ' + (i + 1)
+    }))
+  ];
+}
+
+const SITE_TYPE_KINDS: Record<string, string[]> = {
+  partner_business: ['home', 'service', 'service_city', 'about', 'contact', 'blog_post', 'thank_you'],
+  review_or_comparison: ['home', 'topn_list', 'provider_review', 'comparison', 'about', 'contact', 'thank_you'],
+  info_or_blog: ['home', 'article', 'topic_hub', 'about', 'contact', 'thank_you'],
+  local_qa: ['home', 'question_detail', 'topic_cluster', 'geo_cluster', 'about', 'contact', 'thank_you']
+};
+
+// The site type whose page kinds cover every page, as the sitemap schema requires.
+function siteTypeFor(sitePages: PageSpec[]): string {
+  const match = Object.keys(SITE_TYPE_KINDS).find((type) => sitePages.every((p) => SITE_TYPE_KINDS[type].includes(p.page_kind)));
+  if (match === undefined) throw new Error('no site type covers ' + sitePages.map((p) => p.page_kind).join(', '));
+  return match;
 }
 
 // One affected site's plan inputs plus the pools its geography resolves to.
 function writeSite(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): void {
   const root = path.join(repo.artifact, siteId);
+  const sitemapPages: PageSpec[] = sitePages.some((p) => p.page_kind === 'home')
+    ? sitePages
+    : [{ slug: 'home', page_kind: 'home', display_title: 'Home', url_path: '/' }, ...sitePages];
+  // A complete 1.1.0 persona (arch-define-entity/data/persona.schema.json).
   writeJson(path.join(root, '01-persona/persona.json'), {
-    credentials: ['Licensed Plumber'],
-    affiliations: [],
+    _schema_version: '1.1.0',
+    persona_id: '53ce30a66442f058',
+    business_name: 'Tucson Plumbing Notes',
+    brand_archetype: 'luxury',
+    temperament: 'warm',
+    tone_of_voice: 'Tucson Plumbing Notes sounds approachable, steady, and reassuring.',
+    writing_instructions: 'Write as Tucson Plumbing Notes: favor grounded explanations and concrete service details.',
+    voice_seed: {
+      sentence_length_band: { min: 7, max: 24, target_mean: 13, target_variance: 3 },
+      formality: 3,
+      signature_transitions: ['in practical terms, the evidence points to', 'on the ground, the choice often turns on', 'for day to day decisions, the next point is', 'when comparing options, the useful distinction is', 'with that context, the local signal is', 'from the reader side, the service angle is', 'after the basics, the working test is'],
+      banned_transitions: ['in conclusion, it goes without saying', 'in a world where, readers should remember', 'at the end of the day, this solution unlocks', 'the key takeaway is, one must consider', 'worth noting, this cannot be ignored', 'needless to say, this is a game changer', 'it is important to mention, there are many factors'],
+      sensory_preference: 'mixed',
+      clause_depth_target: 1
+    },
     editorial_identity: {
       identity_id: 'ed-01',
       site_reason: 'Help Tucson homeowners compare plumbing work.',
@@ -183,20 +219,22 @@ function writeSite(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): vo
     }
   });
   writeJson(path.join(root, '02-schema/schema.json'), { pages: {} });
+  // Sitemap schema: one home page, every other page parented under '/' at the
+  // depth its url_path implies, kinds from one site type.
   writeJson(path.join(root, '03-ia/sitemap.json'), {
     _schema_version: '0.1.0',
     site_id: siteId,
-    site_type: 'info_or_blog',
+    site_type: siteTypeFor(sitemapPages),
     niche: 'plumbing',
     geography: { city: 'Tucson', region: 'AZ', country: 'US' },
     seed: 'seed',
-    pages: sitePages.map((p) => ({
+    pages: sitemapPages.map((p) => ({
       url_path: p.url_path ?? '/' + p.slug,
       slug: p.slug,
       page_kind: p.page_kind,
-      parent_url_path: null,
+      parent_url_path: p.page_kind === 'home' ? null : '/',
       display_title: p.display_title,
-      depth: 1,
+      depth: p.page_kind === 'home' ? 0 : (p.url_path ?? '/' + p.slug).split('/').length - 1,
       ...(p.subject === undefined ? {} : { subject: p.subject }),
       ...(p.city === undefined ? {} : { city: p.city }),
       ...(p.geo_scope === undefined ? {} : { geo_scope: p.geo_scope })
@@ -228,8 +266,12 @@ function writeSite(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): vo
     site_id: siteId,
     mode: 'production',
     generated_at: '2026-09-01T00:00:00Z',
-    dilutor_count_range: { min: 0, max: 0 },
-    pages: sitePages.map((p) => ({ slug: p.slug, dilutors: [] }))
+    // dilutors.schema.json: count range min 1 and at least one dilutor per page.
+    dilutor_count_range: { min: 1, max: 1 },
+    pages: sitePages.map((p) => ({
+      slug: p.slug,
+      dilutors: [{ url: 'https://dilutor.example/' + p.slug, title: 'Dilutor ' + p.slug, source: 'fresh', verified_at: '2026-09-01T00:00:00Z' }]
+    }))
   });
 }
 
@@ -491,7 +533,7 @@ describe('prepare-briefs', () => {
     writeLedger(repo, ['site-1'], null);
     writeSite(repo, 'site-1', [
       { slug: 'rita-ranch', page_kind: 'service_city', display_title: 'Rita Ranch', city: 'Rita Ranch' },
-      { slug: 'plain-page', page_kind: 'article', display_title: 'Plain Page' }
+      { slug: 'plain-page', page_kind: 'service', display_title: 'Plain Page' }
     ]);
     writePools(repo);
     const r = await runPrep(repo);
@@ -539,9 +581,9 @@ describe('prepare-briefs', () => {
     expect(r.stderr).toBe('');
 
     const manifest = readManifest(repo);
-    expect(manifest.units.length).toBe(120);
+    expect(manifest.units.length).toBe(130);
     const unitIds = manifest.units.map((u) => u.unit_id as string);
-    expect(new Set(unitIds).size).toBe(120);
+    expect(new Set(unitIds).size).toBe(130);
     expect(manifest.units.every((u) => u.status === 'pending')).toBe(true);
     expect(manifest.units.every((u) => u.group === (u.unit_id as string).split('/')[0])).toBe(true);
 
@@ -556,7 +598,7 @@ describe('prepare-briefs', () => {
     const handoffs = emittedHandoffs(repo, 1);
     expect(handoffs.length).toBe(20);
     const items = allItems(repo, 1);
-    expect(items.length).toBe(120);
+    expect(items.length).toBe(130);
     for (const item of items) {
       const itemPath = item.path as string;
       expect(itemPath.startsWith('/seo/satellite-network/' + NETWORK_ID + '/')).toBe(true);
@@ -697,7 +739,7 @@ describe('prepare-briefs', () => {
     const items = allItems(repo, 2);
     expect(items.map((i) => i.unit_id)).not.toContain('site-1/page-01');
     expect(new Set(items.map((i) => i.unit_id))).toEqual(
-      new Set(['site-1/page-02', 'site-1/page-03'])
+      new Set(['site-1/home', 'site-1/page-02', 'site-1/page-03'])
     );
 
     const manifest = readManifest(repo);
@@ -719,12 +761,12 @@ describe('prepare-briefs', () => {
 
     const first = await runSync(repo);
     expect(first.code, first.stderr).toBe(0);
-    expect(first.stdout).toContain('3 pending');
+    expect(first.stdout).toContain('4 pending');
     for (const p of pages(3)) writePage(repo, 'site-1', p.slug, p.page_kind, PAGE_BODY);
     recordOutcomes(repo, pages(3).map((p) => pageOutcome('site-1', p.slug)));
     const second = await runSync(repo);
     expect(second.code, second.stderr).toBe(0);
-    expect(second.stdout).toContain('3 complete');
+    expect(second.stdout).toContain('4 complete');
     expect(second.stdout).not.toContain('pending');
     expect(fs.readFileSync(manifestPath, 'utf8')).toMatch(/^  status: complete$/m);
   });
@@ -744,7 +786,7 @@ describe('prepare-briefs', () => {
     const strip = (s: string) => s.split('\n').filter((l) => !/^updated:|^  status:/.test(l)).join('\n');
     expect(strip(secondManifest)).toBe(strip(firstManifest));
     expect(secondManifest.match(/^  status: complete$/gm)?.length).toBe(1);
-    expect(secondManifest.match(/^  status: pending$/gm)?.length).toBe(2);
+    expect(secondManifest.match(/^  status: pending$/gm)?.length).toBe(3);
   });
 
   test('AC4.4 empty pending set prints NO_UNITS and skips create', async () => {
@@ -1009,7 +1051,7 @@ describe('prepare-briefs', () => {
     writeSite(repo, 'site-1', pages(3));
     writePools(repo);
     writePage(repo, 'site-1', 'page-01', 'article', PAGE_BODY);
-    writePage(repo, 'site-1', 'page-02', 'blog_post', PAGE_BODY);
+    writePage(repo, 'site-1', 'page-02', 'topic_hub', PAGE_BODY);
     writeWeaveManifest(repo, 'site-1', ['page-01', 'page-02']);
     const bound = pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/page-01.md'));
     const bound2 = pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/page-02.md'));
@@ -1067,7 +1109,7 @@ describe('prepare-briefs', () => {
     writePools(repo);
     const bodyWithOld = 'Intro.\n\nSee [Old Resource](https://old.example/resource) for details.\n';
     writePage(repo, 'site-1', 'page-01', 'article', bodyWithOld);
-    writePage(repo, 'site-1', 'page-02', 'blog_post', PAGE_BODY);
+    writePage(repo, 'site-1', 'page-02', 'topic_hub', PAGE_BODY);
     writeWeaveManifest(repo, 'site-1', ['page-01', 'page-02', 'page-03']);
     writeLedger(repo, ['site-1'], [
       {
@@ -1343,7 +1385,9 @@ describe('prepare-briefs', () => {
     const repo = baseRepo(['site-1'], 2);
     const planFile = path.join(repo.artifact, 'site-1/04-content/link-plan.json');
     const plan = JSON.parse(fs.readFileSync(planFile, 'utf8')) as Record<string, unknown>;
-    plan.planned_topn_slug = 'page-01';
+    // The link-plan writer records the top-N page as rank_topn_slug
+    // (link-allocator.ts; link-plan.schema.json has no planned_topn_slug).
+    plan.rank_topn_slug = 'page-01';
     writeJson(planFile, plan);
 
     expectOk(await runPrep(repo));
@@ -1355,7 +1399,7 @@ describe('prepare-briefs', () => {
     }
 
     // Rerun without the link-plan field: every brief carries an explicit null.
-    delete plan.planned_topn_slug;
+    delete plan.rank_topn_slug;
     writeJson(planFile, plan);
     expectOk(await runPrep(repo));
     for (const file of fs.readdirSync(briefsDir).sort()) {
@@ -1599,7 +1643,7 @@ describe('prepare-briefs', () => {
     expect(emittedHandoffs(repo, 2)).toEqual([]);
   });
 
-  test('AC1.3 an uppercase sitemap slug halts PREP_BRIEF_SCHEMA_INVALID and writes nothing', async () => {
+  test('AC1.3 an uppercase sitemap slug stops at the sitemap loader and writes nothing', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
@@ -1608,8 +1652,8 @@ describe('prepare-briefs', () => {
     const ledgerBefore = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
     const r = await runPrep(repo);
     expect(r.code).toBe(1);
-    expect(r.stderr).toContain('PREP_BRIEF_SCHEMA_INVALID: site-1/Bad-Slug: /slug');
-    expect(r.stderr).toContain('(schema: #/properties/slug/pattern)');
+    expect(r.stderr).toContain('SITEMAP_INVALID: file=');
+    expect(r.stderr).toContain('field=/pages/1/');
     expect(fs.existsSync(path.join(repo.artifact, 'site-1/04-content/briefs'))).toBe(false);
     expect(fs.existsSync(path.join(repo.artifact, '_content-manifest.yaml'))).toBe(false);
     expect(fs.existsSync(path.join(repo.artifact, '_batch-assignments.yaml'))).toBe(false);
