@@ -5,7 +5,7 @@
       "parseStatus": "structured",
       "component": "comp-section-content",
       "heading": "Find out what one month of your books got wrong, and what it cost.",
-      "body": "Free Month-End Close Review for Independent Restaurants | Ledgerline Get my free review It's free, and the form has four fields: name, restaurant, POS system, email."
+      "body": "Free Month-End Close Review for Independent Restaurants | Ledgerline Button: Get my free review Click Trigger: It's free, and the form has four fields: name, restaurant, POS system, email."
     },
     "form": {
       "sectionId": "form",
