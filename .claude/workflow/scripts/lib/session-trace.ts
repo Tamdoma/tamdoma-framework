@@ -193,6 +193,9 @@ export async function launchSkillSessionAsync(launch: SkillLaunch): Promise<Skil
   // so the scan below returns an empty dispatch list instead of throwing.
   const captureDir = path.join(launch.consumer, CAPTURE_REL);
   fs.mkdirSync(captureDir, { recursive: true });
+  // The raw claude result is useful to capture callers (cost, modelUsage);
+  // keep it beside the hook captures, named by session.
+  fs.writeFileSync(path.join(captureDir, 'result-' + sessionId + '.json'), stdout);
   const pretoolFiles = fs
     .readdirSync(captureDir)
     .filter((file) => file.startsWith('pretool-'))

@@ -209,27 +209,11 @@ export function declaredPin(consumer: string, skill: string): Pin {
   return { model: front.model, effort: front.effort };
 }
 
-// launchSkillSession discards the claude JSON result. Tee the claude child's
-// stdout so the result (cost, return text) is captured without editing the
-// shared helper.
-export function captureClaudeStdout(): { result: () => Promise<string>; restore: () => void } {
-  const original = Bun.spawn;
-  let captured: Promise<string> = Promise.resolve('');
-  Bun.spawn = ((...spawnArgs: unknown[]) => {
-    const proc = (original as (...a: unknown[]) => ReturnType<typeof Bun.spawn>)(...spawnArgs);
-    const argv = spawnArgs[0];
-    if (!Array.isArray(argv) || argv[0] !== 'claude' || !(proc.stdout instanceof ReadableStream)) return proc;
-    const [forSession, forCapture] = proc.stdout.tee();
-    captured = new Response(forCapture).text();
-    return new Proxy(proc, {
-      get(target, prop) {
-        if (prop === 'stdout') return forSession;
-        const value = Reflect.get(target, prop, target) as unknown;
-        return typeof value === 'function' ? (value as (...a: unknown[]) => unknown).bind(target) : value;
-      },
-    });
-  }) as typeof Bun.spawn;
-  return { result: () => captured, restore: () => { Bun.spawn = original; } };
+// launchSkillSession keeps the raw claude result under
+// .temp/hook-capture/result-<session_id>.json; callers read it there for
+// cost and modelUsage.
+export function claudeResultFor(consumer: string, sessionId: string): string {
+  return fs.readFileSync(path.join(consumer, '.temp', 'hook-capture', 'result-' + sessionId + '.json'), 'utf8');
 }
 
 export function readTranscript(file: string): TranscriptEntry[] {
@@ -339,19 +323,14 @@ export async function captureStage(
   const parent = target.parent ?? PARENT;
   const prompt = 'Invoke the Skill tool with skill "' + spec.skill + '" and args "/' + spec.handoffRel + '". Then stop.';
   const launch = deps.launch ?? launchSkillSession;
-  const tee = captureClaudeStdout();
   const started = Date.now();
-  let session: SessionRecord;
-  try {
-    session = await launch({ consumer: consumer.root, prompt, model: parent.model, effort: parent.effort });
-  } finally {
-    tee.restore();
-  }
+  const session = await launch({ consumer: consumer.root, prompt, model: parent.model, effort: parent.effort });
   const wallMs = Date.now() - started;
-  const claudeResult = await tee.result();
-  // A returned session always has the claude JSON result (launchSkillSession
-  // throws before returning without one); an injected launch may emit none.
-  const parsed = (claudeResult === '' ? {} : JSON.parse(claudeResult)) as { total_cost_usd?: number; modelUsage?: JsonObject };
+  // An injected launch has no claude result file; the real one always does.
+  const claudeResult = fs.existsSync(path.join(consumer.root, '.temp', 'hook-capture', 'result-' + session.session_id + '.json'))
+    ? claudeResultFor(consumer.root, session.session_id)
+    : '{}';
+  const parsed = JSON.parse(claudeResult) as { total_cost_usd?: number; modelUsage?: JsonObject };
 
   if (session.dispatches.length !== 1 || session.dispatches[0].skill !== spec.skill) {
     fail(spec.label + ': expected exactly one ' + spec.skill + ' dispatch, got ' + JSON.stringify(session.dispatches.map((d) => d.skill)));

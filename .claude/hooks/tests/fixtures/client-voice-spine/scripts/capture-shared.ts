@@ -23,7 +23,7 @@ import {
 } from '../../../../../workflow/scripts/lib/session-trace';
 import type { ReplayConsumer } from '../../../../../workflow/scripts/lib/satellite-replay-consumer';
 import {
-  captureClaudeStdout,
+  claudeResultFor,
   CONSUMER_TOKEN,
   declaredPin,
   PARENT,
@@ -153,16 +153,10 @@ export async function runSession(consumer: ReplayConsumer, target: WorkspaceTarg
   releaseSessionLease(consumer);
 
   const prompt = 'Invoke the Skill tool with skill "' + spec.skill + '" and args "/' + spec.handoffRel + '". Then stop.';
-  const tee = captureClaudeStdout();
   const started = Date.now();
-  let session: SessionRecord;
-  try {
-    session = await launchSkillSession({ consumer: root, prompt, model: PARENT.model, effort: PARENT.effort });
-  } finally {
-    tee.restore();
-  }
+  const session = await launchSkillSession({ consumer: root, prompt, model: PARENT.model, effort: PARENT.effort });
   const wallMs = Date.now() - started;
-  const claudeResult = await tee.result();
+  const claudeResult = claudeResultFor(root, session.session_id);
   const parsed = JSON.parse(claudeResult) as { total_cost_usd?: number; modelUsage?: JsonObject };
 
   if (session.dispatches.length !== 1 || session.dispatches[0].skill !== spec.skill) {
@@ -269,7 +263,7 @@ export function finishEvidenceRun(evidenceRoot: string, consumerDirs: readonly s
 // `record`, `restore`, `writeJson`, `writeText`, `copyReplacing`,
 // `workspaceRel`, `writeSpecRoots`, `writeWorkspaceState`, `seedHookState`,
 // `releaseSessionLease`, `validateHandoff`, `declaredPin`, `readTranscript`,
-// `captureClaudeStdout`, `spawnBun`, `runBun`, `ScriptStep`, `BunRun`,
+// `claudeResultFor`, `spawnBun`, `runBun`, `ScriptStep`, `BunRun`,
 // `frontmatterFile`, `blueprintPhases`, `CONSUMER_TOKEN`, `PARENT`,
 // `captureStage`, `StageSpec`, `StagedArtifact`, `CaptureStageResult`,
 // `StageSession`, `CaptureTarget`, `loadOperatorValues`, `operatorValuesPath`,
