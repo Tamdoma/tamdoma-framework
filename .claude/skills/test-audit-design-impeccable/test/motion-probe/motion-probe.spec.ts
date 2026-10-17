@@ -218,8 +218,15 @@ async function probeClick(page: Page, target: string, control: string): Promise<
   return { effect: JSON.stringify(effAfter) !== JSON.stringify(effBefore), res };
 }
 
-async function setScroll(page: Page, y: number): Promise<void> {
-  await page.evaluate(`document.documentElement.scrollTop = ${y}`);
+// The page's own smooth scrolling is part of the scenario: request the
+// offset without a behavior so CSS smooth applies, then poll the settled
+// offset so the control measurement really starts there (review F1).
+async function settleScroll(page: Page, y: number, containerId?: string): Promise<void> {
+  const el = containerId
+    ? `document.getElementById(${JSON.stringify(containerId)})`
+    : 'document.documentElement';
+  await page.evaluate(`${el}.scrollTo({ top: ${y} })`);
+  await expect.poll(async () => (await page.evaluate(`${el}.scrollTop`)) === y, { timeout: 10000 }).toBe(true);
 }
 
 test.describe('motion-probe smooth-scroll positioning', () => {
@@ -241,18 +248,21 @@ test.describe('motion-probe smooth-scroll positioning', () => {
   test('[synthetic] root-smooth FAQ reports its effect from either starting position', async ({ page }) => {
     for (const startY of [0, 800]) {
       await page.goto('/smooth-scroll.html');
-      await setScroll(page, startY);
+      await settleScroll(page, startY);
       const { effect, res } = await probeClick(page, '#root-panel', '#root-btn');
       expect(effect, `startY ${startY}`).toBe(true);
       expect(res.snap.visible).toBe(true);
     }
   });
 
-  test('[synthetic] nested smooth scroller FAQ reports its effect', async ({ page }) => {
-    await page.goto('/smooth-scroll.html');
-    const { effect, res } = await probeClick(page, '#nested-panel', '#nested-btn');
-    expect(effect).toBe(true);
-    expect(res.snap.visible).toBe(true);
+  test('[synthetic] nested smooth scroller FAQ reports its effect from either container offset', async ({ page }) => {
+    for (const startY of [0, 800]) {
+      await page.goto('/smooth-scroll.html');
+      await settleScroll(page, startY, 'nested');
+      const { effect, res } = await probeClick(page, '#nested-panel', '#nested-btn');
+      expect(effect, `startY ${startY}`).toBe(true);
+      expect(res.snap.visible).toBe(true);
+    }
   });
 
   test('[synthetic] inert button still reports no effect', async ({ page }) => {
