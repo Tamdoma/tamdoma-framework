@@ -138,3 +138,45 @@ test('apply-change repair is followed by a build running the enabled set', (): v
   runCompletion('following-build', 'direct', 'build-verify');
   expect(runOrder()).toEqual(enabledScripts);
 });
+
+test('every real gate-file placeholder resolves to a declared type in its skill', (): void => {
+  // The same map the gate binder builds: SKILL.md inputs plus every
+  // subroutine inputs/outputs declaration. dist_root keeps its own resolver
+  // and is exempt from declaration.
+  const { loadDeclaredArgTypes } = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
+  const gateSkills = [
+    'dev-build-astro',
+    'dev-build-emdash',
+    'dev-create-pitch',
+    'design-create-design-system',
+    'arch-create-analytics-config'
+  ];
+  for (const skillName of gateSkills) {
+    const skillPath = path.join(SOURCE_ROOT, '.claude', 'skills', skillName);
+    const gateFile = path.join(skillPath, 'verification-gates.json');
+    const declared = loadDeclaredArgTypes(skillPath);
+    // Negative control: an undeclared key resolves to no entry, so a gate
+    // placeholder without a declaration fails this check.
+    expect(declared.has('gate_file_undeclared_sentinel')).toBe(false);
+    const gatesList = (JSON.parse(fs.readFileSync(gateFile, 'utf8')) as { gates: Array<Record<string, unknown>> }).gates;
+    const keys = new Set<string>();
+    const collect = (template: string): void => {
+      for (const match of template.matchAll(/\$\{(\w+)\}/g)) keys.add(match[1]);
+    };
+    for (const gate of gatesList) {
+      if (gate.enabled === false || gate.blocking !== true) continue;
+      for (const arg of Array.isArray(gate.args) ? gate.args : []) {
+        if (typeof arg === 'string') collect(arg);
+      }
+      const evidencePath = typeof gate.evidence === 'object' && gate.evidence !== null
+        ? (gate.evidence as Record<string, unknown>).path
+        : undefined;
+      if (typeof evidencePath === 'string') collect(evidencePath);
+    }
+    for (const key of keys) {
+      if (key === 'dist_root') continue;
+      expect(declared.has(key)).toBe(true);
+      expect(declared.get(key)).not.toBeUndefined();
+    }
+  }
+});

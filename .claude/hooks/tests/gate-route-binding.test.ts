@@ -186,11 +186,18 @@ beforeAll(() => {
   fs.mkdirSync(skillDir, { recursive: true });
   fs.writeFileSync(
     path.join(skillDir, 'SKILL.md'),
-    ['---', 'name: ' + SKILL, 'version: "1.0.0"', 'description: "Fixture skill for route-bound gates"', 'argument-kind: handoff', 'output-type: log', 'routes:', '  build:', '    - phases/build', '  source-only:', '    - phases/edit', '---', '', '# ' + SKILL, ''].join(NL)
+    ['---', 'name: ' + SKILL, 'version: "1.0.0"', 'description: "Fixture skill for route-bound gates"', 'argument-kind: handoff', 'output-type: log', 'inputs:', '  optional:', '    - key: token', '      type: string', '    - key: project_path', '      type: path', 'routes:', '  build:', '    - phases/build', '  source-only:', '    - phases/edit', '---', '', '# ' + SKILL, ''].join(NL)
   );
   fs.mkdirSync(path.join(skillDir, 'phases'), { recursive: true });
   fs.writeFileSync(path.join(skillDir, 'phases', 'build.md'), '# build subroutine' + NL);
   fs.writeFileSync(path.join(skillDir, 'phases', 'edit.md'), '# edit subroutine' + NL);
+  // Gate keys carried in handoff.outputs declare their type through a
+  // subroutine outputs block, matching the real skills' declaration home.
+  fs.mkdirSync(path.join(skillDir, 'subroutines', 'prep'), { recursive: true });
+  fs.writeFileSync(
+    path.join(skillDir, 'subroutines', 'prep', 'declare.md'),
+    ['---', 'name: prep/declare', 'parent_skill: ' + SKILL, 'description: "Declares the handoff output keys this skill produces"', 'outputs:', '  - key: deliverable_dir', '    type: path', '  - key: log_path', '    type: path', '---', '', '# prep/declare', ''].join(NL)
+  );
 
   // The hook loads readPublishedBuild through resolveInRepo, so the CJS module
   // must exist at the same relative path inside the fixture root.
@@ -245,8 +252,8 @@ describe('route-bound verification gates', () => {
     runCompletion(dispatch, blueprintHandoff(dispatch.log_path, 'build-phase'));
 
     expect(runOrder()).toEqual(['echo-a', 'echo-b']);
-    expect(marker('echo-a')).toBe(dispatch.log_path + ' alpha');
-    expect(marker('echo-b')).toBe('bound-token .spec/testing/deliv');
+    expect(marker('echo-a')).toBe(path.join(project.root, dispatch.log_path) + ' alpha');
+    expect(marker('echo-b')).toBe('bound-token ' + path.join(project.root, '.spec/testing/deliv'));
     expect(marker('echo-c')).toBeNull();
     expect(getPendingVerificationGate()).toBeNull();
     expect(readHookState(true).skill_dispatches?.[dispatch.window_key]?.failure_evidence).toBeUndefined();
@@ -326,6 +333,7 @@ describe('route-bound verification gates', () => {
     expect(output).toContain('GATE_INPUT_UNBOUND');
     expect(output).toContain('echo-a');
     expect(output).toContain('missing');
+    expect(output).toContain('undeclared');
     expect(output).toContain('1');
     expect(marker('echo-a')).toBeNull();
   });
