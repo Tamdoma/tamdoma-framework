@@ -9,9 +9,11 @@ import type { BackupManifest, BackupRunRecord } from "../scripts/libraries/contr
 import { FleetHalt, type FleetHaltCode } from "../scripts/libraries/halt";
 import { runDrill, type DrillDeps, type DrillEvidence, type DrillInput } from "../scripts/run-restore-drill";
 import { fakeRunner, replay, type FakeRunner } from "./helpers/fake-runner";
+import { APPENDED_SQL, canonicalizeDump, withAppended, withDiscoverRows } from "./helpers/fleet-dump";
 
 const SKILL = path.join(import.meta.dir, "..");
 const RAW_EXPORT = readFileSync(path.join(import.meta.dir, "fixtures", "export-raw.sql"), "utf8");
+const BYNAME_EXPORT = readFileSync(path.join(import.meta.dir, "fixtures", "export-by-name.sql"), "utf8");
 const WORKER = "fleet-site";
 const BACKUP_BUCKET = "fleet-backups";
 const RUN_ID = "20261002T030000Z";
@@ -35,7 +37,11 @@ type World = {
   workers: string[];
   events: string[];
   buildEnvs: Array<Record<string, string>>;
+  buildCwds: string[];
+  deployRoots: string[];
   executedSql: string | null;
+  editedSql: string[];
+  searchFetches: string[];
   evidenceAtKvCreate: DrillEvidence | null;
   config: EmdashWranglerConfig | null;
 };
@@ -44,6 +50,7 @@ type Knobs = {
   haveCommit: boolean;
   exportBody: string;
   d1ExecuteCase: "p3-d1-execute-ordered" | "p3-d1-execute-fk-order";
+  discoverRows: ((rows: Array<{ type: string; name: string; tbl_name: string; sql: string | null }>) => Array<{ type: string; name: string; tbl_name: string; sql: string | null }>) | null;
   stubbornD1: boolean;
   stubbornObject: boolean;
   objectGetError: string;
@@ -52,13 +59,15 @@ type Knobs = {
   pageStatus: number;
   pageNotReadyFetches: number;
   mediaBytes: Buffer;
+  searchItems: "entry" | "empty" | number;
   settingsBindings: Array<{ type: string; name: string }>;
 };
 
 const defaultKnobs = (): Knobs => ({
   haveCommit: true,
-  exportBody: RAW_EXPORT,
+  exportBody: BYNAME_EXPORT,
   d1ExecuteCase: "p3-d1-execute-ordered",
+  discoverRows: null,
   stubbornD1: false,
   stubbornObject: false,
   objectGetError: NOT_FOUND,
@@ -67,6 +76,7 @@ const defaultKnobs = (): Knobs => ({
   pageStatus: 200,
   pageNotReadyFetches: 0,
   mediaBytes: MEDIA_BYTES,
+  searchItems: "entry",
   settingsBindings: [{ type: "d1", name: "DB" }],
 });
 
@@ -103,10 +113,10 @@ const runRecord = (runId: string, overrides: Partial<BackupRunRecord> = {}): Bac
   ...overrides,
 });
 
-const seedBackup = (store: Map<string, Buffer>, runId: string): void => {
+const seedBackup = (store: Map<string, Buffer>, runId: string, exportSql: string = withAppended(BYNAME_EXPORT)): void => {
   const manifest = manifestFor(runId);
   store.set(`${BACKUP_BUCKET}/sites/${WORKER}/${runId}/manifest.json`, Buffer.from(JSON.stringify(manifest)));
-  store.set(`${BACKUP_BUCKET}/${manifest.export_key}`, Buffer.from(RAW_EXPORT));
+  store.set(`${BACKUP_BUCKET}/${manifest.export_key}`, Buffer.from(exportSql));
   store.set(`${BACKUP_BUCKET}/${manifest.media_prefix}${MEDIA_KEY}`, MEDIA_BYTES);
 };
 
@@ -154,13 +164,28 @@ const respond = (args: string[]) => {
     world.d1.push({ uuid: "drill-d1-id", name: third });
     return replay(args);
   }
+  if (group === "d1" && sub === "execute" && args.includes("--command")) {
+    const result = replay(args, { case: "fts-discover-schema" });
+    return knobs.discoverRows === null ? result : withDiscoverRows(result, knobs.discoverRows);
+  }
   if (group === "d1" && sub === "execute") {
     const result = replay(args, { case: knobs.d1ExecuteCase });
-    if (result.exit_code === 0) world.executedSql = readFileSync(args[args.indexOf("--file") + 1], "utf8");
+    if (result.exit_code === 0) {
+      const file = fileArg(args);
+      if (path.basename(file) === "edit.sql") world.editedSql.push(readFileSync(file, "utf8"));
+      else world.executedSql = readFileSync(file, "utf8");
+    }
     return result;
   }
   if (group === "d1" && sub === "export") {
-    return replay(args, { case: "p3-d1-export", fileContents: { "files/export.sql": knobs.exportBody } });
+    const result = replay(args, {
+      case: args.includes("--table") ? "fts-export-by-name" : "p3-d1-export",
+      fileContents: { "files/export.sql": knobs.exportBody },
+    });
+    // The production append happens after wrangler writes the file; mirror it.
+    const out = args[args.indexOf("--output") + 1];
+    if (args.includes("--table") && existsSync(out)) writeFileSync(out, readFileSync(out, "utf8") + APPENDED_SQL);
+    return result;
   }
   if (group === "d1" && sub === "delete") {
     if (!knobs.stubbornD1) world.d1 = world.d1.filter((db) => db.name !== third);
@@ -194,7 +219,10 @@ const makeDeps = (): DrillDeps => {
   });
   return {
     runner: repoRunner,
-    deployRunner: () => deployRunnerFake,
+    deployRunner: (root: string) => {
+      world.deployRoots.push(root);
+      return deployRunnerFake;
+    },
     client: {
       listWorkerScripts: async () => world.workers.map((id) => ({ id, tag: `tag-${id}` })),
       listD1Databases: async () => world.d1,
@@ -208,7 +236,9 @@ const makeDeps = (): DrillDeps => {
       if (args[0] === "cat-file") return { exitCode: knobs.haveCommit ? 0 : 128, stderr: "" };
       if (args[0] === "worktree" && args[1] === "add") {
         mkdirSync(path.join(args[2], "src"), { recursive: true });
+        mkdirSync(path.join(args[2], "website", "src"), { recursive: true });
         writeFileSync(path.join(args[2], "src/worker.ts"), "export default {};\n");
+        writeFileSync(path.join(args[2], "website", "src", "worker.ts"), "export default {};\n");
         return { exitCode: 0, stderr: "" };
       }
       if (args[0] === "worktree" && args[1] === "remove") {
@@ -220,6 +250,7 @@ const makeDeps = (): DrillDeps => {
     build: async (command, cwd, env) => {
       world.events.push(`build ${command.join(" ")}`);
       world.buildEnvs.push(env);
+      world.buildCwds.push(cwd);
       if (command[1] === "install") return;
       world.config = JSON.parse(readFileSync(path.join(cwd, "wrangler.jsonc"), "utf8")) as EmdashWranglerConfig;
       const { d1_databases, kv_namespaces, r2_buckets, images } = world.config;
@@ -241,6 +272,12 @@ const makeDeps = (): DrillDeps => {
     },
     fetchUrl: async (url) => {
       world.events.push(`fetch ${url}`);
+      if (url.includes("/_emdash/api/search?")) {
+        world.searchFetches.push(url);
+        if (typeof knobs.searchItems === "number") return { status: knobs.searchItems, bytes: new Uint8Array() };
+        const items = knobs.searchItems === "empty" ? [] : [{ collection: "blog", id: "b1", slug: "b1", title: "t", snippet: "s", score: 1 }];
+        return { status: 200, bytes: new TextEncoder().encode(JSON.stringify({ success: true, data: { items } })) };
+      }
       return url.includes("/_emdash/api/media/file/")
         ? { status: 200, bytes: new Uint8Array(knobs.mediaBytes) }
         : { status: knobs.pageNotReadyFetches-- > 0 ? 404 : knobs.pageStatus, bytes: new Uint8Array() };
@@ -275,7 +312,22 @@ const indexOfEvent = (prefix: string): number => world.events.findIndex((event) 
 
 beforeEach(() => {
   repoRoot = mkdtempSync(path.join(tmpdir(), "restore-drill-test-"));
-  world = { store: new Map(), d1: [], kv: [], buckets: [], workers: [], events: [], buildEnvs: [], executedSql: null, evidenceAtKvCreate: null, config: null };
+  world = {
+    store: new Map(),
+    d1: [],
+    kv: [],
+    buckets: [],
+    workers: [],
+    events: [],
+    buildEnvs: [],
+    buildCwds: [],
+    deployRoots: [],
+    executedSql: null,
+    editedSql: [],
+    searchFetches: [],
+    evidenceAtKvCreate: null,
+    config: null,
+  };
   knobs = defaultKnobs();
   gitCalls = [];
   seedBackup(world.store, RUN_ID);
@@ -321,15 +373,16 @@ describe("criterion 1 and 2: the drill", () => {
   test("restores the reordered export, re-exports the drill D1 and compares sorted statements", async () => {
     await runDrill(makeDeps(), input());
     const executed = world.executedSql ?? "";
-    expect(executed.indexOf("CREATE TABLE IF NOT EXISTS \"media_folders\"")).toBeLessThan(executed.indexOf("INSERT INTO \"media\""));
+    expect(executed.indexOf("CREATE TABLE media_folders")).toBeGreaterThan(-1);
+    expect(executed.indexOf("CREATE TABLE media_folders")).toBeLessThan(executed.indexOf("INSERT INTO \"media\""));
     const exportCall = repoRunner.calls.find((args) => args[0] === "d1" && args[1] === "export") ?? [];
     expect(exportCall.slice(0, 4)).toEqual(["d1", "export", DRILL, "--remote"]);
-    expect(exportCall[4]).toBe("--output");
-    expect(exportCall[5].endsWith("/reexport.sql")).toBe(true);
+    expect(exportCall[exportCall.length - 2]).toBe("--output");
+    expect(exportCall[exportCall.length - 1].endsWith("/reexport.sql")).toBe(true);
     const evidence = readEvidence();
     expect(evidence.reorder_check).toEqual({ reorder: "ok", check: "ok" });
     expect(evidence.sorted_equal?.a).toBe(evidence.sorted_equal?.b ?? -1);
-    expect(evidence.sorted_equal?.a).toBeGreaterThan(50);
+    expect(evidence.sorted_equal?.a).toBeGreaterThan(8);
   });
 
   test("the recorded FK-order execute failure halts EMDASH_RESOURCE_CREATE_FAILED and every created resource is removed with read-back", async () => {
@@ -352,7 +405,7 @@ describe("criterion 1 and 2: the drill", () => {
   });
 
   test("an unequal re-export throws RESTORE_COMPARE_FAILED and cleanup still runs", async () => {
-    knobs.exportBody = RAW_EXPORT.replace("PRAGMA defer_foreign_keys=TRUE;", "PRAGMA defer_foreign_keys=FALSE;");
+    knobs.exportBody = BYNAME_EXPORT.replace("PRAGMA defer_foreign_keys=TRUE;", "PRAGMA defer_foreign_keys=FALSE;");
     await expectHalt(runDrill(makeDeps(), input()), "RESTORE_COMPARE_FAILED");
     expect(world.events.some((event) => event.startsWith("deploy-runner"))).toBe(false);
     expect(world.d1).toEqual([]);
@@ -522,6 +575,103 @@ describe("criterion 3: cleanup is proven by read-back", () => {
     expect(worktreeAdd.slice(3)).toEqual([COMMIT]);
     expect(existsSync(worktreeAdd[2])).toBe(false);
     expect(existsSync(path.dirname(worktreeAdd[2]))).toBe(false);
+  });
+});
+
+describe("search-enabled backup export (criteria 3, 4)", () => {
+  test("the re-export goes through the shared by-name path: two schema reads, one --table export (criterion 3)", async () => {
+    const evidence = await runDrill(makeDeps(), input());
+    expect(evidence.status).toBe("passed");
+    const discovery = repoRunner.calls.filter((args) => args[0] === "d1" && args[1] === "execute" && args.includes("--command"));
+    expect(discovery).toHaveLength(2);
+    expect(discovery[0].slice(0, 6)).toEqual(["d1", "execute", DRILL, "--remote", "--json", "--command"]);
+    const exportCall = repoRunner.calls.find((args) => args[0] === "d1" && args[1] === "export") ?? [];
+    expect(exportCall.filter((arg, index) => index > 0 && exportCall[index - 1] === "--table")).toEqual([
+      "_emdash_collections",
+      "audit_log",
+      "ec_blog",
+      "media",
+      "media_folders",
+    ]);
+    expect(evidence.sorted_equal?.a).toBe(evidence.sorted_equal?.b ?? -1);
+  });
+
+  test("after deploy the drill requires the entry in search results, then the edited word finds it (criterion 4)", async () => {
+    const evidence = await runDrill(makeDeps(), input());
+    expect(evidence.status).toBe("passed");
+    expect(world.searchFetches).toHaveLength(2);
+    expect(world.searchFetches[0]).toContain(`/_emdash/api/search?q=fleetprobeterm`);
+    expect(world.editedSql).toHaveLength(1);
+    expect(world.editedSql[0]).toMatch(/UPDATE\s+"?ec_blog"?/);
+    expect(world.editedSql[0]).toContain("b1");
+    const editWord = /q=(\w+)/.exec(world.searchFetches[1])?.[1] ?? "";
+    expect(editWord).not.toBe("fleetprobeterm");
+    expect(world.editedSql[0]).toContain(editWord);
+    expect((evidence as { search?: Array<{ collection: string; outcome: string; entry_id?: string }> }).search).toEqual([
+      { collection: "blog", outcome: "passed", entry_id: "b1" },
+    ]);
+  });
+
+  test("a 200 search answer without the entry fails DRILL_SEARCH_FAILED (criterion 4)", async () => {
+    knobs.searchItems = "empty";
+    await expectHalt(runDrill(makeDeps(), input()), "DRILL_SEARCH_FAILED");
+    expect(world.d1).toEqual([]);
+    expect(readEvidence().status).toBe("failed");
+    expect(readEvidence().error?.code).toBe("DRILL_SEARCH_FAILED");
+  });
+
+  test("a non-200 search answer fails DRILL_SEARCH_FAILED (criterion 4)", async () => {
+    knobs.searchItems = 503;
+    await expectHalt(runDrill(makeDeps(), input()), "DRILL_SEARCH_FAILED");
+  });
+
+  test("a searchable collection with no published entry is recorded search not checked, never passed (criterion 4)", async () => {
+    const noEntry = BYNAME_EXPORT.replace("'published'", "'draft'");
+    seedBackup(world.store, RUN_ID, withAppended(noEntry));
+    knobs.exportBody = noEntry;
+    const evidence = await runDrill(makeDeps(), input());
+    expect(evidence.status).toBe("passed");
+    expect(world.searchFetches).toEqual([]);
+    expect((evidence as { search?: Array<{ collection: string; outcome: string }> }).search).toEqual([
+      expect.objectContaining({ collection: "blog", outcome: "search not checked" }),
+    ]);
+  });
+});
+
+describe("repo_subdirectory (criterion 6)", () => {
+  test("with website the install, config write, build and deploy runner all run in <worktree>/website", async () => {
+    const evidence = await runDrill(makeDeps(), input({ repoSubdirectory: "website" }));
+    expect(evidence.status).toBe("passed");
+    const worktree = world.deployRoots[0].replace(/\/website$/, "");
+    expect(world.buildCwds).toEqual([path.join(worktree, "website"), path.join(worktree, "website")]);
+    expect(existsSync(path.join(worktree, "wrangler.jsonc"))).toBe(false);
+    expect(world.deployRoots).toEqual([path.join(worktree, "website")]);
+  });
+
+  test("with / everything stays at the worktree root", async () => {
+    const evidence = await runDrill(makeDeps(), input({ repoSubdirectory: "/" }));
+    expect(evidence.status).toBe("passed");
+    const worktree = world.deployRoots[0];
+    expect(world.buildCwds).toEqual([worktree, worktree]);
+  });
+});
+
+describe("backups written before the by-name export (criterion 9)", () => {
+  test("an old whole export restores and the canonicalized re-export passes sorted-equal", async () => {
+    seedBackup(world.store, RUN_ID, RAW_EXPORT);
+    knobs.exportBody = canonicalizeDump(RAW_EXPORT);
+    knobs.discoverRows = (rows) => rows.filter((row) => row.type !== "index" && row.type !== "trigger");
+    const evidence = await runDrill(makeDeps(), input());
+    expect(evidence.status).toBe("passed");
+    expect(evidence.sorted_equal?.a).toBe(evidence.sorted_equal?.b ?? -1);
+  });
+
+  test("a real data difference still fails the comparison", async () => {
+    seedBackup(world.store, RUN_ID, RAW_EXPORT);
+    knobs.exportBody = `${canonicalizeDump(RAW_EXPORT)}INSERT INTO "media" ("id") VALUES('planted');\n`;
+    knobs.discoverRows = (rows) => rows.filter((row) => row.type !== "index" && row.type !== "trigger");
+    await expectHalt(runDrill(makeDeps(), input()), "RESTORE_COMPARE_FAILED");
+    expect(readEvidence().status).toBe("failed");
   });
 });
 

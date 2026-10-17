@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { assertValidSchema } from "../../dev-cf-workers-deploy/scripts/libraries/json-schema";
@@ -11,6 +11,7 @@ import type { BackupManifest, BackupRunRecord } from "../scripts/libraries/contr
 import { resolveDeployedCommit, servingVersionId, type Build, type Deployment, type LocalTipAt } from "../scripts/libraries/deployed-commit";
 import { FleetHalt } from "../scripts/libraries/halt";
 import { fakeRunner, replay, type FakeRunner } from "./helpers/fake-runner";
+import { APPENDED_SQL, withDiscoverRows } from "./helpers/fleet-dump";
 
 const SCRIPTS = path.join(import.meta.dir, "..", "scripts");
 const BACKUP = "fleet-backups";
@@ -25,10 +26,20 @@ const FIXTURES = path.join(import.meta.dir, "fixtures");
 const sha = (algorithm: "sha1" | "sha256", content: string | Buffer): string => createHash(algorithm).update(content).digest("hex");
 const LOGO = Buffer.from("logo bytes");
 
+// The discovery recording reports _emdash_collections, audit_log, ec_blog, media and
+// media_folders, so a valid test dump carries those tables plus the literal
+// _emdash_fts_ content row criterion 1 keeps.
 const exportBody = (rows: Array<[string, string, string | null]>): string =>
+  `PRAGMA defer_foreign_keys=TRUE;\n` +
+  `CREATE TABLE _emdash_collections (id TEXT PRIMARY KEY, slug TEXT NOT NULL, search_config TEXT);\n` +
+  `INSERT INTO "_emdash_collections" ("id","slug","search_config") VALUES('c-blog','blog','{"enabled":true}');\n` +
+  `CREATE TABLE media_folders (id TEXT PRIMARY KEY, name TEXT NOT NULL);\n` +
   `CREATE TABLE media (id TEXT PRIMARY KEY, storage_key TEXT, content_hash TEXT);\n${rows
     .map(([id, key, hash]) => `INSERT INTO media VALUES ('${id}', '${key}', ${hash === null ? "NULL" : `'${hash}'`});`)
-    .join("\n")}\n`;
+    .join("\n")}\n` +
+  `CREATE TABLE ec_blog (id TEXT PRIMARY KEY, title TEXT NOT NULL, excerpt TEXT, status TEXT NOT NULL);\n` +
+  `INSERT INTO "ec_blog" ("id","title","excerpt","status") VALUES('b1','fleetprobeterm post','holds _emdash_fts_ literal text','published');\n` +
+  `CREATE TABLE audit_log (entry_id TEXT NOT NULL);\n`;
 const GOOD_EXPORT = exportBody([["1", "ab/logo.png", `sha1:${sha("sha1", LOGO)}`]]);
 
 const MANUAL_BUILD = "build-manual-newest";
@@ -63,8 +74,13 @@ const bucketRunner = (store: Store, body: string): FakeRunner =>
   fakeRunner({
     respond: (args) => {
       if (args[0] === "d1" && args[1] === "time-travel" && args[2] === "info") return replay(args);
+      if (args[0] === "d1" && args[1] === "execute" && args.includes("--command")) return replay(args, { case: "fts-discover-schema" });
       if (args[0] === "d1" && args[1] === "export") {
-        return replay(args, { case: "p3-d1-export", fileContents: { "files/export.sql": body }, mutate: (r) => ({ ...r, stdout: LEAKY_EXPORT_STDOUT }) });
+        return replay(args, {
+          case: args.includes("--table") ? "fts-export-by-name" : "p3-d1-export",
+          fileContents: { "files/export.sql": body },
+          mutate: (r) => ({ ...r, stdout: LEAKY_EXPORT_STDOUT }),
+        });
       }
       if (!(args[0] === "r2" && args[1] === "object" && (args[2] === "put" || args[2] === "get"))) {
         throw new Error("forbidden backup command: " + args.join(" "));
@@ -81,6 +97,8 @@ const bucketRunner = (store: Store, body: string): FakeRunner =>
   });
 
 const stored = <T>(store: Store, key: string): T => JSON.parse((store.get(`${BACKUP}/${key}`) ?? Buffer.alloc(0)).toString());
+
+const discoverCalls = (runner: FakeRunner): string[][] => runner.calls.filter((args) => args[0] === "d1" && args[1] === "execute" && args.includes("--command"));
 
 let repo: string;
 let tmpRoot: string;
@@ -103,6 +121,7 @@ afterEach(() => {
 
 const ctx = (): BackupSiteContext => ({
   repoRoot: repo,
+  subdirectory: "/",
   bucket: BACKUP,
   workerName: "site-a",
   workerTag: "tag-a",
@@ -287,14 +306,16 @@ describe("backupSite", () => {
     expect(manifest.active_worker_version).not.toBe("deployment-newest");
     expect(manifest.time_travel_bookmark).toBe("00000000-0000000c-00005106-b147a60fb1808596d3f1658db38619a0");
     expect(manifest.export_key).toBe(`${PREFIX}d1.sql`);
-    expect(manifest.export_sha256).toBe(sha("sha256", GOOD_EXPORT));
+    expect(manifest.export_sha256).toBe(sha("sha256", GOOD_EXPORT + APPENDED_SQL));
     expect(manifest.media).toEqual([{ storage_key: "ab/logo.png", sha1: sha("sha1", LOGO) }]);
     expect(store.get(`${BACKUP}/${PREFIX}media/ab/logo.png`)).toEqual(LOGO);
-    expect(store.get(`${BACKUP}/${manifest.export_key}`)?.toString()).toBe(GOOD_EXPORT);
+    expect(store.get(`${BACKUP}/${manifest.export_key}`)?.toString()).toBe(GOOD_EXPORT + APPENDED_SQL);
     assertValidSchema(manifestSchema, manifest, "manifest");
     expect(stored<BackupRunRecord>(store, "_runner/backup/site-a.json")).toMatchObject({ status: "ok", manifest_key: `${PREFIX}manifest.json`, error: null });
     expect(runner.calls).toContainEqual(["d1", "time-travel", "info", "site-a-db", "--json"]);
-    expect(runner.calls[1].slice(0, 5)).toEqual(["d1", "export", "site-a-db", "--remote", "--output"]);
+    const exportCall = runner.calls.find((args) => args[0] === "d1" && args[1] === "export") ?? [];
+    expect(exportCall.slice(0, 4)).toEqual(["d1", "export", "site-a-db", "--remote"]);
+    expect(exportCall[exportCall.length - 2]).toBe("--output");
   });
 
   test("a manual Build records the inferred commit with source inferred", async () => {
@@ -375,6 +396,112 @@ describe("backupSite", () => {
     expect(readdirSync(tmpRoot)).toEqual([]);
     await backupSite(deps(bucketRunner(new Map(), GOOD_EXPORT), { readDeployments: async () => [] }));
     expect(readdirSync(tmpRoot)).toEqual([]);
+  });
+
+  test("exports every non-FTS table by name between two schema reads and appends index and trigger SQL (criterion 1)", async () => {
+    const runner = bucketRunner(store, GOOD_EXPORT);
+    expect((await backupSite(deps(runner))).status).toBe("ok");
+    expect(discoverCalls(runner)).toHaveLength(2);
+    const exportCalls = runner.calls.filter((args) => args[0] === "d1" && args[1] === "export");
+    expect(exportCalls).toHaveLength(1);
+    const exportArgs = exportCalls[0];
+    expect(exportArgs.slice(0, 4)).toEqual(["d1", "export", "site-a-db", "--remote"]);
+    expect(exportArgs.filter((arg, index) => index > 0 && exportArgs[index - 1] === "--table")).toEqual(["_emdash_collections", "audit_log", "ec_blog", "media", "media_folders"]);
+    expect(exportArgs.at(-2)).toBe("--output");
+    const uploaded = (store.get(`${BACKUP}/${PREFIX}d1.sql`) ?? Buffer.alloc(0)).toString();
+    expect(uploaded).toContain(GOOD_EXPORT.trimEnd());
+    expect(uploaded.endsWith(APPENDED_SQL)).toBe(true);
+    expect(uploaded).not.toMatch(/CREATE\s+(VIRTUAL\s+)?TABLE\s+["'`]?_emdash_fts_/i);
+    expect(uploaded).not.toMatch(/INSERT\s+INTO\s+["'`]?_emdash_fts_/i);
+    expect(uploaded).not.toMatch(/CREATE\s+TRIGGER\s+["'`]?_emdash_fts_/i);
+    expect(uploaded).toContain("holds _emdash_fts_ literal text");
+  });
+
+  test("a sqlite_master change during the export fails with EXPORT_SCHEMA_CHANGED before the dump is uploaded (criterion 2)", async () => {
+    const runner = fakeRunner({
+      respond: (args) => {
+        if (args[0] === "d1" && args[1] === "time-travel" && args[2] === "info") return replay(args);
+        if (args[0] === "d1" && args[1] === "execute" && args.includes("--command")) {
+          const result = replay(args, { case: "fts-discover-schema" });
+          return runner.calls.filter((call) => call.includes("--command")).length < 2
+            ? result
+            : withDiscoverRows(result, (rows) => [...rows, { type: "table", name: "late_table", tbl_name: "late_table", sql: "CREATE TABLE late_table (x TEXT)" }]);
+        }
+        if (args[0] === "d1" && args[1] === "export") {
+          return replay(args, { case: args.includes("--table") ? "fts-export-by-name" : "p3-d1-export", fileContents: { "files/export.sql": GOOD_EXPORT } });
+        }
+        if (args[0] === "r2" && args[1] === "object" && args[2] === "put") {
+          store.set(args[3], readFileSync(args[args.indexOf("--file") + 1]));
+          return replay(args);
+        }
+        throw new Error("forbidden backup command: " + args.join(" "));
+      },
+    });
+    expect((await backupSite(deps(runner))).status).toBe("failed");
+    expect(stored<BackupRunRecord>(store, "_runner/backup/site-a.json").error?.code).toBe("EXPORT_SCHEMA_CHANGED");
+    expect([...store.keys()].filter((key) => key.endsWith("d1.sql"))).toEqual([]);
+    expect(manifestPutCalls(runner)).toEqual([]);
+  });
+
+  test.each([
+    ["a view", (rows) => rows.map((row) => (row.name === "audit_log" ? { ...row, type: "view" } : row)), "audit_log"],
+    ["a virtual table outside _emdash_fts_", (rows) => [...rows, { type: "table", name: "custom_fts", tbl_name: "custom_fts", sql: "CREATE VIRTUAL TABLE custom_fts USING fts5(x)" }], "custom_fts"],
+  ])("%s halts EXPORT_UNSUPPORTED_OBJECT naming it before any upload (criterion 2)", async (_label, transform, objectName) => {
+    const runner = fakeRunner({
+      respond: (args) => {
+        if (args[0] === "d1" && args[1] === "time-travel" && args[2] === "info") return replay(args);
+        if (args[0] === "d1" && args[1] === "execute" && args.includes("--command")) {
+          return withDiscoverRows(replay(args, { case: "fts-discover-schema" }), transform);
+        }
+        if (args[0] === "d1" && args[1] === "export") {
+          return replay(args, { case: args.includes("--table") ? "fts-export-by-name" : "p3-d1-export", fileContents: { "files/export.sql": GOOD_EXPORT } });
+        }
+        if (args[0] === "r2" && args[1] === "object" && args[2] === "put") {
+          store.set(args[3], readFileSync(args[args.indexOf("--file") + 1]));
+          return replay(args);
+        }
+        throw new Error("forbidden backup command: " + args.join(" "));
+      },
+    });
+    expect((await backupSite(deps(runner))).status).toBe("failed");
+    const error = stored<BackupRunRecord>(store, "_runner/backup/site-a.json").error;
+    expect(error?.code).toBe("EXPORT_UNSUPPORTED_OBJECT");
+    expect(error?.message).toContain(objectName);
+    expect([...store.keys()].filter((key) => key.startsWith(`${BACKUP}/${PREFIX}`))).toEqual([]);
+  });
+
+  test("with repo_subdirectory website the manifest versions and lockfile_sha256 come from the subfolder (criterion 5)", async () => {
+    mkdirSync(path.join(repo, "website"));
+    writeFileSync(path.join(repo, "package.json"), JSON.stringify({ dependencies: { emdash: "9.9.9" } }));
+    writeFileSync(path.join(repo, "bun.lock"), "root-lock\n");
+    writeFileSync(path.join(repo, "website", "package.json"), JSON.stringify({ dependencies: { emdash: "3.3.3", "@emdash-cms/cloudflare": "3.3.3" } }));
+    writeFileSync(path.join(repo, "website", "bun.lock"), "sub-lock\n");
+    git(repo, "add", "-A");
+    git(repo, "commit", "-m", "subfolder");
+    const subCommit = git(repo, "rev-parse", "HEAD");
+    const runner = bucketRunner(store, GOOD_EXPORT);
+    const result = await backupSite(deps(runner, { ctx: { ...ctx(), subdirectory: "website" }, readBuilds: async () => builds(subCommit) }));
+    expect(result.status).toBe("ok");
+    const manifest = stored<BackupManifest>(store, `${PREFIX}manifest.json`);
+    expect(manifest.emdash_version).toBe("3.3.3");
+    expect(manifest.emdash_cloudflare_version).toBe("3.3.3");
+    expect(manifest.lockfile_sha256).toBe(sha("sha256", "sub-lock\n"));
+  });
+
+  test("a subfolder without its own bun.lock fails SUBFOLDER_LOCKFILE_MISSING and the root bun.lock is never read (criterion 5)", async () => {
+    mkdirSync(path.join(repo, "website"));
+    writeFileSync(path.join(repo, "package.json"), JSON.stringify({ dependencies: { emdash: "9.9.9" } }));
+    writeFileSync(path.join(repo, "website", "package.json"), JSON.stringify({ dependencies: { emdash: "3.3.3", "@emdash-cms/cloudflare": "3.3.3" } }));
+    git(repo, "add", "-A");
+    git(repo, "commit", "-m", "subfolder-no-lock");
+    const subCommit = git(repo, "rev-parse", "HEAD");
+    const runner = bucketRunner(store, GOOD_EXPORT);
+    const result = await backupSite(deps(runner, { ctx: { ...ctx(), subdirectory: "website" }, readBuilds: async () => builds(subCommit) }));
+    expect(result.status).toBe("failed");
+    const error = stored<BackupRunRecord>(store, "_runner/backup/site-a.json").error;
+    expect(error?.code).toBe("SUBFOLDER_LOCKFILE_MISSING");
+    expect(error?.message).toContain("website/bun.lock");
+    expect(manifestPutCalls(runner)).toEqual([]);
   });
 
   test("no backup script deletes objects or restores a database (criterion 6)", () => {

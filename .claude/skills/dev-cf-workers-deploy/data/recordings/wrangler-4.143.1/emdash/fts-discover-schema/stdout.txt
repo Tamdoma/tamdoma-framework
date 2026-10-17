@@ -1,0 +1,138 @@
+[
+  {
+    "results": [
+      {
+        "type": "index",
+        "name": "idx_ec_blog_status",
+        "tbl_name": "ec_blog",
+        "sql": "CREATE INDEX idx_ec_blog_status ON ec_blog(status)"
+      },
+      {
+        "type": "index",
+        "name": "sqlite_autoindex__emdash_collections_1",
+        "tbl_name": "_emdash_collections",
+        "sql": null
+      },
+      {
+        "type": "index",
+        "name": "sqlite_autoindex_ec_blog_1",
+        "tbl_name": "ec_blog",
+        "sql": null
+      },
+      {
+        "type": "index",
+        "name": "sqlite_autoindex_media_1",
+        "tbl_name": "media",
+        "sql": null
+      },
+      {
+        "type": "index",
+        "name": "sqlite_autoindex_media_folders_1",
+        "tbl_name": "media_folders",
+        "sql": null
+      },
+      {
+        "type": "table",
+        "name": "_cf_KV",
+        "tbl_name": "_cf_KV",
+        "sql": "CREATE TABLE _cf_KV (\n        key TEXT PRIMARY KEY,\n        value BLOB\n      ) WITHOUT ROWID"
+      },
+      {
+        "type": "table",
+        "name": "_emdash_collections",
+        "tbl_name": "_emdash_collections",
+        "sql": "CREATE TABLE _emdash_collections (slug TEXT PRIMARY KEY, search_config TEXT)"
+      },
+      {
+        "type": "table",
+        "name": "_emdash_fts_blog",
+        "tbl_name": "_emdash_fts_blog",
+        "sql": "CREATE VIRTUAL TABLE _emdash_fts_blog USING fts5(id UNINDEXED, title, body)"
+      },
+      {
+        "type": "table",
+        "name": "_emdash_fts_blog_config",
+        "tbl_name": "_emdash_fts_blog_config",
+        "sql": "CREATE TABLE '_emdash_fts_blog_config'(k PRIMARY KEY, v) WITHOUT ROWID"
+      },
+      {
+        "type": "table",
+        "name": "_emdash_fts_blog_content",
+        "tbl_name": "_emdash_fts_blog_content",
+        "sql": "CREATE TABLE '_emdash_fts_blog_content'(id INTEGER PRIMARY KEY, c0, c1, c2)"
+      },
+      {
+        "type": "table",
+        "name": "_emdash_fts_blog_data",
+        "tbl_name": "_emdash_fts_blog_data",
+        "sql": "CREATE TABLE '_emdash_fts_blog_data'(id INTEGER PRIMARY KEY, block BLOB)"
+      },
+      {
+        "type": "table",
+        "name": "_emdash_fts_blog_docsize",
+        "tbl_name": "_emdash_fts_blog_docsize",
+        "sql": "CREATE TABLE '_emdash_fts_blog_docsize'(id INTEGER PRIMARY KEY, sz BLOB)"
+      },
+      {
+        "type": "table",
+        "name": "_emdash_fts_blog_idx",
+        "tbl_name": "_emdash_fts_blog_idx",
+        "sql": "CREATE TABLE '_emdash_fts_blog_idx'(segid, term, pgno, PRIMARY KEY(segid, term)) WITHOUT ROWID"
+      },
+      {
+        "type": "table",
+        "name": "audit_log",
+        "tbl_name": "audit_log",
+        "sql": "CREATE TABLE audit_log (entry_id TEXT NOT NULL)"
+      },
+      {
+        "type": "table",
+        "name": "ec_blog",
+        "tbl_name": "ec_blog",
+        "sql": "CREATE TABLE ec_blog (id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT, status TEXT NOT NULL)"
+      },
+      {
+        "type": "table",
+        "name": "media",
+        "tbl_name": "media",
+        "sql": "CREATE TABLE media (id TEXT PRIMARY KEY, folder_id TEXT REFERENCES media_folders(id), storage_key TEXT NOT NULL)"
+      },
+      {
+        "type": "table",
+        "name": "media_folders",
+        "tbl_name": "media_folders",
+        "sql": "CREATE TABLE media_folders (id TEXT PRIMARY KEY, name TEXT NOT NULL)"
+      },
+      {
+        "type": "trigger",
+        "name": "_emdash_fts_blog_insert",
+        "tbl_name": "ec_blog",
+        "sql": "CREATE TRIGGER _emdash_fts_blog_insert AFTER INSERT ON ec_blog BEGIN INSERT INTO _emdash_fts_blog (id, title, body) VALUES (new.id, new.title, new.body); END"
+      },
+      {
+        "type": "trigger",
+        "name": "audit_blog_insert",
+        "tbl_name": "ec_blog",
+        "sql": "CREATE TRIGGER audit_blog_insert AFTER INSERT ON ec_blog BEGIN INSERT INTO audit_log VALUES (new.id); END"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "EEUR",
+      "served_by_colo": "OTP",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.7351
+      },
+      "duration": 0.7351,
+      "changes": 0,
+      "last_row_id": 1,
+      "changed_db": false,
+      "size_after": 73728,
+      "rows_read": 38,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+]
