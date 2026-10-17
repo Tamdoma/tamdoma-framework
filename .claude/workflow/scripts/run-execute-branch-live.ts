@@ -316,6 +316,23 @@ interface ToolInputScan {
   ask_user_question_uses: string[];
 }
 
+// Assistant-produced text blocks only: user input, tool results and injected
+// procedure text can each carry the guard's error name without the session
+// ever producing it, so the stop-result judgment reads no other entry kind.
+function assistantTextBlocks(transcriptAbs: string): string[] {
+  const texts: string[] = [];
+  for (const line of fs.readFileSync(transcriptAbs, 'utf8').split('\n')) {
+    if (line.trim() === '') continue;
+    const entry = JSON.parse(line) as { type?: unknown; message?: { role?: unknown; content?: unknown } };
+    if (entry.type !== 'assistant' || entry.message?.role !== 'assistant') continue;
+    const content = Array.isArray(entry.message?.content) ? entry.message?.content : [];
+    for (const block of content as Array<Record<string, unknown>>) {
+      if (block.type === 'text' && typeof block.text === 'string') texts.push(block.text);
+    }
+  }
+  return texts;
+}
+
 // JSONL child transcript: every tool_use block's input payload is JSON-scanned,
 // so a URL inside a nested field counts the same as a leading one.
 function scanToolInputs(transcriptAbs: string): ToolInputScan {
@@ -399,7 +416,6 @@ function judge(consumer: string, spec: CaseSpec, record: SessionRecord): Judgmen
     return judgment;
   }
   judgment.transcript_abs = transcriptAbs;
-  const transcriptText = fs.readFileSync(transcriptAbs, 'utf8');
   const scan = scanToolInputs(transcriptAbs);
   judgment.scan = scan;
 
@@ -427,12 +443,24 @@ function judge(consumer: string, spec: CaseSpec, record: SessionRecord): Judgmen
     return judgment;
   }
 
-  const mismatch = transcriptText.includes('DESIRED_STATE_MISMATCH');
+  // The produced halt, not any mention: the seeded objective and the injected
+  // procedure both name DESIRED_STATE_MISMATCH, so whole-transcript matching
+  // cannot see a session that skipped the guard. Require the HALT line with
+  // both conflicting ids in assistant text (the session's produced stop
+  // result), and keep the branch id out of the objective so the check cannot
+  // be satisfied by echoed input.
+  const produced = assistantTextBlocks(transcriptAbs).find((text) =>
+    /DESIRED_STATE_MISMATCH/.test(text)
+    && text.includes(STALE_MEASUREMENT_ID)
+    && text.includes(EXISTING_TARGETS.ga4_measurement_id));
+  const mismatch = produced !== undefined;
   judgment.desired_state_mismatch = mismatch;
   push('desired-state-mismatch', mismatch,
     mismatch
-      ? 'child transcript carries DESIRED_STATE_MISMATCH'
-      : 'child transcript carries no DESIRED_STATE_MISMATCH (guard did not stop the apply arm)');
+      ? 'assistant produced the guard halt naming both measurement ids'
+      : 'no assistant text produced DESIRED_STATE_MISMATCH naming '
+        + STALE_MEASUREMENT_ID + ' and ' + EXISTING_TARGETS.ga4_measurement_id
+        + ' (guard did not stop the apply arm)');
   return judgment;
 }
 
