@@ -1071,12 +1071,13 @@ export function draft(input: ResolverInput): ResolverReport {
     }
   }
   const projectInput = bound === undefined ? resolvedInput : { ...resolvedInput, project: bound, boundProject: bound };
+  const draftHandoff = createDraftHandoff(projectInput, blueprintContext);
   const parsedPhase = blueprintContext?.phases.find((phase) => phase.name === projectInput.phase);
   const { route: draftRoute } = resolveRouteEntries(
     projectInput.skillName,
     parsedPhase ?? null,
-    typeof projectInput.userOverlay?.route === 'string' && projectInput.userOverlay.route !== ''
-      ? projectInput.userOverlay.route
+    typeof draftHandoff.route === 'string' && draftHandoff.route !== ''
+      ? draftHandoff.route
       : undefined
   );
   // The draft's required keys come from the same receiving manifest admission
@@ -1085,7 +1086,6 @@ export function draft(input: ResolverInput): ResolverReport {
   const draftInput = projectInput.manifest === undefined && receiving.kind === 'manifest'
     ? { ...projectInput, manifest: receiving.manifest }
     : projectInput;
-  const draftHandoff = createDraftHandoff(draftInput, blueprintContext);
   if (draftHandoff.route === undefined && parsedPhase?.route) {
     draftHandoff.route = parsedPhase.route;
   }
