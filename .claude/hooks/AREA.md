@@ -15,6 +15,7 @@
 - `.claude/hooks/infrastructure/block-ledger.ts` is the common-dir block ledger that `exitBlock` appends one line to per refusal.
 - `.claude/hooks/infrastructure/hook-state-core.ts` persists hook state under `.spec/`.
 - `.claude/hooks/infrastructure/context-delivery.ts` checks a forked run's delivered context (ten fingerprint pages) from the child transcript inside `completeDispatch`.
+- The `agent_lifecycle` ledger in `hook-state-tracking.ts` records launches, handbacks, starts and stops; `evaluateAgentStop` is the one terminal-stop rule the SubagentStop handler and the held-stop drain share.
 - `.claude/hooks/infrastructure/paths.ts` and `.claude/hooks/infrastructure/path-security.ts` define repository and workspace path rules.
 - `.claude/hooks/validation/` holds validators invoked by pretool and posttool adapters.
 - `.claude/hooks/tests/harness/spec-sandbox-preload.ts` sandboxes `.spec/` for every test.
