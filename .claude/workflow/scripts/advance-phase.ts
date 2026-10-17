@@ -22,6 +22,7 @@ import {
   deleteBlueprintPhaseRecords,
   handoffWritePaths,
   isNeverForked,
+  reconcileDeniedDispatchesInState,
   signalOriginRetired,
   terminationBlocking,
   withProgression
@@ -355,6 +356,12 @@ function originUnitIds(origin: SignalOrigin | null | undefined): string[] | null
   return ids.length > 0 ? ids : null;
 }
 
+// A refused record key, marked when the denied-dispatch reconcile kept it: the
+// record is both denied and receipted, so the operator must clear it by hand.
+function recordKeyMention(key: string, conflicts: ReadonlySet<string>): string {
+  return conflicts.has(key) ? `${key} (denial-conflict)` : key;
+}
+
 // Manifest rule: the passed path must equal inputs.manifest_path of at least
 // one admitted record opened after phase_entered_at, no generation record may
 // name a different manifest, coverage must hold per the evaluator, and every
@@ -367,7 +374,8 @@ export function checkManifestRule(
   from: string,
   records: PhaseRecord[],
   enteredAt: number,
-  state: HookStateData
+  state: HookStateData,
+  conflicts: ReadonlySet<string> = new Set<string>()
 ): string | null {
   const manifestAbs = resolveRepoPathField(manifestArg);
   const admitted = records.filter((entry) => entry.record.opened_at > enteredAt);
@@ -404,8 +412,11 @@ export function checkManifestRule(
       // same-skill clean completion supersedes a failure, while an unfinished forked
       // record still holds the live-writer lock.
       if (entry.record.completed_at === undefined) {
-        if (!isNeverForked(entry.record) && state.termination_records?.[entry.key] === undefined) {
-          return `unfinished dispatch records for phase ${from}: ${entry.key}`;
+        // A record the denied-dispatch reconcile kept as a conflict blocks too:
+        // its stamp says the call never ran, its receipt says it did.
+        if (conflicts.has(entry.key)
+          || (!isNeverForked(entry.record) && state.termination_records?.[entry.key] === undefined)) {
+          return `unfinished dispatch records for phase ${from}: ${recordKeyMention(entry.key, conflicts)}`;
         }
         continue;
       }
@@ -418,7 +429,7 @@ export function checkManifestRule(
     const unproven = units.filter((id) => unitOutcomes().unitStatus(manifestDir, { unit_id: id }) !== 'complete');
     const named = (unproven.length > 0 ? unproven : units).join(', ');
     if (entry.record.completed_at === undefined) {
-      return `unfinished dispatch records for phase ${from}: ${entry.key} (unproven units: ${named})`;
+      return `unfinished dispatch records for phase ${from}: ${recordKeyMention(entry.key, conflicts)} (unproven units: ${named})`;
     }
     return `failed record ${entry.key} is not superseded for phase ${from}: uncovered units: ${named}`;
   }
@@ -759,6 +770,10 @@ export function decide(
   if (!needsGate && needsManifest && args.manifest === null) {
     return refuse(`phase ${args.from} is parallelizable: pass --manifest <path>`);
   }
+  // Denied dispatches retire here, in this mutation, so the refusals below
+  // read the state the close will persist.
+  const deniedConflicts = new Set(reconcileDeniedDispatchesInState(state).conflicts.map((conflict) => conflict.key));
+
   const pending = pendingRefusals(state, args.from, { enteredAt });
   if (pending.length > 0) {
     return refuse(`phase ${args.from} close refused: ${pending.join('; ')}`);
@@ -773,7 +788,7 @@ export function decide(
     }
     const unfinished = records.filter((entry) => entry.record.completed_at === undefined);
     if (unfinished.length > 0) {
-      return refuse(`unfinished dispatch records for phase ${args.from}: ${unfinished.map((entry) => entry.key).join(', ')}`);
+      return refuse(`unfinished dispatch records for phase ${args.from}: ${unfinished.map((entry) => recordKeyMention(entry.key, deniedConflicts)).join(', ')}`);
     }
     for (const entry of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
       if (!recordSuperseded(entry, records)
@@ -783,7 +798,7 @@ export function decide(
     }
   }
   if (args.manifest !== null) {
-    const refusal = checkManifestRule(args.manifest, args.from, records, enteredAt, state);
+    const refusal = checkManifestRule(args.manifest, args.from, records, enteredAt, state, deniedConflicts);
     if (refusal !== null) {
       return refuse(refusal);
     }

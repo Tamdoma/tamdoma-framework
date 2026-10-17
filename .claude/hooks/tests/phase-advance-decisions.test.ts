@@ -2063,3 +2063,209 @@ test('mixed cohort slot: the parallelizable member hook completion writes no tra
   const again = runDecide({ from: 'm2', manifest: specRef(m) });
   expect(again.status).toBe('already-left');
 });
+
+// ============================================================================
+// Denied-dispatch retirement at phase close (denied-dispatch leaf,
+// criteria 2, 3, 5, 6, 7): a record whose calling transcript stamps its
+// tool_result with an accepted toolDenialKind retires to not-started attempt
+// evidence before the unfinished-record refusal, and covers no unit.
+// ============================================================================
+
+const DENIED_FIXTURES = path.join(SOURCE_ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'denied-dispatch');
+const P5_SESSION = '9151efcd-9fc8-46c2-91d4-5dda663d5abb';
+const P5_TOOL_USE = 'toolu_01WN9aBE9Ghrka3suZGEC9Jc';
+const P8_SESSION = '1fdf667c-bbc7-4c86-8990-41f74dcaf31f';
+const P8_TOOL_USE = 'toolu_011nAZ5FDkat4KFphqE3BNss';
+
+interface DeniedSeed {
+  fixture?: string;
+  session?: string;
+  toolUse?: string;
+  record?: Record<string, unknown>;
+}
+
+// An unfinished dispatch record with caller fields and a calling transcript
+// that stamps its tool_result with toolDenialKind, as admission wrote them
+// before the host denied the call. fixtures default to p5 (permission-rule).
+function seedDeniedRecord(
+  phase: string,
+  blueprintName: string,
+  opts: HandoffOpts & DeniedSeed = {}
+): { abs: string; handoff: Record<string, any>; key: string } {
+  const transcript = path.join(DENIED_FIXTURES, opts.fixture ?? 'p5-main.jsonl');
+  return seedRecord('test-pa-worker', phase, blueprintName, {
+    ...opts,
+    record: {
+      session_id: opts.session ?? P5_SESSION,
+      tool_use_id: opts.toolUse ?? P5_TOOL_USE,
+      caller_transcript_path: transcript,
+      completed_at: undefined,
+      ...(opts.record ?? {})
+    }
+  });
+}
+
+test('decide advances a close once a denied record retires to not-started evidence', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-denied.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const denied = seedDeniedRecord('units', 'test-adv-par');
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
+  setHookField((s) => {
+    s.active_declared_output_windows = {
+      [denied.key]: { handoff_path: denied.key, exact_paths: [], directory_roots: [], opened_at: 1, expires_at: Date.now() + 60000 }
+    };
+    s.slot_dispatches = {
+      [P5_SESSION + ':meta-batch-slot-1']: { session_id: P5_SESSION, slot: 'meta-batch-slot-1', worker: 'w', handoff_path: denied.key, tool_use_id: P5_TOOL_USE, claimed_at: 1 }
+    };
+  });
+
+  const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+  expect(outcome.status).toBe('advanced');
+  const state = hookState();
+  const attempts = Object.values(state.attempt_records ?? {}) as Array<Record<string, any>>;
+  const retired = attempts.find((attempt) => attempt.dispatch_id === denied.key);
+  expect(retired, 'denied attempt preserved').toBeDefined();
+  expect(retired.not_started).toBe('denied');
+  expect(retired.denial_kind).toBe('permission-rule');
+  expect(state.skill_dispatches?.[denied.key], 'denied record retired').toBeUndefined();
+  expect(state.active_declared_output_windows?.[denied.key], 'window released').toBeUndefined();
+  expect(state.slot_dispatches?.[P5_SESSION + ':meta-batch-slot-1'], 'claim released').toBeUndefined();
+});
+
+test('decide refuses uncovered units when the denied record is the only one that carried them', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-denied-units.json', [
+    { unit_id: 'u1', path: 'u1.txt' },
+    { unit_id: 'u2', path: 'u2.txt' }
+  ]);
+  seedDeniedRecord('units', 'test-adv-par', {
+    record: {},
+    manifestPath: undefined,
+    units: ['u2']
+  });
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
+
+  const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('u2');
+  const attempts = Object.values(hookState().attempt_records ?? {}) as Array<Record<string, any>>;
+  expect(attempts.some((a) => a.not_started === 'denied'), 'denied attempt retired, supplying no coverage').toBe(true);
+});
+
+test('each accepted denial kind retires the record at close', () => {
+  const kinds: { fixture: string; session: string; toolUse: string; kind: string }[] = [
+    { fixture: 'p5-main.jsonl', session: P5_SESSION, toolUse: P5_TOOL_USE, kind: 'permission-rule' },
+    { fixture: 'p8-main.jsonl', session: P8_SESSION, toolUse: P8_TOOL_USE, kind: 'user-rejected' },
+    { fixture: 'automode-blocked.jsonl', session: 'sess-denial', toolUse: 'tu-x', kind: 'automode-blocked' },
+    { fixture: 'automode-unavailable.jsonl', session: 'sess-denial', toolUse: 'tu-x', kind: 'automode-unavailable' },
+    { fixture: 'automode-parsing-error.jsonl', session: 'sess-denial', toolUse: 'tu-x', kind: 'automode-parsing-error' }
+  ];
+  for (const probe of kinds) {
+    resetAll();
+    blueprintState('test-adv-par', 'units', 0);
+    const m = writeManifest('m-kind-' + probe.kind + '.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+    const denied = seedDeniedRecord('units', 'test-adv-par', {
+      fixture: probe.fixture,
+      session: probe.session,
+      toolUse: probe.toolUse,
+      record: {}
+    });
+    seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
+    const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+    expect(outcome.status, probe.kind + ' retires: ' + outcome.message).toBe('advanced');
+    const attempts = Object.values(hookState().attempt_records ?? {}) as Array<Record<string, any>>;
+    expect(attempts.some((a) => a.denial_kind === probe.kind), probe.kind + ' preserved').toBe(true);
+  }
+});
+
+test('decide keeps interrupted, cancelled and unstamped records: they still refuse the close', () => {
+  const cases: { fixture: string; toolUse: string; label: string }[] = [
+    { fixture: 'interrupted.jsonl', toolUse: 'tu-x', label: 'interrupted' },
+    { fixture: 'cancelled.jsonl', toolUse: 'tu-x', label: 'cancelled' },
+    { fixture: 'unstamped-error.jsonl', toolUse: 'tu-x', label: 'execution error with no stamp' },
+    { fixture: 'p5-main.jsonl', toolUse: P5_TOOL_USE, label: 'claimed record with a stamp' }
+  ];
+  for (const probe of cases) {
+    resetAll();
+    blueprintState('test-adv-par', 'units', 0);
+    const m = writeManifest('m-keep-' + probe.label.replace(/\W/g, '-') + '.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+    const record = seedDeniedRecord('units', 'test-adv-par', {
+      fixture: probe.fixture,
+      session: probe.toolUse === 'tu-x' ? 'sess-denial' : P5_SESSION,
+      toolUse: probe.toolUse,
+      record: probe.label === 'claimed record with a stamp' ? { claimed_at: Date.now() - 100 } : {}
+    });
+    seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
+    const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+    expect(outcome.status, probe.label + ' keeps refusing').toBe('refused');
+    expect(outcome.message).toContain('unfinished dispatch records');
+    expect(hookState().skill_dispatches?.[record.key], probe.label + ' record kept').toBeDefined();
+  }
+});
+
+test('a stamped record holding a receipt, claim or completion is kept and reported as a conflict', () => {
+  for (const receipt of [{ forked: true, agent_id: 'agent-x' }, { claimed_at: Date.now() - 50 }, { forked: false }]) {
+    resetAll();
+    blueprintState('test-adv-par', 'units', 0);
+    const m = writeManifest('m-conflict-' + Object.keys(receipt).join('-') + '.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+    const denied = seedDeniedRecord('units', 'test-adv-par', { record: receipt });
+    seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
+    const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+    expect(outcome.status, 'conflict ' + JSON.stringify(receipt) + ' refuses').toBe('refused');
+    expect(outcome.message).toContain(denied.key);
+    expect(outcome.message).toContain('denial-conflict');
+    expect(hookState().skill_dispatches?.[denied.key], 'conflict record kept').toBeDefined();
+    const attempts = Object.values(hookState().attempt_records ?? {}) as Array<Record<string, any>>;
+    expect(attempts.some((a) => a.dispatch_id === denied.key), 'conflict never retired').toBe(false);
+  }
+});
+
+test('a stamped record holding only a completion is kept and reported as a conflict', () => {
+  const { reconcileDeniedDispatchesInState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const denied = seedDeniedRecord('units', 'test-adv-par', { record: { completed_at: Date.now() - 50 } });
+
+  const report = mutateHookStateStrict((state: Record<string, any>) => reconcileDeniedDispatchesInState(state));
+  expect(report.conflicts, 'completed record reported as conflict').toEqual([{ key: denied.key, kind: 'permission-rule' }]);
+  expect(report.retired, 'completed record never retired').toBe(0);
+  const state = hookState();
+  expect(state.skill_dispatches?.[denied.key], 'completed conflict record stays live').toBeDefined();
+  const attempts = Object.values(state.attempt_records ?? {}) as Array<Record<string, any>>;
+  expect(attempts.some((a) => a.dispatch_id === denied.key), 'no not-started attempt created').toBe(false);
+});
+
+test('retirement never touches another session\'s record or a later attempt of the same handoff', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-identity.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const denied = seedDeniedRecord('units', 'test-adv-par', { record: {} });
+  // Same tool_use_id, different session: the stamp does not retire it.
+  const foreign = seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    record: {
+      session_id: 'sess-foreign',
+      tool_use_id: P5_TOOL_USE,
+      caller_transcript_path: path.join(DENIED_FIXTURES, 'p5-main.jsonl'),
+      completed_at: undefined
+    }
+  });
+  // Later attempt of the same handoff shape: its own tool_use_id is unstamped.
+  const later = seedRecord('test-pa-worker', 'units', 'test-adv-par', {
+    record: {
+      tool_use_id: 'tu-later-attempt',
+      caller_transcript_path: path.join(DENIED_FIXTURES, 'p5-main.jsonl'),
+      completed_at: undefined
+    }
+  });
+  seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
+
+  runDecide({ from: 'units', manifest: specRef(m) });
+  const state = hookState();
+  expect(state.skill_dispatches?.[foreign.key]?.tool_use_id, 'foreign-session record untouched').toBe(P5_TOOL_USE);
+  expect(state.skill_dispatches?.[later.key]?.tool_use_id, 'later attempt untouched').toBe('tu-later-attempt');
+  const attempts = Object.values(state.attempt_records ?? {}) as Array<Record<string, any>>;
+  expect(attempts.find((a) => a.dispatch_id === denied.key)?.not_started, 'only the denied attempt retired').toBe('denied');
+  expect(attempts.some((a) => a.dispatch_id === foreign.key || a.dispatch_id === later.key), 'no other record preserved').toBe(false);
+});

@@ -81,6 +81,11 @@ export {
   resolveDispatchByAgent,
   resolveDispatchByToolUse,
   resolveDispatchByTaskId,
+  DENIED_DISPATCH_KINDS,
+  deniedToolUseKind,
+  deriveAgentTranscriptPath,
+  reconcileDeniedDispatchesInState,
+  reconcileDeniedDispatches,
   stampDispatchForked,
   isNeverForked,
   handoffWritePaths,
@@ -120,7 +125,16 @@ export {
   tryMarkStepCommitted
 } from './hook-state-tracking';
 export type { AgentLifecycleEntry, AgentLifecycleEvent, AgentLifecycleHandback, StopCondition, StopConditionKind, SuspendedStop } from './hook-state-core';
-export type { AgentStopInput, AgentStopVerdict, DispatchIdentity, RecordedStop, SignalWriteOptions } from './hook-state-tracking';
+export type {
+  AgentStopInput,
+  AgentStopVerdict,
+  DenialKind,
+  DeniedDispatchInput,
+  DeniedDispatchReport,
+  DispatchIdentity,
+  RecordedStop,
+  SignalWriteOptions
+} from './hook-state-tracking';
 
 export {
   setCheckpointGate,

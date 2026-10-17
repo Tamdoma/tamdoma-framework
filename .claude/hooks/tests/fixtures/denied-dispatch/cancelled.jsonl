@@ -1,0 +1,2 @@
+{"type": "assistant", "sessionId": "sess-denial", "version": "2.1.302", "message": {"role": "assistant", "content": [{"type": "tool_use", "id": "tu-x", "name": "Skill", "input": {"skill": "test", "args": "x"}}]}, "uuid": "u-use"}
+{"type": "user", "sessionId": "sess-denial", "version": "2.1.302", "toolDenialKind": "cancelled", "message": {"role": "user", "content": [{"type": "tool_result", "content": "denied result", "is_error": true, "tool_use_id": "tu-x"}]}, "uuid": "u-deny"}

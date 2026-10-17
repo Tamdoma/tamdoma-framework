@@ -354,6 +354,10 @@ export interface SkillDispatch {
   window_key: string;
   agent_id?: string;
   task_id?: string;
+  // The caller of the Skill call, kept apart from agent_id (the worker the
+  // receipt binds): a nested denial corroborates through these.
+  caller_agent_id?: string;
+  caller_transcript_path?: string;
   // Stamped by posttool from the Skill response receipt: true when the
   // harness forked a worker, false when the response carried no receipt.
   // Absent on records written before the stamp or when no response ran.
@@ -470,6 +474,10 @@ export interface AttemptRecord {
   opened_at: number;
   completed_at?: number;
   failure_evidence?: string;
+  // The host denied the call before the tool ran: evidence only, never
+  // completed work.
+  not_started?: 'denied';
+  denial_kind?: string;
   termination: ConfirmedTermination | null;
   preserved_at: number;
 }
