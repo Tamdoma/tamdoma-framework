@@ -2222,6 +2222,21 @@ test('a stamped record holding a receipt, claim or completion is kept and report
   }
 });
 
+test('a stamped record holding only a completion is kept and reported as a conflict', () => {
+  const { reconcileDeniedDispatchesInState } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const denied = seedDeniedRecord('units', 'test-adv-par', { record: { completed_at: Date.now() - 50 } });
+
+  const report = mutateHookStateStrict((state: Record<string, any>) => reconcileDeniedDispatchesInState(state));
+  expect(report.conflicts, 'completed record reported as conflict').toEqual([{ key: denied.key, kind: 'permission-rule' }]);
+  expect(report.retired, 'completed record never retired').toBe(0);
+  const state = hookState();
+  expect(state.skill_dispatches?.[denied.key], 'completed conflict record stays live').toBeDefined();
+  const attempts = Object.values(state.attempt_records ?? {}) as Array<Record<string, any>>;
+  expect(attempts.some((a) => a.dispatch_id === denied.key), 'no not-started attempt created').toBe(false);
+});
+
 test('retirement never touches another session\'s record or a later attempt of the same handoff', () => {
   resetAll();
   blueprintState('test-adv-par', 'units', 0);
