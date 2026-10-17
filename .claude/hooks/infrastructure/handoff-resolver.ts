@@ -1074,7 +1074,7 @@ export function draft(input: ResolverInput): ResolverReport {
   const parsedPhase = blueprintContext?.phases.find((phase) => phase.name === projectInput.phase);
   const { route: draftRoute } = resolveRouteEntries(
     projectInput.skillName,
-    parsedPhase,
+    parsedPhase ?? null,
     typeof projectInput.userOverlay?.route === 'string' && projectInput.userOverlay.route !== ''
       ? projectInput.userOverlay.route
       : undefined
