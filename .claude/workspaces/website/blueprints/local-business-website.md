@@ -675,7 +675,8 @@ All skill phases still receive deterministic deliverable verification in the hoo
 3. Orchestrator validates required files exist, including the privacy-context record (`/.spec/shared/business/legal/privacy-context.yaml` — territories, consent regions, governing law, Clarity on/off, source/confirmation)
 4. Orchestrator runs the photo intake optimizer (`bun .claude/skills/_shared/scripts/photo-intake-optimizer.ts --spec-root <project>`) so supplied photos become managed WebP derivatives plus `photo-map.json`; checkpoint approval refuses without a current complete result. Unsupported uploads (HEIC, animated, multipage TIFF) go through residue triage: name each file with the fix `export as JPEG` and wait for the operator's per-problem answer
 5. Orchestrator declares each planned video use in `/.spec/shared/business/media/video-uses.json` from the brief (a `role` of `uncertain` is allowed), then runs the video intake optimizer (`bun .claude/skills/_shared/scripts/video-intake-optimizer.ts --spec-root <project>`) after the photo optimizer so declared videos become managed H.264 MP4 derivatives plus `video-map.json`; checkpoint approval refuses without a current complete result. Post-encode holds (missing or rejected quality judgment, missing or stale listening review) keep their produced bytes and the map's `holds[].candidate` records their output path, hash, captions and poster. The orchestrator judges each candidate by a rendered comparison against its original (extract frames at fixed timestamps with the project ffmpeg and compare), then writes `/.spec/shared/business/media/video-judgments/<use_id>.json` as `{verdict, reasons, recording, compared: {source: {sha256}, output: {sha256}}}` binding the candidate's recorded hashes, and reruns the optimizer (`--judgments` may override the conventional dir). For a content or uncertain use with audio, a named operator or client listens to the retained candidate and the review goes into `video-uses.json` before rerunning, binding `video_revision`/`caption_revision` to the candidate's recorded hashes. Holds (unencodable sources, image-based subtitles, oversized outputs, missing listening reviews) go through residue triage with their named remedies and wait for the operator's per-problem answer.
-6. User confirms all info provided
+6. Orchestrator asks whether the client already has a Google Tag Manager container and a GA4 property. When the client lacks any of them, the operator creates only the missing ones in the client's Google account — a web GTM container left unpublished, a GA4 property, and a web stream for the intended production domain — keeping any existing IDs. The orchestrator then writes the GTM container public ID (`gtm.container_public_id`), GA4 measurement ID (`ga4.measurement_id`) and GA4 property ID (`ga4.property_id`) to `/.spec/shared/business/integrations/google-analytics.yaml`, before the build
+7. User confirms all info provided
 
 ---
 
@@ -1229,7 +1230,9 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 - **Scope:** `preflight`
 - **Verification:** Deliverable verification only
 - **Checkpoint:** No
-- **Purpose:** Validate OAuth credentials, integrations file, and analytics-config.yaml existence before API calls
+- **Purpose:** Record the operator's apply/decline election and validate OAuth credentials, integrations file, and analytics-config.yaml existence before API calls
+
+Before dispatch, the orchestrator asks the operator "Apply analytics changes to the client's Google account now?" with options `apply` / `decline`, and sets `inputs.analytics_election` on the preflight handoff to the answer. The election is authority for this run only; a change of mind is a new election and a new preflight
 
 #### Phase 6b: Execute
 - **YAML:** `analytics-apply-execute`
@@ -1251,7 +1254,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 
 **Prerequisites (checked in preflight):**
 - OAuth credentials configured only for `decision: apply-elected` (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`); `decision: declined` proceeds without OAuth
-- Google Analytics integrations file exists at `/.spec/shared/business/integrations/google-analytics.yaml`
+- Google Analytics integrations file exists at `/.spec/shared/business/integrations/google-analytics.yaml` with `gtm.container_public_id`, `ga4.measurement_id`, and `ga4.property_id` (written at info-gathering)
 - Website is live (for GSC site verification, optional but recommended)
 
 ---
@@ -1548,7 +1551,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 
 **Validation criteria (checked in preflight):**
 - Preflight records `decision: declined` in `analytics-apply-branch.json`, or records `decision: apply-elected` with `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, and `GOOGLE_OAUTH_REFRESH_TOKEN` configured. A declined run does not require OAuth credentials
-- Integrations file exists: `/.spec/shared/business/integrations/google-analytics.yaml` with `gtm.container_public_id`, `ga4.measurement_id`, and `analytics_apply.decision: declined` (preflight records the declined branch from that key)
+- Integrations file exists: `/.spec/shared/business/integrations/google-analytics.yaml` with `gtm.container_public_id`, `ga4.measurement_id`, and `ga4.property_id` (written at info-gathering)
 
 **Failure action:** block on failed preflight or a missing branch artifact; otherwise execute the recorded branch
 

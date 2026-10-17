@@ -654,7 +654,8 @@ All skill phases still receive deterministic deliverable verification in the hoo
 3. Orchestrator validates required files exist, including the privacy-context record (`/.spec/shared/business/legal/privacy-context.yaml` — territories, consent regions, governing law, Clarity on/off, source/confirmation)
 4. Orchestrator runs the photo intake optimizer (`bun .claude/skills/_shared/scripts/photo-intake-optimizer.ts --spec-root <project>`) so supplied photos become managed WebP derivatives plus `photo-map.json`; checkpoint approval refuses without a current complete result. Unsupported uploads (HEIC, animated, multipage TIFF) go through residue triage: name each file with the fix `export as JPEG` and wait for the operator's per-problem answer
 5. Orchestrator declares each planned video use in `/.spec/shared/business/media/video-uses.json` from the brief (a `role` of `uncertain` is allowed), then runs the video intake optimizer (`bun .claude/skills/_shared/scripts/video-intake-optimizer.ts --spec-root <project>`) after the photo optimizer so declared videos become managed H.264 MP4 derivatives plus `video-map.json`; checkpoint approval refuses without a current complete result. Post-encode holds (missing or rejected quality judgment, missing or stale listening review) keep their produced bytes and the map's `holds[].candidate` records their output path, hash, captions and poster. The orchestrator judges each candidate by a rendered comparison against its original (extract frames at fixed timestamps with the project ffmpeg and compare), then writes `/.spec/shared/business/media/video-judgments/<use_id>.json` as `{verdict, reasons, recording, compared: {source: {sha256}, output: {sha256}}}` binding the candidate's recorded hashes, and reruns the optimizer (`--judgments` may override the conventional dir). For a content or uncertain use with audio, a named operator or client listens to the retained candidate and the review goes into `video-uses.json` before rerunning, binding `video_revision`/`caption_revision` to the candidate's recorded hashes. Holds (unencodable sources, image-based subtitles, oversized outputs, missing listening reviews) go through residue triage with their named remedies and wait for the operator's per-problem answer.
-6. User confirms all info provided
+6. Orchestrator asks whether the client already has a Google Tag Manager container and a GA4 property. When the client lacks any of them, the operator creates only the missing ones in the client's Google account — a web GTM container left unpublished, a GA4 property, and a web stream for the intended production domain — keeping any existing IDs. The orchestrator then writes the GTM container public ID (`gtm.container_public_id`), GA4 measurement ID (`ga4.measurement_id`) and GA4 property ID (`ga4.property_id`) to `/.spec/shared/business/integrations/google-analytics.yaml`, before the build
+7. User confirms all info provided
 
 ---
 
@@ -1164,7 +1165,9 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 - **Type:** artifact
 - **Verification:** Deliverable verification only
 - **Checkpoint:** No
-- **Purpose:** Validate OAuth credentials, resolve GTM/GA4 workspace IDs, verify GSC site access
+- **Purpose:** Record the operator's apply/decline election and validate OAuth credentials, integrations file, and analytics-config.yaml existence before API calls
+
+Before dispatch, the orchestrator asks the operator "Apply analytics changes to the client's Google account now?" with options `apply` / `decline`, and sets `inputs.analytics_election` on the preflight handoff to the answer. The election is authority for this run only; a change of mind is a new election and a new preflight
 
 **Input:**
 - `project_slug` from project context
@@ -1186,7 +1189,7 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 - **Scope:** execute
 - **Type:** artifact
 - **Checkpoint:** No
-- **Purpose:** Execute the branch recorded in `analytics-apply-branch.json`: an `apply-elected` decision creates real GTM/GA4 resources via Google APIs and publishes the container, a `declined` decision writes the console import with zero API calls
+- **Purpose:** Execute the branch recorded in `analytics-apply-branch.json`: an `apply-elected` decision configures the client's existing GTM container and GA4 property via Google APIs and publishes the container, a `declined` decision writes the console import with zero API calls
 
 **Input:**
 - `analytics-apply-branch.json` from Phase 6a-i; credentials and workspace IDs are API-branch inputs only
@@ -1507,8 +1510,8 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 
 **Validation criteria:**
 - User confirmed website is live at production URL
-- `analytics_apply.decision: declined` permits preflight without OAuth. API apply requires `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, and `GOOGLE_OAUTH_REFRESH_TOKEN`
-- Integrations file exists: `/.spec/shared/business/integrations/google-analytics.yaml` with `gtm.container_public_id`, `ga4.measurement_id`, and `analytics_apply.decision: declined` (preflight records the declined branch from that key)
+- A declined `analytics_election` permits preflight without OAuth. An apply election requires `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, and `GOOGLE_OAUTH_REFRESH_TOKEN`
+- Integrations file exists: `/.spec/shared/business/integrations/google-analytics.yaml` with `gtm.container_public_id`, `ga4.measurement_id`, and `ga4.property_id` (written at info-gathering)
 - `analytics-config.yaml` exists from Phase 4e
 
 **Failure action:** block on missing integrations/config or elected API apply without credentials. Allow explicitly declined runs
@@ -1702,4 +1705,4 @@ This blueprint covers the national brand website workflow through deployment and
 12. **SEO validation includes cluster links** - Verifies bidirectional pillar ↔ spoke internal linking
 13. **Analytics tracks funnel stages** — MQL/SQL/demo/trial oriented, not just pageviews
 14. **Deployment is automated through Workers** — After SEO validation passes, run prep, operator push, bring-up, and optional go-live
-15. **Analytics apply is split** — Phase 6a-i (preflight) validates credentials and resolves workspace IDs with deliverable verification; Phase 6a-ii (execute) creates real GTM/GA4 resources via API. `inputs.mode: apply` must be set explicitly in the handoff (not inferred from `scope`)
+15. **Analytics apply is split** — Phase 6a-i (preflight) records the operator's apply/decline election and validates credentials with deliverable verification; Phase 6a-ii (execute) configures the declared GTM/GA4 resources via API. `inputs.mode: apply` must be set explicitly in the handoff (not inferred from `scope`)
