@@ -25,7 +25,6 @@ const { resetWorkspaceCache, setTestSpecRoot } = require('../infrastructure/path
 const {
   invalidateCache,
   readHookState,
-  setPendingHalt,
   setPendingVerificationGate,
   setEffortFailure,
   putDeferredProgression,
@@ -128,38 +127,6 @@ afterAll(() => {
   fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
 });
 
-test('excluded-only HALT retires; selected, mixed, shared, unknown keep blocking', () => {
-  const { handoffA, handoffB, handoffMixed, handoffShared } = seedRoot(TEMP_ROOT, true);
-  useRoot(TEMP_ROOT);
-
-  resetHookState();
-  const originA = buildSignalOrigin(null, null, handoffA);
-  expect(originA).toEqual({ dispatch_id: handoffA, unit_id: '' });
-  setPendingHalt({ skill: 'test-sig', missingInputs: ['x'], reason: 'need x', origin: originA, isRetired: retiredCheck(originA) });
-  let state = readHookState(true);
-  expect(state.pending_halt).toBeUndefined();
-  expect(state.retired_signals?.length).toBe(1);
-  expect(state.retired_signals[0].kind).toBe('halt');
-  expect(state.retired_signals[0].origin).toEqual(originA);
-
-  for (const [name, handoff] of [['selected', handoffB], ['mixed', handoffMixed], ['shared', handoffShared]] as const) {
-    resetHookState();
-    const origin = buildSignalOrigin(null, null, handoff);
-    setPendingHalt({ skill: 'test-sig', missingInputs: ['x'], reason: 'need x ' + name, origin, isRetired: retiredCheck(origin) });
-    state = readHookState(true);
-    expect(state.pending_halt?.reason).toBe('need x ' + name);
-    expect(state.pending_halt?.origin).toEqual(origin);
-    expect(state.retired_signals ?? []).toEqual([]);
-    expect(pendingRefusals(state, 'mockups', { enteredAt: Date.now() }).some((entry: string) => entry.includes('pending_halt'))).toBe(true);
-  }
-
-  resetHookState();
-  setPendingHalt({ skill: 'test-sig', missingInputs: ['x'], reason: 'no origin' });
-  state = readHookState(true);
-  expect(state.pending_halt?.reason).toBe('no origin');
-  expect(pendingRefusals(state, 'mockups', { enteredAt: Date.now() }).some((entry: string) => entry.includes('pending_halt'))).toBe(true);
-});
-
 test('verification gates retire excluded-only and block the rest', () => {
   const { handoffA, handoffB } = seedRoot(TEMP_ROOT, true);
   useRoot(TEMP_ROOT);
@@ -231,35 +198,6 @@ test('retired signals read as retired, never accepted or passed', () => {
   expect(raw).not.toMatch(/accepted|passed/);
 });
 
-test('selection migrates pre-existing excluded-only signals to retired', () => {
-  const root = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'retirement-migrate-'));
-  try {
-    const { handoffA, handoffB } = seedRoot(root, false);
-    useRoot(root);
-    const statePath = path.join(root, '.spec', 'workspaces', WS, 'orchestrator', '.hook-state.json');
-    fs.writeFileSync(statePath, JSON.stringify({}, null, 2));
-    invalidateCache();
-    const originA = buildSignalOrigin(null, null, handoffA);
-    const originB = buildSignalOrigin(null, null, handoffB);
-    setPendingHalt({ skill: 'test-sig', missingInputs: ['x'], reason: 'pre-a', origin: originA });
-    setPendingVerificationGate({ skill: 'test-sig', gateId: 'g', script: 's', phase: 'mockups', output: 'o', origin: originB });
-    const selected = spawnSync('bun', [SELECT_CLI, 'select', 'variant-b.html', '--words', 'take B', '--variants-dir',
-      path.join(root, '.spec', 'workspaces', WS, 'deliverables', 'design', 'mockups', 'fixture-site')], {
-      env: childEnvFor(root), cwd: root, encoding: 'utf8', timeout: 30000
-    });
-    expect(selected.status, 'select stderr=' + selected.stderr).toBe(0);
-    const state = readHookState(true);
-    expect(state.pending_halt).toBeUndefined();
-    expect(Object.values(state.pending_verification_gates ?? {}).map((gate: { gateId: string }) => gate.gateId)).toEqual(['g']);
-    expect(state.retired_signals?.length).toBe(1);
-    expect(state.retired_signals[0].kind).toBe('halt');
-    expect(state.retired_signals[0].origin).toEqual(originA);
-  } finally {
-    useRoot(TEMP_ROOT);
-    fs.rmSync(root, { recursive: true, force: true });
-  }
-});
-
 test('selection migration drops retired findings\' triage problems without acceptance', () => {
   const root = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'retirement-triage-'));
   try {
@@ -296,32 +234,3 @@ test('selection migration drops retired findings\' triage problems without accep
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
-
-test('concurrent signal lands exactly once, retired or blocking', async () => {
-  for (let iter = 0; iter < 6; iter++) {
-    const root = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'retirement-race-'));
-    try {
-      const { handoffA } = seedRoot(root, false);
-      const setterPath = path.join(root, 'setter.ts');
-      fs.writeFileSync(setterPath, `
-const { setPendingHalt, buildSignalOrigin, signalOriginRetired } = require(${JSON.stringify(SOURCE_ROOT + '/.claude/hooks/infrastructure/hook-state.ts')});
-const { readRetiredPathSet } = require(${JSON.stringify(SOURCE_ROOT + '/.claude/skills/_shared/scripts/active-set.ts')});
-const origin = buildSignalOrigin(null, null, ${JSON.stringify(handoffA)});
-setPendingHalt({ skill: 'test-sig', missingInputs: ['x'], reason: 'race', origin, isRetired: () => signalOriginRetired(origin, readRetiredPathSet()) });
-`);
-      const env = childEnvFor(root);
-      const mockups = path.join(root, '.spec', 'workspaces', WS, 'deliverables', 'design', 'mockups', 'fixture-site');
-      const setter = Bun.spawn(['bun', setterPath], { env: env as Record<string, string>, cwd: root });
-      const select = Bun.spawn(['bun', SELECT_CLI, 'select', 'variant-b.html', '--words', 'take B', '--variants-dir', mockups], { env: env as Record<string, string>, cwd: root });
-      const [setterCode, selectCode] = await Promise.all([setter.exited, select.exited]);
-      expect(setterCode).toBe(0);
-      expect(selectCode).toBe(0);
-      const state = JSON.parse(fs.readFileSync(path.join(root, '.spec', 'workspaces', WS, 'orchestrator', '.hook-state.json'), 'utf8'));
-      const pending = state.pending_halt !== undefined ? 1 : 0;
-      const retired = (state.retired_signals ?? []).length;
-      expect(pending + retired, `iter ${iter}: pending=${pending} retired=${retired}`).toBe(1);
-    } finally {
-      fs.rmSync(root, { recursive: true, force: true });
-    }
-  }
-}, { timeout: 120000 });

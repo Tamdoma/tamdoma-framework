@@ -13,7 +13,6 @@ import {
   type Gate
 } from '../infrastructure/gates';
 import {
-  PENDING_HALT_TTL_MS,
   PARALLEL_OVERRIDE_TTL_MS
 } from '../infrastructure/hook-state-gates';
 
@@ -75,6 +74,5 @@ test('fromLegacyFormat: null legacy returns null', () => {
 });
 
 test('TTL constants resolve to expected values', () => {
-  expect(PENDING_HALT_TTL_MS, 'pending halt TTL').toBe(1800000);
   expect(PARALLEL_OVERRIDE_TTL_MS, 'parallel override TTL').toBe(300000);
 });

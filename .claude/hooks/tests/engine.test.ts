@@ -114,7 +114,7 @@ test('throws naming the id when two files export the same rule id', () => {
 
 test('throws naming registered ids absent from the directory', () => {
   const dir = makeTempRulesDir({ 'only-one.ts': VALID_RULE });
-  expect(() => loadRules(dir)).toThrow(/pending-halt/);
+  expect(() => loadRules(dir)).toThrow(/user-phase-gate/);
 });
 
 test('pretool-skill exits 2 and names the broken rule file on stderr', () => {

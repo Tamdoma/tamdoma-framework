@@ -636,19 +636,6 @@ test('decide refuses a dual-flag phase missing either flag', () => {
   expect(manifestOnly.message).toContain('--gate-handoff');
 });
 
-test('decide refuses a close while pending_halt is live', () => {
-  resetAll();
-  blueprintState('test-adv-par', 'units', 0);
-  const m = writeManifest('m-ph.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
-  seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
-  setHookField((s) => {
-    s.pending_halt = { skill: 'test-pa-worker', missingInputs: [], reason: 'test halt', timestamp: Date.now() };
-  });
-  const outcome = runDecide({ from: 'units', manifest: specRef(m) });
-  expect(outcome.status).toBe('refused');
-  expect(outcome.message).toContain('pending_halt');
-});
-
 test('decide refuses a close while a pending_verification_gate finding names the phase', () => {
   resetAll();
   blueprintState('test-adv-par', 'units', 0);

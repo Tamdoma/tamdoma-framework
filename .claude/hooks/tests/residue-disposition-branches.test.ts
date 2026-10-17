@@ -19,13 +19,11 @@ import {
   recordGateRun,
   resetState,
   setEffortFailure,
-  setPendingHalt,
   setPendingVerificationGate
 } from '../infrastructure/hook-state';
 import {
   buildTriageProblems,
   checkerProblemId,
-  haltProblemId,
   readTriageProblems,
   recordAnswer,
   saveTriageProblems
@@ -58,8 +56,6 @@ function invocation(skillName: string | null, phase: unknown) {
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const gateRule = require('../infrastructure/enforcement/rules/verification-gate-failure').default;
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const haltRule = require('../infrastructure/enforcement/rules/pending-halt').default;
 
 function seedChecker(gateId: string, findingId: string): string {
   const problems = buildTriageProblems({
@@ -131,33 +127,6 @@ describe('admission branch', () => {
 
     const rerun = gateRule.run(invocation(SKILL, PHASE), { phase: 'pre' });
     expect(rerun.blocks.length).toBe(0);
-  });
-
-  test('halt without acceptance blocks; accepted halt defers', () => {
-    setPendingHalt({ skill: SKILL, missingInputs: ['token'], reason: 'need token' });
-    const blocked = haltRule.run(invocation('any-skill', PHASE), { phase: 'pre' });
-    expect(blocked.blocks.length).toBe(1);
-    expect(blocked.blocks[0].message).toContain('disposition: open');
-
-    mutateHookStateStrict((state) => {
-      const id = haltProblemId(SKILL);
-      state.triage_problems = {
-        [id]: {
-          problem_id: id, kind: 'leftover', location: 'halt', obligation: SKILL, phase: PHASE,
-          effect: 'e', recommendation: 'fix', evidence: 'ev', uncertainty: '', evidence_revision: 'r',
-          scope: { obligations: [SKILL], artifact_revision: 'r' }, acceptable: true,
-          answer: 'good enough', answered_by: 'ivan', date: new Date().toISOString()
-        }
-      };
-      state.residue_acceptances = {
-        [id]: {
-          problem_id: id, operator_words: 'ok', recommendation: 'fix', evidence_revision: 'r',
-          operator: 'ivan', date: new Date().toISOString(), phase: PHASE, entered_at: ENTERED_AT
-        }
-      };
-    });
-    const allowed = haltRule.run(invocation('any-skill', PHASE), { phase: 'pre' });
-    expect(allowed.blocks.length).toBe(0);
   });
 });
 

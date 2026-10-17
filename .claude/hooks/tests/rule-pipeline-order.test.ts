@@ -164,7 +164,6 @@ test('engine keeps the existing rule order and inserts browser policy before han
   ).toBe(
     [
       'checkpoint-gate',
-      'pending-halt',
       'user-phase-gate',
       'verification-gate-failure',
       'browser-path-policy',
