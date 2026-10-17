@@ -56,11 +56,19 @@ const writeProbe = async (root: string, body: string): Promise<string> => {
   return probePath;
 };
 
-const runProbe = async (installed: OfflineCloudflare, body: string) => {
-  const probePath = await writeProbe(join(installed.bin_dir, ".."), body);
+const REGISTRATION_GUARD = [
+  "if (!globalThis[Symbol.for('tamdoma.cloudflare.transport')]) {",
+  "  console.error('offline-cloudflare: transport not registered (missing --preload)');",
+  "  process.exit(1);",
+  "}",
+].join("\n");
+
+const runProbe = async (installed: OfflineCloudflare, body: string, options: { preload?: boolean } = {}) => {
+  const probePath = await writeProbe(join(installed.bin_dir, ".."), REGISTRATION_GUARD + "\n" + body);
+  const cmd = options.preload === false ? ["bun", probePath] : ["bun", "--preload", installed.preload_path, probePath];
   const proc = Bun.spawn({
-    cmd: ["bun", probePath],
-    env: envFor(installed, { BUN_OPTIONS: "--preload " + installed.preload_path }),
+    cmd,
+    env: envFor(installed),
     stdout: "pipe",
     stderr: "pipe",
   });
