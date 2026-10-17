@@ -370,6 +370,24 @@ describe('criterion 3: explicit values still replace drafted bindings', () => {
   });
 });
 
+test('redrafting the recorded finalize handoff uses its preserved route', () => {
+  const existing: HandoffObject = JSON.parse(fs.readFileSync(
+    path.join(FIXTURES, 'composition-spine', 'recordings', 'finalize', 'handoff.json'), 'utf8'
+  )) as HandoffObject;
+  const report: ResolverReport = runDraft({
+    skillName: 'design-create-compositions',
+    mode: 'direct',
+    workspace: WS,
+    project: 'spine',
+    existingHandoff: existing,
+  });
+  expect(report.draft_handoff.route).toBe('finalize');
+  expect(report.status).toBe('RESOLVED');
+  expect(draftedRequiredKeys(report, receivingManifest('design-create-compositions', 'finalize')))
+    .toEqual(admissionRequiredKeys('design-create-compositions', 'finalize', report.draft_handoff));
+  expect(report.missing_fields).toEqual([]);
+});
+
 // ---------------------------------------------------------------------------
 // Criterion 4: skill-dependencies.yaml matches a fresh generation
 // ---------------------------------------------------------------------------
