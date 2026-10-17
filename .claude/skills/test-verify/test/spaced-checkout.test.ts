@@ -77,13 +77,13 @@ const consumerSteps = (copy: string): Step[] => [
     cwd: copy,
   },
   // Only suites green at base run here. run-gates.test.ts (crawl gate) and
-  // write-profile.test.ts (kit drift) are already red on HEAD, so they
-  // cannot witness this leaf's change; their migrated sites resolve through
-  // decodeURIComponent, which is already correct on Linux, and the lint rule
-  // plus the scope grep cover the construction itself.
+  // write-profile.test.ts (kit drift) are already red on base, so they
+  // cannot witness this leaf's change; their raw migrated sites (map B F1)
+  // are covered by the lint rule and the scope grep instead.
   ...[
     "./.claude/skills/dev-build-emdash/test/gates/conversion-dist-root.test.ts",
     "./.claude/skills/dev-build-emdash/test/gates/script-dist-binding.test.ts",
+    "./.claude/skills/dev-build-emdash/test/gates/script-execution-base-url.test.ts",
     "./.claude/skills/dev-build-emdash/test/gates/sitemap-emdash.test.ts",
     "./.claude/skills/dev-build-emdash/test/fixture-structure.test.ts",
     "./.claude/skills/dev-build-emdash/test/helpers/copy-fixture.test.ts",
