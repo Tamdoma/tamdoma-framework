@@ -267,9 +267,25 @@ function writeBrief(repo: RepoFixture, siteId: string, slug: string, kind: strin
   });
 }
 
+// A persona that passes arch-define-entity/data/persona.schema.json, which
+// verify's persona loader enforces for every affected site.
 function writePersona(repo: RepoFixture, siteId: string): void {
   writeJson(path.join(repo.artifact, siteId, '01-persona', 'persona.json'), {
     _schema_version: '1.1.0',
+    persona_id: '53ce30a66442f058',
+    business_name: 'Fixture Journal',
+    brand_archetype: 'editorial',
+    temperament: 'neutral',
+    tone_of_voice: 'Fixture Journal sounds steady and plain, with grounded explanations for readers.',
+    writing_instructions: 'Write as Fixture Journal: favor grounded explanations, calm confidence and concrete details without sounding salesy or overloading copy.',
+    voice_seed: {
+      sentence_length_band: { min: 7, max: 24, target_mean: 13, target_variance: 3 },
+      formality: 3,
+      signature_transitions: ['in practical terms, the evidence points to', 'on the ground, the choice often turns on', 'for day to day decisions, the next point is', 'when comparing options, the useful distinction is', 'with that context, the local signal is', 'from the reader side, the service angle is', 'after the basics, the working test is'],
+      banned_transitions: ['in conclusion, it goes without saying', 'in a world where, readers should remember', 'at the end of the day, this solution unlocks', 'the key takeaway is, one must consider', 'worth noting, this cannot be ignored', 'needless to say, this is a game changer', 'it is important to mention, there are many factors'],
+      sensory_preference: 'mixed',
+      clause_depth_target: 1
+    },
     editorial_identity: IDENTITY
   });
 }
@@ -331,6 +347,9 @@ function writeWeaveManifest(repo: RepoFixture, siteId: string, pages: ManifestPa
   }
   if (!fs.existsSync(path.join(contentDir(repo, siteId), 'chrome.json'))) {
     writeChrome(repo, siteId);
+  }
+  if (!fs.existsSync(path.join(siteRoot, '01-persona', 'persona.json'))) {
+    writePersona(repo, siteId);
   }
   writeJson(path.join(contentDir(repo, siteId), 'weave-manifest.json'), {
     _schema_version: '1.0.0',
@@ -395,16 +414,25 @@ function writeLinkPlan(
   });
 }
 
+// write-network-link-plan/dilutors.schema.json: range min >= 1 and every page
+// entry carries at least one fresh, verified dilutor.
 function writeDilutors(repo: RepoFixture, siteId: string, bySlug: Record<string, { url: string; title: string }[]>): void {
   writeJson(path.join(contentDir(repo, siteId), 'dilutors.json'), {
     schema_version: '0.1.0',
     site_id: siteId,
     mode: 'production',
     generated_at: '2026-09-01T00:00:00Z',
-    dilutor_count_range: { min: 0, max: 10 },
-    pages: Object.entries(bySlug).map(([slug, dilutors]) => ({ slug, dilutors }))
+    dilutor_count_range: { min: 1, max: 10 },
+    pages: Object.entries(bySlug).map(([slug, dilutors]) => ({
+      slug,
+      dilutors: dilutors.map((dilutor) => ({ ...dilutor, source: 'fresh', verified_at: '2026-09-01T00:00:00Z' }))
+    }))
   });
 }
+
+// The page under test stays dilutor-free; the site's about page holds the
+// one dilutor a valid dilutors.json requires.
+const ABOUT_DILUTOR = { about: [{ url: 'https://dilutor.example/about-ref', title: 'About reference' }] };
 
 function writeChoice(repo: RepoFixture, siteId: string, cycleId: string, ideaId: string, choice: Record<string, unknown>): string {
   const file = path.join(contentDir(repo, siteId), 'update-choices', cycleId, ideaId + '.json');
@@ -585,7 +613,7 @@ describe('verify-network', () => {
     writeLedger(repo, ['site-1'], null);
     writeProviders(repo);
     writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
-    writeDilutors(repo, 'site-1', { 'page-01': [] });
+    writeDilutors(repo, 'site-1', ABOUT_DILUTOR);
     writeBrief(repo, 'site-1', 'page-01', 'article', CLIENT);
     writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
     writeEvidence(repo, 'site-1', 'page-01');
@@ -662,12 +690,14 @@ describe('verify-network', () => {
     writeLedger(repo, ['site-1'], null);
     writeProviders(repo);
     writeLinkPlan(repo, 'site-1', 'footer', [{ slug: 'page-01' }]);
+    writeDilutors(repo, 'site-1', ABOUT_DILUTOR);
     writeBrief(repo, 'site-1', 'page-01', 'article');
     writeSitemap(repo, 'site-1', 'info_or_blog', [
       { url_path: '/topics', slug: 'topics', page_kind: 'topic_hub', display_title: 'Topics' },
       { url_path: '/about', slug: 'about', page_kind: 'about', display_title: 'About' }
     ]);
     writeChrome(repo, 'site-1');
+    writePersona(repo, 'site-1');
     const bodyPath = path.join(contentDir(repo, 'site-1'), 'bodies', 'page-01.body.md');
     writeFile(bodyPath, BODY);
     const refusal = {
