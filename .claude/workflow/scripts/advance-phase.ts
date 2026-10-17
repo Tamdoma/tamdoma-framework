@@ -311,6 +311,7 @@ function dispatchHasHardFailure(state: HookStateData, key: string): boolean {
 function unitsProvenComplete(state: HookStateData, entry: PhaseRecord, records: PhaseRecord[], manifestDir: string): boolean {
   const units: string[] = handoffUnitIds(entry.handoff);
   if (!units.every((id) => unitOutcomes().unitStatus(manifestDir, { unit_id: id }) === 'complete')) return false;
+  if (entry.record.failure_evidence !== undefined && !recordSuperseded(entry, records)) return false;
   if (!dispatchHasHardFailure(state, entry.key)) return true;
   const replacements: Set<string> = new Set(records
     .filter((other) => other.record.skill === entry.record.skill
