@@ -158,11 +158,42 @@ describe('create handoff over a real prepared brief', () => {
     });
 
     const slugs = ['page-01', 'page-02', 'page-03'];
-    const kinds = ['article', 'blog_post', 'service'];
+    // Kinds valid for info_or_blog (arch-differentiate-satellite-anatomy/data/sitemap.schema.json).
+    const kinds = ['article', 'home', 'topic_hub'];
     const site = path.join(artifact, SITE_ID);
+    // Writer-valid persona (arch-define-entity/data/persona.schema.json 1.1.0).
     writeJson(path.join(site, '01-persona/persona.json'), {
-      credentials: ['Licensed Plumber'],
-      affiliations: [],
+      _schema_version: '1.1.0',
+      persona_id: '4bac4a58ea96d8ba',
+      business_name: 'Field Summit Dispatch',
+      brand_archetype: 'pragmatic',
+      temperament: 'neutral',
+      tone_of_voice: 'Field Summit Dispatch sounds measured, clear, and observant, through the pragmatic lens for plumbing in Tucson, AZ.',
+      writing_instructions: 'Write as Field Summit Dispatch: Favor plain comparisons, evidence order, and restrained claims that give readers room to decide, keep the pragmatic stance visible, and make Tucson, AZ feel specific without overloading copy with place names.',
+      voice_seed: {
+        sentence_length_band: { min: 8, max: 22, target_mean: 16, target_variance: 5 },
+        formality: 3,
+        signature_transitions: [
+          'for day to day decisions, the working test is',
+          'with that context, the choice often turns on',
+          'in practical terms, the service angle is',
+          'in local use, the useful distinction is',
+          'on the ground, the better question is',
+          'after the basics, the evidence points to',
+          'from the reader side, the next point is',
+        ],
+        banned_transitions: [
+          'worth noting, it goes without saying',
+          'in a world where, the landscape is changing',
+          'it is important to mention, this is a game changer',
+          'at the end of the day, one must consider',
+          'in conclusion, this solution unlocks',
+          'moving forward, there are many factors',
+          'needless to say, readers should remember',
+        ],
+        sensory_preference: 'tactile',
+        clause_depth_target: 2,
+      },
       editorial_identity: {
         identity_id: 'ed-01',
         site_reason: 'Help Tucson homeowners compare plumbing work.',
@@ -179,14 +210,9 @@ describe('create handoff over a real prepared brief', () => {
       niche: 'plumbing',
       geography: { city: 'Tucson', region: 'AZ', country: 'US' },
       seed: 'seed',
-      pages: slugs.map((slug, i) => ({
-        url_path: '/' + slug,
-        slug,
-        page_kind: kinds[i],
-        parent_url_path: null,
-        display_title: 'Page ' + (i + 1),
-        depth: 1,
-      })),
+      pages: slugs.map((slug, i) => kinds[i] === 'home'
+        ? { url_path: '/', slug, page_kind: kinds[i], parent_url_path: null, display_title: 'Page ' + (i + 1), depth: 0 }
+        : { url_path: '/' + slug, slug, page_kind: kinds[i], parent_url_path: '/', display_title: 'Page ' + (i + 1), depth: 1 }),
     });
     writeJson(path.join(site, '04-content/link-plan.json'), {
       schema_version: '0.2.0',
@@ -209,8 +235,11 @@ describe('create handoff over a real prepared brief', () => {
       site_id: SITE_ID,
       mode: 'production',
       generated_at: '2026-09-01T00:00:00Z',
-      dilutor_count_range: { min: 0, max: 0 },
-      pages: slugs.map((slug) => ({ slug, dilutors: [] })),
+      dilutor_count_range: { min: 1, max: 1 },
+      pages: slugs.map((slug) => ({
+        slug,
+        dilutors: [{ url: 'https://dilutor.example/drain-care', title: 'Drain Care Basics', source: 'fresh', verified_at: '2026-09-01T00:00:00Z' }],
+      })),
     });
 
     const pools = path.join(artifact, '00-network/pools');
