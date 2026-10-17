@@ -6,6 +6,7 @@
  */
 
 import * as fs from 'fs';
+import * as path from 'path';
 import { normalizeRepoRelative, resolveInRepo } from './paths';
 import { emit } from './hook-logger';
 import { parseHandoffFile } from './handoff';
@@ -47,6 +48,107 @@ import type { ParsedHandoff } from '../types';
 
 export const DECLARED_OUTPUT_WINDOW_TTL_MS = 3_600_000;
 
+// The worker transcript lives under the main transcript's directory:
+// <dirname(transcript_path)>/<session_id>/subagents/agent-<agent_id>.jsonl
+export function deriveAgentTranscriptPath(transcriptPath: string | null, sessionId: string, agentId: string): string | null {
+  if (transcriptPath === null) return null;
+  return path.join(path.dirname(transcriptPath), sessionId, 'subagents', 'agent-' + agentId + '.jsonl');
+}
+
+// Host stamps that mean the call was denied before the tool ran. Any other
+// stamp (interrupted, cancelled) or none keeps today's behavior.
+export const DENIED_DISPATCH_KINDS = [
+  'permission-rule',
+  'user-rejected',
+  'automode-blocked',
+  'automode-unavailable',
+  'automode-parsing-error'
+] as const;
+
+export type DenialKind = typeof DENIED_DISPATCH_KINDS[number];
+
+function isDenialKind(kind: string): kind is DenialKind {
+  return (DENIED_DISPATCH_KINDS as readonly string[]).includes(kind);
+}
+
+function firstNonEmpty(...values: (string | null | undefined)[]): string | null {
+  for (const value of values) {
+    if (typeof value === 'string' && value !== '') {
+      return value;
+    }
+  }
+  return null;
+}
+
+// Transcript lines read in chunks so the scan stops at its own hit instead of
+// loading a whole main transcript.
+function* transcriptLines(filePath: string): Generator<string> {
+  const fd = fs.openSync(filePath, 'r');
+  try {
+    const chunk = Buffer.alloc(65_536);
+    let carry = Buffer.alloc(0);
+    for (;;) {
+      const bytes = fs.readSync(fd, chunk, 0, chunk.length, null);
+      if (bytes === 0) break;
+      const buffered = carry.length === 0
+        ? chunk.subarray(0, bytes)
+        : Buffer.concat([carry, chunk.subarray(0, bytes)]);
+      let start = 0;
+      for (let end = buffered.indexOf(0x0a, start); end !== -1; end = buffered.indexOf(0x0a, start)) {
+        yield buffered.toString('utf8', start, end);
+        start = end + 1;
+      }
+      carry = Buffer.from(buffered.subarray(start));
+    }
+    if (carry.length > 0) {
+      yield carry.toString('utf8');
+    }
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function parseTranscriptLine(line: string): Record<string, unknown> | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(line);
+  } catch {
+    return null;
+  }
+  return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
+    ? parsed as Record<string, unknown>
+    : null;
+}
+
+function hasToolResultFor(entry: Record<string, unknown>, toolUseId: string): boolean {
+  const message = entry.message;
+  if (message === null || typeof message !== 'object') return false;
+  const content = (message as { content?: unknown }).content;
+  if (!Array.isArray(content)) return false;
+  return content.some((block) => block !== null && typeof block === 'object'
+    && (block as Record<string, unknown>).type === 'tool_result'
+    && (block as Record<string, unknown>).tool_use_id === toolUseId);
+}
+
+// The host's denial stamp for one tool_use_id: the outer toolDenialKind of the
+// first transcript entry whose tool_result block carries that id. An
+// unreadable or unstamped transcript answers null, so the record is kept.
+export function deniedToolUseKind(transcriptPath: string, toolUseId: string): string | null {
+  try {
+    for (const line of transcriptLines(transcriptPath)) {
+      const entry = parseTranscriptLine(line);
+      if (entry === null || !hasToolResultFor(entry, toolUseId)) {
+        continue;
+      }
+      const kind = entry.toolDenialKind;
+      return typeof kind === 'string' && kind !== '' ? kind : null;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 type DeclaredOutputAuthority = Pick<DeclaredOutputWindow, 'handoff_path' | 'exact_paths' | 'directory_roots' | 'business_paths' | 'read_business_paths'>;
 
 function normalizeDirectoryRoot(filePath: string): string {
@@ -85,6 +187,10 @@ export interface DispatchIdentity {
   // Admission baseline captured by the pretool caller (git automation only);
   // stored verbatim on the new record. Absent for callers without capture.
   baseline?: StepBaseline;
+  // The calling lane of this Skill call, apart from agent_id (the worker the
+  // receipt binds). Stored verbatim; the denial reconcile reads them.
+  caller_agent_id?: string;
+  caller_transcript_path?: string;
 }
 
 export function openDeclaredOutputWindow(
@@ -125,6 +231,12 @@ export function openDeclaredOutputWindow(
       }
       if (dispatch.baseline !== undefined) {
         record.baseline = dispatch.baseline;
+      }
+      if (dispatch.caller_agent_id !== undefined) {
+        record.caller_agent_id = dispatch.caller_agent_id;
+      }
+      if (dispatch.caller_transcript_path !== undefined) {
+        record.caller_transcript_path = dispatch.caller_transcript_path;
       }
       if (existing !== undefined) preserveAttemptRecord(state, normalizedHandoffPath, existing);
       state.skill_dispatches[normalizedHandoffPath] = record;
@@ -219,7 +331,12 @@ function currentSlotPhaseNames(): ReadonlySet<string> | null {
 // Copy a dispatch record into append-only attempt_records before the hot
 // registry deletes it. Idempotent per `window_key:opened_at`: a second call
 // for the same record keeps the first copy.
-export function preserveAttemptRecord(state: HookStateData, key: string, record: SkillDispatch): void {
+export function preserveAttemptRecord(
+  state: HookStateData,
+  key: string,
+  record: SkillDispatch,
+  extra?: { not_started: 'denied'; denial_kind: string }
+): void {
   const attemptKey = `${key}:${record.opened_at}`;
   if (record.notice_line !== undefined) {
     preserveCompletionNotice(state, record);
@@ -242,6 +359,10 @@ export function preserveAttemptRecord(state: HookStateData, key: string, record:
   }
   if (record.failure_evidence !== undefined) {
     preserved.failure_evidence = record.failure_evidence;
+  }
+  if (extra !== undefined) {
+    preserved.not_started = extra.not_started;
+    preserved.denial_kind = extra.denial_kind;
   }
   state.attempt_records[attemptKey] = preserved;
 }
@@ -592,14 +713,133 @@ export function resolveDispatchByAgent(sessionId: string, agentId: string): Skil
   return null;
 }
 
-export function resolveDispatchByToolUse(toolUseId: string): SkillDispatch | null {
+export function resolveDispatchByToolUse(toolUseId: string, sessionId: string | null): SkillDispatch | null {
   const dispatches = readHookState(true).skill_dispatches || {};
   for (const dispatch of Object.values(dispatches)) {
-    if (dispatch.tool_use_id === toolUseId) {
-      return dispatch;
-    }
+    if (dispatch.tool_use_id !== toolUseId) continue;
+    if (sessionId !== null && dispatch.session_id !== sessionId) continue;
+    return dispatch;
   }
   return null;
+}
+
+// ============================================================================
+// DENIED DISPATCH RECONCILE
+// ============================================================================
+
+export interface DeniedDispatchInput {
+  sessionId?: string | null;
+  transcriptPath?: string | null;
+  agentId?: string | null;
+}
+
+export interface DeniedDispatchReport {
+  retired: number;
+  conflicts: { key: string; kind: string }[];
+}
+
+// The transcript that holds this attempt's tool_result: its own caller field,
+// else the admission call's transcript for records written before the field
+// existed. A nested caller resolves through its own agent transcript.
+function callingTranscriptPath(record: SkillDispatch, input: DeniedDispatchInput): string | null {
+  const transcript = firstNonEmpty(record.caller_transcript_path, input.transcriptPath);
+  if (transcript === null) {
+    return null;
+  }
+  const agentId = firstNonEmpty(record.caller_agent_id, input.agentId);
+  return agentId === null ? transcript : deriveAgentTranscriptPath(transcript, record.session_id, agentId);
+}
+
+// A stamped record that also holds a receipt, a claim or a completion ran:
+// the stamp contradicts the record, so it is kept and reported, never retired.
+function denialConflict(record: SkillDispatch): boolean {
+  return record.forked !== undefined
+    || record.agent_id !== undefined
+    || record.task_id !== undefined
+    || record.claimed_at !== undefined
+    || record.completed_at !== undefined;
+}
+
+// Release the slot claim this attempt made, identified by its tool_use_id so a
+// later attempt's claim on the same slot is never released.
+function releaseAttemptSlotClaim(state: HookStateData, record: SkillDispatch): void {
+  if (!state.slot_dispatches || record.tool_use_id === undefined) return;
+  for (const [key, claim] of Object.entries(state.slot_dispatches)) {
+    if (claim.session_id === record.session_id && claim.tool_use_id === record.tool_use_id) {
+      delete state.slot_dispatches[key];
+    }
+  }
+  if (Object.keys(state.slot_dispatches).length === 0) {
+    delete state.slot_dispatches;
+  }
+}
+
+/**
+ * Retire the session's host-denied dispatches in one state mutation: a denied
+ * attempt becomes `not_started` evidence and releases its window and claim,
+ * so the next admission of the same handoff is not refused. Runs inside a
+ * caller's mutation (phase close); returns the report for its refusals.
+ */
+export function reconcileDeniedDispatchesInState(
+  state: HookStateData,
+  input: DeniedDispatchInput = {}
+): DeniedDispatchReport {
+  const conflicts: { key: string; kind: string }[] = [];
+  const dispatches = state.skill_dispatches;
+  if (dispatches === undefined) {
+    return { retired: 0, conflicts };
+  }
+  const sessionId = input.sessionId === undefined ? null : input.sessionId;
+  let retired = 0;
+  for (const [key, record] of Object.entries(dispatches)) {
+    if (record.tool_use_id === undefined) continue;
+    if (sessionId !== null && record.session_id !== sessionId) continue;
+    const transcript = callingTranscriptPath(record, input);
+    if (transcript === null) continue;
+    const kind = deniedToolUseKind(transcript, record.tool_use_id);
+    if (kind === null || !isDenialKind(kind)) continue;
+    if (denialConflict(record)) {
+      conflicts.push({ key, kind });
+      emit('WARN', 'denied-dispatch-conflict', 'Denied dispatch kept: the record also holds a receipt, claim or completion', {
+        handoff: key,
+        skill: record.skill,
+        kind
+      });
+      continue;
+    }
+    preserveAttemptRecord(state, key, record, { not_started: 'denied', denial_kind: kind });
+    releaseAttemptSlotClaim(state, record);
+    delete dispatches[key];
+    if (state.active_declared_output_windows) {
+      delete state.active_declared_output_windows[key];
+      if (Object.keys(state.active_declared_output_windows).length === 0) {
+        delete state.active_declared_output_windows;
+      }
+    }
+    retired += 1;
+  }
+  if (Object.keys(dispatches).length === 0) {
+    delete state.skill_dispatches;
+  }
+  return { retired, conflicts };
+}
+
+/**
+ * Admission-time reconcile: one strict mutation over the session's records.
+ * A null session reconciles nothing.
+ */
+export function reconcileDeniedDispatches(
+  sessionId: string | null,
+  input: { transcriptPath: string | null; agentId: string | null }
+): DeniedDispatchReport {
+  if (sessionId === null) {
+    return { retired: 0, conflicts: [] };
+  }
+  return mutateHookStateStrict((state) => reconcileDeniedDispatchesInState(state, {
+    sessionId,
+    transcriptPath: input.transcriptPath,
+    agentId: input.agentId
+  }));
 }
 
 export function resolveDispatchByTaskId(taskId: string, sessionId?: string | null): SkillDispatch | null {

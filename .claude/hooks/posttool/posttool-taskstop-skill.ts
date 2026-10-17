@@ -11,11 +11,10 @@
  * Always exits 0: a stop hook never blocks the pipeline.
  */
 
-import * as path from 'path';
 import { exitAllow, readHookStdinJson } from '../infrastructure/hook-logger';
 import { captureHookStdin } from './dispatch-costs';
 import { parseHandoffFile } from '../infrastructure/handoff';
-import { resolveDispatchByAgent, resolveDispatchByTaskId } from '../infrastructure/hook-state';
+import { deriveAgentTranscriptPath, resolveDispatchByAgent, resolveDispatchByTaskId } from '../infrastructure/hook-state';
 import { completeDispatch } from './skill-completion';
 import { leaseNow, refreshLease } from '../infrastructure/session-lease';
 
@@ -97,13 +96,6 @@ function effortLevelOf(raw: Record<string, unknown>): string | null {
   }
   const level = (effort as Record<string, unknown>).level;
   return typeof level === 'string' && level !== '' ? level : null;
-}
-
-// The worker transcript lives under the main transcript's directory:
-// <dirname(transcript_path)>/<session_id>/subagents/agent-<agent_id>.jsonl
-function deriveAgentTranscriptPath(transcriptPath: string | null, sessionId: string, agentId: string): string | null {
-  if (transcriptPath === null) return null;
-  return path.join(path.dirname(transcriptPath), sessionId, 'subagents', 'agent-' + agentId + '.jsonl');
 }
 
 async function main(): Promise<void> {

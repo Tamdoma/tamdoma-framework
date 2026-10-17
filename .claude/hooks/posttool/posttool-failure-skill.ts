@@ -70,7 +70,7 @@ async function main(): Promise<void> {
     ? hookData.toolInput.args
     : null;
 
-  const dispatch = (toolUseId ? resolveDispatchByToolUse(toolUseId) : null)
+  const dispatch = (toolUseId ? resolveDispatchByToolUse(toolUseId, hookData.sessionId) : null)
     ?? (args ? resolveDispatchByWindowKey(normalizeRepoRelative(args)) : null);
   if (!dispatch) exitAllow();
 
