@@ -1121,6 +1121,17 @@ function acceptOpenCheckerProblems(bc: BlueprintConsumer): void {
   }
 }
 
+// Poll for a file inside the consumer (repo-relative path) until it exists
+// or `seconds` elapse. Returns true when the file exists.
+async function waitForConsumerFile(bc: BlueprintConsumer, rel: string, seconds: number): Promise<boolean> {
+  const deadline = Date.now() + seconds * 1000;
+  while (Date.now() < deadline) {
+    if (consumerExists(bc, rel)) return true;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  return consumerExists(bc, rel);
+}
+
 // Standard four-phase dev-build-astro leg for one consumer: page-assembly-prep
 // (route-locked route incl. prep/forms-provision), batch create + batch
 // dispatch, page-assembly-finalize, finalize/forms-declaration. Returns the
@@ -1195,12 +1206,15 @@ async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
       // still shows the batch unresolved (or was overwritten by a later
       // dispatch's re-eval), re-run it on the batch handoff now that the
       // worker's log exists, then sync the manifest like the orchestrator.
+      // The worker's log file can land tens of seconds after the session's
+      // posttool fired, so poll briefly for it before giving up.
       for (const run of assembleRuns) {
         const match = /([^/]+)\.json$/.exec(run.handoffRel);
         if (match === null) continue;
         const logRel = '/.spec/development/logs/dev-assemble-batch/'
           + new Date().toISOString().slice(0, 10) + '-' + match[1] + '.md';
-        if (consumerExists(bc, logRel)) reevaluateBatchOutcome(bc, run.handoffRel, logRel);
+        if (!await waitForConsumerFile(bc, logRel, 90)) continue;
+        reevaluateBatchOutcome(bc, run.handoffRel, logRel);
       }
       syncBatchManifest(bc, manifestRel);
     }
