@@ -589,3 +589,32 @@ test('legacy approval uses the same network account assignments when registering
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+
+test('legacy registration enforces full approved network and account costs for per-site calls', async () => {
+  const config: SatelliteNetworkConfig = legacyConfigFixture(['site-1', 'site-2']);
+  const ledger: NetworkLedger = legacyLedgerFixture([siteRow('site-1', 'new', 'approved'), siteRow('site-2', 'new', 'approved')]);
+  const cases: { networkCap: number; accountCap: number; sharedAccount: boolean }[] = [
+    { networkCap: 15, accountCap: 60, sharedAccount: false },
+    { networkCap: 100, accountCap: 15, sharedAccount: true }
+  ];
+  for (const scenario of cases) {
+    const runLedger: NetworkLedger = scenario.sharedAccount
+      ? { ...ledger, sites: ledger.sites.map((site) => ({ ...site, cf_hosting_label: 'pool-a', cf_account_id: 'acct-a' })) }
+      : ledger;
+    const record: LegacyPurchaseApproval = legacyApprovalRecord(config, ledger, { max_network_spend: scenario.networkCap, max_account_spend: scenario.accountCap });
+    if (scenario.sharedAccount) record.sites[1].account_id = 'acct-a';
+    const { dir, ledgerPath } = await writeLegacyApproval(record);
+    const stub: RegistrarStub = { availability: {}, calls: [] };
+    try {
+      const scopes: (string[] | undefined)[] = [undefined, ['site-1']];
+      for (const pendingNewSiteIds of scopes) {
+        await expect(runLegacyRegistration({ config, ledger: runLedger, siteId: 'site-1', ledgerPath, pendingNewSiteIds, fetcher: registrarFetcher(stub), resolveToken }))
+          .rejects.toMatchObject({ code: 'NETWORK_TOTAL_SPEND_CAP_EXCEEDED' });
+        expect(registrationPost(stub).length).toBe(0);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
