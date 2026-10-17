@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 
+import { Database } from "bun:sqlite";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -8,7 +9,7 @@ import { parseArgs, stripVTControlCharacters } from "node:util";
 import { redact } from "../../_shared/libraries/secret-env";
 import { createCfRestClient, type CfRestClient } from "../../dev-cf-workers-deploy/scripts/libraries/cf-rest";
 import { DeployHalt, halt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
-import { assertValidSchema } from "../../dev-cf-workers-deploy/scripts/libraries/json-schema";
+import { assertValidSchema, validateWithSchema } from "../../dev-cf-workers-deploy/scripts/libraries/json-schema";
 import { EMDASH_DRILL_BINDINGS, assertEmdashDeployedConfig, renderEmdashDrillConfig } from "../../dev-cf-workers-deploy/scripts/libraries/emdash-profile";
 import { WRANGLER_CONFIG_NAME } from "../../dev-cf-workers-deploy/scripts/libraries/paths";
 import type { WranglerRunner } from "../../dev-cf-workers-deploy/scripts/libraries/wrangler-runner";
@@ -17,6 +18,7 @@ import runRecordSchema from "../data/backup-run-record.schema.json";
 import manifestSchema from "../data/backup-manifest.schema.json";
 import type { BackupManifest, BackupRunRecord } from "./libraries/contracts";
 import { NOT_FOUND, readBackupObject } from "./libraries/backup-store";
+import { exportD1ByName } from "./libraries/d1-export";
 import { siteContext } from "./libraries/fleet";
 import { FleetHalt, fleetHalt } from "./libraries/halt";
 
@@ -46,7 +48,15 @@ export type DrillInput = {
   compatibilityDate: string;
   buildCommand: string;
   workersDevSubdomain: string;
+  repoSubdirectory?: string;
   runId?: string;
+};
+
+export type SearchOutcome = {
+  collection: string;
+  entry_id?: string;
+  outcome: "passed" | "search not checked";
+  detail?: string;
 };
 
 export type DrillResources = {
@@ -79,6 +89,7 @@ export type DrillEvidence = {
   sorted_equal: { a: number; b: number } | null;
   page: { status: number } | null;
   media: { storage_key: string; sha1_match: boolean } | null;
+  search: SearchOutcome[] | null;
   drill_config: { built_crons: number; send_email_binding: boolean } | null;
   cleanup: CleanupStep[] | null;
   error: { code: string; message: string } | null;
@@ -143,6 +154,104 @@ const fetchUntilOk = async (deps: DrillDeps, url: string): Promise<{ status: num
 
 const readJson = <T>(file: string): T => JSON.parse(readFileSync(file, "utf8"));
 
+// The search endpoint answers with an anonymous JSON body; a searchable collection's
+// entry must appear in it before and after an SQL edit writes a fresh token.
+type SearchItem = { collection: string; id: string };
+type SearchAnswer = { data: { items: SearchItem[] } };
+
+const searchAnswerSchema = {
+  type: "object",
+  required: ["data"],
+  properties: {
+    data: {
+      type: "object",
+      required: ["items"],
+      properties: {
+        items: {
+          type: "array",
+          items: { type: "object", required: ["collection", "id"], properties: { collection: { type: "string" }, id: { type: "string" } } },
+        },
+      },
+    },
+  },
+};
+
+const searchableCollections =
+  "SELECT id, slug FROM _emdash_collections WHERE CASE WHEN json_valid(search_config) THEN json_extract(search_config, '$.enabled') = 1 ELSE 0 END ORDER BY id";
+
+const SEARCH_WORD = /[\p{L}\p{N}]{4,}/gu;
+
+const sqlText = (value: string): string => value.replaceAll("'", "''");
+const sqlName = (value: string): string => `"${value.replaceAll('"', '""')}"`;
+
+const tablePresent = (db: Database, table: string): boolean =>
+  db.query("SELECT 1 AS found FROM sqlite_master WHERE type = 'table' AND name = ?").get(table) !== null;
+
+const searchWords = (text: string): string[] => text.match(SEARCH_WORD) ?? [];
+
+const searchItems = (response: { status: number; bytes: Uint8Array }): SearchItem[] => {
+  if (response.status !== 200) return [];
+  const parsed: unknown = JSON.parse(new TextDecoder().decode(response.bytes));
+  return validateWithSchema(searchAnswerSchema, parsed) ? (parsed as SearchAnswer).data.items : [];
+};
+
+const searchFinds = (response: { status: number; bytes: Uint8Array }, collection: string, entryId: string): boolean =>
+  searchItems(response).some((item) => item.collection === collection && item.id === entryId);
+
+type SearchTarget = { table: string; entryId: string; field: string; value: string; word: string };
+type SearchPick = { kind: "target"; target: SearchTarget } | { kind: "skip"; reason: string };
+
+// Deterministic pick: the first published entry by id, the longest word across its
+// searchable fields, and the field that word came from.
+const searchTarget = (db: Database, collectionId: string, slug: string): SearchPick => {
+  const table = `ec_${slug}`;
+  if (!tablePresent(db, "_emdash_fields")) return { kind: "skip", reason: "_emdash_fields is not in the backup" };
+  const fields = db.query("SELECT slug FROM _emdash_fields WHERE collection_id = ? AND searchable = 1 ORDER BY slug").all(collectionId) as Array<{ slug: string }>;
+  if (fields.length === 0) return { kind: "skip", reason: "the collection has no searchable field" };
+  if (!tablePresent(db, table)) return { kind: "skip", reason: `${table} is not in the backup` };
+  const entry = db.query(`SELECT * FROM ${sqlName(table)} WHERE status = 'published' AND deleted_at IS NULL ORDER BY id LIMIT 1`).get() as Record<string, unknown> | null;
+  if (entry === null) return { kind: "skip", reason: `${table} has no published entry` };
+  const entryId = String(entry.id);
+  const longest = fields
+    .flatMap((field) => {
+      const value = typeof entry[field.slug] === "string" ? (entry[field.slug] as string) : "";
+      return searchWords(value).map((word) => ({ field: field.slug, value, word }));
+    })
+    .reduce<{ field: string; value: string; word: string } | null>((best, candidate) => (best === null || candidate.word.length > best.word.length ? candidate : best), null);
+  return longest === null
+    ? { kind: "skip", reason: `${table} entry ${entryId} holds no word of four letters or more` }
+    : { kind: "target", target: { table, entryId, ...longest } };
+};
+
+const checkSearch = async (deps: DrillDeps, name: string, siteUrl: string, backupExport: string, ts: string, tmp: string): Promise<SearchOutcome[]> => {
+  const db = new Database(":memory:");
+  db.exec(readFileSync(backupExport, "utf8"));
+  if (!tablePresent(db, "_emdash_collections")) return [];
+  const outcomes: SearchOutcome[] = [];
+  for (const collection of db.query(searchableCollections).all() as Array<{ id: string; slug: string }>) {
+    const pick = searchTarget(db, collection.id, collection.slug);
+    if (pick.kind === "skip") {
+      outcomes.push({ collection: collection.slug, outcome: "search not checked", detail: pick.reason });
+      continue;
+    }
+    const { target } = pick;
+    const before = await fetchUntilOk(deps, `${siteUrl}/_emdash/api/search?q=${encodeURIComponent(target.word)}`);
+    if (!searchFinds(before, collection.slug, target.entryId)) {
+      fleetHalt("DRILL_SEARCH_FAILED", `search for "${target.word}" returned no ${collection.slug} entry ${target.entryId} (HTTP ${before.status})`, { collection: collection.slug, entry_id: target.entryId, word: target.word });
+    }
+    const editWord = `drill${ts}`;
+    const editFile = path.join(tmp, "edit.sql");
+    writeFileSync(editFile, `UPDATE ${sqlName(target.table)} SET ${sqlName(target.field)} = '${sqlText(target.value)} ${editWord}' WHERE "id" = '${sqlText(target.entryId)}';\n`);
+    await deps.runner.text(["d1", "execute", name, "--remote", "--file", editFile, "--yes"], PHASE, "EMDASH_RESOURCE_CREATE_FAILED");
+    const after = await fetchUntilOk(deps, `${siteUrl}/_emdash/api/search?q=${encodeURIComponent(editWord)}`);
+    if (!searchFinds(after, collection.slug, target.entryId)) {
+      fleetHalt("DRILL_SEARCH_FAILED", `the SQL edit writing "${editWord}" to ${collection.slug} entry ${target.entryId} was not found by search (HTTP ${after.status})`, { collection: collection.slug, entry_id: target.entryId, word: editWord });
+    }
+    outcomes.push({ collection: collection.slug, entry_id: target.entryId, outcome: "passed" });
+  }
+  return outcomes;
+};
+
 export const runDrill = async (deps: DrillDeps, input: DrillInput): Promise<DrillEvidence> => {
   const ts = compactTimestamp(deps.now());
   const name = `drill-${input.worker}-${ts}`.toLowerCase();
@@ -163,6 +272,7 @@ export const runDrill = async (deps: DrillDeps, input: DrillInput): Promise<Dril
     sorted_equal: null,
     page: null,
     media: null,
+    search: null,
     drill_config: null,
     cleanup: null,
     error: null,
@@ -203,7 +313,8 @@ export const runDrill = async (deps: DrillDeps, input: DrillInput): Promise<Dril
     if (added.exitCode !== 0) {
       halt("EMDASH_BUILD_FAILED", `git worktree add failed: ${added.stderr.trim()}`, PHASE, { deployed_commit: manifest.deployed_commit });
     }
-    await deps.build(["bun", "install", "--frozen-lockfile"], worktree, {});
+    const appDir = input.repoSubdirectory === undefined || input.repoSubdirectory === "/" ? worktree : path.join(worktree, input.repoSubdirectory);
+    await deps.build(["bun", "install", "--frozen-lockfile"], appDir, {});
 
     const reordered = path.join(tmp, "reordered.sql");
     await runExportTool(["reorder", backupExport, reordered]);
@@ -217,7 +328,7 @@ export const runDrill = async (deps: DrillDeps, input: DrillInput): Promise<Dril
     await deps.runner.text(["d1", "execute", name, "--remote", "--file", reordered, "--yes"], PHASE, "EMDASH_RESOURCE_CREATE_FAILED");
 
     const reexport = path.join(tmp, "reexport.sql");
-    await deps.runner.exportToFile(["d1", "export", name, "--remote", "--output", reexport], reexport);
+    await exportD1ByName(deps.runner, name, reexport);
     const compared = await runExportTool(["sorted-equal", backupExport, reexport]);
     const counts = compared.match(/a=(\d+) b=(\d+)/) ?? fleetHalt("RESTORE_COMPARE_FAILED", "sorted-equal printed no statement counts", {});
     record({ sorted_equal: { a: Number(counts[1]), b: Number(counts[2]) } });
@@ -237,15 +348,15 @@ export const runDrill = async (deps: DrillDeps, input: DrillInput): Promise<Dril
       ?? halt("EMDASH_RESOURCE_CREATE_FAILED", "drill KV namespace is missing from the account list after create", PHASE, { title: kvTitle });
 
     const config = renderEmdashDrillConfig({ name, compatibilityDate: input.compatibilityDate, d1Name: name, d1Id, mediaBucket: name, kvId, siteUrl });
-    writeFileSync(path.join(worktree, WRANGLER_CONFIG_NAME), `${JSON.stringify(config, null, 2)}\n`);
-    await deps.build(buildArgs(input.buildCommand), worktree, { SITE: siteUrl });
-    const proof = await assertEmdashDeployedConfig(worktree, EMDASH_DRILL_BINDINGS);
+    writeFileSync(path.join(appDir, WRANGLER_CONFIG_NAME), `${JSON.stringify(config, null, 2)}\n`);
+    await deps.build(buildArgs(input.buildCommand), appDir, { SITE: siteUrl });
+    const proof = await assertEmdashDeployedConfig(appDir, EMDASH_DRILL_BINDINGS);
     const builtCrons = readJson<{ triggers?: { crons?: string[] } }>(proof.config_path).triggers?.crons ?? [];
     if (builtCrons.length > 0) {
       halt("EMDASH_ENTRY_PROOF_FAILED", "the built drill config declares a cron trigger", PHASE, { crons: builtCrons.length });
     }
     createResource({ worker: name });
-    await deps.deployRunner(worktree).text(["deploy"], PHASE, "WRANGLER_DEPLOY_FAILED");
+    await deps.deployRunner(appDir).text(["deploy"], PHASE, "WRANGLER_DEPLOY_FAILED");
 
     const page = await fetchUntilOk(deps, `${siteUrl}/`);
     record({ page: { status: page.status } });
@@ -255,6 +366,8 @@ export const runDrill = async (deps: DrillDeps, input: DrillInput): Promise<Dril
     const sha1Match = createHash("sha1").update(media.bytes).digest("hex") === probe.sha1;
     record({ media: { storage_key: probe.storage_key, sha1_match: sha1Match } });
     if (!sha1Match) fleetHalt("MEDIA_HASH_MISMATCH", "drill media sha1 differs from the manifest", { storage_key: probe.storage_key });
+
+    record({ search: await checkSearch(deps, name, siteUrl, backupExport, ts, tmp) });
 
     const sendEmail = (await deps.client.workerSettings(name)).bindings.some((binding) => binding.type === "send_email");
     record({ drill_config: { built_crons: builtCrons.length, send_email_binding: sendEmail } });
@@ -336,7 +449,7 @@ const main = async (): Promise<void> => {
   const ctx = siteContext({ repo_root: repoRoot, workspace });
   const evidence = await runDrill(
     {
-      runner: createFleetRunner(ctx.account, false, repoRoot),
+      runner: createFleetRunner(ctx.account, false, ctx.appRoot),
       deployRunner: (worktree) => createFleetRunner(ctx.account, false, worktree),
       client: createCfRestClient(ctx.account, false),
       git: gitInRepo,
@@ -353,6 +466,7 @@ const main = async (): Promise<void> => {
       compatibilityDate: ctx.config.worker.compatibility_date,
       buildCommand: ctx.config.worker.build_command,
       workersDevSubdomain: ctx.account.workers_dev_subdomain,
+      repoSubdirectory: ctx.config.worker.repo_subdirectory,
       runId: values["run-id"],
     },
   );
