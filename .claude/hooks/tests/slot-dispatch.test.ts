@@ -431,6 +431,29 @@ test('a denied slot dispatch releases its claim and the re-dispatch admits', () 
   expect(retryWindow.opened_at > firstWindowOpenedAt, 'the denied window was released and the retry re-opened it').toBe(true);
 }, { timeout: 60000 });
 
+test('a subagent retry retires a denial recorded in the main caller transcript', () => {
+  clearStateArtifacts();
+  const sessionId = 'sess-denied-main-to-agent';
+  const p = pathsFor('denied-main-to-agent');
+  writeHandoff(p.handoff, p.log, p.deliverable, 'denied-main-to-agent');
+  removeLog(p.log);
+  const transcript = writeTranscript(sessionId, ['tu-main-denied', 'tu-agent-retry']);
+  const first = runPretool(SLOT, p.handoff, {
+    session_id: sessionId, tool_use_id: 'tu-main-denied', transcript_path: transcript
+  });
+  expect(first.status, 'main dispatch admitted: ' + first.stderr).toBe(0);
+  fs.appendFileSync(transcript, denialEntry('tu-main-denied', 'permission-rule', sessionId) + '\n');
+
+  const retry = runPretool(SLOT, p.handoff, {
+    session_id: sessionId, tool_use_id: 'tu-agent-retry', transcript_path: transcript, agent_id: 'caller-agent'
+  });
+  expect(retry.status, 'subagent retry admitted: ' + retry.stderr).toBe(0);
+  const key = '.spec/orchestrator/handoffs/slot-denied-main-to-agent.json';
+  expect(readState().skill_dispatches![key].tool_use_id).toBe('tu-agent-retry');
+  expect(readState().slot_dispatches![sessionId + ':' + SLOT].tool_use_id).toBe('tu-agent-retry');
+  expect(Object.values(readState().attempt_records!)[0].not_started).toBe('denied');
+}, { timeout: 60000 });
+
 test('a denied claim no longer counts toward the session cap', () => {
   clearStateArtifacts();
   const sessionId = 'sess-denied-cap';
