@@ -1040,6 +1040,7 @@ function astroPhaseInputs(spec: PlantSpec & {
     component_map_path: spec.componentMapRel,
     writer_content_path: path.dirname(spec.writerManifestRel),
     page_planner_path: spec.secondaryRel,
+    schema_recommendations_path: spec.schemaRecsRel,
   };
   if (spec.analyticsConfigRel !== null) inputs.analytics_config_path = spec.analyticsConfigRel;
   if (spec.businessDataRel !== null) inputs.business_data_path = spec.businessDataRel;

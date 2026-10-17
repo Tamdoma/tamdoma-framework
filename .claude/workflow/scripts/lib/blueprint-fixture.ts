@@ -188,6 +188,7 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
   compositionsRel: string;
   writerManifestRel: string;
   secondaryRel: string;
+  schemaRecsRel: string;
   componentLibraryRel: string;
   componentMapRel: string;
   analyticsConfigRel: string | null;
@@ -295,6 +296,12 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
   const secondaryRel = fxRel + '/planner-secondary.txt';
   consumerWrite(bc, secondaryRel, '');
 
+  // dev-build-astro declares schema_recommendations_path as a required handoff
+  // input (bound by the schema-conformance gate); plant a stub artifact.
+  const schemaRecsRel = fxRel + '/seo/schema-recommendations.md';
+  consumerWrite(bc, schemaRecsRel,
+    '# Schema Recommendations\n\nNo schema recommendations for the fixture site.\n');
+
   const componentLibraryRel = fxRel + '/component-library/_component-library.html';
   consumerWrite(bc, componentLibraryRel,
     spec.pages.length === 0 ? '<div></div>\n'
@@ -359,6 +366,7 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
     compositionsRel,
     writerManifestRel,
     secondaryRel,
+    schemaRecsRel,
     componentLibraryRel,
     componentMapRel,
     analyticsConfigRel,
