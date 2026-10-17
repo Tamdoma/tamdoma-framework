@@ -262,7 +262,7 @@ export function parseAvailabilityResult(payload: unknown): AvailabilityResult[] 
 
 const sleep = (milliseconds: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
-async function checkAvailabilityRequest(fetcher: FetchLike, token: string, account: CfHostingPoolEntry, name: string): Promise<Result<AvailabilityResult[], DomainPurchaseHalt>> {
+export async function checkAvailabilityRequest(fetcher: FetchLike, token: string, account: CfHostingPoolEntry, name: string): Promise<Result<AvailabilityResult[], DomainPurchaseHalt>> {
   const endpoint = '/accounts/' + account.account_id + '/registrar/domain-check';
   const response = await cfApiRequestWithRetry<{ result: unknown[] }>(fetcher, token, account.account_id, endpoint, 'registrar-domain-check', { method: 'POST', body: JSON.stringify({ domains: [name] }) }, { maxRetries: 2, initialBackoffSeconds: 2, sleep });
   if (!response.ok) {
@@ -282,7 +282,7 @@ interface RegistrationStatusPayload {
 // registrationRequestWithLookupRetry: on a network-error POST it looks the
 // domain up in the account's registration list and adopts that result instead
 // of re-POSTing.
-async function registerDomainRequest(fetcher: FetchLike, token: string, account: CfHostingPoolEntry, name: string): Promise<Result<{ terminal_status: string; payload: unknown }, DomainPurchaseHalt>> {
+export async function registerDomainRequest(fetcher: FetchLike, token: string, account: CfHostingPoolEntry, name: string): Promise<Result<{ terminal_status: string; payload: unknown }, DomainPurchaseHalt>> {
   const endpoint = '/accounts/' + account.account_id + '/registrar/registrations';
   const posted = await registrationRequestWithLookupRetry<{ result?: unknown }>(fetcher, token, account.account_id, name, endpoint, { method: 'POST', body: JSON.stringify({ domain_name: name, auto_renew: true }) }, { maxRetries: 2, initialBackoffSeconds: 2, sleep });
   if (!posted.ok) {
