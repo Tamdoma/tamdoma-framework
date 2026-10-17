@@ -147,7 +147,11 @@ test('disconnected: button with no handler leaves the panel hidden', async ({ pa
 // mini-blueprint variant recording itself, served unmodified.
 // ---------------------------------------------------------------------------
 
-const RECORDED_PAGE = path.resolve(HERE, '..', '..', '..', '..', 'workflow', 'scripts', 'recordings',
+// run.js copies test/ into a scratch root and symlinks the real kit/ into
+// it, so the recordings path resolves through the kit symlink in both a
+// direct in-tree run and a copied fixture-root run.
+const REAL_KIT = fs.realpathSync(path.resolve(HERE, '..', '..', 'kit'));
+const RECORDED_PAGE = path.resolve(REAL_KIT, '..', '..', '..', 'workflow', 'scripts', 'recordings',
   'variant-count-proofs', 'cases', 'mini-blueprint', 'plan', 'variant-01-first-batch.html');
 
 // Synthetic page: static smooth scrolling on the root (works with JS off,
