@@ -11,14 +11,17 @@
  * not RESOLVED stops the case and the report is recorded instead of a
  * session (.claude/workflow/scripts/lib/phase-capture.ts).
  *
- * Staged upstream recordings compose the finalize input surface (the
- * local-business walk through write-content and design-compose-batch):
- *   - output_path          recordings/design-compose-batch/artifacts/compositions/
- *   - component_map/root   live/component-library/
- *   - ia_path              live/ia/ia.md (staged at the producer pattern)
- *   - content_path         recordings/write-content/artifacts/content/
- *   - design_system_path   live/design-system/tokens.yaml
- *   - _secondary-units.txt live/secondary.txt (privacy, pre-staged)
+ * Staged upstream recordings compose the finalize input surface — the
+ * locked stage-2/family set from the leaf design ("that recording's
+ * composer output", D7), whose own recorded validation passed all gates:
+ *   - output_path          recordings/stage-2/output/ (templates/ + _secondary-units.txt)
+ *   - component_map        family/component-library/_component-map.json
+ *   - component_root       family/component-library/ (operator-bound input)
+ *   - ia_path              family/ia/architecture.md (staged at the producer pattern)
+ *   - content_path         family/content/
+ *   - design_system_path   family/design-system/tokens.yaml
+ *   - unit_specs_path      recordings/write-content/artifacts/unit-specs/
+ *   - asset surface        family/public/ (heater.png resolves under repo root)
  *
  * The worktree must be clean and committed: the consumer archives HEAD.
  *
@@ -52,7 +55,6 @@ import type { ResolverReport, UserOverlay } from '../../../../../hooks/types/con
 
 const ROOT: string = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
 const FIXTURES = path.join(ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'composition-spine');
-const LIVE = path.join(FIXTURES, 'live');
 const REC = path.join(FIXTURES, 'recordings');
 const REC_DIR = path.join(REC, 'finalize');
 
@@ -81,18 +83,20 @@ interface JsonObject {
   [key: string]: unknown;
 }
 
-// Recorded operator values for the finalize dispatch: objective plus the
-// required input no producer resolves (output_path is operator/workspace
-// territory) and the two handoff destinations.
+// Recorded operator values for the finalize dispatch: objective, the
+// operator-bound inputs (output_path is operator/workspace territory;
+// component_root has no producer or canonical pattern), and the two handoff
+// destinations.
 const OPERATOR_VALUES: UserOverlay = {
   objective:
     'Validate the composition deliverables for the Spine Fixture Plumbing site. ' +
     'Run every composition-validator gate in order over the staged ' +
-    'custom/about.json and templates/service.json, write the validation report ' +
+    'templates/service.json, write the validation report ' +
     'to _composition-notes.md and the vocabulary manifest to _vocabulary-manifest.json ' +
     'under output_path, and record the run in the handoff log.',
   inputs: {
     output_path: '/' + OUT_DIR_REL + '/',
+    component_root: '/' + DELIV + '/design/components/' + PROJECT + '/component-library/',
   },
   outputs: {
     deliverable_dir: '/' + OUT_DIR_REL + '/',
@@ -109,27 +113,37 @@ function stageSpec(): StageSpec {
     handoffRel: HANDOFF_REL,
     operatorValues: OPERATOR_VALUES,
     stageArtifacts: [
-      // The composition deliverables the finalize run validates.
-      { from: path.join(REC, 'design-compose-batch', 'artifacts', 'compositions'), to: OUT_DIR_REL },
-      // Pre-staged SECONDARY list (privacy) so Gate 0's --secondary file exists.
-      { from: path.join(LIVE, 'secondary.txt'), to: OUT_DIR_REL + '/_secondary-units.txt' },
+      // The composition deliverables the finalize run validates: stage-2's
+      // composer output (the only recorded all-gates-YES composition set).
+      { from: path.join(REC, 'stage-2', 'output', 'templates'), to: OUT_DIR_REL + '/templates' },
+      // Pre-staged SECONDARY list (contact) so Gate 0's --secondary file exists.
+      { from: path.join(REC, 'stage-2', 'output', '_secondary-units.txt'), to: OUT_DIR_REL + '/_secondary-units.txt' },
       // Producer-pattern destinations the resolver's canonical bindings hit.
       {
-        from: path.join(LIVE, 'component-library', '_component-map.json'),
+        from: path.join(FIXTURES, 'family', 'component-library', '_component-map.json'),
         to: DELIV + '/design/components/' + PROJECT + '/_component-map.json',
       },
       {
-        from: path.join(LIVE, 'component-library', '_component-library.html'),
+        from: path.join(FIXTURES, 'family', 'component-library', '_component-library.html'),
         to: DELIV + '/design/components/' + PROJECT + '/_component-library.html',
       },
-      { from: path.join(LIVE, 'ia', 'ia.md'), to: DELIV + '/architecture/ia/' + PROJECT + '.md' },
-      { from: path.join(REC, 'write-content', 'artifacts', 'content'), to: DELIV + '/writing/pages/' + PROJECT },
+      // component_root: the operator-bound input whose astroComponent paths
+      // (sections/*.astro) resolve under this staged library dir.
       {
-        from: path.join(LIVE, 'design-system', 'tokens.yaml'),
+        from: path.join(FIXTURES, 'family', 'component-library'),
+        to: DELIV + '/design/components/' + PROJECT + '/component-library',
+      },
+      { from: path.join(FIXTURES, 'family', 'ia', 'architecture.md'), to: DELIV + '/architecture/ia/' + PROJECT + '.md' },
+      { from: path.join(FIXTURES, 'family', 'content'), to: DELIV + '/writing/pages/' + PROJECT },
+      {
+        from: path.join(FIXTURES, 'family', 'design-system', 'tokens.yaml'),
         to: DELIV + '/design/systems/' + PROJECT + '/tokens.yaml',
       },
-      // Writer unit specs at the phase input's literal path; the validator
-      // substitutes [workspace]/[project] when a propsSource section needs them.
+      // Asset surface: the binding's /public/heater.png resolves beneath the
+      // repo root when the gate's asset_root is the checkout root.
+      { from: path.join(FIXTURES, 'family', 'public'), to: 'public' },
+      // Writer unit specs at the interpolated phase-input path
+      // (the draft emits [workspace]/[project] substituted).
       {
         from: path.join(REC, 'write-content', 'artifacts', 'unit-specs'),
         to: WS_REL + '/context/writing/' + PROJECT + '/unit-specs',
@@ -180,14 +194,15 @@ function writeRecording(consumer: ReplayConsumer, dir: string, result: CaptureSt
   (relativized.dispatches as { child_transcript_path?: string }[])[0].child_transcript_path = 'transcript-child.jsonl';
   writeJson(path.join(dir, 'session.json'), relativized);
 
-  // The validator writes its report under output_path. _vocabulary-manifest.json
-  // exists only when the run passes Gate 7, so it is recorded when present.
-  // The handoff log lands under the workspace logs tree.
+  // The validator writes its report and, when the run reaches Gate 7, the
+  // vocabulary manifest under output_path. A run that never reached Gate 7
+  // failed the criterion, so a missing manifest stops the driver.
   const notes = path.join(consumer.root, OUT_DIR_REL, '_composition-notes.md');
   if (!fs.existsSync(notes)) fail('validator did not write ' + OUT_DIR_REL + '/_composition-notes.md');
   record(consumer.root, notes, path.join(dir, 'output', '_composition-notes.md'));
   const vocab = path.join(consumer.root, OUT_DIR_REL, '_vocabulary-manifest.json');
-  if (fs.existsSync(vocab)) record(consumer.root, vocab, path.join(dir, 'output', '_vocabulary-manifest.json'));
+  if (!fs.existsSync(vocab)) fail('validator halted before Gate 7: ' + OUT_DIR_REL + '/_vocabulary-manifest.json not written');
+  record(consumer.root, vocab, path.join(dir, 'output', '_vocabulary-manifest.json'));
   const logSrc = path.join(consumer.root, String(OPERATOR_VALUES.outputs?.log_path).replace(/^\//, ''));
   if (fs.existsSync(logSrc)) record(consumer.root, logSrc, path.join(dir, 'output', 'log.md'));
 
