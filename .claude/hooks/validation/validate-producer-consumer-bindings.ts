@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { getSkillByName, getSkillInputs, getSkillRegistry } from '../infrastructure/skill-registry';
-import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
+import { batchParentFromContent } from '../infrastructure/frontmatter-utils';
 import { repoRoot } from '../infrastructure/paths';
 import { formatInvalidSelection, parseAllSelectablePhases } from '../infrastructure/phase-actor';
 import type {
@@ -191,12 +191,7 @@ function batchParentSkill(skillName: string): string | null {
   } catch {
     return null;
   }
-  const frontmatter = extractFrontmatter(content);
-  if (!frontmatter || isFrontmatterError(frontmatter)) return null;
-  const batch = frontmatter.batch;
-  if (typeof batch !== 'object' || batch === null || Array.isArray(batch)) return null;
-  const parent = (batch as Record<string, unknown>).parent;
-  return typeof parent === 'string' && parent.trim() !== '' ? parent : null;
+  return batchParentFromContent(content);
 }
 
 function consumerSkillInputs(skillName: string): InputManifest | null {
