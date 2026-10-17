@@ -384,11 +384,12 @@ function checkedProgression(
   const slot = snapshot.currentPhaseIndex === null
     ? null
     : getSlotForPhaseIndex(computePhaseSlots(progression.phases), snapshot.currentPhaseIndex);
-  if (!slot || !slot.phaseIndices.includes(progression.matchedIdx) ||
+  const indexedPhase = snapshot.currentPhaseIndex === null
+    ? null
+    : progression.phases[snapshot.currentPhaseIndex]?.name ?? null;
+  const staleTuple = snapshot.phase !== null && snapshot.phase !== indexedPhase;
+  if (staleTuple || !slot || !slot.phaseIndices.includes(progression.matchedIdx) ||
       openedAt === null || enteredAt === null || openedAt <= enteredAt) {
-    const indexedPhase = snapshot.currentPhaseIndex === null
-      ? null
-      : progression.phases[snapshot.currentPhaseIndex]?.name ?? null;
     return {
       result: {
         status: 'refused',
@@ -397,7 +398,7 @@ function checkedProgression(
         currentPhase: snapshot.phase ?? (snapshot.currentPhaseIndex !== null && snapshot.currentPhaseIndex < progression.phases.length
           ? progression.phases[snapshot.currentPhaseIndex].name
           : null),
-        staleTuple: snapshot.phase !== null && snapshot.phase !== indexedPhase
+        staleTuple
       },
       write: null
     };
