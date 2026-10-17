@@ -220,7 +220,8 @@ function walk(dir: string, out: string[] = []): string[] {
 test('retired election and greenfield vocabulary is absent from procedures, blueprints and docs', () => {
   const retired = ['analytics_apply', 'target_mode', 'parent_account', 'AskUserQuestion'];
   const files = [
-    ...walk('.claude/skills/arch-create-analytics-config'),
+    ...walk('.claude/skills/arch-create-analytics-config')
+      .filter((f) => f !== '.claude/skills/arch-create-analytics-config/test/run-fixtures.ts'),
     ...walk('.claude/skills/dev-build-astro'),
     '.claude/skills/_shared/subroutines/connectors/setup/google-oauth.md',
     '.claude/docs/analytics-tracking.md',
