@@ -117,7 +117,7 @@ export async function runLegacyRegistration(options: LegacyRegistrationOptions):
   const approvalPath = options.approvalPath ?? legacyPurchaseApprovalPath(options.ledgerPath);
   const fetcher = options.fetcher ?? cloudflareTransport().fetch;
   const recorded = await readLegacyPurchaseApproval(approvalPath);
-  if (!recorded.ok) throw recorded.error;
+  if (!recorded.ok) throw new DomainPurchaseHalt(recorded.error.code, recorded.error.message, { ...recorded.error.context, site_id: siteId });
   const record = recorded.value;
 
   const site = ledger.sites.find((entry) => entry.site_id === siteId);
