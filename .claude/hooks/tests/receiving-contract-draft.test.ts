@@ -126,10 +126,10 @@ const OUTPUTS_OVERLAY = {
 function allManifestEntryKeys(manifest: InputManifest): Set<string> {
   const keys = new Set<string>();
   for (const group of [manifest.required || [], manifest.optional || []]) {
-    group.forEach((entry) => keys.add(entry.key));
+    group.forEach((entry) => { keys.add(entry.key); });
   }
   for (const variant of manifest.variants || []) {
-    (variant.required || []).forEach((entry) => keys.add(entry.key));
+    (variant.required || []).forEach((entry) => { keys.add(entry.key); });
   }
   return keys;
 }
@@ -165,7 +165,7 @@ function admissionRequiredKeys(skill: string, route: string | null, handoff: Han
       const value = inputs[key] !== undefined ? inputs[key] : handoff[key];
       return Array.isArray(expected) ? expected.includes(value) : value === expected;
     });
-    if (matches) variant.required.forEach((entry) => required.add(entry.key));
+    if (matches) variant.required.forEach((entry) => { required.add(entry.key); });
   }
   return [...required].sort();
 }
