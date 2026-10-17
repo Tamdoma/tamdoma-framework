@@ -370,6 +370,8 @@ function replaySuspended(state: HookStateData, attempt: Attempt, held: Parameter
     }
     return 'unresolved: ' + verdict.conditions.map(conditionReason).join('; ');
   }
+  const source = workerTranscript(state, dispatch);
+  if (source.transcriptPath === null) return 'unresolved: no worker transcript to rebuild effort from';
   // The suspended completion never claimed the record; the replay claims it
   // so the recheck path's claim check stands. The completer reads the claim
   // off this snapshot, so mirror it locally.
@@ -385,26 +387,24 @@ function replaySuspended(state: HookStateData, attempt: Attempt, held: Parameter
     argsPath: dispatch.handoff_path,
     handoff: attempt.match.handoff,
     terminalEvidence: evidence ?? undefined,
-    effortEvidence: stop.agent_transcript_path !== undefined
-      ? {
-          kind: 'fork' as const,
-          transcriptPath: stop.agent_transcript_path,
-          agentId,
-          sessionId: dispatch.session_id,
-          hookEffortLevel: stop.effort_level ?? null,
-          lastAssistantMessage: stop.last_assistant_message ?? null
-        }
-      : undefined,
+    effortEvidence: {
+      kind: 'fork' as const,
+      transcriptPath: source.transcriptPath,
+      agentId,
+      sessionId: dispatch.session_id,
+      hookEffortLevel: stop.effort_level ?? null,
+      lastAssistantMessage: stop.last_assistant_message ?? null
+    },
     evidenceSource: 'cli-replay',
     recheck: true
   }, held);
   return result ?? 'unresolved: completer returned no result';
 }
 
-// A killed run completes again only on current terminal evidence plus the
+// A fork completes again only on current terminal evidence plus the
 // landed log: the ledger or the legacy transcript rule, rebuilt fork effort,
 // and the completer's own gates (a HALT or failed handback still blocks).
-function replayKilled(state: HookStateData, attempt: Attempt, held: Parameters<typeof completeDispatch>[2]): CompletionResult | string {
+function replayForkCompletion(state: HookStateData, attempt: Attempt, held: Parameters<typeof completeDispatch>[2]): CompletionResult | string {
   const { dispatch, handoff } = attempt.match;
   const ledger = ledgerEntry(state, dispatch);
   let terminalEvidence: string | undefined;
@@ -420,6 +420,9 @@ function replayKilled(state: HookStateData, attempt: Attempt, held: Parameters<t
     terminalEvidence = terminal.handback;
     effort = { transcriptPath: terminal.transcriptPath, agentId: terminal.agentId };
   }
+  if (effort.transcriptPath === null) {
+    return 'unresolved: no worker transcript to rebuild effort from';
+  }
   const logExists = (typeof handoff?.outputs?.log_path === 'string' || typeof dispatch.log_path === 'string');
   if (!logExists) {
     return 'unresolved: worker log never landed';
@@ -429,16 +432,14 @@ function replayKilled(state: HookStateData, attempt: Attempt, held: Parameters<t
     argsPath: dispatch.handoff_path,
     handoff,
     terminalEvidence,
-    effortEvidence: effort.transcriptPath !== null
-      ? {
-          kind: 'fork' as const,
-          transcriptPath: effort.transcriptPath,
-          agentId: effort.agentId,
-          sessionId: dispatch.session_id,
-          hookEffortLevel: dispatch.suspended_stop?.effort_level ?? null,
-          lastAssistantMessage: dispatch.suspended_stop?.last_assistant_message ?? null
-        }
-      : undefined,
+    effortEvidence: {
+      kind: 'fork' as const,
+      transcriptPath: effort.transcriptPath,
+      agentId: effort.agentId,
+      sessionId: dispatch.session_id,
+      hookEffortLevel: dispatch.suspended_stop?.effort_level ?? null,
+      lastAssistantMessage: dispatch.suspended_stop?.last_assistant_message ?? null
+    },
     evidenceSource: 'cli-replay',
     recheck: true
   }, held);
@@ -544,15 +545,14 @@ function main(): number {
       const outcome = replaySuspended(readHookState(true), { match, kind }, held);
       return reportAfterCompleting(outcome, args.step, dispatch);
     }
-    if (kind === 'killed') {
-      const outcome = replayKilled(readHookState(true), { match, kind }, held);
-      return reportAfterCompleting(outcome, args.step, dispatch);
-    }
-
     const gate = eligibility(match, workspacePhase());
     if (!gate.eligible) {
       console.log(`recheck-completion: refused: ${gate.reason} (step '${args.step}')`);
       return 1;
+    }
+    if (kind === 'killed' || dispatch.agent_id !== undefined || latestEvidenceRecord(dispatchIdOf(dispatch))?.dispatch_kind === 'fork') {
+      const outcome = replayForkCompletion(readHookState(true), { match, kind }, held);
+      return reportAfterCompleting(outcome, args.step, dispatch);
     }
     const result = completeDispatchResult(dispatch, {
       skillName: dispatch.skill,
