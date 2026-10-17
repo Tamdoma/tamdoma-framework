@@ -74,8 +74,11 @@ interface FidelityFixture {
   kind: 'fidelity';
   expectStatus: string;
   expectIncludes?: string[];
+  expectExcludes?: string[];
   mockup: string;
   components: Record<string, string>;
+  library?: string;
+  libraryFile?: string;
 }
 
 type FixtureDescriptor = CompositionFixture | FidelityFixture;
@@ -148,7 +151,17 @@ function materializeFixture(name: string): { fixture: FixtureDescriptor; extraAr
     for (const [filename, content] of Object.entries(fixture.components)) {
       writeFile(path.join(projectPath, 'src', 'components', filename), content);
     }
-    return { fixture, extraArgs: [projectPath, '--mockup-path', mockupPath, '--strict'] };
+    const extraArgs = [projectPath, '--mockup-path', mockupPath, '--strict'];
+    const libraryPath = path.join(projectPath, '_component-library.html');
+    if (typeof fixture.library === 'string') {
+      writeFile(libraryPath, fixture.library);
+    } else if (typeof fixture.libraryFile === 'string' && fixture.libraryFile !== '') {
+      fs.copyFileSync(path.join(REPO_ROOT, fixture.libraryFile), libraryPath);
+    }
+    if (fs.existsSync(libraryPath)) {
+      extraArgs.push('--component-library-path', libraryPath);
+    }
+    return { fixture, extraArgs };
   }
 
   throw new Error(`fixture ${name}: unknown kind ${JSON.stringify((fixture as { kind?: unknown }).kind)}`);
@@ -201,6 +214,9 @@ for (const name of fixtureNames) {
     ).toBe(true);
     for (const expected of fixture.expectIncludes ?? []) {
       expect(result.output.includes(expected), `fixture ${name} expected output to include ${JSON.stringify(expected)}\n${result.output}`).toBe(true);
+    }
+    for (const excluded of fixture.expectExcludes ?? []) {
+      expect(result.output.includes(excluded), `fixture ${name} expected output not to include ${JSON.stringify(excluded)}\n${result.output}`).toBe(false);
     }
   });
 }
