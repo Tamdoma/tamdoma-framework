@@ -372,6 +372,23 @@ test('manifest: a failed unit-less record refuses close', () => {
   expect(runDecide({ from: 'units', manifest: m }).status).toBe('refused');
 });
 
+test('manifest: complete units do not excuse a HALT without a later same-skill completion', () => {
+  resetAll();
+  blueprintState('test-fp-gate', 'units', 0);
+  const manifest: string = specRef(writeManifest('halt-with-units.json', ['u1']));
+  const failed: Seeded = seedRecord(WORKER, 'units', 'test-fp-gate', 10, { manifestPath: manifest, units: ['u1'] });
+  const dispatch = readHookState(true).skill_dispatches[failed.key];
+  completeDispatch(dispatch, { skillName: WORKER, argsPath: failed.arg, handoff: failed.handoff, terminalEvidence: HALT_TEXT });
+  expect(readHookState(true).skill_dispatches[failed.key].failure_evidence).toContain('HALT:');
+  expect(attributedProblems(failed.key).length).toBe(1);
+  expect(runDecide({ from: 'units', manifest }).status).toBe('refused');
+  const afterFailure: number = readHookState(true).skill_dispatches[failed.key].completed_at - readState().phaseEnteredAt + 1;
+  seedRecord(OTHER, 'units', 'test-fp-gate', afterFailure, { manifestPath: manifest, units: ['u1'] });
+  expect(runDecide({ from: 'units', manifest }).status).toBe('refused');
+  seedRecord(WORKER, 'units', 'test-fp-gate', afterFailure + 2, { manifestPath: manifest, units: ['u1'] });
+  expect(runDecide({ from: 'units', manifest }).status).toBe('advanced');
+});
+
 test('manifest: a later same-skill clean record supersedes the failed one', () => {
   resetAll();
   blueprintState('test-fp-gate', 'units', 0);
