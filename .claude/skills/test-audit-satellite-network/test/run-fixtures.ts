@@ -65,6 +65,7 @@ declare const process: { env: Record<string, string | undefined>; exit: (code?: 
 declare const Bun: {
   argv: string[];
   spawnSync: (options: { cmd: string[]; stdout?: 'pipe'; stderr?: 'pipe' }) => { exitCode: number };
+  serve: (options: { port: number; hostname: string; fetch: (req: Request) => Response | Promise<Response> }) => { port: number; stop: (closeActive?: boolean) => void };
 };
 
 // checkoutRoot holds the real .claude; scratchRoot is the scratch repo the
@@ -148,6 +149,53 @@ function printResults(results: CaseResult[]): void {
       for (const line of result.detail.split('\n')) console.log('  ' + line);
     }
   }
+}
+
+// dilutor-liveness: every dilutor URL in fixtures is a live route on this
+// in-process server; runPerSite is awaited, so the single event loop answers.
+// `dilutorRequests` logs request order for dedup and retry assertions.
+const dilutorRequests: string[] = [];
+const dilutorServer = Bun.serve({
+  port: 0,
+  hostname: '127.0.0.1',
+  fetch(req: Request): Response | Promise<Response> {
+    const path = new URL(req.url).pathname;
+    if (path !== '/hang') dilutorRequests.push(path);
+    if (path === '/live' || path === '/live-2' || path === '/new-authority') return new Response('ok', { status: 200 });
+    if (path === '/redirect') return Response.redirect(dilutorBase + '/live', 302);
+    if (path.startsWith('/hop')) return Response.redirect(dilutorBase + '/hop' + String(Number(path.slice(4)) + 1), 302);
+    if (path === '/hop7') return new Response('deep ok', { status: 200 });
+    if (path === '/loop-a') return Response.redirect(dilutorBase + '/loop-b', 302);
+    if (path === '/loop-b') return Response.redirect(dilutorBase + '/loop-a', 302);
+    if (path === '/challenge') return new Response('ok', { status: 200, headers: { 'cf-mitigated': 'challenge' } });
+    if (path === '/forbidden') return new Response('no', { status: 403 });
+    if (path === '/ratelimited') return new Response('slow', { status: 429 });
+    if (path === '/missing') return new Response('gone', { status: 404 });
+    if (path === '/down') return new Response('boom', { status: 500 });
+    if (path === '/flaky') {
+      const hits = dilutorRequests.filter((entry) => entry === '/flaky').length;
+      return hits < 2 ? new Response('boom', { status: 500 }) : new Response('ok', { status: 200 });
+    }
+    return new Promise<Response>(() => {});
+  }
+});
+const dilutorBase = `http://127.0.0.1:${dilutorServer.port}`;
+
+// Real write-network-link-plan 0.1.0 shape: a page carrying no dilutors is
+// absent, so fixture sites cite a URL on every page, or use perPageUrls
+// overrides for the outcome matrix.
+function writeDilutorsManifest(siteRoot: string, siteId: string, slugs: string[], perPageUrls?: (slug: string) => string): void {
+  writeJson(join(siteRoot, '04-content', 'dilutors.json'), {
+    schema_version: '0.1.0',
+    site_id: siteId,
+    mode: 'production',
+    generated_at: '2026-05-09T00:00:00.000Z',
+    dilutor_count_range: { min: 1, max: 1 },
+    pages: slugs.map((slug) => ({
+      slug,
+      dilutors: [{ url: perPageUrls ? perPageUrls(slug) : dilutorBase + '/live', title: 'Fixture Authority', source: 'fresh', verified_at: '2026-05-09T00:00:00.000Z' }]
+    }))
+  });
 }
 
 interface SiteOptions {
@@ -576,7 +624,7 @@ function makeSite(siteId: string, options: SiteOptions = {}): string {
     },
     cross_links: []
   })), 'footer');
-  writeJson(join(siteRoot, '04-content', 'dilutors.json'), { urls: [{ url: 'https://dilutor.example/', status: options.deadDilutor ? 500 : 200, live: !options.deadDilutor }] });
+  writeDilutorsManifest(siteRoot, siteId, pages.map((page) => page.slug), options.deadDilutor ? () => dilutorBase + '/missing' : undefined);
   writeJson(join(siteRoot, '04-content', 'weave-manifest.json'), {
     _schema_version: '1.0.0',
     site_id: siteId,
@@ -1629,7 +1677,14 @@ const writeReviewGapSite = async (siteId: string, bodyText: string): Promise<str
   });
   writeJson(join(siteRoot, '02-schema', 'schema.json'), { pages: [] });
   writeJson(join(siteRoot, '04-content', 'link-plan.json'), { links: [] });
-  writeJson(join(siteRoot, '04-content', 'dilutors.json'), { urls: [] });
+  writeJson(join(siteRoot, '04-content', 'dilutors.json'), {
+    schema_version: '0.1.0',
+    site_id: siteId,
+    mode: 'production',
+    generated_at: '2026-05-10T00:00:00.000Z',
+    dilutor_count_range: { min: 1, max: 1 },
+    pages: [{ slug: 'home', dilutors: [{ url: 'https://gap-dilutor.example/', title: 'Gap Authority', source: 'fresh', verified_at: '2026-05-10T00:00:00.000Z' }] }]
+  });
   writeJson(join(siteRoot, '04-content', 'weave-manifest.json'), { pages: [] });
   writeJson(join(siteRoot, '04-content', 'chrome.json'), chromeJsonFixture(siteId));
   writeText(join(siteRoot, '05-design-system', 'tokens.yaml'), 'schema_version: ' + JSON.stringify('1.0.0') + ' site ' + siteId + String.fromCharCode(10));
@@ -1907,7 +1962,14 @@ async function writeReviewNetwork(networkId: string, controlRoot: string, sites:
     });
     writeJson(join(siteRoot, '02-schema', 'schema.json'), { pages: [] });
     writeJson(join(siteRoot, '04-content', 'link-plan.json'), { links: [] });
-    writeJson(join(siteRoot, '04-content', 'dilutors.json'), { urls: [] });
+    writeJson(join(siteRoot, '04-content', 'dilutors.json'), {
+      schema_version: '0.1.0',
+      site_id: site.siteId,
+      mode: 'production',
+      generated_at: '2026-05-10T00:00:00.000Z',
+      dilutor_count_range: { min: 1, max: 1 },
+      pages: [{ slug: 'home', dilutors: [{ url: 'https://held-dilutor.example/', title: 'Held Authority', source: 'fresh', verified_at: '2026-05-10T00:00:00.000Z' }] }]
+    });
     writeJson(join(siteRoot, '04-content', 'weave-manifest.json'), { pages: [] });
     writeJson(join(siteRoot, '04-content', 'chrome.json'), chromeJsonFixture(site.siteId));
     writeText(join(siteRoot, '05-design-system', 'tokens.yaml'), 'schema_version: "1.0.0" site ' + site.siteId + '\n');
@@ -2829,9 +2891,207 @@ async function run(): Promise<CaseResult[]> {
   results.push(await clientLinkFailureCase('rank', 'text-mismatch'));
   results.push(await clientLinkFailureCase('rank', 'extra-item-link'));
 
-  results.push(await expectHalt('DILUTOR_LIVENESS_FAILED', 'DILUTOR_LIVENESS_FAILED', async () => {
+  results.push(await expectHalt('dilutor liveness dead URL halts DILUTOR_LIVENESS_FAILED', 'DILUTOR_LIVENESS_FAILED', async () => {
     reset();
     await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { deadDilutor: true })));
+  }));
+
+  results.push(await captureCase('dilutor liveness pass dedups one URL cited by every page', async () => {
+      reset();
+      dilutorRequests.length = 0;
+      const site = makeSite('site-1');
+      const readiness = await runPerSite(perSiteHandoff('site-1', site));
+      const row = readiness.checks.find((check) => check.id === 'check-dilutor-liveness');
+      if (!row || row.status !== 'pass') fail('row.status pass');
+      const details = JSON.parse(row.details) as { urls: Array<{ url: string; final_url: string; status: number; outcome: string; cited_by: string[]; attempts: number }>; distinct_urls: number; requests: number };
+      const pageCount = (JSON.parse(readFileSync(join(site, '04-content', 'dilutors.json'), 'utf8')) as { pages: unknown[] }).pages.length;
+      const one = details.urls.find((entry) => entry.url === dilutorBase + '/live');
+      if (!(one && details.distinct_urls === 1 && one.cited_by.length === pageCount && one.attempts === 1 && details.requests === 1 && dilutorRequests.filter((path) => path === '/live').length === 1)) fail('one request, all pages cited, one attempt');
+      return 'pass' as const;
+  }));
+
+  results.push(await captureCase('dilutor liveness redirect to 200 keeps original and final urls', async () => {
+      reset();
+      const site = makeSite('site-1');
+      writeDilutorsManifest(site, 'site-1', ['home'], () => dilutorBase + '/redirect');
+      try {
+        const readiness = await runPerSite(perSiteHandoff('site-1', site));
+        const row = readiness.checks.find((check) => check.id === 'check-dilutor-liveness');
+        const one = row === undefined ? undefined : (JSON.parse(row.details) as { urls: Array<{ url: string; final_url: string; status: number; outcome: string }> }).urls[0];
+        if (!(one && one.outcome === 'live' && one.url === dilutorBase + '/redirect' && one.final_url === dilutorBase + '/live' && one.status === 200)) fail('original and final urls kept');
+        return 'pass' as const;
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        if (error instanceof AuditHalt) fail('halted: ' + error.code + ' ' + error.message);
+        throw error;
+      }
+  }));
+
+  results.push(await captureCase('dilutor liveness retried 5xx passes on second attempt', async () => {
+      reset();
+      dilutorRequests.length = 0;
+      const site = makeSite('site-1');
+      writeDilutorsManifest(site, 'site-1', ['home'], () => dilutorBase + '/flaky');
+      try {
+        const readiness = await runPerSite(perSiteHandoff('site-1', site));
+        const row = readiness.checks.find((check) => check.id === 'check-dilutor-liveness');
+        const one = row === undefined ? undefined : (JSON.parse(row.details) as { urls: Array<{ outcome: string; attempts: number }> }).urls[0];
+        if (!(one && one.outcome === 'live' && one.attempts === 2 && dilutorRequests.filter((path) => path === '/flaky').length === 2)) fail('retry then pass, two requests');
+        return 'pass' as const;
+      } catch (error) {
+        if (error instanceof FixtureFail) throw error;
+        if (error instanceof AuditHalt) fail('halted: ' + error.code);
+        throw error;
+      }
+  }));
+
+  results.push(await captureCase('dilutor liveness challenge and 4xx halt unverified naming each url', async () => {
+      reset();
+      const site = makeSite('site-1', { pages: 4 });
+      const challenged = ['/challenge', '/forbidden', '/ratelimited', '/live'];
+      writeDilutorsManifest(site, 'site-1', ['p1', 'p2', 'p3', 'p4'], (slug) => dilutorBase + challenged[Number(slug.slice(1)) - 1]);
+      try {
+        await runPerSite(perSiteHandoff('site-1', site));
+        fail('runPerSite did not halt');
+      } catch (error) {
+        if (!(error instanceof CheckResultHalt && error.code === 'DILUTOR_LIVENESS_UNVERIFIED')) throw error;
+        const details = JSON.parse(error.checkResult.details) as { urls: Array<{ url: string; status: number; outcome: string }> };
+        const byUrl = new Map(details.urls.map((entry) => [entry.url, entry]));
+        const challenge = byUrl.get(dilutorBase + '/challenge');
+        const forbidden = byUrl.get(dilutorBase + '/forbidden');
+        const ratelimited = byUrl.get(dilutorBase + '/ratelimited');
+        const live = byUrl.get(dilutorBase + '/live');
+        if (!(challenge && challenge.outcome === 'challenge' && challenge.status === 200
+          && forbidden && forbidden.status === 403 && forbidden.outcome === 'unverified'
+          && ratelimited && ratelimited.status === 429 && ratelimited.outcome === 'unverified'
+          && live && live.outcome === 'live')) fail('unverified urls named with status, live url still probed');
+        return 'pass' as const;
+      }
+  }));
+
+  results.push(await captureCase('dilutor liveness 404 and persistent 5xx halt dead with reasons', async () => {
+      reset();
+      dilutorRequests.length = 0;
+      const site = makeSite('site-1', { pages: 2 });
+      writeDilutorsManifest(site, 'site-1', ['p1', 'p2'], (slug) => dilutorBase + (slug === 'p1' ? '/missing' : '/down'));
+      try {
+        await runPerSite(perSiteHandoff('site-1', site));
+        fail('runPerSite did not halt');
+      } catch (error) {
+        if (!(error instanceof CheckResultHalt && error.code === 'DILUTOR_LIVENESS_FAILED')) throw error;
+        const details = JSON.parse(error.checkResult.details) as { urls: Array<{ url: string; outcome: string; reason: string; attempts: number }> };
+        const missing = details.urls.find((entry) => entry.url === dilutorBase + '/missing');
+        const down = details.urls.find((entry) => entry.url === dilutorBase + '/down');
+        if (!(missing && missing.outcome === 'dead' && missing.reason === 'status-404' && missing.attempts === 1
+          && down && down.outcome === 'dead' && down.reason === 'status-500' && down.attempts === 2
+          && dilutorRequests.filter((path) => path === '/missing').length === 1
+          && dilutorRequests.filter((path) => path === '/down').length === 2)) fail('dead reasons and attempt counts');
+        return 'pass' as const;
+      }
+  }));
+
+  results.push(await captureCase('dilutor liveness redirect loop and hop limit halt dead', async () => {
+      reset();
+      const site = makeSite('site-1', { pages: 2 });
+      writeDilutorsManifest(site, 'site-1', ['p1', 'p2'], (slug) => dilutorBase + (slug === 'p1' ? '/loop-a' : '/hop1'));
+      try {
+        await runPerSite(perSiteHandoff('site-1', site));
+        fail('runPerSite did not halt');
+      } catch (error) {
+        if (!(error instanceof CheckResultHalt && error.code === 'DILUTOR_LIVENESS_FAILED')) throw error;
+        const details = JSON.parse(error.checkResult.details) as { urls: Array<{ url: string; reason: string; attempts: number }> };
+        const loop = details.urls.find((entry) => entry.url === dilutorBase + '/loop-a');
+        const deep = details.urls.find((entry) => entry.url === dilutorBase + '/hop1');
+        if (!(loop && loop.reason === 'redirect_loop' && loop.attempts === 1
+          && deep && deep.reason === 'redirect_hop_limit' && deep.attempts === 1)) fail('loop and hop-limit reasons, no retries');
+        return 'pass' as const;
+      }
+  }));
+
+  results.push(await captureCase('dilutor liveness connection failure retries once then halts dead', async () => {
+      reset();
+      const dead = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => new Response('x') });
+      const deadPort = dead.port;
+      dead.stop(true);
+      const site = makeSite('site-1', { pages: 1 });
+      writeDilutorsManifest(site, 'site-1', ['p1'], () => 'http://127.0.0.1:' + String(deadPort) + '/gone');
+      try {
+        await runPerSite(perSiteHandoff('site-1', site));
+        fail('runPerSite did not halt');
+      } catch (error) {
+        if (!(error instanceof CheckResultHalt && error.code === 'DILUTOR_LIVENESS_FAILED')) throw error;
+        const details = JSON.parse(error.checkResult.details) as { urls: Array<{ reason: string; attempts: number }> };
+        const row = details.urls[0];
+        if (!(row && row.reason === 'connection_failure' && row.attempts === 2)) fail('connection failure retried once');
+        return 'pass' as const;
+      }
+  }));
+
+  results.push(await captureCase('dilutor liveness timeout retries once then halts dead', async () => {
+      reset();
+      const site = makeSite('site-1', { pages: 1 });
+      writeDilutorsManifest(site, 'site-1', ['p1'], () => dilutorBase + '/hang');
+      try {
+        await runPerSite(perSiteHandoff('site-1', site));
+        fail('runPerSite did not halt');
+      } catch (error) {
+        if (!(error instanceof CheckResultHalt && error.code === 'DILUTOR_LIVENESS_FAILED')) throw error;
+        const details = JSON.parse(error.checkResult.details) as { urls: Array<{ reason: string; attempts: number }> };
+        const row = details.urls[0];
+        if (!(row && row.reason === 'timeout' && row.attempts === 2)) fail('timeout retried once');
+        return 'pass' as const;
+      }
+  }));
+
+  results.push(await captureCase('dilutor liveness missing manifest halts through failure path with loader code', async () => {
+      reset();
+      const site = makeSite('site-1');
+      rmSync(join(site, '04-content', 'dilutors.json'));
+      try {
+        await runPerSite(perSiteHandoff('site-1', site));
+        fail('runPerSite did not halt');
+      } catch (error) {
+        if (!(error instanceof AuditHalt && error.code === 'DILUTORS_MISSING' && error.message.includes('dilutors.json'))) throw error;
+        const failedDir = readdirSync(site).find((entry) => entry.startsWith('08-audit.failed.event-'));
+        if (failedDir === undefined) fail('failed audit dir rename');
+        const readiness = readJsonFile<{ overall_status: string; halt_code: string }>(join(site, failedDir, 'deploy-readiness.json'));
+        if (!(readiness.overall_status === 'fail' && readiness.halt_code === 'DILUTORS_MISSING')) fail('failed readiness readable post-rename');
+        return 'pass' as const;
+      }
+  }));
+
+  results.push(await captureCase('dilutor liveness invalid manifest halts naming file and field', async () => {
+      reset();
+      const site = makeSite('site-1');
+      writeJson(join(site, '04-content', 'dilutors.json'), { urls: [] });
+      try {
+        await runPerSite(perSiteHandoff('site-1', site));
+        fail('runPerSite did not halt');
+      } catch (error) {
+        if (!(error instanceof AuditHalt && error.code === 'DILUTORS_INVALID' && error.message.includes('dilutors.json') && error.message.includes('pages'))) throw error;
+        return 'pass' as const;
+      }
+  }));
+
+  results.push(await captureCase('dilutor liveness mixed pass and dead writes per-url evidence post-rename', async () => {
+      reset();
+      const site = makeSite('site-1', { pages: 2 });
+      writeDilutorsManifest(site, 'site-1', ['p1', 'p2'], (slug) => dilutorBase + (slug === 'p1' ? '/live' : '/missing'));
+      try {
+        await runPerSite(perSiteHandoff('site-1', site));
+        fail('runPerSite did not halt');
+      } catch (error) {
+        if (!(error instanceof CheckResultHalt && error.code === 'DILUTOR_LIVENESS_FAILED')) throw error;
+        const failedDir = readdirSync(site).find((entry) => entry.startsWith('08-audit.failed.event-'));
+        if (failedDir === undefined) fail('failed audit dir rename');
+        const readiness = readJsonFile<{ checks: Array<{ id: string; status: string; details: string }> }>(join(site, failedDir, 'deploy-readiness.json'));
+        const row = readiness.checks.find((check) => check.id === 'check-dilutor-liveness');
+        const details = row === undefined ? undefined : (JSON.parse(row.details) as { urls: Array<{ url: string; outcome: string }> });
+        const live = details === undefined ? undefined : details.urls.find((entry) => entry.url === dilutorBase + '/live');
+        const missing = details === undefined ? undefined : details.urls.find((entry) => entry.url === dilutorBase + '/missing');
+        if (!(row && row.status === 'fail' && live && live.outcome === 'live' && missing && missing.outcome === 'dead')) fail('per-url evidence inside failed readiness');
+        return 'pass' as const;
+      }
   }));
 
   results.push(await captureCase('check-image-slots-and-exif passes with no photos.json', async () => {
@@ -4112,6 +4372,7 @@ try {
     : await run();
 } finally {
   process.chdir(checkoutRoot);
+  dilutorServer.stop(true);
   rmSync(scratchRoot, { recursive: true, force: true });
 }
 printResults(results);
