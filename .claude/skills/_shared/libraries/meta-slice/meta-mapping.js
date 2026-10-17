@@ -1,12 +1,31 @@
 function normalizeRouteKey(route) {
-  const withoutFragment = route.split('#')[0];
+  const unquoted = route.replace(/^`|`$/g, '');
+  const withoutFragment = unquoted.split('#')[0];
   const withLeadingSlash = withoutFragment.startsWith('/') ? withoutFragment : `/${withoutFragment}`;
   const lower = withLeadingSlash.toLowerCase();
   return lower.length > 1 ? lower.replace(/\/+$/, '') : lower;
 }
 
 function splitMarkdownRow(line) {
-  return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(cell => cell.trim());
+  const trimmed = line.trim().replace(/^\|/, '').replace(/\|$/, '');
+  const cells = [];
+  let cell = '';
+  for (let index = 0; index < trimmed.length; index += 1) {
+    const char = trimmed[index];
+    if (char === '\\' && index + 1 < trimmed.length) {
+      cell += trimmed[index + 1];
+      index += 1;
+      continue;
+    }
+    if (char === '|') {
+      cells.push(cell.trim());
+      cell = '';
+      continue;
+    }
+    cell += char;
+  }
+  cells.push(cell.trim());
+  return cells;
 }
 
 function cleanFieldName(value) {
@@ -34,12 +53,14 @@ function parsePageMappingTables(lines, records) {
     if (!current.route) return;
     const routeKey = normalizeRouteKey(current.route);
     const existing = records.get(routeKey);
-    records.set(routeKey, {
-      route: existing ? existing.route : current.route,
-      title: existing && existing.title ? existing.title : current.title || '',
-      description: existing && existing.description ? existing.description : current.description || '',
-      primary_keyword: current.primary_keyword || (existing ? existing.primary_keyword : '') || ''
-    });
+    if (existing) {
+      records.set(routeKey, {
+        route: existing.route,
+        title: existing.title || current.title || '',
+        description: existing.description || current.description || '',
+        primary_keyword: current.primary_keyword || existing.primary_keyword || ''
+      });
+    }
     current = {};
   };
 
