@@ -1865,8 +1865,13 @@ test('CLI overlay overrides blueprint phase inputs for required keys', () => {
   const report = JSON.parse(result.stdout) as ResolverReport;
   expect(report.draft_handoff.inputs?.deploy_mode, 'Overlay should override phase deploy_mode').toBe('satellite');
   expect(report.resolved_fields.some(field => field.key === 'deploy_mode' && field.source === 'user_overlay'), 'Should report user overlay source').toBe(true);
-  expect(report.missing_fields.some(field => field.key === 'site_id'), 'Satellite variant should be active after overlay').toBe(true);
-  expect(!report.missing_fields.some(field => field.key === 'pitch_id'), 'Pitch variant should not be active after overlay').toBe(true);
+  // The phase routes per-pitch, so the draft's receiving manifest is
+  // phases/per-pitch.md: its only variant lane fires on deploy_mode=pitch,
+  // and site_id exists only in the SKILL.md manifest. Overlaying satellite
+  // activates no lane — required inputs reduce to deploy_mode itself.
+  expect(!report.missing_fields.some(field => field.key === 'site_id'), 'site_id exists only in the SKILL.md manifest, not the receiving per-pitch manifest').toBe(true);
+  expect(!report.missing_fields.some(field => field.key === 'pitch_id'), 'pitch variant lane must not fire when overlay sets satellite').toBe(true);
+  expect(report.missing_fields.every(field => field.key.startsWith('outputs.')), 'only output keys may be missing under the receiving manifest').toBe(true);
 }, { timeout: 120000 });
 
 for (const [phase, skill] of [['outline', 'dev-create-pitch'], ['pitch-copy', 'write-draft-pitch-copy']] as const) {
