@@ -26,6 +26,7 @@ import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontm
 import { resolveRouteEntries, readSubroutineInputs, readSubroutineFrontmatter } from '../infrastructure/subroutine-registry';
 import { getSkillByName } from '../infrastructure/skill-registry';
 import { validateHandoffSchema, createHandoffValidationContext } from '../validation/validate-handoff-schema';
+import { getPendingVerificationGate, resetState } from '../infrastructure/hook-state';
 import type { HandoffObject } from '../types/contracts';
 
 const REPO = process.cwd();
@@ -36,77 +37,124 @@ const NL = String.fromCharCode(10);
 // (skill, route)? Mirrors the runtime binder + receiving-manifest rule.
 // ============================================================================
 
-interface ManifestKeys {
-  inputs: Set<string>;   // required + optional + variant-required keys (declared)
-  outputs: Set<string>;  // declared outputs
+interface ManifestClauses {
+  required: Set<string>;   // unconditionally required inputs
+  variants: Array<{ when: Record<string, unknown>; required: Set<string> }>;
 }
 
-function manifestKeys(frontmatter: Record<string, unknown> | null | undefined): ManifestKeys {
-  const inputs = new Set<string>();
-  const outputs = new Set<string>();
-  const manifest = (frontmatter?.inputs ?? null) as { required?: unknown; optional?: unknown; variants?: unknown } | null;
-  const record = (entry: unknown): void => {
-    const key = (entry as { key?: unknown })?.key;
-    if (typeof key === 'string' && key !== '') inputs.add(key);
+function manifestClauses(frontmatter: Record<string, unknown> | null | undefined): ManifestClauses {
+  const required = new Set<string>();
+  const variants: Array<{ when: Record<string, unknown>; required: Set<string> }> = [];
+  const manifest = (frontmatter?.inputs ?? null) as { required?: unknown; variants?: unknown } | null;
+  const keysOf = (list: unknown): Set<string> => {
+    const keys = new Set<string>();
+    if (Array.isArray(list)) {
+      for (const entry of list) {
+        const key = (entry as { key?: unknown })?.key;
+        if (typeof key === 'string' && key !== '') keys.add(key);
+      }
+    }
+    return keys;
   };
   if (manifest) {
-    for (const group of [manifest.required, manifest.optional]) {
-      if (Array.isArray(group)) group.forEach(record);
-    }
+    for (const key of keysOf(manifest.required)) required.add(key);
     if (Array.isArray(manifest.variants)) {
-      for (const variant of manifest.variants) {
-        const required = (variant as { required?: unknown })?.required;
-        if (Array.isArray(required)) required.forEach(record);
+      for (const raw of manifest.variants) {
+        const v = raw as { when?: unknown; required?: unknown };
+        variants.push({
+          when: v.when && typeof v.when === 'object' && !Array.isArray(v.when) ? v.when as Record<string, unknown> : {},
+          required: keysOf(v.required)
+        });
       }
     }
   }
-  const outs = frontmatter?.outputs;
-  if (Array.isArray(outs)) {
-    for (const entry of outs) {
-      const key = (entry as { key?: unknown })?.key;
-      if (typeof key === 'string' && key !== '') outputs.add(key);
-    }
-  }
-  return { inputs, outputs };
+  return { required, variants };
 }
 
-function skillManifestKeys(skill: string): ManifestKeys {
+function skillManifestClauses(skill: string): ManifestClauses {
   const p = path.join(REPO, '.claude', 'skills', skill, 'SKILL.md');
   const fm = fs.existsSync(p) ? extractFrontmatter(fs.readFileSync(p, 'utf8')) : null;
-  return manifestKeys(fm && !isFrontmatterError(fm) ? fm : null);
+  return manifestClauses(fm && !isFrontmatterError(fm) ? fm : null);
 }
 
 /**
- * Keys bindable on (skill, route): the receiving manifest's declared inputs
- * (required/optional/variant — declaration is the binding source; a missing
- * optional value fails closed at runtime, which D5 keeps) and declared
- * outputs, plus always-carried outputs, plus derived bindings (dist_root when
- * project_path binds).
+ * The dispatch context a binding source is evaluated under. Route contexts
+ * carry no blueprint, phase or phase inputs: a handoff on a route may be a
+ * bare direct dispatch, so only route-independent guarantees count.
  */
-function bindableKeys(skill: string, route: string | null): Set<string> {
-  let keys: ManifestKeys;
-  const entry = route === null ? undefined : getSkillByName(skill)?.routes?.[route]?.[0];
+interface BindingContext {
+  route: string | null;
+  phase: string | null;
+  blueprint: string | null;
+  inputs: Record<string, unknown>;   // unconditionally carried phase inputs
+}
+
+/** Mirrors activeRequiredEntries' when-matching against context constants. */
+function variantGuaranteed(variant: { when: Record<string, unknown> }, skill: string, ctx: BindingContext): boolean {
+  const when = variant.when;
+  for (const [key, expected] of Object.entries(when)) {
+    let actual: unknown;
+    if (key === 'route') actual = ctx.route;
+    else if (key === 'skill') actual = skill;
+    else if (key === 'phase') actual = ctx.phase;
+    else if (key === 'blueprint') actual = ctx.blueprint;
+    else if (Object.prototype.hasOwnProperty.call(ctx.inputs, key)) actual = ctx.inputs[key];
+    else return false;   // value not guaranteed for every dispatch on this context
+    if (Array.isArray(expected)) {
+      if (!expected.includes(actual)) return false;
+    } else if (actual !== expected) return false;
+  }
+  return true;
+}
+
+/**
+ * Keys bindable on (skill, ctx) per design decision 1.1: a required input of
+ * the receiving procedure, a variant-required input whose `when` is true for
+ * every dispatch in this context, a carried output (log_path always,
+ * deliverable_dir unless the skill output-type is log — the resolver requires
+ * exactly these), or a derived binding (dist_root when project_path binds).
+ * Optional inputs, inactive variants and merely-declared outputs are NOT
+ * sources: the dispatch may omit them and the gate then fails unbound.
+ */
+function bindableKeys(skill: string, ctx: BindingContext): Set<string> {
+  let clauses: ManifestClauses;
+  const entry = ctx.route === null ? undefined : getSkillByName(skill)?.routes?.[ctx.route]?.[0];
   if (entry === undefined) {
-    keys = skillManifestKeys(skill);
+    clauses = skillManifestClauses(skill);
   } else {
     const read = readSubroutineInputs(skill, entry);
     if (read.kind === 'inputs') {
-      const fm = readSubroutineFrontmatter(skill, entry);
-      const outputs = fm.status === 'ok' ? manifestKeys(fm.frontmatter).outputs : new Set<string>();
-      const inputs = new Set<string>();
+      const required = new Set<string>();
+      const variants: ManifestClauses['variants'] = [];
       const m = read.manifest;
-      for (const e of m.required ?? []) if (typeof e.key === 'string') inputs.add(e.key);
-      for (const e of m.optional ?? []) if (typeof e.key === 'string') inputs.add(e.key);
-      for (const v of m.variants ?? []) for (const e of v.required ?? []) if (typeof e.key === 'string') inputs.add(e.key);
-      keys = { inputs, outputs };
+      for (const e of m.required ?? []) if (typeof e.key === 'string') required.add(e.key);
+      for (const v of m.variants ?? []) {
+        variants.push({
+          when: v.when && typeof v.when === 'object' ? v.when as Record<string, unknown> : {},
+          required: new Set((v.required ?? []).map((e) => e.key).filter((k): k is string => typeof k === 'string'))
+        });
+      }
+      clauses = { required, variants };
     } else if (read.kind === 'no-inputs') {
-      keys = skillManifestKeys(skill);
+      clauses = skillManifestClauses(skill);
     } else {
       // missing/unparseable receiving file: contract unloadable → nothing binds
-      keys = { inputs: new Set(), outputs: new Set() };
+      clauses = { required: new Set(), variants: [] };
     }
   }
-  const out = new Set<string>([...keys.inputs, ...keys.outputs, 'log_path', 'deliverable_dir']);
+  const out = new Set<string>(clauses.required);
+  for (const variant of clauses.variants) {
+    if (variantGuaranteed(variant, skill, ctx)) {
+      for (const key of variant.required) out.add(key);
+    }
+  }
+  // unconditionally carried phase inputs are binding sources for phase-bound
+  // contexts; route contexts carry an empty map and gain nothing here.
+  for (const key of Object.keys(ctx.inputs)) out.add(key);
+  // carried outputs the resolver enforces: log_path always, deliverable_dir
+  // unless the skill's declared output-type is log.
+  out.add('log_path');
+  if (getSkillByName(skill)?.outputType !== 'log') out.add('deliverable_dir');
   if (out.has('project_path')) out.add('dist_root');
   return out;
 }
@@ -120,7 +168,8 @@ interface PhaseRef {
   name: string;
   skill: string;
   route: string | null;
-  inputs: Set<string>;
+  blueprint: string;
+  inputs: Record<string, unknown>;
   source: string;
 }
 
@@ -128,18 +177,17 @@ function phasesFromFrontmatterFile(file: string, source: string): PhaseRef[] {
   const fm = extractFrontmatter(fs.readFileSync(file, 'utf8'));
   if (!fm || isFrontmatterError(fm) || !Array.isArray(fm.phases)) return [];
   const out: PhaseRef[] = [];
+  const blueprint = path.basename(file, path.extname(file));
   for (const raw of fm.phases) {
     const p = raw as Record<string, unknown>;
     if (typeof p.name !== 'string' || typeof p.skill !== 'string') continue;
-    const inputs = new Set<string>(
-      p.inputs && typeof p.inputs === 'object' && !Array.isArray(p.inputs)
-        ? Object.keys(p.inputs as Record<string, unknown>) : []
-    );
     out.push({
       name: p.name,
       skill: p.skill,
       route: typeof p.route === 'string' ? p.route : null,
-      inputs,
+      blueprint,
+      inputs: p.inputs && typeof p.inputs === 'object' && !Array.isArray(p.inputs)
+        ? p.inputs as Record<string, unknown> : {},
       source
     });
   }
@@ -177,8 +225,9 @@ function collectPhases(): PhaseRef[] {
               name: p.name,
               skill: p.skill,
               route: typeof p.route === 'string' ? p.route : null,
-              inputs: new Set<string>(p.inputs && typeof p.inputs === 'object' && !Array.isArray(p.inputs)
-                ? Object.keys(p.inputs as Record<string, unknown>) : []),
+              blueprint: ent.name,
+              inputs: p.inputs && typeof p.inputs === 'object' && !Array.isArray(p.inputs)
+                ? p.inputs as Record<string, unknown> : {},
               source: path.relative(REPO, yamlPath)
             });
           }
@@ -219,11 +268,12 @@ function bindingViolations(skill: string, gatesFile: string, gates: GateEntry[],
     const placeholders = gatePlaceholders(gate);
     if (placeholders.length === 0) continue;
 
-    // routes-bound: one context per named route; the dispatch route is the
-    // contract, blueprint phase inputs cannot be counted on.
+    // routes-bound: one context per named route. A route's contract is the
+    // receiving manifest alone — any direct dispatch can land on it without
+    // blueprint or phase inputs.
     if (Array.isArray(gate.routes)) {
       for (const route of gate.routes) {
-        const keys = bindableKeys(skill, route);
+        const keys = bindableKeys(skill, { route, phase: null, blueprint: null, inputs: {} });
         for (const key of placeholders) {
           if (!keys.has(key)) {
             violations.push(`${gatesFile}: gate "${gate.id}" placeholder \${${key}} has no binding source on route "${route}" of ${skill}`);
@@ -240,14 +290,15 @@ function bindingViolations(skill: string, gatesFile: string, gates: GateEntry[],
     if (names.length === 0) continue;
     const wildcard = names.includes('*');
     const matched = phases.filter((p) => p.skill === skill && (wildcard || names.includes(p.name)));
-    const contexts: Array<{ route: string | null; extra: Set<string> }> = matched.map((p) => ({
+    const contexts: BindingContext[] = matched.map((p) => ({
       route: p.route,
-      extra: p.inputs
+      phase: p.name,
+      blueprint: p.blueprint,
+      inputs: p.inputs
     }));
-    contexts.push({ route: null, extra: new Set<string>() }); // direct-mode
+    contexts.push({ route: null, phase: null, blueprint: null, inputs: {} }); // direct-mode
     for (const ctx of contexts) {
-      const keys = bindableKeys(skill, ctx.route);
-      for (const k of ctx.extra) keys.add(k);
+      const keys = bindableKeys(skill, ctx);
       for (const key of placeholders) {
         if (!keys.has(key)) {
           violations.push(`${gatesFile}: gate "${gate.id}" placeholder \${${key}} has no binding source on route "${ctx.route ?? 'direct'}" of ${skill}`);
@@ -327,7 +378,7 @@ function stampedTokens(file: string): void {
   expect(stamp.status, `token-contrast --stamp should succeed on fixture: ${stamp.stderr}`).toBe(0);
 }
 
-function runDesignSystemCompletion(route: string, opts: { writeDefaultTokens?: boolean; writeSatelliteTokens?: boolean; writeSatelliteUnstamped?: boolean; targetedPath?: string | null }): string {
+function runDesignSystemCompletion(route: string, opts: { writeDefaultTokens?: boolean; writeSatelliteTokens?: boolean; writeSatelliteUnstamped?: boolean; targetedPath?: string | null; shareSpecRoot?: boolean }): string {
   const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gate-input-sources-'));
   const outputPath = path.join(fixtureRoot, 'site');
   const deliverableDir = path.join(outputPath, '05-design-system');
@@ -356,7 +407,11 @@ function runDesignSystemCompletion(route: string, opts: { writeDefaultTokens?: b
       inputs,
       outputs: { deliverable_dir: deliverableDir }
     }));
-    const result = spawnSync(process.execPath, ['--preload', GATE_SANDBOX, POSTTOOL], {
+    // shareSpecRoot spawns without the sandbox preload: the child inherits
+    // TAMDOMA_TEST_SPEC_ROOT from this test process, so its pending-gate
+    // state is visible to in-process admission checks.
+    const argv = opts.shareSpecRoot ? [POSTTOOL] : ['--preload', GATE_SANDBOX, POSTTOOL];
+    const result = spawnSync(process.execPath, argv, {
       cwd: REPO,
       encoding: 'utf8',
       input: JSON.stringify({
@@ -478,12 +533,28 @@ test('build-verify handoff carrying project_path is admitted', () => {
   expect(result.errors.filter((e) => e.includes('project_path')), JSON.stringify(result.errors)).toEqual([]);
 });
 
+test('build-verify handoff missing analytics_config_path is refused naming the field', () => {
+  const result = validateHandoffSchema(
+    astroHandoff('build-verify', { output_path: 'x', project_name: 'p', project_path: 'x' }),
+    'dev-build-astro', createHandoffValidationContext());
+  expect(result.errors.some((e) => e.startsWith('Missing required input: analytics_config_path')), JSON.stringify(result.errors)).toBe(true);
+});
+
+test('page-assembly-finalize handoff missing composition_maps_path is refused naming the field', () => {
+  const result = validateHandoffSchema(
+    astroHandoff('page-assembly-finalize', { manifest_path: 'm.yaml', output_path: 'x', project_path: 'x' }),
+    'dev-build-astro', createHandoffValidationContext());
+  expect(result.errors.some((e) => e.startsWith('Missing required input: composition_maps_path')), JSON.stringify(result.errors)).toBe(true);
+});
+
 // ============================================================================
 // Criteria 1-3: token-contrast binds exactly one file per route
 // ============================================================================
 
 test('criterion 1+2: default route passes with output_path/tokens.yaml and fails naming it when absent', () => {
-  const pass = runDesignSystemCompletion('default', { writeDefaultTokens: true });
+  // targetedPath: null — a real default create handoff carries no
+  // design_system_path; only output_path/tokens.yaml may satisfy the gate.
+  const pass = runDesignSystemCompletion('default', { writeDefaultTokens: true, targetedPath: null });
   expect(pass).toContain('Gate "token-contrast" passed');
 
   // satellite tokens exist but output_path/tokens.yaml does not — no stand-in.
@@ -510,6 +581,39 @@ test('criterion 3: satellite route checks only output_path/05-design-system/toke
   expect(miss).not.toContain('Gate "token-contrast" passed');
   expect(miss).toContain('tokens file not found');
   expect(miss).not.toContain('CONTRAST_VERIFIED_STALE');
+});
+
+test('criterion 1: a clean default completion leaves no pending gate and admits the next design skill', () => {
+  resetState();
+  try {
+    const pass = runDesignSystemCompletion('default', {
+      writeDefaultTokens: true,
+      targetedPath: null,
+      shareSpecRoot: true
+    });
+    expect(pass).toContain('Gate "token-contrast" passed');
+    expect(getPendingVerificationGate(), 'no verification gate may remain pending after a clean default completion').toBeNull();
+
+    // The real enforcement rule must admit the next design skill.
+    const ruleMod = require('../infrastructure/enforcement/rules/verification-gate-failure');
+    const rule = ruleMod.default || ruleMod;
+    const result = rule.run({
+      tool: 'Skill',
+      skillName: 'design-create-components',
+      subagentType: null,
+      taskPrompt: null,
+      handoffPath: null,
+      handoff: null,
+      skillPath: null,
+      filePath: null,
+      content: null,
+      model: null,
+      raw: {}
+    }, { phase: 'pre' });
+    expect(result.blocks.length, 'next design skill must be admitted after a clean default completion').toBe(0);
+  } finally {
+    resetState();
+  }
 });
 
 test('criterion 3: targeted route checks only its bound design_system_path', () => {
