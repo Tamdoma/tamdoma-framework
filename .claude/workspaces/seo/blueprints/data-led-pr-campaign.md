@@ -46,7 +46,7 @@ phases:
     scope: recording
   - name: pr-final-review
     skill: manual
-    checkpoint: false
+    checkpoint: true
     actor: system
     scope: final-review
 ---

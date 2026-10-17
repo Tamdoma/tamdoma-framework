@@ -10,7 +10,7 @@ planning_root: .spec/workspaces/website/
 phases:
   - name: project-init
     skill: manual
-    checkpoint: false
+    checkpoint: true
   - name: info-gathering
     skill: manual
     checkpoint: true
@@ -244,7 +244,7 @@ phases:
     actor: user
   - name: seo-audit-call
     skill: manual
-    checkpoint: false
+    checkpoint: true
     actor: system
     invokes_blueprint: seo/technical-seo-audit
   - name: seo-fix-call
@@ -508,7 +508,7 @@ content-writing (no checkpoint)
 
 | # | YAML Name | Skill | Sub-Phase Type | Verification | Checkpoint |
 |---|-----------|-------|----------------|---------|------------|
-| 0 | project-init | manual | — | — | No |
+| 0 | project-init | manual | — | — | Yes |
 | 1 | info-gathering | manual | — | — | Yes |
 | 1r | info-gathering-research | write-research-voc | — | deliverable | No |
 | 2 | information-architecture | arch-create-ia | — | deliverable + checkpoint | Yes |
@@ -550,7 +550,7 @@ content-writing (no checkpoint)
 | 6b | analytics-apply-execute | arch-create-analytics-config (execute) | single dispatch | deliverable | No |
 | 6-go-live | deployment-go-live | dev-cf-workers-deploy (go_live) | single dispatch | deliverable | No |
 | 6c | seo-audit-offer | manual | user | checkpoint | Yes |
-| 6d | seo-audit-call | manual | system | blueprint call | No |
+| 6d | seo-audit-call | manual | system | blueprint call | Yes |
 | 6e | seo-fix-call | manual | system | blueprint call + checkpoint | Yes |
 | 6f | url-indexing | dev-index-urls | single dispatch | indexing acceptance + checkpoint | Yes |
 
@@ -589,15 +589,12 @@ All skill phases still receive deterministic deliverable verification in the hoo
 ### Phase 0: Project Init
 - **Skill:** Manual
 - **Type:** system
-- **Checkpoint:** No
+- **Checkpoint:** Yes
 - **Purpose:** Initialize project, change config.md type to project, create business folder structure
 
 **Actions:**
-1. User runs `/admin-project-init`
-2. User runs `/admin-activate-workspace website`
-3. User runs `/admin-select-blueprint ecommerce-website`
-4. Orchestrator updates `/.spec/config.md` to `mode: blueprint`
-5. Orchestrator creates `/.spec/shared/business/` folder structure:
+1. Orchestrator updates `/.spec/config.md` to `mode: blueprint`
+2. Orchestrator creates `/.spec/shared/business/` folder structure:
 
 ```
 /.spec/shared/business/

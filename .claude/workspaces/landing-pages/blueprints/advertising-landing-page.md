@@ -13,7 +13,7 @@ project_binding: offer_slug
 phases:
   - name: project-init
     skill: manual
-    checkpoint: false
+    checkpoint: true
     actor: system
   - name: info-gathering
     skill: manual
@@ -361,7 +361,7 @@ Every skill phase receives deterministic deliverable verification before the orc
 
 | YAML Name | Skill | Type | Checkpoint | Parallelizable |
 |---|---|---|---|---|
-| `project-init` | manual | system | No | No |
+| `project-init` | manual | system | Yes | No |
 | `info-gathering` | manual | user | Yes | No |
 | `info-gathering-research` | write-research-voc | skill | Yes | No |
 | `copy-prep` | write-draft-landing-copy | prep | No | No |
@@ -408,7 +408,7 @@ Every skill phase receives deterministic deliverable verification before the orc
 ### Phase 0: Project Init
 - **Skill:** Manual
 - **Type:** system
-- **Checkpoint:** No
+- **Checkpoint:** Yes
 - **Purpose:** Initialize the landing-page workspace and create the business-input structure needed for ad-driven copy, design, development, and analytics planning.
 
 **Actions:**

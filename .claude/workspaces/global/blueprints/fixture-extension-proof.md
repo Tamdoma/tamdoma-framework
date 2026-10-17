@@ -9,7 +9,7 @@ planning_root: .spec/workspaces/global/
 phases:
   - name: fixture-setup
     skill: manual
-    checkpoint: false
+    checkpoint: true
   - name: fixture-final-check
     skill: test-verify
     checkpoint: false
