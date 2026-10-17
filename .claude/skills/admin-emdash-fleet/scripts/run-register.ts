@@ -113,7 +113,7 @@ const main = async (): Promise<void> => {
   const repoRoot = process.cwd();
   const result = await runRegister(
     {
-      connect: (ctx) => ({ client: createCfRestClient(ctx.account, false), runner: createFleetRunner(ctx.account, false, repoRoot) }),
+      connect: (ctx) => ({ client: createCfRestClient(ctx.account, false), runner: createFleetRunner(ctx.account, false, ctx.appRoot) }),
       spawn: spawnCaptured,
       writeFile: async (filePath, content) => {
         await mkdir(path.dirname(filePath), { recursive: true });

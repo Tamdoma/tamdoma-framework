@@ -12,6 +12,7 @@ import { createFleetRunner } from "./libraries/fleet-runner";
 import manifestSchema from "../data/backup-manifest.schema.json";
 import { readRunRecord, uploadBackupObject, writeAlert, writeRunRecord } from "./libraries/backup-store";
 import { listBuilds, listDeployments } from "./libraries/cf-builds";
+import { exportD1ByName } from "./libraries/d1-export";
 import type { BackupManifest, BackupMediaEntry, SiteContext, SiteResult } from "./libraries/contracts";
 import { newestDeployment, resolveDeployedCommit, servingVersionId, type Build, type Deployment, type LocalTipAt } from "./libraries/deployed-commit";
 import { resolveSite, runtimeRefusal } from "./libraries/fleet";
@@ -23,6 +24,7 @@ const SHA1_PREFIX = "sha1:";
 
 export type BackupSiteContext = {
   repoRoot: string;
+  subdirectory: string;
   bucket: string;
   workerName: string;
   workerTag: string;
@@ -67,6 +69,7 @@ export const backupContext = (site: SiteContext): BackupSiteContext => {
   const emdash = site.config.worker.emdash ?? halt("INVALID_CONFIG", "worker.emdash is missing", PHASE, { worker: site.workerName });
   return {
     repoRoot: site.site.repo_root,
+    subdirectory: site.config.worker.repo_subdirectory,
     bucket: site.bucket,
     workerName: site.workerName,
     workerTag: emdash.resources?.worker_tag ?? halt("INVALID_CONFIG", "worker.emdash.resources.worker_tag is missing", PHASE, { worker: site.workerName }),
@@ -94,6 +97,19 @@ const gitShow = async (repoRoot: string, commit: string, file: string): Promise<
   const [stdout, stderr, exitCode] = await Promise.all([new Response(proc.stdout).arrayBuffer(), new Response(proc.stderr).text(), proc.exited]);
   if (exitCode !== 0) fleetHalt("DEPLOYED_COMMIT_MISSING_LOCALLY", stderr.trim(), { commit, file, exit_code: exitCode });
   return new Uint8Array(stdout);
+};
+
+// Manifest inputs live inside worker.repo_subdirectory at the deployed commit.
+const manifestPath = (subdirectory: string, name: string): string => (subdirectory === "/" ? name : `${subdirectory}/${name}`);
+
+// A subfolder deployment carries its own lockfile: the root bun.lock belongs to another app.
+const readLockfile = async (ctx: BackupSiteContext, commit: string, lockPath: string): Promise<Uint8Array> => {
+  try {
+    return await gitShow(ctx.repoRoot, commit, lockPath);
+  } catch (error) {
+    if (!(error instanceof FleetHalt) || error.code !== "DEPLOYED_COMMIT_MISSING_LOCALLY" || ctx.subdirectory === "/") throw error;
+    return fleetHalt("SUBFOLDER_LOCKFILE_MISSING", `${lockPath} is missing from the deployed commit`, { commit, file: lockPath });
+  }
 };
 
 export const gitLocalTipAt =
@@ -146,7 +162,7 @@ const createBackup = async (deps: BackupSiteDeps, dir: string, runId: string): P
     "d1 time-travel info",
   ).bookmark;
   const exportFile = path.join(dir, "d1.sql");
-  await runner.exportToFile(["d1", "export", ctx.d1DatabaseName, "--remote", "--output", exportFile], exportFile);
+  await exportD1ByName(runner, ctx.d1DatabaseName, exportFile);
   const exportKey = `${prefix}d1.sql`;
   const exportSha256 = await uploadBackupObject(runner, ctx.bucket, exportKey, exportFile);
   const mediaKeys = await mediaKeysOf(exportFile);
@@ -155,7 +171,9 @@ const createBackup = async (deps: BackupSiteDeps, dir: string, runId: string): P
   for (const [index, key] of mediaKeys.entries()) media.push(await copyMedia(deps, dir, mediaPrefix, key, index));
   const deployments = await deps.readDeployments();
   const { commit, build_id: buildId, source } = await resolveDeployedCommit(await deps.readBuilds(), deployments, deps.localTipAt);
-  const pkg = parseJson<PackageJson>(new TextDecoder().decode(await gitShow(ctx.repoRoot, commit, "package.json")), packageJsonSchema, "package.json");
+  const packagePath = manifestPath(ctx.subdirectory, "package.json");
+  const lockPath = manifestPath(ctx.subdirectory, "bun.lock");
+  const pkg = parseJson<PackageJson>(new TextDecoder().decode(await gitShow(ctx.repoRoot, commit, packagePath)), packageJsonSchema, packagePath);
   return {
     _schema_version: "1.0.0",
     worker: ctx.workerName,
@@ -169,7 +187,7 @@ const createBackup = async (deps: BackupSiteDeps, dir: string, runId: string): P
     active_worker_version: servingVersionId(newestDeployment(deployments)),
     emdash_version: dependencyVersion(pkg, "emdash", commit),
     emdash_cloudflare_version: dependencyVersion(pkg, "@emdash-cms/cloudflare", commit),
-    lockfile_sha256: digest("sha256", await gitShow(ctx.repoRoot, commit, "bun.lock")),
+    lockfile_sha256: digest("sha256", await readLockfile(ctx, commit, lockPath)),
     export_key: exportKey,
     export_sha256: exportSha256,
     media_prefix: mediaPrefix,
@@ -247,7 +265,7 @@ export const backupSite = async (deps: BackupSiteDeps): Promise<SiteResult> => {
 // A registered site that is no longer an emdash runtime still gets its failed run record, alert and result.
 // The alert inbox comes from the config, else from the site's own prior run record. With neither the refusal propagates.
 const refuseSite = async (site: SiteContext, refusal: FleetHalt, now: Date): Promise<SiteResult> => {
-  const runner = createFleetRunner(site.account, false, site.site.repo_root);
+  const runner = createFleetRunner(site.account, false, site.appRoot);
   const alertInbox = site.config.worker.emdash?.alert_inbox ?? (await readRunRecord(runner, site.bucket, site.workerName))?.alert_inbox;
   if (alertInbox === undefined) throw refusal;
   const identity: SiteIdentity = { bucket: site.bucket, workerName: site.workerName, accountLabel: site.account.label, alertInbox };
@@ -258,7 +276,7 @@ const runBackupSite = (site: SiteContext, repoRoot: string): Promise<SiteResult>
   const ctx = backupContext(site);
   return backupSite({
     ctx,
-    runner: createFleetRunner(site.account, false, repoRoot),
+    runner: createFleetRunner(site.account, false, site.appRoot),
     readBuilds: () => listBuilds(site.account, ctx.workerTag),
     readDeployments: () => listDeployments(site.account, ctx.workerName),
     localTipAt: gitLocalTipAt(repoRoot),
