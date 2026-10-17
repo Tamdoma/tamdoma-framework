@@ -26,6 +26,7 @@ const server = Bun.serve({
     if (path === '/redirect') return Response.redirect(base + '/live', 302);
     if (path === '/malformed-redirect') return new Response(null, { status: 302, headers: { location: 'http://[unclosed' } });
     if (path === '/challenge') return new Response('ok', { status: 200, headers: { 'cf-mitigated': 'challenge' } });
+    if (path === '/unauthorized') return new Response('auth', { status: 401 });
     if (path === '/forbidden') return new Response('no', { status: 403 });
     if (path === '/missing') return new Response('gone', { status: 404 });
     return new Response('boom', { status: 500 });
@@ -279,6 +280,37 @@ describe('check-dilutor-liveness', () => {
       const halt = error as AuditHalt;
       expect(halt.code).toBe('DILUTOR_LIVENESS_UNVERIFIED');
       expect(halt.message).toContain('/challenge');
+    }
+  });
+
+  test('final 401 halts unverified naming the url and status, no retry', async () => {
+    const root = siteRoot();
+    const manifest = parseDilutors({
+      schema_version: '0.1.0',
+      site_id: 'site-1',
+      mode: 'production',
+      generated_at: NOW,
+      dilutor_count_range: { min: 1, max: 1 },
+      pages: [{ slug: 'home', dilutors: [{ url: `${base}/unauthorized`, title: 'U', source: 'fresh', verified_at: NOW }] }]
+    }, 'dilutors.json');
+    writeManifest(root, manifest);
+    try {
+      await runCheck(root);
+      expect.unreachable('no halt');
+    } catch (error) {
+      expect(error).toBeInstanceOf(CheckResultHalt);
+      const halt = error as CheckResultHalt;
+      expect(halt.code).toBe('DILUTOR_LIVENESS_UNVERIFIED');
+      expect(halt.message).toContain('/unauthorized');
+      expect(detailsOf(halt.checkResult).urls).toEqual([{
+        url: `${base}/unauthorized`,
+        final_url: `${base}/unauthorized`,
+        status: 401,
+        outcome: 'unverified',
+        reason: 'status-401',
+        cited_by: ['home'],
+        attempts: 1
+      }]);
     }
   });
 
