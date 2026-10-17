@@ -59,8 +59,9 @@ import { CodedError } from "./lib/offer-content";
 import { escapeJsString, offerRouteWrites, pinSiteUrl } from "./lib/offer-routes";
 import { existingRouteIsSsr, rewriteStaticRoute, scanRouteFamilies } from "./lib/route-families";
 import { recordStep, resetStepRecords, writeRemovedPaths } from "./lib/step-record";
+import { fileURLToPath } from "node:url";
 
-const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname));
+const HERE = path.dirname(fileURLToPath(new URL(import.meta.url)));
 const SKILL_DIR = path.resolve(HERE, "..");
 const KIT_EMDASH = path.join(SKILL_DIR, "..", "dev-build-astro", "kit", "emdash");
 

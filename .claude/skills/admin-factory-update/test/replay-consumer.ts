@@ -28,6 +28,7 @@ import {
   type Inventory,
 } from "./fixture-harness";
 import { buildReleaseCommit } from "../scripts/release-build";
+import { fileURLToPath } from "node:url";
 
 const NL = String.fromCharCode(10);
 const NUL = String.fromCharCode(0);
@@ -39,7 +40,7 @@ const BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com";
 const SPAWN_TIMEOUT_MS = 120000;
 const BASELINE_TIMEOUT_MS = 600000;
 const OLD_BASE = "5234db4668636cd438d31e14199d17a2cd65e601";
-const NEW_RUNNER = path.normalize(new URL("../scripts/run-factory-update.ts", import.meta.url).pathname);
+const NEW_RUNNER = path.normalize(fileURLToPath(new URL("../scripts/run-factory-update.ts", import.meta.url)));
 const OLD_RUNNER_REL = ".claude/skills/admin-factory-update/scripts/run-factory-update.ts";
 // Transitive repo-relative import closure of the old runner at OLD_BASE
 // (computed once; externals js-yaml and typescript come from bun install).
@@ -59,7 +60,7 @@ const OLD_RUNNER_FILES: readonly string[] = [
   ".claude/hooks/types/contracts.ts",
   ".claude/skills/_shared/libraries/repo-paths/index.ts",
 ];
-const WORKTREE_ROOT = path.normalize(new URL("../../../..", import.meta.url).pathname);
+const WORKTREE_ROOT = path.normalize(fileURLToPath(new URL("../../../..", import.meta.url)));
 const USAGE = "usage: bun run replay:factory-update -- <consumer-path> <pre-commit> [<note-file>] [--release <ref>]";
 
 type ExecFailure = Error & { status?: number | null; stdout?: string | null; stderr?: string | null };

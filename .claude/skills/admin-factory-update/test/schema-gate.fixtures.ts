@@ -9,9 +9,10 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { git } from "./fixture-harness";
+import { fileURLToPath } from "node:url";
 
 const NL: string = String.fromCharCode(10);
-const GATE: string = new URL("../scripts/schema-producer-gate.ts", import.meta.url).pathname;
+const GATE: string = fileURLToPath(new URL("../scripts/schema-producer-gate.ts", import.meta.url));
 const SCHEMA: string = ".claude/schemas/example.schema.yaml";
 const V1: string = "version: 1.0.0" + NL + "name: example" + NL;
 const V1_EDITED: string = "version: 1.0.0" + NL + "name: edited" + NL;

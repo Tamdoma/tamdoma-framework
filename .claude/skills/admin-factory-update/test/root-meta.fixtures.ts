@@ -14,9 +14,10 @@ import path from "node:path";
 import { CLAUDE_MARKERS, splitBlock } from "../scripts/root-files";
 import type { BlockSplit } from "../scripts/root-files";
 import { WORKTREE_ROOT, cleanupPair, gitTry, setupPair } from "./fixture-harness";
+import { fileURLToPath } from "node:url";
 
 const NL: string = String.fromCharCode(10);
-const PRINT_SCRIPT: string = new URL("../scripts/print-framework-block.ts", import.meta.url).pathname;
+const PRINT_SCRIPT: string = fileURLToPath(new URL("../scripts/print-framework-block.ts", import.meta.url));
 const GITIGNORE_PATH: string = path.join(WORKTREE_ROOT, ".gitignore");
 const PROJECT_INIT_PATH: string = path.join(WORKTREE_ROOT, ".claude/skills/admin-project-init/SKILL.md");
 

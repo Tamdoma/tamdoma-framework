@@ -4,9 +4,10 @@ import { cpSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { CONVERSION_STEPS } from '../../scripts/spine';
+import { fileURLToPath } from "node:url";
 
-const fixture: string = new URL('./fixtures/crawl-pass', import.meta.url).pathname;
-const verify404: string = new URL('../../../dev-build-astro/scripts/verify-404.js', import.meta.url).pathname;
+const fixture: string = fileURLToPath(new URL('./fixtures/crawl-pass', import.meta.url));
+const verify404: string = fileURLToPath(new URL('../../../dev-build-astro/scripts/verify-404.js', import.meta.url));
 
 test('conversion passes the publication root to gates after crawling', () => {
   const project: string = mkdtempSync(join(tmpdir(), 'conversion-dist-root-'));

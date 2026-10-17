@@ -79,8 +79,9 @@ import {
 import { offerRouteWrites } from "./lib/offer-routes";
 import { captureRoutes } from "./lib/site-capture";
 import { addRegistryEntries, assertComponentFiles, offerRegistryEntries } from "./lib/offer-registry";
+import { fileURLToPath } from "node:url";
 
-const SKILLS_DIR = path.resolve(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname)), "..", "..");
+const SKILLS_DIR = path.resolve(path.dirname(fileURLToPath(new URL(import.meta.url))), "..", "..");
 const KIT_EMDASH = path.join(SKILLS_DIR, "dev-build-astro", "kit", "emdash");
 const METADATA_BOUNDARY_PATH = path.join(SKILLS_DIR, "_shared", "constants", "metadata-boundary.json");
 const API_PREFIX = "/_emdash/api";

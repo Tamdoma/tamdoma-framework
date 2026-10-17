@@ -13,10 +13,11 @@ import path from "node:path";
 import Ajv, { type SchemaObject, type ValidateFunction } from "ajv";
 import { toSchemaSlug } from "../../../dev-build-astro/kit/emdash/schema-slug";
 import { humanizeLabel, type LabelCatalog } from "./labels";
+import { fileURLToPath } from "node:url";
 
 export type { LabelCatalog };
 
-const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname));
+const HERE = path.dirname(fileURLToPath(new URL(import.meta.url)));
 const KIT_BLOCK_MAP = path.join(HERE, "..", "..", "..", "dev-build-astro", "kit", "emdash", "block-map.json");
 const PROJECT_BLOCK_MAP = "block-map.project.json";
 

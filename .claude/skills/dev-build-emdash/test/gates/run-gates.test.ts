@@ -3,9 +3,10 @@ import { spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const RUN_GATES = new URL("../../scripts/run-gates.ts", import.meta.url).pathname;
-const CRAWL_PASS = new URL("./fixtures/crawl-pass", import.meta.url).pathname;
+const RUN_GATES = fileURLToPath(new URL("../../scripts/run-gates.ts", import.meta.url));
+const CRAWL_PASS = fileURLToPath(new URL("./fixtures/crawl-pass", import.meta.url));
 
 function scratchCopy(): string {
   const dir = mkdtempSync(join(tmpdir(), "run-gates-"));
