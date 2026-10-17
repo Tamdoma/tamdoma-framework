@@ -744,7 +744,10 @@ function createDraftHandoff(
   const phaseInputs: Record<string, unknown> = Object.fromEntries(
     Object.entries(effectivePhaseInputs(input, blueprintContext)).map(([key, value]) => [
       key,
-      typeof value === 'string' ? interpolatePattern(value, input) : value
+      // Strategy path keys keep their raw template so applyStrategyPathBinding
+      // enforces its workspace/client_slug-required checks on the bracketed
+      // value; every other explicit phase input interpolates here.
+      typeof value === 'string' && !STRATEGY_PATH_KEYS.has(key) ? interpolatePattern(value, input) : value
     ])
   );
   const draftHandoff: HandoffObject = {
