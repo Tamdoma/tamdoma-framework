@@ -858,7 +858,7 @@ test('decide refuses live triage problems for the phase (leftover, checker, hard
   // Leftover stays live only while a failed dispatch references its log; a
   // no-units failed record superseded by the proven record keeps the run
   // to the triage backstop.
-  const fail = seedRecord('test-pa-worker', 'units', 'test-adv-par', { record: { failure_evidence: 'x', opened_at: readState().phaseEnteredAt - 10 } });
+  const fail = seedRecord('test-pa-worker', 'units', 'test-adv-par', { record: { failure_evidence: 'x', opened_at: readState().phaseEnteredAt - 10, completed_at: readState().phaseEnteredAt - 5 } });
   setHookField((s) => {
     s.skill_dispatches[fail.key].log_path = leftover.location;
   });
