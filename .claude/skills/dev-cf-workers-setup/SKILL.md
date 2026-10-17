@@ -6,11 +6,11 @@ description: |
   Prepares Cloudflare Workers deploy accounts for beginner-friendly framework use. It verifies env-bound account credentials, repairs non-secret account registry fields, checks GitHub and Cloudflare prerequisites, generates guarded smoke handoffs, emits production provision handoffs, and routes dashboard-only setup through explicit operator actions without storing secrets.
 model: claude-opus-5-5
 effort: medium
-tools: Read, Write, Glob, Grep, Bash, AskUserQuestion
+tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: development
 context: fork
-allowed-tools: [Read, Write, Glob, Grep, Bash, AskUserQuestion]
+allowed-tools: [Read, Write, Glob, Grep, Bash]
 argument-hint: "[handoff-json-path]"
 argument-kind: handoff
 kit:
@@ -43,7 +43,7 @@ routes:
 
 ## Purpose
 
-Prepare a Cloudflare Workers deploy account for `dev-cf-workers-deploy` by automating safe checks and writes, then asking the operator only for secrets, approvals, dashboard actions, or external state that cannot be proven safely.
+Prepare a Cloudflare Workers deploy account for `dev-cf-workers-deploy` by automating safe checks and writes, then routing secrets, approvals, dashboard actions, and external state that cannot be proven safely to the five-class readiness report. This skill never asks the operator.
 
 ## Subroutines
 
@@ -73,7 +73,7 @@ Optional routing:
 ## Process
 
 1. Load and validate the handoff.
-2. Read env-var names from the registry; never ask for or persist secret values.
+2. Read env-var names from the registry; never request or persist secret values.
 3. Emit a five-class readiness report: `automated`, `operator_secret`, `operator_approval`, `operator_dashboard_action`, `blocked_external_state`.
 4. Repair only non-secret registry fields when `setup_action` is `repair_registry`.
 5. Generate schema-valid `prep` plus `bring_up` smoke handoffs when `setup_action` is `smoke_handoff`; reserve the project-config path for deploy prep.

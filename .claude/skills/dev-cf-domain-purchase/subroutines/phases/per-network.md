@@ -50,9 +50,9 @@ Run the full purchase pass in this order:
 1. Generate the operator readiness report and Browser Core automation plan. Use `connectors/browser-automation` for dashboard-only setup; record exploratory dashboard work as browser dry-run manifests and promote repeated flows to project recipes.
 2. Run `validation/preflight` for every assigned hosting account. Acquire per-account locks before any network mutation.
 3. For each eligible site, resolve its effective `domain` block through `effectiveSiteDomain(config, siteId)` in `libraries/domain-purchase-core.ts` and branch on `domain.mode`: `existing` sites skip candidate generation, availability, approval, spend gate, and registration and run `prep/adopt-existing-zone` instead; `deferred` sites are skipped with no artifacts and no state write; `new` sites run candidate generation, availability check, premium/manual filtering, and approval-matrix shaping.
-4. For `new`-mode sites, present one network-level operator approval matrix and enforce network plus per-account spend caps.
-5. Immediately before each billable POST, re-run availability for the approved domain and halt `DOMAIN_TAKEN_BETWEEN_APPROVAL_AND_PURCHASE` if it flips unavailable.
-6. For `new`-mode sites, register with `connectors/cf-registrar-register`, resolve the same-account zone, verify activation, and run post-purchase validation.
+4. For `new`-mode sites, shape the network-level approval matrix through `prep/operator-approve.md` and HALT `PURCHASE_APPROVAL_MISSING` carrying it. The parent records the operator's answer as `legacy-purchase-approval.json` beside the `ledger_path` file, and the re-dispatched fork registers only against a record matching the recomputed plan: domain, account, price, currency, and caps.
+5. Immediately before each billable POST, re-run availability for the recorded-approval domain and halt `DOMAIN_TAKEN_BETWEEN_APPROVAL_AND_PURCHASE` if it flips unavailable.
+6. For `new`-mode sites, register through `connectors/cf-registrar-register`, which on this contract is an invocation of `scripts/register-legacy-domain.ts`; resolve the same-account zone, verify activation, and run post-purchase validation.
 7. On any halt, call the shared halt utility so `08-domain/` is preserved as `08-domain.failed.<ISO-timestamp>/` and locks are released.
 
 Do not partially commit passing accounts after a multi-account preflight failure.
