@@ -18,7 +18,7 @@ export interface DataExtraction {
 
 interface EntryBinding {
   roles: SectionRole[];
-  literals: string[];
+  literals: Record<string, unknown>;
 }
 
 interface EntryScope {
@@ -293,14 +293,14 @@ function declaredRoles(section: Record<string, unknown>): SectionRole[] {
   return roles;
 }
 
-function literalValues(section: Record<string, unknown>): string[] {
+function literalValues(section: Record<string, unknown>): Record<string, unknown> {
   const binding = isRecord(section.binding) ? section.binding : null;
-  if (binding === null || !isRecord(binding.props) || !Array.isArray(binding.shown)) return [];
-  const values: string[] = [];
+  if (binding === null || !isRecord(binding.props) || !Array.isArray(binding.shown)) return {};
+  const values: Record<string, unknown> = {};
   for (const shown of binding.shown) {
     if (typeof shown !== 'string') continue;
     const prop = binding.props[shown];
-    if (isRecord(prop) && Object.hasOwn(prop, 'literal')) flattenScalars(prop.literal, values);
+    if (isRecord(prop) && Object.hasOwn(prop, 'literal')) values[shown] = prop.literal;
   }
   return values;
 }
@@ -308,25 +308,14 @@ function literalValues(section: Record<string, unknown>): string[] {
 function appendLiteralValues(state: WalkState): void {
   for (const key of state.presentEntries) {
     const binding = state.bindings.get(key);
-    if (binding !== undefined) state.copyValues.push(...binding.literals);
-  }
-}
-
-function flattenScalars(value: unknown, out: string[]): void {
-  if (typeof value === 'string') {
-    out.push(value);
-    return;
-  }
-  if (typeof value === 'number' && Number.isFinite(value)) {
-    out.push(String(value));
-    return;
-  }
-  if (Array.isArray(value)) {
-    for (const item of value) flattenScalars(item, out);
-    return;
-  }
-  if (isRecord(value)) {
-    for (const child of Object.values(value)) flattenScalars(child, out);
+    if (binding !== undefined) {
+      walkNode(state, binding.literals, {
+        path: key,
+        fieldName: key,
+        entry: { path: key, roles: binding.roles, bound: true },
+        imagePath: null,
+      });
+    }
   }
 }
 
