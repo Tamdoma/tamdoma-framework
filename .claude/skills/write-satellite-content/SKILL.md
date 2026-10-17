@@ -106,6 +106,8 @@ routes:
 
 The `prep`, `finalize` and `verify` routes are the script-backed network phases of the batch lane; the batch worker skill is `write-satellite-batch`.
 
+The `prep` route has one blocking gate, `chrome-copy-complete` in `verification-gates.json`: `scripts/check-chrome-set.ts` parses every affected site's `chrome.json` with `parseChromeJson` and prints one `CHROME_SET_INVALID` line per failure.
+
 ## Startup
 
 Read the handoff JSON from `$ARGUMENTS` before any other file. Validate `$schema: handoff-v1`, resolve all input paths, and halt with `MISSING_INPUT: <list>` when required handoff inputs are absent. Missing-input reporting lists every missing key at once. `MISSING_INPUT` is only for absent handoff inputs. A sitemap, persona, link plan or dilutors loader stop (`<X>_MISSING`, `<X>_UNREADABLE`, `<X>_INVALID`) is a failed step that reports its code, file and field, with no operator question.
