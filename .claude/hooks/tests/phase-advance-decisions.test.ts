@@ -1875,6 +1875,31 @@ test('reconcile with no entry time starts a fresh entry; pre-entry records do no
   expect(readState().phase).toBe('completed');
 });
 
+test('reconcile fresh cohort entry waits for every member to complete again', () => {
+  resetAll();
+  writeState('mode: blueprint\nblueprint: test-adv-cohort2\nphase: c1\ncurrent_phase_index: 2\n');
+  seedRecord('test-pa-worker', 'c2', 'test-adv-cohort2', {
+    record: { opened_at: 10, completed_at: 20 }
+  });
+  setHookField((s) => {
+    s.cohort_tracker = {
+      slotIndex: 1, phases: ['c1', 'c2'], completed: ['c2'],
+      blueprint: 'test-adv-cohort2', set_at: 20
+    };
+  });
+  const recordsBefore = hookState().skill_dispatches;
+
+  expect(runReconcile().status).toBe('realigned');
+  expect(hookState().skill_dispatches).toEqual(recordsBefore);
+  seedRecord('test-pa-worker', 'c1', 'test-adv-cohort2');
+  expect(runDecide({ from: 'c1' }).status).toBe('cohort-waiting');
+  expect(readState().phase).toBe('c1');
+
+  seedRecord('test-pa-worker', 'c2', 'test-adv-cohort2');
+  expect(runDecide({ from: 'c2' }).status).toBe('advanced');
+  expect(readState().phase).toBe('after');
+});
+
 test('reconcile fresh entry refuses while an unfinished record for the phase is open', () => {
   resetAll();
   writeState('mode: blueprint\nblueprint: test-adv-plain\nphase: p2\ncurrent_phase_index: 0\n');
