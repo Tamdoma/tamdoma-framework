@@ -97,23 +97,96 @@ function requiresConsumesShape(compId, entry) {
   return entry.source === 'content' || Boolean(entry.contentArea) || Array.isArray(entry.consumes_shape);
 }
 
-function extractCompSections(html) {
-  const sections = [];
-  const re = /<([a-z][a-z0-9]*)\b[^>]*\bid\s*=\s*(['"])(comp-[^'"]+)\2[^>]*>/gi;
+// Quote-aware tag tokenizer. `<tag ...>` and `</tag>` tokens are resolved into
+// elements with source ranges through an element stack, so descendant lookups
+// (the comp-wrapper data-section root) match nested elements at any depth,
+// e.g. <div data-section> inside <dl>. Comments are skipped as whole tokens.
+function scanElements(source) {
+  const elements = [];
+  const stack = [];
+  const re = /<!--[\s\S]*?-->|<(?:[^>"']|"[^"]*"|'[^']*')+>/g;
   let m;
-  while ((m = re.exec(html)) !== null) {
-    const openTag = m[0];
-    const tag = m[1].toLowerCase();
-    const compId = m[3];
-    const classMatch = openTag.match(/\bclass\s*=\s*(['"])([\s\S]*?)\1/i);
+  while ((m = re.exec(source)) !== null) {
+    const tok = m[0];
+    if (tok.startsWith('<!--') || tok.startsWith('<!') || tok.startsWith('<?')) continue;
+    const close = /^<\/\s*([a-zA-Z][a-zA-Z0-9-]*)/.exec(tok);
+    if (close) {
+      const name = close[1].toLowerCase();
+      for (let i = stack.length - 1; i >= 0; i--) {
+        if (stack[i].tag === name) {
+          for (let j = stack.length - 1; j >= i; j--) stack[j].end = m.index + tok.length;
+          stack.length = i;
+          break;
+        }
+      }
+      continue;
+    }
+    const open = /^<\s*([a-zA-Z][a-zA-Z0-9-]*)/.exec(tok);
+    if (!open) continue;
+    const el = { tag: open[1].toLowerCase(), start: m.index, end: m.index + tok.length, openTag: tok };
+    elements.push(el);
+    if (!/\/\s*>$/.test(tok)) stack.push(el);
+  }
+  return elements;
+}
+
+function attrValue(openTag, name) {
+  const m = openTag.match(new RegExp('\\b' + name + '\\s*=\\s*(["\'])([\\s\\S]*?)\\1', 'i'));
+  return m ? m[2] : null;
+}
+
+function extractCompSections(html) {
+  const elements = scanElements(html);
+  const sections = [];
+  for (const el of elements) {
+    const id = attrValue(el.openTag, 'id');
+    if (id === null || !id.startsWith('comp-')) continue;
     sections.push({
-      compId,
-      tag,
-      class: classMatch ? normalizeWhitespace(classMatch[2]) : null,
-      openTag,
+      compId: id,
+      tag: el.tag,
+      class: normalizeWhitespace(attrValue(el.openTag, 'class')),
+      openTag: el.openTag,
+      start: el.start,
+      end: el.end,
     });
   }
-  return sections;
+  return { sections, elements };
+}
+
+// Descendant elements carrying a data-section value inside a comp element's
+// range. The comp element itself is excluded: the contract wraps the root in
+// the comp-* element, it never marks the wrapper itself.
+function descendantDataSections(el, elements) {
+  const out = [];
+  for (const e of elements) {
+    if (e.start <= el.start || e.start >= el.end) continue;
+    const value = attrValue(e.openTag, 'data-section');
+    if (value !== null) {
+      out.push({ value, tag: e.tag, class: normalizeWhitespace(attrValue(e.openTag, 'class')) });
+    }
+  }
+  return out;
+}
+
+// data-section may sit on any tag: the component contract roots a comp-block
+// on a <div> (recorded library comp-block-stat). Used for built components;
+// the mockup lane keeps extractMarkers' header|section|footer rule.
+function extractDataSections(source, sourceLabel) {
+  const markers = [];
+  for (const el of scanElements(source)) {
+    const key = attrValue(el.openTag, 'data-section');
+    if (key === null) continue;
+    markers.push({
+      sourceLabel,
+      key,
+      tag: el.tag,
+      id: attrValue(el.openTag, 'id'),
+      class: normalizeWhitespace(attrValue(el.openTag, 'class')),
+      openTag: el.openTag,
+      index: el.start,
+    });
+  }
+  return markers;
 }
 
 function extractMarkers(source, sourceLabel) {
@@ -199,7 +272,7 @@ function main() {
       continue;
     }
 
-    const markers = extractMarkers(content, file);
+    const markers = extractDataSections(content, file);
     if (markers.length === 0) continue;
     if (markers.length > 1) {
       // One section per component is the framework contract; multiple markers implies drift/merge.
@@ -276,7 +349,7 @@ function main() {
     }
 
     const libraryHtml = fs.readFileSync(absLibrary, 'utf8');
-    const compSections = extractCompSections(libraryHtml);
+    const { sections: compSections, elements: libraryElements } = extractCompSections(libraryHtml);
     libraryCompCount = compSections.length;
 
     if (compSections.length === 0) {
@@ -321,19 +394,40 @@ function main() {
           continue;
         }
 
+        // The contract puts comp-* ids on a div.comp-wrapper showcase container
+        // around the real root (design-create-components kit/contracts.md): the
+        // authority is the descendant carrying data-section="<root>", never the
+        // wrapper's own tag or showcase classes. Elements without the
+        // comp-wrapper class keep the legacy direct comparison.
+        let libTag = lib.tag;
+        let libClass = lib.class;
+        if ((lib.class || '').split(/\s+/).includes('comp-wrapper')) {
+          const roots = descendantDataSections(lib, libraryElements).filter((d) => d.value === sectionKey);
+          if (roots.length === 0) {
+            errors.push(`Library authority: missing root "${sectionKey}" inside "${lib.compId}"`);
+            continue;
+          }
+          if (roots.length > 1) {
+            errors.push(`Library authority: ambiguous root "${sectionKey}" inside "${lib.compId}" (${roots.length} matches)`);
+            continue;
+          }
+          libTag = roots[0].tag;
+          libClass = roots[0].class;
+        }
+
         // Verify tag match
-        if (lib.tag !== comp.tag) {
-          errors.push(`Library authority: tag mismatch for "${lib.compId}": library <${lib.tag}> vs component <${comp.tag}> (${comp.sourceLabel})`);
+        if (libTag !== comp.tag) {
+          errors.push(`Library authority: tag mismatch for "${lib.compId}": library <${libTag}> vs component <${comp.tag}> (${comp.sourceLabel})`);
         }
 
         // Verify class match (library is authoritative; section padding excluded per Principle 5)
-        const libStripped = stripSectionPadding(lib.class);
+        const libStripped = stripSectionPadding(libClass);
         const compLibStripped = stripSectionPadding(comp.class);
         if (libStripped !== compLibStripped) {
           const kind = normalizeClassTokens(libStripped) === normalizeClassTokens(compLibStripped)
             ? 'class order differs'
             : 'class mismatch';
-          findings.push(`Library authority: ${kind} for "${lib.compId}": library class="${lib.class || ''}" vs component class="${comp.class || ''}" (${comp.sourceLabel})`);
+          findings.push(`Library authority: ${kind} for "${lib.compId}": library class="${libClass || ''}" vs component class="${comp.class || ''}" (${comp.sourceLabel})`);
         }
       }
     }
