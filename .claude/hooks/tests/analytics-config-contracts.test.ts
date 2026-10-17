@@ -12,7 +12,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { expect, test } from 'bun:test';
 import { rootSpecPath } from '../infrastructure/paths';
-import { validateHandoffSchema } from '../validation/validate-handoff-schema';
+import type { ParsedPhase } from '../infrastructure/phase-actor';
+import { createHandoffValidationContext, validateHandoffSchema } from '../validation/validate-handoff-schema';
 import type { HandoffObject } from '../types/contracts';
 const yaml = require('js-yaml');
 const { resolveRouteEntries } = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
@@ -70,9 +71,25 @@ const FORBIDDEN_EXECUTE_TARGETS = [
 
 interface BlueprintPhase {
   name: string;
+  skill?: string;
   inputs?: { mode?: string; analytics_config_path?: string; privacy_context_path?: string };
+  scope?: string;
   route?: string;
   checkpoint?: boolean;
+}
+
+function toParsedPhases(phases: BlueprintPhase[]): ParsedPhase[] {
+  return phases.map((phase) => ({
+    name: phase.name,
+    skill: phase.skill ?? '',
+    checkpoint: phase.checkpoint ?? false,
+    actor: null,
+    scope: phase.scope ?? null,
+    parallelizable: false,
+    parallel_with: null,
+    inputs: phase.inputs,
+    route: phase.route
+  }));
 }
 
 const PRIVACY_CONTEXT_PATH = '/.spec/shared/business/legal/privacy-context.yaml';
@@ -466,4 +483,57 @@ test('analytics-config template renders csp_contributions and no header placehol
   expect(template.includes('csp_posture'), 'analytics-config.yaml.j2 must render security.csp_posture').toBe(true);
   expect(!template.includes('csp_header_value'), 'analytics-config.yaml.j2 must not render a csp_header_value placeholder').toBe(true);
   expect(!template.includes('csp_hints'), 'analytics-config.yaml.j2 must not render csp_hints').toBe(true);
+});
+
+test('execute-route handoff built from a website blueprint analytics-apply-execute phase validates', () => {
+  // The execute handoff carries only values that exist at dispatch: the
+  // deliverable directory, the analytics config path, the project slug and
+  // the mode. Values produced inside the run (desired_state, workspace_path,
+  // container_path) are never dispatch inputs.
+  const deliverableRel = '/.spec/workspaces/website/deliverables/architecture/analytics-config/execute-entry-contract';
+  const deliverableAbs = rootSpecPath('workspaces', 'website', 'deliverables', 'architecture', 'analytics-config', 'execute-entry-contract');
+  fs.mkdirSync(deliverableAbs, { recursive: true });
+  const configAbs = path.join(deliverableAbs, 'analytics-config.yaml');
+  fs.writeFileSync(configAbs, 'container:\n  type: gtm\n');
+  try {
+    for (const relPath of WEBSITE_ANALYTICS_BLUEPRINTS) {
+      const blueprintName = `website/${path.basename(relPath, '.md')}`;
+      const phases = parseBlueprintPhases(relPath);
+      const execute = findPhase(phases, 'analytics-apply-execute');
+      expect(Boolean(execute), `${relPath} must define an analytics-apply-execute phase`).toBe(true);
+      expect(execute!.route, `${relPath} analytics-apply-execute must stay on the programmatic route`).toBe('execute');
+      const handoff: HandoffObject = {
+        $schema: 'handoff-v1',
+        id: `execute-entry-${path.basename(relPath, '.md')}`,
+        mode: 'blueprint',
+        skill: 'arch-create-analytics-config',
+        blueprint: blueprintName,
+        phase: 'analytics-apply-execute',
+        scope: 'execute',
+        objective: `Execute the recorded analytics apply branch for ${blueprintName}.`,
+        inputs: {
+          ...(execute!.inputs ?? {}),
+          analytics_config_path: `${deliverableRel}/analytics-config.yaml`,
+          deliverable_dir: deliverableRel,
+          project_slug: 'execute-entry-contract'
+        },
+        verified_inputs: ['analytics_config_path', 'deliverable_dir'],
+        outputs: {
+          log_path: '/.spec/workspaces/website/logs/architecture/arch-create-analytics-config/execute-entry-contract.md',
+          deliverable_dir: deliverableRel
+        }
+      };
+      const context = createHandoffValidationContext(() => ({
+        status: 'resolved',
+        blueprint: blueprintName,
+        phases: toParsedPhases(phases),
+        selectionFingerprint: 'test'
+      }));
+      const result = validateHandoffSchema(handoff, undefined, context);
+      expect(result.errors, `${relPath} execute handoff errors: ${JSON.stringify(result.errors)}`).toEqual([]);
+      expect(result.valid).toBe(true);
+    }
+  } finally {
+    fs.rmSync(deliverableAbs, { recursive: true, force: true });
+  }
 });
