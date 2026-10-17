@@ -1078,7 +1078,10 @@ test('replay: deferred record verified through the replay, deferral cleared, clo
   resetAll();
   blueprintState('test-adv-haiku', 'hp1', 0);
   const m = writeManifest('m-replay-def.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
-  const transcript = fixtureTranscript('transcript-p6-child');
+  // Synthetic paged transcript: the completer's delivery check requires the
+  // paged-context fingerprints the recorded transcripts predate (design
+  // interpretation corrected under the H1 exception).
+  const transcript = synthPinnedTranscript(P6_CHILD_AGENT, P6_SESSION);
   const rec = seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
     { session_id: P6_SESSION, agent_id: P6_CHILD_AGENT, transcript_path: transcript },
     { manifestPath: specRef(m), units: ['u1'] });
@@ -1141,17 +1144,18 @@ test('replay: deferred record whose transcript records a launch reports unresolv
 test('replay: report separates verified-but-waiting from failed verification', () => {
   resetAll();
   blueprintState('test-adv-haiku', 'hp1', 0);
-  const transcript = fixtureTranscript('transcript-p6-child');
+  const transcript = synthPinnedTranscript(P6_CHILD_AGENT, P6_SESSION);
   const rec = seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
     { session_id: P6_SESSION, agent_id: P6_CHILD_AGENT, transcript_path: transcript });
-  writeFactsLog(rec.handoff);
-  // A second pending signal for the same phase keeps the close waiting.
+  writeLogFor(rec.handoff);
+  // A second unfinished dispatch for the same phase keeps the close waiting:
+  // an unfinished record is not superseded by the verified rerun (an effort
+  // failure for the phase would be, so it cannot serve as the waiter).
+  const other = seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: 'sess-two', agent_id: 'agent-two', transcript_path: transcript });
   setHookField((s: any) => {
-    s.effort_failures = s.effort_failures || {};
-    s.effort_failures[P6_SESSION + ':other'] = {
-      skill: 'test-pa-haiku', phase: 'hp1', handoff_path: null,
-      status: 'mismatch', record_id: 'ev-other'
-    };
+    delete s.deferred_progressions['sess-two:' + other.toolUseId];
+    delete s.skill_dispatches[other.key].completed_at;
   });
 
   const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));

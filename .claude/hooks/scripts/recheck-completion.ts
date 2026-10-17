@@ -302,24 +302,39 @@ function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters
   if (rebuilt.status === 'unverified') {
     return `unresolved: effort still unverified (${rebuilt.reason ?? 'unknown'})`;
   }
-  appendReplayEvidence(rebuilt);
   if (rebuilt.status === 'mismatch') {
+    appendReplayEvidence(rebuilt);
     writeFailure(dispatchId, dispatch.skill, rebuilt.handoff_path, rebuilt);
     return `unresolved: effort mismatch (${rebuilt.reason ?? 'unknown'})`;
   }
   clearEffortFailure(dispatchId);
+  // The verified drain replays the record itself, not the reconciler's
+  // dispatch-less drain: context delivery gets its fork context through
+  // effortEvidence, and the completer's own recordEffortEvidence appends the
+  // cli-replay verified record before gates and progression run.
   const deferred = takeDeferredProgression(dispatchId);
   if (deferred === null) {
     return 'unresolved: deferred progression already drained';
   }
-  const result = completeDispatchResult(null, {
+  const result = completeDispatchResult(dispatch, {
     skillName: deferred.skillName,
-    argsPath: deferred.handoff_path ?? '',
-    handoff: deferred.handoff_path !== null ? parseHandoffFile(deferred.handoff_path)?.handoff ?? null : null,
+    argsPath: dispatch.window_key,
+    handoff: attempt.match.handoff,
     toolOutput: 'Log: ' + deferred.logPath + '\n' + (terminal.handback ?? ''),
-    opened_at: deferred.opened_at
+    effortEvidence: {
+      kind: 'fork' as const,
+      transcriptPath: input.transcriptPath,
+      agentId: input.agentId,
+      sessionId: input.sessionId,
+      hookEffortLevel: input.hookEffortLevel,
+      lastAssistantMessage: input.lastAssistantMessage
+    },
+    evidenceSource: 'cli-replay',
+    recheck: true
   }, held);
-  return result.outcome === 'passed' ? 'verified' : 'unresolved: ' + formatCompletionNotice(result);
+  return result === null
+    ? 'unresolved: completer returned no result'
+    : result.outcome === 'passed' ? 'verified' : 'unresolved: ' + formatCompletionNotice(result);
 }
 
 function appendReplayEvidence(record: EffortEvidenceRecord): void {
