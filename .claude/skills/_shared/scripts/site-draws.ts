@@ -579,7 +579,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     for (const id of peer.recordIds) excludedRecordIds.add(id);
   }
 
-  let blocked = false;
+  let blocked = run_failures.length > 0;
   for (const [index, configSite] of config.sites.entries()) {
     const siteId = configSite.site_id;
     const independentFailures = independent.get(siteId) ?? [];
