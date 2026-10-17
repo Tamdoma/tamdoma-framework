@@ -1024,6 +1024,7 @@ function astroPhaseInputs(spec: PlantSpec & {
   compositionsRel: string;
   writerManifestRel: string;
   secondaryRel: string;
+  schemaRecsRel: string;
   componentLibraryRel: string;
   componentMapRel: string;
   analyticsConfigRel: string | null;
