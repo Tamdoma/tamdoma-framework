@@ -20,9 +20,6 @@ inputs:
       type: string
       description: "Project identifier (from blueprint)"
   optional:
-    - key: project_path
-      type: path
-      description: "Path to the built Astro project root; bound by post-build gates and dist_root resolution."
     - key: mockup_path
       type: path
       description: "Path to HTML/Tailwind mockup file(s) to convert"
@@ -118,6 +115,12 @@ inputs:
         - key: annotations_path
           type: path
           description: "Byte-identical Lens annotation snapshot produced by connectors/pull."
+    - when:
+        subroutines: ["analytics/apply-config", "analytics/consent-lifecycle", "analytics/ga4-direct", "analytics/gtm", "phases/build-mockup"]
+      required:
+        - key: project_path
+          type: path
+          description: "Path to the built Astro project root; bound by post-build gates and dist_root resolution."
     - when:
         subroutines: ["targeted/apply-change"]
       required: []
