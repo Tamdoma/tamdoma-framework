@@ -286,7 +286,8 @@ test('T1: verified retry commits the blocked predecessor pages it left unchanged
   writeFactsLog(retry.logPath, [{ id: 'u1', result: 'done' }, { id: 'u2', result: 'done' }]);
   completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
 
-  expect(dispatchRecord(retry.rel).completion_outcome, 'retry verified').toBe('passed');
+  // The pass advanced the phase and deleted the record; the committed files
+  // are the verified result.
   expect(committedFiles().sort(), 'predecessor pages commit with the retry step outputs').toEqual([pg('t1','p1.md'), pg('t1','p2.md')]);
   expect(headSha(), 'the step commit landed').not.toBe(shaAfterBlocked);
   expect(git(['show', 'HEAD:rt-t1/p1.md']), 'p1 committed at predecessor bytes').toBe('pred p1');
@@ -438,7 +439,11 @@ test('T3e: a page from a predecessor recorded before this change (no snapshot) s
   writeResidueLog(first.logPath, ['u1'], 'u1 remaining');
   completeDispatch(dispatchRecord(first.rel), { skillName: SKILL, argsPath: first.rel, handoff: first.handoff });
 
-  // A record preserved before the leaf: no snapshot, no identity, no baseline.
+  const retry = retryHandoff(first);
+  admit(retry.rel, retry.handoff);
+
+  // A record preserved before the leaf: no snapshot, no identity, no
+  // baseline — strip the fields this leaf adds down to the legacy shape.
   const legacy = attemptRecord(first.rel);
   const key = normalizeRepoRelative(first.rel) + ':' + String(legacy.opened_at);
   mutateHookStateStrict((state) => {
@@ -453,8 +458,6 @@ test('T3e: a page from a predecessor recorded before this change (no snapshot) s
     };
   });
 
-  const retry = retryHandoff(first);
-  admit(retry.rel, retry.handoff);
   // Page left unmoved: admission bytes still match, but there is no snapshot to
   // prove the predecessor wrote them — the hold must still name the gap.
   writeFactsLog(retry.logPath, [{ id: 'u1', result: 'done' }]);

@@ -1,9 +1,11 @@
 import type { ParsedHandoff } from '../types';
 import { emit } from '../infrastructure/hook-logger';
 import { loadGitConfig } from '../infrastructure/git-config';
-import { buildDeclaredOutputAuthority, openDeclaredOutputWindow } from '../infrastructure/hook-state';
+import { buildDeclaredOutputAuthority, openDeclaredOutputWindow, handoffUnitIds } from '../infrastructure/hook-state';
 import { normalizeRepoRelative as normalizePath } from '../infrastructure/paths';
 import { captureStepBaseline } from '../infrastructure/step-commit';
+import { readEffectivePhaseSnapshot } from '../infrastructure/phase-actor';
+import type { WorkIdentity } from '../infrastructure/hook-state-core';
 
 export { buildDeclaredOutputAuthority } from '../infrastructure/hook-state';
 
@@ -15,6 +17,26 @@ export interface DispatchIdentityInput {
   callerTranscriptPath?: string | undefined;
 }
 
+// The attempt's work identity, fixed at admission from the handoff bytes and
+// the live phase snapshot: skill, handoff path, blueprint phase, phase entry
+// time and the walk's bindings. A blueprint handoff admitted outside a
+// resolved walk carries nulls for the walk fields, so identity equality still
+// discriminates the same handoff path across walks.
+function workIdentityFor(normalizedHandoffPath: string, handoff: ParsedHandoff, skillName: string): WorkIdentity {
+  const read = readEffectivePhaseSnapshot();
+  const snapshot = read.kind === 'snapshot' ? read.snapshot : null;
+  const blueprintMode = handoff.mode === 'blueprint';
+  return {
+    skill: skillName,
+    handoff_path: normalizedHandoffPath,
+    blueprint: blueprintMode && snapshot !== null ? snapshot.blueprint : null,
+    bindings: blueprintMode && snapshot !== null ? { ...snapshot.blueprintBindings } : {},
+    phase: blueprintMode && typeof handoff.phase === 'string' ? handoff.phase : null,
+    phase_entered_at: blueprintMode && snapshot !== null ? snapshot.phaseEnteredAt : null,
+    units: handoffUnitIds(handoff).sort()
+  };
+}
+
 export function openDeclaredOutputAuthority(
   handoffPath: string,
   handoff: ParsedHandoff,
@@ -23,11 +45,12 @@ export function openDeclaredOutputAuthority(
   try {
     // Baseline capture runs before the state mutation: git subprocesses stay
     // outside the strict lock. Skipped entirely when git automation is off.
+    const normalized = normalizePath(handoffPath);
     const baseline = identity !== undefined && loadGitConfig().enabled
       ? captureStepBaseline(handoff)
       : undefined;
     openDeclaredOutputWindow(
-      normalizePath(handoffPath),
+      normalized,
       buildDeclaredOutputAuthority(handoffPath, handoff),
       Date.now(),
       identity ? {
@@ -37,7 +60,8 @@ export function openDeclaredOutputAuthority(
         tool_use_id: identity.toolUseId,
         caller_agent_id: identity.callerAgentId,
         caller_transcript_path: identity.callerTranscriptPath,
-        baseline
+        baseline,
+        work_identity: workIdentityFor(normalized, handoff, identity.skillName)
       } : undefined
     );
   } catch (error) {

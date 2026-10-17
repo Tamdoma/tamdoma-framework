@@ -12,6 +12,9 @@
  * report, residue/HALT/failed veto, verification
  * gates, verified completion, HALT record); (4) finalize completed_at and
  * queue one result notice line on the record, returned to the caller.
+ * Terminal bookkeeping rides finalize: a blocked result captures the
+ * attempt's terminal output snapshot, a passed result carries the units its
+ * log marked done so a same-identity retry can own the pages it left.
  */
 
 import * as crypto from 'crypto';
@@ -33,6 +36,8 @@ import {
   closeDeclaredOutputWindow,
   finalizeDispatch,
   getPendingVerificationGate,
+  mutateHookStateStrict,
+  recordDeclaredRoots,
   recordGateRun,
   isSlotSkillName,
   listEffortFailures,
@@ -74,7 +79,7 @@ import type { HeldLease } from '../infrastructure/session-lease';
 import type { ProgressionLeaseScope, VerificationDisposition } from './posttool-core';
 import { contextFromHandoff, readLogFacts, UnresolvedLogFacts } from '../infrastructure/log-facts';
 import { commitStepOutputs, freezeStepOutputs, resolveStepOutputs } from '../infrastructure/step-commit';
-import { commitSourcesFor } from '../infrastructure/step-baseline';
+import { captureTerminalSnapshot, commitSourcesFor } from '../infrastructure/step-baseline';
 import type { ParsedHandoff } from '../types';
 
 // Untyped require: unit-outcomes sits under skills/_shared/scripts, outside
@@ -277,9 +282,13 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
   // the same. Verification gates run only when neither veto fired, then a
   // failed gate records the third failure class.
   let logFailure: LogFailure | null = null;
+  // Units the log's own facts mark done; stamped on the record only when the
+  // completion passes, where a retry's page-transfer coverage reads them.
+  let doneUnits: string[] = [];
   if (logPath !== null) {
     try {
       const facts = readLogFacts(logPath, handoff ? contextFromHandoff(handoff, skillName) : null);
+      doneUnits = facts.units.filter((unit) => unit.result === 'done').map((unit) => unit.unit_id);
       logFailure = facts.outcome === 'FAILED'
         ? { code: 'LOG_RESULT_FAILED', field: 'result', evidence: 'FAILED result in log: ' + logPath, detail: 'FAILED result in log: ' + logPath }
         : facts.coverage.kind === 'residue'
@@ -338,6 +347,11 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
       const leaseScope: ProgressionLeaseScope | undefined = dispatch
         ? { sessionId: dispatch.session_id, leaseScoped: ctx.recheck === true ? false : isLeaseScoped(dispatch.skill, dispatch.handoff_path !== ''), held: held ?? null }
         : undefined;
+      // Coverage the verified run proves, stamped before the freeze inside
+      // the completion commit reads it; finalize keeps it only on a pass.
+      if (dispatch !== null) {
+        stampVerifiedUnits(dispatch.window_key, doneUnits);
+      }
       completion = processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: isHandoffSkill ? argsPath : null, opened_at: openedAt, commitDispatch: dispatch, commitArgsPath: argsPath }, leaseScope);
     }
   }
@@ -358,7 +372,7 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
     : completion.disposition === 'blocked'
       ? blockedResult(skillName, 'PROGRESSION_BLOCKED', null, completion.blockedReason?.startsWith('handoff-blueprint-mismatch') ? 'handoff.blueprint' : null, completion.blockedReason ?? 'progression blocked', logPath)
     : { outcome: 'passed', skill: skillName, log: logPath };
-  return finalizeDispatchRecord(dispatch, skillName, result);
+  return finalizeDispatchRecord(dispatch, skillName, result, doneUnits);
 }
 
 interface VerifiedCompletion {
@@ -434,6 +448,18 @@ function commitVerifiedStepOutputs(
     commitKey: dispatch
       ? `dispatch:${dispatch.window_key}:${dispatch.opened_at}`
       : `inline:${argsPath}:${openedAt ?? 'none'}`
+  });
+}
+
+// Stamp the units the parsed log marks done ahead of the verified
+// completion path: freezeStepOutputs inside the step commit reads
+// verified_units before finalize runs, so coverage must land first.
+function stampVerifiedUnits(windowKey: string, units: string[]): void {
+  mutateHookStateStrict((state) => {
+    const rec = state.skill_dispatches?.[windowKey];
+    if (rec !== undefined) {
+      rec.verified_units = units;
+    }
   });
 }
 
@@ -868,10 +894,25 @@ function recordEffortEvidence(dispatch: SkillDispatch, ctx: CompleteDispatchCont
   return { status: record.status, dispatchId, handoffPath, guarded };
 }
 
-function finalizeDispatchRecord(dispatch: SkillDispatch | null, skillName: string, result: CompletionResult): string {
+function finalizeDispatchRecord(dispatch: SkillDispatch | null, skillName: string, result: CompletionResult, doneUnits: string[] = []): string {
   const line = formatCompletionNotice(result);
   if (dispatch) {
-    finalizeDispatch(dispatch.window_key, { notice_line: line, dispatch }, Date.now(), result.outcome);
+    // The blocked attempt's terminal output snapshot: the bytes the
+    // completer sees under its declared roots, kept for a later retry's
+    // ownership transfer. Passed completions need none; their outputs froze.
+    const terminalSnapshot = result.outcome === 'blocked'
+      ? captureTerminalSnapshot(recordDeclaredRoots(dispatch))
+      : undefined;
+    finalizeDispatch(
+      dispatch.window_key,
+      { notice_line: line, dispatch },
+      Date.now(),
+      result.outcome,
+      {
+        ...(terminalSnapshot !== undefined ? { terminal_snapshot: terminalSnapshot } : {}),
+        // A blocked result clears the speculative coverage stamp.
+        verified_units: result.outcome === 'passed' ? doneUnits : []
+      });
     if (isSlotSkillName(dispatch.skill)) {
       releaseSlotDispatch(dispatch.session_id, dispatch.skill);
     }

@@ -345,6 +345,30 @@ export interface FrozenStepFile {
   reason?: string;
 }
 
+// Work identity fixed at admission: a retry transfers predecessor pages only
+// when every field is equal, so a reused handoff path under another skill,
+// phase entry or workspace walk claims nothing. units is the sorted unit-id
+// set of the handoff's work.items at admission.
+export interface WorkIdentity {
+  skill: string;
+  handoff_path: string;
+  blueprint: string | null;
+  bindings: Record<string, string>;
+  phase: string | null;
+  phase_entered_at: number | null;
+  units: string[];
+}
+
+// Output bytes under the declared roots at the terminal stop that ended the
+// completion blocked: per git-reported path, its sha256 (null when absent or
+// unreadable). error means no usable snapshot; the attempt is never an
+// eligible claimant for a retry.
+export interface TerminalOutputSnapshot {
+  at: number;
+  entries: Record<string, string | null>;
+  error?: string;
+}
+
 export interface SkillDispatch {
   session_id: string;
   tool_use_id?: string;
@@ -375,6 +399,13 @@ export interface SkillDispatch {
   overlap_roots?: string[];
   frozen?: FrozenStepFile[];
   frozen_error?: string;
+  // Admission-fixed identity and the terminal output snapshot a blocked
+  // completion leaves for a later retry's ownership transfer.
+  work_identity?: WorkIdentity;
+  terminal_snapshot?: TerminalOutputSnapshot;
+  // Unit ids whose log-facts result was 'done' in the verified completion;
+  // the coverage a retry transfer checks per predecessor page.
+  verified_units?: string[];
   opened_at: number;
   claimed_at?: number;
   completed_at?: number;
@@ -480,6 +511,12 @@ export interface AttemptRecord {
   denial_kind?: string;
   termination: ConfirmedTermination | null;
   preserved_at: number;
+  // Ownership evidence copied off the dispatch record before replacement or
+  // expiry: absent on attempts preserved before retry-ownership.
+  baseline?: StepBaseline;
+  terminal_snapshot?: TerminalOutputSnapshot;
+  work_identity?: WorkIdentity;
+  completion_outcome?: 'passed' | 'blocked';
 }
 
 export interface SlotDispatch {

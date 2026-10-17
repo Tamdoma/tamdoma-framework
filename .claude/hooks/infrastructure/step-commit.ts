@@ -4,7 +4,11 @@
  * The only git-commit entry point. Commits exactly the files a verified step
  * froze as proven outputs at completion: short-timeout scoped git
  * primitives, content-drift holds, one mark per commitKey only after a fully
- * clean commit, no queue, no branching, no merging.
+ * clean commit, no queue, no branching, no merging. At freeze time a
+ * verified retry also claims the pages a completed same-key predecessor
+ * attempt left behind, when the predecessor's work identity matches and its
+ * terminal snapshot proves the bytes unchanged; every other claimed page
+ * freezes as a hold naming the missing proof.
  */
 
 import { loadGitConfig } from './git-config';
@@ -13,6 +17,8 @@ import type { GitResult } from './git-ops';
 import { mutateHookStateStrict, readHookState } from './hook-state-core';
 import { tryMarkStepCommitted } from './hook-state-tracking';
 import { normalizeRepoRelative } from './paths';
+import { parseHandoffFile } from './handoff';
+import { canonicalJson } from './residue-triage';
 import {
   applyOverlapHolds,
   classifyFrozen,
@@ -20,11 +26,164 @@ import {
   isUnderRoots,
   literal,
   normalizeDeclared,
+  resolveStepOutputs,
   sha256Artifact
 } from './step-baseline';
-import type { FrozenStepFile } from './hook-state-core';
+import type { AttemptRecord, FrozenStepFile, HookStateData, SkillDispatch, WorkIdentity } from './hook-state-core';
 
 export { captureStepBaseline, resolveStepOutputs } from './step-baseline';
+
+// ============================================================================
+// Retry ownership
+// ============================================================================
+
+// Claimed pages of an attempt record: observed terminal outputs for
+// snapshot-carrying attempts (declared pages that ended clean transfer
+// nothing to claim); never-terminal or legacy attempts have no observed
+// pages and claim only through their declared roots.
+function attemptClaims(record: AttemptRecord): { pages: Set<string>; fromSnapshot: boolean } {
+  const snapshot = record.terminal_snapshot;
+  if (snapshot !== undefined && snapshot.error === undefined) {
+    return { pages: new Set(Object.keys(snapshot.entries)), fromSnapshot: true };
+  }
+  return { pages: new Set(), fromSnapshot: false };
+}
+
+function attemptDeclaredRoots(record: AttemptRecord): string[] {
+  if (record.baseline !== undefined) {
+    return record.baseline.roots;
+  }
+  const handoff = parseHandoffFile(record.handoff_path)?.handoff ?? null;
+  return resolveStepOutputs(handoff);
+}
+
+function sameIdentity(a: WorkIdentity | undefined, b: WorkIdentity | undefined): boolean {
+  return a !== undefined && b !== undefined && canonicalJson(a) === canonicalJson(b);
+}
+
+// output_path (or path fallback) -> unit_id from the record's own handoff
+// bytes, the same mapping resolveStepOutputs uses for its roots.
+function pageUnitMap(handoffPath: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const handoff = parseHandoffFile(handoffPath)?.handoff ?? null;
+  const items = handoff !== null && typeof handoff === 'object' ? (handoff as { work?: { items?: unknown } }).work?.items : undefined;
+  if (!Array.isArray(items)) {
+    return out;
+  }
+  for (const item of items) {
+    if (item === null || typeof item !== 'object') {
+      continue;
+    }
+    const entry = item as { output_path?: unknown; path?: unknown; unit_id?: unknown };
+    const page = typeof entry.output_path === 'string' && entry.output_path !== '' ? entry.output_path : entry.path;
+    const unitId = typeof entry.unit_id === 'string' ? entry.unit_id : '';
+    if (typeof page === 'string' && page !== '' && unitId !== '') {
+      const normalized = normalizeRepoRelative(page);
+      if (normalized) {
+        out.set(normalized, unitId);
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Transfer decisions for the pages predecessor attempts of this window left
+ * behind. A verified retry owns a predecessor page when exactly one attempt
+ * claims it, that attempt's work identity equals the retry's, the page was
+ * clean at the predecessor's admission, the retry's admission bytes match
+ * the predecessor's terminal snapshot, the page sits under the retry's
+ * declared roots, and the retry's verified units cover its work item. Every
+ * other claimed page freezes as a hold naming the missing proof.
+ */
+function resolveRetryTransfers(state: HookStateData, record: SkillDispatch, changedSet: Set<string>): FrozenStepFile[] {
+  const ars = Object.values(state.attempt_records ?? {})
+    .filter((ar) => ar.dispatch_id === record.window_key)
+    .map((ar) => ({
+      record: ar,
+      claim: attemptClaims(ar),
+      roots: attemptDeclaredRoots(ar)
+    }));
+  if (ars.length === 0) {
+    return [];
+  }
+
+  // Extra scan over claimant roots outside the retry's own: predecessor
+  // pages the retry no longer declares are found here so their hold names
+  // the gap instead of never being seen. A failed scan just narrows the set.
+  const extraRoots = [...new Set(ars.flatMap((ar) => ar.roots))].filter((root) => !isUnderRoots(root, record.baseline?.roots ?? []));
+  if (extraRoots.length > 0) {
+    const extra = runWithLockRetry(() => gitStatusPorcelain(extraRoots.map(literal)));
+    if (extra.ok) {
+      for (const p of (extra.value as string[] | undefined) ?? []) {
+        const rel = normalizeRepoRelative(p);
+        if (rel && !isBlocklisted(rel)) {
+          changedSet.add(rel);
+        }
+      }
+    }
+  }
+
+  const candidates = new Set<string>(changedSet);
+  for (const ar of ars) {
+    for (const p of ar.claim.pages) {
+      candidates.add(p);
+    }
+  }
+
+  const units = record.verified_units ?? [];
+  const pageUnits = pageUnitMap(record.handoff_path);
+  const baselineEntries = record.baseline?.entries ?? {};
+  const retryRoots = record.baseline?.roots ?? [];
+
+  const decided: FrozenStepFile[] = [];
+  for (const p of [...candidates].sort()) {
+    const claimedBy = ars.filter((ar) =>
+      ar.claim.pages.has(p) || (!ar.claim.fromSnapshot && isUnderRoots(p, ar.roots) && changedSet.has(p)));
+    if (claimedBy.length === 0) {
+      continue;
+    }
+    if (claimedBy.length > 1) {
+      decided.push({ path: p, sha256: null, state: 'hold', reason: 'claimed by multiple attempts' });
+      continue;
+    }
+    const claimant = claimedBy[0].record;
+    const snapshot = claimant.terminal_snapshot;
+    if (snapshot === undefined || snapshot.error !== undefined || claimant.work_identity === undefined) {
+      decided.push({ path: p, sha256: null, state: 'hold', reason: 'predecessor has no terminal snapshot' });
+      continue;
+    }
+    if (!sameIdentity(record.work_identity, claimant.work_identity)) {
+      decided.push({ path: p, sha256: null, state: 'hold', reason: 'claimed by an attempt with different work identity' });
+      continue;
+    }
+    if (claimant.baseline !== undefined && claimant.baseline.entries[p] !== undefined) {
+      decided.push({ path: p, sha256: null, state: 'hold', reason: 'page not clean at predecessor admission' });
+      continue;
+    }
+    const snapshotSha = snapshot.entries[p];
+    // Admission bytes for a page inside the retry's own roots come from its
+    // baseline; an absent entry means clean-tracked or missing at admission,
+    // which matches only when the bytes never moved (current == snapshot).
+    const baselineEntry = baselineEntries[p];
+    const admissionSha = baselineEntry === undefined ? sha256Artifact(p) : baselineEntry.sha256;
+    if (admissionSha !== snapshotSha) {
+      decided.push({ path: p, sha256: null, state: 'hold', reason: 'changed since predecessor terminal snapshot' });
+      continue;
+    }
+    if (!isUnderRoots(p, retryRoots)) {
+      decided.push({ path: p, sha256: null, state: 'hold', reason: 'outside the retry declared outputs' });
+      continue;
+    }
+    const unitId = pageUnits.get(p);
+    if (unitId === undefined || !units.includes(unitId)) {
+      decided.push({ path: p, sha256: null, state: 'hold', reason: 'not covered by the retry verified result' });
+      continue;
+    }
+    decided.push({ path: p, sha256: sha256Artifact(p), state: 'commit' });
+  }
+  return decided;
+}
 
 export interface StepCommitArgs {
   blueprint: string | null;
@@ -112,12 +271,25 @@ export function freezeStepOutputs(windowKey: string): void {
     .filter(Boolean);
   const classified = classifyFrozen(baseline, changed, [], sha256Artifact);
 
+  // Retry-ownership transfers read attempt records and run their own git
+  // scan, all outside the lock; the mutation merges and overlaps last.
+  const transfers = resolveRetryTransfers(readHookState(true), record, new Set(changed));
+
   mutateHookStateStrict((state) => {
     const rec = state.skill_dispatches?.[windowKey];
     if (rec === undefined || rec.frozen !== undefined) {
       return;
     }
-    rec.frozen = applyOverlapHolds(classified, rec.overlap_roots ?? []);
+    const merged = classified.slice();
+    for (const file of transfers) {
+      const at = merged.findIndex((existing) => existing.path === file.path);
+      if (at === -1) {
+        merged.push(file);
+      } else {
+        merged[at] = file;
+      }
+    }
+    rec.frozen = applyOverlapHolds(merged, rec.overlap_roots ?? []);
     delete rec.frozen_error;
   });
 }

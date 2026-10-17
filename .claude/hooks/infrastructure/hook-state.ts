@@ -41,7 +41,9 @@ export type {
   HookStateData,
   PendingInlineCompletion,
   PendingSkillStop,
-  SkillDispatch
+  SkillDispatch,
+  TerminalOutputSnapshot,
+  WorkIdentity
 } from './hook-state-core';
 
 export {
@@ -122,6 +124,7 @@ export {
   claimSlotDispatch,
   releaseSlotDispatch,
   resolveDispatchIdentity,
+  recordDeclaredRoots,
   tryMarkStepCommitted
 } from './hook-state-tracking';
 export type { AgentLifecycleEntry, AgentLifecycleEvent, AgentLifecycleHandback, StopCondition, StopConditionKind, SuspendedStop } from './hook-state-core';
