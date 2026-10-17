@@ -55,6 +55,7 @@ import {
 } from '../infrastructure/effort-evidence';
 import { checkContextDelivery } from '../infrastructure/context-delivery';
 import { readPublishedBuildRecord } from '../infrastructure/published-build';
+import { loadDeclaredArgTypes } from '../infrastructure/subroutine-registry';
 import { treeHashSync } from '../../skills/_shared/libraries/tree-hash';
 import { load as loadYaml } from 'js-yaml';
 import { buildTriageProblems, canonicalJson, clearLogLeftovers, recordHardBreak, saveTriageProblems } from '../infrastructure/residue-triage';
@@ -982,21 +983,43 @@ function recordSkillHalt(toolOutput: string | undefined, skillName: string, orig
 interface GateArgBinding {
   handoff: ParsedHandoff | null;
   openedAt: number | null;
+  types: Map<string, string | undefined>;
   projectPath?: GateArgResolution;
   distRoot?: GateArgResolution;
 }
 
 type GateArgResolution =
   | { ok: true; value: string }
-  | { ok: false; code: 'GATE_INPUT_UNBOUND'; key: string }
+  | { ok: false; code: 'GATE_INPUT_UNBOUND'; key: string; reason: string }
   | { ok: false; code: 'GATE_DIST_ROOT_FOREIGN_BUILD'; key: 'dist_root'; detail: string };
+
+/**
+ * Bind one key against the skill's declarations: undeclared and untyped keys
+ * fail, a path-typed key resolves once to an absolute repo path, every other
+ * type passes the carried string through unchanged.
+ */
+function bindDeclaredKey(key: string, binding: GateArgBinding): GateArgResolution {
+  if (!binding.types.has(key)) {
+    return { ok: false, code: 'GATE_INPUT_UNBOUND', key, reason: 'is undeclared' };
+  }
+  const type = binding.types.get(key);
+  if (type === undefined) {
+    return { ok: false, code: 'GATE_INPUT_UNBOUND', key, reason: 'is untyped' };
+  }
+  const outputs = binding.handoff?.outputs as Record<string, unknown> | undefined;
+  const carried = binding.handoff?.inputs?.[key];
+  const value = typeof carried === 'string' && carried !== ''
+    ? carried
+    : outputs?.[key];
+  if (typeof value !== 'string' || value === '') {
+    return { ok: false, code: 'GATE_INPUT_UNBOUND', key, reason: 'has no bound value' };
+  }
+  return { ok: true, value: type === 'path' ? resolveRepoPathField(value) : value };
+}
 
 function resolveGateProjectPath(binding: GateArgBinding): GateArgResolution {
   if (!binding.projectPath) {
-    const value = binding.handoff?.inputs?.project_path;
-    binding.projectPath = typeof value === 'string' && value !== ''
-      ? { ok: true, value }
-      : { ok: false, code: 'GATE_INPUT_UNBOUND', key: 'project_path' };
+    binding.projectPath = bindDeclaredKey('project_path', binding);
   }
   return binding.projectPath;
 }
@@ -1058,14 +1081,7 @@ function resolveGateArg(template: string, binding: GateArgBinding): GateArgResol
     if (key === 'dist_root') {
       result = resolveGateDistRoot(binding);
     } else {
-      const bound = key === 'log_path'
-        ? binding.handoff?.outputs?.log_path
-        : key === 'deliverable_dir'
-          ? binding.handoff?.outputs?.deliverable_dir
-          : binding.handoff?.inputs?.[key];
-      result = typeof bound === 'string' && bound !== ''
-        ? { ok: true, value: bound }
-        : { ok: false, code: 'GATE_INPUT_UNBOUND', key };
+      result = bindDeclaredKey(key, binding);
     }
     if (!result.ok) {
       failure = result;
@@ -1248,7 +1264,7 @@ function runVerificationGates(
       dispatchRoute = resolved;
     }
 
-    const gateArgBinding: GateArgBinding = { handoff, openedAt };
+    const gateArgBinding: GateArgBinding = { handoff, openedAt, types: loadDeclaredArgTypes(skillDir) };
     let failed = false;
 
     gateLoop: for (const gate of gates) {
@@ -1308,7 +1324,7 @@ function runVerificationGates(
               currentPhase,
               bound.code === 'GATE_DIST_ROOT_FOREIGN_BUILD'
                 ? bound.code + ': evidence gate "' + String(gate.id || 'unknown') + '" ' + bound.detail
-                : 'GATE_INPUT_UNBOUND: evidence gate "' + String(gate.id || 'unknown') + '" evidence.path placeholder "' + bound.key + '" has no bound value', problemCtx
+                : 'GATE_INPUT_UNBOUND: evidence gate "' + String(gate.id || 'unknown') + '" evidence.path placeholder "' + bound.key + '" ' + bound.reason, problemCtx
             );
             failed = true;
             continue;
@@ -1336,7 +1352,7 @@ function runVerificationGates(
           continue;
         }
 
-        const sourcePath = resolveInRepo(sourcePathRaw.replace(/^[/\\]+/, ''));
+        const sourcePath = resolveRepoPathField(sourcePathRaw);
         if (!fs.existsSync(sourcePath)) {
           emit(
             'WARN',
@@ -1464,7 +1480,7 @@ function runVerificationGates(
             currentPhase,
             bound.code === 'GATE_DIST_ROOT_FOREIGN_BUILD'
               ? bound.code + ': gate "' + String(gate.id || 'unknown') + '" ' + bound.detail
-              : 'GATE_INPUT_UNBOUND: gate "' + String(gate.id || 'unknown') + '" arg ' + argIndex + ' placeholder "' + bound.key + '" has no bound value', problemCtx
+              : 'GATE_INPUT_UNBOUND: gate "' + String(gate.id || 'unknown') + '" arg ' + argIndex + ' placeholder "' + bound.key + '" ' + bound.reason, problemCtx
           );
           failed = true;
           continue gateLoop;

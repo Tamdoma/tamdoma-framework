@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
-import { normalizePath, resolveInClaude } from './paths';
+import { normalizePath, repoRoot, resolveInClaude } from './paths';
 import { getSkillByName } from './skill-registry';
 import type { ParsedPhase } from './phase-actor';
 import type { InputManifest } from '../types/contracts';
@@ -163,6 +163,53 @@ export function resolveRouteEntries(
   }
   const skill = getSkillByName(skillName);
   return { route, entries: skill?.routes?.[route] ?? [] };
+}
+
+/**
+ * Declared types for every gate-bindable key of one skill: SKILL.md inputs,
+ * then each subroutine's inputs and outputs declarations. A key mapped to a
+ * type string is declared-typed, a key mapped to undefined is declared without
+ * a type, and an absent key is undeclared. First declaration wins.
+ */
+export function loadDeclaredArgTypes(skillDir: string): Map<string, string | undefined> {
+  const types = new Map<string, string | undefined>();
+  const record = (entry: unknown): void => {
+    if (typeof entry !== 'object' || entry === null) return;
+    const { key, type } = entry as { key?: unknown; type?: unknown };
+    if (typeof key !== 'string' || key === '') return;
+    if (!types.has(key)) types.set(key, typeof type === 'string' ? type : undefined);
+  };
+  const recordInputs = (inputs: unknown): void => {
+    if (typeof inputs !== 'object' || inputs === null) return;
+    const manifest = inputs as { required?: unknown; optional?: unknown; variants?: unknown };
+    for (const group of [manifest.required, manifest.optional]) {
+      if (Array.isArray(group)) group.forEach(record);
+    }
+    if (Array.isArray(manifest.variants)) {
+      for (const variant of manifest.variants) {
+        if (typeof variant === 'object' && variant !== null) {
+          const required = (variant as { required?: unknown }).required;
+          if (Array.isArray(required)) required.forEach(record);
+        }
+      }
+    }
+  };
+
+  const skillFile = path.join(skillDir, 'SKILL.md');
+  if (fs.existsSync(skillFile)) {
+    const frontmatter = extractFrontmatter(fs.readFileSync(skillFile, 'utf8'));
+    if (!isFrontmatterError(frontmatter)) recordInputs(frontmatter?.inputs);
+  }
+
+  const skillName = path.basename(skillDir);
+  for (const file of canonicalSubroutineMarkdownFiles(repoRoot())) {
+    if (file.skill !== skillName) continue;
+    const read = readSubroutineFrontmatter(skillName, file.subroutine);
+    if (read.status !== 'ok') continue;
+    recordInputs(read.frontmatter.inputs);
+    if (Array.isArray(read.frontmatter.outputs)) read.frontmatter.outputs.forEach(record);
+  }
+  return types;
 }
 
 export function loadSubroutineInputs(skillName: string, subroutineId: string): InputManifest | null {
