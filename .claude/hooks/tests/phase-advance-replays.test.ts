@@ -1474,3 +1474,16 @@ test('repair F2: deferred replay preserves the successful handback report veto',
   expect(readState().phase).toBe('a1');
 }, 90000);
 
+
+test('repair F3: deferred replay reports the selected attempt verification failure', () => {
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  const rec = seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: P6_SESSION, agent_id: P6_CHILD_AGENT, transcript_path: fixtureTranscript('transcript-p6-child') });
+  writeLogFor(rec.handoff);
+  rec.handoff.outputs.deliverable_dir = '/.temp/missing-output';
+  writeHandoff(rec.abs, rec.handoff);
+  const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
+  expect(r.status).toBe(1);
+}, 90000);
+
