@@ -13,7 +13,7 @@
  *
  * Key Behaviors:
  * 1. Set checkpoint_gate if phase has checkpoint: true
- * 2. Detect HALT signal and set pending_halt
+ * 2. Detect HALT signal for the missing-input notice
  * 3. Bind forked-receipt agent identity to the dispatch record; the worker's
  *    own SubagentStop completes the dispatch through the shared path.
  */

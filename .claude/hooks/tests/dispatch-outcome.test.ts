@@ -238,7 +238,6 @@ describe('completeDispatch outcome evaluator', () => {
 
     const stored = dispatchOf(dispatch.window_key);
     expect(stored?.failure_evidence).toMatch(/HALT:/);
-    expect(readHookState(true).pending_halt).not.toBeUndefined();
     expect(stepCommits()).toEqual([]);
   });
 

@@ -42,7 +42,6 @@ import {
   resolveDispatchByWindowKey,
   resolveDispatchIdentity,
   setEffortFailure,
-  setPendingHalt,
   setPendingVerificationGate,
   signalOriginRetired,
   takeDeferredProgressionsForRerun
@@ -58,7 +57,7 @@ import { readPublishedBuildRecord } from '../infrastructure/published-build';
 import { loadDeclaredArgTypes } from '../infrastructure/subroutine-registry';
 import { treeHashSync } from '../../skills/_shared/libraries/tree-hash';
 import { load as loadYaml } from 'js-yaml';
-import { buildTriageProblems, canonicalJson, clearLogLeftovers, recordHardBreak, saveTriageProblems } from '../infrastructure/residue-triage';
+import { buildTriageProblems, canonicalJson, clearLogLeftovers, readTriageProblems, recordHardBreak, saveTriageProblems } from '../infrastructure/residue-triage';
 import type { TriageBindings, TriageProblem } from '../infrastructure/residue-triage';
 import type { TriageBuildBinding } from '../infrastructure/hook-state-core';
 import type { LogFacts } from '../infrastructure/log-facts';
@@ -324,6 +323,9 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
       ? 'verification gate failed: ' + failedGateId
       : null);
   recordDispatchSkillFailure(dispatch, failureEvidence, deliveryEvidence === null && ctx.skillFailure !== undefined);
+  if (failedGateId === null) {
+    recordUnattributedFailureProblem(dispatch, failureEvidence, currentPhase);
+  }
 
   if (deliveryEvidence === null && effort && effort.guarded && effort.status === 'unverified' && logPath) {
     putDeferredProgression(effort.dispatchId, { skillName, logPath, handoff_path: effort.handoffPath, opened_at: dispatch!.opened_at }, originCtx);
@@ -340,7 +342,7 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
     }
   }
 
-  const haltMissingInputs = recordSkillHalt(typeof evidence === 'string' ? evidence : undefined, skillName, originCtx);
+  const haltMissingInputs = recordSkillHalt(typeof evidence === 'string' ? evidence : undefined, skillName);
 
   const result: CompletionResult = deliveryEvidence !== null ? blockedResult(skillName, 'CONTEXT_DELIVERY_FAILED', null, null, deliveryEvidence, logPath)
     : ctx.skillFailure !== undefined ? blockedResult(skillName, 'SKILL_FAILURE', null, null, ctx.skillFailure, logPath)
@@ -440,6 +442,32 @@ function recordDispatchSkillFailure(dispatch: SkillDispatch | null, evidence: st
     return;
   }
   recordDispatchFailure(dispatch.window_key, evidence, Date.now(), hardBreak);
+}
+
+// A failure with no attributed triage problem (a HALT or a loader stop) gets
+// one acceptable problem keyed by the dispatch, so the operator can accept it.
+// Gate failures are left to the gate runner, which owns their problems and
+// retirement.
+function recordUnattributedFailureProblem(dispatch: SkillDispatch | null, evidence: string | null, phase: string): void {
+  if (!dispatch || evidence === null) {
+    return;
+  }
+  if (readTriageProblems().some((problem) => problem.dispatch === dispatch.window_key)) {
+    return;
+  }
+  let evidenceRevision: string;
+  try {
+    evidenceRevision = crypto.createHash('sha256').update(fs.readFileSync(resolveRepoPathField(dispatch.log_path))).digest('hex');
+  } catch {
+    evidenceRevision = `log:${dispatch.log_path}`;
+  }
+  const [problem]: TriageProblem[] = buildTriageProblems({
+    leftovers: [{ location: dispatch.log_path, obligation: 'dispatch-failure', effect: 'dispatch failed', evidence, uncertainty: '', evidence_revision: evidenceRevision }],
+    gateFindings: [],
+    unrunChecks: [],
+    hardBreaks: []
+  }, { phase });
+  saveTriageProblems([{ ...problem, dispatch: dispatch.window_key }]);
 }
 
 // Handoff unit ids, mirroring advance-phase handoffUnitIds (work.items,
@@ -956,9 +984,9 @@ function blueprintCommitPosition(handoff: ParsedHandoff | null, resolution: Effe
   return { blueprint: resolution.blueprint, step: matchedPhase.name, index: matchedIdx + 1, total: resolution.phases.length };
 }
 
-// Records a HALT: MISSING_INPUT signal and returns its missing input names,
-// or null when the output carries none.
-function recordSkillHalt(toolOutput: string | undefined, skillName: string, originCtx?: SignalOriginContext): string[] | null {
+// Returns a HALT: MISSING_INPUT signal's missing input names, or null when
+// the output carries none.
+function recordSkillHalt(toolOutput: string | undefined, skillName: string): string[] | null {
   if (!toolOutput) {
     return null;
   }
@@ -966,13 +994,6 @@ function recordSkillHalt(toolOutput: string | undefined, skillName: string, orig
   if (!analysis.halt) {
     return null;
   }
-  setPendingHalt({
-    skill: analysis.halt.skill,
-    missingInputs: analysis.halt.missingInputs,
-    reason: analysis.halt.reason,
-    origin: originCtx?.origin ?? null,
-    isRetired: originCtx?.isRetired
-  });
   return analysis.halt.missingInputs;
 }
 

@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import Ajv2020 from 'ajv/dist/2020';
+import type { ErrorObject } from 'ajv';
+import { schemaErrorField } from '../../_shared/libraries/artifact-contract';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
@@ -161,7 +163,7 @@ interface SitemapPage {
   contact_pair?: ContactPair;
 }
 
-interface Sitemap {
+export interface Sitemap {
   _schema_version: '0.1.0';
   site_id: string;
   site_type: SiteType;
@@ -259,6 +261,11 @@ function validateInput(input: GenerateInput): void {
   if (nameTopics === undefined || nameTopics === null || (nameTopics.kind !== 'archetype_pool' && nameTopics.kind !== 'network')) {
     throw new SitemapGenerationError('INVALID_INPUT', { reason: 'pool_paths.name_topics.kind must be archetype_pool or network' });
   }
+  assertPoolPathsExist(poolPaths);
+}
+
+export function assertPoolPathsExist(poolPaths: PoolPaths): void {
+  const nameTopics = poolPaths.name_topics;
   const requiredPaths = [
     poolPaths.name_pool_dir,
     poolPaths.slug_pool_dir,
@@ -681,7 +688,8 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
 
 export function validateSitemap(sitemap: Sitemap): void {
   if (!validateSitemapSchema(sitemap)) {
-    throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: JSON.stringify(validateSitemapSchema.errors ?? []) });
+    const errors = validateSitemapSchema.errors as ErrorObject[];
+    throw new SitemapGenerationError('SCHEMA_VALIDATION_FAILED', { reason: JSON.stringify(errors), field: schemaErrorField(errors[0]) });
   }
 
   const allowedKinds = siteTypePageKinds[sitemap.site_type];

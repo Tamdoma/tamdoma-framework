@@ -18,13 +18,12 @@ import * as os from 'os';
 import * as path from 'path';
 import { afterAll, expect, test } from 'bun:test';
 import { rootSpecDir } from '../infrastructure/paths';
-import type { HandoffObject, InputManifest } from '../types/contracts';
+import type { InputManifest } from '../types/contracts';
 import {
   createHandoffValidationContext,
-  resolveEffectiveInputManifest,
   validateHandoffSchema
 } from '../validation/validate-handoff-schema';
-import { resolveRouteEntries } from '../infrastructure/subroutine-registry';
+import { loadSubroutineInputs, resolveRouteEntries } from '../infrastructure/subroutine-registry';
 import { writeActiveWorkspaceState } from './harness/state-fixtures';
 import { createScratchRepo } from './harness/scratch-repo';
 import { resetRepoRootCache, setRepoRootOverride, TEST_SPEC_ROOT_ENV } from '../../skills/_shared/libraries/repo-paths';
@@ -112,7 +111,7 @@ for (const c of applyChangeCases) {
   test(`apply-change route resolves targeted/apply-change and handoff validates: ${c.skill}`, () => {
     const resolved = resolveRouteEntries(c.skill, null, 'apply-change');
     expect(resolved.entries, `route entries for ${c.skill}`).toEqual(['targeted/apply-change']);
-    const manifest = resolveEffectiveInputManifest(applyChangeHandoff(c, 'apply-change') as HandoffObject, resolved.entries);
+    const manifest = loadSubroutineInputs(c.skill, resolved.entries[0]);
     expect(requiredKeys(manifest), `required keys for ${c.skill}`).toEqual([...c.required].sort());
     const result = validateHandoffSchema(applyChangeHandoff(c, 'apply-change'), c.skill, createHandoffValidationContext());
     expect(result.valid, `handoff should validate: ${JSON.stringify(result.errors)}`).toBe(true);

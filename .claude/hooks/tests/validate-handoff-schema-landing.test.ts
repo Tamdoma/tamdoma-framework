@@ -3,18 +3,15 @@
  *
  * Proves the `landing` input declared on prep/variant-planner validates
  * through the real handoff schema path: live skill registry,
- * resolveEffectiveInputManifest, validateHandoffSchema. No mocks.
+ * loadSubroutineInputs, validateHandoffSchema. No mocks.
  */
 
 import { expect, test } from 'bun:test';
-import type { HandoffObject } from '../types/contracts';
-import {
-  resolveEffectiveInputManifest,
-  validateHandoffSchema
-} from '../validation/validate-handoff-schema';
+import { loadSubroutineInputs } from '../infrastructure/subroutine-registry';
+import { validateHandoffSchema } from '../validation/validate-handoff-schema';
 
 const SKILL = 'design-create-mockup';
-const ROUTE_ENTRIES = ['prep/variant-planner'];
+const ROUTE_ENTRY = 'prep/variant-planner';
 
 const BASE_INPUTS: Record<string, unknown> = {
   master_handoff_path: '.claude/skills/design-create-mockup/test/batch-fixtures/manifest.yaml',
@@ -40,7 +37,7 @@ function makePlannerHandoff(inputs: Record<string, unknown>): Record<string, unk
 }
 
 test('effective manifest for route variant-planner declares landing as an optional boolean', () => {
-  const manifest = resolveEffectiveInputManifest({ skill: SKILL } as HandoffObject, ROUTE_ENTRIES);
+  const manifest = loadSubroutineInputs(SKILL, ROUTE_ENTRY);
   expect(manifest, 'variant-planner manifest should resolve').not.toBeNull();
   const landing = manifest?.optional?.find((entry) => entry.key === 'landing');
   expect(landing?.type, 'landing manifest type').toBe('boolean');

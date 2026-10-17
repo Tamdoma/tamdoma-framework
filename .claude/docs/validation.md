@@ -21,9 +21,8 @@ Hooks validate handoffs against the live skill contract.
 Checks include:
 - required handoff fields
 - mode and phase shape
-- required inputs
+- required inputs, checked against the receiving procedure's own manifest only (see [handoff-schema.md](../workflow/orchestrator/handoff-schema.md#warnings))
 - path safety
-- `verified_inputs`
 - `operator_invariant_refs` propagation for active workspace `INV-N.md` declarations
 - one-of and conditional requirements
 
@@ -34,7 +33,6 @@ Parallel-execution handoffs are also checked before spawn. A `parallelizable: tr
 | Gate | Behavior | Purpose |
 |------|----------|---------|
 | `checkpoint_gate` | Manual | Post-phase user approval |
-| `pending_halt` | Manual | Missing input resolution |
 | `parallel_override` | Consumed | Sequential execution override |
 
 ## Static Contract Gates

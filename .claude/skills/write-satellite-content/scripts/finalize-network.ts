@@ -20,6 +20,7 @@ import {
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
+import * as yaml from 'js-yaml';
 import {
   networkArtifactRoot,
   networkLedgerPath,
@@ -42,6 +43,8 @@ import {
   type DilutorSwap,
   type LinkPlanFile,
 } from '../../arch-plan-satellite-network/scripts/link-allocator';
+import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
+import { loadDilutors, loadLinkPlan, parseDilutors } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
 import { main as batchLaneMain } from '../../_shared/scripts/batch-lane';
 
 import {
@@ -84,11 +87,6 @@ function atomicWriteIfChanged(file: string, content: string): void {
 }
 
 // ---------- producer shapes, read-only at this boundary ----------
-
-interface SitemapPage {
-  slug: string;
-  page_kind: string;
-}
 
 interface BriefDoc {
   page_kind?: string;
@@ -172,22 +170,32 @@ function loadSite(siteRootAbs: string): SiteContent {
   return { contentDir, evidenceBySlug, briefsBySlug, currentHash: new Map() };
 }
 
+interface ContentManifestUnit {
+  group: string;
+  path: string;
+}
+
+// Page units the content manifest selected for one site; choice units are not pages.
+function selectedPageSlugs(manifestPath: string, siteId: string): string[] {
+  const units = (yaml.load(readFileSync(manifestPath, 'utf8')) as { units: ContentManifestUnit[] }).units;
+  const pagePrefix = siteId + '/04-content/pages/';
+  return units
+    .filter((unit) => unit.group === siteId && unit.path.startsWith(pagePrefix))
+    .map((unit) => unit.path.slice(pagePrefix.length, -'.md'.length));
+}
+
 function slugOrder(site: SiteContent): string[] {
   const sitemapFile = join(dirname(site.contentDir), '03-ia', 'sitemap.json');
-  const order: string[] = [];
-  if (existsSync(sitemapFile)) {
-    const sitemap = readJsonFile<{ pages?: SitemapPage[] }>(sitemapFile);
-    for (const page of sitemap.pages ?? []) order.push(page.slug);
-  }
+  const order = loadSitemap(sitemapFile).pages.map((page) => page.slug);
   const extras = [...site.evidenceBySlug.keys()].filter((slug) => !order.includes(slug)).sort();
   return order.filter((slug) => site.evidenceBySlug.has(slug)).concat(extras);
 }
 
-function manifestEntry(siteId: string, slug: string, site: SiteContent, plan: LinkPlanFile | null, dilutors: DilutorsFile | null): ManifestPage {
+function manifestEntry(siteId: string, slug: string, site: SiteContent, plan: LinkPlanFile, dilutors: DilutorsFile): ManifestPage {
   const evidence = site.evidenceBySlug.get(slug) as EvidenceDoc;
   const brief = site.briefsBySlug.get(slug);
   const doc = parseMarkdownDocument(readFileSync(pageFile(site.contentDir, slug), 'utf8'));
-  const planPage = plan?.pages.find((page) => page.slug === slug);
+  const planPage = plan.pages.find((page) => page.slug === slug);
   const kind = typeof doc.frontmatter.kind === 'string' ? doc.frontmatter.kind : brief?.page_kind;
   if (kind === undefined) fail('PAGE_KIND_MISSING: ' + siteId + '/' + slug);
   const clientLink = brief?.client_link ?? planPage?.client_link;
@@ -207,7 +215,7 @@ function manifestEntry(siteId: string, slug: string, site: SiteContent, plan: Li
       position: clientLink.position,
     });
   }
-  const dilutorPage = dilutors?.pages.find((page) => page.slug === slug);
+  const dilutorPage = dilutors.pages.find((page) => page.slug === slug);
   const dilutorList = dilutorPage !== undefined ? dilutorPage.dilutors : (brief?.dilutors ?? []);
   // D8: the manifest records the anchor the writer put in the final body, not
   // the planned title; an unlinked dilutor falls back to the title so the entry
@@ -355,6 +363,16 @@ function captureStdio(fn: () => number): { code: number; stdout: string; stderr:
   }
 }
 
+interface SiteOutputs {
+  siteId: string;
+  contentDir: string;
+  manifest: string;
+  refusals: string;
+  refusalsExplained: string;
+  dilutors: { path: string; content: string } | null;
+  cycle: { id: string; outcomes: SiteOutcomes } | null;
+}
+
 export async function main(args: string[]): Promise<number> {
   const networkId = args[0];
   if (!networkId || args.length !== 1) {
@@ -365,29 +383,23 @@ export async function main(args: string[]): Promise<number> {
   const manifestPath = join(artifactRoot, '_content-manifest.yaml');
   if (!existsSync(manifestPath)) fail('MANIFEST_MISSING: ' + manifestPath);
 
-  const sync = captureStdio(() => batchLaneMain(['sync', manifestPath]));
-  if (sync.code !== 0) {
-    process.stderr.write(sync.stderr);
-    return 1;
-  }
-  process.stdout.write(sync.stdout);
-
   const config = await readSatelliteConfig(networkId);
   const ledger = await readNetworkLedger(networkId);
   const affected = affectedSites(ledger, config);
-  const isoTimestamp = new Date().toISOString();
+  const isoTimestamp: string = new Date().toISOString();
 
-  for (const siteId of affected) {
-    const siteRootAbs = join(artifactRoot, siteId);
-    const site = loadSite(siteRootAbs);
-    if (site.evidenceBySlug.size === 0) continue;
-
-    const linkPlanPath = join(site.contentDir, 'link-plan.json');
-    const dilutorsPath = join(site.contentDir, 'dilutors.json');
-    const plan = existsSync(linkPlanPath) ? readJsonFile<LinkPlanFile>(linkPlanPath) : null;
-    const dilutorsDoc = existsSync(dilutorsPath) ? readJsonFile<DilutorsFile>(dilutorsPath) : null;
-
-    const pages = slugOrder(site).map((slug) => manifestEntry(siteId, slug, site, plan, dilutorsDoc));
+  // Every site input is read and checked before the first write (sync included).
+  const outputs: SiteOutputs[] = affected.flatMap((siteId): SiteOutputs[] => {
+    const site = loadSite(join(artifactRoot, siteId));
+    if (site.evidenceBySlug.size === 0) {
+      const selected = selectedPageSlugs(manifestPath, siteId);
+      if (selected.length === 0) return [];
+      fail('EVIDENCE_MISSING: site=' + siteId + ' slugs=' + selected.join(','));
+    }
+    const plan: LinkPlanFile = loadLinkPlan(join(site.contentDir, 'link-plan.json'));
+    const dilutorsPath: string = join(site.contentDir, 'dilutors.json');
+    const dilutorsDoc: DilutorsFile = loadDilutors(dilutorsPath);
+    const pages: ManifestPage[] = slugOrder(site).map((slug) => manifestEntry(siteId, slug, site, plan, dilutorsDoc));
     const placed = pages.flatMap((page) =>
       page.links
         .filter((link) => link.kind === 'dilutor')
@@ -407,31 +419,47 @@ export async function main(args: string[]): Promise<number> {
     if (!validateRefusals(refusalsDoc)) {
       fail('REFUSALS_SCHEMA_INVALID: ' + siteId + ': ' + JSON.stringify(validateRefusals.errors));
     }
-    atomicWrite(join(site.contentDir, 'weave-manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
-    atomicWrite(join(site.contentDir, 'refusals.json'), JSON.stringify(refusalsDoc, null, 2) + '\n');
-    atomicWrite(join(site.contentDir, 'refusals-explained.md'), renderRefusals(refusals));
+    const openCycle = openCycleSite(ledger, siteId);
+    const cycle: SiteOutputs['cycle'] = openCycle === null
+      ? null
+      : { id: openCycle.cycle_id, outcomes: resolveCycleSite(site, openCycle.cycle_id, openCycle.site.ideas) };
+    const dilutors: SiteOutputs['dilutors'] = cycle === null || cycle.outcomes.swaps.length === 0
+      ? null
+      : {
+        path: dilutorsPath,
+        content: JSON.stringify(parseDilutors(applyDilutorSwaps(plan, dilutorsDoc, cycle.outcomes.swaps).dilutors, dilutorsPath), null, 2) + '\n',
+      };
+    return [{
+      siteId,
+      contentDir: site.contentDir,
+      manifest: JSON.stringify(manifest, null, 2) + '\n',
+      refusals: JSON.stringify(refusalsDoc, null, 2) + '\n',
+      refusalsExplained: renderRefusals(refusals),
+      dilutors,
+      cycle,
+    }];
+  });
 
-    // The update-cycle slice: choice application plus outcome computation.
-    const cycle = openCycleSite(ledger, siteId);
-    if (cycle === null) continue;
-    const outcomes = resolveCycleSite(site, cycle.cycle_id, cycle.site.ideas);
+  const sync = captureStdio(() => batchLaneMain(['sync', manifestPath]));
+  if (sync.code !== 0) {
+    process.stderr.write(sync.stderr);
+    return 1;
+  }
+  process.stdout.write(sync.stdout);
 
-    if (outcomes.swaps.length > 0) {
-      if (plan === null || dilutorsDoc === null) {
-        fail('PLAN_FILES_MISSING: ' + siteId + ': choice swaps need link-plan.json and dilutors.json');
-      }
-      // link-plan.json is never rewritten by this stage: swap results touch
-      // dilutors.json only, so the plan file stays byte-identical.
-      const swapped = applyDilutorSwaps(plan, dilutorsDoc, outcomes.swaps);
-      atomicWriteIfChanged(dilutorsPath, JSON.stringify(swapped.dilutors, null, 2) + '\n');
+  for (const output of outputs) {
+    atomicWrite(join(output.contentDir, 'weave-manifest.json'), output.manifest);
+    atomicWrite(join(output.contentDir, 'refusals.json'), output.refusals);
+    atomicWrite(join(output.contentDir, 'refusals-explained.md'), output.refusalsExplained);
+    if (output.dilutors !== null) {
+      atomicWriteIfChanged(output.dilutors.path, output.dilutors.content);
     }
-
-    if (outcomes.writes.length > 0) {
-      const cycleId = cycle.cycle_id;
+    if (output.cycle !== null && output.cycle.outcomes.writes.length > 0) {
+      const cycle: NonNullable<SiteOutputs['cycle']> = output.cycle;
       await updateNetworkLedger(networkLedgerPath(networkId), (current) => {
         let next = current;
-        for (const write of outcomes.writes) {
-          next = setIdeaOutcome(next, cycleId, siteId, write.ideaId, write.outcome);
+        for (const write of cycle.outcomes.writes) {
+          next = setIdeaOutcome(next, cycle.id, output.siteId, write.ideaId, write.outcome);
         }
         return next;
       });

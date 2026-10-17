@@ -35,6 +35,41 @@ const IDENTITY = {
   voice: 'fixture voice'
 };
 
+// Writer-valid persona (arch-define-entity/data/persona.schema.json 1.1.0).
+const PERSONA = {
+  _schema_version: '1.1.0',
+  persona_id: '4bac4a58ea96d8ba',
+  business_name: 'Field Summit Dispatch',
+  brand_archetype: 'pragmatic',
+  temperament: 'neutral',
+  tone_of_voice: 'Field Summit Dispatch sounds measured, clear, and observant, through the pragmatic lens for plumbing in Tucson, AZ.',
+  writing_instructions: 'Write as Field Summit Dispatch: Favor plain comparisons, evidence order, and restrained claims that give readers room to decide, keep the pragmatic stance visible, and make Tucson, AZ feel specific without overloading copy with place names.',
+  voice_seed: {
+    sentence_length_band: { min: 8, max: 22, target_mean: 16, target_variance: 5 },
+    formality: 3,
+    signature_transitions: [
+      'for day to day decisions, the working test is',
+      'with that context, the choice often turns on',
+      'in practical terms, the service angle is',
+      'in local use, the useful distinction is',
+      'on the ground, the better question is',
+      'after the basics, the evidence points to',
+      'from the reader side, the next point is'
+    ],
+    banned_transitions: [
+      'worth noting, it goes without saying',
+      'in a world where, the landscape is changing',
+      'it is important to mention, this is a game changer',
+      'at the end of the day, one must consider',
+      'in conclusion, this solution unlocks',
+      'moving forward, there are many factors',
+      'needless to say, readers should remember'
+    ],
+    sensory_preference: 'tactile',
+    clause_depth_target: 2
+  }
+};
+
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 const validateManifest = ajv.compile(
   JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'weave-manifest.schema.json'), 'utf8')) as object
@@ -146,18 +181,28 @@ interface PageSpec {
   page_kind: string;
 }
 
-function writeSitemap(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): void {
+// Writer-valid sitemap (arch-differentiate-satellite-anatomy/data/sitemap.schema.json):
+// one home page, then each fixture page under it. Finalize orders only pages
+// with evidence, so the home page adds no manifest entry.
+function writeSitemap(repo: RepoFixture, siteId: string, sitePages: PageSpec[], siteType = 'info_or_blog'): void {
   writeJson(path.join(repo.artifact, siteId, '03-ia/sitemap.json'), {
     _schema_version: '0.1.0',
     site_id: siteId,
-    pages: sitePages.map((p) => ({
-      url_path: '/' + p.slug,
-      slug: p.slug,
-      page_kind: p.page_kind,
-      parent_url_path: null,
-      display_title: p.slug,
-      depth: 1
-    }))
+    site_type: siteType,
+    niche: 'plumbing',
+    geography: { city: 'Tucson', region: 'AZ', country: 'US' },
+    seed: 'seed',
+    pages: [
+      { url_path: '/', slug: 'home', page_kind: 'home', parent_url_path: null, display_title: 'home', depth: 0 },
+      ...sitePages.map((p) => ({
+        url_path: '/' + p.slug,
+        slug: p.slug,
+        page_kind: p.page_kind,
+        parent_url_path: '/',
+        display_title: p.slug,
+        depth: 1
+      }))
+    ]
   });
 }
 
@@ -179,6 +224,10 @@ function writeLinkPlan(repo: RepoFixture, siteId: string, sitePages: PageSpec[])
   });
 }
 
+// A file with no listed page is schema-invalid, so pages that need no
+// specific dilutor carry this one.
+const FIXTURE_DILUTOR = { url: 'https://d.example/fixture', title: 'Fixture Resource' };
+
 function writeDilutors(
   repo: RepoFixture,
   siteId: string,
@@ -189,8 +238,15 @@ function writeDilutors(
     site_id: siteId,
     mode: 'production',
     generated_at: '2026-09-01T00:00:00Z',
-    dilutor_count_range: { min: 0, max: 10 },
-    pages: Object.entries(bySlug).map(([slug, dilutors]) => ({ slug, dilutors }))
+    dilutor_count_range: { min: 1, max: 10 },
+    // write-network-link-plan/dilutors.schema.json: a listed page carries 1-10
+    // fresh dilutors, so a page with none is left out of the file.
+    pages: Object.entries(bySlug)
+      .filter(([, dilutors]) => dilutors.length > 0)
+      .map(([slug, dilutors]) => ({
+        slug,
+        dilutors: dilutors.map((d) => ({ ...d, source: 'fresh', verified_at: '2026-09-01T00:00:00Z' }))
+      }))
   });
 }
 
@@ -438,8 +494,9 @@ describe('finalize-network', () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
     writeLedger(repo, ['site-1'], null);
-    const pages = [{ slug: 'page-01', page_kind: 'article' }, { slug: 'page-02', page_kind: 'blog_post' }];
-    writeSitemap(repo, 'site-1', pages);
+    // partner_business allows both page kinds (sitemap.schema.json allOf/0).
+    const pages = [{ slug: 'page-01', page_kind: 'service' }, { slug: 'page-02', page_kind: 'blog_post' }];
+    writeSitemap(repo, 'site-1', pages, 'partner_business');
     writeLinkPlan(repo, 'site-1', pages);
     writeDilutors(repo, 'site-1', {
       'page-01': [],
@@ -447,9 +504,9 @@ describe('finalize-network', () => {
     });
     const body = BODY + '\nSee [Client Home](https://client.example/) for service.\n';
     const dilutorBody = BODY + '\nSee [the permit checklist](https://d.example/guide) before filing.\n\nSee [Client Home](https://client.example/) for service.\n';
-    writePage(repo, 'site-1', 'page-01', 'article', body);
+    writePage(repo, 'site-1', 'page-01', 'service', body);
     writePage(repo, 'site-1', 'page-02', 'blog_post', dilutorBody);
-    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeBrief(repo, 'site-1', 'page-01', 'service');
     writeBrief(repo, 'site-1', 'page-02', 'blog_post');
     writeEvidence(repo, 'site-1', 'page-01');
     writeEvidence(repo, 'site-1', 'page-02');
@@ -497,7 +554,7 @@ describe('finalize-network', () => {
     const pages = [{ slug: 'page-01', page_kind: 'article' }];
     writeSitemap(repo, 'site-1', pages);
     writeLinkPlan(repo, 'site-1', pages);
-    writeDilutors(repo, 'site-1', { 'page-01': [] });
+    writeDilutors(repo, 'site-1', { 'page-01': [FIXTURE_DILUTOR] });
     writePage(repo, 'site-1', 'page-01', 'article', BODY);
     writeBrief(repo, 'site-1', 'page-01', 'article');
     writeEvidence(repo, 'site-1', 'page-01', {
@@ -532,7 +589,7 @@ describe('finalize-network', () => {
     const pages = [{ slug: 'page-01', page_kind: 'article' }, { slug: 'page-02', page_kind: 'article' }];
     writeSitemap(repo, 'site-1', pages);
     writeLinkPlan(repo, 'site-1', pages);
-    writeDilutors(repo, 'site-1', { 'page-01': [], 'page-02': [] });
+    writeDilutors(repo, 'site-1', { 'page-01': [FIXTURE_DILUTOR], 'page-02': [FIXTURE_DILUTOR] });
     // page-01: assembly left the client link out and recorded the refusal.
     writePage(repo, 'site-1', 'page-01', 'article', BODY);
     writePage(repo, 'site-1', 'page-02', 'article', BODY + '\nSee [Client Home](https://client.example/) for service.\n');
@@ -573,7 +630,7 @@ describe('finalize-network', () => {
     const pages = [{ slug: 'page-01', page_kind: 'article' }];
     writeSitemap(repo, 'site-1', pages);
     writeLinkPlan(repo, 'site-1', pages);
-    writeDilutors(repo, 'site-1', { 'page-01': [] });
+    writeDilutors(repo, 'site-1', { 'page-01': [FIXTURE_DILUTOR] });
     // The writer phrased the partial_match anchor: the assembled body carries
     // the phrased text, which differs from both the page title and the brief's
     // planned anchor_text.
@@ -605,13 +662,13 @@ describe('finalize-network', () => {
     const pages = [{ slug: 'page-01', page_kind: 'article' }];
     writeSitemap(repo, 'site-1', pages);
     writeLinkPlan(repo, 'site-1', pages);
-    writeDilutors(repo, 'site-1', { 'page-01': [] });
+    writeDilutors(repo, 'site-1', { 'page-01': [FIXTURE_DILUTOR] });
     writePage(repo, 'site-1', 'page-01', 'article', BODY);
     writeBrief(repo, 'site-1', 'page-01', 'article');
     writeEvidence(repo, 'site-1', 'page-01');
     writeSitemap(repo, 'site-2', pages);
     writeLinkPlan(repo, 'site-2', pages);
-    writeDilutors(repo, 'site-2', { 'page-01': [] });
+    writeDilutors(repo, 'site-2', { 'page-01': [FIXTURE_DILUTOR] });
     writePage(repo, 'site-2', 'page-01', 'article', BODY);
     writeContentManifest(repo, [pageUnit('site-1', 'page-01')]);
 
@@ -627,7 +684,7 @@ describe('finalize-network', () => {
   test('AC6.3 a valid choice swaps dilutors; a rerun applies nothing new', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);
-    const pages = [{ slug: 'page-01', page_kind: 'article' }, { slug: 'page-02', page_kind: 'blog_post' }];
+    const pages = [{ slug: 'page-01', page_kind: 'article' }, { slug: 'page-02', page_kind: 'article' }];
     writeSitemap(repo, 'site-1', pages);
     writeLinkPlan(repo, 'site-1', pages);
     writeDilutors(repo, 'site-1', {
@@ -636,7 +693,7 @@ describe('finalize-network', () => {
     });
     const body = 'Intro.\n\nSee [Old Resource](' + OLD_URL + ') here.\n';
     const p1 = writePage(repo, 'site-1', 'page-01', 'article', body);
-    const p2 = writePage(repo, 'site-1', 'page-02', 'blog_post', body);
+    const p2 = writePage(repo, 'site-1', 'page-02', 'article', body);
     writeWeaveManifest(repo, 'site-1', ['page-01', 'page-02']);
     writeEvidence(repo, 'site-1', 'page-01');
     writeEvidence(repo, 'site-1', 'page-02');
@@ -748,7 +805,7 @@ describe('finalize-network', () => {
     ];
     writeSitemap(repo, 'site-1', pages);
     writeLinkPlan(repo, 'site-1', pages);
-    writeDilutors(repo, 'site-1', { 'page-01': [], 'page-02': [], 'page-03': [] });
+    writeDilutors(repo, 'site-1', { 'page-01': [FIXTURE_DILUTOR], 'page-02': [FIXTURE_DILUTOR], 'page-03': [FIXTURE_DILUTOR] });
     const bound1 = pageBodySha256(writePage(repo, 'site-1', 'page-01', 'article', BODY));
     const bound2 = pageBodySha256(writePage(repo, 'site-1', 'page-02', 'article', BODY));
     const bound3 = pageBodySha256(writePage(repo, 'site-1', 'page-03', 'article', BODY));
@@ -833,11 +890,7 @@ describe('finalize-network', () => {
     }));
     writeSitemap(repo, 'site-1', sitePages);
     writeLinkPlan(repo, 'site-1', sitePages);
-    writeJson(path.join(repo.artifact, 'site-1', '01-persona/persona.json'), {
-      credentials: ['Licensed Plumber'],
-      affiliations: [],
-      editorial_identity: IDENTITY
-    });
+    writeJson(path.join(repo.artifact, 'site-1', '01-persona/persona.json'), { ...PERSONA, editorial_identity: IDENTITY });
     writeJson(path.join(repo.artifact, 'site-1', '02-schema/schema.json'), { pages: {} });
     const inD1 = (slug: string) => slug <= 'page-08';
     const inD2 = (slug: string) => slug >= 'page-08';

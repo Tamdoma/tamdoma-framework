@@ -10,7 +10,7 @@
  */
 
 import * as fs from 'fs';
-import { extractFrontmatter, isFrontmatterError, removeFrontmatter } from './frontmatter-utils';
+import { batchParentFromContent, extractFrontmatter, isFrontmatterError, removeFrontmatter } from './frontmatter-utils';
 import { resolveHandoffRouteEntries } from './handoff-route';
 import { parseHandoffFile } from './handoff';
 import { readHookState } from './hook-state';
@@ -170,6 +170,11 @@ function subroutineFileExists(skillName: string, subroutineId: string): boolean 
   return fs.existsSync(resolveInClaude('skills', skillName, 'subroutines', subroutineId, 'SKILL.md'));
 }
 
+function batchParentSkill(skillName: string): string | null {
+  const skillFile = resolveInClaude('skills', skillName, 'SKILL.md');
+  return fs.existsSync(skillFile) ? batchParentFromContent(fs.readFileSync(skillFile, 'utf8')) : null;
+}
+
 function checkContext(facts: LogFacts, context: LogFactsContext): void {
   if (facts.skill !== context.skill) {
     unresolved('skill', 'is "' + facts.skill + '" but the dispatched skill is "' + context.skill + '"; set skill to the dispatched skill name');
@@ -190,9 +195,12 @@ function checkContext(facts: LogFacts, context: LogFactsContext): void {
     unresolved('units', 'must list exactly the dispatched unit ids; ' + parts.join('; '));
   }
 
-  const missingPlans = facts.local_plans.filter((id) => !subroutineFileExists(context.skill, id));
+  // A batch worker may use its batch.parent skill's injected subroutines.
+  const parent = batchParentSkill(context.skill);
+  const planSkills = parent === null ? [context.skill] : [context.skill, parent];
+  const missingPlans = facts.local_plans.filter((id) => !planSkills.some((skill) => subroutineFileExists(skill, id)));
   if (missingPlans.length > 0) {
-    unresolved('local_plans', 'lists subroutine ids with no file: ' + missingPlans.join(', ') + '; expected .claude/skills/' + context.skill + '/subroutines/<id>.md or <id>/SKILL.md');
+    unresolved('local_plans', 'lists subroutine ids with no file: ' + missingPlans.join(', ') + '; expected ' + planSkills.map((skill) => '.claude/skills/' + skill + '/subroutines/<id>.md or <id>/SKILL.md').join(' or '));
   }
 }
 

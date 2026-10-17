@@ -13,7 +13,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { load as loadYaml } from 'js-yaml';
-import { getSkillByName, getSkillEffortPin, getSkillInputs } from '../infrastructure/skill-registry';
+import { getSkillByName, getSkillEffortPin } from '../infrastructure/skill-registry';
 import { classifyDeclaredBusinessPath } from './business-write-gate';
 import {
   activeWorkspace,
@@ -35,10 +35,10 @@ import {
 import { resolveBlueprint } from '../infrastructure/blueprint-resolution';
 import {
   declaredOutputShape,
-  loadSubroutineInputs,
   loadSubroutineOutputsWrittenResult,
   normalizeDeclaredOutputPath,
   outputPathSatisfiesDeclaredPath,
+  readSubroutineInputs,
   resolveRouteEntries,
   resolveSubroutinePath,
   subroutineFileExists,
@@ -52,7 +52,7 @@ import {
   releasedBySupersession,
   resolveInvariantRef
 } from '../infrastructure/operator-invariants';
-import { escapeRegex, normalizePath as normalizeSpecPath, specPathFamily } from './validate-spec-path';
+import { normalizePath as normalizeSpecPath, specPathFamily } from './validate-spec-path';
 import { MANIFEST_INPUT_TYPES, MANIFEST_PATH_CLASSES } from '../types/contracts';
 import type { HandoffObject, InputManifest, ManifestEntry, ManifestInputType, ManifestPathClass, ManifestVariant, OneOfGroup, OperatorInvariantDeclaration } from '../types/contracts';
 
@@ -93,16 +93,6 @@ interface SubroutineOutputCandidate {
   substitutedPath: string;
   normalizedPath: string;
   shape: DeclaredOutputShape;
-}
-
-interface InPhaseOutputCandidate extends SubroutineOutputCandidate {
-  producerIndex: number;
-}
-
-interface InPhaseInputProvenance {
-  keys: Set<string>;
-  consideredOutputs: Map<string, string[]>;
-  deliverableDir: string | null;
 }
 
 function createHandoffValidationContext(
@@ -378,68 +368,6 @@ function validateSubroutineOutputParity(h: HandoffObject, entries: string[], err
   errors.push(
     `output-parity-mismatch: outputs.deliverable_dir ${normalizeDeclaredOutputPath(deliverableDir)} does not cover resolved route outputs_written candidates: ${uncoveredSummary}`
   );
-}
-
-function activeRequiredPathInputs(handoff: HandoffObject, manifest: InputManifest | null): ManifestEntry[] {
-  if (!manifest) return [];
-  return [...(manifest.required ?? []), ...activeVariantInputs(handoff, manifest)]
-    .filter((input) => input.type === 'path');
-}
-
-function resolvedDeclaredOutputs(h: HandoffObject, entry: string, producerIndex: number): InPhaseOutputCandidate[] {
-  if (!h.skill) return [];
-  const result = loadSubroutineOutputsWrittenResult(h.skill, entry);
-  if (result.status !== 'present') return [];
-  return result.entries.flatMap((declared) => {
-    if (typeof declared.path !== 'string' || declared.path.trim() === '') return [];
-    const substitutedPath = collapseSlashes(substituteTemplateSegments(declared.path, h.inputs));
-    if (unresolvedTemplateKeys(substitutedPath).length > 0) return [];
-    return [{
-      subroutine: entry,
-      producerIndex,
-      rawPath: declared.path,
-      substitutedPath,
-      normalizedPath: normalizeDeclaredOutputPath(substitutedPath),
-      shape: declaredOutputShape(declared.path)
-    }];
-  });
-}
-
-function resolveInPhaseInputProvenance(h: HandoffObject, entries: string[]): InPhaseInputProvenance {
-  const deliverableDir = typeof h.outputs?.deliverable_dir === 'string' && h.outputs.deliverable_dir.trim() !== ''
-    ? h.outputs.deliverable_dir
-    : null;
-  const empty = (): InPhaseInputProvenance => ({ keys: new Set<string>(), consideredOutputs: new Map<string, string[]>(), deliverableDir });
-  if (!h.skill || entries.length === 0) return empty();
-  let requiredInputs: ManifestEntry[][];
-  let outputs: InPhaseOutputCandidate[][];
-  try {
-    requiredInputs = entries.map((entry) => activeRequiredPathInputs(h, loadSubroutineInputs(h.skill!, entry)));
-    outputs = entries.map((entry, index) => resolvedDeclaredOutputs(h, entry, index));
-  } catch {
-    return empty();
-  }
-  const keys = new Set<string>();
-  const consideredOutputs = new Map<string, string[]>();
-  requiredInputs.forEach((inputs, consumerIndex) => { inputs.forEach((input) => {
-    const value = h.inputs?.[input.key];
-    const candidates = outputs.slice(0, consumerIndex).flat();
-    consideredOutputs.set(input.key, candidates.map((candidate) => `${candidate.subroutine}: ${candidate.normalizedPath}`));
-    if (typeof value !== 'string') return;
-    const matched = candidates.some((candidate) =>
-      candidate.shape === 'file' &&
-      outputPathSatisfiesDeclaredPath(candidate.substitutedPath, candidate.shape, collapseSlashes(value)) &&
-      !requiredInputs.slice(0, candidate.producerIndex + 1).some((entriesAtIndex) =>
-        entriesAtIndex.some((required) => required.key === input.key)
-      )
-    );
-    if (matched) keys.add(input.key);
-  }); });
-  return { keys, consideredOutputs, deliverableDir };
-}
-
-function resolveInPhaseInputKeys(h: HandoffObject, entries: string[]): Set<string> {
-  return resolveInPhaseInputProvenance(h, entries).keys;
 }
 
 // ============================================================================
@@ -855,32 +783,7 @@ function validateWorkspaceArtifactRoot(value: string, input: ManifestEntry): str
     : [`Invalid workspace artifact root for input ${input.key}: expected ${normalizedWorkspace}/ from ${sentinel}, got: ${value}`];
 }
 
-function validatePathInput(value: unknown, input: ManifestEntry, consideredOutputs: string[] = []): string[] {
-  const pathError = validatePathSecurity(value, input.key);
-  if (pathError) return [pathError];
-  if (typeof value !== 'string') return [];
-  if (input.path_class === 'workspace-artifact-root') {
-    return validateWorkspaceArtifactRoot(value, input);
-  }
-
-  try {
-    const resolved = resolveRepoPathField(value);
-    if (!fs.existsSync(resolved)) {
-      return [`Input path "${input.key}" references non-existent file: ${value}${consideredOutputs.length > 0 ? `; earlier declared outputs considered: ${consideredOutputs.join(', ')}` : ''}`];
-    }
-    if (input.nonempty === true) {
-      const stats: fs.Stats = fs.statSync(resolved);
-      if (!stats.isFile()) return [`Input path "${input.key}" must reference a readable file: ${value}`];
-      fs.accessSync(resolved, fs.constants.R_OK);
-      if (stats.size === 0) return [`Input path "${input.key}" references an empty file: ${value}`];
-    }
-    return [];
-  } catch (error) {
-    return [`Input path "${input.key}" could not be accessed: ${value}; ${error instanceof Error ? error.message : String(error)}`];
-  }
-}
-
-function validateForwardPathInput(value: unknown, input: ManifestEntry): string[] {
+function validatePathInput(value: unknown, input: ManifestEntry): string[] {
   const pathError = validatePathSecurity(value, input.key);
   if (pathError) return [pathError];
   return typeof value === 'string' && input.path_class === 'workspace-artifact-root'
@@ -915,8 +818,8 @@ function validateIntegerInput(value: unknown, input: ManifestEntry): string[] {
     : [];
 }
 
-function validateArrayPathItem(value: unknown, key: string, nonempty: boolean): string[] {
-  return validatePathInput(value, { key, type: 'path', nonempty: nonempty ? true : undefined });
+function validateArrayPathItem(value: unknown, key: string): string[] {
+  return validatePathInput(value, { key, type: 'path' });
 }
 
 function validateArrayStringItem(value: unknown, key: string): string[] {
@@ -928,7 +831,7 @@ function validateArrayStringItem(value: unknown, key: string): string[] {
 function validateArrayInput(value: unknown, input: ManifestEntry): string[] {
   if (!Array.isArray(value)) return [`Invalid type for input ${input.key}: expected array, got ${typeof value}`];
   if (input.items_type === 'path') {
-    return value.flatMap((item, index) => validateArrayPathItem(item, `${input.key}[${index}]`, input.nonempty === true));
+    return value.flatMap((item, index) => validateArrayPathItem(item, `${input.key}[${index}]`));
   }
   if (input.items_type === 'string') {
     return value.flatMap((item, index) => validateArrayStringItem(item, `${input.key}[${index}]`));
@@ -994,11 +897,7 @@ const MANIFEST_VALUE_VALIDATORS: Record<ManifestInputType, ManifestValueValidato
 
 function validateManifestInput(
   input: ManifestEntry,
-  inputs: Record<string, unknown>,
-  inPhaseInputKeys: Set<string>,
-  consideredOutputs: Map<string, string[]>,
-  deliverableDir: string | null,
-  absentByDecision: ReadonlySet<string>
+  inputs: Record<string, unknown>
 ): string[] {
   const value = inputs[input.key];
   if (value === undefined || value === null) {
@@ -1008,178 +907,20 @@ function validateManifestInput(
 
   const noFillError = validateNoFillInputValue(value, input.key);
   if (noFillError) return [noFillError];
-  if (input.type !== 'path') return MANIFEST_VALUE_VALIDATORS[input.type](value, input);
-  const forwardPath = inPhaseInputKeys.has(input.key)
-    || absentByDecision.has(input.key)
-    || input.path_class === 'write-destination'
-    || (deliverableDir !== null
-      && typeof value === 'string'
-      && normalizeRepoRelativePath(value) === normalizeRepoRelativePath(deliverableDir));
-  return forwardPath
-    ? validateForwardPathInput(value, input)
-    : validatePathInput(value, input, consideredOutputs.get(input.key));
+  return MANIFEST_VALUE_VALIDATORS[input.type](value, input);
 }
 
 function validateInputsAgainstManifest(
   handoff: HandoffObject,
   manifest: InputManifest,
-  warningsOut?: string[],
-  provenance: InPhaseInputProvenance = { keys: new Set<string>(), consideredOutputs: new Map<string, string[]>(), deliverableDir: null },
-  absentByDecision: ReadonlySet<string> = new Set<string>()
+  warningsOut?: string[]
 ): string[] {
   const inputs = handoff.inputs || {};
   return [
     ...manifestInputsToValidate(handoff, manifest, warningsOut)
-      .flatMap((input) => validateManifestInput(input, inputs, provenance.keys, provenance.consideredOutputs, provenance.deliverableDir, absentByDecision)),
+      .flatMap((input) => validateManifestInput(input, inputs)),
     ...validateInputBounds(handoff, manifest)
   ];
-}
-
-// ============================================================================
-// Verified Inputs Enforcement
-// ============================================================================
-
-/**
- * Determine whether a manifest entry requires listing in verified_inputs.
- * Covers both type: path entries and source: deliverable entries.
- */
-function requiresVerification(entry: ManifestEntry): boolean {
-  return entry.type === 'path' || entry.source === 'deliverable';
-}
-
-function manifestHasVerifiableEntries(m: InputManifest, absentByDecision?: ReadonlySet<string>): boolean {
-  const verifiable = (entry: ManifestEntry): boolean =>
-    Boolean(entry) && requiresVerification(entry) && !absentByDecision?.has(entry.key);
-  if (Array.isArray(m.required)) {
-    for (const entry of m.required) {
-      if (verifiable(entry)) return true;
-    }
-  }
-  if (Array.isArray(m.optional)) {
-    for (const entry of m.optional) {
-      if (verifiable(entry)) return true;
-    }
-  }
-  if (Array.isArray(m.variants)) {
-    for (const variant of m.variants) {
-      if (variant && Array.isArray(variant.required)) {
-        for (const entry of variant.required) {
-          if (verifiable(entry)) return true;
-        }
-      }
-    }
-  }
-  return false;
-}
-
-/**
- * Validate the verified_inputs field on a handoff.
- *
- * Structural checks (array type, non-empty strings) always run.
- * Enforcement checks cross-reference against the manifest when available:
- * - Required entries that requiresVerification() → must be listed
- * - Optional/variant entries that requiresVerification() → must be listed when present in inputs
- *
- * @param h - The handoff object
- * @param manifest - Optional pre-loaded manifest (if null, loaded from registry via h.skill)
- * @param errors - Array to collect blocking errors
- * @param warnings - Array to collect non-blocking warnings
- */
-function validateVerifiedInputs(
-  h: HandoffObject,
-  manifest: InputManifest | null | undefined,
-  errors: string[],
-  warnings: string[],
-  absentByDecision?: ReadonlySet<string>
-): void {
-  // When verified_inputs is present, run structural checks
-  if (h.verified_inputs !== undefined) {
-    // Structural: must be array
-    if (!Array.isArray(h.verified_inputs)) {
-      errors.push('verified_inputs must be an array of input key strings when provided');
-      return;
-    }
-
-    // Structural: each element must be non-empty string
-    for (let i = 0; i < h.verified_inputs.length; i++) {
-      if (typeof h.verified_inputs[i] !== 'string' || h.verified_inputs[i].trim() === '') {
-        errors.push(`verified_inputs[${i}] must be a non-empty string`);
-      }
-    }
-
-    // Cross-check: every verified_inputs key should exist in h.inputs
-    if (h.inputs) {
-      for (const key of h.verified_inputs) {
-        if (typeof key === 'string' && !(key in h.inputs)) {
-          warnings.push(`verified_inputs references key "${key}" which is not present in inputs`);
-        }
-      }
-    }
-  }
-
-  // Resolve manifest if not provided
-  let resolvedManifest = manifest;
-  if (resolvedManifest === undefined) {
-    if (h.skill) {
-      try {
-        resolvedManifest = getSkillInputs(h.skill) as InputManifest | null;
-      } catch {
-        // Registry unavailable — skip enforcement
-        return;
-      }
-    }
-  }
-
-  if (!resolvedManifest) return;
-
-  // If verified_inputs is missing but manifest has verifiable entries, require it
-  if (h.verified_inputs === undefined) {
-    if (manifestHasVerifiableEntries(resolvedManifest, absentByDecision)) {
-      errors.push('verified_inputs is required when skill manifest declares path or deliverable-sourced inputs — orchestrator must verify inputs before writing handoff (Step 1.5)');
-    }
-    return;
-  }
-
-  const verifiedSet = new Set(h.verified_inputs);
-
-  // Helper to enforce a single entry
-  function enforceEntry(entry: ManifestEntry, isRequired: boolean): void {
-    if (!entry || !requiresVerification(entry)) return;
-    if (absentByDecision?.has(entry.key)) return;
-
-    // For non-required entries, only enforce when the input is actually present
-    if (!isRequired && !(h.inputs && entry.key in h.inputs)) return;
-
-    if (!verifiedSet.has(entry.key)) {
-      const label = entry.source === 'deliverable' ? 'Deliverable-sourced' : 'Required path';
-      errors.push(`${label} input "${entry.key}" is not listed in verified_inputs — orchestrator must verify all path inputs before writing handoff (Step 1.5)`);
-    }
-  }
-
-  // Enforce required entries
-  if (Array.isArray(resolvedManifest.required)) {
-    for (const entry of resolvedManifest.required) {
-      enforceEntry(entry, true);
-    }
-  }
-
-  // Enforce optional entries (only when present in inputs)
-  if (Array.isArray(resolvedManifest.optional)) {
-    for (const entry of resolvedManifest.optional) {
-      enforceEntry(entry, false);
-    }
-  }
-
-  // Enforce variant entries (only when present in inputs)
-  if (Array.isArray(resolvedManifest.variants)) {
-    for (const variant of resolvedManifest.variants) {
-      if (variant && Array.isArray(variant.required)) {
-        for (const entry of variant.required) {
-          enforceEntry(entry, false);
-        }
-      }
-    }
-  }
 }
 
 // ============================================================================
@@ -1287,7 +1028,6 @@ function validateDataLedPrResearchBuildHandoff(h: HandoffObject, errors: string[
   }
 
   const inputs = h.inputs || {};
-  const verifiedInputs = Array.isArray(h.verified_inputs) ? new Set(h.verified_inputs) : new Set<string>();
   for (const input of DATA_LED_PR_RESEARCH_BUILD_REQUIRED_INPUTS) {
     const value = inputs[input.key];
     if (value === undefined || value === null) {
@@ -1298,16 +1038,6 @@ function validateDataLedPrResearchBuildHandoff(h: HandoffObject, errors: string[
     const pathError = validatePathSecurity(value, input.key);
     if (pathError) {
       errors.push(pathError);
-      continue;
-    }
-
-    if (typeof value === 'string' && !fs.existsSync(resolveRepoPathField(value))) {
-      errors.push(`PCC-DLPR-003 input "${input.key}" does not exist: ${value}`);
-      continue;
-    }
-
-    if (!verifiedInputs.has(input.key)) {
-      errors.push(`PCC-DLPR-003 input "${input.key}" is not listed in verified_inputs`);
     }
   }
 }
@@ -1315,28 +1045,6 @@ function validateDataLedPrResearchBuildHandoff(h: HandoffObject, errors: string[
 // ============================================================================
 // Main Validator
 // ============================================================================
-
-function resolveEffectiveInputManifest(
-  handoff: HandoffObject,
-  subroutineEntries: string[]
-): InputManifest | null {
-  const skill = handoff.skill;
-  if (!skill) return null;
-  const skillManifest = getSkillInputs(skill);
-  if (subroutineEntries.length === 0) return skillManifest;
-
-  const manifests = subroutineEntries
-    .map((subroutine) => loadSubroutineInputs(skill, subroutine) || skillManifest)
-    .filter((manifest): manifest is InputManifest => manifest !== null);
-  if (manifests.length === 0) return null;
-
-  return {
-    required: manifests.flatMap((manifest) => manifest.required ?? []),
-    optional: manifests.flatMap((manifest) => manifest.optional ?? []),
-    variants: manifests.flatMap((manifest) => manifest.variants ?? []),
-    one_of: manifests.flatMap((manifest) => manifest.one_of ?? [])
-  };
-}
 
 function validateHandoffIdentity(h: HandoffObject, errors: string[]): void {
   if (typeof h.id !== 'string' || h.id.trim().length === 0) {
@@ -1526,7 +1234,7 @@ function validateRouteContracts(
   h: HandoffObject,
   phaseContext: HandoffPhaseContext,
   errors: string[]
-): { entries: string[]; phase: ParsedPhase | null } {
+): { route: string | null; phase: ParsedPhase | null } {
   const phase = resolveBlueprintPhase({ handoff: h, phaseContext, errors });
   const skill = h.skill ? getSkillByName(h.skill) : null;
   if (h.route !== undefined && (typeof h.route !== 'string' || h.route.trim() === '')) {
@@ -1540,7 +1248,7 @@ function validateRouteContracts(
     errors.push(`direct-route-required: handoff declares no blueprint and no route; skill ${skill.name} requires a route naming one of: ${describeSkillRoutes(skill.routes ?? {})}`);
   }
   if (h.mode === 'blueprint' && !phase) {
-    return { entries: [], phase };
+    return { route: null, phase };
   }
 
   const { route, entries } = resolveRouteEntries(h.skill ?? '', phase, override);
@@ -1556,7 +1264,7 @@ function validateRouteContracts(
     errors.push('offer-route-required: inputs.offer_slug is bound but route data-extraction-prep does not reserve offers; use route offer-data-extraction-prep');
   }
   validateSubroutineOutputParity(h, entries, errors);
-  return { entries, phase };
+  return { route, phase };
 }
 
 function validateSkippedPhases(
@@ -1588,34 +1296,6 @@ function validateSkippedPhases(
       errors.push(`skipped-phase-not-prior: ${name} does not precede phase ${resolvedPhase.name}`);
     }
   }
-}
-
-function declaredPathTemplateRegex(declaredPath: string): RegExp {
-  const normalized = normalizeRepoRelativePath(declaredPath);
-  const segments = normalized.split(/\[[^\]]+\]/g).map(escapeRegex);
-  const placeholders = normalized.match(/\[[^\]]+\]/g) ?? [];
-  let pattern = segments[0];
-  placeholders.forEach((placeholder, index) => {
-    pattern += '[^/]+' + segments[index + 1];
-  });
-  return new RegExp(`^${pattern}$`);
-}
-
-function absentByDecisionKeys(h: HandoffObject, resolvedPhase: ParsedPhase | null): Set<string> {
-  const keys = new Set<string>();
-  if (!Array.isArray(h.skipped_phases) || h.skipped_phases.length === 0 || !resolvedPhase?.inputs) {
-    return keys;
-  }
-  for (const [key, declared] of Object.entries(resolvedPhase.inputs)) {
-    if (typeof declared !== 'string' || declared.trim() === '') continue;
-    const value = h.inputs?.[key];
-    if (typeof value !== 'string' || value.trim() === '') continue;
-    if (fs.existsSync(resolveRepoPathField(value))) continue;
-    if (declaredPathTemplateRegex(declared).test(normalizeRepoRelativePath(value))) {
-      keys.add(key);
-    }
-  }
-  return keys;
 }
 
 function validateRequiredDeltaItems(value: unknown, errors: string[]): void {
@@ -1718,15 +1398,6 @@ function validateOutputPaths(h: HandoffObject, errors: string[], warnings: strin
   }
 }
 
-function loadEffectiveManifest(h: HandoffObject, subroutines: string[]): InputManifest | null {
-  try {
-    return resolveEffectiveInputManifest(h, subroutines);
-  } catch (error) {
-    console.warn(`[validate-handoff-schema] Could not load manifest for ${h.skill}: ${(error as Error).message}`);
-    return null;
-  }
-}
-
 function manifestShapeError(manifest: InputManifest, skill: string): string | null {
   if (typeof manifest !== 'object') return `Malformed manifest for ${skill}: expected object, got ${typeof manifest}`;
   if (manifest.required && !Array.isArray(manifest.required)) return `Malformed manifest for ${skill}: 'required' must be an array`;
@@ -1741,17 +1412,56 @@ interface ValidationMessages {
   warnings: string[];
 }
 
+class ReceivingContractError extends Error {
+  readonly code = 'RECEIVING_CONTRACT_UNLOADABLE';
+
+  constructor(readonly skill: string, readonly route: string, readonly file: string, cause: string) {
+    super(`RECEIVING_CONTRACT_UNLOADABLE: ${skill} ${route} ${file}: ${cause}`);
+    this.name = 'ReceivingContractError';
+  }
+}
+
+type ReceivingManifest =
+  | { kind: 'manifest'; manifest: InputManifest; file: string }
+  | { kind: 'none' };
+
+function skillReceivingManifest(skill: string): ReceivingManifest {
+  const info = getSkillByName(skill);
+  return info?.inputs ? { kind: 'manifest', manifest: info.inputs, file: info.path } : { kind: 'none' };
+}
+
+/**
+ * The receiving procedure's own declared inputs: the route's first entry when the
+ * route lists subroutines, else SKILL.md. A first entry without inputs falls back
+ * to SKILL.md. Throws ReceivingContractError when the first entry cannot load.
+ */
+function resolveReceivingManifest(skill: string, route: string | null): ReceivingManifest {
+  const entry = route === null ? undefined : getSkillByName(skill)?.routes?.[route]?.[0];
+  if (route === null || entry === undefined) return skillReceivingManifest(skill);
+  const read = readSubroutineInputs(skill, entry);
+  switch (read.kind) {
+    case 'inputs':
+      return { kind: 'manifest', manifest: read.manifest, file: resolveSubroutinePath(skill, entry) };
+    case 'no-inputs':
+      return skillReceivingManifest(skill);
+    case 'missing':
+      throw new ReceivingContractError(skill, route, read.file, 'receiving procedure file is missing');
+    case 'unparseable':
+      throw new ReceivingContractError(skill, route, read.file, read.cause);
+  }
+}
+
 function validateManifestInputs(
   h: HandoffObject,
-  manifest: InputManifest | null,
-  messages: ValidationMessages,
-  provenance?: InPhaseInputProvenance,
-  absentByDecision?: ReadonlySet<string>
+  receiving: ReceivingManifest,
+  route: string | null,
+  messages: ValidationMessages
 ): void {
   const { errors, warnings } = messages;
-  if (!manifest || !h.skill) {
+  if (receiving.kind === 'none' || !h.skill) {
     return;
   }
+  const { manifest, file } = receiving;
   try {
     const shapeError = manifestShapeError(manifest, h.skill);
     const structureErrors = shapeError ? [shapeError] : validateManifestStructure(manifest, h.skill);
@@ -1759,10 +1469,10 @@ function validateManifestInputs(
       errors.push(...structureErrors);
       return;
     }
-    errors.push(...validateInputsAgainstManifest(h, manifest, warnings, provenance, absentByDecision));
+    errors.push(...validateInputsAgainstManifest(h, manifest, warnings));
     errors.push(...validateOneOfGroups(h, manifest));
   } catch (error) {
-    console.warn(`[validate-handoff-schema] Could not load manifest for ${h.skill}: ${(error as Error).message}`);
+    throw new ReceivingContractError(h.skill, route ?? 'none', file, (error as Error).message);
   }
 }
 
@@ -1834,7 +1544,6 @@ function validateHandoffSchema(
 ): HandoffValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
-  let manifest: InputManifest | null = null;
   const envelopeResult = validateHandoffEnvelope(handoff);
 
   if (!isRecord(handoff)) {
@@ -1851,18 +1560,19 @@ function validateHandoffSchema(
   validateBlueprintModeContext(h, errors);
   validateUserConfirmation(h, errors);
   validateObjective(h, errors, warnings);
-  const { entries: routeEntries, phase: resolvedPhase } = validateRouteContracts(h, phaseContext, errors);
+  const { route, phase: resolvedPhase } = validateRouteContracts(h, phaseContext, errors);
   validateSkippedPhases(h, phaseContext, resolvedPhase, errors);
-  const absentByDecision = absentByDecisionKeys(h, resolvedPhase);
 
   validateDelta(h, errors);
   validateOutputPaths(h, errors, warnings);
-  manifest = loadEffectiveManifest(h, routeEntries);
-  const inPhaseInputProvenance = resolveInPhaseInputProvenance(h, routeEntries);
-  validateVerifiedInputs(h, manifest, errors, warnings, absentByDecision);
   validateDataLedPrResearchBuildHandoff(h, errors);
   validateOperatorInvariantPropagation({ handoff: h, phaseContext, errors, context });
-  validateManifestInputs(h, manifest, { errors, warnings }, inPhaseInputProvenance, absentByDecision);
+  try {
+    validateManifestInputs(h, resolveReceivingManifest(h.skill ?? '', route), route, { errors, warnings });
+  } catch (error) {
+    if (!(error instanceof ReceivingContractError)) throw error;
+    errors.push(error.message);
+  }
   validateBusinessDataPath(h, errors, warnings);
   validateBusinessBindings(h, errors);
 
@@ -1910,14 +1620,13 @@ export {
   resolveRouteEntries,
   activeManifestEntries,
   createHandoffValidationContext,
-  resolveEffectiveInputManifest,
-  resolveInPhaseInputKeys,
+  ReceivingContractError,
+  resolveReceivingManifest,
   resolveSubroutinePath,
   subroutineFileExists,
   validateHandoffSchema,
   validateHandoffEnvelope,
   validateNoFillInputValue,
   validateOneOfGroups,
-  validateManifestStructure,
-  validateVerifiedInputs
+  validateManifestStructure
 };

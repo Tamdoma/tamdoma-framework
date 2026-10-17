@@ -516,7 +516,7 @@ function recordResolveAndHandoffCases(record: RecordCase, context: FixtureHandof
   }, context), 'INVALID_HANDOFF', ['handoff-subroutines-removed']));
   record('handoff-missing-schema', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-schema.json')), context), 'INVALID_HANDOFF', ['$schema']));
   record('handoff-missing-log-path', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-log-path.json')), context), 'INVALID_HANDOFF', ['log_path']));
-  record('handoff-missing-inputs', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-inputs.json')), context), 'INVALID_HANDOFF', ['project_name']));
+  record('handoff-missing-inputs', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-inputs.json')), context), 'INVALID_HANDOFF', ['site_host']));
 }
 
 interface GalleryOutputs extends GalleryFixtureContext {

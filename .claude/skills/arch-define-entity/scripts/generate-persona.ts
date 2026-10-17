@@ -622,8 +622,8 @@ function composeVoiceSeed(cell: ArchetypeCell, deterministicSeed: string): Voice
 const personaAjv = new Ajv2020({ allErrors: true, strict: false });
 let personaValidator: { path: string; mtimeMs: number; size: number; validate: ValidateFunction } | null = null;
 
-function validatePersona(persona: Persona): void {
-  const personaId = persona.persona_id;
+// The compiled persona.schema.json validator, shared with persona-contract.ts.
+export function personaSchemaValidator(): ValidateFunction<Persona> {
   const schemaPath = join(skillDir, 'data', 'persona.schema.json');
   const { mtimeMs, size } = statSync(schemaPath);
   if (!personaValidator || personaValidator.path !== schemaPath || personaValidator.mtimeMs !== mtimeMs || personaValidator.size !== size) {
@@ -632,7 +632,12 @@ function validatePersona(persona: Persona): void {
     // recompiling a mutated file on a shared instance throws.
     personaValidator = { path: schemaPath, mtimeMs, size, validate: new Ajv2020({ allErrors: true, strict: false }).compile(schema) };
   }
-  const validate = personaValidator.validate;
+  return personaValidator.validate as ValidateFunction<Persona>;
+}
+
+function validatePersona(persona: Persona): void {
+  const personaId = persona.persona_id;
+  const validate = personaSchemaValidator();
   if (!validate(persona)) {
     halt('persona_schema_invalid', personaAjv.errorsText(validate.errors), { persona_id: personaId });
   }

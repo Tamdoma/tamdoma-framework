@@ -107,18 +107,18 @@ function injectIneligiblePages(id: string): void {
 	const sitemap = readJson<{ pages: SitemapPageRow[] }>(sitemapPath);
 	sitemap.pages.push(
 		{
-			depth: 0,
+			depth: 1,
 			display_title: "Thank You Extra",
 			page_kind: "thank_you",
-			parent_url_path: null,
+			parent_url_path: "/",
 			slug: "thank-you-extra",
 			url_path: "/thank-you-extra",
 		},
 		{
-			depth: 0,
+			depth: 1,
 			display_title: "Missing Page",
 			page_kind: "contact",
-			parent_url_path: null,
+			parent_url_path: "/",
 			slug: "missing-page",
 			url_path: "/404",
 		},

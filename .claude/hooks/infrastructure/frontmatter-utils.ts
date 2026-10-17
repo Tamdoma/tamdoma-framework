@@ -81,3 +81,13 @@ export function parseYamlObject(content: string): Record<string, unknown> {
   }
   return parsed as Record<string, unknown>;
 }
+
+// The `batch.parent` skill name a batch skill's SKILL.md declares, or null.
+export function batchParentFromContent(content: string): string | null {
+  const frontmatter = extractFrontmatter(content);
+  if (!frontmatter || isFrontmatterError(frontmatter)) return null;
+  const batch = frontmatter.batch;
+  if (typeof batch !== 'object' || batch === null || Array.isArray(batch)) return null;
+  const parent = (batch as Record<string, unknown>).parent;
+  return typeof parent === 'string' && parent.trim() !== '' ? parent : null;
+}

@@ -59,22 +59,20 @@ Before invoking a blueprint phase skill, resolve the active blueprint through th
 - The `global` package may create `/.spec/workspaces/global/` runtime state only. It must never materialize `/global/`.
 - `admin-project-init` does not satisfy this gate.
 
-### Step 3: Verify Inputs on Disk
+### Step 3: Check the Receiving Contract
 
-Before writing the handoff JSON, verify every path-backed input against its manifest contract. Never write paths from memory.
+Before writing the handoff JSON, check the receiving procedure's declared input presence, types, enum values, bounds, one-of groups and action selector. Use resolved paths verbatim.
 
-- Verify ordinary `type: path` inputs against the actual filesystem.
+- Check path security for `type: path` inputs. File existence and content checks belong to the reader, before its first real change.
 - For `path_class: workspace-artifact-root`, verify path security and require the path to equal or descend from the active named workspace's `<workspace>/` artifact root. The target may not exist yet. A missing active workspace or `global` is invalid.
 - For `path_class: write-destination`, verify path security only. The destination may not exist yet and carries no workspace placement requirement.
-- Verify every `source: deliverable` input against the deliverable path on disk.
-- Record every verified path-backed or deliverable-backed input key in `verified_inputs`, including workspace artifact roots and write destinations.
+- Pass resolved `source: deliverable` paths to the reader. Do not add an existence check before dispatch.
 
 ### Step 4: Skill-Lane Gates
 
-Step 3 input verification always runs before the handoff is written. At invocation time, `pretool-skill` runs the Skill-applicable enforcement rules against the normalized invocation (`Skill` tool name, skill name, handoff path, parsed handoff):
+At invocation time, `pretool-skill` checks the receiving contract and runs the Skill-applicable enforcement rules against the normalized invocation (`Skill` tool name, skill name, handoff path, parsed handoff):
 
 - `checkpoint-gate` — a pending checkpoint blocks until the user approves, skips, or stops.
-- `pending-halt` — a recorded HALT blocks further invocations until it clears.
 - `user-phase-gate` — phases whose actor is the user block skill invocation.
 - `verification-gate-failure` — a failed blocking verification gate blocks until resolved.
 - `handoff-schema` — the handoff must satisfy the field contract, including removed-field blocks.
@@ -96,8 +94,7 @@ Create the handoff JSON at the active runtime handoff location:
 
 Include `blueprint` and `phase` in Blueprint mode.
 
-- Keep the handoff aligned to the field tiers in [handoff-schema.md](./handoff-schema.md). The handoff carries `id`, `blueprint`, `phase`, `objective`, `inputs`, `verified_inputs`, and `outputs`, plus `route` when required or overriding the phase route.
-- Include `verified_inputs` whenever the manifest declares path-backed or deliverable-backed inputs.
+- Keep the handoff aligned to the field tiers in [handoff-schema.md](./handoff-schema.md). The handoff carries `id`, `blueprint`, `phase`, `objective`, `inputs`, and `outputs`, plus `route` when required or overriding the phase route.
 - Omit `user_confirmation` for ordinary continuations. If compatibility or resume metadata requires it, record the value without treating it as authority.
 - Leave `outputs.ownership` unset for the normal project-local path. Write it only when the blueprint phase or user chose shared promotion or an explicit override; otherwise the pre-execution hook resolves ownership from the resolved route's output contracts, the skill manifest `output_scope`, or the workspace fallback. See the resolution chain in [handoff-schema.md](./handoff-schema.md).
 
@@ -127,7 +124,7 @@ Invoke the skill with the `Skill` tool. For `argument-kind: handoff` the argumen
 
 The skill then runs in a fork. A handoff skill carries ten ordered SKILL.md `!` page lines running `inject-context.ts <skill> "$ARGUMENTS" --page N` (N = 1..10) on the bare argument, which print the handoff first and then the principles, kit quickref and contracts, the route's libraries, and the route's subroutine documents into the fork's context; a failed, missing, or misordered page line means a visibly broken fork, not silently absent context. A positional skill carries no `!` lines and reads `$ARGUMENTS` in the body; its log carries frontmatter facts per [log-facts-contract.md](../../skills/_shared/log-facts-contract.md).
 
-`posttool-skill` delivers the result notice, one line per completion: `passed` with the log path, or `blocked` with the failure code, file, field, detail and log path (or `none` when no log exists). The notice arrives as PostToolUse additional context for a foreground completion, at the next Skill PreToolUse for a deferred inline completion, on PostToolUseFailure for a harness Skill failure, and on the next user prompt (or the matching task notification) for a background completion. `posttool-skill` also runs the skill's `verification-gates.json` blocking gates, sets `checkpoint_gate` when the phase declares `checkpoint: true` (user `CHECKPOINT OVERRIDE: SKIP` advances the gate once through the same checked transition as approval, recording `skipped`), auto-advances non-parallelizable blueprint phases, emits `parallel-worker-done` for parallelizable phases (the orchestrator closes the phase with `bun .claude/workflow/scripts/advance-phase.ts --from <phase> --manifest <manifest-path>` once no pending units remain; `repairs_with` phases take `--gate-handoff <gate-handoff-path>` instead), and sets `pending_halt` on a HALT output. On a terminal return it closes the declared-output window; a run that returns without writing its log is treated as killed, closing its window, reporting NO_LOG (unless a context-delivery or Skill failure is reported first) and skipping gates and progression. A promotion-blocked completion (`shared-promotion-failed`) recovers with `bun .claude/hooks/scripts/recheck-completion.ts --step <phase>`, which replays the completion record and never re-runs the worker.
+`posttool-skill` delivers the result notice, one line per completion: `passed` with the log path, or `blocked` with the failure code, file, field, detail and log path (or `none` when no log exists). The notice arrives as PostToolUse additional context for a foreground completion, at the next Skill PreToolUse for a deferred inline completion, on PostToolUseFailure for a harness Skill failure, and on the next user prompt (or the matching task notification) for a background completion. `posttool-skill` also runs the skill's `verification-gates.json` blocking gates, sets `checkpoint_gate` when the phase declares `checkpoint: true` (user `CHECKPOINT OVERRIDE: SKIP` advances the gate once through the same checked transition as approval, recording `skipped`), auto-advances non-parallelizable blueprint phases, emits `parallel-worker-done` for parallelizable phases (the orchestrator closes the phase with `bun .claude/workflow/scripts/advance-phase.ts --from <phase> --manifest <manifest-path>` once no pending units remain; `repairs_with` phases take `--gate-handoff <gate-handoff-path>` instead). On a terminal return it closes the declared-output window; a run that returns without writing its log is treated as killed, closing its window, reporting NO_LOG (unless a context-delivery or Skill failure is reported first) and skipping gates and progression. A promotion-blocked completion (`shared-promotion-failed`) recovers with `bun .claude/hooks/scripts/recheck-completion.ts --step <phase>`, which replays the completion record and never re-runs the worker.
 
 A `lane: script` skill is run by the orchestrator itself as two Bash calls: run the script, read the log. No `Skill` call, no forked worker. The script writes its log per [log-facts-contract.md](../../skills/_shared/log-facts-contract.md).
 

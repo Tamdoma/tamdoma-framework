@@ -3,8 +3,8 @@
   "id": "lens-invalid-missing-inputs-fixture",
   "skill": "dev-lens-connector",
   "mode": "direct",
-  "route": "default",
-  "objective": "Provision is targeted but project_name and mockup_host are absent.",
+  "route": "site-review",
+  "objective": "Site review is targeted but site_host is absent.",
   "inputs": {},
   "outputs": {
     "log_path": ".temp/fixtures/lens-connector/invalid.log.md",

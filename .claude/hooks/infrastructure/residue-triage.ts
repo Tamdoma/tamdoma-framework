@@ -14,7 +14,7 @@ import * as path from 'node:path';
 import { load as loadYaml } from 'js-yaml';
 import { treeHashSync } from '../../skills/_shared/libraries/tree-hash';
 import { readPublishedBuildRecord } from './published-build';
-import { applyTriageProblems, checkerProblemId, effortProblemId, haltProblemId, hardBreakProblem, mutateHookStateStrict, readHookState, triageProblemId, writeHardBreakFact } from './hook-state-core';
+import { applyTriageProblems, checkerProblemId, effortProblemId, hardBreakProblem, mutateHookStateStrict, readHookState, triageProblemId, writeHardBreakFact } from './hook-state-core';
 import type {
   HardBreakBoundary,
   HookStateData,
@@ -58,7 +58,7 @@ function unitOutcomes(): OutcomesApi | null {
   return outcomesApi;
 }
 
-export { checkerProblemId, effortProblemId, haltProblemId, triageProblemId };
+export { checkerProblemId, effortProblemId, triageProblemId };
 
 export type { TriageBindings };
 

@@ -111,19 +111,6 @@ test('unregistered non-browser skills never enter the engine', () => {
   }
 }, { timeout: 120000 });
 
-test('active lifecycle gates retain precedence over the browser rule', () => {
-  const rootDir = createHookRoot(true);
-  try {
-    const result = runHook(skillHookPath, rootDir, 'Skill', { skill: cases.blockedSkill });
-    assertTerminated(result, 'gate precedence');
-    expect(result.status, 'gate precedence').toBe(2);
-    expect(result.stderr.includes('[pending-halt]'), 'pending halt should win').toBe(true);
-    expect(!result.stderr.includes('[browser-path-policy]'), 'browser rule should not preempt the lifecycle gate').toBe(true);
-  } finally {
-    fs.rmSync(rootDir, { recursive: true, force: true });
-  }
-}, { timeout: 120000 });
-
 test('Bash matcher registers the lease observer hook with an 8 second timeout', () => {
   const settings = JSON.parse(fs.readFileSync(path.join(process.cwd(), '.claude', 'settings.json'), 'utf8')) as HookSettings;
   const bashMatcher = settings.hooks.PreToolUse.find(entry => entry.matcher === 'Bash');

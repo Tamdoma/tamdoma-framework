@@ -636,19 +636,6 @@ test('decide refuses a dual-flag phase missing either flag', () => {
   expect(manifestOnly.message).toContain('--gate-handoff');
 });
 
-test('decide refuses a close while pending_halt is live', () => {
-  resetAll();
-  blueprintState('test-adv-par', 'units', 0);
-  const m = writeManifest('m-ph.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
-  seedRecord('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
-  setHookField((s) => {
-    s.pending_halt = { skill: 'test-pa-worker', missingInputs: [], reason: 'test halt', timestamp: Date.now() };
-  });
-  const outcome = runDecide({ from: 'units', manifest: specRef(m) });
-  expect(outcome.status).toBe('refused');
-  expect(outcome.message).toContain('pending_halt');
-});
-
 test('decide refuses a close while a pending_verification_gate finding names the phase', () => {
   resetAll();
   blueprintState('test-adv-par', 'units', 0);
@@ -858,7 +845,7 @@ test('decide refuses live triage problems for the phase (leftover, checker, hard
   // Leftover stays live only while a failed dispatch references its log; a
   // no-units failed record superseded by the proven record keeps the run
   // to the triage backstop.
-  const fail = seedRecord('test-pa-worker', 'units', 'test-adv-par', { record: { failure_evidence: 'x', opened_at: readState().phaseEnteredAt - 10 } });
+  const fail = seedRecord('test-pa-worker', 'units', 'test-adv-par', { record: { failure_evidence: 'x', opened_at: readState().phaseEnteredAt - 10, completed_at: readState().phaseEnteredAt - 5 } });
   setHookField((s) => {
     s.skill_dispatches[fail.key].log_path = leftover.location;
   });

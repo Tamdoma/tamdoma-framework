@@ -34,5 +34,4 @@ Deeper verification is represented in the blueprint itself through `test-verify`
 
 The orchestrator uses:
 - `checkpoint_gate`
-- `pending_halt`
 - `parallel_override`

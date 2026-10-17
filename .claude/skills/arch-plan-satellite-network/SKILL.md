@@ -60,7 +60,7 @@ This skill has no subroutines; routes name scripts, not subroutine targets. Reso
 1. Read the handoff JSON from `$ARGUMENTS`.
 2. Validate `$schema` is `handoff-v1`.
 3. Extract `handoff.inputs.network_config_path`, `handoff.inputs.control_root`, `handoff.inputs.artifact_root`, and optional `handoff.inputs.now`.
-4. Halt with `MISSING_INPUT` when a required input is absent.
+4. Halt with `MISSING_INPUT` when a required handoff input is absent. `MISSING_INPUT` is only for absent handoff inputs. A sitemap, persona, link plan or dilutors loader stop (`<X>_MISSING`, `<X>_UNREADABLE`, `<X>_INVALID`) is a failed step that reports its code, file and field, with no operator question.
 5. Only one plan run may be active per network; the scripts take no run-level lock, so a second concurrent plan can interleave artifact writes.
 
 ## Route init

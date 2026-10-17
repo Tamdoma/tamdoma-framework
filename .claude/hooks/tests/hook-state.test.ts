@@ -27,7 +27,7 @@ let hookStateModule: {
   readHookState: () => Record<string, unknown>;
   advancePhase: () => { advanced: boolean; from: string; to: string } | null;
   invalidateCache: () => void;
-  setPendingHalt: (halt: { skill: string; missingInputs: string[]; reason: string }) => void;
+  setParallelOverride: (type: string) => unknown;
   setCheckpointGate: (gate: { blueprint: string; phase: string; phaseIndex: number; skill: string }) => void;
   resolveCheckpointGate: (input: { action: string }) => { status: string };
   getCheckpointGate: () => unknown;
@@ -649,18 +649,18 @@ test('concurrent locked mutations preserve both fields', async () => {
   };
 
   const gate = runLockedWriter('gate');
-  const halt = runLockedWriter('halt');
+  const override = runLockedWriter('override');
 
   try {
-    await Promise.all([gate.ready, halt.ready]);
+    await Promise.all([gate.ready, override.ready]);
     await new Promise((resolve) => setTimeout(resolve, 1500));
     try { fs.unlinkSync(LOCK_PATH); } catch (e) { /* already released */ }
-    const [gateResult, haltResult] = await Promise.all([gate.done, halt.done]);
+    const [gateResult, overrideResult] = await Promise.all([gate.done, override.done]);
     expect(gateResult.exitCode, `gate child should exit 0: ${gateResult.stdout}`).toBe(0);
-    expect(haltResult.exitCode, `halt child should exit 0: ${haltResult.stdout}`).toBe(0);
-    const finalState = JSON.parse(fs.readFileSync(STATE_PATH, 'utf8')) as { pending_verification_gates?: Record<string, unknown>; pending_halt?: unknown };
+    expect(overrideResult.exitCode, `override child should exit 0: ${overrideResult.stdout}`).toBe(0);
+    const finalState = JSON.parse(fs.readFileSync(STATE_PATH, 'utf8')) as { pending_verification_gates?: Record<string, unknown>; parallel_override?: unknown };
     expect(Object.keys(finalState.pending_verification_gates ?? {}).length, `both fields should survive: ${JSON.stringify(finalState)}`).toBe(1);
-    expect(finalState.pending_halt, `both fields should survive: ${JSON.stringify(finalState)}`).not.toBe(undefined);
+    expect(finalState.parallel_override, `both fields should survive: ${JSON.stringify(finalState)}`).not.toBe(undefined);
   } finally {
     cleanLock();
   }
@@ -1251,12 +1251,12 @@ argument-kind: handoff
 workspace: website`);
     ensureSpecExists();
 
-    hookStateModule.setPendingHalt({ skill: 'write-content', missingInputs: ['brief'], reason: 'workspace pathing' });
+    hookStateModule.setParallelOverride('sequential');
 
     expect(fs.existsSync(workspaceHookStatePath()), 'workspace hook-state file should exist').toBe(true);
     expect(fs.existsSync(path.join(tempRoot, '.spec', 'orchestrator', '.hook-state.json')), 'root hook-state file should stay absent').toBe(false);
-    const stored = JSON.parse(readFile(workspaceHookStatePath())) as { pending_halt?: { skill: string } };
-    expect(stored.pending_halt?.skill, 'pending halt should be stored in workspace state').toBe('write-content');
+    const stored = JSON.parse(readFile(workspaceHookStatePath())) as { parallel_override?: { type: string } };
+    expect(stored.parallel_override?.type, 'parallel override should be stored in workspace state').toBe('sequential');
   });
 
   test('advancePhase updates workspace execution state without mutating the root sentinel', () => {

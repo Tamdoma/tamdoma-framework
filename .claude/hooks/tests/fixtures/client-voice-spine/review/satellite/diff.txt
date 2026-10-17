@@ -169,7 +169,7 @@ index 867d5c9d5..557a81a48 100644
    ],
    "pages": [
 @@ -81,9 +81,9 @@
-       "kind": "blog_post",
+       "kind": "article",
        "generation": {
          "source": "session",
 -        "session_id": "content-summit-notes-2026-q4-r1-b1",

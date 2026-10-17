@@ -216,7 +216,7 @@ test('AC3: a residue list naming only u5 proves nothing about u1-u4', () => {
   for (const id of ['u1', 'u2', 'u3', 'u4']) expect(r.stderr).toContain(id);
 });
 
-test('AC4: HALT and effort vetoes are unit-scoped; unknown origin stays whole-phase', () => {
+test('AC4: effort vetoes are unit-scoped', () => {
   resetSpec();
   const enteredAt = Date.now();
   setState('units', 0, enteredAt);
@@ -232,17 +232,6 @@ test('AC4: HALT and effort vetoes are unit-scoped; unknown origin stays whole-ph
   const key = '.spec/testing/handoffs/h1.json';
   seedRecord(key, h1, '/.spec/testing/logs/h1.md', enteredAt + 50, { completed_at: enteredAt + 100 });
   mutateHookStateStrict((state: Record<string, any>) => {
-    state.pending_halt = {
-      skill: 'test-pa-worker', missingInputs: ['title'], reason: 'need title for u2',
-      origin: { dispatch_id: key, unit_id: 'u2' }
-    };
-  });
-  const halted = advance(['--from', 'units', '--manifest', manifestRef]);
-  expect(halted.status).toBe(1);
-  expect(halted.stderr).toContain('pending_halt');
-  expect(halted.stderr).toContain('u2');
-  mutateHookStateStrict((state: Record<string, any>) => {
-    delete state.pending_halt;
     state.effort_failures = {
       'sess-1:tu-1': {
         skill: 'test-pa-worker', phase: 'units', handoff_path: h1,
@@ -254,14 +243,6 @@ test('AC4: HALT and effort vetoes are unit-scoped; unknown origin stays whole-ph
   expect(effort.status).toBe(1);
   expect(effort.stderr).toContain('effort_failures');
   expect(effort.stderr).toContain('u2');
-  mutateHookStateStrict((state: Record<string, any>) => {
-    delete state.effort_failures;
-    state.pending_halt = { skill: 'test-pa-worker', missingInputs: ['title'], reason: 'need title', origin: null };
-  });
-  const unknown = advance(['--from', 'units', '--manifest', manifestRef]);
-  expect(unknown.status).toBe(1);
-  expect(unknown.stderr).toContain('pending_halt');
-  expect(unknown.stderr).not.toContain('units:');
 });
 
 test('AC4: context-delivery and Skill failures block every unit in their dispatch', () => {

@@ -35,8 +35,6 @@ export type ShutdownResolution =
 // rank_topn_slug. Any other version is unsupported; these are the evidence paths.
 const ACCEPTED_LINK_PLAN_SCHEMA_VERSIONS: readonly string[] = ["0.1.0", "0.2.0"];
 const LINK_PLAN_EVIDENCE_PATHS: readonly string[] = [
-  ".claude/skills/write-network-link-plan/link-plan.schema.json",
-  ".claude/skills/write-network-link-plan/examples/link-plan.example.partner_business.json",
   ".claude/skills/arch-plan-satellite-network/schemas/link-plan.schema.json",
   ".claude/skills/arch-plan-satellite-network/scripts/link-allocator.ts",
   ".claude/skills/arch-plan-satellite-network/scripts/network-plan.ts",

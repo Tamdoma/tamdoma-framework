@@ -49,7 +49,10 @@ import {
   type EditorialIdentity,
   type Persona
 } from '../../arch-define-entity/scripts/generate-persona';
-import { generateSitemap, validateSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
+import { assertPoolPathsExist, generateSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
+import { loadSitemap, parseSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
+import { loadPersona, parsePersona } from '../../arch-define-entity/scripts/persona-contract';
+import { loadLinkPlan, parseDilutors, parseLinkPlan } from './link-plan-contract';
 import {
   renderSiteSchema,
   type EntityIntake,
@@ -69,7 +72,6 @@ import {
   type DilutorSwap,
   type DilutorsFile,
   type FrozenCitation,
-  type LinkPlanFile,
   type SitePlacement
 } from './link-allocator';
 import { ChromePlanHalt, parseChromePlan, planChrome } from './chrome-plan';
@@ -288,8 +290,8 @@ function peerState(ledger: NetworkLedger, artifactRoot: string, siteId: string):
   const missing = [personaPath, sitemapPath, linkPlanPath].filter((path) => !existsSync(path));
   if (missing.length > 0) halt('PLAN_PEER_INPUT_MISSING', siteId + ': ' + missing.join(', '));
   const persona = readJsonFile<PeerPersona>(personaPath, 'PLAN_PEER_INPUT_MISSING');
-  const sitemap = readJsonFile<Sitemap>(sitemapPath, 'PLAN_PEER_INPUT_MISSING');
-  const linkPlan = readJsonFile<LinkPlanFile>(linkPlanPath, 'PLAN_PEER_INPUT_MISSING');
+  const sitemap: Sitemap = loadSitemap(sitemapPath);
+  const linkPlan = loadLinkPlan(linkPlanPath);
   // 0.2.0 plans carry exactly one site link; anchor_summary is the drawn count.
   const contactPages = sitemap.pages.filter((page) => page.page_kind === 'contact');
   return {
@@ -411,7 +413,7 @@ function checkDrift(
     if (previous === null) continue; // file not covered by this revision
     const current = JSON.parse(file.bytes.toString('utf8')) as Record<string, unknown>;
     if (file.relPath === '03-ia/sitemap.json') {
-      const snapPages = (previous as unknown as Sitemap).pages;
+      const snapPages = parseSitemap(previous, join(treeRoot, file.relPath)).pages;
       const newPages = (current as unknown as Sitemap).pages;
       const snapDrawnCount = snapPages.filter((page) => !emittedSlugs.has(page.slug)).length;
       if (snapDrawnCount !== drawnCount) {
@@ -429,7 +431,8 @@ function checkDrift(
       continue;
     }
     if (file.relPath === '02-schema/schema.json' || file.relPath === '04-content/link-plan.json' || file.relPath === '06-images/slot-plan.json') {
-      const snapPages = (previous as { pages: Record<string, unknown> | Array<{ slug: string }> }).pages;
+      const snapshot = file.relPath === '04-content/link-plan.json' ? parseLinkPlan(previous, join(treeRoot, file.relPath)) : previous;
+      const snapPages = (snapshot as { pages: Record<string, unknown> | Array<{ slug: string }> }).pages;
       const newPages = current.pages as Record<string, unknown> | Array<{ slug: string }>;
       const snapEntries: Array<[string, unknown]> = Array.isArray(snapPages)
         ? snapPages.map((entry) => [entry.slug, entry])
@@ -446,7 +449,7 @@ function checkDrift(
       continue;
     }
     if (file.relPath === '04-content/dilutors.json') {
-      const snapFile = previous as unknown as DilutorsFile;
+      const snapFile = parseDilutors(previous, join(treeRoot, file.relPath));
       // Normalise the snapshot copy through the same recorded swaps so a
       // re-applied dilutor_refresh compares equal; verified_at is excluded
       // because it is a stamping field.
@@ -780,7 +783,7 @@ async function planSites(
     if (affectedSet.has(configSite.site_id)) continue;
     const sitemapPath = join(siteRoot(cli.artifactRoot, configSite.site_id), '03-ia', 'sitemap.json');
     if (!existsSync(sitemapPath)) halt('PLAN_PEER_INPUT_MISSING', configSite.site_id + ': ' + sitemapPath);
-    for (const page of readJsonFile<Sitemap>(sitemapPath, 'PLAN_PEER_INPUT_MISSING').pages) {
+    for (const page of loadSitemap(sitemapPath).pages) {
       if (page.record_id !== undefined) peerRecordIds.add(page.record_id);
     }
   }
@@ -803,11 +806,22 @@ async function planSites(
   for (const configSite of config.sites) {
     const sitemapPath = join(siteRoot(cli.artifactRoot, configSite.site_id), '03-ia', 'sitemap.json');
     if (!existsSync(sitemapPath)) continue;
-    for (const page of readJsonFile<Sitemap>(sitemapPath, affectedSet.has(configSite.site_id) ? 'PLAN_SITEMAP_INVALID' : 'PLAN_PEER_INPUT_MISSING').pages) {
+    for (const page of loadSitemap(sitemapPath).pages) {
       const holder = configSite.site_id + '/' + page.slug;
       const title = page.display_title.trim().toLowerCase();
       if (!collisionTitles.has(title)) collisionTitles.set(title, holder);
       if (!collisionSlugs.has(page.slug)) collisionSlugs.set(page.slug, holder);
+    }
+  }
+
+  // Every affected site's sitemap pools exist before the first write.
+  for (const siteId of affected) {
+    const site = effectiveSite(config, siteId);
+    try {
+      assertPoolPathsExist(planPoolPaths(cli.artifactRoot, { city: site.target_city, region: site.region, country: config.geography.country }));
+    } catch (error) {
+      (error as { planSiteId?: string }).planSiteId = siteId;
+      throw error;
     }
   }
 
@@ -856,7 +870,7 @@ async function planSites(
           },
           outputs: { persona_path: personaTmpPath, log_path: personaLogTmpPath }
         });
-        return JSON.parse(readFileSync(personaTmpPath, 'utf8')) as Persona;
+        return loadPersona(personaTmpPath);
       };
       let personaDoc = drawPersona(identityBlacklist);
       if (reservedIdentityIds.has(personaDoc.editorial_identity.identity_id)) {
@@ -893,9 +907,11 @@ async function planSites(
       }
 
       const snapshot = await currentSnapshot(networkId, siteId);
-      const snapshotSitemap = snapshot === null
+      const snapshotSitemapPath = snapshot === null ? null : join(snapshot.tree_root, '03-ia', 'sitemap.json');
+      // A revision that does not cover the sitemap has no snapshot pages.
+      const snapshotSitemap: Sitemap | null = snapshotSitemapPath === null || !existsSync(snapshotSitemapPath)
         ? null
-        : (readJsonAt(snapshot.tree_root, '03-ia/sitemap.json') as Sitemap | null);
+        : loadSitemap(snapshotSitemapPath);
       const snapshotSlugs = new Set((snapshotSitemap?.pages ?? []).map((page) => page.slug));
 
       // Slug recording precedes every output write: each unplanned
@@ -1019,7 +1035,7 @@ async function planSites(
       const emittedSlugs = new Set(emitted.map((entry) => entry.planned_slug as string));
       const appended = appendedPages(site, emitted, drawnSitemap.pages, rules);
       const sitemap: Sitemap = { ...drawnSitemap, pages: [...drawnSitemap.pages, ...appended] };
-      validateSitemap(sitemap as never);
+      parseSitemap(sitemap, join(root, '03-ia', 'sitemap.json'));
       perSite.set(siteId, {
         site,
         geography,
@@ -1116,6 +1132,9 @@ async function planSites(
         linkPlan = swapped.linkPlan;
         dilutors = swapped.dilutors;
       }
+      parsePersona(state.personaDoc, join(root, '01-persona', 'persona.json'));
+      parseLinkPlan(linkPlan, join(root, '04-content', 'link-plan.json'));
+      parseDilutors(dilutors, join(root, '04-content', 'dilutors.json'));
       const slotPlan = planImageSlots({
         persona: state.personaDoc,
         pageSchema: schema,

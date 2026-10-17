@@ -94,7 +94,6 @@ const SKILL_SCHEMAS = {
   satelliteTokens: S('workspaces', 'seo', 'satellite-network', 'schemas', 'satellite-tokens.schema.json'),
   networkConfig: S('workspaces', 'seo', 'satellite-network', 'schemas', 'satellite-network-config.schema.json'),
   ledger: S('workspaces', 'seo', 'satellite-network', 'schemas', 'ledger.schema.json'),
-  linkPlan: S('skills', 'write-network-link-plan', 'link-plan.schema.json'),
   dilutors: S('skills', 'write-network-link-plan', 'dilutors.schema.json'),
   frontmatter: S('skills', 'write-satellite-content', 'data', 'page-frontmatter.schema.json'),
   purchaseLog: S('skills', 'dev-cf-domain-purchase', 'data', 'purchase-log.schema.json')

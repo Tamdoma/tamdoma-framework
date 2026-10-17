@@ -110,7 +110,7 @@ Key fields:
 - `checkpoint_gate` — Post-phase user approval gate (blueprint, phase, status, timestamps)
 - `notices` — Rate limiting for hook notices
 
-Gate types include `checkpoint_gate`, `pending_halt`, and `parallel_override`.
+Gate types include `checkpoint_gate` and `parallel_override`.
 
 ## Integration Auto-Discovery
 

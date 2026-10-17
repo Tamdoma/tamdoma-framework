@@ -6,14 +6,12 @@
  *
  * Gate Types:
  * - checkpoint_gate: Post-phase approval (manual clear only)
- * - pending_halt: Missing input resolution (manual clear)
  * - parallel_override: Sequential execution allow (consumed)
  */
 
 import type { Gate, GateType, GateStatusValue, GateTypeDef, GateClearOn } from '../types';
 
 export const TIMING_DEFAULTS: Record<string, number> = {
-  pending_halt_ttl_ms: 1800000,
   parallel_override_ttl_ms: 300000
 };
 
@@ -26,11 +24,6 @@ export const GATE_TYPES: Record<GateType, GateTypeDef> = {
     clearOn: 'manual',
     ttlKey: null,
     description: 'Post-phase approval'
-  },
-  pending_halt: {
-    clearOn: 'manual',
-    ttlKey: 'pending_halt_ttl_ms',
-    description: 'Missing input resolution'
   },
   parallel_override: {
     clearOn: 'consumed',

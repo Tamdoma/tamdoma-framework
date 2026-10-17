@@ -28,7 +28,6 @@ This definition surface and the live `validate-handoff-schema.ts` hook own the h
   "inputs": {
     "business_info_path": "/.spec/shared/business/business/info.md"
   },
-  "verified_inputs": ["business_info_path"],
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/[workspace]/deliverables/architecture/local-business-ia/",
     "log_path": "/.spec/workspaces/[workspace]/logs/architecture/arch-create-ia/2026-01-22-project.md"
@@ -71,7 +70,6 @@ These fields are active runtime surfaces when blueprint mode, disk verification,
 | `scope` | string\|null | Scope discriminator for duplicate-skill phases. Include it when the blueprint uses the same skill in multiple phases that need disambiguation. |
 | `route` | string | Route override: a key in the skill's `routes:` frontmatter map. When present it overrides the blueprint phase's `route:` for subroutine resolution. Use for targeted follow-up dispatches (for example a mid-gate `connectors/pull` run) that need a route other than the phase's declared route. In Direct mode (no `blueprint`), it is required when the skill has a `routes:` map. Omit for ordinary phase dispatches. |
 | `objective` | string | User outcome framing for the skill. Required and non-empty in Blueprint mode; optional in Direct mode. |
-| `verified_inputs` | string[] | Include when the manifest declares any `type: path` or `source: deliverable` inputs. Hooks reject handoffs that omit required verified keys, including paths produced by an earlier selected subroutine in the same phase. |
 | `skipped_phases` | string[] | Blueprint mode only. Names of prior blueprint phases this handoff intentionally skips. See Phase Skip Records below. |
 | `operator_invariant_refs` | string[] | Resolver-populated references to active workspace operator invariants declared at `/.spec/workspaces/<workspace>/orchestrator/invariants/INV-N.md`. The resolver auto-populates this field only when a workspace is active. Operators do not author it through `user_overlay`. |
 | `fidelity_sources` | string[]\|null | Paths to HTML artifacts whose CSS classes, `<style>` definitions, and structural nesting must be preserved verbatim by the receiving skill. This is prompt-facing context for the LLM agent, not a hook-enforced field. Include when the skill receives HTML from a prior phase (mockup, component library) that is authoritative source material. For page-assembly scope, structured entries `[{path, authority, surface, page_id}]` are also supported; see Page-Assembly Authority Convention. For component-build scope, the existing `string[]\|null` form continues unchanged. |
@@ -142,8 +140,6 @@ See also: [kit/delta-handoff-checklist.md](./kit/delta-handoff-checklist.md) for
 `skipped_phases` records a sanctioned skip on the handoff envelope. It is blueprint mode only, and every name must resolve to a blueprint phase strictly before the handoff's `phase`.
 
 - **Sequence effect:** the phase-sequence hook allows a transition over the listed phases instead of blocking the jump. Listed names that are not required for the transition warn but never block.
-- **Absent by decision:** when the target phase declares `inputs:` and a `type: path` manifest input's value matches the blueprint-declared path template for its key but does not exist on disk, the input passes with security checks only. Non-declared keys and values outside the declared template keep the normal existence check.
-- **`verified_inputs` exemption:** absent-by-decision keys are exempt from the `verified_inputs` listing requirement; a path that does not exist cannot be verified.
 
 ### Advanced / Compatibility Fields
 
@@ -170,16 +166,14 @@ The handoff validator may return **warnings** alongside errors. Warnings are non
 |-------------------|---------|
 | `objective` field is empty string | Consider providing a meaningful objective or omitting the field |
 | Output path parent directory does not exist | Directory may need to be created; the skill can handle this but early awareness helps |
-| `verified_inputs` references key not in `inputs` | Verification list names a key that doesn't exist in the handoff inputs |
 
 **Blocking errors:**
 
 | Error Condition | Meaning |
 |-----------------|---------|
-| Required `type: path` input references a non-existent file without an exact earlier in-phase producer | An absent path blocks unless a strictly earlier selected subroutine declares that exact file-shaped `outputs_written` path; directory declarations and later producers do not qualify |
-| `verified_inputs` missing but manifest has path/deliverable inputs | Orchestrator must include `verified_inputs` when the skill has verifiable inputs; it cannot bypass verification by omitting the field |
-| Required `type: path` input not listed in `verified_inputs` | Orchestrator must verify all required path inputs during the invoke contract verify step before writing the handoff |
-| `source: deliverable` input not listed in `verified_inputs` | Orchestrator must verify all deliverable-sourced inputs (for example, `content`, `navigation`) during the invoke contract verify step; these are object inputs backed by disk deliverables |
+| `RECEIVING_CONTRACT_UNLOADABLE: <skill> <route> <file>: <cause>` | The receiving procedure's file is missing, its frontmatter does not parse, or its manifest cannot be validated |
+
+Admission checks inputs only against the receiving procedure's own manifest: the route's first entry when the route lists subroutines (SKILL.md `inputs:` when that entry declares none), else SKILL.md `inputs:`. It checks each declared input's presence, type, enum, bounds, one-of group and path security. It does not check that input paths exist on disk; the reading step owns that. A handoff that still carries `verified_inputs` is admitted and the key is ignored.
 
 Warnings appear in hook logs as `[WARN]` entries. They do not block skill invocation.
 
@@ -187,17 +181,16 @@ Warnings appear in hook logs as `[WARN]` entries. They do not block skill invoca
 
 Canonical marker-rooted handoff paths use a leading slash with `.spec`, `.claude`, or `.temp` as the first segment. Consumers resolve those values relative to the repository root through `_shared/libraries/repo-paths`; `.spec` is redirected to the active test sandbox when `TAMDOMA_TEST_SPEC_ROOT` is set. Leading-slash paths with any other first segment retain native platform resolution.
 
-### Input Verification (MANDATORY)
+### Receiving Input Checks
 
-**CRITICAL: All paths in `inputs` must be verified against their manifest contract before writing the handoff.** The orchestrator must never write paths from memory or approximation.
+Use the receiving procedure's declared inputs and resolved paths. The reader loads and checks outside input files before its first real change.
 
 **Rules:**
-- Ordinary `type: path` inputs must be confirmed via Glob before inclusion, unless a strictly earlier selected subroutine declares the exact file-shaped output path
+- Ordinary `type: path` inputs pass path security at admission, without a Glob, existence or content check.
 - `path_class: workspace-artifact-root` inputs must pass path security and equal or descend from the active named workspace's `<workspace>/` artifact root. They may name a not-yet-created target, but are invalid when the root activation sentinel has no workspace or names `global`.
 - `path_class: write-destination` inputs name targets the skill will write; they are verified with path security only, with no existence check and no workspace placement requirement.
-- Deliverable-backed inputs (formerly inline objects like `content`, `navigation`) are now `type: path`; pass the verified path and let the skill read the file directly
-- If an ordinary path does not exist at the expected location and no strictly earlier selected subroutine declares that exact file-shaped output, HALT and ask the user; do not guess alternatives
-- Include every verified path key in `verified_inputs`, including workspace artifact roots, write destinations, and exact earlier in-phase outputs
+- Deliverable-backed inputs (formerly inline objects like `content`, `navigation`) are now `type: path`; pass the resolved path and let the skill read the file directly.
+- A reader that cannot load an outside input reports an ordinary failure with its code, file and field. Do not turn that failure into an operator input question or guess another path.
 
 See [invoke-contract.md](./invoke-contract.md) Step 3 for the full verification protocol.
 
@@ -351,11 +344,6 @@ Example handoff:
     "component_map_path": "/.spec/workspaces/[workspace]/deliverables/design/components/project/_component-map.json",
     "design_system_path": "/.spec/workspaces/[workspace]/deliverables/design/design-system/tokens.md"
   },
-  "verified_inputs": [
-    "component_library_path",
-    "component_map_path",
-    "design_system_path"
-  ],
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/[workspace]/deliverables/development/components/",
     "log_path": "/.spec/workspaces/[workspace]/logs/development/dev-build-astro/2026-03-26-component-build.md"
@@ -393,11 +381,6 @@ Page-assembly example handoff:
     "data_files_path": "/.spec/workspaces/[workspace]/deliverables/development/data/src/data/",
     "design_system_path": "/.spec/workspaces/[workspace]/deliverables/design/design-system/tokens.md"
   },
-  "verified_inputs": [
-    "composition_maps_path",
-    "data_files_path",
-    "design_system_path"
-  ],
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/[workspace]/deliverables/development/pages/",
     "log_path": "/.spec/workspaces/[workspace]/logs/development/dev-build-astro/2026-04-02-page-assembly.md"

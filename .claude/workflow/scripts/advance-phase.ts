@@ -53,7 +53,7 @@ import type {
 import type { ParsedHandoff } from '../../hooks/types';
 import { withLeaseLock } from '../../hooks/infrastructure/session-lease';
 import { getSkillByName } from '../../hooks/infrastructure/skill-registry';
-import { checkerProblemId, effortProblemId, haltProblemId, residueDisposition } from '../../hooks/infrastructure/residue-triage';
+import { checkerProblemId, effortProblemId, residueDisposition } from '../../hooks/infrastructure/residue-triage';
 import { parseRepairsEnvelope } from '../../skills/_shared/scripts/repairs-envelope';
 import { gateReceiptDirs, type GateHandoffLike } from '../../skills/_shared/scripts/gate-repairs';
 
@@ -225,6 +225,20 @@ function recordExcusedByAcceptance(state: HookStateData, record: SkillDispatch, 
   });
 }
 
+// A failed record is superseded by a later clean completion of the same
+// skill in the same blueprint phase, opened after the failed record closed.
+// A different skill's success never supersedes.
+function recordSuperseded(entry: PhaseRecord, records: PhaseRecord[]): boolean {
+  const closedAt = entry.record.completed_at;
+  return closedAt !== undefined && records.some((other) =>
+    other.record.skill === entry.record.skill
+    && other.handoff.blueprint === entry.handoff.blueprint
+    && other.handoff.phase === entry.handoff.phase
+    && other.record.opened_at > closedAt
+    && other.record.completed_at !== undefined
+    && other.record.failure_evidence === undefined);
+}
+
 // Close coverage comes from the shared unit-outcome evaluator, never from
 // file presence: a unit is done only with a complete, current disposition
 // on the live request. Returns the missing unit ids or a refusal string.
@@ -297,9 +311,11 @@ function dispatchHasHardFailure(state: HookStateData, key: string): boolean {
 function unitsProvenComplete(state: HookStateData, entry: PhaseRecord, records: PhaseRecord[], manifestDir: string): boolean {
   const units: string[] = handoffUnitIds(entry.handoff);
   if (!units.every((id) => unitOutcomes().unitStatus(manifestDir, { unit_id: id }) === 'complete')) return false;
+  if (entry.record.failure_evidence !== undefined && !recordSuperseded(entry, records)) return false;
   if (!dispatchHasHardFailure(state, entry.key)) return true;
   const replacements: Set<string> = new Set(records
-    .filter((other) => other.record.opened_at > entry.record.opened_at
+    .filter((other) => other.record.skill === entry.record.skill
+      && other.record.opened_at > entry.record.opened_at
       && other.record.completed_at !== undefined
       && !dispatchHasHardFailure(state, other.key))
     .map((other) => other.handoff.id));
@@ -385,7 +401,7 @@ export function checkManifestRule(
     const units = handoffUnitIds(entry.handoff);
     if (units.length === 0) {
       // No unit obligations (a gate attempt in a dual-flag phase): a later
-      // clean completion supersedes a failure, while an unfinished forked
+      // same-skill clean completion supersedes a failure, while an unfinished forked
       // record still holds the live-writer lock.
       if (entry.record.completed_at === undefined) {
         if (!isNeverForked(entry.record) && state.termination_records?.[entry.key] === undefined) {
@@ -393,11 +409,7 @@ export function checkManifestRule(
         }
         continue;
       }
-      const superseded = records.some((other) =>
-        other.record.opened_at > entry.record.opened_at
-        && other.record.completed_at !== undefined
-        && other.record.failure_evidence === undefined);
-      if (!superseded) {
+      if (!recordSuperseded(entry, records)) {
         return `failed record ${entry.key} for phase ${from} has no superseding completion`;
       }
       continue;
@@ -442,9 +454,11 @@ function checkGateRule(
   if (latest.record.completed_at === undefined) {
     return `gate record ${latest.record.handoff_path} is unfinished`;
   }
-  if (latest.record.failure_evidence !== undefined
-    && !recordExcusedByAcceptance(state, latest.record, latest.key, { phaseEnteredAt: enteredAt })) {
-    return `gate record ${latest.record.handoff_path} carries failure_evidence`;
+  for (const entry of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
+    if (!recordSuperseded(entry, records)
+      && !recordExcusedByAcceptance(state, entry.record, entry.key, { phaseEnteredAt: enteredAt })) {
+      return `gate record ${entry.record.handoff_path} carries failure_evidence and is neither superseded nor accepted`;
+    }
   }
   let found: { path: string; envelope: import('../../skills/_shared/scripts/repairs-envelope').RepairsEnvelope } | null = null;
   const tried: string[] = [];
@@ -593,14 +607,6 @@ export function pendingRefusals(state: HookStateData, from: string, entry: { ent
   const retired = readRetiredPathSet({});
   names.push(...terminationBlocking(state, retired));
   const fresh = { phaseEnteredAt: entry.enteredAt };
-  const admitted = (problemId: string): boolean => {
-    const disposition = residueDisposition(state, problemId, fresh);
-    return disposition.status === 'accepted' && disposition.current;
-  };
-  if (state.pending_halt && !signalOriginRetired(state.pending_halt.origin, retired) && !admitted(haltProblemId(state.pending_halt.skill))) {
-    const units = originUnitIds(state.pending_halt.origin);
-    names.push(`pending_halt (skill ${state.pending_halt.skill}: ${state.pending_halt.reason}${units === null ? '' : `; units: ${units.join(', ')}`})`);
-  }
   for (const finding of Object.values(state.pending_verification_gates ?? {})) {
     if (finding.phase !== from || signalOriginRetired(finding.origin, retired)) continue;
     const problemId = checkerProblemId(finding.gateId, finding.finding_id, finding.phase);
@@ -643,6 +649,11 @@ export function triageRefusals(
   const names: string[] = [];
   const fresh = { phaseEnteredAt: entry.enteredAt };
   const superseded = supersededWindows(state, records);
+  // A later same-skill clean completion makes a failed window's leftovers
+  // history; its hard breaks still need unit proof.
+  const replaced = new Set([...superseded, ...records
+    .filter((entry) => entry.record.failure_evidence !== undefined && recordSuperseded(entry, records))
+    .map((entry) => entry.key)]);
   const liveFindings = new Set(
     Object.values(state.pending_verification_gates ?? {})
       .filter((finding) => finding.phase === from)
@@ -657,7 +668,7 @@ export function triageRefusals(
       if (fact?.boundary === 'effort') continue;
       if (isStaleHardBreak(state, problem.evidence_revision, superseded)) continue;
     }
-    if (problem.kind === 'leftover' && isStaleLeftover(state, problem.location, superseded)) continue;
+    if (problem.kind === 'leftover' && isStaleLeftover(state, problem.location, replaced)) continue;
     const disposition = residueDisposition(state, problem.problem_id, fresh);
     if (disposition.status === 'accepted' && disposition.current) continue;
     // Dispatch-attributed problems name the dispatch's units: a
@@ -757,7 +768,8 @@ export function decide(
       return refuse(`unfinished dispatch records for phase ${args.from}: ${unfinished.map((entry) => entry.key).join(', ')}`);
     }
     for (const entry of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
-      if (!recordExcusedByAcceptance(state, entry.record, entry.key, { phaseEnteredAt: enteredAt })) {
+      if (!recordSuperseded(entry, records)
+        && !recordExcusedByAcceptance(state, entry.record, entry.key, { phaseEnteredAt: enteredAt })) {
         return refuse(`failed record ${entry.key} for phase ${args.from} is neither superseded nor accepted`);
       }
     }
