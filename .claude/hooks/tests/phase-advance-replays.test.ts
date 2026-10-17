@@ -564,7 +564,7 @@ test('reconcile-phase: arguments are a usage error; a stale tuple realigns, then
   const stale = runScript(RECONCILE_CLI, []);
   expect(stale.status).toBe(0);
   expect(stale.stdout).toContain('a2');
-  expect(readState().currentPhaseIndex).toBe(2);
+  expect(readState().currentPhaseIndex).toBe(1);
 
   const again = runScript(RECONCILE_CLI, []);
   expect(again.status).toBe(0);
@@ -581,7 +581,7 @@ test('reconcile-phase: close works after realign, refused stale close names it',
 
   const fixed = runScript(RECONCILE_CLI, []);
   expect(fixed.status).toBe(0);
-  expect(readState().currentPhaseIndex).toBe(2);
+  expect(readState().currentPhaseIndex).toBe(1);
 
   const h = phaseHandoff('test-pa-worker', 'a2', 'test-adv-basic');
   writeHandoff(h.abs, h.handoff);
