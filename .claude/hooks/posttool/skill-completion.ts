@@ -1227,7 +1227,13 @@ function gateBindingMatches(gate: Record<string, unknown>, currentPhase: string,
 }
 
 function failGate(skillName: string, gateId: string, script: string, phase: string, output: string, ctx: ProblemRecordContext | null = null, build?: TriageBuildBinding): string {
-  const finding_id: string = crypto.createHash('sha256').update(output).digest('hex').slice(0, 16);
+  const finding_id: string = crypto.createHash('sha256').update(canonicalJson({
+    skill: skillName,
+    phase,
+    entered_at: ctx?.enteredAt ?? null,
+    unit_ids: ctx === null ? [] : [...ctx.units].sort(),
+    output
+  })).digest('hex').slice(0, 16);
   const problems: TriageProblem[] = buildTriageProblems({
     leftovers: [],
     gateFindings: [{
