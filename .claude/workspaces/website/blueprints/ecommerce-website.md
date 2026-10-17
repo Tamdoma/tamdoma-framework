@@ -1139,7 +1139,7 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 - **Scope:** apply
 - **Type:** artifact
 - **Checkpoint:** No
-- **Purpose:** Create real GTM container and GA4 property via Google APIs, publish container version
+- **Purpose:** Execute the branch recorded in `analytics-apply-branch.json`: an `apply-elected` decision creates real GTM/GA4 resources via Google APIs and publishes the container, a `declined` decision writes the console import with zero API calls
 
 **Input:**
 - `project_slug` from project context
@@ -1149,16 +1149,14 @@ When `emdash-cms` is selected, run the on-demand `go-live-checks` route right af
 - `deliverable_dir` from Phase 4h (writes `outputs.json` alongside existing files)
 
 **Output:**
-- `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/outputs.json` (real resource IDs)
+- `decision: apply-elected` → `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/outputs.json` (real resource IDs)
+- `decision: declined` → `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/gtm-container-import.json` (manual console import)
 - Updated `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/api-log.md`
 
 **What the skill does in apply mode:**
-- Re-runs planning (same desired state from Phase 4h)
-- Creates GTM container and GA4 property via API
-- Creates variables, triggers, and tags in GTM workspace
-- Marks conversion events in GA4 (including enhanced e-commerce conversions)
-- Publishes a container version
-- Writes real resource IDs to `outputs.json`
+- `apply-elected`: checks the planned `gtm-desired-state.json` against the branch artifact, then resolves the target, the GTM workspace, and the API sequence
+- `apply-elected`: creates variables, triggers, and tags in the workspace, marks conversion events in GA4 (including enhanced e-commerce conversions), publishes a container version, and writes real resource IDs to `outputs.json`
+- `declined`: writes `gtm-container-import.json` with zero API calls
 
 **Prerequisites:**
 - OAuth credentials configured only for `decision: apply-elected` (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`); `decision: declined` proceeds without OAuth
