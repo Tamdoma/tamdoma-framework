@@ -69,6 +69,12 @@ export type BlueprintEntryResult =
   | { status: 'entered'; blueprint: string; phase: string; phaseIndex: number; enteredAt: number; receiptPath: string | null }
   | { status: 'refused'; message: string };
 
+export type ReconcilePhaseResult =
+  | { status: 'realigned'; changes: string[]; freshEntry: boolean; armed: string | null }
+  | { status: 'noop' }
+  | { status: 'refused'; message: string }
+  | Extract<EffectivePhasesResult, { status: 'unavailable' | 'invalid-selection' }>;
+
 
 // ============================================================================
 // CHECKPOINT GATE STATE (Post-Phase Checkpoint Enforcement)
@@ -317,7 +323,7 @@ function resolveGateTransition(outcome: CheckpointOutcome['outcome']): Checkpoin
       return {
         result: emptyTransitionOutcome({
           status: 'invalid-gate',
-          message: `Checkpoint gate ${liveGate.blueprint}:${liveGate.phaseIndex}:${liveGate.phase} does not match current effective phase ${phaseResolution.blueprint}:${snapshot.currentPhaseIndex}:${snapshot.phase}`
+          message: `Checkpoint gate ${liveGate.blueprint}:${liveGate.phaseIndex}:${liveGate.phase} does not match current effective phase ${phaseResolution.blueprint}:${snapshot.currentPhaseIndex}:${snapshot.phase}; run .claude/workflow/scripts/reconcile-phase.ts to realign the saved phase`
         }),
         write: null
       };
@@ -678,7 +684,7 @@ export function deleteBlueprintPhaseRecords(
 export function missingEntryTimeStop(snapshot: WorkspaceStateSnapshot): Extract<CheckedAdvanceResult, { status: 'missing-entry-time' }> {
   return {
     status: 'missing-entry-time',
-    message: `State file ${snapshot.path} is in blueprint mode without a finite phase_entered_at; run .claude/workflow/scripts/enter-blueprint.ts to re-enter the blueprint`
+    message: `State file ${snapshot.path} is in blueprint mode without a finite phase_entered_at; run .claude/workflow/scripts/reconcile-phase.ts to realign the saved phase and start a fresh entry`
   };
 }
 
@@ -878,6 +884,137 @@ export function enterBlueprintChecked(
       return armed
         ? applyPendingCheckpointToStateContent(rewritten, armed)
         : clearPendingCheckpointFromStateContent(rewritten);
+    }
+  };
+}
+
+// ============================================================================
+// CHECKED PHASE RECONCILE (stale tuple repair)
+// ============================================================================
+
+/**
+ * Checked reconcile of a stale phase tuple: resolves the saved phase name to
+ * its index in the effective sequence and writes current_phase_index (plus a
+ * fresh phase_entered_at when the saved one is absent) in one transition.
+ * Live references remap by their own name: checkpoint_gate.phaseIndex and
+ * checkpoint_gate.phase_entered_at, cohort_tracker.slotIndex (a tracker no
+ * slot covers is dropped). History stays untouched: checkpoint_outcomes keys
+ * embed the old index and dispatch records are never rewritten or deleted.
+ *
+ * Every refusal runs before the first mutation, so a refusal writes nothing.
+ * Runs only inside withProgression.
+ */
+export function reconcileChecked(
+  state: HookStateData,
+  snapshot: WorkspaceStateSnapshot,
+  content: string
+): ProgressionOutcome<ReconcilePhaseResult> {
+  const refuse = (message: string): ProgressionOutcome<ReconcilePhaseResult> => ({
+    result: { status: 'refused', message },
+    write: null
+  });
+  const indicesOf = (name: string, phases: ParsedPhase[]): number[] => phases
+    .map((phase, index) => (phase.name === name ? index : -1))
+    .filter((index) => index >= 0);
+
+  const resolution = parseEffectivePhases(snapshot);
+  if (resolution.status !== 'resolved') {
+    return { result: resolution, write: null };
+  }
+  const phases = resolution.phases;
+  const blueprint = resolution.blueprint;
+  const candidates = phases.map((phase) => phase.name);
+
+  const savedPhase = snapshot.phase;
+  if (savedPhase === null || savedPhase === '') {
+    return refuse(`State file ${snapshot.path} names no phase to reconcile (candidates: ${candidates.join(', ')}); run .claude/workflow/scripts/enter-blueprint.ts to enter a phase`);
+  }
+  const matches = indicesOf(savedPhase, phases);
+  if (matches.length === 0) {
+    return refuse(`saved phase "${savedPhase}" is absent from the effective ${blueprint} sequence (candidates: ${candidates.join(', ')}); re-enter with .claude/workflow/scripts/enter-blueprint.ts --at <phase>`);
+  }
+  if (matches.length > 1) {
+    return refuse(`saved phase "${savedPhase}" is ambiguous in the effective ${blueprint} sequence: it appears at indices ${matches.join(', ')} (candidates: ${candidates.join(', ')})`);
+  }
+  const phaseIndex = matches[0];
+  const freshEntry = snapshot.phaseEnteredAt === null;
+  const enteredAt = snapshot.phaseEnteredAt === null ? Date.now() : snapshot.phaseEnteredAt;
+
+  if (freshEntry) {
+    const unfinished = Object.entries(state.skill_dispatches ?? {})
+      .filter(([, record]) => {
+        const handoff = blueprintHandoffForRecord(record);
+        return handoff !== null && handoff.blueprint === blueprint &&
+          handoff.phase === savedPhase && record.completed_at === undefined;
+      })
+      .map(([key]) => key);
+    if (unfinished.length > 0) {
+      return refuse(`fresh entry for phase "${savedPhase}" refused: unfinished blueprint-mode records remain open: ${unfinished.join(', ')}`);
+    }
+  }
+
+  // Live references resolve by name before anything is mutated.
+  const liveGate = state.checkpoint_gate;
+  const gateIndices = liveGate && liveGate.blueprint === blueprint
+    ? indicesOf(liveGate.phase, phases)
+    : null;
+  if (liveGate && gateIndices !== null && gateIndices.length !== 1) {
+    return refuse(`checkpoint gate ${liveGate.blueprint}:${liveGate.phaseIndex}:${liveGate.phase} names a phase ${gateIndices.length === 0 ? 'absent from' : 'held twice by'} the effective sequence; resolve or re-enter the gate first`);
+  }
+  const tracker = state.cohort_tracker;
+  const trackerSlot = tracker === undefined || tracker === null
+    ? undefined
+    : computePhaseSlots(phases).find((slot) =>
+        tracker.phases.every((name) => slot.phases.some((phase) => phase.name === name)));
+
+  const changes: string[] = [];
+  if (snapshot.currentPhaseIndex !== phaseIndex) {
+    changes.push(`phase ${savedPhase}: current_phase_index ${snapshot.currentPhaseIndex ?? 'unset'} -> ${phaseIndex}`);
+  }
+  if (freshEntry) {
+    changes.push(`phase ${savedPhase}: phase_entered_at ${enteredAt}`);
+  }
+  if (liveGate && gateIndices !== null && gateIndices.length === 1) {
+    if (liveGate.phaseIndex !== gateIndices[0]) {
+      changes.push(`checkpoint_gate.phaseIndex ${liveGate.phaseIndex} -> ${gateIndices[0]}`);
+      liveGate.phaseIndex = gateIndices[0];
+    }
+    if (liveGate.phase === savedPhase && liveGate.phase_entered_at !== enteredAt) {
+      changes.push(`checkpoint_gate.phase_entered_at ${liveGate.phase_entered_at ?? 'unbound'} -> ${enteredAt}`);
+      liveGate.phase_entered_at = enteredAt;
+    }
+  }
+  if (tracker !== undefined && tracker !== null) {
+    if (trackerSlot === undefined) {
+      changes.push(`cohort_tracker dropped: no slot covers ${tracker.phases.join(', ')}`);
+      delete state.cohort_tracker;
+    } else if (tracker.slotIndex !== trackerSlot.index) {
+      changes.push(`cohort_tracker.slotIndex ${tracker.slotIndex} -> ${trackerSlot.index}`);
+      tracker.slotIndex = trackerSlot.index;
+    }
+  }
+  const armed = state.checkpoint_gate === undefined
+    ? armManualCheckpointGateForPhase(state, blueprint, phases[phaseIndex], phaseIndex, enteredAt)
+    : null;
+  if (armed !== null) {
+    changes.push(`armed manual checkpoint gate for phase ${armed.phase} at index ${armed.phaseIndex}`);
+  }
+
+  if (changes.length === 0) {
+    return { result: { status: 'noop' }, write: null };
+  }
+
+  return {
+    result: { status: 'realigned', changes, freshEntry, armed: armed === null ? null : armed.phase },
+    write: (c: string) => {
+      const rewritten = rewriteFrontmatter(c, (frontmatter) => {
+        const withIndex = upsertProgressionField(frontmatter, 'current_phase_index', String(phaseIndex));
+        return freshEntry
+          ? upsertProgressionField(withIndex, 'phase_entered_at', String(enteredAt))
+          : withIndex;
+      });
+      if (rewritten === null) return null;
+      return armed === null ? rewritten : applyPendingCheckpointToStateContent(rewritten, armed);
     }
   };
 }
