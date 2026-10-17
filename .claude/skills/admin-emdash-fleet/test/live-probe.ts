@@ -55,15 +55,14 @@ const exportTool = async (args: string[]): Promise<string> => {
   return stdout;
 };
 
-// Statements touching an _emdash_fts_ object go to the FTS file: the FTS
-// table DDL, its shadow tables' DDL/INSERTs and its sync triggers.
-const splitFts = (sqlFile: string, baseFile: string, ftsFile: string): void => {
-  const text = readFileSync(sqlFile, "utf8");
-  const statements = text.split(/(?<=;)\s*\n/).map((s) => s.trim()).filter((s) => s.length > 0);
-  const isFts = (s: string): boolean => /_emdash_fts_/i.test(s);
-  writeFileSync(baseFile, statements.filter((s) => !isFts(s)).join("\n") + "\n");
-  writeFileSync(ftsFile, statements.filter(isFts).join("\n") + "\n");
+// The local sqlite_master read: same reply shape as the remote --json execute.
+const localDiscover = (cwd: string, id: string): Array<{ type: string; name: string; tbl_name: string; sql: string | null }> => {
+  const stdout = localWrangler(cwd, ["d1", "execute", id, "--local", "--config", "wrangler.cli.jsonc", "--json", "--command", "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name"]);
+  return (JSON.parse(stdout) as Array<{ results: Array<{ type: string; name: string; tbl_name: string; sql: string | null }> }>)[0].results;
 };
+
+const FTS_NAME = /^_emdash_fts_/;
+const SYSTEM_TABLE = /^(?:sqlite_|_cf_)/;
 
 const fetchSearch = async (origin: string, word: string): Promise<Array<{ collection: string; id: string }>> => {
   const response = await fetch(`${origin}/_emdash/api/search?q=${encodeURIComponent(word)}`, { signal: AbortSignal.timeout(15000) });
@@ -139,22 +138,35 @@ const main = async (): Promise<void> => {
       `INSERT INTO "ec_blog" ("id","slug","status","title","excerpt") VALUES('${ENTRY_ID}','live-probe','published','${SEARCH_WORD} live probe post','body with _emdash_fts_ literal');\n`,
     );
     localWrangler(fixture.fixtureDir, ["d1", "execute", LOCAL_ID, "--local", "--config", "wrangler.cli.jsonc", "--file", insert]);
-    note(`local: entry inserted; search rebuilt expected`);
     let items = await fetchSearch(local.origin, SEARCH_WORD);
     if (!items.some((item) => item.id === ENTRY_ID)) throw new Error("local search did not find the inserted entry");
     await local.stop();
     local = null;
     note(`local: kit site search on, entry found by ${SEARCH_WORD}`);
 
-    const localExport = path.join(scratch, "local-export.sql");
-    localWrangler(fixture.fixtureDir, ["d1", "export", LOCAL_ID, "--local", "--config", "wrangler.cli.jsonc", "--output", localExport]);
-    const baseSql = path.join(scratch, "seed-base.sql");
-    const ftsSql = path.join(scratch, "seed-fts.sql");
-    splitFts(localExport, baseSql, ftsSql);
-    const baseReordered = path.join(scratch, "seed-base-reordered.sql");
-    await exportTool(["reorder", baseSql, baseReordered]);
-    const ftsReordered = path.join(scratch, "seed-fts-reordered.sql");
-    await exportTool(["reorder", ftsSql, ftsReordered]);
+    // Miniflare refuses a whole export on a database holding virtual tables, so
+    // the seed comes from the same path the backup itself uses: a by-name
+    // export of the non-FTS tables plus the FTS DDL read from sqlite_master.
+    const rows = localDiscover(fixture.fixtureDir, LOCAL_ID);
+    const seedTables = rows.filter((row) => row.type === "table" && !FTS_NAME.test(row.name) && !SYSTEM_TABLE.test(row.name)).map((row) => row.name);
+    const seedDump = path.join(scratch, "seed.sql");
+    localWrangler(fixture.fixtureDir, [
+      "d1", "export", LOCAL_ID, "--local", "--config", "wrangler.cli.jsonc",
+      ...seedTables.flatMap((table) => ["--table", table]),
+      "--output", seedDump,
+    ]);
+    // Only the statements EmDash itself runs: the fts5 virtual table (D1
+    // creates the shadow tables and reserves their names) and the sync
+    // triggers. Shadow-table DDL cannot be executed remotely.
+    const ftsDdl = rows
+      .filter((row) => FTS_NAME.test(row.name) && row.sql !== null && (row.sql!.startsWith("CREATE VIRTUAL TABLE") || row.type === "trigger"))
+      .map((row) => `${row.sql!.trimEnd()};`)
+      .join("\n");
+    const ftsPath = path.join(scratch, "fts.sql");
+    writeFileSync(ftsPath, `${ftsDdl}\n`);
+    if (!ftsDdl.includes("CREATE VIRTUAL TABLE")) throw new Error("no FTS5 DDL in the local sqlite_master read");
+    const baseReordered = path.join(scratch, "seed-reordered.sql");
+    await exportTool(["reorder", seedDump, baseReordered]);
 
     const runner = createFleetRunner(account, false, fixture.fixtureDir);
     const d1List = async (): Promise<Array<{ name: string }>> => runner.json<Array<{ name: string }>>(["d1", "list", "--json"], "live-probe/list", "EMDASH_RESOURCE_CREATE_FAILED");
@@ -168,7 +180,8 @@ const main = async (): Promise<void> => {
     await runner.text(["d1", "execute", `${PREFIX}-src`, "--remote", "--file", baseReordered, "--yes"], "live-probe/seed", "EMDASH_RESOURCE_CREATE_FAILED");
     const olderFormat = path.join(scratch, "older-format.sql");
     await runner.exportToFile(["d1", "export", `${PREFIX}-src`, "--remote", "--output", olderFormat], olderFormat);
-    await runner.text(["d1", "execute", `${PREFIX}-src`, "--remote", "--file", ftsReordered, "--yes"], "live-probe/fts", "EMDASH_RESOURCE_CREATE_FAILED");
+    if (!readFileSync(olderFormat, "utf8").includes("CREATE TABLE")) throw new Error("old-format whole export missing");
+    await runner.text(["d1", "execute", `${PREFIX}-src`, "--remote", "--file", ftsPath, "--yes"], "live-probe/fts", "EMDASH_RESOURCE_CREATE_FAILED");
     note(`remote: ${PREFIX}-src seeded with base tables, old-format whole export taken, FTS objects added`);
 
     const backupDump = path.join(scratch, "backup.sql");
