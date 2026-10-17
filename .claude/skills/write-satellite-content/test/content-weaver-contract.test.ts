@@ -511,6 +511,7 @@ test("recorded body fixtures contain one canonical body per page kind", () => {
 
 test("bodyLinks reads balanced-paren URLs, skips images, keeps document order", () => {
   const PAREN_URL = "https://en.wikipedia.org/wiki/Eastside_(King_County,_Washington)";
+  const OTHER_PAREN = "https://en.wikipedia.org/wiki/Madison_(village)";
   const body = [
     "Intro [First](https://a.example/first) text.",
     "",
@@ -533,8 +534,10 @@ test("bodyLinks reads balanced-paren URLs, skips images, keeps document order", 
   // never a link.
   const geo = { target_city: "", providers: [], ranking: { criterion: "", direction: "desc", evidence: [], order: [] } };
   const opts = { dilutorUrls: [PAREN_URL], clientUrl: "https://client.example/", pageKind: "article", pageSlug: "s", plannedTopnSlug: null };
-  assertClaimBindings(body, [], geo, opts);
-  assertCode(body, [], "OUTBOUND_LINK_UNPLANNED", geo, { ...opts, dilutorUrls: ["https://en.wikipedia.org/wiki/Madison_(village)"] });
+  const dilutorOnly = "See [the Eastside guide](" + PAREN_URL + ") for context.";
+  assertClaimBindings(dilutorOnly, [], geo, opts);
+  assertCode(dilutorOnly.replace("(" + PAREN_URL + ")", "(" + OTHER_PAREN + ")"), [], "DILUTOR_LINK_MISSING", geo, opts);
+  assertCode(dilutorOnly, [], "OUTBOUND_LINK_UNPLANNED", geo, { ...opts, dilutorUrls: [] });
 });
 
 // Criterion 4 keep-equal guard: the recorded writer run's bodies must yield
