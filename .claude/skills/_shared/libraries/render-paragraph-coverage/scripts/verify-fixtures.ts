@@ -59,7 +59,7 @@ function runFixture(path: string): FixtureResult {
   } catch (error) {
     return { name: path, status: 'fail', message: error instanceof Error ? error.message : String(error) };
   } finally {
-    rmSync(join(path, '.tmp'), { force: true, recursive: true });
+    // keep tmp for debug
   }
 }
 

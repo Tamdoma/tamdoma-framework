@@ -49,7 +49,7 @@ PASS threshold:
 
 FAIL threshold:
 - FAIL if the runner exits 1. Cite `RENDER_PARAGRAPH_MISSING:<route>:<count>` for each route in the report's `failed_routes`, using that route's `missing_count`.
-- HALT if the runner exits 2. Propagate the halt code: `MISSING_INPUT`, `MISSING_DIST`, `MISSING_PAGE_MAP`, `PAIRING_UNMATCHED_FILE`, `PAIRING_AMBIGUOUS_ROUTE`, or `MANIFEST_SHAPE_MISMATCH`.
+- HALT if the runner exits 2. Propagate the halt code: `MISSING_INPUT` (including a handoff that supplies no `composition_maps_path`, which render coverage requires to read the build's composition maps), `MISSING_DIST`, `MISSING_PAGE_MAP`, `PAIRING_UNMATCHED_FILE`, `PAIRING_AMBIGUOUS_ROUTE`, or `MANIFEST_SHAPE_MISMATCH`.
 
 coverage_basis: scope=census; surface=every built HTML route; renditions=extracted data paragraphs plus built HTML
 
