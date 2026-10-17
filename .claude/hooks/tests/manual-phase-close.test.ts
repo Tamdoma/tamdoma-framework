@@ -416,9 +416,9 @@ blueprint_call:
   seedEmptyWorkspace('seo');
   const calleeEntry = enterBlueprint(CALLEE_BP);
   expect(calleeEntry.status === 'entered' && calleeEntry.phase).toBe('seo-spider-preflight');
-  const preflightGate = getCheckpointGate();
-  expect(preflightGate?.phase, 'checkpointed worker phase arms its gate at entry').toBe('seo-spider-preflight');
-  expect(preflightGate?.skill).toBe('test-audit-technical-seo');
+  // Non-manual checkpoints arm nothing at entry: the phase dispatches first
+  // and its verified completion arms the gate.
+  expect(getCheckpointGate(), 'entry arms no gate for a checkpointed worker phase').toBeNull();
 
   // The caller's gate lives in the caller workspace's hook state, untouched
   // by the callee workspace's excursion.
@@ -441,7 +441,10 @@ blueprint_call:
   expect(getCheckpointGate(), 'non-checkpoint phase arms nothing').toBeNull();
   expect(wsPhase('seo')).toBe('seo-analysis');
 
-  const analysisDir = 'seo/audit-fixture/analysis';
+  // The analysis route's findings.json carries ownership: shared, so its
+  // deliverable dir must be the canonical workspace deliverable pack; the
+  // completion promotes it to .spec/shared/deliverables.
+  const analysisDir = '.spec/workspaces/seo/deliverables/seo/technical-seo-audit/fixture-site';
   completeWorkerPhase({
     ws: 'seo', blueprint: CALLEE_BP, phase: 'seo-analysis',
     skill: 'test-audit-technical-seo', deliverableDir: analysisDir,
