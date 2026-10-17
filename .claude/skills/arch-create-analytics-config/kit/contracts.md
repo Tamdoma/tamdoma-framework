@@ -329,7 +329,7 @@ missing-env-var NAMES. OAuth secret values are env-only and never written here.
 |--------|------------------------------------|
 | `mode=plan` | Not written; the internal desired state is not an import claim |
 | `mode=apply`, `decision=apply-elected` | Not written; the credentialed API path configures and publishes GTM |
-| `mode=apply`, `decision=declined`, container type `gtm`, all required public values present | Written by `scripts/serialize-gtm-import.js` (`apply/declined-import` on the execute route, `write-deliverables` Step 4 on the plan/full route) and checked by the `analytics-apply-output` gate via `verify-gtm-import.js` |
+| `mode=apply`, `decision=declined`, container type `gtm`, all required public values present | Written by `scripts/serialize-gtm-import.js` (`apply/declined-import` inside `apply/execute-run` on the execute route, `write-deliverables` Step 4 on the plan/full route) and checked by the `analytics-apply-output` gate via `verify-gtm-import.js` |
 | `mode=apply`, `decision=declined`, container type `gtm`, any required public value missing | `HALT: MISSING_IMPORT_INPUT` naming every missing field; no import is written |
 | Container type `ga4-direct` | Not written; no GTM import applies |
 
