@@ -141,7 +141,6 @@ Common issues and frequently asked questions.
 3. If found, re-spawn the skill with the existing inputs (no user interaction needed)
 4. If not found, present the missing inputs to the user and gather them
 5. After gathering, re-spawn the skill with complete inputs
-6. The orchestrator tracks HALT state in `state.md` as `halted_task:` — this clears after re-spawn
 
 ---
 

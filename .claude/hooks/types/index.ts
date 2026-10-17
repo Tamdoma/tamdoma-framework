@@ -106,7 +106,6 @@ export interface NormalizedInvocation {
 
 export type GateType =
   | 'checkpoint_gate'
-  | 'pending_halt'
   | 'parallel_override';
 
 export type GateClearOn = 'consumed' | 'expired' | 'manual';
@@ -171,7 +170,6 @@ export interface SkillRegistry {
 export interface HookState {
   toolCallCount: number;
   checkpointGate: Gate | null;
-  pendingHalt: Gate | null;
   parallelOverride: Gate | null;
   noticeStats: Record<string, NoticeStats>;
   [key: string]: unknown;

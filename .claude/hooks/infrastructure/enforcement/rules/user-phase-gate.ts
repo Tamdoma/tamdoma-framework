@@ -1,6 +1,6 @@
 /**
  * USER PHASE GATE RULE
- * Priority: 14 (after pending-halt at 13)
+ * Priority: 13 (after checkpoint-gate at 11)
  *
  * Blocks Agent and Skill spawns during phases where the actor is "user".
  * In a user phase the operator supplies the inputs (e.g., the

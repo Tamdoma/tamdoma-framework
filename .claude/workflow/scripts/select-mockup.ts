@@ -245,16 +245,6 @@ function migrateRetiredSignals(state: HookStateData, retiredPaths: Set<string>, 
   if (retiredPaths.size === 0) {
     return;
   }
-  if (state.pending_halt && signalOriginRetired(state.pending_halt.origin, retiredPaths)) {
-    appendRetiredSignal(state, {
-      kind: 'halt',
-      skill: state.pending_halt.skill,
-      reason: state.pending_halt.reason,
-      origin: state.pending_halt.origin ?? null,
-      retired_at: retiredAt
-    });
-    delete state.pending_halt;
-  }
   for (const [key, gate] of Object.entries(state.pending_verification_gates ?? {})) {
     if (!signalOriginRetired(gate.origin, retiredPaths)) continue;
     appendRetiredSignal(state, {

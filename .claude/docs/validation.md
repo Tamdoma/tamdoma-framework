@@ -33,7 +33,6 @@ Parallel-execution handoffs are also checked before spawn. A `parallelizable: tr
 | Gate | Behavior | Purpose |
 |------|----------|---------|
 | `checkpoint_gate` | Manual | Post-phase user approval |
-| `pending_halt` | Manual | Missing input resolution |
 | `parallel_override` | Consumed | Sequential execution override |
 
 ## Static Contract Gates

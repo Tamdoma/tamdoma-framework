@@ -53,7 +53,7 @@ import type {
 import type { ParsedHandoff } from '../../hooks/types';
 import { withLeaseLock } from '../../hooks/infrastructure/session-lease';
 import { getSkillByName } from '../../hooks/infrastructure/skill-registry';
-import { checkerProblemId, effortProblemId, haltProblemId, residueDisposition } from '../../hooks/infrastructure/residue-triage';
+import { checkerProblemId, effortProblemId, residueDisposition } from '../../hooks/infrastructure/residue-triage';
 import { parseRepairsEnvelope } from '../../skills/_shared/scripts/repairs-envelope';
 import { gateReceiptDirs, type GateHandoffLike } from '../../skills/_shared/scripts/gate-repairs';
 
@@ -606,14 +606,6 @@ export function pendingRefusals(state: HookStateData, from: string, entry: { ent
   const retired = readRetiredPathSet({});
   names.push(...terminationBlocking(state, retired));
   const fresh = { phaseEnteredAt: entry.enteredAt };
-  const admitted = (problemId: string): boolean => {
-    const disposition = residueDisposition(state, problemId, fresh);
-    return disposition.status === 'accepted' && disposition.current;
-  };
-  if (state.pending_halt && !signalOriginRetired(state.pending_halt.origin, retired) && !admitted(haltProblemId(state.pending_halt.skill))) {
-    const units = originUnitIds(state.pending_halt.origin);
-    names.push(`pending_halt (skill ${state.pending_halt.skill}: ${state.pending_halt.reason}${units === null ? '' : `; units: ${units.join(', ')}`})`);
-  }
   for (const finding of Object.values(state.pending_verification_gates ?? {})) {
     if (finding.phase !== from || signalOriginRetired(finding.origin, retired)) continue;
     const problemId = checkerProblemId(finding.gateId, finding.finding_id, finding.phase);

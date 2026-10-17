@@ -24,7 +24,6 @@ import { emit } from '../hook-logger';
 const RULE_PRIORITIES: Readonly<Record<string, number>> = {
   // Critical blocking rules (10-19) - run first
   'checkpoint-gate': 11,
-  'pending-halt': 12,
   'user-phase-gate': 13,
   'verification-gate-failure': 14,
   'browser-path-policy': 18,

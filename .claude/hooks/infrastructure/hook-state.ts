@@ -45,10 +45,6 @@ export type {
 } from './hook-state-core';
 
 export {
-  PENDING_HALT_TTL_MS,
-  setPendingHalt,
-  getPendingHalt,
-  clearPendingHalt,
   PARALLEL_OVERRIDE_TTL_MS,
   setParallelOverride,
   getParallelOverride,

@@ -60,14 +60,6 @@ export interface CheckpointOutcome {
   resolvedAt: number;
 }
 
-export interface PendingHaltState {
-  skill: string;
-  missingInputs: string[];
-  reason: string;
-  timestamp: number;
-  origin?: SignalOrigin;
-}
-
 export interface ParallelOverrideState {
   type: string;
   createdAt: number;
@@ -233,10 +225,6 @@ export function applyTriageProblems(state: HookStateData, problems: TriageProble
 export function effortProblemId(dispatchId: string, failure: { skill: string; phase: string; record_id: string }): string {
   const key = hardBreakKey('effort', failure.phase, dispatchId, `${failure.skill} ${failure.phase}`);
   return triageProblemId('hard-break', `hard-break:effort:${failure.phase}`, 'effort-veto', key);
-}
-
-export function haltProblemId(skill: string): string {
-  return `halt:${skill}`;
 }
 
 export function hardBreakProblem(
@@ -442,7 +430,6 @@ export interface HookStateData {
   notices?: Record<string, NoticeEntry>;
   checkpoint_gate?: CheckpointGateState;
   checkpoint_outcomes?: Record<string, CheckpointOutcome>;
-  pending_halt?: PendingHaltState;
   parallel_override?: ParallelOverrideState;
   cohort_tracker?: CohortTracker;
   active_declared_output_windows?: Record<string, DeclaredOutputWindow>;

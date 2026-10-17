@@ -18,7 +18,6 @@
 | Gate | Purpose | ClearOn | Location |
 |------|---------|---------|----------|
 | `checkpoint_gate` | Post-phase approval | manual | hook-state.ts |
-| `pending_halt` | Missing input resolution | manual | hook-state.ts |
 | `parallel_override` | Sequential execution allow | consumed | hook-state.ts |
 
 ## Modes
