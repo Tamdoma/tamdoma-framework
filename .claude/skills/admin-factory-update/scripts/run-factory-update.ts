@@ -412,12 +412,13 @@ export const planUpdate = (input: PlanInput): UpdatePlan => {
       continue;
     }
   }
-  // Retired paths (#255): a HEAD entry outside owned and outside
-  // protected is a candidate. An exact shipped tuple removes it; any
-  // other HEAD blob is kept and previewed as unresolved.
+  // Retired paths (#255): only previously shipped paths outside owned
+  // and protected are candidates. An exact shipped tuple removes it;
+  // any other HEAD blob is kept and previewed as unresolved.
   const unresolvedRetired: string[] = [];
+  const shippedPaths: Set<string> = new Set<string>(input.shipped === null ? [] : [...input.shipped].map((tuple: string): string => tuple.slice(0, tuple.indexOf(NUL))));
   for (const p of [...input.head.keys()].sort()) {
-    if (owned.has(p) || isProtected(p, input.excluded)) {
+    if (owned.has(p) || isProtected(p, input.excluded) || !shippedPaths.has(p)) {
       continue;
     }
     const h: TreeEntry = input.head.get(p) as TreeEntry;
