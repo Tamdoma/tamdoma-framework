@@ -217,6 +217,18 @@ async function runCase(caseName: CaseName, evidenceBase: string): Promise<CheckL
     env[key] = caseName === 'decline' ? 'PLACEHOLDER_NOT_A_CREDENTIAL' : '';
   }
 
+  // A prior session in this consumer may still hold the orchestration lease
+  // (sessions exit without releasing); the session-lease pretool hook blocks
+  // the next Skill dispatch while it stands. Releasing is a no-op when free.
+  const release = Bun.spawnSync(
+    ['bun', '.claude/workflow/scripts/release-session-lease.ts'],
+    { cwd: consumer.root }
+  );
+  if (release.exitCode !== 0) {
+    push(caseName + '-lease', false, 'lease release failed: ' + release.stderr.toString().slice(0, 300));
+    return checks;
+  }
+
   let record: SessionRecord;
   try {
     record = await launchSkillSession({
