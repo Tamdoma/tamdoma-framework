@@ -299,6 +299,13 @@ function tableRows(sectionMarkdown: string): string[][] {
 }
 
 function splitTitleDescription(text: string): { title: string; description: string } {
+  const leadIn = text.trim().match(/^\*\*([^*]+)\*\*\s+(.+)$/);
+  if (leadIn) {
+    return {
+      title: leadIn[1].trim(),
+      description: leadIn[2].replace(/\*\*/g, '').trim(),
+    };
+  }
   const clean = text.replace(/\*\*/g, '').trim();
   const match = clean.match(/^([^:—]+)[:—]\s*(.+)$/);
   if (match) return { title: match[1].trim(), description: match[2].trim() };
@@ -387,6 +394,7 @@ function applyRoleProjection(
       entry.body = lead?.body ?? '';
       break;
     case 'faq':
+      entry.heading = sectionHeading;
       entry.items = h3Units.map((u) => ({ question: u.heading, answer: u.body }));
       break;
     case 'stats':

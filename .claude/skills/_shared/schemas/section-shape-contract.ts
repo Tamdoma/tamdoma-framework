@@ -74,7 +74,7 @@ export const SECTION_SHAPE_VOCABULARY = [
     } as Record<string, SectionFieldRole>,
     required_fields: [],
     writer_pattern: 'H3 question plus answer paragraph',
-    extractor_projection: 'Project question headings and following paragraphs into QA pairs.',
+    extractor_projection: 'Project the section heading into heading; project question headings and following paragraphs into QA pairs.',
     component_props: ['heading', 'items', 'blocks'],
     allows_absent_when: 'conditional composition section is absent'
   },
