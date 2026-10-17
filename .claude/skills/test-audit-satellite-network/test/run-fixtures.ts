@@ -65,7 +65,7 @@ declare const process: { env: Record<string, string | undefined>; exit: (code?: 
 declare const Bun: {
   argv: string[];
   spawnSync: (options: { cmd: string[]; stdout?: 'pipe'; stderr?: 'pipe' }) => { exitCode: number };
-  serve: (options: { port: number; hostname: string; fetch: (req: Request) => Response | Promise<Response> }) => { port: number; stop: (closeActive?: boolean) => void };
+  serve: (options: { port: number; hostname: string; idleTimeout?: number; fetch: (req: Request) => Response | Promise<Response> }) => { port: number; stop: (closeActive?: boolean) => void };
 };
 
 // checkoutRoot holds the real .claude; scratchRoot is the scratch repo the
@@ -158,6 +158,9 @@ const dilutorRequests: string[] = [];
 const dilutorServer = Bun.serve({
   port: 0,
   hostname: '127.0.0.1',
+  // Bun.serve defaults idleTimeout to 10 s; /hang must hold the socket past
+  // the probe's 20 s timeout for the timeout outcome to be observable.
+  idleTimeout: 60,
   fetch(req: Request): Response | Promise<Response> {
     const path = new URL(req.url).pathname;
     if (path !== '/hang') dilutorRequests.push(path);
