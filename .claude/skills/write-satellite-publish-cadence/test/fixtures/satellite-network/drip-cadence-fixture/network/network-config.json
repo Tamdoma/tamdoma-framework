@@ -20,7 +20,8 @@
     "dilutor_refresh_quarter_days": 90,
     "approved_authority_pool_path": ".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture/network/approved-authority-pool.json",
     "approved_dilutor_pool_path": ".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture/network/approved-dilutor-pool.json",
-    "banned_outbound_domains_path": ".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture/network/banned-outbound-domains.json",
-    "site_domain_list_path": ".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture/network/site-domains.json"
+    "banned_outbound_domains": [
+      "banned.example"
+    ]
   }
 }
