@@ -163,9 +163,7 @@ export async function runLegacyRegistration(options: LegacyRegistrationOptions):
   if (record.max_network_spend === undefined || record.max_account_spend === undefined) {
     throw new DomainPurchaseHalt('PURCHASE_CAPS_MISSING', 'Legacy approval record carries no spend caps for a new-mode purchase.', { site_id: siteId, domain });
   }
-  const pending = new Set(options.pendingNewSiteIds ?? [siteId]);
   const selections: PurchaseSelection[] = record.sites
-    .filter((entry) => pending.has(entry.site_id))
     .map((entry) => ({ site_id: entry.site_id, account_id: entry.account_id, domain: entry.domain, registration_cost: entry.price, currency: entry.currency }));
   const capped = enforceSpendCaps(buildApprovalMatrix(selections), record.max_network_spend, record.max_account_spend);
   if (!capped.ok) throw capped.error;
