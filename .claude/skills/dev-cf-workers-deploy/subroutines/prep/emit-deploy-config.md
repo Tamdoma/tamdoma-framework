@@ -49,7 +49,7 @@ inputs:
     - key: project_root
       type: path
       path_class: workspace-artifact-root
-      description: Repository root where wrangler.jsonc is written.
+      description: Local build root where wrangler.jsonc is written and where the built pages are read from.
     - key: project_config_path
       type: path
       description: .spec/workspaces/<workspace>/infrastructure/deploy.yaml.
