@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { mkdir, writeFile } from "fs/promises";
+import { readFileSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
 import { fileURLToPath } from "url";
@@ -72,6 +73,9 @@ const runProbe = async (installed: OfflineCloudflare, body: string) => {
 };
 
 const TRANSPORT_IMPORT = fileURLToPath(new URL("../../../_shared/libraries/cf-transport/index.ts", import.meta.url));
+const SPACED_ROOT = join(tmpdir(), "tamdoma spaced root #%+ " + process.pid + "-" + Date.now());
+const NETWORK_FIXTURE = fileURLToPath(new URL("../_helpers/network-fixture.ts", import.meta.url));
+const OFFLINE_INDEX = fileURLToPath(new URL("./index.ts", import.meta.url));
 
 describe("offline cloudflare seam", () => {
   test("install refuses when state exists and controls rewrite is honored", async () => {
@@ -184,6 +188,41 @@ describe("offline cloudflare seam", () => {
     const deleted = await wrangler(installed, ["delete", "--name", "net-worker-1"]);
     expect(deleted.exitCode).toBe(0);
     expect(await readOfflineWorkers(installed)).toHaveLength(0);
+  });
+
+  test("argv --preload loads the offline transport from a path with space, #, % and +", async () => {
+    const installed = await installOfflineCloudflare(join(SPACED_ROOT, "world"), world, noKill);
+    const probe = await runProbe(installed, [
+      "console.log('has-preload', typeof globalThis[Symbol.for('tamdoma.cloudflare.transport')] === 'object');",
+      "console.log('bun-options', process.env.BUN_OPTIONS === undefined ? 'unset' : 'set');",
+      'import { cloudflareTransport } from "' + TRANSPORT_IMPORT + '";',
+      "const transport = cloudflareTransport();",
+      'const zones = await transport.fetch("https://api.cloudflare.com/client/v4/zones?account.id=acc-1&name=example.test");',
+      "console.log(JSON.stringify((await zones.json()).result.map((z) => z.name)));",
+      'console.log(JSON.stringify(await transport.lookup("site-1.example.test")));',
+      'console.log(JSON.stringify(await transport.resolveNs("example.test")));',
+    ].join("\n"));
+    expect(probe.stderr).toBe("");
+    expect(probe.exitCode).toBe(0);
+    expect(probe.stdout).toContain("has-preload true");
+    expect(probe.stdout).toContain("bun-options unset");
+    expect(probe.stdout).toContain('"example.test"');
+    expect(probe.stdout).toContain("203.0.113.10");
+    expect(probe.stdout).toContain("a.ns.cloudflare.com");
+  });
+
+  test("the probe child refuses when started without the preload", async () => {
+    const installed = await install("refusal");
+    const probe = await runProbe(installed, [
+      'import { cloudflareTransport } from "' + TRANSPORT_IMPORT + '";',
+      'await cloudflareTransport().fetch("https://site-1.example.test/");',
+    ].join("\n"), { preload: false });
+    expect(probe.exitCode).not.toBe(0);
+  });
+
+  test("the test spawns pass the preload as argv and never set BUN_OPTIONS", () => {
+    expect(readFileSync(NETWORK_FIXTURE, "utf8")).not.toContain("BUN_OPTIONS");
+    expect(readFileSync(OFFLINE_INDEX, "utf8")).not.toContain("BUN_OPTIONS");
   });
 
   test("kill_parent_after kills the spawning deploy process after the command succeeds", async () => {
