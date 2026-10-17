@@ -363,6 +363,15 @@ function captureStdio(fn: () => number): { code: number; stdout: string; stderr:
   }
 }
 
+interface SiteInputs {
+  siteId: string;
+  site: SiteContent;
+  plan: LinkPlanFile;
+  dilutorsPath: string;
+  dilutorsDoc: DilutorsFile;
+  order: string[];
+}
+
 export async function main(args: string[]): Promise<number> {
   const networkId = args[0];
   if (!networkId || args.length !== 1) {
@@ -373,6 +382,29 @@ export async function main(args: string[]): Promise<number> {
   const manifestPath = join(artifactRoot, '_content-manifest.yaml');
   if (!existsSync(manifestPath)) fail('MANIFEST_MISSING: ' + manifestPath);
 
+  const config = await readSatelliteConfig(networkId);
+  const ledger = await readNetworkLedger(networkId);
+  const affected = affectedSites(ledger, config);
+
+  // Every site input is read and checked before the first write (sync included).
+  const inputs: SiteInputs[] = affected.flatMap((siteId): SiteInputs[] => {
+    const site = loadSite(join(artifactRoot, siteId));
+    if (site.evidenceBySlug.size === 0) {
+      const selected = selectedPageSlugs(manifestPath, siteId);
+      if (selected.length === 0) return [];
+      fail('EVIDENCE_MISSING: site=' + siteId + ' slugs=' + selected.join(','));
+    }
+    const dilutorsPath = join(site.contentDir, 'dilutors.json');
+    return [{
+      siteId,
+      site,
+      plan: loadLinkPlan(join(site.contentDir, 'link-plan.json')),
+      dilutorsPath,
+      dilutorsDoc: loadDilutors(dilutorsPath),
+      order: slugOrder(site),
+    }];
+  });
+
   const sync = captureStdio(() => batchLaneMain(['sync', manifestPath]));
   if (sync.code !== 0) {
     process.stderr.write(sync.stderr);
@@ -380,25 +412,10 @@ export async function main(args: string[]): Promise<number> {
   }
   process.stdout.write(sync.stdout);
 
-  const config = await readSatelliteConfig(networkId);
-  const ledger = await readNetworkLedger(networkId);
-  const affected = affectedSites(ledger, config);
   const isoTimestamp = new Date().toISOString();
 
-  for (const siteId of affected) {
-    const siteRootAbs = join(artifactRoot, siteId);
-    const site = loadSite(siteRootAbs);
-    if (site.evidenceBySlug.size === 0) {
-      const selected = selectedPageSlugs(manifestPath, siteId);
-      if (selected.length === 0) continue;
-      fail('EVIDENCE_MISSING: site=' + siteId + ' slugs=' + selected.join(','));
-    }
-
-    const plan = loadLinkPlan(join(site.contentDir, 'link-plan.json'));
-    const dilutorsPath = join(site.contentDir, 'dilutors.json');
-    const dilutorsDoc = loadDilutors(dilutorsPath);
-
-    const pages = slugOrder(site).map((slug) => manifestEntry(siteId, slug, site, plan, dilutorsDoc));
+  for (const { siteId, site, plan, dilutorsPath, dilutorsDoc, order } of inputs) {
+    const pages = order.map((slug) => manifestEntry(siteId, slug, site, plan, dilutorsDoc));
     const placed = pages.flatMap((page) =>
       page.links
         .filter((link) => link.kind === 'dilutor')

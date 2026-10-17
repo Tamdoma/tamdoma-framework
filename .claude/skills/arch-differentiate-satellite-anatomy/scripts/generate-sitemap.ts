@@ -261,6 +261,11 @@ function validateInput(input: GenerateInput): void {
   if (nameTopics === undefined || nameTopics === null || (nameTopics.kind !== 'archetype_pool' && nameTopics.kind !== 'network')) {
     throw new SitemapGenerationError('INVALID_INPUT', { reason: 'pool_paths.name_topics.kind must be archetype_pool or network' });
   }
+  assertPoolPathsExist(poolPaths);
+}
+
+export function assertPoolPathsExist(poolPaths: PoolPaths): void {
+  const nameTopics = poolPaths.name_topics;
   const requiredPaths = [
     poolPaths.name_pool_dir,
     poolPaths.slug_pool_dir,

@@ -49,7 +49,7 @@ import {
   type EditorialIdentity,
   type Persona
 } from '../../arch-define-entity/scripts/generate-persona';
-import { generateSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
+import { assertPoolPathsExist, generateSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
 import { loadSitemap, parseSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import { loadPersona, parsePersona } from '../../arch-define-entity/scripts/persona-contract';
 import { loadLinkPlan, parseDilutors, parseLinkPlan } from './link-plan-contract';
@@ -811,6 +811,17 @@ async function planSites(
       const title = page.display_title.trim().toLowerCase();
       if (!collisionTitles.has(title)) collisionTitles.set(title, holder);
       if (!collisionSlugs.has(page.slug)) collisionSlugs.set(page.slug, holder);
+    }
+  }
+
+  // Every affected site's sitemap pools exist before the first write.
+  for (const siteId of affected) {
+    const site = effectiveSite(config, siteId);
+    try {
+      assertPoolPathsExist(planPoolPaths(cli.artifactRoot, { city: site.target_city, region: site.region, country: config.geography.country }));
+    } catch (error) {
+      (error as { planSiteId?: string }).planSiteId = siteId;
+      throw error;
     }
   }
 
