@@ -1,0 +1,225 @@
+// Criterion 4: the write-satellite-content prep completion gate loads every
+// expected chrome.json through parseChromeJson with the real section roots.
+// Expected sites come from the validated network config and ledger
+// (affectedSites), never from the chrome files found on disk.
+import { afterEach, describe, expect, test } from 'bun:test';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { sectionRoots, type SiteType } from '../../_shared/libraries/chrome-copy';
+
+const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
+const SKILL_DIR = path.join(WORKTREE, '.claude/skills/write-satellite-content');
+const GATE_SCRIPT = path.join(SKILL_DIR, 'scripts/check-chrome-set.ts');
+const GATES_FILE = path.join(SKILL_DIR, 'verification-gates.json');
+const FIXTURE_CONFIG = path.join(
+  WORKTREE,
+  '.claude/workspaces/seo/satellite-network/test/fixture-network/control/satellite-network-config.json'
+);
+// A schema-valid partner_business sitemap (roots /furnace-repair and /about).
+const FIXTURE_SITEMAP = path.join(SKILL_DIR, 'test/fixtures/writer-handoff-no-layout-key/sitemap.json');
+const NETWORK_ID = 'chrome-gate-test-2026-01';
+
+const tmpRoots: string[] = [];
+afterEach(() => {
+  while (tmpRoots.length > 0) fs.rmSync(tmpRoots.pop()!, { recursive: true, force: true });
+});
+
+interface RepoFixture {
+  root: string;
+  control: string;
+  artifact: string;
+  configPath: string;
+}
+
+function writeJson(file: string, value: unknown): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
+}
+
+function makeRepo(siteIds: string[]): RepoFixture {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'chrome-gate-')));
+  tmpRoots.push(root);
+  const control = path.join(root, '.spec/workspaces/seo/satellite-network', NETWORK_ID);
+  const artifact = path.join(root, 'seo/satellite-network', NETWORK_ID);
+  fs.mkdirSync(control, { recursive: true });
+  fs.mkdirSync(artifact, { recursive: true });
+  const template = JSON.parse(fs.readFileSync(FIXTURE_CONFIG, 'utf8')) as Record<string, unknown>;
+  const siteTemplate = (template.sites as Record<string, unknown>[])[0];
+  const configPath = path.join(control, 'satellite-network-config.json');
+  writeJson(configPath, {
+    ...template,
+    network_id: NETWORK_ID,
+    sites: siteIds.map((id) => ({
+      ...siteTemplate,
+      site_id: id,
+      target_city: 'Tucson',
+      domain: { mode: 'new', preferred_name: id.replace('-', '') + '.example' }
+    })),
+    per_site_overrides: []
+  });
+  return { root, control, artifact, configPath };
+}
+
+function writeLedger(repo: RepoFixture, siteIds: string[], cycles: unknown[] | null): void {
+  writeJson(path.join(repo.control, 'ledger.json'), {
+    _schema_version: '0.4.0',
+    network_id: NETWORK_ID,
+    config_hash: 'confighash',
+    current_state: 'live',
+    created_at: '2026-09-01T00:00:00Z',
+    updated_at: '2026-09-01T00:00:00Z',
+    sites: siteIds.map((id) => ({
+      site_id: id,
+      site_type: 'partner_business',
+      current_state: 'live',
+      artifact_root: 'seo/satellite-network/' + NETWORK_ID + '/' + id,
+      domain: { mode: 'new', name: id.replace('-', '') + '.example', status: 'purchased' },
+      drip_state: 'pending',
+      drip_last_run_ts: null,
+      last_updated_at: '2026-09-01T00:00:00Z'
+    })),
+    phase_log: [],
+    drip_history: null,
+    teardown: null,
+    indexing: null,
+    operator_intents: null,
+    update_cycles: cycles
+  });
+}
+
+function hash(seed: string): string {
+  return seed.replace(/[^0-9a-f]/g, 'a').padEnd(64, '0').slice(0, 64);
+}
+
+function updateCycle(states: Record<string, 'open' | 'deployed' | 'discarded'>): unknown[] {
+  return [{
+    cycle_id: 'cycle-1',
+    opened_at: '2026-09-02T00:00:00Z',
+    sites: Object.entries(states).map(([site_id, state]) => ({
+      site_id,
+      state,
+      suggestions_sha256: hash('suggestions-' + site_id),
+      baseline_revision: hash('rev-' + site_id),
+      baseline_dist_tree_hash: hash('dist-' + site_id),
+      ideas: []
+    })),
+    gate_intent: null
+  }];
+}
+
+function writeSitemap(repo: RepoFixture, siteId: string): string[] {
+  const sitemap = JSON.parse(fs.readFileSync(FIXTURE_SITEMAP, 'utf8')) as {
+    site_id: string;
+    site_type: SiteType;
+    pages: { url_path: string; page_kind: string; parent_url_path: string | null; noindex?: boolean }[];
+  };
+  writeJson(path.join(repo.artifact, siteId, '03-ia/sitemap.json'), { ...sitemap, site_id: siteId });
+  return sectionRoots(sitemap.pages, sitemap.site_type).map((root) => root.route);
+}
+
+function chromeRel(siteId: string): string {
+  return siteId + '/04-content/chrome.json';
+}
+
+function writeChrome(repo: RepoFixture, siteId: string, roots: string[], overrides: Record<string, unknown> = {}): void {
+  writeJson(path.join(repo.artifact, chromeRel(siteId)), {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    nav_labels: Object.fromEntries(roots.map((route, index) => [route, 'Section ' + index])),
+    menu_label: 'Menu',
+    not_found: { heading: 'Nothing here', body: 'The page moved.', return_link: 'Back to the start ' + siteId },
+    footer_line: 'Written locally.',
+    ...overrides
+  });
+}
+
+function runGate(repo: RepoFixture): { code: number; output: string } {
+  const proc = Bun.spawnSync([process.execPath, GATE_SCRIPT, repo.configPath, repo.artifact, NETWORK_ID], {
+    cwd: repo.root,
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: repo.root,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(repo.root, '.spec')
+    },
+    stdout: 'pipe',
+    stderr: 'pipe'
+  });
+  return { code: proc.exitCode ?? -1, output: proc.stdout.toString() + proc.stderr.toString() };
+}
+
+describe('chrome-copy-complete gate', () => {
+  test('a valid chrome set for every expected site passes', () => {
+    const repo = makeRepo(['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    for (const site of ['site-1', 'site-2']) writeChrome(repo, site, writeSitemap(repo, site));
+    const r = runGate(repo);
+    expect(r.code, r.output).toBe(0);
+  });
+
+  test('an expected site whose chrome.json lacks a section-root label fails naming site, file and field', () => {
+    const repo = makeRepo(['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeChrome(repo, 'site-1', writeSitemap(repo, 'site-1'));
+    const roots = writeSitemap(repo, 'site-2');
+    expect(roots).toContain('/about');
+    writeChrome(repo, 'site-2', roots.filter((route) => route !== '/about'));
+    const r = runGate(repo);
+    expect(r.code, r.output).toBe(1);
+    expect(r.output).toContain('site-2');
+    expect(r.output).toContain(chromeRel('site-2'));
+    expect(r.output).toContain('nav_labels:/about');
+    expect(r.output).not.toContain(chromeRel('site-1'));
+  });
+
+  test('first cycle (no ledger cycle) expects every configured site: a missing file fails CHROME_COPY_MISSING', () => {
+    const repo = makeRepo(['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], null);
+    writeChrome(repo, 'site-1', writeSitemap(repo, 'site-1'));
+    writeSitemap(repo, 'site-2');
+    const r = runGate(repo);
+    expect(r.code, r.output).toBe(1);
+    expect(r.output).toContain('CHROME_COPY_MISSING');
+    expect(r.output).toContain(chromeRel('site-2'));
+  });
+
+  test('on an update only affected sites are expected: an unaffected site with no or invalid chrome is ignored', () => {
+    const repo = makeRepo(['site-1', 'site-2', 'site-3']);
+    writeLedger(repo, ['site-1', 'site-2', 'site-3'], updateCycle({ 'site-1': 'open', 'site-2': 'deployed' }));
+    writeChrome(repo, 'site-1', writeSitemap(repo, 'site-1'));
+    // site-2 is in the cycle but closed; its chrome is invalid and must not be read.
+    writeSitemap(repo, 'site-2');
+    writeJson(path.join(repo.artifact, chromeRel('site-2')), { _schema_version: '0.0.1' });
+    // site-3 is not in the cycle at all and has no chrome file.
+    writeSitemap(repo, 'site-3');
+    const r = runGate(repo);
+    expect(r.code, r.output).toBe(0);
+  });
+
+  test('an affected site missing its chrome.json fails even when other files exist on disk', () => {
+    const repo = makeRepo(['site-1', 'site-2']);
+    writeLedger(repo, ['site-1', 'site-2'], updateCycle({ 'site-1': 'deployed', 'site-2': 'open' }));
+    // Only the unaffected site has a file: the gate must still expect site-2.
+    writeChrome(repo, 'site-1', writeSitemap(repo, 'site-1'));
+    writeSitemap(repo, 'site-2');
+    const r = runGate(repo);
+    expect(r.code, r.output).toBe(1);
+    expect(r.output).toContain('CHROME_COPY_MISSING');
+    expect(r.output).toContain(chromeRel('site-2'));
+  });
+
+  test('verification-gates.json binds one blocking script gate to the prep route', () => {
+    expect(fs.existsSync(GATES_FILE), GATES_FILE).toBe(true);
+    const doc = JSON.parse(fs.readFileSync(GATES_FILE, 'utf8')) as { skill: string; gates: Record<string, unknown>[] };
+    expect(doc.skill).toBe('write-satellite-content');
+    expect(doc.gates.length).toBe(1);
+    const gate = doc.gates[0];
+    expect(gate.routes).toEqual(['prep']);
+    expect(gate.blocking).toBe(true);
+    expect(gate.phases).toBeUndefined();
+    expect(gate.script).toBe('scripts/check-chrome-set.ts');
+    expect(gate.args).toEqual(['${network_config_path}', '${network_root}', '${network_id}']);
+    expect(typeof gate.description).toBe('string');
+    expect((gate.description as string).trim().length).toBeGreaterThan(0);
+  });
+});
