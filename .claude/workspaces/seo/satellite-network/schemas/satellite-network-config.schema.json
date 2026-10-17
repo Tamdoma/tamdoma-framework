@@ -919,6 +919,11 @@
           "type": "string",
           "minLength": 1
         },
+        "business_name_override": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional operator-supplied brand name forwarded verbatim to the persona generator. Never invented by the framework."
+        },
         "region": {
           "type": "string",
           "pattern": "^[A-Z]{2}$"
