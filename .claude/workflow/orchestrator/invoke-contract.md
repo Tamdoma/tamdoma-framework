@@ -59,18 +59,18 @@ Before invoking a blueprint phase skill, resolve the active blueprint through th
 - The `global` package may create `/.spec/workspaces/global/` runtime state only. It must never materialize `/global/`.
 - `admin-project-init` does not satisfy this gate.
 
-### Step 3: Verify Inputs on Disk
+### Step 3: Check the Receiving Contract
 
-Before writing the handoff JSON, verify every path-backed input against its manifest contract. Never write paths from memory.
+Before writing the handoff JSON, check the receiving procedure's declared input presence, types, enum values, bounds, one-of groups and action selector. Use resolved paths verbatim.
 
-- Verify ordinary `type: path` inputs against the actual filesystem.
+- Check path security for `type: path` inputs. File existence and content checks belong to the reader, before its first real change.
 - For `path_class: workspace-artifact-root`, verify path security and require the path to equal or descend from the active named workspace's `<workspace>/` artifact root. The target may not exist yet. A missing active workspace or `global` is invalid.
 - For `path_class: write-destination`, verify path security only. The destination may not exist yet and carries no workspace placement requirement.
-- Verify every `source: deliverable` input against the deliverable path on disk.
+- Pass resolved `source: deliverable` paths to the reader. Do not add an existence check before dispatch.
 
 ### Step 4: Skill-Lane Gates
 
-Step 3 input verification always runs before the handoff is written. At invocation time, `pretool-skill` runs the Skill-applicable enforcement rules against the normalized invocation (`Skill` tool name, skill name, handoff path, parsed handoff):
+At invocation time, `pretool-skill` checks the receiving contract and runs the Skill-applicable enforcement rules against the normalized invocation (`Skill` tool name, skill name, handoff path, parsed handoff):
 
 - `checkpoint-gate` — a pending checkpoint blocks until the user approves, skips, or stops.
 - `user-phase-gate` — phases whose actor is the user block skill invocation.

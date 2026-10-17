@@ -2,12 +2,12 @@
 
 ## Scope
 
-**Read this when:** Performing invoke-contract Step 3 (Pre-Handoff Input Verification) before writing a handoff JSON.
-**Skip this when:** Inputs are trivially verifiable (single known path, already confirmed).
+**Read this when:** Discovering an unresolved input path or choosing between candidates.
+**Skip this when:** Inputs are already resolved.
 
 ## Overview
 
-This reference defines what to verify per input type. All patterns use the orchestrator's own tools (Glob + targeted Read) — no sub-agents needed.
+These optional discovery patterns use Glob and targeted Read. They are not pre-dispatch checks. The receiving reader loads and checks outside input files before its first real change, as [invoke-contract.md](../invoke-contract.md) Step 3 specifies.
 
 **Source of truth for expected paths:** `/.claude/workflow/skill-dependencies.yaml` (`output_path_pattern` field).
 
@@ -20,7 +20,7 @@ This reference defines what to verify per input type. All patterns use the orche
 | **Quick** | Single-file `type: path` inputs | 1 Glob | File exists |
 | **Deep** | Multi-file inputs, structural inputs, `type: object` referencing deliverables | 1 Glob + 1 Read | File exists + expected structure present |
 
-**Default to quick mode.** Use deep mode only when the skill depends on specific structural properties of the input (e.g., navigation hierarchy, manifest page list).
+Use quick or deep discovery only when needed to resolve a path. Do not repeat these reads for an already resolved handoff.
 
 ## Per-Input Verification Patterns
 
@@ -198,10 +198,10 @@ Navigation structure is produced as `_navigation-spec.json` inside `composition_
 
 ### `design-create-mockup` (6 inputs from 4 prior phases)
 
-This is the highest-risk handoff in the standard blueprint chain. Verify all inputs:
+Use these discovery hints when this handoff has unresolved inputs:
 
 ```
-Step 3 checklist for design-create-mockup:
+Discovery hints for design-create-mockup:
 
 [ ] ia_path              → Glob + Read (confirm nav structure)
 [ ] design_system_path   → Glob (confirm tokens.yaml)
@@ -209,13 +209,13 @@ Step 3 checklist for design-create-mockup:
 [ ] brand_assets_path    → Glob (confirm directory exists)
 [ ] asset_map (optional) → If provided, verify referenced asset paths exist
 
-If any FAIL → HALT with specific missing input and producer skill reference.
+Once paths are resolved, the receiving reader checks the files.
 ```
 
 ### `dev-build-astro` (5+ inputs from 5 prior phases)
 
 ```
-Step 3 checklist for dev-build-astro:
+Discovery hints for dev-build-astro:
 
 [ ] component_library_path  → Glob (confirm _component-library.html + _component-map.json)
 [ ] composition_maps_path   → Glob (confirm compositions directory exists with JSON files for all IA pages)
@@ -226,28 +226,28 @@ Step 3 checklist for dev-build-astro:
 [ ] media_path              → Glob /.spec/shared/business/media/web/photos/ (the managed pool). If the directory exists and contains files, set media_path. If it is empty or absent, leave media_path unset — the media lane gracefully no-ops. Do NOT HALT on a missing/empty pool directory.
 [ ] chosen_variant_path     → Glob (page-assembly only; confirm final.html is the client-chosen variant HTML file)
 
-If any FAIL → HALT with specific missing input and producer skill reference.
+Once paths are resolved, the receiving reader checks the files.
 ```
 
 ### `design-create-components` (4 inputs + 1 conditional)
 
 ```
-Step 3 checklist for design-create-components:
+Discovery hints for design-create-components:
 
 [ ] chosen_variant_path  → Glob (confirm variant HTML file)
 [ ] design_system_path   → Glob (confirm tokens.yaml)
 [ ] content_path         → Glob manifest + confirm page content available
 [ ] pages                → Confirm non-empty page array from IA
 
-If any required FAIL → HALT with specific missing input and producer skill reference.
+Once paths are resolved, the receiving reader checks the files.
 ```
 
 ## Failure Handling
 
-When verification fails:
+When discovery cannot resolve an input:
 
 1. **Path doesn't exist:** Look up the input in `skill-dependencies.yaml` to find the `producer_skill`
-2. **Report to user:** "The [input_name] deliverable is missing at [expected_path]. Producer skill: [producer_skill]. Run [producer_skill] first?"
+2. Follow input-resolution.md for an unresolved input. An already resolved path goes to its reader, which reports a named failure if loading fails.
 3. **Do NOT guess alternative paths** — if the deliverable isn't where it should be, either the prior phase wasn't run or something went wrong
 4. **Do NOT proceed with a placeholder** — skills will fail or produce wrong output with incorrect paths
 
@@ -255,10 +255,10 @@ When verification fails:
 
 | Anti-Pattern | Correct Approach |
 |---|---|
-| Writing `ia_path` from a log you read 3 phases ago | Glob the expected path right now |
+| Guessing `ia_path` from memory | Use the resolved path or discover it from the declared producer contract |
 | Reconstructing navigation from "I remember the IA had 5 items" | Read the IA file and extract navigation verbatim |
 | Guessing `content` structure based on skill documentation | Read the manifest to see actual page list and status |
-| Skipping verification because "I just ran this phase" | Always verify — files could be missing, stale, or at unexpected paths |
+| Rechecking every resolved file before dispatch | Let the receiving reader load and check its inputs |
 | Writing paths with typos or wrong project slugs | Glob first, use what Glob returns |
 
 ## Related

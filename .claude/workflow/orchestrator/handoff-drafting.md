@@ -31,7 +31,7 @@ The handoff carries no `subroutines` field; the `--subroutines` flag is removed 
 }
 ```
 
-`RESOLVED` means the draft has a deterministic value. It does not mean the path was verified on disk. Invoke-contract Step 3 still runs before the handoff is written.
+`RESOLVED` means the draft has a deterministic value. Invoke-contract Step 3 checks the receiving input contract. File existence and content checks belong to the receiving reader before its first real change.
 
 ## Outputs
 
@@ -83,7 +83,7 @@ Shared-business inputs resolve only when `skill-dependencies.yaml` declares an e
 
 | Anti-pattern | Correct behavior |
 |--------------|------------------|
-| Treating `RESOLVED` as verified | Run Step 3 Glob/Read verification. |
+| Treating `RESOLVED` as a file-content check | Pass resolved paths to the receiving reader for loading and checking. |
 | Replacing a user overlay path with a blueprint default | Report `AMBIGUOUS` and fix the overlay. |
 | Guessing output paths from naming conventions | Mark missing unless the path came from existing handoff, overlay, or explicit phase contract. |
 | Writing `user_confirmation.proceed` from the resolver | Leave optional compatibility metadata to invoke-contract Steps 4 and 5. The resolver never authors authority. |

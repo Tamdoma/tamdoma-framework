@@ -46,7 +46,7 @@ bun .claude/hooks/infrastructure/skill-registry.ts manifest <skill-name>
 
 ### Step 2: Resolve Inputs Based on Mode
 
-Invoke the deterministic resolver before writing the handoff. The resolver drafts fields only; it does not verify files for Step 3, ask the user for authority, write handoff JSON, spawn skills, or override user-supplied overlay values.
+Invoke the deterministic resolver before writing the handoff. The resolver drafts fields only; it does not load the receiving skill's outside inputs, ask the user for authority, write handoff JSON, spawn skills, or override user-supplied overlay values.
 
 ```bash
 bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--workspace <name>] [--project <name>] [--overlay <json>] [--existing-handoff <json>] [--delta-scope <json>] [--state <json>]
@@ -61,7 +61,7 @@ Consume the `ResolverReport` as follows:
 | `resolved_fields` | Copy these values into the draft handoff exactly as emitted. |
 | `ambiguous_fields` | Follow `orchestrator_next_steps` to fix overlay, ask the user, or choose an explicit candidate. |
 | `missing_fields` | Use producer-skill or user-input next steps before continuing. |
-| `verification_actions` | Carry these into Step 3; they are not proof that verification already happened. |
+| `verification_actions` | Use as discovery hints when choosing an unresolved input. The receiving reader owns file existence and content checks. |
 | `draft_handoff` | Use as the starting JSON object after all ambiguous and missing fields are resolved. |
 
 `user_overlay` may contain only `objective`, `inputs`, `outputs`, `libraries`, `fidelity_sources`, `work`, `options`, and `delta`. Overlay values win over blueprint defaults; invalid overlay paths must be fixed and must not be replaced by guessed canonical paths.
@@ -71,7 +71,7 @@ Operator invariant refs are not overlay inputs. To bind an invariant, write `INV
 **IF PROJECT MODE:**
 1. Use manifest from Step 1.5 (or read skill's Input section if no manifest)
 2. Point to existing deliverables from workflow at expected paths
-3. Pass verified deliverable paths to skill
+3. Pass resolved deliverable paths to the skill for loading and checking
 
 Example:
 ```
@@ -159,34 +159,34 @@ The managed video pool is `/.spec/shared/business/media/web/videos/` (managed de
 
 This auto-resolution runs during Step 1 of spawning (input validation) before spawn-authority classification. The orchestrator does not prompt the user about `media_path` -- it is resolved automatically from the project state.
 
-### Pre-Handoff Path Verification
+### Pre-Handoff Input Checks
 
-**CRITICAL:** After resolving input paths (Step 2 above), the orchestrator MUST verify every path against its manifest contract before writing the handoff JSON. See [invoke-contract.md](./invoke-contract.md) Step 3 for the canonical protocol.
+After resolving input paths, check the receiving procedure's own declared input contract. See [invoke-contract.md](./invoke-contract.md) Step 3. Do not add file existence or content checks before dispatch.
 
-**Why this exists:** The orchestrator has context about prior phases from reading logs, state files, and user messages. This context can become stale or inaccurate. Without verification, the orchestrator may write paths from memory that don't exist or reference data structures that don't match what the skill expects.
+The reader loads and checks each outside input before its first real change. A missing or invalid file is an ordinary named step failure, not a request for operator input.
 
 **Integration with input resolution:**
 
 1. **Resolve** the expected path (using manifest, `skill-dependencies.yaml`, or project conventions)
-2. **Verify** ordinary paths exist via Glob. For `path_class: workspace-artifact-root`, verify path security and require equality with or descent from the active named workspace's `<workspace>/`; the target may not exist yet. For `path_class: write-destination`, verify path security only; the destination may not exist yet and carries no workspace placement requirement.
-3. **Confirm structure** via targeted Read for complex inputs (see [kit/input-verification-prompts.md](./kit/input-verification-prompts.md))
-4. **Use verified path** in the handoff JSON -- verbatim, not modified
+2. **Check** the receiving contract's presence, types, enum values, bounds, one-of groups and action selector. Check path security and the active workspace placement of `workspace-artifact-root` paths. `write-destination` paths require path security only.
+3. **Pass resolved paths** in the handoff JSON verbatim. Each reader checks the file it loads.
 
-Use the resolver's `verification_actions` plus `skill-dependencies.yaml` `output_path_pattern` to find expected paths for each input. See [kit/input-verification-prompts.md](./kit/input-verification-prompts.md) for per-input verification patterns and [invoke-contract.md](./invoke-contract.md) for the owned procedure.
+Use the resolver's `verification_actions` plus `skill-dependencies.yaml` `output_path_pattern` when an input path still needs discovery. [kit/input-verification-prompts.md](./kit/input-verification-prompts.md) supplies optional discovery patterns, not a pre-dispatch gate.
 
 ### Input Resolution Principles
 
 **Skills receive resolved inputs. They do NOT:**
 - Detect what mode they're in
-- Check if paths exist
 - Ask user for preferences (orchestrator already did)
 
 **Orchestrator is the only component that:**
 - Knows the current mode
-- Resolves paths and verifies existence
+- Resolves paths
 - Gathers user preferences in Direct mode
 - Passes normalized inputs to skills
 - Reads execution logs after a worker spawned through the canonical Skill lane completes
+
+The receiving reader checks file existence and content before mutation.
 
 ### Handoff JSON for Skills
 
@@ -357,7 +357,7 @@ Note: [producer_skill] requires [prerequisite] first.
 |--------|--------|
 | A) Run producer | Spawn producer agent/skill first, then continue with original task |
 | B) Use fallback | Pass fallback flag to original skill |
-| C) Provide path | Validate path exists, then pass to original skill |
+| C) Provide path | Check path security, then pass to the original skill's reader |
 | User declines all | Allow proceeding; skill will halt if input truly required |
 
 ### Fallback Behavior
