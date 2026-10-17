@@ -241,6 +241,7 @@ Returns extracted handoff data for use by subsequent subroutines:
 | `privacy_context_path` | path | Path to the confirmed privacy-context record |
 | `privacy_context` | object | Parsed privacy-context record |
 | `ecommerce_platform` | enum | Platform for implementation hints |
+| `analytics_election` | enum | "apply" or "decline" or null (preflight route only) |
 | `analytics_requirements` | object | Provider and consent requirements overlay |
 | `log_path` | path | Where to write execution log |
 | `deliverable_dir` | path | Where to write deliverables |

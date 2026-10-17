@@ -277,9 +277,11 @@ Default conversions (mark in GA4 Admin when mode=apply):
 
 ## Apply Branch Contract
 
-Programmatic apply is the reachable default for the `analytics-apply-preflight`
-and `analytics-apply-execute` phases (both carry `inputs.mode: apply`). Declining
-is an explicit operator decision, not a silent skip.
+The orchestrator asks the operator apply or decline before each
+`analytics-apply-preflight` dispatch and passes the answer as
+`inputs.analytics_election` on the preflight handoff. The answer is authority
+for that run only; a change of mind is a new election and a new preflight.
+Declining is an explicit operator decision, not a silent skip.
 
 ### Branch Artifact (`analytics-apply-branch.json`)
 
@@ -297,11 +299,10 @@ produce `outputs.json`).
   "offer_slug": "string | null",
   "mode": "apply",
   "api_mode": "enabled | disabled",
-  "target_mode": "greenfield | existing",
   "oauth_present": true,
   "integrations_present": true,
   "missing_env": ["GOOGLE_OAUTH_* var NAMES only, never values"],
-  "missing_integrations": ["non-secret integration field NAMES missing for target_mode, e.g. ga4.property_id"],
+  "missing_integrations": ["public-ID field NAMES missing, e.g. ga4.property_id"],
   "existing_targets": {
     "gtm_container_public_id": "GTM-XXXX | null",
     "ga4_measurement_id": "G-XXXX | null",
@@ -316,12 +317,12 @@ missing-env-var NAMES. OAuth secret values are env-only and never written here.
 
 ### Decision Matrix (apply mode)
 
-| api_mode | Operator election | Result |
-|----------|-------------------|--------|
-| enabled | (automatic) | `apply-elected` → resolve target, create/configure, publish, write `outputs.json` |
-| disabled | apply | `HALT: MISSING_CREDENTIALS` with the missing names; configure and re-run preflight |
-| disabled | decline | `declined` → ship un-configured; build stays green; gate passes |
-| any | landing offer walk | `offer-import` → operator Merge import; gates pass via `offer-import-verify` |
+| analytics_election | Readiness | Result |
+|--------------------|-----------|--------|
+| apply | OAuth + `gtm.container_public_id` + `ga4.property_id` present | `apply-elected` → resolve target, configure, publish, write `outputs.json` |
+| apply | any of those missing | `HALT: MISSING_CREDENTIALS` with the missing names; configure and re-run preflight |
+| decline | any | `declined` → ship un-configured; build stays green; gate passes; no Google call |
+| landing offer walk | — | `offer-import` → operator Merge import; gates pass via `offer-import-verify` |
 
 ### Declined GTM Import Matrix
 
@@ -338,16 +339,14 @@ Clarity is enabled, a non-empty `clarity_project_id`. Missing values are an
 `INVALID_CONFIG`-class failure reported as `MISSING_IMPORT_INPUT`; the
 serializer validates all required values before writing the import file.
 
-### Target Modes (configure-existing)
+### Apply Target
 
-| target_mode | Trigger | Needs |
-|-------------|---------|-------|
-| `greenfield` | No existing IDs in integrations | OAuth + `gtm.parent_account_id` + `ga4.parent_account_id` |
-| `existing` | `gtm.container_public_id` and/or GA4 IDs present | OAuth + `gtm.container_public_id` + `ga4.property_id` (no parent accounts; `resolve-target` HALTs without `ga4.property_id`) |
-
-`api/resolve-target` resolves the target before `workspace-resolver`. Configure-existing
-is bounded-idempotent (create-or-skip on exact name; HALT on ambiguity) and HALTs
-on an already Tamdoma-published container. Update-in-place is out of scope.
+Apply configures existing resources only: `gtm.container_public_id` and
+`ga4.property_id` (collected at info-gathering) name the target.
+`api/resolve-target` resolves the target before `workspace-resolver`.
+Configure-existing is bounded-idempotent (create-or-skip on exact name; HALT
+on ambiguity) and HALTs on an already Tamdoma-published container.
+Update-in-place is out of scope.
 
 ## Clarity Configuration Contract
 

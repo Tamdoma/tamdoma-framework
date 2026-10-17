@@ -4,12 +4,12 @@ version: "3.3.0"
 _schema_version: "3.0.1"
 description: |
   Creates analytics configuration for websites with goal-based tracking.
-  Creates GTM containers and GA4 properties via API (when credentials configured).
+  Configures operator-supplied GTM containers and GA4 properties via API (when credentials configured).
   Maps business goals to GA4 events and GTM triggers automatically.
   Defines dataLayer events, consent-mode defaults, and CSP hints for analytics domains.
   Supports Microsoft Clarity for heatmaps/session recording.
   Outputs analytics config artifacts and committed public-ID sink wiring for development skills.
-  Plan mode previews; apply mode creates resources.
+  Plan mode previews; apply mode configures existing resources.
 model: claude-sonnet-5-5
 effort: high
 tools: Read, Write, Glob, Grep, Bash, WebSearch, WebFetch
@@ -205,10 +205,10 @@ routes:
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `api/check-credentials` | Validates that API credentials are configured and determines if API calls can be made. | After analyzing requirements - Before any API calls | yes | mode, api_mode, oauth, integrations, gsc | -- |
+| `api/check-credentials` | Applies the handoff's operator apply/decline election and validates that API credentials and the public target IDs are configured. | After analyzing requirements - Before any API calls | yes | mode, analytics_election, oauth, integrations, gsc | -- |
 | `api/fetch-docs` | Retrieves relevant implementation documentation from external sources (via context7) to include in the implementation guide. | After decisions are made - Before desired-state generation | yes | container_type, tracking_spa_mode, consent_mode, fetched_docs, fetch_errors | -- |
 | `api/gsc-site-check` | Verifies that a site is verified in Google Search Console and retrieves existing sitemap information. | After credentials check confirms GSC is configured - In apply mode only (plan mode skips API calls) | yes | gsc_site_url, site_verified, verification_status, permission_level, sitemaps_count | -- |
-| `api/resolve-target` | Resolves the GTM container and GA4 property/stream to operate on: greenfield creates new resources, configure-existing resolves operator public IDs to canonical paths. | At the head of Phase 5 (apply) - Before workspace-resolver | yes | mode, api_mode, target_mode, container_path, property_name, measurement_id | -- |
+| `api/resolve-target` | Resolves the existing GTM container and GA4 property/stream, translating operator public IDs to canonical API paths. Apply only ever configures existing resources. | At the head of Phase 5 (apply) - Before workspace-resolver | yes | mode, api_mode, container_path, property_name, measurement_id | -- |
 | `api/workspace-resolver` | Dynamically resolves the GTM workspace to use for creating triggers, tags, and variables. | After container is created/identified - Before creating triggers, tags, or variables | yes | container_path, mode, api_mode, workspace_id, workspace_path | -- |
 | `apply/declined-import` | Rebuilds the desired state and serializes the manual console import on the declined GTM branch. | Only when `decision=declined` AND `container.type=gtm` - Called by `apply/execute-run` on the declined branch | yes | deliverable_dir, analytics_config_path, project_slug | gtm-container-import.json |
 | `apply/execute-api-sequence` | Executes the full API sequence to create GTM resources and publish the container. | Only when `mode=apply` AND `api_mode=enabled` - After desired state is generated | yes | desired_state, workspace_path, container_path, property_name, created_resources | -- |
@@ -317,13 +317,14 @@ Execute: subroutines/api/check-credentials.md
     plan_only_continue, integrations.ga4_measurement_id,
     gsc_configured, gsc_site_url
 
-# check-credentials Step 4 owns the apply/decline election and is the sole
-# raiser of the apply-elected-but-missing HALT (MISSING_CREDENTIALS, with the
-# missing NAMES). A declined run is a deliberate "ship un-configured" branch:
-# it returns decision="declined" / plan_only_continue=true and must not halt —
-# it continues plan-only through Phase 5 (execute-api-sequence no-ops when
-# api_mode="disabled") to analytics-apply-execute completion, where the
-# analytics-apply-output gate reads decision="declined" and passes.
+# check-credentials Step 4 applies the operator's analytics_election handoff
+# input and is the sole raiser of the apply-elected-but-missing HALT
+# (MISSING_CREDENTIALS, with the missing NAMES). A declined run is a
+# deliberate "ship un-configured" branch: it returns decision="declined" /
+# plan_only_continue=true and must not halt — it continues plan-only through
+# Phase 5 (execute-api-sequence no-ops when api_mode="disabled") to
+# analytics-apply-execute completion, where the analytics-apply-output gate
+# reads decision="declined" and passes.
 IF mode == "apply" AND api_mode == "disabled" AND decision != "declined":
   HALT: MISSING_CREDENTIALS
 ```
@@ -371,6 +372,7 @@ IF mode == "apply":
     # desired-state/branch measurement-id check before any credential or API step
     # apply-elected: runs resolve-target → workspace-resolver →
     #   execute-api-sequence inside the procedure, then writes outputs.json
+    # target resolution uses operator-supplied existing resources only
     # declined: runs declined-import inside the same procedure (zero API calls)
 ```
 
@@ -415,7 +417,7 @@ See `kit/contracts.md` for full checklist. Key items:
 
 ## Quality Criteria
 
-**Good:** Plan mode outputs desired state without mutations. Apply mode creates all resources. Consent default is region-derived. GTM is container (not ga4-direct).
+**Good:** Plan mode outputs desired state without mutations. Apply mode configures the declared resources. Consent default is region-derived. GTM is container (not ga4-direct).
 
 **Bad:** Plan mode makes API calls. Mixed real/placeholder IDs. Consent default is `granted` for opt-in or unknown regions. Clarity fires without consent.
 
