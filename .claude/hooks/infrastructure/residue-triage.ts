@@ -523,18 +523,17 @@ export function runCoversFinding(
 interface AttemptView {
   key: string;
   log_path: string | null;
+  opened_at?: number;
   failure_evidence?: string;
 }
 
 // Problems the attempt's own evidence produced: attributed to its dispatch
-// key, or dispatch-less problems naming its log. Hard-break problems are
-// excluded — their replacement is evaluated by hardBreakReplaced, so an
-// attempt carrying a break can never read clear through it. Retired
-// problems are history, not this attempt's live evidence.
+// key, or dispatch-less problems naming its log. Retired problems are
+// history, not this attempt's live evidence.
 function attributedProblems(state: HookStateData, attempt: AttemptView): TriageProblem[] {
   const logNorm = attempt.log_path === null ? null : normalizeRepoRelative(attempt.log_path);
   return Object.values(state.triage_problems ?? {}).filter((problem) => {
-    if (problem.kind === 'hard-break' || problem.retired_at !== undefined) return false;
+    if (problem.retired_at !== undefined) return false;
     if (problem.dispatch !== undefined && problem.dispatch !== null) {
       return problem.dispatch === attempt.key;
     }
@@ -553,10 +552,17 @@ export function attemptEvidenceClear(
   attempt: AttemptView,
   fresh?: DispositionFreshness
 ): boolean {
-  if (attempt.failure_evidence === undefined) return true;
   const attributed = attributedProblems(state, attempt);
-  if (attributed.length === 0) return false;
-  return attributed.every((problem) => {
+  const carriesBreak: boolean = attributed.some((problem) => {
+    if (problem.kind !== 'hard-break') return false;
+    const fact: HardBreakFact | undefined = state.hard_breaks?.[problem.evidence_revision];
+    return fact === undefined || attempt.opened_at === undefined || fact.recorded_at >= attempt.opened_at;
+  });
+  if (carriesBreak) return false;
+  if (attempt.failure_evidence === undefined) return true;
+  const evidence: TriageProblem[] = attributed.filter((problem) => problem.kind !== 'hard-break');
+  if (evidence.length === 0) return false;
+  return evidence.every((problem) => {
     const disposition = residueDisposition(state, problem.problem_id, fresh);
     return disposition.status === 'accepted' && disposition.current;
   });
@@ -652,7 +658,7 @@ export function hardBreakReplaced(
       // replacement must open after the break.
       return;
     }
-    candidates.push({ key, log_path: record.log_path ?? null, failure_evidence: record.failure_evidence });
+    candidates.push({ key, log_path: record.log_path ?? null, opened_at: record.opened_at, failure_evidence: record.failure_evidence });
   };
   const live = state.skill_dispatches?.[fact.dispatch];
   if (live !== undefined) {

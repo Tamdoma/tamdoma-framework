@@ -215,15 +215,7 @@ function isRepairRecord(handoff: ParsedHandoff): boolean {
 // supersede path; the evaluator coverage rule below never consults
 // acceptance.
 function recordExcusedByAcceptance(state: HookStateData, record: SkillDispatch, key: string, fresh: { phaseEnteredAt: number }): boolean {
-  const attributed = Object.values(state.triage_problems ?? {}).filter((problem) =>
-    (problem.dispatch !== undefined && problem.dispatch !== null && problem.dispatch === key)
-    || ((problem.dispatch === undefined || problem.dispatch === null)
-      && normalizeRepoRelative(problem.location) === normalizeRepoRelative(record.log_path)));
-  if (attributed.length === 0) return false;
-  return attributed.every((problem) => {
-    const disposition = residueDisposition(state, problem.problem_id, fresh);
-    return disposition.status === 'accepted' && disposition.current;
-  });
+  return attemptEvidenceClear(state, { key, log_path: record.log_path, opened_at: record.opened_at, failure_evidence: record.failure_evidence }, fresh);
 }
 
 // A failed record is superseded by a later clean completion of the same
@@ -331,7 +323,7 @@ function dispatchBreakBlocking(state: HookStateData, key: string, fresh: { phase
 // reads alike.
 function dispatchClear(state: HookStateData, record: SkillDispatch, key: string, fresh: { phaseEnteredAt: number }): boolean {
   return !dispatchBreakBlocking(state, key, fresh)
-    && attemptEvidenceClear(state, { key, log_path: record.log_path, failure_evidence: record.failure_evidence }, fresh);
+    && attemptEvidenceClear(state, { key, log_path: record.log_path, opened_at: record.opened_at, failure_evidence: record.failure_evidence }, fresh);
 }
 
 function unitsProvenComplete(state: HookStateData, entry: PhaseRecord, records: PhaseRecord[], manifestDir: string, fresh: { phaseEnteredAt: number }): boolean {
