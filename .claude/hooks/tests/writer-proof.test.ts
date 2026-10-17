@@ -283,6 +283,15 @@ function proofBuild(): ProofBuild {
     path.join(EREC, 'output', 'page-data', 'water-heater-plans.json'),
     path.join(tmp, 'src', 'data', '_approved', 'proof', 'water-heater-plans.json'),
   );
+  // Render coverage resolves entries through composition maps; the recorded
+  // page compositions are its custom maps (data stems match the map names).
+  fs.mkdirSync(path.join(tmp, 'composition-maps', 'custom'), { recursive: true });
+  for (const slug of ['water-heater-repair', 'water-heater-plans']) {
+    fs.copyFileSync(
+      path.join(PROOF, 'inputs', 'compositions', slug + '.json'),
+      path.join(tmp, 'composition-maps', 'custom', slug + '.json'),
+    );
+  }
   fs.symlinkSync(REPO_NODE_MODULES, path.join(tmp, 'node_modules'));
   const writer = Bun.spawnSync([process.execPath, PAGE_MAP_WRITER, tmp]);
   if (writer.exitCode !== 0) {
@@ -329,7 +338,11 @@ function proofCoverage(build: ProofBuild): {
     outputs: {},
   }));
   fs.writeFileSync(testVerifyHandoffPath, JSON.stringify({
-    inputs: { phase_handoff_path: producerHandoffPath, dist_root: build.dist },
+    inputs: {
+      phase_handoff_path: producerHandoffPath,
+      dist_root: build.dist,
+      composition_maps_path: path.join(build.project, 'composition-maps'),
+    },
     outputs: { log_path: logPath },
   }));
   return runCoverage(testVerifyHandoffPath) as unknown as {

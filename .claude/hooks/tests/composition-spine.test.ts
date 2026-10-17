@@ -1711,8 +1711,8 @@ function readJsonFile(file: string): Record<string, unknown> {
   return JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>;
 }
 
-function writeJsonFile(file: string, value: unknown): void {
-  fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
+function writeJsonFile(target: string, value: unknown): void {
+  fs.writeFileSync(target, JSON.stringify(value, null, 2) + '\n');
 }
 
 function insertBeforeBodyEnd(htmlPath: string, fragment: string): void {
