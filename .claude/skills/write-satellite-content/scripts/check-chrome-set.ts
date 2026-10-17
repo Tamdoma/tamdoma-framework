@@ -6,6 +6,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
+import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { ChromeCopyHalt, parseChromeJson, sectionRoots } from '../../_shared/libraries/chrome-copy';
 import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import { affectedSites } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
@@ -54,11 +55,13 @@ function checkSite(networkRoot: string, siteId: string): ChromeSetFailure | null
 }
 
 export async function main(args: string[]): Promise<number> {
-  const [configPath, networkRoot, networkId] = args;
   if (args.length !== 3) {
     process.stderr.write('usage: check-chrome-set.ts <network_config_path> <network_root> <network_id>\n');
     return 2;
   }
+  const configPath = resolveRepoPathField(args[0]);
+  const networkRoot = resolveRepoPathField(args[1]);
+  const networkId = args[2];
   const config: unknown = JSON.parse(readFileSync(configPath, 'utf8'));
   try {
     assertValidSatelliteConfig(config, configPath);
