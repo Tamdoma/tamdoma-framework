@@ -109,6 +109,7 @@ export type SiteContext = {
   site: FleetSite;
   config: ProjectDeployConfig;
   account: ResolvedCloudflareAccount;
+  appRoot: string;
   bucket: string;
   workerName: string;
 };

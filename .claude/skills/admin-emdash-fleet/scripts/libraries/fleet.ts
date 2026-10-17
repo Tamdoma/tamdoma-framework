@@ -37,10 +37,12 @@ export const resolveSite = (site: FleetSite): SiteContext => {
   const account = resolveAccount(registry, config);
   const bucketEnv = account.emdash?.backup_bucket_env ?? fleetHalt("BACKUP_BUCKET_ENV_EMPTY", "registry account has no emdash.backup_bucket_env", { account_label: account.label });
   const bucket = readSecret(bucketEnv);
+  const subdirectory = config.worker.repo_subdirectory;
   return {
     site,
     config,
     account,
+    appRoot: subdirectory === "/" ? site.repo_root : path.join(site.repo_root, subdirectory),
     bucket: bucket.ok ? bucket.value : fleetHalt("BACKUP_BUCKET_ENV_EMPTY", "backup bucket env is unset or empty", { env_var: bucketEnv, account_label: account.label }),
     workerName: config.worker.name,
   };
