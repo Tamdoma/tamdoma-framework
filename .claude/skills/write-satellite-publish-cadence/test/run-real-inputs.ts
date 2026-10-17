@@ -1,0 +1,524 @@
+#!/usr/bin/env bun
+
+// cadence-inputs proof: the drip engine reads the canonical v2 inputs.
+//
+// The real case restores the committed pilot-trials snapshot (canonical
+// control config, ledger, research outputs, no site artifacts), runs the real
+// network-plan producer on it, then adds labelled synthetic content and
+// deployment artifacts: weave manifests, page bodies, dist trees, deployed
+// snapshots, the ledger's live/deploy mutations, the ban-policy config key,
+// canned ideation envelopes, and the approved-pool envelopes authored by the
+// cadence fixture generator (the one labelled fixture exception until
+// cadence-ideation retires them). Every added file is recorded in
+// synthetic-inputs.json at the consumer root.
+//
+// Variations rebuild the consumer per case: a ledger-added sibling site, an
+// empty/missing ban policy, a published page removed from the live inventory,
+// a no-due-work run, and wrong-network inputs.
+
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
+import { dirname, join, resolve } from "path";
+import { execFileSync } from "child_process";
+import { createHash } from "crypto";
+import { restoreSnapshot } from "../../../workflow/scripts/lib/satellite-trial";
+import { publishSnapshot } from "../../../workspaces/seo/satellite-network/lib/deployed-snapshot";
+import { assertValidSatelliteConfig } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
+import { sha256, stableJsonForHash } from "../../../hooks/infrastructure/hash-canonical";
+import { writeBuildRecord, buildRecordFileHash } from "../../_shared/libraries/build-record";
+import { treeHash } from "../../_shared/libraries/tree-hash";
+import { pageBodySha256 } from "../../write-satellite-content/scripts/content-weaver-contract";
+import { writeApprovedPools } from "../scripts/fixture-inputs";
+
+const NETWORK_ID = "fixture-network-2026-q1";
+const FIXED_NOW = "2026-10-20T00:00:00.000Z";
+const DEPLOYED_AT = "2026-10-19T00:00:00.000Z";
+
+const worktreeRoot = process.cwd();
+const snapshotDir = resolve(worktreeRoot, ".claude/workflow/scripts/fixtures/pilot-trials/snapshot");
+const engineScript = resolve(worktreeRoot, ".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts");
+const planScript = resolve(worktreeRoot, ".claude/skills/arch-plan-satellite-network/scripts/network-plan.ts");
+const templatesDir = resolve(worktreeRoot, ".claude/skills/write-satellite-publish-cadence/kit/prompt-templates");
+const runbookPath = resolve(worktreeRoot, ".claude/workspaces/seo/satellite-network/runbook.md");
+
+const scratchRoot = mkdtempSync(join(tmpdir(), "cadence-real-inputs-"));
+process.on("exit", () => rmSync(scratchRoot, { recursive: true, force: true }));
+
+const assert: (condition: boolean, message: string) => asserts condition = (condition, message) => {
+  if (!condition) throw new Error(message);
+};
+
+const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, "utf8")) as T;
+const writeJson = (path: string, value: unknown): void => {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, "utf8");
+};
+const hashFile = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
+
+type Ledger = {
+  _schema_version: string;
+  network_id: string;
+  config_hash: string;
+  current_state: string;
+  updated_at: string;
+  sites: LedgerSite[];
+  phase_log: Record<string, unknown>[];
+  update_cycles?: unknown[] | null;
+};
+type LedgerSite = {
+  site_id: string;
+  site_type: string;
+  current_state: string;
+  artifact_root: string;
+  domain: { mode: string; name: string; status: string } | null;
+  drip_state: string;
+  drip_last_run_ts: string | null;
+  [key: string]: unknown;
+};
+type Sitemap = { site_id: string; pages: { slug: string; page_kind: string; display_title: string; [key: string]: unknown }[] };
+
+const controlRootOf = (consumer: string): string => join(consumer, ".spec", "workspaces", "seo", "satellite-network", NETWORK_ID);
+const artifactRootOf = (consumer: string): string => join(consumer, "seo", "satellite-network", NETWORK_ID);
+const siteRootOf = (consumer: string, siteId: string): string => join(artifactRootOf(consumer), siteId);
+const configPathOf = (consumer: string): string => join(controlRootOf(consumer), "satellite-network-config.json");
+const ledgerPathOf = (consumer: string): string => join(controlRootOf(consumer), "ledger.json");
+const cannedDirOf = (consumer: string): string => join(consumer, ".spec", "workspaces", "seo", "satellite-network", "canned-llm-output");
+
+const envFor = (consumer: string): Record<string, string> => ({
+  ...process.env,
+  CLAUDE_PROJECT_DIR: consumer,
+  TAMDOMA_TEST_SPEC_ROOT: join(consumer, ".spec"),
+  DRIP_CADENCE_FIXTURE_NOW: FIXED_NOW
+});
+
+const runScript = (consumer: string, script: string, args: readonly string[]): string => {
+  const result = Bun.spawnSync(["bun", script, ...args], {
+    cwd: consumer,
+    env: envFor(consumer),
+    stdout: "pipe",
+    stderr: "pipe"
+  });
+  if (result.exitCode !== 0) {
+    throw new Error(`${script} ${args.join(" ")} failed\n${result.stdout.toString()}\n${result.stderr.toString()}`);
+  }
+  return result.stdout.toString();
+};
+
+const runEngine = (consumer: string, args: readonly string[] = []): { readonly exitCode: number; readonly output: string; readonly stdout: string } => {
+  const result = Bun.spawnSync(["bun", engineScript, "--network-id", NETWORK_ID, ...args], {
+    cwd: consumer,
+    env: envFor(consumer),
+    stdout: "pipe",
+    stderr: "pipe"
+  });
+  return {
+    exitCode: result.exitCode ?? 1,
+    stdout: result.stdout.toString(),
+    output: `${result.stdout.toString()}\n${result.stderr.toString()}`
+  };
+};
+
+const treeBytes = (root: string): Map<string, string> => {
+  const entries = new Map<string, string>();
+  const walk = (dir: string): void => {
+    if (!existsSync(dir)) return;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.isFile()) entries.set(full, hashFile(full));
+    }
+  };
+  walk(root);
+  return entries;
+};
+
+const assertTreeUnchanged = (before: ReadonlyMap<string, string>, root: string, label: string): void => {
+  const after = treeBytes(root);
+  assert(after.size === before.size, `${label}: file count changed ${before.size} -> ${after.size}`);
+  for (const [path, hash] of before) {
+    assert(after.get(path) === hash, `${label}: ${path} changed`);
+  }
+};
+
+// Per-site canned envelopes built from the produced sitemap slugs so every
+// suggestion references real pages; an empty unscoped fallback mirrors the
+// update-replay convention.
+const writeCannedOutputs = (consumer: string, sites: readonly { site_id: string }[], authorityEntry: { url: string; domain: string; title: string; authority_rationale: string }, dilutorCandidates: readonly { url: string; title: string }[]): { path: string; reason: string }[] => {
+  const dir = cannedDirOf(consumer);
+  mkdirSync(dir, { recursive: true });
+  const labelled: { path: string; reason: string }[] = [];
+  const templates = ["new-article", "refresh-without-rewrite", "internal-linking", "outbound-authority-linking", "dilutor-refresh"] as const;
+  for (const site of sites) {
+    const sitemap = readJson<Sitemap>(join(siteRootOf(consumer, site.site_id), "03-ia", "sitemap.json"));
+    const slugs = sitemap.pages.map((page) => page.slug);
+    const [source, target] = [slugs[0], slugs[1] ?? slugs[0]];
+    const perTemplate: Record<string, readonly Record<string, unknown>[]> = {
+      "new-article": [
+        {
+          idea_id: `${site.site_id}-new-1`,
+          subject: `${site.site_id} seasonal coverage`,
+          title: `${site.site_id} seasonal coverage guide`,
+          slug: `${source}-seasonal-guide`,
+          page_kind: "blog_post",
+          group: null,
+          topic_tags: ["blog_post"],
+          rationale: "Synthetic seasonal idea."
+        }
+      ],
+      "refresh-without-rewrite": [
+        { idea_id: `${site.site_id}-refresh-1`, page_id: source, angle: "Add a current note.", rationale: "Synthetic refresh." }
+      ],
+      "internal-linking": slugs.length < 2 ? [] : [
+        { idea_id: `${site.site_id}-internal-1`, source_page_id: source, target_page_id: target, anchor_text_options: ["related guide"], topical_authority_rationale: "Synthetic link." }
+      ],
+      "outbound-authority-linking": [
+        { idea_id: `${site.site_id}-authority-1`, source_page_id: source, target_url: authorityEntry.url, target_domain: authorityEntry.domain, anchor_text_options: [authorityEntry.title], authority_rationale: authorityEntry.authority_rationale }
+      ],
+      "dilutor-refresh": [
+        { idea_id: `${site.site_id}-dilutor-1`, replace_url: "https://old-dilutor.example/resource", candidates: dilutorCandidates.map((candidate) => ({ ...candidate, verified: false })), rationale: "Synthetic refresh." }
+      ]
+    };
+    for (const template of templates) {
+      const hash = hashFile(join(templatesDir, `${template}.md`));
+      writeJson(join(dir, `${hash}.${site.site_id}.json`), {
+        _schema_version: "1.0.0",
+        prompt_template: template,
+        prompt_hash: hash,
+        model_used: "synthetic-replay",
+        suggestions: perTemplate[template]
+      });
+    }
+  }
+  for (const template of templates) {
+    const hash = hashFile(join(templatesDir, `${template}.md`));
+    writeJson(join(dir, `${hash}.json`), {
+      _schema_version: "1.0.0",
+      prompt_template: template,
+      prompt_hash: hash,
+      model_used: "synthetic-replay",
+      suggestions: []
+    });
+  }
+  labelled.push({ path: ".spec/workspaces/seo/satellite-network/canned-llm-output", reason: "synthetic canned ideation envelopes" });
+  return labelled;
+};
+
+// Labelled synthetic additions after the real producer run: content bodies,
+// the weave manifest, dist plus deployed snapshot, the ledger's live/deploy
+// mutations, the ban-policy config key, canned envelopes, and the
+// generator-authored pool envelopes. synthetic-inputs.json is the label.
+const seedSynthetic = async (consumer: string): Promise<void> => {
+  const configPath = configPathOf(consumer);
+  const config = readJson<Record<string, unknown> & { drip_cadence: Record<string, unknown>; network_id: string }>(configPath);
+  const cadence = config.drip_cadence;
+  delete cadence.banned_outbound_domains_path;
+  delete cadence.site_domain_list_path;
+  delete cadence.page_inventory_path_pattern;
+  delete cadence.page_inventory_freshness_threshold_days;
+  cadence.banned_outbound_domains = ["banned.example"];
+  writeJson(configPath, config);
+
+  const ledgerPath = ledgerPathOf(consumer);
+  const ledger = readJson<Ledger>(ledgerPath);
+  ledger.config_hash = sha256(stableJsonForHash(config as never));
+  ledger.updated_at = FIXED_NOW;
+
+  const labelled: { path: string; reason: string }[] = [
+    { path: `.spec/workspaces/seo/satellite-network/${NETWORK_ID}/satellite-network-config.json`, reason: "ban-policy key added; obsolete input-path keys removed; canonical shape kept" },
+    { path: `.spec/workspaces/seo/satellite-network/${NETWORK_ID}/ledger.json`, reason: "config_hash refreshed; sites live with pending drip; 09-deploy phase-log entries" }
+  ];
+
+  // The one labelled fixture exception: pool envelopes come from the cadence
+  // fixture generator's authoring helper until cadence-ideation retires them.
+  const pools = writeApprovedPools(controlRootOf(consumer), NETWORK_ID, ledger.sites.map((site) => site.site_id));
+  labelled.push(
+    { path: `.spec/workspaces/seo/satellite-network/${NETWORK_ID}/approved-authority-pool.json`, reason: "fixture-generator envelope (cadence-ideation retires it)" },
+    { path: `.spec/workspaces/seo/satellite-network/${NETWORK_ID}/approved-dilutor-pool.json`, reason: "fixture-generator envelope (cadence-ideation retires it)" }
+  );
+
+  for (const site of ledger.sites) {
+    const siteId = site.site_id;
+    const siteRoot = siteRootOf(consumer, siteId);
+    const sitemapPath = join(siteRoot, "03-ia", "sitemap.json");
+    assert(existsSync(sitemapPath), `network-plan must produce ${sitemapPath}`);
+    const sitemap = readJson<Sitemap>(sitemapPath);
+    for (const page of sitemap.pages) {
+      const pagePath = join(siteRoot, "04-content", "pages", `${page.slug}.md`);
+      mkdirSync(dirname(pagePath), { recursive: true });
+      writeFileSync(pagePath, [
+        "---",
+        "_schema_version: 2.0.0",
+        `kind: ${page.page_kind}`,
+        `slug: ${page.slug}`,
+        `title: ${page.display_title}`,
+        "---",
+        "",
+        `Synthetic body for ${siteId} ${page.slug}.`,
+        ""
+      ].join("\n"));
+      labelled.push({ path: `seo/satellite-network/${NETWORK_ID}/${siteId}/04-content/pages/${page.slug}.md`, reason: "synthetic content body" });
+    }
+    writeJson(join(siteRoot, "04-content", "weave-manifest.json"), {
+      _schema_version: "1.0.0",
+      site_id: siteId,
+      placed_dilutor_urls: [],
+      pages: sitemap.pages.map((page) => {
+        const bodyHash = pageBodySha256(join(siteRoot, "04-content", "pages", `${page.slug}.md`));
+        return {
+          slug: page.slug,
+          kind: page.page_kind,
+          generation: { source: "session", session_id: `synthetic-${siteId}`, tool_use_id: `toolu-synthetic-${siteId}-${page.slug}`, body_sha256: bodyHash },
+          links: [],
+          anchor_judgments_body_sha256: bodyHash,
+          anchor_judgments: []
+        };
+      })
+    });
+    labelled.push({ path: `seo/satellite-network/${NETWORK_ID}/${siteId}/04-content/weave-manifest.json`, reason: "synthetic weave manifest" });
+
+    const dist = join(siteRoot, "07-build", "dist");
+    mkdirSync(dist, { recursive: true });
+    writeFileSync(join(dist, "index.html"), `<html><body><h1>Synthetic ${siteId}</h1></body></html>\n`);
+    for (const page of sitemap.pages.filter((candidate) => candidate.slug !== "home")) {
+      const pageDist = join(dist, page.slug);
+      mkdirSync(pageDist, { recursive: true });
+      writeFileSync(join(pageDist, "index.html"), `<html><body><h1>Synthetic ${siteId} ${page.slug}</h1></body></html>\n`);
+    }
+    labelled.push({ path: `seo/satellite-network/${NETWORK_ID}/${siteId}/07-build/dist`, reason: "synthetic build output" });
+
+    const distHash = await treeHash(dist, []);
+    const personaPath = join(siteRoot, "01-persona", "persona.json");
+    assert(existsSync(personaPath), `network-plan must produce ${personaPath}`);
+    const buildRecordHash = await writeBuildRecord(siteRoot, {
+      _schema_version: "1.0.0",
+      site_id: siteId,
+      renderer_version: "synthetic-renderer-0.1.0",
+      site_url: `https://${site.domain?.name ?? siteId}/`,
+      dist_tree_hash: distHash,
+      input_hashes: {
+        persona: hashFile(personaPath),
+        sitemap: hashFile(sitemapPath),
+        page_schema: "",
+        link_plan: "",
+        dilutors: "",
+        content: "",
+        weave_manifest: hashFile(join(siteRoot, "04-content", "weave-manifest.json")),
+        tokens: "",
+        images: "",
+        variant_assignment: ""
+      },
+      built_at: DEPLOYED_AT
+    });
+    process.env.TAMDOMA_TEST_SPEC_ROOT = join(consumer, ".spec");
+    await publishSnapshot(NETWORK_ID, siteId, siteRoot, {
+      revision: await buildRecordFileHash(siteRoot),
+      dist_tree_hash: distHash,
+      version_id: null,
+      deployed_at: DEPLOYED_AT
+    });
+    labelled.push({ path: `.spec/workspaces/seo/satellite-network/${NETWORK_ID}/deployed/${siteId}`, reason: "synthetic deployed snapshot" });
+
+    site.current_state = "live";
+    site.drip_state = "pending";
+    site.drip_last_run_ts = null;
+    if (site.domain !== null) site.domain.status = "configured";
+    ledger.phase_log.push({
+      phase: "09-deploy",
+      site_id: siteId,
+      started_at: DEPLOYED_AT,
+      completed_at: DEPLOYED_AT,
+      status: "completed",
+      input_hash: buildRecordHash,
+      output_hash: distHash,
+      deliverables: [],
+      error: null
+    });
+  }
+
+  const authorityEntry = pools.authority.entries[0];
+  labelled.push(...writeCannedOutputs(consumer, ledger.sites, authorityEntry, pools.dilutor.candidates));
+  writeJson(ledgerPath, ledger);
+  writeJson(join(consumer, "synthetic-inputs.json"), { label: "synthetic", files: labelled });
+};
+
+const buildConsumer = async (): Promise<string> => {
+  const consumer = mkdtempSync(join(scratchRoot, "consumer-"));
+  execFileSync("git", ["init", "-q", consumer]);
+  restoreSnapshot(consumer, snapshotDir);
+  // cwd-relative repo reads the plan and engine scripts need in the consumer.
+  for (const rel of [
+    ".claude/skills/design-bootstrap-image-slots/data",
+    ".claude/skills/arch-discover-page-schema/schema.schema.json"
+  ]) {
+    cpSync(join(worktreeRoot, rel), join(consumer, rel), { recursive: true });
+  }
+  const templateDest = join(consumer, ".claude", "skills", "write-satellite-publish-cadence", "kit", "prompt-templates");
+  mkdirSync(templateDest, { recursive: true });
+  for (const file of readdirSync(templatesDir)) {
+    copyFileSync(join(templatesDir, file), join(templateDest, file));
+  }
+  runScript(consumer, planScript, [
+    "--config", configPathOf(consumer),
+    "--control-root", controlRootOf(consumer),
+    "--artifact-root", artifactRootOf(consumer),
+    "--now", FIXED_NOW
+  ]);
+  await seedSynthetic(consumer);
+  return consumer;
+};
+
+// --- C1 + C6: canonical inputs on the real produced tree -------------------
+
+const baseConsumer = await buildConsumer();
+const baseLedger = readJson<Ledger>(ledgerPathOf(baseConsumer));
+const siteIds = baseLedger.sites.map((site) => site.site_id);
+
+// C1: dry run gets past config, ledger, domain, ban and page resolution on
+// the restored snapshot plus labelled synthetic additions.
+const dryRun = runEngine(baseConsumer, ["--dry-run"]);
+assert(dryRun.exitCode === 0, `dry run failed\n${dryRun.output}`);
+const proposal = JSON.parse(dryRun.stdout) as { bundles: { site_id: string; output_mode: string }[]; log_entry: { sites_processed: string[] } };
+assert(proposal.bundles.length === siteIds.length, `dry run should emit one bundle per site: ${proposal.bundles.length} != ${siteIds.length}`);
+for (const siteId of siteIds) {
+  assert(!existsSync(join(siteRootOf(baseConsumer, siteId), "09-maintenance", "drip-suggestions.json")), "dry run must not write artifacts");
+}
+assert(!existsSync(join(controlRootOf(baseConsumer), "drip-cadence.log.jsonl")), "dry run must not append the audit log");
+
+// C6a: the canonical config validates against the live schema with no
+// page-inventory fields, banned_outbound_domains_path or site_domain_list_path.
+const configText = readFileSync(configPathOf(baseConsumer), "utf8");
+assert(!configText.includes("page_inventory"), "config must not carry page-inventory fields");
+assert(!configText.includes("banned_outbound_domains_path"), "config must not carry the banned-domains path key");
+assert(!configText.includes("site_domain_list_path"), "config must not carry the site-domain-list path key");
+assertValidSatelliteConfig(JSON.parse(configText), configPathOf(baseConsumer));
+
+// C6b: the runbook names the canonical files and no stale input paths.
+const runbook = readFileSync(runbookPath, "utf8");
+assert(runbook.includes("satellite-network-config.json"), "runbook must name the canonical config file");
+assert(!/banned-outbound-domains\.json|site-domains\.json|page-inventory\.json/.test(runbook), "runbook must not name stale cadence input files");
+
+console.log("c1/c6: canonical-inputs dry run ok");
+
+// --- C2: derived site domains equal the ledger's ----------------------------
+
+const siblingConsumer = await buildConsumer();
+const siblingLedgerPath = ledgerPathOf(siblingConsumer);
+const siblingLedger = readJson<Ledger>(siblingLedgerPath);
+const addedSite = {
+  ...JSON.parse(JSON.stringify(siblingLedger.sites[0])) as LedgerSite,
+  site_id: "site-added",
+  current_state: "planned",
+  domain: { mode: "new", name: "added-sibling.example", status: "planned" },
+  drip_state: "pending",
+  drip_last_run_ts: null
+};
+siblingLedger.sites.push(addedSite);
+writeJson(siblingLedgerPath, siblingLedger);
+// A copied list never covered this site; the pool entry's domain still collides.
+const poolPath = join(controlRootOf(siblingConsumer), "approved-authority-pool.json");
+const pool = readJson<{ entries: Record<string, unknown>[]; [key: string]: unknown }>(poolPath);
+writeJson(poolPath, { ...pool, entries: [{ ...pool.entries[0], url: "https://added-sibling.example/resource", domain: "added-sibling.example" }] });
+const siblingFail = runEngine(siblingConsumer, ["--dry-run"]);
+assert(siblingFail.exitCode !== 0, "sibling-domain pool entry must fail");
+assert(siblingFail.output.includes("SATELLITE_SIBLING_TARGET"), `expected SATELLITE_SIBLING_TARGET\n${siblingFail.output}`);
+assert(siblingFail.output.includes("added-sibling.example"), "failure must name the ledger-added domain");
+// With the colliding entry withdrawn the added ledger site costs nothing.
+writeJson(poolPath, pool);
+const siblingPass = runEngine(siblingConsumer, ["--dry-run"]);
+assert(siblingPass.exitCode === 0, `dry run with ledger-added sibling failed\n${siblingPass.output}`);
+console.log("c2: ledger-derived sibling domains ok");
+
+// --- C3: ban policy from the control config --------------------------------
+
+const banConsumer = await buildConsumer();
+const banConfigPath = configPathOf(banConsumer);
+const banConfig = readJson<Record<string, unknown> & { drip_cadence: Record<string, unknown> }>(banConfigPath);
+
+// [] is valid.
+banConfig.drip_cadence.banned_outbound_domains = [];
+writeJson(banConfigPath, banConfig);
+const emptyBan = runEngine(banConsumer, ["--dry-run"]);
+assert(emptyBan.exitCode === 0, `empty ban policy must pass\n${emptyBan.output}`);
+
+// A missing key fails by name.
+delete banConfig.drip_cadence.banned_outbound_domains;
+writeJson(banConfigPath, banConfig);
+const missingBan = runEngine(banConsumer, ["--dry-run"]);
+assert(missingBan.exitCode !== 0, "missing ban policy must fail");
+assert(missingBan.output.includes("MISSING_INPUT") && missingBan.output.includes("banned_outbound_domains"), `missing ban policy must fail by name\n${missingBan.output}`);
+
+// The inline list is what the engine reads, not any file copy.
+banConfig.drip_cadence.banned_outbound_domains = ["banned.example"];
+writeJson(banConfigPath, banConfig);
+const banPoolPath = join(controlRootOf(banConsumer), "approved-authority-pool.json");
+const banPool = readJson<{ entries: Record<string, unknown>[]; [key: string]: unknown }>(banPoolPath);
+writeJson(banPoolPath, { ...banPool, entries: [{ ...banPool.entries[0], url: "https://banned.example/resource", domain: "banned.example" }] });
+const bannedEntry = runEngine(banConsumer, ["--dry-run"]);
+assert(bannedEntry.exitCode !== 0 && bannedEntry.output.includes("BANNED_DOMAIN_TARGET"), `config ban policy must ban pool entries\n${bannedEntry.output}`);
+console.log("c3: control-config ban policy ok");
+
+// --- C4: published-set completeness and valid empty work --------------------
+
+const pageConsumer = await buildConsumer();
+const pageLedger = readJson<Ledger>(ledgerPathOf(pageConsumer));
+const victim = pageLedger.sites[0].site_id;
+const victimSitemapPath = join(siteRootOf(pageConsumer, victim), "03-ia", "sitemap.json");
+const victimSitemap = readJson<Sitemap>(victimSitemapPath);
+const removedSlug = victimSitemap.pages[victimSitemap.pages.length - 1].slug;
+writeJson(victimSitemapPath, { ...victimSitemap, pages: victimSitemap.pages.slice(0, -1) });
+const missingPage = runEngine(pageConsumer, ["--dry-run"]);
+assert(missingPage.exitCode !== 0, "a published page missing from the live sitemap must fail");
+assert(missingPage.output.includes(removedSlug), `failure must name the published page\n${missingPage.output}`);
+assert(missingPage.output.includes(victim), "failure must name the site");
+
+// A network with no due work passes with no suggestions.
+writeJson(victimSitemapPath, victimSitemap);
+for (const site of pageLedger.sites) {
+  site.drip_state = "active";
+  site.drip_last_run_ts = FIXED_NOW;
+}
+writeJson(ledgerPathOf(pageConsumer), pageLedger);
+const quiet = runEngine(pageConsumer, ["--dry-run"]);
+assert(quiet.exitCode === 0, `no-due-work run must pass\n${quiet.output}`);
+const quietProposal = JSON.parse(quiet.stdout) as { bundles: unknown[] };
+assert(quietProposal.bundles.length === 0, "no due work must emit no bundles");
+console.log("c4: published-page completeness and empty work ok");
+
+// --- C5: wrong-network inputs and refusal byte-safety ------------------------
+
+const wrongConsumer = await buildConsumer();
+const wrongConfig = readJson<{ network_id: string; [key: string]: unknown }>(configPathOf(wrongConsumer));
+
+// Wrong-network config: network_id does not name the resolved network.
+writeJson(configPathOf(wrongConsumer), { ...wrongConfig, network_id: "other-network-2026-q1" });
+const wrongBefore = treeBytes(wrongConsumer);
+const wrongNet = runEngine(wrongConsumer, ["--dry-run"]);
+assert(wrongNet.exitCode !== 0, "wrong-network config must fail");
+assert(wrongNet.output.includes("NETWORK_ID_MISMATCH") || wrongNet.output.includes("MISSING_INPUT"), `wrong-network config must fail by name\n${wrongNet.output}`);
+assertTreeUnchanged(wrongBefore, wrongConsumer, "wrong-network config refusal");
+writeJson(configPathOf(wrongConsumer), wrongConfig);
+
+// Stale config: the ledger's recorded config_hash no longer matches.
+const wrongLedgerPath = ledgerPathOf(wrongConsumer);
+const wrongLedger = readJson<Ledger>(wrongLedgerPath);
+wrongLedger.config_hash = "stale";
+writeJson(wrongLedgerPath, wrongLedger);
+const staleBefore = treeBytes(wrongConsumer);
+const stale = runEngine(wrongConsumer, ["--dry-run"]);
+assert(stale.exitCode !== 0, "stale config must fail");
+assert(stale.output.includes("CONFIG_HASH"), `stale config must fail naming config_hash\n${stale.output}`);
+assertTreeUnchanged(staleBefore, wrongConsumer, "config_hash refusal");
+wrongLedger.config_hash = sha256(stableJsonForHash(wrongConfig as never));
+writeJson(wrongLedgerPath, wrongLedger);
+
+// A refused rerun after a committed apply leaves every file unchanged.
+const clean = runEngine(wrongConsumer, ["--apply"]);
+assert(clean.exitCode === 0, `apply failed\n${clean.output}`);
+const refusedBefore = treeBytes(wrongConsumer);
+const refused = runEngine(wrongConsumer, ["--apply"]);
+assert(refused.exitCode !== 0, "apply over an open cycle must refuse");
+assert(refused.output.includes("UPDATE_CYCLE_OPEN"), `expected UPDATE_CYCLE_OPEN\n${refused.output}`);
+assertTreeUnchanged(refusedBefore, wrongConsumer, "refused --apply");
+console.log("c5: wrong-network and refusal byte-safety ok");
+
+console.log("real-inputs: ok");
