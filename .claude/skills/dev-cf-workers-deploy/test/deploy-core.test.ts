@@ -2727,7 +2727,7 @@ test("a successful prep clears the error file a halted run left", async () => {
 
 test("detectAllNoindexDist reports all-noindex only when every built page opts out", async () => {
   const fixture = await createFixture("detect-all-noindex");
-  await expect(detectAllNoindexDist(fixture.projectRoot, "test/noindex")).resolves.toEqual({ status: "missing", allNoindex: false, pageCount: 0 });
+  await expect(detectAllNoindexDist(path.join(fixture.projectRoot, "dist"), "test/noindex")).resolves.toEqual({ status: "missing", allNoindex: false, pageCount: 0 });
 
   await writeDistPages(fixture.projectRoot, { "favicon.svg": "<svg></svg>" });
   await expect(detectAllNoindexDist(fixture.projectRoot, "test/noindex")).resolves.toEqual({ status: "empty", allNoindex: false, pageCount: 0 });
