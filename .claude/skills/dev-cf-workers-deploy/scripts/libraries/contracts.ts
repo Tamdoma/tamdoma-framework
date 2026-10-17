@@ -459,6 +459,10 @@ export type PrepEvidence = {
   worker_name: string;
   forbidden_routing_keys_present: string[];
   zone_id_replaced?: string;
+  dist_scan?: {
+    status: string;
+    page_count: number;
+  };
   sitemap_skip?: {
     reason: "all_noindex";
     page_count: number;
@@ -496,6 +500,10 @@ export type BringUpEvidence = {
   workers_dev_url: string;
   liveness_check: HttpLivenessCheck;
   sitemap_verification: SitemapVerification;
+  dist_scan?: {
+    status: string;
+    page_count: number;
+  };
   wrangler_invocations: WranglerInvocation[];
   iso_timestamp: string;
 };

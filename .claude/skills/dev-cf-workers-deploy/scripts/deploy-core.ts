@@ -406,7 +406,7 @@ const normalizeRepoSubdirectory = (value: string | undefined): string => {
   return stripped;
 };
 
-const assetsDirectoryFor = (worker: ProjectDeployConfig["worker"]): string => {
+const assetsDirectoryFor = (worker: Pick<ProjectDeployConfig["worker"], "output_dir" | "repo_subdirectory">): string => {
   if (worker.repo_subdirectory === "/") return worker.output_dir;
   const relative = path.posix.relative(worker.repo_subdirectory, worker.output_dir);
   if (relative === "") return ".";
@@ -749,12 +749,18 @@ const collectDistPages = async (dir: string, phase: string): Promise<string[]> =
   ];
 };
 
-export const detectAllNoindexDist = async (distDir: string, phase: string): Promise<{ allNoindex: boolean; pageCount: number }> => {
+export type DistScanResult = {
+  status: "missing" | "empty" | "scanned";
+  allNoindex: boolean;
+  pageCount: number;
+};
+
+export const detectAllNoindexDist = async (distDir: string, phase: string): Promise<DistScanResult> => {
   const rootEntries: Dirent[] | null = await readdir(distDir, { withFileTypes: true }).catch((error: unknown) => {
     if (error instanceof Error && "code" in error && (error.code === "ENOENT" || error.code === "ENOTDIR")) return null;
     halt("INVALID_CONFIG", `failed to read dist directory: ${error instanceof Error ? error.message : String(error)}`, phase, { path: distDir });
   });
-  if (rootEntries === null) return { allNoindex: false, pageCount: 0 };
+  if (rootEntries === null) return { status: "missing", allNoindex: false, pageCount: 0 };
   const pages = [
     ...rootEntries
       .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith(".html"))
@@ -765,7 +771,7 @@ export const detectAllNoindexDist = async (distDir: string, phase: string): Prom
         .map((entry) => collectDistPages(path.join(distDir, entry.name), phase)),
     )).flat(),
   ];
-  if (pages.length === 0) return { allNoindex: false, pageCount: 0 };
+  if (pages.length === 0) return { status: "empty", allNoindex: false, pageCount: 0 };
   for (const page of pages) {
     const html = await readFile(page, "utf8").catch((error: unknown) => {
       halt("INVALID_CONFIG", `failed to read built page: ${error instanceof Error ? error.message : String(error)}`, phase, { path: page });
@@ -774,9 +780,9 @@ export const detectAllNoindexDist = async (distDir: string, phase: string): Prom
       (meta) => (meta.getAttribute("name") ?? "").toLowerCase() === "robots"
         && (meta.getAttribute("content") ?? "").split(/[,\s]+/).some((token) => token.toLowerCase() === "noindex"),
     );
-    if (!isNoindex) return { allNoindex: false, pageCount: pages.length };
+    if (!isNoindex) return { status: "scanned", allNoindex: false, pageCount: pages.length };
   }
-  return { allNoindex: true, pageCount: pages.length };
+  return { status: "scanned", allNoindex: true, pageCount: pages.length };
 };
 
 const wranglerConfigFromProject = (config: ProjectDeployConfig): WranglerStaticAssetsConfig => {
@@ -2169,12 +2175,19 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence | JoinP
       });
     }
     const emdash = handoff.inputs.runtime === "emdash";
-    const noindex = emdash
-      ? { allNoindex: false, pageCount: 0 }
-      : await detectAllNoindexDist(path.join(handoff.inputs.project_root, handoff.inputs.output_dir), "validation/preflight");
+    const distScan = emdash
+      ? null
+      : await detectAllNoindexDist(
+        path.join(handoff.inputs.project_root, assetsDirectoryFor({
+          output_dir: handoff.inputs.output_dir,
+          repo_subdirectory: normalizeRepoSubdirectory(handoff.inputs.repo_subdirectory),
+        })),
+        "validation/preflight",
+      );
+    const allNoindex = distScan?.allNoindex === true;
     if (emdash) {
       assertEmdashWorkerEntry(handoff.inputs.project_root);
-    } else if (!noindex.allNoindex) {
+    } else if (!allNoindex) {
       assertSitemapFinalizerPair(handoff);
     }
     await assertAstroBuildScript(handoff);
@@ -2205,7 +2218,7 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence | JoinP
         halt("HEADERS_STALE", `${publicHeadersPath} differs from ${distHeadersPath}: publish the build _headers as public/_headers before prep`, "prep/emit-deploy-config", context);
       }
     }
-    const { config: projectConfig, zoneIdReplaced } = await projectConfigFromPrep(handoff, preserved, noindex.allNoindex || emdash, uploadsDeclared);
+    const { config: projectConfig, zoneIdReplaced } = await projectConfigFromPrep(handoff, preserved, allNoindex || emdash, uploadsDeclared);
     let wranglerConfigPath: string | undefined;
     let forbiddenKeys: string[] = [];
     if (emdash) {
@@ -2230,7 +2243,8 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence | JoinP
       worker_name: projectConfig.worker.name,
       forbidden_routing_keys_present: forbiddenKeys,
       ...(zoneIdReplaced === undefined ? {} : { zone_id_replaced: zoneIdReplaced }),
-      ...(noindex.allNoindex ? { sitemap_skip: { reason: "all_noindex" as const, page_count: noindex.pageCount } } : {}),
+      ...(distScan === null ? {} : { dist_scan: { status: distScan.status, page_count: distScan.pageCount } }),
+      ...(allNoindex && distScan !== null ? { sitemap_skip: { reason: "all_noindex" as const, page_count: distScan.pageCount } } : {}),
       iso_timestamp: new Date().toISOString(),
     };
     const evidencePath = path.join(path.dirname(handoff.outputs.log_path), PREP_EVIDENCE_NAME);
@@ -3030,9 +3044,14 @@ export const runBringUp = async (
       config = await persistLiveCommit(handoff.inputs.project_config_path, config, sourceProof.commit_sha, new Date().toISOString());
     }
     const livenessCheck = dryRun ? { skipped: true as const, reason: "dry_run" } : await checkLiveness(config.worker.workers_dev_url, config.worker.liveness_routes ?? ["/"], "validation/workers-dev-liveness");
-    const sitemapVerification = dryRun
+    const distScanDir = path.join(handoff.inputs.project_root, assetsDirectoryFor(config.worker));
+    const distScan = dryRun ? null : await detectAllNoindexDist(distScanDir, "validation/sitemap-host");
+    if (distScan?.status === "missing") {
+      halt("BUILD_OUTPUT_MISSING", "required build output folder is missing", "validation/sitemap-host", { path: distScanDir });
+    }
+    const sitemapVerification = distScan === null
       ? { skipped: true as const, reason: "dry_run" }
-      : (await detectAllNoindexDist(path.join(handoff.inputs.project_root, config.worker.output_dir), "validation/sitemap-host")).allNoindex
+      : distScan.allNoindex
         ? { skipped: true as const, reason: "all_noindex" }
         : await verifyDeployedSitemap(config.worker.workers_dev_url, config.worker.canonical_host, "validation/sitemap-host");
     const livenessObservedAt = new Date().toISOString();
@@ -3063,6 +3082,7 @@ export const runBringUp = async (
       workers_dev_url: config.worker.workers_dev_url,
       liveness_check: livenessCheck,
       sitemap_verification: sitemapVerification,
+      ...(distScan === null ? {} : { dist_scan: { status: distScan.status, page_count: distScan.pageCount } }),
       wrangler_invocations: wrangler.invocations,
       iso_timestamp: livenessObservedAt,
     };
