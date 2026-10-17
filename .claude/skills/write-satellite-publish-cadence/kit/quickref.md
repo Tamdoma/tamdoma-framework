@@ -19,7 +19,7 @@ The five suggestion classes are new articles, refresh-without-rewrite, within-si
 
 Configuration and curation:
 
-- Per-class caps live in `network-config.json` under `drip_cadence`; defaults are documented in `data/cadence-defaults.json`.
+- Per-class caps live in `.spec/workspaces/seo/satellite-network/<network_id>/satellite-network-config.json` under `drip_cadence`; defaults are documented in `data/cadence-defaults.json`.
 - Site pages come from `03-ia/sitemap.json` entries intersected with `04-content/weave-manifest.json` slugs, ordered as the sitemap lists them; each page body is hashed from `04-content/pages/<slug>.md` and feeds `source_body_sha256` on cycle ideas.
 - New-article drafts carry `subject`, `title`, `slug`, and `group`; the slug is authored on the suggestion, never derived from the title. `group` comes from the same-site `03-ia/sitemap.json` `topic_hub` groups, sitemap order: `article` requires nonempty `group`, `blog_post` (parent `/`) requires `group` null.
 - New-article drafts are pre-filtered on folded title plus exact slug seeded from every readable sitemap in ledger order; a duplicate drops and counts in `titles_dropped_duplicate` on the run log.
