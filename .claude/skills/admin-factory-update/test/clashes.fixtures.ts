@@ -12,6 +12,7 @@ import {
   git,
   gitTry,
   runRunner,
+  runRunnerWithGenesis,
   setupPair,
   snapshotInventory,
   writeFile,
@@ -24,7 +25,7 @@ const NL = String.fromCharCode(10);
 const expectClash = (pair: ReturnType<typeof setupPair>, head: string, refused: string): void => {
   const before = snapshotInventory(pair.consumerDir);
   const markerBytes = readFileSync(path.join(pair.consumerDir, MARKER), "utf8");
-  const result = runRunner(pair.consumerDir, []);
+  const result = runRunnerWithGenesis(pair.consumerDir, [], pair.oldReleaseSha);
   if (result.exitCode !== 1) {
     throw new Error("expected refusal exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }

@@ -15,6 +15,7 @@ import {
   git,
   ownedFiles,
   runRunner,
+  runRunnerWithGenesis,
   setupPair,
   snapshotInventory,
 } from "./fixture-harness";
@@ -39,7 +40,7 @@ const NL = String.fromCharCode(10);
   if (owned.includes("ret/mine.md")) {
     throw new Error("consumer sibling entered owned set");
   }
-  const result = runRunner(pair.consumerDir, []);
+  const result = runRunnerWithGenesis(pair.consumerDir, [], pair.oldReleaseSha);
   if (result.exitCode !== 0) {
     throw new Error("retired run failed: exit=" + String(result.exitCode) + " err=" + result.stderr.slice(0, 500));
   }

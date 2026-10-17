@@ -14,6 +14,7 @@ import {
   cleanupPair,
   git,
   runRunner,
+  runRunnerWithGenesis,
   setupPair,
   snapshotInventory,
 } from "./fixture-harness";
@@ -46,7 +47,7 @@ const installedVersion = (dir: string, dep: string): string =>
     consumerExtraFiles: { "package.json": consumer.pkg, "bun.lock": consumer.lock, ".npmrc": "registry=" + reg.url + NL },
   });
   const dir: string = pair.consumerDir;
-  const result = runRunner(dir, []);
+  const result = runRunnerWithGenesis(dir, [], pair.oldReleaseSha);
   if (result.exitCode !== 0) {
     throw new Error("A6 run failed: exit=" + String(result.exitCode) + " out=" + result.stdout.slice(0, 500) + " err=" + result.stderr.slice(0, 500));
   }
@@ -95,7 +96,7 @@ const installedVersion = (dir: string, dep: string): string =>
     consumerExtraFiles: { ".npmrc": "registry=" + reg.url + NL },
   });
   const dir: string = pair.consumerDir;
-  const result = runRunner(dir, []);
+  const result = runRunnerWithGenesis(dir, [], pair.oldReleaseSha);
   if (result.exitCode !== 0) {
     throw new Error("group move run failed: exit=" + String(result.exitCode) + " out=" + result.stdout.slice(0, 500) + " err=" + result.stderr.slice(0, 500));
   }
@@ -136,7 +137,7 @@ const installedVersion = (dir: string, dep: string): string =>
   });
   const dir: string = pair.consumerDir;
   const before = snapshotInventory(dir);
-  const stopped = runRunner(dir, []);
+  const stopped = runRunnerWithGenesis(dir, [], pair.oldReleaseSha);
   if (stopped.exitCode !== 2) {
     throw new Error("changed-version move: expected exit 2, got " + String(stopped.exitCode) + " out=" + stopped.stdout.slice(0, 500) + " err=" + stopped.stderr.slice(0, 500));
   }

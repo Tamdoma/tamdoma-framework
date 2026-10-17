@@ -13,6 +13,7 @@ import {
   assertTreeUnchanged,
   cleanupPair,
   runRunner,
+  runRunnerWithGenesis,
   setupPair,
   snapshotInventory,
 } from "./fixture-harness";
@@ -187,7 +188,7 @@ const readPkg = (dir: string): Record<string, unknown> => JSON.parse(readFileSyn
   });
   const dir: string = pair.consumerDir;
   const before = snapshotInventory(dir);
-  const result = runRunner(dir, []);
+  const result = runRunnerWithGenesis(dir, [], pair.oldReleaseSha);
   if (result.exitCode !== 1) {
     throw new Error("dropped bun.lock: expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }

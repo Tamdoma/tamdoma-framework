@@ -82,7 +82,7 @@ git(consumerDir, ["fetch", "-q", "tamdomasource"]);
 
 const ownedR2 = ownedFiles(consumerDir, r1, r2);
 const beforeR2 = snapshotInventory(consumerDir);
-const update = runRunner(consumerDir, [r2]);
+const update = runRunnerWithGenesis(consumerDir, [r2], pair.oldReleaseSha);
 if (update.exitCode !== 0) {
   throw new Error("marker-backed update failed: exit=" + String(update.exitCode) + " out=" + update.stdout.slice(0, 500) + " err=" + update.stderr.slice(0, 500));
 }

@@ -126,7 +126,22 @@ const done = spawnBun(GENESIS_RUNNER, consumerDir, ["--genesis", OLD_BASE]);
 if (done.exitCode !== 0) {
   throw new Error("adoption run failed: exit=" + String(done.exitCode) + " out=" + done.stdout.slice(0, 500) + " err=" + done.stderr.slice(0, 800));
 }
-assertOutsideOwnedUnchanged(before, snapshotInventory(consumerDir), ownedPlusShared);
+// The retired rule removes verbatim shipped files absent from the live
+// tree; run-delta-scan.ts shipped at the old base and exists nowhere now,
+// and release-workflow-strip dropped release-branch.yml from releases, so
+// both removals are the allowed outside-owned changes.
+const afterAdopt = snapshotInventory(consumerDir);
+if (afterAdopt[".claude/skills/admin-factory-update/scripts/run-delta-scan.ts"] !== undefined) {
+  throw new Error("retired run-delta-scan.ts survived adoption");
+}
+if (afterAdopt[".github/workflows/release-branch.yml"] !== undefined) {
+  throw new Error("retired release-branch.yml survived adoption");
+}
+const ownedPlusRetired = ownedPlusShared.concat([
+  ".claude/skills/admin-factory-update/scripts/run-delta-scan.ts",
+  ".github/workflows/release-branch.yml",
+]);
+assertOutsideOwnedUnchanged(before, afterAdopt, ownedPlusRetired);
 assertOwnedMatchesRelease(consumerDir, releaseSha, owned);
 assertMarker(consumerDir, releaseSha);
 assertCommitDelta(consumerDir, pre, 1);

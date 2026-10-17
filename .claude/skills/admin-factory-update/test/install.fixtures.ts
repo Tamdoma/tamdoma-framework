@@ -16,6 +16,7 @@ import {
   ownedFiles,
   publishRelease,
   runRunner,
+  runRunnerWithGenesis,
   setupPair,
   snapshotInventory,
   writeFile,
@@ -49,7 +50,7 @@ const installedVersion = (consumerDir: string, dep: string): string => {
     consumerExtraFiles: { ".npmrc": "registry=" + reg.url + NL },
   });
   const release1 = pair.releaseSha as string;
-  const first = runRunner(pair.consumerDir, []);
+  const first = runRunnerWithGenesis(pair.consumerDir, [], pair.oldReleaseSha);
   if (first.exitCode !== 0) {
     throw new Error("first run failed: exit=" + String(first.exitCode) + " err=" + first.stderr.slice(0, 500));
   }
@@ -71,7 +72,7 @@ const installedVersion = (consumerDir: string, dep: string): string => {
     throw new Error("fixture setup wrong: node_modules missing before second run");
   }
   const owned = ownedFiles(pair.consumerDir, release1, release2);
-  const second = runRunner(pair.consumerDir, []);
+  const second = runRunnerWithGenesis(pair.consumerDir, [], pair.oldReleaseSha);
   if (second.exitCode !== 0) {
     throw new Error("second run failed: exit=" + String(second.exitCode) + " err=" + second.stderr.slice(0, 500));
   }
@@ -108,7 +109,7 @@ const installedVersion = (consumerDir: string, dep: string): string => {
   });
   const release = pair.releaseSha as string;
   const owned = ownedFiles(pair.consumerDir, pair.oldReleaseSha, release);
-  const done = runRunner(pair.consumerDir, []);
+  const done = runRunnerWithGenesis(pair.consumerDir, [], pair.oldReleaseSha);
   if (done.exitCode !== 0) {
     throw new Error("consumer-lock run failed: exit=" + String(done.exitCode) + " out=" + done.stdout.slice(0, 500) + " err=" + done.stderr.slice(0, 500));
   }

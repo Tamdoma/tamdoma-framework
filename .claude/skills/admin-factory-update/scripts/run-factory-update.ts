@@ -31,7 +31,7 @@ export type TreeEntry = { path: string; mode: string; blob: string };
 export type Tree = ReadonlyMap<string, TreeEntry>;
 export type Operation = { kind: "write"; path: string } | { kind: "remove"; path: string };
 export type Refusal = { path: string; reason: "file-dir-clash" | "consumer-path" | "unmatched-overlap" | "dirty" | "reserved" };
-export type UpdatePlan = { operations: Operation[]; localEdits: string[]; refusals: Refusal[] };
+export type UpdatePlan = { operations: Operation[]; localEdits: string[]; unresolvedRetired: string[]; refusals: Refusal[] };
 export type PlanInput = { head: Tree; incoming: Tree; installed: Tree | null; shipped: ReadonlySet<string> | null; excluded: ReadonlySet<string> };
 export type Worktree = { tracked: ReadonlySet<string>; untracked: ReadonlySet<string>; ignored: ReadonlySet<string>; dirty: ReadonlySet<string>; types: ReadonlyMap<string, "file" | "dir" | "symlink"> };
 type PriorMarker = { bytes: string | null; tracked: boolean };
@@ -412,9 +412,25 @@ export const planUpdate = (input: PlanInput): UpdatePlan => {
       continue;
     }
   }
+  // Retired paths (#255): only previously shipped paths outside owned
+  // and protected are candidates. An exact shipped tuple removes it;
+  // any other HEAD blob is kept and previewed as unresolved.
+  const unresolvedRetired: string[] = [];
+  const shippedPaths: Set<string> = new Set<string>(input.shipped === null ? [] : [...input.shipped].map((tuple: string): string => tuple.slice(0, tuple.indexOf(NUL))));
+  for (const p of [...input.head.keys()].sort()) {
+    if (owned.has(p) || isProtected(p, input.excluded) || !shippedPaths.has(p)) {
+      continue;
+    }
+    const h: TreeEntry = input.head.get(p) as TreeEntry;
+    if (input.shipped !== null && input.shipped.has(tupleOf(h))) {
+      operations.push({ kind: "remove", path: p });
+    } else {
+      unresolvedRetired.push(p);
+    }
+  }
   localEdits.sort();
   refusals.sort((a: Refusal, b: Refusal): number => a.path.localeCompare(b.path));
-  return { operations: operations, localEdits: localEdits, refusals: refusals };
+  return { operations: operations, localEdits: localEdits, unresolvedRetired: unresolvedRetired, refusals: refusals };
 };
 // Worktree facts gathered once (D7): tracked entries with modes plus a
 // porcelain status with the fixed protected-path excludes.
@@ -775,24 +791,35 @@ export const runUpdateWithGenesis = (genesis: string): void => {
     const suffix: string = stagedList === "" ? "" : ": " + stagedList;
     failBoth("Index is not empty" + suffix, 1);
   }
-  // Markerless provenance (D2, R6, R7): one walk over differing paths
-  // union the shared paths whose HEAD and incoming tree entries differ;
-  // every walked tuple blob is read once via the cache and deduped per
-  // path. Identical shared entries need no provenance (R5), and shipped
+  // Provenance (D2, R6, R7, #255): one walk over the retired candidates
+  // union, on markerless runs, the differing incoming paths; every
+  // walked tuple blob is read once via the cache and deduped per path.
+  // Identical shared entries need no provenance (R5), and shipped
   // tuples are the sole filter: a verbatim old-release file at HEAD is a
   // shipped tuple, so adoption survives while a never-shipped blob has
   // no tuple and still refuses.
+  const retiredCandidates: Set<string> = new Set<string>();
+  {
+    const owned: Set<string> = ownedPaths({ installed: installedTree, head: headTree, incoming: incomingTree, excluded: SHARED_SET });
+    for (const p of headTree.keys()) {
+      if (!owned.has(p) && !isProtected(p, SHARED_SET)) {
+        retiredCandidates.add(p);
+      }
+    }
+  }
   let shipped: ReadonlySet<string> | null = null;
   const shippedTexts: Map<string, string[]> = new Map<string, string[]>();
-  if (installedTree === null) {
-    const wanted: Set<string> = new Set<string>();
-    for (const [p, n] of incomingTree) {
-      const h: TreeEntry | undefined = headTree.get(p);
-      if (h === undefined) {
-        continue;
-      }
-      if (!entriesEqual(h, n)) {
-        wanted.add(p);
+  {
+    const wanted: Set<string> = new Set<string>(retiredCandidates);
+    if (installedTree === null) {
+      for (const [p, n] of incomingTree) {
+        const h: TreeEntry | undefined = headTree.get(p);
+        if (h === undefined) {
+          continue;
+        }
+        if (!entriesEqual(h, n)) {
+          wanted.add(p);
+        }
       }
     }
     if (wanted.size > 0) {
@@ -806,22 +833,24 @@ export const runUpdateWithGenesis = (genesis: string): void => {
           blobCache.set(blob, readBlobText(blob));
         }
       }
-      for (const t of tuples) {
-        const parts: string[] = t.split(NUL);
-        const p: string = parts[0] === undefined ? "" : parts[0];
-        const blob: string = parts[2] === undefined ? "" : parts[2];
-        if (!SHARED_SET.has(p)) {
-          continue;
+      if (installedTree === null) {
+        for (const t of tuples) {
+          const parts: string[] = t.split(NUL);
+          const p: string = parts[0] === undefined ? "" : parts[0];
+          const blob: string = parts[2] === undefined ? "" : parts[2];
+          if (!SHARED_SET.has(p)) {
+            continue;
+          }
+          const text: string | undefined = blobCache.get(blob);
+          if (text === undefined) {
+            continue;
+          }
+          const list: string[] = shippedTexts.get(p) ?? [];
+          if (!list.includes(text)) {
+            list.push(text);
+          }
+          shippedTexts.set(p, list);
         }
-        const text: string | undefined = blobCache.get(blob);
-        if (text === undefined) {
-          continue;
-        }
-        const list: string[] = shippedTexts.get(p) ?? [];
-        if (!list.includes(text)) {
-          list.push(text);
-        }
-        shippedTexts.set(p, list);
       }
     }
   }
@@ -890,6 +919,9 @@ export const runUpdateWithGenesis = (genesis: string): void => {
     }
     for (const p of plan.localEdits) {
       outLine("local-edit: " + p);
+    }
+    for (const p of plan.unresolvedRetired) {
+      outLine("unresolved-retired: " + p);
     }
     for (const r of sharedResults) {
       let note: string = r.note;

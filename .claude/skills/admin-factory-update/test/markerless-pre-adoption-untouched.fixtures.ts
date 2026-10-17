@@ -1,9 +1,10 @@
 #!/usr/bin/env bun
-// Markerless pre-adoption untouched (C9b5, L1): R0 ships shared/legacy.md
-// and R1 drops it. A markerless adoption retires nothing, so legacy.md
-// survives the adoption untouched, and the following marker-backed update
-// to a worker-published R2 still cannot see it: it sits outside every
-// installed/incoming union forever.
+// Markerless adoption retires shipped leftovers (#255, brief 1): R0 ships
+// shared/legacy.md and R1 drops it. The retired rule runs on every update,
+// so the markerless adoption removes legacy.md while the consumer-authored
+// shared/mine.md and issues/ stay. The following marker-backed update to a
+// worker-published R2 keeps both outcomes: legacy.md stays gone, mine.md
+// stays put.
 
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -12,12 +13,9 @@ import {
   MARKER,
   assertCommitDelta,
   assertMarker,
-  assertOutsideOwnedUnchanged,
-  assertOwnedMatchesRelease,
   assertTreeUnchanged,
   cleanupPair,
   git,
-  ownedFiles,
   publishRelease,
   runRunner,
   runRunnerWithGenesis,
@@ -29,14 +27,18 @@ import {
 const NL: string = String.fromCharCode(10);
 const LEGACY: string = "shared/legacy.md";
 const LEGACY_BYTES: string = "legacy content shipped only before adoption\n";
+const MINE: string = "shared/mine.md";
+const MINE_BYTES: string = "consumer-authored, never shipped\n";
 
 // R1 drops legacy.md and edits docs/keep.md so provenance differs from
-// HEAD: without a differing shipped path the genesis walk never runs and
-// the production runner would adopt without ever failing on genesis.
+// HEAD: without a differing shipped path the genesis walk never ran before
+// the retired rule existed, and the red probe below still proves the
+// production runner would fail on unreachable genesis.
 const pair = setupPair({
   marker: "none",
   frameworkBase: { [LEGACY]: LEGACY_BYTES },
   frameworkUpdate: { [LEGACY]: null, "docs/keep.md": "# Docs\n\nR1 edit.\n" },
+  consumerExtraFiles: { [MINE]: MINE_BYTES },
 });
 const consumerDir = pair.consumerDir;
 const r1 = pair.releaseSha as string;
@@ -55,40 +57,42 @@ if (existsSync(path.join(consumerDir, MARKER))) {
   throw new Error("marker exists before adoption");
 }
 
-// Adopt R1: markerless plans produce no remove, so legacy.md survives.
-const ownedAdopt = ownedFiles(consumerDir, r1, r1);
-const beforeAdopt = snapshotInventory(consumerDir);
+// Adopt R1: the retired rule removes legacy.md (its tuple shipped in R0)
+// while mine.md, never shipped, stays.
 const adopt = runRunnerWithGenesis(consumerDir, [], pair.oldReleaseSha);
 if (adopt.exitCode !== 0) {
   throw new Error("adoption failed: exit=" + String(adopt.exitCode) + " out=" + adopt.stdout.slice(0, 500) + " err=" + adopt.stderr.slice(0, 500));
 }
-assertOutsideOwnedUnchanged(beforeAdopt, snapshotInventory(consumerDir), ownedAdopt);
-assertOwnedMatchesRelease(consumerDir, r1, ownedAdopt);
-assertMarker(consumerDir, r1);
-if (readFileSync(path.join(consumerDir, LEGACY), "utf8") !== LEGACY_BYTES) {
-  throw new Error("legacy.md touched by adoption");
+if (existsSync(path.join(consumerDir, LEGACY))) {
+  throw new Error("adoption did not remove retired shipped file");
 }
+if (readFileSync(path.join(consumerDir, MINE), "utf8") !== MINE_BYTES) {
+  throw new Error("consumer-authored file touched by adoption");
+}
+if (!existsSync(path.join(consumerDir, "issues/consumer-note.md"))) {
+  throw new Error("consumer issues file touched by adoption");
+}
+assertMarker(consumerDir, r1);
 
-// Worker publishes R2; the marker-backed update still leaves legacy.md
-// alone because it is in neither installed (R1) nor incoming (R2).
+// Worker publishes R2; the marker-backed update keeps the outcomes:
+// legacy.md stays removed, mine.md stays untouched.
 writeFile(pair.frameworkDir, "docs/keep.md", "# Docs\n\nR2 edit.\n");
 git(pair.frameworkDir, ["add", "-A"]);
 git(pair.frameworkDir, ["commit", "-m", "framework r2"]);
 const r2 = publishRelease(pair.frameworkDir);
 git(consumerDir, ["fetch", "-q", "tamdomasource"]);
 
-const ownedR2 = ownedFiles(consumerDir, r1, r2);
-const beforeR2 = snapshotInventory(consumerDir);
-const update = runRunner(consumerDir, [r2]);
+const update = runRunnerWithGenesis(consumerDir, [r2], pair.oldReleaseSha);
 if (update.exitCode !== 0) {
   throw new Error("marker-backed update failed: exit=" + String(update.exitCode) + " out=" + update.stdout.slice(0, 500) + " err=" + update.stderr.slice(0, 500));
 }
-assertOutsideOwnedUnchanged(beforeR2, snapshotInventory(consumerDir), ownedR2);
-assertOwnedMatchesRelease(consumerDir, r2, ownedR2);
 assertMarker(consumerDir, r2);
 assertCommitDelta(consumerDir, pair.pre, 2);
-if (readFileSync(path.join(consumerDir, LEGACY), "utf8") !== LEGACY_BYTES) {
-  throw new Error("legacy.md touched by marker-backed update");
+if (existsSync(path.join(consumerDir, LEGACY))) {
+  throw new Error("legacy.md reappeared after R2 update");
+}
+if (readFileSync(path.join(consumerDir, MINE), "utf8") !== MINE_BYTES) {
+  throw new Error("consumer-authored file touched by R2 update");
 }
 cleanupPair(pair);
-process.stdout.write("markerless-pre-adoption-untouched-ok\n");
+process.stdout.write("markerless-adoption-retires-ok\n");
