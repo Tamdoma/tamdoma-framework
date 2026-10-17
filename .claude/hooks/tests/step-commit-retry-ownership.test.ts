@@ -613,3 +613,35 @@ test('T9: a hash-matching predecessor page whose work item the retry did not ver
   expect(lines.some((l) => l.includes(pg('t9','p2.md')) && l.includes('not covered')),
     'hold names the coverage gap, got: ' + JSON.stringify(lines)).toBe(true);
 });
+
+
+test('F1: a failed predecessor admission baseline cannot authorize pre-existing pages', () => {
+  writeBlueprintState('auto-phase', 0);
+  const first = makeHandoff('baseline-error', { blueprint: BLUEPRINT, phase: 'auto-phase', items: [u1('baseline-error')] });
+  write(pg('baseline-error','p1.md'), 'pre-existing user bytes\n');
+  const originalPath = process.env.PATH;
+  process.env.PATH = '/no-git-for-admission';
+  try {
+    admit(first.rel, first.handoff);
+  } finally {
+    process.env.PATH = originalPath;
+  }
+  expect(dispatchRecord(first.rel).baseline?.error).toBeDefined();
+  writeResidueLog(first.logPath, ['u1'], 'u1 remaining');
+  completeDispatch(dispatchRecord(first.rel), { skillName: SKILL, argsPath: first.rel, handoff: first.handoff });
+  expect(dispatchRecord(first.rel).completion_outcome).toBe('blocked');
+
+  const retry = retryHandoff(first);
+  admit(retry.rel, retry.handoff);
+  writeFactsLog(retry.logPath, [{ id: 'u1', result: 'done' }]);
+  const before = headSha();
+  const lines = captureStderr(() => {
+    completeDispatch(dispatchRecord(retry.rel), { skillName: SKILL, argsPath: retry.rel, handoff: retry.handoff });
+  });
+
+  expect(headSha(), 'pre-existing page never commits').toBe(before);
+  expect(git(['status', '--porcelain', '-uall', '--', pg('baseline-error','p1.md')])).toContain('?? rt-baseline-error/p1.md');
+  expect(fs.readFileSync(path.join(project.root, pg('baseline-error','p1.md')), 'utf8')).toBe('pre-existing user bytes\n');
+  expect(lines.some((line) => line.includes(pg('baseline-error','p1.md')) && line.includes('baseline')),
+    'hold names missing admission baseline proof, got: ' + JSON.stringify(lines)).toBe(true);
+});
