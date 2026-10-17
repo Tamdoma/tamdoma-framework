@@ -138,9 +138,10 @@ After any context clear or session restart in blueprint mode:
    - derive the effective phase sequence from `blueprint`, `selected_extension_ids`, and the extension registry
    - `phase` exists in the effective sequence
    - `current_phase_index` points at the same effective phase
+   - `phase_entered_at` is present and finite
    - any stated next action still matches the blueprint progression
 5. If root `blueprint_call` is non-null, verify the active workspace and resolved blueprint match `callee_workspace` and `callee_blueprint`, and verify the caller fields still resolve to an existing caller phase. If any check fails, halt and repair before spawning anything.
-6. If state and blueprint disagree, repair `state.md` before spawning anything.
+6. If state and blueprint disagree, repair `state.md` before spawning anything. A stale index or a missing entry time repairs with `bun .claude/workflow/scripts/reconcile-phase.ts`.
 
 `selected_extension_ids` and `extension_selection_log` are recovered only from
 the freshly-read workspace runtime `state.md`. Do not reconstruct selected
