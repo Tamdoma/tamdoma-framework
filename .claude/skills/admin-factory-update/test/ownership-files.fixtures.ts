@@ -89,8 +89,8 @@ const OPTS = {
     if (bad.test(check.stdout)) {
       throw new Error("check output operates on consumer path " + rel + ": " + JSON.stringify(check.stdout));
     }
-    if (!check.stdout.includes("unresolved-retired: " + rel + NL)) {
-      throw new Error("check output missing unresolved-retired " + rel + ": " + JSON.stringify(check.stdout));
+    if (check.stdout.includes("unresolved-retired: " + rel)) {
+      throw new Error("check classified never-shipped consumer path " + rel + " as retired: " + JSON.stringify(check.stdout));
     }
   }
   cleanupPair(pair);

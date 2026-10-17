@@ -59,8 +59,11 @@ const README_BYTES: string = "# Fixture\n\nshipped seed, dropped in R1\n";
   if (!lines.includes("remove: " + MATCHED)) {
     throw new Error("check missing removal line: " + JSON.stringify(check.stdout.slice(0, 500)));
   }
-  if (!lines.includes("unresolved-retired: " + EDITED) || !lines.includes("unresolved-retired: " + ONLY)) {
-    throw new Error("check missing unresolved-retired lines: " + JSON.stringify(check.stdout.slice(0, 500)));
+  if (!lines.includes("unresolved-retired: " + EDITED)) {
+    throw new Error("check missing unresolved-retired line: " + JSON.stringify(check.stdout.slice(0, 500)));
+  }
+  if (lines.includes("unresolved-retired: " + ONLY) || lines.some((line: string): boolean => line.includes(ONLY))) {
+    throw new Error("check classified never-shipped consumer path: " + JSON.stringify(check.stdout));
   }
   if (lines.some((line: string): boolean => line.includes("README.md") && !line.startsWith("shared:"))) {
     throw new Error("check named shared README.md as a retired candidate: " + JSON.stringify(check.stdout));
