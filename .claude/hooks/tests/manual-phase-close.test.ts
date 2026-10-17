@@ -40,7 +40,7 @@ import { invalidateCache as skillRegistryInvalidateCache } from '../infrastructu
 import { invalidateGitConfigCache } from '../infrastructure/git-config';
 import { openDeclaredOutputAuthority } from '../pretool/declared-output-window';
 import { completeDispatch } from '../posttool/skill-completion';
-import type { SkillDispatch } from '../infrastructure/hook-state-core';
+import { mutateHookStateStrict, type SkillDispatch } from '../infrastructure/hook-state-core';
 import type { ParsedHandoff } from '../types';
 
 const SOURCE_ROOT = path.resolve(__dirname, '../../..');
@@ -223,6 +223,16 @@ function completeWorkerPhase(opts: WorkerPhaseOpts): void {
     sessionId: SESSION,
     skillName: opts.skill,
     toolUseId: `tu-${n}`
+  });
+
+  // The checked progression refuses dispatches opened at the same ms tick
+  // the phase was entered (the restart case). Real hook processes are
+  // separated enough to never collide; in-process this fixture does, so the
+  // record is stamped strictly after phase_entered_at, matching production.
+  const enteredAt = Number(readWorkspaceFrontmatter(opts.ws).phase_entered_at);
+  mutateHookStateStrict((state) => {
+    const rec = state.skill_dispatches?.[handoffRel];
+    if (rec !== undefined && rec.opened_at <= enteredAt) rec.opened_at = enteredAt + 1;
   });
 
   // The step's outputs: files under the declared deliverable dir plus any
