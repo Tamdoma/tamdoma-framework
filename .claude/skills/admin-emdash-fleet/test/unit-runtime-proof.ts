@@ -98,16 +98,17 @@ const main = async (): Promise<void> => {
   for (const file of unitFiles) await run(["systemctl", "--user", "link", "--runtime", file]);
   await run(["systemctl", "--user", "daemon-reload"]);
 
-  const expectedArgv = (script: string, outFile: string): string[] => [process.execPath, script, "--fleet", fleetPath, outFile];
+  const expectedArgv = (script: string): string[] => [process.execPath, script, "--fleet", fleetPath];
   for (const [index, name] of UNIT_NAMES.entries()) {
     const kind = index === 0 ? "backup" : "health";
     await run(["systemctl", "--user", "start", name]);
     const observed = JSON.parse(await waitFor(outFiles[kind], name)) as { argv: string[]; cwd: string; path: string };
-    const expected = expectedArgv(receivers[kind], outFiles[kind]);
+    const expected = expectedArgv(receivers[kind]);
     if (JSON.stringify(observed.argv) !== JSON.stringify(expected)) {
       throw new ProofFailure(`${name} argv mismatch\nobserved: ${JSON.stringify(observed.argv)}\nexpected: ${JSON.stringify(expected)}`);
     }
-    if (observed.cwd !== repoPath) throw new ProofFailure(`${name} cwd ${observed.cwd} != ${repoPath}`);
+    const normalizedRepo = repoPath.replace(/\/+$/, "");
+    if (observed.cwd !== normalizedRepo) throw new ProofFailure(`${name} cwd ${observed.cwd} != ${normalizedRepo}`);
     if (observed.path !== unitPath) throw new ProofFailure(`${name} PATH ${observed.path} != ${unitPath}`);
 
     const shown = await run(["systemctl", "--user", "show", name, "-p", "Environment", "-p", "Result", "-p", "ExecMainStatus"]);
@@ -125,10 +126,14 @@ const main = async (): Promise<void> => {
   const capturedPath = renderedPath.slice('Environment="PATH='.length, -1);
   const clean = (extra: Record<string, string> = {}): Record<string, string> => childEnv({ ...process.env, PATH: capturedPath, ...extra });
 
+  // akrogon run-check stubs DBUS_SESSION_BUS_ADDRESS to /nonexistent, which
+  // systemd-run --user tries before XDG_RUNTIME_DIR; drop it for these spawns.
+  const busEnv = { ...process.env };
+  delete busEnv.DBUS_SESSION_BUS_ADDRESS;
   const transient = (args: string[], allowFail = false) =>
     run(
       ["systemd-run", "--user", "--wait", "--pipe", "--collect", "--expand-environment=no", "/usr/bin/env", "-i", ...args],
-      { allowFail },
+      { env: busEnv, allowFail },
     );
   for (const tool of REQUIRED_TOOLS) {
     const found = await transient([`PATH=${capturedPath}`, "which", tool], true);
@@ -139,10 +144,11 @@ const main = async (): Promise<void> => {
   // /usr/bin/env node shebang fails by name with 127.
   const nodeBin = await which("node");
   if (nodeBin === null) throw new ProofFailure("node is not on the install PATH; cannot prove the omission");
-  const nodeUnderCaptured = await run(["/usr/bin/env", "-i", `PATH=${capturedPath}`, "which", "node"]);
-  const exclude = new Set([path.dirname(nodeBin), path.dirname(nodeUnderCaptured.stdout.trim())]);
-  const restricted = Array.from(new Set([path.dirname("/usr/bin/env"), "/usr/bin", "/bin"])).filter((dir) => !exclude.has(dir)).join(":");
-  if ((await run(["/usr/bin/env", "-i", `PATH=${restricted}`, "which", "node"], { allowFail: true })).code === 0) {
+  // A PATH omitting node entirely: an empty scratch dir, so no manager or
+  // system directory can reach it. env/which run by absolute path.
+  const restricted = path.join(scratch, "nodeless-bin");
+  mkdirSync(restricted, { recursive: true });
+  if ((await run(["/usr/bin/env", "-i", `PATH=${restricted}`, "/usr/bin/which", "node"], { allowFail: true })).code === 0) {
     throw new ProofFailure(`restricted PATH still resolves node: ${restricted}`);
   }
 
