@@ -16,3 +16,15 @@ seats:
     pane: wA:pMS
     harness: codex
     session: 01a12490-2041-7dc1-9f01-cf94bb25bd36
+  - seat: A
+    pane: wA:pMT
+    harness: claude
+    session: 773ba851-3d2f-4491-861b-1432f9e5c45a
+  - seat: B
+    pane: wA:pMS
+    harness: codex
+    session: 01a13578-96c9-7ec3-b4f7-6adfe5193e3c
+  - seat: C
+    pane: wA:pTE
+    harness: pi
+    session: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework--/2026-10-15T17-01-52-602Z_01a14083-5a5a-7154-8978-2268f0cfb5dd.jsonl

@@ -1,0 +1,32 @@
+slug: pilot-trials
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by:
+  - block-ledger
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tGW
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p0Y
+  B: wA:p0Z
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-16T22:18:51.885Z
+frozen:
+  .claude/hooks/tests/satellite-replay-consumer.test.ts: 8611d509e370f0ed630a319f4b53ca172eef082c
+  .claude/hooks/tests/satellite-trial-cases.test.ts: 79c7b1a7aa4b2b3ad3ecd568282c459fb6aef235
+  .claude/hooks/tests/satellite-trial-ledger.test.ts: 24cce871eddfa242e68531b65a7fe8a27ccbcb2f
+  .claude/hooks/tests/satellite-trial.test.ts: a0d93345ef4edebbf72b0e0646ed29eba1df7e79
+frozen_cited: []

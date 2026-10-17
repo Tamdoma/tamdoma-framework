@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Cloudflare static assets `_headers` rules on workers.dev, version URLs and review `ASSETS` responses
+    command: bun --env-file=<framework .env> issues/chart/workers-deploy-run/slots/probe-p2.ts
+    identity: deploy registry account tamdoma-primary (TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN, TAMDOMA_CF_ACCOUNT_ID, framework .env)
+    target: throwaway Worker wdr-headers-probe-20261016 on withered-silence-050f.workers.dev
+    version: wrangler 4.143.1 (data/wrangler-version.txt)
+    date: '2026-10-16'
+    result: PASSED. Plain and review configs, `/` and `/style.css`, workers.dev host and version URL all carried the rendered CSP, nosniff, Referrer-Policy, X-Frame-Options and X-Robots-Tag noindex. The review wrapper reconciled the CSP on HTML and kept the rendered CSP on CSS.
+    cleanup: wrangler delete --force succeeded, API list read back absent, URL returned 404 error 1042 after propagation
+    limits: one HTML and one CSS asset; custom-domain exclusion not exercised; Worker-generated (EmDash) responses not covered, by decision Q2
+    record: issues/chart/workers-deploy-run/forks/headers-owner.md

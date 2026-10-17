@@ -1,0 +1,28 @@
+{
+  "capture_date": "2026-10-16",
+  "captured_at": "2026-10-16T10:01:37.551Z",
+  "capture_command": "cd <pages pin root> && bun --env-file=<framework>/.env p1.ts",
+  "identity_label": "network-config cf_hosting_pool capture-tamdoma-primary",
+  "normalization": {
+    "method": "one format-preserving replacement map per run over every stream and written file, after the production redact()",
+    "kinds": [
+      "scratch-path",
+      "account-id",
+      "token-id",
+      "user-id",
+      "account-name",
+      "workers-dev-subdomain",
+      "home-path",
+      "email",
+      "signed-url"
+    ],
+    "unchanged": "probe-prefixed resource names and their IDs (synthetic, deleted after the run)"
+  },
+  "delegated_version": null,
+  "duration_seconds": 0.47,
+  "failure_ref": "F1 whoami --json refusal (satellite-deploy-truth #185)",
+  "reproduced": true,
+  "notes": [
+    "refusal observed live"
+  ]
+}

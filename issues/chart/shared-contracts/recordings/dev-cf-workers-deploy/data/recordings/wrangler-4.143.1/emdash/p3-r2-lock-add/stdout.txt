@@ -1,0 +1,5 @@
+
+ ⛅️ wrangler 4.143.1 (update available 4.151.1)
+───────────────────────────────────────────────
+Adding lock rule 'backups-30d' to bucket 'probe-20261016-c1-backup-rules'...
+✨ Added lock rule 'backups-30d' to bucket 'probe-20261016-c1-backup-rules'.

@@ -1,0 +1,97 @@
+slug: href-gate
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#201"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tGY
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p112
+  B: wA:p113
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-16T16:45:20.451Z
+frozen:
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/base-pass/project/.build-published.json: 5b45349a9b9eba05d0a57c6a0494d3b3d2fd5fc8
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/base-pass/project/astro.config.mjs: 22c48b77f0faf17305a4c8d1fdc04a28f6ab2b84
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/base-pass/project/dist/.build-origin.json: 5b45349a9b9eba05d0a57c6a0494d3b3d2fd5fc8
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/base-pass/project/dist/about.html: dc65f2e42647abaccae165a499fc1bc5143a9dc7
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/base-pass/project/dist/index.html: 0b95212ff8aea8086ac8e3b21c5aecc6691d3d76
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/base-pass/project/dist/products/widget-a.html: adc4a86d1db6bf14bf755d5f375db04e5e67fa82
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/emdash-media/project/.build-published.json: 5d196bea5121988dfafef3091a73fa9f660facc0
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/emdash-media/project/astro.config.mjs: 6ca0b2205cc59ba3b92fa2f034bdccbfab816c6c
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/emdash-media/project/dist/.build-origin.json: 5d196bea5121988dfafef3091a73fa9f660facc0
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/emdash-media/project/dist/about.html: 7dd1df20e3dd9a73f5460deb79b1701d77b2798d
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/emdash-media/project/dist/index.html: d3ab284923adf04a2d9cfbd915b0e229ace4153f
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/emdash-media/project/src/middleware.ts: e1e1090fa0e8bb59e983e4b02548f51508b10a55
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/emdash-media/project/src/pages/index.astro: 1796d3df4511a5b8a0482d6b7bab0435701fba82
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/emdash-media/project/src/worker.ts: 6090397167ffa97224f21f91580aad10054b9ee0
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/getstaticpaths-family/project/.build-published.json: 0fe53b2fa2718a48e3dfc664b568d0c6dcef9575
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/getstaticpaths-family/project/astro.config.mjs: f88905075b23df9f56f0efac7f3e8efc4458032c
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/getstaticpaths-family/project/dist/.build-origin.json: 0fe53b2fa2718a48e3dfc664b568d0c6dcef9575
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/getstaticpaths-family/project/dist/index.html: f766dd12bba9c0cf285849e5f26317b6fee05bee
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/getstaticpaths-family/project/dist/products/widget-a.html: adc4a86d1db6bf14bf755d5f375db04e5e67fa82
+  ".claude/skills/dev-build-astro/scripts/fixtures/href-gate/getstaticpaths-family/project/src/pages/products/[slug].astro": e9f099be4872e88161dbc4d9a7a59cfa3cc41154
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/missing-input/project/.build-published.json: cecb5ba2e9b4677f7f6a786508e646afe9253001
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/missing-input/project/astro.config.mjs: 6029b713752af086661711f30265ac8b9714db76
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/missing-target/project/.build-published.json: 6bb804ca3b472309200ceb3bf40a0abb5c6ece10
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/missing-target/project/astro.config.mjs: 50815d7a4842439a6797b25e4526e4a681365d92
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/missing-target/project/dist/.build-origin.json: 6bb804ca3b472309200ceb3bf40a0abb5c6ece10
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/missing-target/project/dist/index.html: dbe91b4be7ee00c5178dabea340eef34dd11192e
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/missing-target/project/dist/products/widget-a.html: c45040c6e4022e0e6ec9d848369f0fb3ed6d1b1d
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/no-links/project/.build-published.json: 9334440e489d01f7eda5172401a28ebd1f3ffaae
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/no-links/project/astro.config.mjs: 50815d7a4842439a6797b25e4526e4a681365d92
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/no-links/project/dist/.build-origin.json: 9334440e489d01f7eda5172401a28ebd1f3ffaae
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/no-links/project/dist/index.html: 7bd35d51edc9e0d491e4f14ca7dd9b469e541ee9
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/ok-variations/project/.build-published.json: 367ee97330ad22871a858fcf3a0b0e1a95416d9a
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/ok-variations/project/astro.config.mjs: 50815d7a4842439a6797b25e4526e4a681365d92
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/ok-variations/project/dist/.build-origin.json: 367ee97330ad22871a858fcf3a0b0e1a95416d9a
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/ok-variations/project/dist/_redirects: 43ab0d2452104c1f00b5cccf973ad2afe78286e3
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/ok-variations/project/dist/about.html: 7dd1df20e3dd9a73f5460deb79b1701d77b2798d
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/ok-variations/project/dist/docs/spec.pdf: 6089659d9d286a91c73a692f3143169716660918
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/ok-variations/project/dist/hidden.html: ab2afb8519bc927f4a009c8992e0113601dd3852
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/ok-variations/project/dist/index.html: e2387364105d35a54f3bbdc643e55292cb1bf128
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/ok-variations/project/dist/products/widget-a.html: adc4a86d1db6bf14bf755d5f375db04e5e67fa82
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/ok-variations/project/dist/thank-you/index.html: 02553ea14b9354aba1fe6797912cdc2d2d2984ef
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/redirect-loop/project/.build-published.json: 1eebfbb7f660f2e2e032f78adac65cc8c675717a
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/redirect-loop/project/astro.config.mjs: 50815d7a4842439a6797b25e4526e4a681365d92
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/redirect-loop/project/dist/.build-origin.json: 1eebfbb7f660f2e2e032f78adac65cc8c675717a
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/redirect-loop/project/dist/_redirects: fc32d48b92cdc31bf7082b8a99c8f162871137b7
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/redirect-loop/project/dist/index.html: fab575c9ad1369449d51ab11cdd539480fb07864
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/redirect-missing-terminal/project/.build-published.json: fe6e093116e7f04cfabb74e76caac7dcea0a6fa2
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/redirect-missing-terminal/project/astro.config.mjs: 50815d7a4842439a6797b25e4526e4a681365d92
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/redirect-missing-terminal/project/dist/.build-origin.json: fe6e093116e7f04cfabb74e76caac7dcea0a6fa2
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/redirect-missing-terminal/project/dist/_redirects: 6ce83f32fe170dcf3a0e1682694c0fadc17ddca1
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/redirect-missing-terminal/project/dist/index.html: 3779e8fd95ac537a85256f79712a8a4b8517823d
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/redirect-missing-terminal/project/dist/real.html: 29669a7626ff6c1eb80844b5f272cef7c775f9fb
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/ssr-missing/project/.build-published.json: 290069f97e0ad9d4a06333861cce83990f79d136
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/ssr-missing/project/astro.config.mjs: f88905075b23df9f56f0efac7f3e8efc4458032c
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/ssr-missing/project/dist/.build-origin.json: 290069f97e0ad9d4a06333861cce83990f79d136
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/ssr-missing/project/dist/index.html: e0afffd95095fca164061386c9a81ec882362134
+  ".claude/skills/dev-build-astro/scripts/fixtures/href-gate/ssr-missing/project/src/pages/locations/[slug].astro": 343294bbca5411bc8b15f3bf325595e838a1fd8d
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/ssr-pattern/project/.build-published.json: b9ab5dbfd29dc0ceaf64acf463efe222b6bcf6ba
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/ssr-pattern/project/astro.config.mjs: f88905075b23df9f56f0efac7f3e8efc4458032c
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/ssr-pattern/project/dist/.build-origin.json: b9ab5dbfd29dc0ceaf64acf463efe222b6bcf6ba
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/ssr-pattern/project/dist/index.html: d6d470af9fb473a08c4aa24029c8ac314c95220c
+  ".claude/skills/dev-build-astro/scripts/fixtures/href-gate/ssr-pattern/project/src/pages/locations/[slug].astro": 343294bbca5411bc8b15f3bf325595e838a1fd8d
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/zero-pages/project/.build-published.json: 3eba79fb2f1c9115b6f6cdc1fc707562b9ce09a7
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/zero-pages/project/astro.config.mjs: 50815d7a4842439a6797b25e4526e4a681365d92
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/zero-pages/project/dist/.build-origin.json: 3eba79fb2f1c9115b6f6cdc1fc707562b9ce09a7
+  .claude/skills/dev-build-astro/scripts/fixtures/href-gate/zero-pages/project/dist/readme.txt: c1b0730e0133447badcfd47fd144e254807b06e1
+  .claude/skills/dev-build-astro/scripts/fixtures/nav-closure/dangling-target/project/dist/index.html: cfd012e0cf312cb18a307a7ad2b9796f7e8c33b6
+  .claude/skills/dev-build-astro/scripts/verify-href-gate.js: 76e9d86abef5c3e05a641bb4f26b42e6a6219668
+  package.json: b350e6c8d6fee812e8fc0563e8d3b3c458982b8f
+frozen_cited: []

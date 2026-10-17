@@ -1,0 +1,39 @@
+slug: project-block-rows
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by:
+  - convert-fit-check
+sources:
+  - "Tamdoma/tamdoma-framework#186"
+  - "Tamdoma/tamdoma-framework#233"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tGG
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p06
+  B: wA:p07
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-16T09:57:42.166Z
+frozen:
+  .claude/skills/dev-build-emdash/test/add-offer.test.ts: d89a07357be2b393168c790dd3700ecd3757efe0
+  .claude/skills/dev-build-emdash/test/build-seed.test.ts: 152686e1871ae731c15a59c6024174227a1286b6
+  .claude/skills/dev-build-emdash/test/convert-fit.test.ts: c76753747c86d6a1d833e2d1765d466c6749e0f8
+  .claude/skills/dev-build-emdash/test/fixture-simple-banner/inputs/composition-maps/templates/locations.json: 55c2556ef2c76e992f84c26586fccf6cd7770a29
+  .claude/skills/dev-build-emdash/test/fixture/inputs/composition-maps/templates/locations.json: 5875819e0e093c9b596c958838eba8ad01dca1ce
+  .claude/skills/dev-build-emdash/test/negative/write-profile/ROLE_COMPONENT_FORK/files/inputs/composition-maps/custom/split.json: 3e867c42555d5d601890bc96a9c20574bca78044
+  .claude/skills/dev-build-emdash/test/negative/write-profile/ROLE_COMPONENT_FORK/files/src/components/comp-split-body.astro: b8eab3c0b8fe2e0f50c5080769c8df2a294a0622
+  .claude/skills/dev-build-emdash/test/unit/block-mapping.test.ts: 78b95a789f69f97a0594da640e2fa6299acd6206
+  .claude/skills/dev-build-emdash/test/write-profile.test.ts: 1ecdf95949995cd90055e302a5a4f0748d855864
+frozen_cited: []

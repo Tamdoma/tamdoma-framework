@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: fleet production Wrangler argv at the EmDash pin 4.143.1 (d1, kv, r2 bucket, object, lock, lifecycle, deploy, delete), success and reported failures
+    command: cd <scratch> && bun --env-file=<framework>/.env p3.ts (recorded per case in meta.json capture_command)
+    identity: deploy registry tamdoma-primary
+    target: Cloudflare account tamdoma-primary, workers.dev only
+    version: wrangler 4.143.1
+    date: '2026-10-16'
+    result: 34 emdash cases recorded. F2 reproduced (d1 export refuses virtual tables). F6 reproduced (locked delete prints "Delete complete." exit 0, object survives, read back by Wrangler and REST). F5 not reproduced (exit 1 "no such table main.media_folders").
+    cleanup: every created resource deleted with an authenticated read-back; final probe-prefix sweep empty
+    limits: the watch config used a synthetic main instead of kit/fleet-watch/worker.ts; the FTS5 export sequence is not recorded
+    record: issues/chart/shared-contracts/forks/capture-plan.md

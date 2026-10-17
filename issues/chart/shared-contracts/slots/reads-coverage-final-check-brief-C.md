@@ -1,0 +1,5 @@
+# Final-shape check: reads-coverage, slot C
+
+Read /home/ivan/Work/infra/tamdoma/framework/issues/chart/shared-contracts/slots/reads-coverage-final-shape.md, then check the proposed Taken against the operator answer and the repo at /home/ivan/Work/infra/tamdoma/framework (main 1f2201dea). Context you may read: /home/ivan/Work/infra/tamdoma/framework/issues/chart/shared-contracts/forks/reads-coverage.md, forks/reads-declaration.md, forks/step-checks.md, slots/reads-coverage-merged.md. Focus on the new mechanism in item 2 (the shared validate command and how contracts-verify confirms a prose reader called it) and on whether item 1's promotion rule and item 3's count leave a gap an implementer would have to guess. Return only disagreements or missing pieces, with evidence (path:line or URL, tier, date). Return "none" if there are none. No repo edits. Never open, print or grep `.env` or `.env.*` files; use `--include` filters or `--exclude='.env*'` on every grep.
+
+Return to exactly: /home/ivan/Work/infra/tamdoma/framework/issues/chart/shared-contracts/slots/reads-coverage-final-check-C.md

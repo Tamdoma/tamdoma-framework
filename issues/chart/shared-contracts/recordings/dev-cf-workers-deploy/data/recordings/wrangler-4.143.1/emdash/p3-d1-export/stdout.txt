@@ -1,0 +1,15 @@
+
+ ⛅️ wrangler 4.143.1 (update available 4.151.1)
+───────────────────────────────────────────────
+Resource location: remote 
+
+? ⚠️ This process may take some time, during which your D1 database will be unavailable to serve queries.
+  Ok to proceed?
+🤖 Using fallback value in non-interactive context: yes
+🌀 Executing on remote database probe-20261016-c1-db (fe2a22fc-31ce-4ed6-8b3a-81c620214da0):
+├ Creating export
+│
+You can also download your export from the following URL manually. This link will be valid for one hour: https://signed-url.invalid/sanitized
+├ Downloading SQL to /tmp/capture/fixtures/emdash/exports/da.sql
+│
+🌀 Downloaded to /tmp/capture/fixtures/emdash/exports/da.sql successfully!

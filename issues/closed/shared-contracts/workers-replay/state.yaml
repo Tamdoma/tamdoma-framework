@@ -1,0 +1,31 @@
+slug: workers-replay
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by:
+  - recording-replay
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tGJ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p0A
+  B: wA:p0B
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-16T12:27:24.115Z
+frozen:
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 527ead0d063511c05033dcb82615ba4a344924fc
+  .claude/skills/dev-cf-workers-deploy/test/wrangler-replay.test.ts: 645bd56e1b5fabd43fbffadbe4b10ca426758cff
+  .claude/skills/dev-cf-workers-deploy/test/wrangler-spawn-scan.test.ts: dfe16483ce86d732e9f4da253c68dd59e3f5a4c8
+frozen_cited: []

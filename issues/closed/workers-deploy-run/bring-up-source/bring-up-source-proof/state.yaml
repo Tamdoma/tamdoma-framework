@@ -1,0 +1,29 @@
+slug: bring-up-source-proof
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#178"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tG6
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pZJ
+  B: wA:pZK
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-16T06:51:58.500Z
+frozen:
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 83fbd84256853e3841f17c84e6cb06e9081611a0
+frozen_cited: []

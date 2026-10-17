@@ -1,0 +1,32 @@
+slug: storefront-judgments
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by:
+  - storefront-capture
+sources:
+  - "Tamdoma/tamdoma-framework#202"
+  - "Tamdoma/tamdoma-framework#203"
+  - "Tamdoma/tamdoma-framework#204"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tG0
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p116
+  B: wA:p117
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-16T19:48:55.321Z
+frozen:
+  .claude/hooks/tests/finished-site-review.test.ts: bbae938e170d36b68df416ee883409fbb4918497
+frozen_cited: []

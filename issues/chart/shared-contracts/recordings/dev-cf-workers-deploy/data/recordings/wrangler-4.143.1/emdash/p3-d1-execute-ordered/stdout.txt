@@ -1,0 +1,49 @@
+
+ ⛅️ wrangler 4.143.1 (update available 4.151.1)
+───────────────────────────────────────────────
+Resource location: remote 
+
+🌀 Executing on remote database probe-20261016-c1-db (fe2a22fc-31ce-4ed6-8b3a-81c620214da0):
+🌀 To execute on your local development database, remove the --remote flag from your wrangler command.
+Note: if the execution fails to complete, your DB will return to its original state and you can safely retry.
+├ Checking if file needs uploading
+│
+├ 🌀 Uploading fe2a22fc-31ce-4ed6-8b3a-81c620214da0.8651fe77831e8e99.sql
+│ 🌀 Uploading complete.
+│
+🌀 Starting import...
+🌀 Processed 5 queries.
+🚣 Executed 5 queries in 2.73ms (5 rows read, 12 rows written)
+   Database is currently at bookmark 00000000-0000000c-00005106-b147a60fb1808596d3f1658db38619a0.
+[
+  {
+    "results": [
+      {
+        "Total queries executed": 5,
+        "Rows read": 5,
+        "Rows written": 12,
+        "Database size (MB)": "0.03"
+      }
+    ],
+    "success": true,
+    "finalBookmark": "00000000-0000000c-00005106-b147a60fb1808596d3f1658db38619a0",
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "EEUR",
+      "served_by_colo": "OTP",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 2.7331
+      },
+      "duration": 2.7331,
+      "changes": 3,
+      "last_row_id": 1,
+      "changed_db": true,
+      "size_after": 32768,
+      "rows_read": 5,
+      "rows_written": 12,
+      "num_tables": 2,
+      "total_attempts": 1
+    }
+  }
+]

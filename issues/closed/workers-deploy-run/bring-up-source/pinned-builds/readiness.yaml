@@ -1,0 +1,25 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Workers Builds create build by branch only (POST /accounts/{account}/builds/triggers/{trigger_uuid}/builds with {branch}) and build record read (GET /accounts/{account}/builds/builds/{build_uuid})
+    command: bun --env-file=<framework .env> issues/chart/workers-deploy-run/slots/probe-p1.ts
+    identity: deploy registry account tamdoma-primary (TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN, TAMDOMA_CF_ACCOUNT_ID, framework .env); build token "Workers Builds - 2026-10-04 12:28"
+    target: throwaway Worker wdr-probe-20261016 and private repo Tamdoma/wdr-probe-20261016
+    version: framework cf-rest.ts at 3bbc65b06, wrangler 4.143.1
+    date: '2026-10-16'
+    result: Branch-only build succeeded in about 30 seconds and served the pushed commit, but its record had build_trigger_source manual and commit_hash "" at queue time and after success. This is why the pin is required.
+    cleanup: trigger deleted and read back absent, connection deleted (second delete 404 code 12022), Worker deleted and read back absent, repo deleted (204, read back 404)
+    limits: one manual build; push-event builds not exercised
+    record: issues/chart/workers-deploy-run/forks/remote-source-proof.md
+  - operation: Workers Builds create build pinned to a commit (POST /accounts/{account}/builds/triggers/{trigger_uuid}/builds with {branch, commit_hash}) and build record read
+    command: bun --env-file=<framework .env> issues/chart/workers-deploy-run/slots/probe-p1b.ts
+    identity: deploy registry account tamdoma-primary (TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN, TAMDOMA_CF_ACCOUNT_ID, framework .env); build token "Workers Builds - 2026-10-04 12:28"
+    target: throwaway Worker wdr-probe-b-20261016 and private repo Tamdoma/wdr-probe-b-20261016 (id 1421410288)
+    version: framework cf-rest.ts at 3bbc65b06, wrangler 4.143.1
+    date: '2026-10-16'
+    result: PASSED. Request pinned to commit A while the branch tip was B returned 200 with commit_hash A; the build succeeded and its record kept commit_hash A; the site served commit A. A nonexistent hash was accepted (200) and the build ended build_outcome fail about 10 seconds later.
+    cleanup: trigger deleted and read back absent, connection deleted (second delete 404 code 12022), Worker deleted and read back absent, repo deleted (204, read back 404)
+    limits: a site read 11 seconds after the pinned build showed the newer commit with no third build in the history, so a site read right after a build does not prove the serving version; push-event builds not exercised; one account
+    record: issues/chart/workers-deploy-run/forks/remote-source-proof.md

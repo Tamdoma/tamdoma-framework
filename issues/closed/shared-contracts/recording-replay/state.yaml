@@ -1,0 +1,30 @@
+slug: recording-replay
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tGH
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p08
+  B: wA:p09
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-16T11:52:42.298Z
+frozen:
+  .claude/skills/_shared/scripts/recording-capture.test.ts: c6d7a44cace2dc60c2c30281213f5a3d0a257026
+  .claude/skills/_shared/scripts/recording-import-check.test.ts: 465885711d9a16c6bdb31552c396331009d5169d
+  .claude/skills/_shared/scripts/recording-replay.test.ts: c1e6852ea1ac8532f000960cb8d54463cc8137e9
+frozen_cited: []

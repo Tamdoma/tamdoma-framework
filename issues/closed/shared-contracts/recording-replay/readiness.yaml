@@ -1,0 +1,60 @@
+inputs:
+  - kind: env
+    name: TAMDOMA_CF_ACCOUNT_ID
+    holder: framework
+    purpose: tamdoma-primary account for the one live re-run through the shipped capture command
+    consumers: [recording-replay]
+    steps: already in the framework .env
+    source: Cloudflare dashboard account ID
+    done: name present and non-empty
+  - kind: env
+    name: TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN
+    holder: framework
+    purpose: tamdoma-primary token for the one live re-run through the shipped capture command
+    consumers: [recording-replay]
+    steps: already in the framework .env
+    source: Cloudflare account API token
+    done: name present and non-empty
+produces: []
+grants:
+- approved:
+    by: operator
+    date: '2026-10-16'
+    answer: '"2a" at the shared-contracts handoff review 2026-10-16: one live run of the shipped capture command on throwaway resources, tamdoma-primary, workers.dev only'
+  principal: the leaf's implementing agent, running the shipped capture command with bun --env-file=<framework>/.env
+  account: Cloudflare tamdoma-primary (TAMDOMA_CF_ACCOUNT_ID)
+  credential:
+    name: TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN
+    holder: framework
+  targets:
+  - Cloudflare account tamdoma-primary, workers.dev subdomain only
+  fixtures:
+  - account: tamdoma-primary
+    purpose: one empty R2 bucket for the live re-capture of the p2-r2-bucket-create case through the shipped command
+    marker: the run's probe prefix on the bucket name
+    naming: probe-<YYYYMMDD>-<run>-<bucket>
+    count: 1
+    cleanup:
+    - step: wrangler r2 bucket delete <probe bucket> at the Workers standard pin
+      identity: TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN
+    absence_check: an authenticated bucket list no longer shows the bucket, and a read-only probe-prefix sweep of the account lists nothing
+  operations:
+  - wrangler r2 bucket create <probe bucket> at the Workers standard pin (4.143.1)
+  - wrangler r2 bucket delete <probe bucket>
+  - authenticated read-only bucket list for the absence check and the probe-prefix sweep
+  effects: one empty private R2 bucket exists for minutes. No object, lock rule, lifecycle rule, Worker, custom domain, DNS, route, token or plan change.
+  bounds: one live run, and one rerun after a fixed failure. A leftover resource is a blocker recorded with its ID, error, owner and next step.
+  stop_line: any resource without the run's probe prefix, any production resource, any custom domain or DNS change, any token or permission change
+  expires: leaf delivery
+retained: []
+proofs:
+  - operation: every production Wrangler argv recorded in the 49 cases, at Pages 4.54.0 and Workers 4.143.1 (standard and emdash), with create, use, read and delete on probe fixtures
+    command: cd <scratch> && bun --env-file=<framework>/.env p1.ts, p2.ts, p3.ts (capture scripts in the door's scratch, recorded per case in meta.json capture_command)
+    identity: deploy registry tamdoma-primary (TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN, TAMDOMA_CF_ACCOUNT_ID); CAPTURE_CF_NO_KV_API_TOKEN for the KV 10000 case only
+    target: Cloudflare account tamdoma-primary, workers.dev only
+    version: wrangler 4.54.0 and 4.143.1
+    date: '2026-10-16'
+    result: 49 cases recorded. Reproduced F1, F2, F3, F6. F4 and F5 not reproduced and recorded as observed.
+    cleanup: every created resource deleted with an authenticated read-back; final probe-prefix sweep empty
+    limits: the capture scripts were scratch code with a 300 s spawn timeout; the shipped command has not run yet (criterion 5); custom domains, images, send_email, crons and upload fields were not captured
+    record: issues/chart/shared-contracts/forks/capture-plan.md

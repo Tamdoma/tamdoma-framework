@@ -1,0 +1,36 @@
+slug: headers-single-writer
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#176"
+  - "Tamdoma/tamdoma-framework#254"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tGB
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pZW
+  B: wA:pZX
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-16T07:00:56.136Z
+frozen:
+  .claude/hooks/tests/csp-build-materialization.test.ts: 6de9692d2e539a3fd68f159a4b3ddbad31399e6e
+  .claude/hooks/tests/csp-compiler.test.ts: 5067b912fb9c1004b11b536e3b41a0cffcf88ab5
+  .claude/hooks/tests/csp-headers-freshness.test.ts: f0a7a3d07a8882884aa306c6fb60949cc7cb5429
+  .claude/hooks/tests/csp-spine.test.ts: 3608cbc73f2d9e5943b05e9a2a658c929997e501
+  .claude/hooks/tests/fixtures/csp-spine/stages.json: 87f8d329c94f1e830ca31d7c5838c7815f93ec22
+  .claude/skills/dev-build-emdash/test/write-profile.test.ts: cad2646359aad459cb4f5780f8ede5e6cafd2e02
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: da2001386a18b9eac086f054178668e45d78ec69
+frozen_cited: []

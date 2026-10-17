@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: headless Claude Code session result with model cost
+    command: claude -p --output-format json --model claude-haiku-5-5 --effort low "Reply with the single word ok." (then the same flags with a prompt asking for one Agent-tool child on sonnet and --allowedTools Task Agent placed after the prompt)
+    identity: the operator's local claude login, the identity every trial session uses
+    target: Claude Code 2.1.300 run from a scratch directory outside the repo, env stripped as session-trace.ts strips it plus CLAUDECODE
+    version: Claude Code 2.1.300
+    date: 2026-10-16
+    result: exit 0, type result, subtype success, session_id, total_cost_usd 0.0039, duration_ms 1825, duration_api_ms, num_turns, usage and modelUsage; the Agent-child call reported total_cost_usd 0.0652, equal to the sum of modelUsage haiku 0.0049 and sonnet 0.0603, so the parent total includes child agent spend
+    cleanup: scratch directory and both output files deleted; nothing created outside it
+    limits: does not prove that a Skill-tool context fork child is counted the same way, that the figure matches the billed amount, or anything about the satellite skills; total_cost_usd is an estimate the CLI computes
+    record: issues/chart/agent-latitude/forks/pilot.md

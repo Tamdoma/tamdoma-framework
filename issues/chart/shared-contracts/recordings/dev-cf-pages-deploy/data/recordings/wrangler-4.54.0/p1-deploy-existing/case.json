@@ -1,0 +1,36 @@
+{
+  "case": "p1-deploy-existing",
+  "tool": "wrangler",
+  "version": "4.54.0",
+  "pin_file": ".claude/skills/dev-cf-pages-deploy/data/wrangler-version.txt",
+  "argv": [
+    "deploy",
+    "--config",
+    "/tmp/capture/fixtures/pages/wrangler.jsonc"
+  ],
+  "scenario": "deploy over an existing Worker (shutdown-core.ts:212 shape)",
+  "context": {
+    "runner": "dev-cf-pages-deploy/scripts/libraries/wrangler-runner.ts (bare wrangler on PATH, no cwd, stdout/stderr piped, stdin default)",
+    "cwd": "inherited: the Pages pin root",
+    "env_names": [
+      "PATH (pin node_modules/.bin first)",
+      "CLOUDFLARE_API_TOKEN",
+      "CLOUDFLARE_ACCOUNT_ID"
+    ],
+    "fixture": {
+      "config": {
+        "name": "probe-20261016-c1-pages",
+        "compatibility_date": "2026-06-14",
+        "assets": {
+          "directory": "/tmp/capture/fixtures/pages/dist",
+          "not_found_handling": "404-page"
+        },
+        "routes": [],
+        "workers_dev": true
+      },
+      "assets": "dist/index.html (one synthetic line)"
+    }
+  },
+  "exit_code": 0,
+  "files_written": []
+}

@@ -1,0 +1,30 @@
+slug: prep-docs
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#176"
+  - "Tamdoma/tamdoma-framework#254"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tGA
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pZT
+  B: wA:pZV
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-16T06:23:36.589Z
+frozen:
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 1351d602c9eb82f4d1f9132682b206f437c29633
+frozen_cited: []

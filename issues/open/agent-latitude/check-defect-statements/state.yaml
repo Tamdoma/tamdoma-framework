@@ -1,0 +1,31 @@
+slug: check-defect-statements
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tGR
+env_names: []
+env_generation: 3
+pane:
+  A: wA:p0P
+  B: wA:p0Q
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-16T14:21:36.203Z
+frozen:
+  .claude/hooks/tests/backlink-audit-spine.test.ts: c204e2d9f8e973662aca941a6e9bcaa6dd23275e
+  .claude/skills/_shared/libraries/browser-owner/browser-owner.test.ts: e2c88cf90a089e510fb0ea5b2bf7e5da8c336a50
+  .claude/skills/dev-build-astro/test/offer-forms/run-fixtures.ts: 8f4b14d2e670c25c2c94a0cd86646a40048998e6
+  .claude/skills/test-audit-backlink-portfolio/test/promotion-map.test.ts: 4e4e164be919b655277597376acf43cea1266ac9
+frozen_cited: []

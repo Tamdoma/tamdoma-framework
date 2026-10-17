@@ -1,0 +1,47 @@
+{
+  "case": "p3-deploy-config-watch",
+  "tool": "wrangler",
+  "version": "4.143.1",
+  "pin_file": ".claude/skills/dev-cf-workers-deploy/data/wrangler-emdash-version.txt",
+  "argv": [
+    "deploy",
+    "--config",
+    "/tmp/capture/fixtures/emdash/watch-ElTy5l/wrangler.jsonc"
+  ],
+  "scenario": "watch-shaped config in a temp dir, workers_dev false",
+  "context": {
+    "runner": "dev-cf-workers-deploy/scripts/libraries/wrangler-runner.ts (project-local node_modules/.bin/wrangler, cwd project root, stdout/stderr piped, stdin not attached)",
+    "cwd": "project root (the EmDash pin root, holding an EmDash-shaped wrangler.jsonc)",
+    "env_names": [
+      "PATH",
+      "CLOUDFLARE_API_TOKEN",
+      "CLOUDFLARE_ACCOUNT_ID"
+    ],
+    "fixture": {
+      "config": {
+        "name": "probe-20261016-c1-watch",
+        "main": "/tmp/capture/fixtures/emdash/watch-ElTy5l/worker.mjs",
+        "compatibility_date": "2026-06-14",
+        "compatibility_flags": [
+          "nodejs_compat"
+        ],
+        "r2_buckets": [
+          {
+            "binding": "BACKUP",
+            "bucket_name": "probe-20261016-c1-media"
+          }
+        ],
+        "vars": {
+          "FROM_EMAIL": "alerts@capture.invalid",
+          "FROM_NAME": "tamdoma-primary alerts"
+        },
+        "triggers": {
+          "crons": []
+        },
+        "workers_dev": false
+      }
+    }
+  },
+  "exit_code": 0,
+  "files_written": []
+}

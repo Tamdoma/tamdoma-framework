@@ -1,0 +1,48 @@
+slug: convert-fit-check
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#186"
+  - "Tamdoma/tamdoma-framework#233"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tGD
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pZ0
+  B: wA:p01
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-16T09:09:25.975Z
+frozen:
+  .claude/skills/dev-build-emdash/test/convert-fit.test.ts: 338522d5468e52a18afb25da9eb0a439a19667a1
+  .claude/skills/dev-build-emdash/test/launch-preflight.test.ts: 9f09ad56b49a48707a066295c83df72fbdfe78c2
+  .claude/skills/dev-build-emdash/test/negative/write-profile/ALIAS_DATA_IMPORT/files/src/components/Badge.astro: e18f95fdf4082793286716ea5cda3603e4147373
+  .claude/skills/dev-build-emdash/test/negative/write-profile/ALIAS_DATA_IMPORT/files/tsconfig.json: e4bbdcd7263b3c27cf91ac3ba52a512d098f16fc
+  .claude/skills/dev-build-emdash/test/negative/write-profile/ALIAS_UNRESOLVED/files/src/components/Badge.astro: f805d99b5938760cecc07e4c5b719cfa6c5610f5
+  .claude/skills/dev-build-emdash/test/negative/write-profile/ALIAS_UNRESOLVED/files/tsconfig.json: e4bbdcd7263b3c27cf91ac3ba52a512d098f16fc
+  .claude/skills/dev-build-emdash/test/negative/write-profile/ASTRO_CONFIG_EXTRA/files/astro.config.mjs: 28a8f0a33c6d4a069d22681c74be055c47c0d60a
+  .claude/skills/dev-build-emdash/test/negative/write-profile/ASTRO_CONFIG_UNREADABLE/files/astro.config.mjs: 2471529a291a702775388decbe85bf69fbb7c22d
+  .claude/skills/dev-build-emdash/test/negative/write-profile/CHROME_DATA_OUTSIDE_REWRITE/files/src/components/PromoBar.astro: 23832d02f236bb06233b921f131cc5f08cd4e2ab
+  .claude/skills/dev-build-emdash/test/negative/write-profile/CONVERT_UNFIT/delete.txt: bf0f890594a071b4bb8c24529a38ac68433cb581
+  .claude/skills/dev-build-emdash/test/negative/write-profile/CONVERT_UNFIT/files/deliverables/development/forms/forms.yaml: 71ec9f4affda509c64cf6f130f3d152961b1fc1e
+  .claude/skills/dev-build-emdash/test/negative/write-profile/CONVERT_UNFIT/files/src/components/Badge.astro: e18f95fdf4082793286716ea5cda3603e4147373
+  .claude/skills/dev-build-emdash/test/negative/write-profile/CONVERT_UNFIT/files/src/layouts/BaseLayout.astro: 896e9026495d4f19ef4927ec5c1e006ae59085d2
+  .claude/skills/dev-build-emdash/test/negative/write-profile/CONVERT_UNFIT/files/tsconfig.json: e4bbdcd7263b3c27cf91ac3ba52a512d098f16fc
+  .claude/skills/dev-build-emdash/test/negative/write-profile/REPLACED_FILE_EXTRA/files/src/components/CartDrawer.astro: 6ec19c730a6b16c911eb790524ac3ad7e4c4a4de
+  .claude/skills/dev-build-emdash/test/negative/write-profile/REPLACED_FILE_EXTRA/files/src/layouts/BaseLayout.astro: f07fe78a9a395315e1b04294e5fba7ebe6d3c871
+  .claude/skills/dev-build-emdash/test/negative/write-profile/ROLE_BLOCK_UNMAPPED/files/inputs/composition-maps/custom/legacy.json: 609df9de1a8158794650dcb0d694e0835ac7b3a7
+  .claude/skills/dev-build-emdash/test/negative/write-profile/WORKER_UPLOADS/files/inputs/deploy.yaml: bc4eacd1a9a214dcc87d5f900d0170f4621670bf
+  .claude/skills/dev-build-emdash/test/write-profile.test.ts: a8abecb7d456cdb131a5a0f6129dddb17c691afe
+frozen_cited: []

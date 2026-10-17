@@ -1,0 +1,45 @@
+slug: convert-route-families
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by:
+  - convert-fit-check
+sources:
+  - "Tamdoma/tamdoma-framework#186"
+  - "Tamdoma/tamdoma-framework#233"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tGF
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p04
+  B: wA:p05
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-16T10:11:00.504Z
+frozen:
+  .claude/skills/dev-build-emdash/test/build-seed.test.ts: 9af3e0757ae7d8f990b3803bed52617c80df2815
+  .claude/skills/dev-build-emdash/test/negative/write-profile/KEPT_ROUTE_ADAPTED/files/.page-map.json: 62eb77ee8e2cd91734d530d0b1ca2d955d2710ab
+  .claude/skills/dev-build-emdash/test/negative/write-profile/KEPT_ROUTE_ADAPTED/files/src/pages/team.astro: 677e20427393a1dea93e1f5cb94aaed7d62bfcdd
+  .claude/skills/dev-build-emdash/test/negative/write-profile/KEPT_ROUTE_DROPPED/files/src/pages/hidden.astro: 48a215f4fcc0a666f7943a9946a5954cf6a94f01
+  .claude/skills/dev-build-emdash/test/negative/write-profile/KEPT_ROUTE_DROPPED/files/src/pages/legacy.astro: 2261c2a77edb57271ae400074ece67cdbcce88db
+  .claude/skills/dev-build-emdash/test/negative/write-profile/OFFER_URL_TAKEN/files/src/pages/spring-sale.astro: f64a3f052f6c000ff8b0cb22200404544d7c8863
+  ".claude/skills/dev-build-emdash/test/negative/write-profile/SSR_FAMILY/files/src/pages/shop/[slug].astro": 60db042bd9e5d9c307df08d1cf81bb05c14dffe6
+  .claude/skills/dev-build-emdash/test/negative/write-profile/SSR_FAMILY_TEMPLATED/files/inputs/composition-maps/templates/shop.json: 946c47aeb720af8e59a1521de29a16c590d5de68
+  ".claude/skills/dev-build-emdash/test/negative/write-profile/SSR_FAMILY_TEMPLATED/files/src/pages/press/[slug].astro": bd3ba64d4a0cc1a7fe68b85c0663ca46415c36e2
+  ".claude/skills/dev-build-emdash/test/negative/write-profile/SSR_FAMILY_TEMPLATED/files/src/pages/shop/[slug].astro": 60db042bd9e5d9c307df08d1cf81bb05c14dffe6
+  ".claude/skills/dev-build-emdash/test/negative/write-profile/SSR_ROOT_SLUG/files/src/pages/[slug].astro": 7797cd2c893bf6f47affe5c14e41a3afe1559473
+  .claude/skills/dev-build-emdash/test/negative/write-profile/STATIC_FAMILY_NO_TEMPLATE/files/inputs/composition-maps/templates/stores.json: 15360fdc248f9e9e7ba36a47bf384d5cbda27c76
+  ".claude/skills/dev-build-emdash/test/negative/write-profile/STATIC_FAMILY_NO_TEMPLATE/files/src/pages/press/[slug].astro": bd3ba64d4a0cc1a7fe68b85c0663ca46415c36e2
+  .claude/skills/dev-build-emdash/test/preload/ssr-family-as-collection.ts: 255ac26631f72ae44dbf3567fd65027283945110
+  .claude/skills/dev-build-emdash/test/write-profile.test.ts: f8832fa199af0fa9db1c3e6692a8b4b8cc4ca9cf
+frozen_cited: []

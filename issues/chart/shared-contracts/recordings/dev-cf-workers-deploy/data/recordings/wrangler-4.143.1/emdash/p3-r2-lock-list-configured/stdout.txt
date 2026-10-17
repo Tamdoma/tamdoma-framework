@@ -1,0 +1,8 @@
+
+ ⛅️ wrangler 4.143.1 (update available 4.151.1)
+───────────────────────────────────────────────
+Listing lock rules for bucket 'probe-20261016-c1-backup-rules'...
+name:       backups-30d
+enabled:    Yes
+prefix:     sites/
+condition:  after 30 days

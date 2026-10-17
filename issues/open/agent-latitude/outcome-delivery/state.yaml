@@ -1,0 +1,29 @@
+slug: outcome-delivery
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tGT
+env_names: []
+env_generation: 3
+pane:
+  A: wA:p0T
+  B: wA:p0V
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-16T14:39:21.608Z
+frozen:
+  .claude/hooks/tests/completion-result-notice.test.ts: 4ade96b0dbca742565d0e12276d96529f75f65be
+  .claude/hooks/tests/posttool-skill.test.ts: 55f7dbcf452294e788508fc06c7ffda11a157a5d
+frozen_cited: []

@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: Workers production Wrangler argv at 4.143.1 (standard and emdash pin directories), success and reported failures
+    command: cd <scratch> && bun --env-file=<framework>/.env p2.ts and p3.ts (recorded per case in meta.json capture_command)
+    identity: deploy registry tamdoma-primary; CAPTURE_CF_NO_KV_API_TOKEN for the KV 10000 case only
+    target: Cloudflare account tamdoma-primary, workers.dev only
+    version: wrangler 4.143.1
+    date: '2026-10-16'
+    result: 40 cases recorded (6 standard, 34 emdash). F3 reproduced (KV create 10000). F4 not reproduced; 4.143.1 auto-provisions SESSION and deploys exit 0.
+    cleanup: every created resource deleted with an authenticated read-back; final probe-prefix sweep empty
+    limits: no custom domains, routes, images, send_email, crons or upload fields captured; go-live custom-domain attach not recorded
+    record: issues/chart/shared-contracts/forks/capture-plan.md

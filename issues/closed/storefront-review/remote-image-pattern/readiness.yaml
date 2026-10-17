@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: 'Shopify CDN image rendition by width URL parameter'
+    command: 'POST https://mock.shop/api with {products(first:1){edges{node{featuredImage{original:url w400:url(transform:{maxWidth:400}) w800:url(transform:{maxWidth:800})}}}}}, then curl -sS on the returned URL plain, with ?width=400, with ?width=800, and with ?width=400 and Accept image/avif,image/webp,image/*'
+    identity: 'anonymous public read, no credential and no account; the leaf uses the same anonymous identity'
+    target: 'Shopify CDN cdn.shopify.com through the public demo store mock.shop'
+    version: 'Shopify Storefront API on mock.shop as served 2026-10-16'
+    date: '2026-10-16'
+    result: 'maxWidth 400 and 800 returned the same URL with ?width=400 and ?width=800; original 200 image/jpeg 4096x4096 419,062 bytes; ?width=400 200 image/jpeg 400x400 9,786 bytes; ?width=800 200 image/jpeg 800x800 32,939 bytes; ?width=400 with the image Accept header 200 image/webp 400x400 7,736 bytes; headers timing-allow-origin *, access-control-allow-origin *, vary Accept, cache-control public max-age=31557600'
+    cleanup: 'downloaded files deleted from the session scratchpad'
+    limits: 'a demo-store media path, not a merchant /s/files/ path or the Face Med Store; the Liquid image_url filter and height and crop parameters are not exercised'
+    record: issues/chart/storefront-build-quality/forks/remote-images.md

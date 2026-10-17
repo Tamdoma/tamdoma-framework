@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: 'real finished-site review recording session through capture.ts (claude -p)'
+    command: 'SITE_REVIEW_CASE=acceptable bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts, then SITE_REVIEW_CASE=unacceptable bun .claude/hooks/tests/fixtures/finished-site-review/scripts/capture.ts, one after the other'
+    identity: 'the operator local Claude Code login, the identity the re-recording uses'
+    target: 'shared consumer .temp/proof-34b/consumer-site-review at revision 573bfde28'
+    version: 'Claude Code 2.1.293; parent launch claude-sonnet-5-5 medium (capture.ts LAUNCH), test-verify child claude-opus-5-5 medium (test-verify SKILL.md pin); current CLI 2.1.300 checked by the 2026-10-16 headless call recorded in issues/chart/agent-latitude/forks/pilot.md'
+    date: '2026-10-08'
+    result: 'acceptable 03:49:45 to 03:56:27 UTC, unacceptable 03:31:51 to 03:40:40 UTC, both recorded with meta.json, handoff, captures and transcripts'
+    cleanup: 'none needed; the recordings are committed fixtures'
+    limits: 'recorded before this chart judgments and storefront pages; model cost not recorded'
+    record: issues/chart/storefront-build-quality/forks/first-screen.md

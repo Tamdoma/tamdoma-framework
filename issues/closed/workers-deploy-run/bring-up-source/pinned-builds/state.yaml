@@ -1,0 +1,31 @@
+slug: pinned-builds
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by:
+  - bring-up-source-proof
+sources:
+  - "Tamdoma/tamdoma-framework#178"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tGC
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pZY
+  B: wA:pZZ
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-16T07:56:34.216Z
+frozen:
+  .claude/skills/dev-build-emdash/test/upgrade.test.ts: 1da6e95a120bb33786584283216712565d49882d
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 5102c543326dd16ca2c54b70165746cf0d0ece72
+frozen_cited: []

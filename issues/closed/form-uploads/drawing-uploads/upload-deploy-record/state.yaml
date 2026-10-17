@@ -1,0 +1,31 @@
+slug: upload-deploy-record
+phase: merged
+created: 2026-10-15
+repo: framework
+debate: "no"
+blocked-by:
+  - upload-kit
+  - upload-form-declaration
+sources:
+  - "Tamdoma/tamdoma-framework#111"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tG3
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pZC
+  B: wA:pZD
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-15T23:11:11.268Z
+frozen:
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 80d8e021d071204fae6be7023a00a9e564276644
+frozen_cited: []

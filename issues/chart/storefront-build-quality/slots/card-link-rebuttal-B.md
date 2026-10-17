@@ -1,0 +1,21 @@
+# Card link rebuttal: Slot B
+
+2026-10-16. Line references mean `card-link-merged.md`. Skill paths start at `.claude/skills/`.
+
+- **F1, line 6:** Replace “The intake's ... match means a phone layout stretched on a tablet” with “The historical impeccable card-rule match was not confirmed in current inspected sources.” `impeccable-design-contract/reference/adapt.native.md:61` is unrelated to card navigation. Finding that unrelated line does not establish which historical reference the intake meant.
+
+- **F7, line 12:** Replace “a JS click handler loses native behavior” with “JS-only container navigation loses native behavior unless it is reconstructed; enhancement can retain a native primary link.” Pickering's Cards article (2018-06-04, read 2026-10-16) explicitly retains the native link in its redundant-click example. My rejection is of this complexity as the default, not a claim that every handler removes link semantics.
+
+- **O1, line 15:** For secondary-control cards, replace mandatory “keeps the stretched primary link” with “prefer a photo/title anchor region with sibling native controls; accept a stretched link with raised controls when hit testing and keyboard review confirm independence.” This was B's position. Pickering and Bootstrap's stretched-link documentation (read 2026-10-16) expose selection and multiple-target costs, so the single-destination overlay should not become the only valid multi-control layout.
+
+- **Agreements, lines 23-25:** Replace “like every other finished-site finding” with “using existing producer repair and operator-disposition rules” (`finished-site-review.md:119-136`). Replace blanket exclusion of second-destination cards with “do not redesign their intentional destinations, but review photo/title behavior where those elements clearly represent the primary destination.” Remove B attribution from the title-only/photo-dead exemption: selectable description text may be outside the navigation surface, but does not itself justify a dead destination photo. My notes preserve the reported photo/title outcome while allowing separate controls and selectable content.
+
+- **Q2, line 37:** Replace “mockups are not rendered at phone width” with “homepage mockup approval does not prove the assembled product/card behavior.” The earlier first-screen merge cited `design-create-mockup/subroutines/validation/visual-validation.md:53-58` and `design-create-components/subroutines/validation/visual-validation.md:108` for 375-wide design renders. `ecommerce-website.md:809-814` establishes homepage variant scope. These support finished-site verification as the final integration check, not a reason to defer an obvious card-link defect visible during component design.
+
+- **D1: Hold.** A simple whole-card anchor with a concise accessible name and no interactive descendants is valid. The deciding case is that simple card passing native navigation, focus and naming checks. A verbose or nested-control wrapper fails those outcomes, not its wrapper syntax alone (WHATWG anchor content model and Pickering, read 2026-10-16).
+
+- **D2: Hold.** Candidate ascent and hit tests provide evidence, while the agent decides navigation intent. The deciding case is a list containing several cards with the same destination: “largest ancestor with no second destination” can swallow the entire list. `site-capture.ts:166-183` has no existing semantic card ownership to make that heuristic authoritative.
+
+- **D3: Hold with the sampling limit explicit.** Scroll a representative of each distinct component/control variant into view after preserving initial evidence, and test data/state variations when they alter behavior. A below-fold related-product row is the deciding case against scroll-zero-only coverage. A representative proves that tested instance, not every card or carousel state (MDN elementFromPoint, read 2026-10-16).
+
+- **D4: Change to A's construction owner.** Put the outcome and accepted variations in `component-construction.md`, with the corrected islands example demonstrating them. Link from the contract only if needed for discovery, without duplicating the rule or adding a new mandatory declaration. The deciding case is the component-building step receiving actionable guidance before it emits the small-CTA-only markup, rather than a contract entry existing without changing construction.

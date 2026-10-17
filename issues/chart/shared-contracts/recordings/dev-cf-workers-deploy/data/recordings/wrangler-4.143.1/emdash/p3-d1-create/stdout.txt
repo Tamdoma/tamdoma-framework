@@ -1,0 +1,18 @@
+
+ ⛅️ wrangler 4.143.1 (update available 4.151.1)
+───────────────────────────────────────────────
+✅ Successfully created DB 'probe-20261016-c1-db' in region EEUR
+Created your new D1 database.
+
+To access your new D1 Database in your Worker, add the following snippet to your configuration file:
+{
+  "d1_databases": [
+    {
+      "binding": "probe_20261016_c1_db",
+      "database_name": "probe-20261016-c1-db",
+      "database_id": "fe2a22fc-31ce-4ed6-8b3a-81c620214da0"
+    }
+  ]
+}
+? Would you like Wrangler to add it on your behalf?
+🤖 Using fallback value in non-interactive context: no

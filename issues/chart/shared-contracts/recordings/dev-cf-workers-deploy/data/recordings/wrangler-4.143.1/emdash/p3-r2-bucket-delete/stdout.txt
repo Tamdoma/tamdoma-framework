@@ -1,0 +1,5 @@
+
+ ⛅️ wrangler 4.143.1 (update available 4.151.1)
+───────────────────────────────────────────────
+Deleting bucket probe-20261016-c1-media.
+Deleted bucket probe-20261016-c1-media.

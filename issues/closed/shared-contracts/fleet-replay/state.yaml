@@ -1,0 +1,38 @@
+slug: fleet-replay
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by:
+  - recording-replay
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tGK
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p0C
+  B: wA:p0D
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-16T12:20:50.927Z
+frozen:
+  .claude/skills/admin-emdash-fleet/test/backup-site.test.ts: 603fc83196ebe2e9e3564f5dbd90e57959fc344d
+  .claude/skills/admin-emdash-fleet/test/backup-store.test.ts: eb71e651a94ff2dfb4c4fb5fc6f26fe79a15fe80
+  .claude/skills/admin-emdash-fleet/test/health-checks.test.ts: bd9d77c4e3be098be5999fa0457520a6d0096717
+  .claude/skills/admin-emdash-fleet/test/helpers/fake-runner.ts: b21712ecc9391dc315afe9a81330e9e039032747
+  .claude/skills/admin-emdash-fleet/test/register.test.ts: e4552d845ff3999fe96acc947045ccb40b961eca
+  .claude/skills/admin-emdash-fleet/test/restore-drill.test.ts: 6e40ecd9101342b12a49fb6028a7956114075605
+  .claude/skills/admin-emdash-fleet/test/run-backup.test.ts: d7c681dc26a6c7e69b47551591597d0837f2179a
+  .claude/skills/admin-emdash-fleet/test/setup.test.ts: 2c451c0d02961dd8eebc04be1d459caa32131e3c
+  .claude/skills/admin-emdash-fleet/test/watch-install.test.ts: b063f33b1d5e9176bcde7e783741a8a6664682f9
+  .claude/skills/admin-emdash-fleet/test/wrangler-pin.test.ts: 922b90917eda9896413a072e1c83eec8cfa1bf76
+frozen_cited: []

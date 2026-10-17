@@ -1,7 +1,0 @@
-bun install v1.4.3 (c6da4a4d3)
-
-Checked 630 installs across 732 packages (no changes) [18.00ms]
-Mixed failure-first: "Attached files \n\nsuccessful-second.dxf: uploaded"
-Successful links: http://127.0.0.1:36447/_uploads/2026-10-15/280b9e77-f922-4d21-9708-7e8f3725e8f2.dxf
-Overlapping selections: {"requests":6,"links":6,"configuredMax":5}
-[0.00ms] ".env"

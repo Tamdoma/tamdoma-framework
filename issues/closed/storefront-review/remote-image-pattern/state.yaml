@@ -1,0 +1,39 @@
+slug: remote-image-pattern
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#202"
+  - "Tamdoma/tamdoma-framework#203"
+  - "Tamdoma/tamdoma-framework#204"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tGZ
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p114
+  B: wA:p115
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-16T16:29:59.357Z
+frozen:
+  .claude/skills/dev-build-astro/test/remote-image/.gitignore: ddce69b680698c8af84d31e8950ba8ce2a8eae75
+  .claude/skills/dev-build-astro/test/remote-image/package.json: bd4cb328322deb8675c983b2f224c56c2c10107e
+  .claude/skills/dev-build-astro/test/remote-image/run.js: ab9a42b0fc024d86f9904841d170f875a57600be
+  .claude/skills/dev-build-astro/test/remote-image/site/astro.config.mjs: 115bd57dbea83c12494247e717d7678331a90c7d
+  .claude/skills/dev-build-astro/test/remote-image/site/bun.lock: 4abb32b273f02087df05dc402c548106bd998fe4
+  .claude/skills/dev-build-astro/test/remote-image/site/package.json: 0e36db8873c51bb7376438f23ab0e68d3b0bf529
+  .claude/skills/dev-build-astro/test/remote-image/site/src/assets/hero.jpg: 7a13e85307b42b58d5c5e9850cc59896e9d9eca1
+  .claude/skills/dev-build-astro/test/remote-image/site/src/pages/index.astro: 9e95a6fd4169007eed5bee45ab4302ceebb57a24
+  package.json: 4cef75ff09415eb577fee48809a86d2f5b857c58
+frozen_cited: []

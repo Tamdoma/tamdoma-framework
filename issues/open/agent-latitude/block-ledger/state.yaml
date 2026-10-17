@@ -1,0 +1,28 @@
+slug: block-ledger
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 0
+verdict: {}
+tab: wA:tGV
+env_names: []
+env_generation: 3
+pane:
+  A: wA:p0W
+  B: wA:p0X
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-16T14:13:19.118Z
+frozen:
+  .claude/hooks/tests/block-ledger.test.ts: d75145ef4c64f02ae1695d6eed7951f9b5cc29ea
+frozen_cited: []

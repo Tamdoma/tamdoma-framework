@@ -1,0 +1,29 @@
+slug: review-deploy-route
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#183"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tG7
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pZM
+  B: wA:pZN
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-16T06:37:17.082Z
+frozen:
+  .claude/hooks/tests/validate-handoff-schema.test.ts: 9d842ef3f6f6a77dac91117c114c6d4d821ee483
+frozen_cited: []

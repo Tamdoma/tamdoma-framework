@@ -1,0 +1,8 @@
+{
+  "version": 3,
+  "sources": ["../../../pins/emdash-4.143.1/dist/server/entry.mjs"],
+  "sourceRoot": "/tmp/capture/fixtures/emdash/emdash-dry-run-mEJY5b",
+  "sourcesContent": ["export default { async fetch() { return new Response(\"synthetic capture worker\\n\", { headers: { \"content-type\": \"text/plain\" } }); } };\n"],
+  "mappings": ";AAAA,IAAO,gBAAQ,EAAE,MAAM,QAAQ;AAAE,SAAO,IAAI,SAAS,8BAA8B,EAAE,SAAS,EAAE,gBAAgB,aAAa,EAAE,CAAC;AAAG,EAAE;",
+  "names": []
+}

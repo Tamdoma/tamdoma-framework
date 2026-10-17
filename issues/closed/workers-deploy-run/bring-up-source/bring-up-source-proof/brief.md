@@ -1,0 +1,19 @@
+# Brief: bring-up-source-proof
+
+## What
+Static bring-up publishes the project source itself and proves it is on the remote before any Cloudflare change:
+- In the static branch of `runBringUp` (`.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts`), after the existing config, registry, Wrangler version and upload-kit checks and before the first Cloudflare change (the upload bucket setup when uploads are declared, else `wrangler deploy`), in this order: refuse uncommitted tracked changes and untracked files under `worker.repo_subdirectory`; check that `repo_subdirectory` exists as a directory in HEAD; capture HEAD; resolve the git transport with `resolveTransportRemote`; push with `pushProductionBranch` (fast-forward only); prove with `verifyRemoteProductionCommit` that the remote `worker.production_branch` tip equals the captured HEAD.
+- Bring-up never forces a push, commits nothing and creates no repository. A dry run skips the whole block (no dirty or tree check, no HEAD capture, no transport, push or proof), and its evidence claims no proof. (A,C)
+- The two source refusals halt `SOURCE_COMMIT_FAILED` with a `reason` naming dirty source or a missing tree, and context naming `project_root` and `repo_subdirectory`. No new halt code. (A,B)
+- The shared `REMOTE_COMMIT_MISMATCH` halt text in `libraries/repo-provision.ts` stops saying "review commit". Code and fields stay the same.
+- The skill docs and the website blueprint stop telling the operator to push before bring-up. The deployment-prep checkpoint gate becomes the operator's approval to publish the prepared outputs to the production branch, with no new prompt.
+
+## Why
+Tamdoma/tamdoma-framework#178: in Stopsol the remote `main` was 14 commits behind local `main` and had no `website/` folder. Bring-up created the Worker and the build triggers anyway and failed only at the first build poll ("root directory not found"). The blueprint's step commits are local, and the prep checkpoint commits its outputs only after the gate clears, so the remote is behind in almost every blueprint run. Review deploy, EmDash bring-up and go-live already push and verify with the same helpers.
+
+## Done-criteria
+1. Static bring-up on a project whose remote production branch is behind local HEAD pushes HEAD, proves the remote tip equals it, and only then makes its first Cloudflare API call, R2 bucket operation or operational Wrangler command, for a project with and without declared uploads. The local `wrangler --version` check may run before. Shown failing on the base revision first. (A,B,C)
+2. When the remote branch has diverged from local HEAD, bring-up halts `GITHUB_PUSH_FAILED`, and when the remote tip still differs from the captured HEAD after the push, it halts `REMOTE_COMMIT_MISMATCH` with a message that does not mention a review commit. In both cases no Cloudflare API call, bucket operation or operational Wrangler command happened and the remote branch was not force-moved. (A,B,C)
+3. Uncommitted tracked changes or untracked files under `repo_subdirectory`, or a `repo_subdirectory` missing from HEAD, halt `SOURCE_COMMIT_FAILED` with the matching `reason` before any push or Cloudflare call. Files outside `repo_subdirectory` do not halt. One deliberate break (skipping the tree check) turns its case red. (A,B)
+4. A rerun where the remote tip already equals HEAD pushes nothing and continues. A dry run on a project root that is not a git repository runs no git command, makes no push and no remote read, and its evidence claims no proof. (A,C)
+5. No doc in dev-cf-workers-deploy or the local-business-website blueprint tells the operator to push before bring-up. The prep checkpoint gate reads as approval to publish the prepared outputs, and the builds-wiring doc still says bring-up creates no repository.

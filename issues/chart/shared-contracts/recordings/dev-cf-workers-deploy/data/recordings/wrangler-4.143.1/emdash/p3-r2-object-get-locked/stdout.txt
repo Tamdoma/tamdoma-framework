@@ -1,0 +1,7 @@
+
+ ⛅️ wrangler 4.143.1 (update available 4.151.1)
+───────────────────────────────────────────────
+Resource location: remote 
+
+Downloading "sites/probe-20261016-c1-site/lock-proof.txt" from "probe-20261016-c1-backup-locked-2".
+Download complete.

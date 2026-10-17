@@ -1,3 +1,0 @@
-case upload-ready [consumer]: fail — upload-field-mismatch: site/quote expected crtezi, got undefined
-case upload-unclear [consumer-spine]: fail — halt-mismatch: expected FORMSPARK_INPUT_PROBLEMS, got done; call-log-not-empty: 3 call(s); form-keys-unexpected: file written for a no-form case
-PROOF: fail — see .temp/formspark-build-wiring-proof/report.json

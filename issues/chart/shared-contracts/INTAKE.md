@@ -5,6 +5,8 @@ The causes shared by the 2026-10-10 seeds stop producing new mismatches: shared 
 
 Created by operator answer to the systems round, 2026-10-10 ("1a").
 
+Narrowed 2026-10-16 by the systems review ("1a | 2a |", [systems-review](forks/systems-review.md)): this chart keeps the recordings of pinned outside tools; file checks between skills and between steps moved to [agent-latitude](../agent-latitude/CHART.md).
+
 ## Provenance
 - Operator: 2026-10-10 chart-issues door, systems round answer "1a | 2a | 3a | 4a | 5a". No GitHub identity: each seed's completion owner stays its bug chart.
 

@@ -1,0 +1,15 @@
+inputs: []
+produces: []
+grants: []
+retained: []
+proofs:
+  - operation: git push and remote tip check through the configured origin (pushProductionBranch, verifyRemoteProductionCommit, resolveTransportRemote)
+    command: bun --env-file=<framework .env> issues/chart/workers-deploy-run/slots/probe-p1.ts
+    identity: configured origin with the operator's gh credential helper as bring-up inherits it; TAMDOMA_GITHUB_REPO_TOKEN (framework .env) for repo create and delete only
+    target: throwaway private repo Tamdoma/wdr-probe-20261016 (id 1421399537)
+    version: framework libraries at 3bbc65b06, git as installed
+    date: '2026-10-16'
+    result: PASSED. resolveTransportRemote returned configured; first push true and verify true; repeat push false (no-op); second commit pushed and verified; a stale expected_commit halted REMOTE_COMMIT_MISMATCH; a diverged local commit halted GITHUB_PUSH_FAILED and the remote tip stayed unchanged.
+    cleanup: repo deleted (204), read back 404
+    limits: one repository and one credential helper; the token transport path was not exercised
+    record: issues/chart/workers-deploy-run/forks/remote-source-proof.md

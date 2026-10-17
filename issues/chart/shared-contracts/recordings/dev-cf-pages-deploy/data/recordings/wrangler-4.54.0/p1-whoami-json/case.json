@@ -1,0 +1,22 @@
+{
+  "case": "p1-whoami-json",
+  "tool": "wrangler",
+  "version": "4.54.0",
+  "pin_file": ".claude/skills/dev-cf-pages-deploy/data/wrangler-version.txt",
+  "argv": [
+    "whoami",
+    "--json"
+  ],
+  "scenario": "F1: preflight identity read with --json at 4.54.0",
+  "context": {
+    "runner": "dev-cf-pages-deploy/scripts/libraries/wrangler-runner.ts (bare wrangler on PATH, no cwd, stdout/stderr piped, stdin default)",
+    "cwd": "inherited: the Pages pin root",
+    "env_names": [
+      "PATH (pin node_modules/.bin first)",
+      "CLOUDFLARE_API_TOKEN",
+      "CLOUDFLARE_ACCOUNT_ID"
+    ]
+  },
+  "exit_code": 1,
+  "files_written": []
+}

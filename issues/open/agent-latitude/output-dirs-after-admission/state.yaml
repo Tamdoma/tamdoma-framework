@@ -1,0 +1,28 @@
+slug: output-dirs-after-admission
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by: []
+sources: []
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tGS
+env_names: []
+env_generation: 3
+pane:
+  A: wA:p0R
+  B: wA:p0S
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-16T14:07:55.422Z
+frozen:
+  .claude/hooks/tests/pretool-skill.test.ts: 96be485a48ea6d31ac8e274fa3435a3c09d808bb
+frozen_cited: []

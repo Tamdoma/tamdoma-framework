@@ -1,0 +1,30 @@
+slug: prep-registry-check
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#177"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 2
+verdict: {}
+tab: wA:tG8
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pZP
+  B: wA:pZQ
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-16T06:50:51.772Z
+frozen:
+  .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts: 9374f4da9b55b678a5d2428c19aa6cb27a7db902
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: aee14e5df5761eebe384090645d3b917da3a0078
+frozen_cited: []

@@ -1,0 +1,30 @@
+slug: no-zone-yet
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#251"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 1
+verdict: {}
+tab: wA:tG9
+env_names: []
+env_generation: 0
+pane:
+  A: wA:pZR
+  B: wA:pZS
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-16T07:02:14.109Z
+frozen:
+  .claude/hooks/tests/validate-handoff-schema.test.ts: ddad9f978d4d3fe6965ec946b32abd80cdc58477
+  .claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts: 205bb07137533b1ece274cb6b9cd8c70eb99932c
+frozen_cited: []

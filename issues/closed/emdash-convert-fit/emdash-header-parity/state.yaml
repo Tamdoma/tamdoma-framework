@@ -1,0 +1,37 @@
+slug: emdash-header-parity
+phase: merged
+created: 2026-10-16
+repo: framework
+debate: "no"
+blocked-by: []
+sources:
+  - "Tamdoma/tamdoma-framework#186"
+  - "Tamdoma/tamdoma-framework#233"
+busy_since: {}
+busy_notified: {}
+attempts:
+  A: 0
+  B: 0
+done: []
+fix_rounds: 3
+verdict: {}
+tab: wA:tGE
+env_names: []
+env_generation: 0
+pane:
+  A: wA:p02
+  B: wA:p03
+prompted: {}
+prompted_at: {}
+delivery_error: {}
+merge_stamp: 2026-10-16T08:53:19.545Z
+frozen:
+  .claude/skills/dev-build-astro/test/emdash-kit/baseline.test.ts: 545f35993abcae24047837925f7f29ceba036203
+  .claude/skills/dev-build-astro/test/emdash-kit/cache-response.test.ts: 78c369933e708e571d977ab117b8831b246f35f7
+  .claude/skills/dev-build-astro/test/emdash-kit/site/src/emdash/canonical-host.json: af0afb96c150ca2476fa3406c4a8fd260b3d807b
+  .claude/skills/dev-build-astro/test/emdash-kit/site/src/emdash/security-headers.json: 1094fc1df0d52b392628aebde79cef3845cf55db
+  .claude/skills/dev-build-astro/test/emdash-kit/site/src/emdash/worker-redirects.json: e56831965ffb0e80df366bca5b12ad49cd6e72a5
+  .claude/skills/dev-build-astro/test/emdash-kit/worker-response.test.ts: c6c5f39b5c3b2edca9c02913d5a52cc94b032f28
+  .claude/skills/dev-build-emdash/test/route-fidelity.test.ts: 1317e5917dc6474ea167e120bbbfa53e21b570db
+  .claude/skills/dev-build-emdash/test/write-profile.test.ts: 832aabcd432fd2e9bc5f67052a2559b40e28f566
+frozen_cited: []
