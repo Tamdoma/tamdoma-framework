@@ -263,6 +263,8 @@ Every content-area section in both schemas carries a `binding` object recording 
 
 **CTA rule:** a link CTA needs a bound label prop and a resolvable target prop; a form CTA needs a submit-label prop and an action. A literal href value on a form CTA is a fake href and fails as `unresolved-ref`.
 
+**Fragment rule:** a `#frag` or `/route/#frag` target resolves on the page's writer heading slugs and, on CUSTOM pages with a bound mockup, every `id` attribute in the approved mockup markup.
+
 **Action-function rule:** every action the approved design shows works wherever it sits: label and target kept as a pair, no blank or placeholder target, internal routes and fragments resolve, phone and email match the business source, forms follow the form-integration stages with unproven delivery recorded as unverified (never a provider call at finalize), and conditional actions checked where their condition applies. Position and presence follow the approved evidence. The composer never invents a closing CTA: a missing or conflicting action is reported in the section rationale, never filled in.
 
 ## Navigation Spec Schema (navigation-spec-v1)

@@ -2,7 +2,7 @@
   "name": "landing-missing-anchor",
   "ia": null,
   "flags": { "mockup": "mockup/landing-page.html" },
-  "expectFindings": ["landing-page final-cta unresolved-ref ctaHref=#month-end-review-form design-create-compositions"],
+  "expectFindings": ["home final-cta unresolved-ref ctaHref=#month-end-review-form design-create-compositions"],
   "expectUnverified": [],
   "expectExit": 1
 }

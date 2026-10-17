@@ -103,6 +103,43 @@ const PRICE_CELL = /(?:\d|[$€£])/;
 
 const HREF_PROP = /href$/i;
 const ACTION_PROP = /^action$/i;
+
+// Landing-copy roles: the producer contract
+// (write-draft-landing-copy/kit/landing-page-copy.template.md) names its H1
+// title and marks every `##`/`###` heading in the written file as a structural
+// label, not rendered copy. Sources whose file carries that title get a
+// `landingCopy` flag from their reader; headings at the contract's label
+// levels inside them are `role: 'label'` units — still parseable, claimable
+// and valid containers, only exempt from required-copy findings.
+const LANDING_COPY_CONTRACT = path.resolve(__dirname,
+  '../../../write-draft-landing-copy/kit/landing-page-copy.template.md');
+const LANDING_COPY_TITLE = /^#\s+Landing Page Copy:/m;
+
+// isLandingCopyMarkdown(text) -> boolean: the file declares the contract's
+// H1 title line.
+function isLandingCopyMarkdown(text) {
+  return typeof text === 'string' && LANDING_COPY_TITLE.test(text);
+}
+
+// landingLabelLevels() -> Set<number>: the heading levels the contract
+// declares, read from the template file once per process. An unreadable or
+// heading-less contract yields an empty set — no label roles, never a halt
+// inside a check.
+let cachedLabelLevels = null;
+function landingLabelLevels() {
+  if (cachedLabelLevels !== null) return cachedLabelLevels;
+  cachedLabelLevels = new Set();
+  try {
+    const contract = fs.readFileSync(LANDING_COPY_CONTRACT, 'utf8');
+    for (const line of contract.split('\n')) {
+      const heading = line.trim().match(HEADING);
+      if (heading) cachedLabelLevels.add(heading[1].length);
+    }
+  } catch (error) {
+    // absent contract: no label roles
+  }
+  return cachedLabelLevels;
+}
 const SUBMIT_PROP = /submit/i;
 const LABEL_PROP = /text$|label$|title$/i;
 const MEDIA_PROP = /^(media_path|mediaPath|src|image|photo|poster)$/;
@@ -352,10 +389,17 @@ function buildInventory(normalizedSources) {
   const sources = Array.isArray(normalizedSources) ? normalizedSources : [];
   const units = [];
   const sourceIds = [];
+  const labelLevels = landingLabelLevels();
   for (const source of sources) {
     if (!source || typeof source.id !== 'string') continue;
     sourceIds.push(source.id);
-    units.push(...parseSourceUnits(source.id, cleanSourceMarkdown(source.markdown)));
+    const parsed = parseSourceUnits(source.id, cleanSourceMarkdown(source.markdown));
+    if (source.landingCopy === true && labelLevels.size > 0) {
+      for (const unit of parsed) {
+        if (unit.kind === 'heading' && labelLevels.has(unit.level)) unit.role = 'label';
+      }
+    }
+    units.push(...parsed);
   }
   const relations = deriveRelations(units);
   assignContainers(units);
@@ -1061,6 +1105,7 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
   }
   for (const unit of inventory.units) {
     if (!mySourcesSet.has(unit.source_ref)) continue;
+    if (unit.role === 'label') continue;
     if (claimed.has(unit.id) || siblingClaims.has(unit.id)) continue;
     if (suppressedSources.has(unit.source_ref)) continue;
     if (unit.container && !claimed.has(unit.container) && !siblingClaims.has(unit.container)) {
@@ -1099,4 +1144,4 @@ function resolvePropValues(binding, inventory, componentProps) {
 // same state- and root-aware read (#276). Re-exported here unchanged.
 const { loadComponentProps } = require('../../../_shared/libraries/component-loader/index.js');
 
-module.exports = { buildInventory, checkBinding, loadComponentProps, resolvePropValues, normalizeRouteValue };
+module.exports = { buildInventory, checkBinding, isLandingCopyMarkdown, loadComponentProps, resolvePropValues, normalizeRouteValue };
