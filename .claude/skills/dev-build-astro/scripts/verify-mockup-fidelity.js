@@ -401,7 +401,8 @@ function main() {
         // comp-wrapper class keep the legacy direct comparison.
         let libTag = lib.tag;
         let libClass = lib.class;
-        if ((lib.class || '').split(/\s+/).includes('comp-wrapper')) {
+        const isWrapped = (lib.class || '').split(/\s+/).includes('comp-wrapper');
+        if (isWrapped) {
           const roots = descendantDataSections(lib, libraryElements).filter((d) => d.value === sectionKey);
           if (roots.length === 0) {
             errors.push(`Library authority: missing root "${sectionKey}" inside "${lib.compId}"`);
@@ -427,7 +428,9 @@ function main() {
           const kind = normalizeClassTokens(libStripped) === normalizeClassTokens(compLibStripped)
             ? 'class order differs'
             : 'class mismatch';
-          findings.push(`Library authority: ${kind} for "${lib.compId}": library class="${libClass || ''}" vs component class="${comp.class || ''}" (${comp.sourceLabel})`);
+          const compTokens = new Set((compLibStripped || '').split(/\s+/));
+          const missingRequiredClass = (libStripped || '').split(/\s+/).some((token) => token && !compTokens.has(token));
+          (isWrapped && missingRequiredClass ? errors : findings).push(`Library authority: ${kind} for "${lib.compId}": library class="${libClass || ''}" vs component class="${comp.class || ''}" (${comp.sourceLabel})`);
         }
       }
     }
