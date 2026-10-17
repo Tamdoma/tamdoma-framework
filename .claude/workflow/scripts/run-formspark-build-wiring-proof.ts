@@ -1089,6 +1089,32 @@ async function runAstroPhase(bc: BlueprintConsumer, spec: {
   return { record, launchError, transcript, handoffRel: rel };
 }
 
+// The verification gate blocks later dispatches while a checker complaint is
+// open; a manual walk would surface each complaint to the operator between
+// legs. Proof lanes play the operator: accept every unanswered checker
+// complaint ('good enough') so the next leg may spawn. Acceptance keeps the
+// complaint in triage_problems — the repeat-empty case still observes a
+// declare-leg complaint as its recorded red.
+function acceptOpenCheckerProblems(bc: BlueprintConsumer): void {
+  const stateRel = '.spec/workspaces/' + bc.workspace + '/orchestrator/.hook-state.json';
+  if (!fs.existsSync(path.join(bc.consumer.root, stateRel))) return;
+  const state = JSON.parse(fs.readFileSync(path.join(bc.consumer.root, stateRel), 'utf8')) as {
+    triage_problems?: Record<string, { kind?: string; answer?: string; phase?: string }>;
+  };
+  const open = Object.entries(state.triage_problems ?? {})
+    .filter(([, p]) => p.kind === 'checker' && p.answer === undefined)
+    .map(([id, p]) => ({ id, phase: p.phase ?? 'unknown' }));
+  if (open.length === 0) return;
+  const module = JSON.stringify(path.join(bc.consumer.root, '.claude/hooks/infrastructure/residue-triage.ts'));
+  const script = 'import { recordAnswer } from ' + module + ';\n'
+    + 'const open = ' + JSON.stringify(open) + ';\n'
+    + 'for (const p of open) { recordAnswer(p.id, "good enough", "proof lane operator accept", "proof-runner", { phase: p.phase, enteredAt: null }); }';
+  const out = Bun.spawnSync(['bun', '-e', script], { cwd: bc.consumer.root, stdout: 'pipe', stderr: 'pipe' });
+  if (out.exitCode !== 0) {
+    console.log('acceptOpenCheckerProblems failed: ' + (out.stderr.toString() + out.stdout.toString()).slice(0, 300));
+  }
+}
+
 // Standard four-phase dev-build-astro leg for one consumer: page-assembly-prep
 // (route-locked route incl. prep/forms-provision), batch create + batch
 // dispatch, page-assembly-finalize, finalize/forms-declaration. Returns the
@@ -1156,6 +1182,7 @@ async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
           ? ''
           : sessionTranscriptText(bc.consumer.root, record.session_id) + '\n' + dispatchTranscriptText(record);
         assembleRuns.push({ record, launchError, transcript, handoffRel: batchRel });
+        acceptOpenCheckerProblems(bc);
       }
       // The posttool evaluator runs at dispatch-complete; when the store
       // still shows the batch unresolved (or was overwritten by a later
