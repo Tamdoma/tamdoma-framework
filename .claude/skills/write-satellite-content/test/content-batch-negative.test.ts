@@ -41,6 +41,41 @@ const IDENTITY = {
   voice: 'fixture voice'
 };
 const CLIENT_URL = 'https://client.example/';
+const DILUTOR = { url: 'https://dilutor.example/drain-care', title: 'Drain Care Basics' };
+// Writer-valid persona (arch-define-entity/data/persona.schema.json 1.1.0).
+const PERSONA = {
+  _schema_version: '1.1.0',
+  persona_id: '4bac4a58ea96d8ba',
+  business_name: 'Field Summit Dispatch',
+  brand_archetype: 'pragmatic',
+  temperament: 'neutral',
+  tone_of_voice: 'Field Summit Dispatch sounds measured, clear, and observant, through the pragmatic lens for plumbing in Tucson, AZ.',
+  writing_instructions: 'Write as Field Summit Dispatch: Favor plain comparisons, evidence order, and restrained claims that give readers room to decide, keep the pragmatic stance visible, and make Tucson, AZ feel specific without overloading copy with place names.',
+  voice_seed: {
+    sentence_length_band: { min: 8, max: 22, target_mean: 16, target_variance: 5 },
+    formality: 3,
+    signature_transitions: [
+      'for day to day decisions, the working test is',
+      'with that context, the choice often turns on',
+      'in practical terms, the service angle is',
+      'in local use, the useful distinction is',
+      'on the ground, the better question is',
+      'after the basics, the evidence points to',
+      'from the reader side, the next point is'
+    ],
+    banned_transitions: [
+      'worth noting, it goes without saying',
+      'in a world where, the landscape is changing',
+      'it is important to mention, this is a game changer',
+      'at the end of the day, one must consider',
+      'in conclusion, this solution unlocks',
+      'moving forward, there are many factors',
+      'needless to say, readers should remember'
+    ],
+    sensory_preference: 'tactile',
+    clause_depth_target: 2
+  }
+};
 const CLIENT_ANCHOR = 'Client Home';
 
 const tmpRoots: string[] = [];
@@ -100,7 +135,7 @@ function writeConfig(repo: RepoFixture, siteIds: string[]): void {
 }
 
 // Shape-valid chrome.json for the verify chrome gate. The fixture sitemap
-// pages carry parent_url_path null, so sectionRoots is empty and nav_labels
+// has only a home page and articles, so sectionRoots is empty and nav_labels
 // must be too. Every string embeds the site id like chromeJsonFixture.
 function chromeJsonFor(siteId: string): Record<string, unknown> {
   return {
@@ -148,11 +183,7 @@ interface PageSpec {
 
 function writeSite(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): void {
   const root = path.join(repo.artifact, siteId);
-  writeJson(path.join(root, '01-persona/persona.json'), {
-    credentials: ['Licensed Plumber'],
-    affiliations: [],
-    editorial_identity: IDENTITY
-  });
+  writeJson(path.join(root, '01-persona/persona.json'), { ...PERSONA, editorial_identity: IDENTITY });
   writeJson(path.join(root, '02-schema/schema.json'), { pages: {} });
   writeJson(path.join(root, '03-ia/sitemap.json'), {
     _schema_version: '0.1.0',
@@ -161,14 +192,9 @@ function writeSite(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): vo
     niche: 'plumbing',
     geography: { city: 'Tucson', region: 'AZ', country: 'US' },
     seed: 'seed',
-    pages: sitePages.map((p) => ({
-      url_path: '/' + p.slug,
-      slug: p.slug,
-      page_kind: p.page_kind,
-      parent_url_path: null,
-      display_title: p.display_title,
-      depth: 1
-    }))
+    pages: sitePages.map((p) => p.page_kind === 'home'
+      ? { url_path: '/', slug: p.slug, page_kind: p.page_kind, parent_url_path: null, display_title: p.display_title, depth: 0 }
+      : { url_path: '/' + p.slug, slug: p.slug, page_kind: p.page_kind, parent_url_path: '/', display_title: p.display_title, depth: 1 })
   });
   writeJson(path.join(root, '04-content/link-plan.json'), {
     schema_version: '0.2.0',
@@ -196,8 +222,11 @@ function writeSite(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): vo
     site_id: siteId,
     mode: 'production',
     generated_at: '2026-09-01T00:00:00Z',
-    dilutor_count_range: { min: 0, max: 0 },
-    pages: sitePages.map((p) => ({ slug: p.slug, dilutors: [] }))
+    dilutor_count_range: { min: 1, max: 1 },
+    pages: sitePages.map((p) => ({
+      slug: p.slug,
+      dilutors: [{ ...DILUTOR, source: 'fresh', verified_at: '2026-09-01T00:00:00Z' }]
+    }))
   });
   writeJson(path.join(root, '04-content/chrome.json'), chromeJsonFor(siteId));
 }
@@ -263,6 +292,7 @@ function bodyFor(slug: string): string {
     'Grease belongs in the trash, never in the sink, since it hardens as water cools.',
     'A mesh strainer in the shower catches hair before it mats deep in the pipe.',
     'When flow slows, a plunger often clears the clog within a few firm strokes.',
+    'The [drain care basics](' + DILUTOR.url + ') page lists the same steps in order.',
     'Page marker ' + slug + ' closes this short guide to steady drains.'
   ].join('\n\n') + '\n';
 }
@@ -272,8 +302,8 @@ function sha256hex(value: string): string {
 }
 
 // Worker role: bodies plus evidence drafts. The fixture site's placement is
-// footer, so the writer emits no client link and the drafts judge an empty
-// link set.
+// footer, so the writer emits no client link and the drafts judge the one
+// dilutor link.
 function actAsWorker(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): void {
   const content = path.join(repo.artifact, siteId, '04-content');
   for (const p of sitePages) {
@@ -288,7 +318,14 @@ function actAsWorker(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): 
       slug: p.slug,
       meta_description: 'A short guide to steady drains for ' + p.slug + '.',
       anchor_judgments_body_sha256: judgedHash,
-      anchor_judgments: [],
+      anchor_judgments: [{
+        anchor_text: 'drain care basics',
+        target_url: DILUTOR.url,
+        verdict: 'YES',
+        rationale: 'The anchor names the linked guide.',
+        session_id: 'session-test',
+        tool_use_id: 'toolu_test'
+      }],
       applied_ideas: [],
       session_id: 'session-test',
       tool_use_id: 'toolu_test'
@@ -307,8 +344,8 @@ function writeGateHandoff(repo: RepoFixture): string {
 test('full lane passes with no API key and a throwing fetch trap recording zero calls', async () => {
   const repo = makeRepo();
   const sitePages: PageSpec[] = [
-    { slug: 'drains-101', page_kind: 'article', display_title: 'Drains 101' },
-    { slug: 'clog-diary', page_kind: 'blog_post', display_title: 'Clog Diary' }
+    { slug: 'home', page_kind: 'home', display_title: 'Drain Notes' },
+    { slug: 'drains-101', page_kind: 'article', display_title: 'Drains 101' }
   ];
   writeConfig(repo, ['site-1']);
   writeLedger(repo, ['site-1']);
@@ -368,6 +405,7 @@ test('lane scripts contain no network or API-key references', () => {
 test('missing recorded body fails with a named code and generates nothing', async () => {
   const repo = makeRepo();
   const sitePages: PageSpec[] = [
+    { slug: 'home', page_kind: 'home', display_title: 'Drain Notes' },
     { slug: 'drains-101', page_kind: 'article', display_title: 'Drains 101' }
   ];
   writeConfig(repo, ['site-1']);
@@ -390,6 +428,7 @@ test('missing recorded body fails with a named code and generates nothing', asyn
 test('unmapped finding leaves no repairs envelope for the run', async () => {
   const repo = makeRepo();
   const sitePages: PageSpec[] = [
+    { slug: 'home', page_kind: 'home', display_title: 'Drain Notes' },
     { slug: 'drains-101', page_kind: 'article', display_title: 'Drains 101' }
   ];
   writeConfig(repo, ['site-1']);
@@ -399,10 +438,12 @@ test('unmapped finding leaves no repairs envelope for the run', async () => {
   expectOk(await runScript(repo, PREP, [NETWORK_ID]));
   actAsWorker(repo, 'site-1', sitePages);
   const content = path.join(repo.artifact, 'site-1', '04-content');
-  expectOk(await runScript(repo, ASSEMBLE, [
-    path.join(content, 'briefs/drains-101.json'),
-    path.join(content, 'bodies/drains-101.body.md')
-  ]));
+  for (const p of sitePages) {
+    expectOk(await runScript(repo, ASSEMBLE, [
+      path.join(content, 'briefs', p.slug + '.json'),
+      path.join(content, 'bodies', p.slug + '.body.md')
+    ]));
+  }
   expectOk(await runScript(repo, FINALIZE, [NETWORK_ID]));
 
   // Manifest lists the page but the file is gone: page_unreadable is unmapped.
