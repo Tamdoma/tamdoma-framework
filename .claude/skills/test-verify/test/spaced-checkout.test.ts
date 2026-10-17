@@ -4,11 +4,13 @@
 // `%` and `+`. Criterion 2: reverting one site to raw `.pathname` in the
 // same copy makes the run fail on that site.
 //
-// The copy holds every tracked file (git checkout-index) plus a fresh
-// `bun install`, so import.meta.url of every migrated site resolves under
-// the spaced root. Consumers run at their real entries: the factory
-// fixture suites through run-fixtures.ts, the EmDash suite through
-// `bun test`, and the hooks fixture-install test.
+// The copy is a real local clone checked out at this HEAD: several
+// consumers clone the framework root or run git probes (check-ignore)
+// against it, so tracked files alone are not enough. A fresh
+// `bun install` follows, so import.meta.url of every migrated site
+// resolves under the spaced root. Consumers run at their real entries:
+// the factory fixture suites through run-fixtures.ts, the green-at-base
+// EmDash suites through `bun test`, and the hooks fixture-install test.
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -54,7 +56,9 @@ const makeCopy = (): string => {
   const parent = mkdtempSync(path.join(tmpdir(), "spaced-checkout-"));
   roots.push(parent);
   const copy = path.join(parent, COPY_LABEL);
-  execFileSync("git", ["checkout-index", "-a", "-f", "--prefix=" + copy + "/"], { cwd: REPO_ROOT });
+  const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: REPO_ROOT, encoding: "utf8" }).trim();
+  execFileSync("git", ["clone", "-q", "--no-checkout", REPO_ROOT, copy], { cwd: REPO_ROOT });
+  execFileSync("git", ["checkout", "-q", head], { cwd: copy });
   const install = runStep({
     label: "bun install",
     cmd: ["bun", "install", "--frozen-lockfile", "--backend=copyfile"],
