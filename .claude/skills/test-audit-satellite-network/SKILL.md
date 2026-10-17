@@ -3,7 +3,7 @@ name: test-audit-satellite-network
 aliases:
   - test-audit-pbn-network
 description: |
-  Audits satellite-network sites before deployment with strict per-site gates, browser-backed dilutor liveness checks, deterministic artifact validation, and network-wide similarity comparisons. It emits deploy-readiness JSON, audit reports, comparison payloads, and halt evidence for satellite networks without bypass flags or soft-failure modes.
+  Audits satellite-network sites before deployment with strict per-site gates, direct HTTP dilutor liveness checks, deterministic artifact validation, and network-wide similarity comparisons. It emits deploy-readiness JSON, audit reports, comparison payloads, and halt evidence for satellite networks without bypass flags or soft-failure modes.
 version: "1.0.0"
 _schema_version: "3.0.1"
 model: claude-opus-5-5
