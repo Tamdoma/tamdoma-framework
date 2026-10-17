@@ -140,7 +140,15 @@ if (mergeHeadOf(consumerDir) !== null) {
   throw new Error("abort exception did not clear MERGE_HEAD");
 }
 process.stdout.write("abort-adopt-ok\n");
-assertOutsideOwnedUnchanged(beforeOld, snapshotInventory(consumerDir), ownedPlusShared);
+// release-workflow-strip dropped release-branch.yml from releases, so the
+// retired rule's removal of the verbatim shipped copy is the allowed
+// outside-owned change.
+const afterAdopt = snapshotInventory(consumerDir);
+if (afterAdopt[".github/workflows/release-branch.yml"] !== undefined) {
+  throw new Error("retired release-branch.yml survived adoption");
+}
+const ownedPlusRetired = ownedPlusShared.concat([".github/workflows/release-branch.yml"]);
+assertOutsideOwnedUnchanged(beforeOld, afterAdopt, ownedPlusRetired);
 assertOwnedMatchesRelease(consumerDir, releaseSha, owned);
 assertMarker(consumerDir, releaseSha);
 assertCommitDelta(consumerDir, preOld, 1);

@@ -128,12 +128,19 @@ if (done.exitCode !== 0) {
 }
 // The retired rule removes verbatim shipped files absent from the live
 // tree; run-delta-scan.ts shipped at the old base and exists nowhere now,
-// so its removal is the one allowed outside-owned change.
+// and release-workflow-strip dropped release-branch.yml from releases, so
+// both removals are the allowed outside-owned changes.
 const afterAdopt = snapshotInventory(consumerDir);
 if (afterAdopt[".claude/skills/admin-factory-update/scripts/run-delta-scan.ts"] !== undefined) {
   throw new Error("retired run-delta-scan.ts survived adoption");
 }
-const ownedPlusRetired = ownedPlusShared.concat([".claude/skills/admin-factory-update/scripts/run-delta-scan.ts"]);
+if (afterAdopt[".github/workflows/release-branch.yml"] !== undefined) {
+  throw new Error("retired release-branch.yml survived adoption");
+}
+const ownedPlusRetired = ownedPlusShared.concat([
+  ".claude/skills/admin-factory-update/scripts/run-delta-scan.ts",
+  ".github/workflows/release-branch.yml",
+]);
 assertOutsideOwnedUnchanged(before, afterAdopt, ownedPlusRetired);
 assertOwnedMatchesRelease(consumerDir, releaseSha, owned);
 assertMarker(consumerDir, releaseSha);
