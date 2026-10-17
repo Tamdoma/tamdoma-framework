@@ -1409,13 +1409,12 @@ export function recordGateRun(
       const pendingKey = `${gateId}::${owner.findingId}`;
       if (work?.produced?.includes(pendingKey)) continue;
       const pending = state.pending_verification_gates?.[pendingKey];
-      if (pending !== undefined && pending.set_at > now) continue;
       // The pending finding carries the authoritative scope; an orphan
       // problem falls back to its evaluator binding.
       const scopeUnits = pending !== undefined
         ? findingUnitIds(pending)
         : problem.bindings?.evaluator?.unit_ids ?? null;
-      if (!runCoversFinding({ unit_ids: work?.unit_ids ?? null }, scopeUnits)) continue;
+      if (!runCoversFinding(run, scopeUnits, pending?.set_at ?? null)) continue;
       problem.retired_at = now;
       if (state.residue_acceptances) delete state.residue_acceptances[id];
       if (state.pending_verification_gates !== undefined) {
@@ -1431,8 +1430,7 @@ export function recordGateRun(
     for (const [key, finding] of Object.entries(state.pending_verification_gates ?? {})) {
       if (work?.produced?.includes(key)) continue;
       if (finding.skill !== skill || finding.gateId !== gateId || finding.phase !== phase) continue;
-      if (!runCoversFinding({ unit_ids: work?.unit_ids ?? null }, findingUnitIds(finding))) continue;
-      if (finding.set_at > now) continue;
+      if (!runCoversFinding(run, findingUnitIds(finding), finding.set_at)) continue;
       delete state.pending_verification_gates![key];
       retired.push(key);
     }

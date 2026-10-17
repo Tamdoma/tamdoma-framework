@@ -20,6 +20,7 @@ import { applyTriageProblems, checkerProblemId, effortProblemId, hardBreakProble
 import type {
   AttemptRecord,
   FindingGate,
+  GateRun,
   HardBreakBoundary,
   HardBreakFact,
   HookStateData,
@@ -503,9 +504,13 @@ export function checkerProblemGate(problem: Pick<TriageProblem, 'kind' | 'locati
  * run's set, and an unattributed finding stays uncovered.
  */
 export function runCoversFinding(
-  run: { unit_ids: string[] | null | undefined },
-  findingUnits: string[] | null
+  run: Pick<GateRun, 'unit_ids' | 'entered_at' | 'at'>,
+  findingUnits: string[] | null,
+  recordedAt: number | null
 ): boolean {
+  if (run.entered_at !== undefined && run.entered_at !== null
+    && (recordedAt === null || recordedAt < run.entered_at)) return false;
+  if (recordedAt !== null && recordedAt > run.at) return false;
   const runUnits = run.unit_ids ?? null;
   if (runUnits === null || runUnits.length === 0) return true;
   if (findingUnits === null || findingUnits.length === 0) return false;
