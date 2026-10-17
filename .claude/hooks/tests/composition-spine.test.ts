@@ -1936,6 +1936,18 @@ describe('stage 12: rendered typed-payload coverage', () => {
     const plumbingReport = report.reports.find((route) => route.route === '/services/plumbing/');
     expect(plumbingReport?.unclassified).toContain('slogan');
   }, 300000);
+
+  test('synthetic: an unknown root object reports its nested unclassified field', () => {
+    const report: SpineCoverageReport = spineCoverage(spineVariant((project: string) => {
+      const dataFile: string = plumbingDataPath(project);
+      const data: Record<string, unknown> = readJsonFile(dataFile);
+      data.unmapped = { slogan: 'Unclassified nested copy' };
+      writeJsonFile(dataFile, data);
+    }));
+    expect(report.status).toBe('fail');
+    expect(report.unclassified).toContain('unmapped.slogan');
+    expect(report.failed_routes).toContain('/services/plumbing/');
+  }, 300000);
 });
 
 // ---------------------------------------------------------------------------
