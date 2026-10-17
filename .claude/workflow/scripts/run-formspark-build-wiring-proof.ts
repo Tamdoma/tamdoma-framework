@@ -1077,6 +1077,9 @@ async function runAstroPhase(bc: BlueprintConsumer, spec: {
   const rel = writeHandoff(bc.consumer.root, '.temp/f3-handoffs', handoff);
   let record: SessionRecord | null = null;
   let launchError: string | null = null;
+  // A complaint may land after the previous dispatch returned — accept before
+  // spawning so this pretool sees the accepted state, not the stale block.
+  acceptOpenCheckerProblems(bc);
   try {
     record = await dispatchSkill(bc, 'dev-build-astro', rel, {
       SITE: REAL_SITE_URL,
@@ -1085,6 +1088,7 @@ async function runAstroPhase(bc: BlueprintConsumer, spec: {
   } catch (error) {
     launchError = (error as Error).message;
   }
+  acceptOpenCheckerProblems(bc);
   const transcript = record === null
     ? ''
     : sessionTranscriptText(bc.consumer.root, record.session_id) + '\n' + dispatchTranscriptText(record);
@@ -1172,6 +1176,7 @@ async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
       for (const batchRel of handoffs) {
         let record: SessionRecord | null = null;
         let launchError: string | null = null;
+        acceptOpenCheckerProblems(bc);
         try {
           record = await dispatchSkill(bc, 'dev-assemble-batch', batchRel, {
             SITE: REAL_SITE_URL,
