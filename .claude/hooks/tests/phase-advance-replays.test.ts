@@ -1461,3 +1461,16 @@ test('repair F1: deferred and killed replays require the latest worker stop to r
   }
   expect(results).toEqual([[1, 1], [1, 1]]);
 }, 90000);
+
+// Synthetic complete transcript carries the worker's failed handback report.
+test('repair F2: deferred replay preserves the successful handback report veto', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const rec = seedDeferredRecord('test-pa-worker', 'a1', 'test-adv-basic',
+    { session_id: 'sess-halt', agent_id: 'agent-halt', transcript_path: synthPinnedTranscript('agent-halt', 'sess-halt', { handbackMessage: 'HALT: MISSING_INPUT units' }) });
+  writeLogFor(rec.handoff);
+  setHookField((s: any) => { s.skill_dispatches[rec.key].failure_evidence = 'HALT: MISSING_INPUT units'; });
+  const r = runRecheck(selectorArgs('a1', dispatches()[rec.key]));
+  expect(readState().phase).toBe('a1');
+}, 90000);
+
