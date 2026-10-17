@@ -203,11 +203,10 @@ const writeCannedOutputs = (consumer: string, sites: readonly { site_id: string 
   return labelled;
 };
 
-// Labelled synthetic additions after the real producer run: content bodies,
-// the weave manifest, dist plus deployed snapshot, the ledger's live/deploy
-// mutations, the ban-policy config key, canned envelopes, and the
-// generator-authored pool envelopes. synthetic-inputs.json is the label.
-const seedSynthetic = async (consumer: string): Promise<void> => {
+// The committed snapshot predates the canonical cadence inputs: patch the
+// config to the schema shape and refresh the ledger's config_hash before the
+// real producer validates and hashes it.
+const patchConfig = (consumer: string): void => {
   const configPath = configPathOf(consumer);
   const config = readJson<Record<string, unknown> & { drip_cadence: Record<string, unknown>; network_id: string }>(configPath);
   const cadence = config.drip_cadence;
@@ -217,6 +216,17 @@ const seedSynthetic = async (consumer: string): Promise<void> => {
   delete cadence.page_inventory_freshness_threshold_days;
   cadence.banned_outbound_domains = ["banned.example"];
   writeJson(configPath, config);
+  const ledger = readJson<Ledger>(ledgerPathOf(consumer));
+  ledger.config_hash = sha256(stableJsonForHash(config as never));
+  writeJson(ledgerPathOf(consumer), ledger);
+};
+
+// Labelled synthetic additions after the real producer run: content bodies,
+// the weave manifest, dist plus deployed snapshot, the ledger's live/deploy
+// mutations, the ban-policy config key, canned envelopes, and the
+// generator-authored pool envelopes. synthetic-inputs.json is the label.
+const seedSynthetic = async (consumer: string): Promise<void> => {
+  const config = readJson<Record<string, unknown> & { drip_cadence: Record<string, unknown>; network_id: string }>(configPathOf(consumer));
 
   const ledgerPath = ledgerPathOf(consumer);
   const ledger = readJson<Ledger>(ledgerPath);
@@ -357,6 +367,7 @@ const buildConsumer = async (): Promise<string> => {
   for (const file of readdirSync(templatesDir)) {
     copyFileSync(join(templatesDir, file), join(templateDest, file));
   }
+  patchConfig(consumer);
   runScript(consumer, planScript, [
     "--config", configPathOf(consumer),
     "--control-root", controlRootOf(consumer),
@@ -430,6 +441,13 @@ console.log("c2: ledger-derived sibling domains ok");
 
 // --- C3: ban policy from the control config --------------------------------
 
+// Config mutations must refresh the ledger's config_hash or D5 refuses first.
+const refreshConfigHash = (consumer: string): void => {
+  const ledger = readJson<Ledger>(ledgerPathOf(consumer));
+  ledger.config_hash = sha256(stableJsonForHash(readJson<Record<string, unknown>>(configPathOf(consumer)) as never));
+  writeJson(ledgerPathOf(consumer), ledger);
+};
+
 const banConsumer = await buildConsumer();
 const banConfigPath = configPathOf(banConsumer);
 const banConfig = readJson<Record<string, unknown> & { drip_cadence: Record<string, unknown> }>(banConfigPath);
@@ -437,12 +455,14 @@ const banConfig = readJson<Record<string, unknown> & { drip_cadence: Record<stri
 // [] is valid.
 banConfig.drip_cadence.banned_outbound_domains = [];
 writeJson(banConfigPath, banConfig);
+refreshConfigHash(banConsumer);
 const emptyBan = runEngine(banConsumer, ["--dry-run"]);
 assert(emptyBan.exitCode === 0, `empty ban policy must pass\n${emptyBan.output}`);
 
 // A missing key fails by name.
 delete banConfig.drip_cadence.banned_outbound_domains;
 writeJson(banConfigPath, banConfig);
+refreshConfigHash(banConsumer);
 const missingBan = runEngine(banConsumer, ["--dry-run"]);
 assert(missingBan.exitCode !== 0, "missing ban policy must fail");
 assert(missingBan.output.includes("MISSING_INPUT") && missingBan.output.includes("banned_outbound_domains"), `missing ban policy must fail by name\n${missingBan.output}`);
@@ -450,6 +470,7 @@ assert(missingBan.output.includes("MISSING_INPUT") && missingBan.output.includes
 // The inline list is what the engine reads, not any file copy.
 banConfig.drip_cadence.banned_outbound_domains = ["banned.example"];
 writeJson(banConfigPath, banConfig);
+refreshConfigHash(banConsumer);
 const banPoolPath = join(controlRootOf(banConsumer), "approved-authority-pool.json");
 const banPool = readJson<{ entries: Record<string, unknown>[]; [key: string]: unknown }>(banPoolPath);
 writeJson(banPoolPath, { ...banPool, entries: [{ ...banPool.entries[0], url: "https://banned.example/resource", domain: "banned.example" }] });
