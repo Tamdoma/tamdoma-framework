@@ -2,8 +2,8 @@
 // Verifies action-check fixtures: each case dir under cases/ carries
 // composition.json, component-map.json, writer/*.md and case.json with
 // { name, ia, flags, expectFindings, expectUnverified, expectExit }.
-// flags values are case-relative paths for forms-config/intake-root and
-// literal strings for phone/email. The verifier runs the real
+// flags values are case-relative paths for forms-config/intake-root/mockup
+// and literal strings for phone/email. The verifier runs the real
 // check-candidate-bindings.js CLI per case (the Gate 12/13 boundary) and
 // compares sorted stdout lines and exit code exactly.
 
@@ -32,10 +32,10 @@ for (const name of fs.readdirSync(fixtureRoot, { withFileTypes: true })
       spec.ia === null ? '-' : spec.ia,
       '--component-root', dir,
     ];
-    for (const flag of ['phone', 'email', 'forms-config', 'intake-root']) {
+    for (const flag of ['phone', 'email', 'forms-config', 'intake-root', 'mockup']) {
       const value = spec.flags && spec.flags[flag];
       if (value === undefined) continue;
-      const resolved = flag === 'forms-config' || flag === 'intake-root'
+      const resolved = flag === 'forms-config' || flag === 'intake-root' || flag === 'mockup'
         ? path.join(dir, value)
         : value;
       args.push('--' + flag, resolved);

@@ -1,0 +1,8 @@
+{
+  "name": "landing-dropped-note",
+  "ia": null,
+  "flags": { "mockup": "mockup/landing-page.html" },
+  "expectFindings": ["landing-page social-proof unresolved-ref social-proof#paragraph-7 design-create-compositions"],
+  "expectUnverified": [],
+  "expectExit": 1
+}

@@ -1,0 +1,8 @@
+{
+  "name": "landing-dropped-bridge",
+  "ia": null,
+  "flags": { "mockup": "mockup/landing-page.html" },
+  "expectFindings": ["landing-page hero unresolved-ref hero#paragraph-4 design-create-compositions"],
+  "expectUnverified": [],
+  "expectExit": 1
+}
