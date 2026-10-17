@@ -3485,15 +3485,15 @@ test('work.parallel_max bound stays disabled when the pool file is unreadable', 
   }
 });
 
-test('default route manifests retain required-input enforcement', () => {
+test('default route admission checks only the first entry, which declares no project_name or mockup_host', () => {
   const handoff = makeLogSkillPostureHandoff('dev-lens-connector');
   handoff.outputs = {
     log_path: '.spec/development/logs/dev-lens-connector/posture.md',
     deliverable_dir: '.spec/development/deliverables/lens-posture/'
   };
   const result = validateHandoffSchema(handoff, 'dev-lens-connector');
-  assertContains(result.errors, 'Missing required input: project_name', 'Default route provision manifest should require project_name');
-  assertContains(result.errors, 'Missing required input: mockup_host', 'Default route provision manifest should require mockup_host');
+  assertNotContains(result.errors, 'Missing required input: project_name', 'Only the doctor entry is the receiving contract');
+  assertNotContains(result.errors, 'Missing required input: mockup_host', 'Only the doctor entry is the receiving contract');
 });
 
 test('subroutine catalog discovery is recursive, Markdown-only, and excludes underscore-prefixed skills', () => {
@@ -3859,14 +3859,14 @@ test('unparseable producer frontmatter retains its parity diagnostic', () => {
   assertContains(result.errors, 'subroutine-outputs-written-unparseable', 'Unparseable producer should retain the parity diagnostic');
 });
 
-test('path traversal remains blocked for an otherwise matched in-phase input', () => {
+test('path traversal remains blocked for a path input the receiving entry declares', () => {
   writeBasicProvenancePair('[deliverable_dir]/../findings.json');
   const handoff = makeProvenanceHandoff(
-    'provenance',
+    'provenance-consumer-only',
     { findings_path: '.spec/_test-subroutine-contracts/provenance/../findings.json' }
   );
-  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance')));
-  assertContains(result.errors, 'path traversal', 'Existence exemption must retain path security');
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext(routeFixturePhase('provenance-consumer-only')));
+  assertContains(result.errors, 'path traversal', 'Thin admission must retain path security');
 });
 
 
@@ -4840,11 +4840,11 @@ test('offer-data-extraction-prep accepts all reservation inputs without route re
 });
 
 for (const missing of ['variants', 'forms_source_ref']) {
-  test('offer-data-extraction-prep fails when ' + missing + ' is omitted', () => {
+  test('offer-data-extraction-prep admission does not require ' + missing + ', which only a later entry declares', () => {
     writeWorkspaceState('website');
     const handoff = makeAstroRouteHandoff('offer-data-extraction-prep', { ...OFFER_RESERVATION_INPUTS, [missing]: undefined }, ['output_path', 'component_map', 'business_data_path']);
     const result = validateHandoffSchema(handoff, 'dev-build-astro');
-    assertContains(result.errors, 'Missing required input: ' + missing, 'Omitted ' + missing + ' must fail on the offer route');
+    assertNotContains(result.errors, 'Missing required input: ' + missing, 'The receiving contract is the first entry only');
   });
 }
 
@@ -5706,9 +5706,21 @@ describe('blueprint-output-declarations', () => {
       outputs: { log_path: '.spec/testing/logs/blueprint-output-declarations.md' },
       user_confirmation: { proceed: true }
     };
+    // The canonical dispatch carries every input the whole route reads, while
+    // admission checks only the receiving entry's declaration.
+    const skillManifest = getSkillInputs(phase.skill);
     const entries = resolveRouteEntries(phase.skill, phase).entries;
-    const manifest = entries.length === 0 ? getSkillInputs(phase.skill) : loadSubroutineInputs(phase.skill, entries[0]);
-    if (manifest) populateInputs({ handoff, manifest, blueprint, phase });
+    const manifests = (entries.length === 0 ? [skillManifest] : entries.map((entry) => loadSubroutineInputs(phase.skill, entry) ?? skillManifest))
+      .filter((entry): entry is InputManifest => entry !== null);
+    if (manifests.length > 0) {
+      const manifest: InputManifest = {
+        required: manifests.flatMap((entry) => entry.required ?? []),
+        optional: manifests.flatMap((entry) => entry.optional ?? []),
+        variants: manifests.flatMap((entry) => entry.variants ?? []),
+        one_of: manifests.flatMap((entry) => entry.one_of ?? [])
+      };
+      populateInputs({ handoff, manifest, blueprint, phase });
+    }
 
     const logPosture = getSkillByName(phase.skill)?.outputType === 'log';
     const declared = firstDeclaredOutput(handoff, phase);
