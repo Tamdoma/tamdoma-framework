@@ -23,6 +23,7 @@ import {
   handoffWritePaths,
   isNeverForked,
   reconcileDeniedDispatchesInState,
+  replayCommand,
   signalOriginRetired,
   terminationBlocking,
   withProgression
@@ -268,6 +269,32 @@ function coverageMissingUnits(manifestArg: string): { missing: string[] } | { er
   }
 }
 
+// The replay hint a close refusal carries: the canonical recheck command for
+// the record it names, or '' when no live dispatch resolves (a record-less
+// signal never gets an invented selector). A dispatch id is
+// `session_id:tool_use_id ?? window_key`.
+function replayHint(state: HookStateData, key: string): string {
+  const [session, id] = key.split(':');
+  const record = Object.values(state.skill_dispatches ?? {}).find((dispatch) =>
+    dispatch.session_id === session && (dispatch.tool_use_id ?? dispatch.window_key) === id)
+    ?? Object.values(state.skill_dispatches ?? {}).find((dispatch) => dispatch.window_key === key)
+    ?? Object.values(state.skill_dispatches ?? {}).find((dispatch) =>
+      dispatch.session_id === session && (dispatch.tool_use_id === id || dispatch.window_key === id));
+  return record === undefined ? '' : `; recheck with ${replayCommand(record)}`;
+}
+
+function recordReplayHint(record: SkillDispatch): string {
+  return `; recheck with ${replayCommand(record)}`;
+}
+
+// A suspended record is an unfinished record whose worker is still running
+// under the terminal rule; the refusal names the worker as such.
+function runningWorker(record: SkillDispatch): string {
+  return record.suspended_stop !== undefined
+    ? ` (worker ${record.agent_id ?? 'unknown'} still running)`
+    : '';
+}
+
 // Units whose obligation an accepted-current triage problem covers for this
 // manifest: accepted residue is a terminal outcome for the named obligation,
 // so those units are not missing. Freshness rides on the disposition.
@@ -433,12 +460,12 @@ export function checkManifestRule(
         // its stamp says the call never ran, its receipt says it did.
         if (conflicts.has(entry.key)
           || (!isNeverForked(entry.record) && state.termination_records?.[entry.key] === undefined)) {
-          return `unfinished dispatch records for phase ${from}: ${recordKeyMention(entry.key, conflicts)}`;
+          return `unfinished dispatch records for phase ${from}: ${recordKeyMention(entry.key, conflicts)}${runningWorker(entry.record)}${recordReplayHint(entry.record)}`;
         }
         continue;
       }
       if (!recordSuperseded(entry, records, state)) {
-        return `failed record ${entry.key} for phase ${from} has no superseding completion`;
+        return `failed record ${entry.key} for phase ${from} has no superseding completion${recordReplayHint(entry.record)}`;
       }
       continue;
     }
@@ -446,9 +473,9 @@ export function checkManifestRule(
     const unproven = units.filter((id) => unitOutcomes().unitStatus(manifestDir, { unit_id: id }) !== 'complete');
     const named = (unproven.length > 0 ? unproven : units).join(', ');
     if (entry.record.completed_at === undefined) {
-      return `unfinished dispatch records for phase ${from}: ${recordKeyMention(entry.key, conflicts)} (unproven units: ${named})`;
+      return `unfinished dispatch records for phase ${from}: ${recordKeyMention(entry.key, conflicts)}${runningWorker(entry.record)}${recordReplayHint(entry.record)} (unproven units: ${named})`;
     }
-    return `failed record ${entry.key} is not superseded for phase ${from}: uncovered units: ${named}`;
+    return `failed record ${entry.key} is not superseded for phase ${from}: uncovered units: ${named}${recordReplayHint(entry.record)}`;
   }
   return null;
 }
@@ -480,12 +507,12 @@ function checkGateRule(
     return `gate record ${latest.record.handoff_path} opened at ${latest.record.opened_at}, not after phase_entered_at ${enteredAt}`;
   }
   if (latest.record.completed_at === undefined) {
-    return `gate record ${latest.record.handoff_path} is unfinished`;
+    return `gate record ${latest.record.handoff_path} is unfinished${runningWorker(latest.record)}${recordReplayHint(latest.record)}`;
   }
   for (const entry of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
     if (!recordSuperseded(entry, records, state)
       && !recordExcusedByAcceptance(state, entry.record, entry.key, { phaseEnteredAt: enteredAt })) {
-      return `gate record ${entry.record.handoff_path} carries failure_evidence and is neither superseded nor accepted`;
+      return `gate record ${entry.record.handoff_path} carries failure_evidence and is neither superseded nor accepted${recordReplayHint(entry.record)}`;
     }
   }
   let found: { path: string; envelope: import('../../skills/_shared/scripts/repairs-envelope').RepairsEnvelope } | null = null;
@@ -642,7 +669,7 @@ export function pendingRefusals(state: HookStateData, from: string, entry: { ent
     const disposition = residueDisposition(state, problemId, fresh);
     if (disposition.status === 'accepted' && disposition.current) continue;
     const units = originUnitIds(failure.origin);
-    names.push(`effort_failures ${key} (${failure.record_id}) for phase ${from} (disposition: ${disposition.status}${units === null ? '' : `; units: ${units.join(', ')}`})`);
+    names.push(`effort_failures ${key} (${failure.record_id}) for phase ${from} (disposition: ${disposition.status}${units === null ? '' : `; units: ${units.join(', ')}`})${replayHint(state, key)}`);
   }
   for (const [key, deferred] of Object.entries(state.deferred_progressions ?? {})) {
     if (deferred.handoff_path === null) {
@@ -652,7 +679,7 @@ export function pendingRefusals(state: HookStateData, from: string, entry: { ent
     if (phase !== null && phase.phase === from && !signalOriginRetired(deferred.origin, retired)) {
       const deferredHandoff = parseHandoffFile(deferred.handoff_path)?.handoff ?? null;
       const units = originUnitIds(deferred.origin) ?? (deferredHandoff === null ? [] : handoffUnitIds(deferredHandoff));
-      names.push(`deferred_progressions ${key} for phase ${from}${units.length === 0 ? '' : ` (units: ${units.join(', ')})`}`);
+      names.push(`deferred_progressions ${key} for phase ${from}${units.length === 0 ? '' : ` (units: ${units.join(', ')})`}${replayHint(state, key)}`);
     }
   }
   return names;
@@ -803,12 +830,12 @@ export function decide(
     }
     const unfinished = records.filter((entry) => entry.record.completed_at === undefined);
     if (unfinished.length > 0) {
-      return refuse(`unfinished dispatch records for phase ${args.from}: ${unfinished.map((entry) => recordKeyMention(entry.key, deniedConflicts)).join(', ')}`);
+      return refuse(`unfinished dispatch records for phase ${args.from}: ${unfinished.map((entry) => `${recordKeyMention(entry.key, deniedConflicts)}${runningWorker(entry.record)}${recordReplayHint(entry.record)}`).join(', ')}`);
     }
     for (const entry of records.filter((entry) => entry.record.failure_evidence !== undefined)) {
       if (!recordSuperseded(entry, records, state)
         && !recordExcusedByAcceptance(state, entry.record, entry.key, { phaseEnteredAt: enteredAt })) {
-        return refuse(`failed record ${entry.key} for phase ${args.from} is neither superseded nor accepted`);
+        return refuse(`failed record ${entry.key} for phase ${args.from} is neither superseded nor accepted${recordReplayHint(entry.record)}`);
       }
     }
   }

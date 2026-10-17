@@ -1,33 +1,54 @@
 #!/usr/bin/env bun
 /**
- * RECHECK COMPLETION - finish a failed or cut-off dispatch completion
+ * RECHECK COMPLETION - replay one exact dispatch attempt
  *
  * Usage: bun .claude/hooks/scripts/recheck-completion.ts --step <name>
+ *           [--session <session_id> --window <window_key> --opened_at <ms>]
  *
- * Replays the matching skill_dispatches record through the shared completer
- * (completeDispatch with recheck: true): the original claim stands, no new
- * effort evidence is appended, and progression runs unscoped under this
- * process's lease lock. A worker is never re-run and advance-phase is never
- * touched.
+ * Replays the selected skill_dispatches record through the shared completer
+ * (completeDispatch): the original claim stands, progression runs unscoped
+ * under this process's lease lock, and a worker is never re-run. The selector
+ * names one exact attempt (session, window key, admission time); a saved
+ * selector never acts on a later attempt that replaced the named one.
+ * `--step` alone acts on the single claimed candidate; with several, it
+ * prints each candidate's selector and acts on none.
  *
- * Step resolution: a record whose parsed handoff carries a phase matches on
- * handoff.phase; every other (direct-mode) record matches on dispatch.skill.
+ * Replay kinds, in order: a deferred progression re-verifies effort from the
+ * worker transcript and drains through the completer; a suspended record
+ * re-judges its retained stop against the lifecycle ledger (only child
+ * terminal stops recorded before that stop count, and a worker SubagentStart
+ * after it keeps it suspended); a killed run re-completes from its landed
+ * log with rebuilt fork evidence; every other claimed record replays as
+ * before. Terminal evidence is the ledger for post-ledger records and, for
+ * pre-ledger records, a transcript with no async Agent or background Bash
+ * launch that ends on its own successful handback.
  *
- * Refusals (exit 1, state unchanged): no claimed record names the step
- * (unknown step); completion_outcome is 'passed'; the claim is younger than
- * RECHECK_CLAIM_LIVE_MS with no completed_at (still running); a blueprint
- * record completed without an outcome stamp whose workspace phase already
- * moved on (already passed). Eligible for replay: completed_at with a
- * 'blocked' stamp, a stale uncompleted claim, or completed_at with no stamp
- * whose phase never left (the pre-stamp writer).
- *
- * Exit codes: 0 the phase moved on (direct-mode: the record passed), 1 a
- * refusal or a still-blocked phase after replay, 2 usage error.
+ * Report shapes (stdout): `completed` exit 0; `verified; phase still waits
+ * on: <names>` exit 1 (the attempt verified, close blockers remain);
+ * `unresolved: <reason>` exit 1 (verification or terminality failed);
+ * `refused: <reason>` exit 1 (selector or eligibility); usage exit 2.
  */
 
+import * as fs from 'fs';
+import { specPath } from '../infrastructure/paths';
 import { parseHandoffFile } from '../infrastructure/handoff';
+import {
+  buildForkEvidence,
+  inspectWorkerTranscript
+} from '../infrastructure/effort-evidence';
+import type { EffortEvidenceRecord } from '../infrastructure/effort-evidence';
 import { readHookState } from '../infrastructure/hook-state';
-import type { SkillDispatch } from '../infrastructure/hook-state';
+import type { HookStateData, SkillDispatch, SuspendedStop } from '../infrastructure/hook-state';
+import {
+  claimDispatch,
+  clearEffortFailure,
+  evaluateAgentStopBefore,
+  lifecycleKey,
+  noStartAfterStop,
+  replayCommand,
+  takeDeferredProgression
+} from '../infrastructure/hook-state';
+import { writeFailure } from './effort-evidence-reconcile';
 import { readEffectivePhaseSnapshot } from '../infrastructure/phase-actor';
 import { withLeaseLock } from '../infrastructure/session-lease';
 import { completeDispatch } from '../posttool/skill-completion';
@@ -35,12 +56,44 @@ import type { ParsedHandoff } from '../types';
 
 const RECHECK_CLAIM_LIVE_MS = 5 * 60 * 1000;
 
-interface Match {
-  dispatch: SkillDispatch;
-  handoff: ParsedHandoff | null;
-  // Blueprint records carry the handoff's phase; direct-mode records keep
-  // phase null and matched on the skill name.
-  phase: string | null;
+const USAGE = 'usage: recheck-completion.ts --step <name> [--session <session_id> --window <window_key> --opened_at <ms>]';
+
+interface Selector {
+  session: string;
+  window: string;
+  opened_at: number;
+}
+
+interface CliArgs {
+  step: string;
+  selector: Selector | null;
+}
+
+function parseArgs(argv: string[]): CliArgs | null {
+  let step: string | null = null;
+  let session: string | null = null;
+  let window: string | null = null;
+  let opened: string | null = null;
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === '--step') {
+      step = argv[++i] ?? null;
+    } else if (arg === '--session') {
+      session = argv[++i] ?? null;
+    } else if (arg === '--window') {
+      window = argv[++i] ?? null;
+    } else if (arg === '--opened_at') {
+      opened = argv[++i] ?? null;
+    } else {
+      return null;
+    }
+  }
+  if (step === null || step === '') return null;
+  const partial = session !== null || window !== null || opened !== null;
+  if (!partial) return { step, selector: null };
+  const openedAt = opened !== null ? Number(opened) : Number.NaN;
+  if (session === null || window === null || !Number.isFinite(openedAt)) return null;
+  return { step, selector: { session, window, opened_at: openedAt } };
 }
 
 // Workspace state.md phase; null when the snapshot is missing or unparsable.
@@ -49,26 +102,321 @@ function workspacePhase(): string | null {
   return result.kind === 'snapshot' ? result.snapshot.phase : null;
 }
 
-function parseStepArg(argv: string[]): string | null {
-  return argv.length === 2 && argv[0] === '--step' && argv[1] !== '' ? argv[1] : null;
+// The phase or skill name a record is addressed by: blueprint records match
+// on handoff.phase, direct-mode records on the dispatched skill name.
+function stepOf(dispatch: SkillDispatch, handoff: ParsedHandoff | null): string {
+  return typeof handoff?.phase === 'string' && handoff.phase !== '' ? handoff.phase : dispatch.skill;
 }
 
-// Most recently claimed record naming the step; unclaimed records count as
-// no record at all (an open dispatch is the completer's claim to win, not a
-// recheck target).
-function matchingRecord(step: string): Match | null {
+function dispatchIdOf(record: SkillDispatch): string {
+  return record.session_id + ':' + (record.tool_use_id ?? record.window_key);
+}
+
+interface Match {
+  dispatch: SkillDispatch;
+  handoff: ParsedHandoff | null;
+  phase: string | null;
+}
+
+function matchFor(record: SkillDispatch): Match {
+  const handoff = record.handoff_path === '' ? null : parseHandoffFile(record.handoff_path)?.handoff ?? null;
+  return { dispatch: record, handoff, phase: typeof handoff?.phase === 'string' && handoff.phase !== '' ? handoff.phase : null };
+}
+
+// Candidates naming the step: a claimed record is replayable as before, and
+// an unclaimed record counts only when it carries a retained suspended stop
+// the replay can re-judge.
+function candidatesForStep(state: HookStateData, step: string): Match[] {
   const matches: Match[] = [];
-  for (const dispatch of Object.values(readHookState(true).skill_dispatches ?? {})) {
-    const handoff = parseHandoffFile(dispatch.handoff_path)?.handoff ?? null;
-    const phase = typeof handoff?.phase === 'string' && handoff.phase !== '' ? handoff.phase : null;
-    if (phase !== null ? phase === step : dispatch.skill === step) {
-      matches.push({ dispatch, handoff, phase });
+  for (const record of Object.values(state.skill_dispatches ?? {})) {
+    const match = matchFor(record);
+    const names = match.phase !== null ? match.phase === step : record.skill === step;
+    if (!names) continue;
+    if (record.claimed_at !== undefined || record.suspended_stop !== undefined) {
+      matches.push(match);
     }
   }
-  const claimed = matches
-    .filter((match) => match.dispatch.claimed_at !== undefined)
-    .sort((a, b) => (b.dispatch.claimed_at ?? 0) - (a.dispatch.claimed_at ?? 0));
-  return claimed[0] ?? null;
+  matches.sort((a, b) => b.dispatch.opened_at - a.dispatch.opened_at);
+  return matches;
+}
+
+// The one attempt a selector resolves to, re-checked inside the lease lock
+// before any write. A replaced or archived attempt is refused, never
+// silently retargeted.
+function resolveSelector(state: HookStateData, step: string, selector: Selector):
+  | { match: Match }
+  | { refused: string } {
+  const record = state.skill_dispatches?.[selector.window];
+  if (record === undefined) {
+    return state.attempt_records?.[`${selector.window}:${selector.opened_at}`] !== undefined
+      ? { refused: `archived attempt ${selector.opened_at} lacks replay inputs (live record required)` }
+      : { refused: `no attempt matches ${selector.session}/${selector.window}/${selector.opened_at}` };
+  }
+  if (record.session_id !== selector.session || record.opened_at !== selector.opened_at) {
+    return { refused: `attempt ${selector.session}/${selector.opened_at} was replaced by ${record.session_id}/${record.opened_at}` };
+  }
+  const match = matchFor(record);
+  const names = match.phase !== null ? match.phase === step : record.skill === step;
+  if (!names) {
+    return { refused: `attempt names step '${stepOf(record, match.handoff)}', not '${step}'` };
+  }
+  return { match };
+}
+
+type ReplayKind = 'deferred' | 'suspended' | 'killed' | 'completion';
+
+interface Attempt {
+  match: Match;
+  kind: ReplayKind;
+}
+
+function replayKind(state: HookStateData, record: SkillDispatch): ReplayKind {
+  if (state.deferred_progressions?.[dispatchIdOf(record)] !== undefined) return 'deferred';
+  // A completed record keeps suspended_stop as its last suspension; only an
+  // unclaimed (never completed) record replays the suspension itself.
+  if (record.suspended_stop !== undefined && record.completed_at === undefined) return 'suspended';
+  if (record.completed_at !== undefined && typeof record.failure_evidence === 'string' && record.failure_evidence.startsWith('killed run:')) return 'killed';
+  return 'completion';
+}
+
+function latestEvidenceRecord(dispatchId: string): EffortEvidenceRecord | null {
+  let content: string;
+  try {
+    content = fs.readFileSync(specPath('orchestrator', 'effort-evidence.jsonl'), 'utf8');
+  } catch {
+    return null;
+  }
+  let latest: EffortEvidenceRecord | null = null;
+  for (const line of content.split('\n')) {
+    if (line.trim() === '') continue;
+    try {
+      const record = JSON.parse(line) as EffortEvidenceRecord;
+      if (record.dispatch_id === dispatchId) latest = record;
+    } catch {
+      continue;
+    }
+  }
+  return latest;
+}
+
+// The worker's transcript and agent for an evidence rebuild: the retained
+// suspended stop first, then the latest evidence record; the record's own
+// agent_id as the agent of last resort.
+function workerTranscript(state: HookStateData, record: SkillDispatch): { transcriptPath: string | null; agentId: string | null } {
+  const stop = record.suspended_stop;
+  if (stop?.agent_transcript_path !== undefined) {
+    return { transcriptPath: stop.agent_transcript_path, agentId: record.agent_id ?? null };
+  }
+  const latest = latestEvidenceRecord(dispatchIdOf(record));
+  if (latest?.transcript_path) {
+    return { transcriptPath: latest.transcript_path, agentId: latest.agent_id ?? record.agent_id ?? null };
+  }
+  return { transcriptPath: null, agentId: record.agent_id ?? null };
+}
+
+function ledgerEntry(state: HookStateData, record: SkillDispatch): { hasStops: boolean } {
+  const agentId = record.agent_id;
+  if (agentId === undefined) return { hasStops: false };
+  const events = state.agent_lifecycle?.[lifecycleKey(record.session_id, agentId)]?.events ?? [];
+  return { hasStops: events.some((event) => event.kind === 'stop') };
+}
+
+// Terminal evidence for a pre-ledger record: the worker transcript carries
+// no async Agent or background Bash launch and ends on its own successful
+// handback. Returns the handback report or the unresolved reason.
+function legacyTerminalEvidence(state: HookStateData, record: SkillDispatch):
+  | { handback: string; transcriptPath: string; agentId: string | null }
+  | { unresolved: string } {
+  const source = workerTranscript(state, record);
+  if (source.transcriptPath === null || source.agentId === null) {
+    return { unresolved: 'no worker transcript or agent on record' };
+  }
+  const inspection = inspectWorkerTranscript(source.transcriptPath, source.agentId, record.session_id);
+  if (inspection.launches.length > 0) {
+    return { unresolved: 'recorded launches still open: ' + inspection.launches.join(', ') };
+  }
+  if (inspection.handbackMessage === null) {
+    return { unresolved: 'worker transcript does not end on its own successful handback' };
+  }
+  return { handback: inspection.handbackMessage, transcriptPath: source.transcriptPath, agentId: source.agentId };
+}
+
+function conditionReason(condition: { kind: string; id?: string; detail: string }): string {
+  return condition.kind === 'missing-handback'
+    ? 'missing handback in auto mode (CLAUDE_CODE_SENDMESSAGE_HANDBACK)'
+    : condition.kind === 'shell-running'
+      ? `background shell ${condition.id} still running`
+      : `background child ${condition.id} not yet terminal`;
+}
+
+// A deferred record re-verifies effort from the worker transcript: on a
+// verified rebuild its progression drains through the shared completer; a
+// mismatch writes the failure and keeps the deferral; anything else leaves
+// the deferral and reports unresolved.
+function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters<typeof completeDispatch>[2]): string {
+  const { dispatch } = attempt.match;
+  const dispatchId = dispatchIdOf(dispatch);
+  const hasLedger = ledgerEntry(state, dispatch).hasStops;
+  if (!hasLedger) {
+    const terminal = legacyTerminalEvidence(state, dispatch);
+    if ('unresolved' in terminal) return 'unresolved: ' + terminal.unresolved;
+  }
+  const source = workerTranscript(state, dispatch);
+  if (source.transcriptPath === null || dispatch.expected_pin === undefined) {
+    return 'unresolved: no worker transcript to rebuild effort from';
+  }
+  const input = {
+    kind: 'fork' as const,
+    transcriptPath: source.transcriptPath,
+    agentId: source.agentId,
+    sessionId: dispatch.session_id,
+    hookEffortLevel: dispatch.suspended_stop?.effort_level ?? null,
+    lastAssistantMessage: dispatch.suspended_stop?.last_assistant_message ?? null
+  };
+  const rebuilt = buildForkEvidence(dispatch.expected_pin, input, {
+    session_id: dispatch.session_id,
+    skill: dispatch.skill,
+    worker: null,
+    handoff_path: dispatch.handoff_path !== '' ? dispatch.handoff_path : null,
+    tool_use_id: dispatch.tool_use_id ?? null,
+    agent_id: source.agentId,
+    source: 'cli-replay',
+    supersedes: null
+  });
+  rebuilt.dispatch_id = dispatchId;
+
+  if (rebuilt.status === 'unverified') {
+    return `unresolved: effort still unverified (${rebuilt.reason ?? 'unknown'})`;
+  }
+  appendReplayEvidence(rebuilt);
+  if (rebuilt.status === 'mismatch') {
+    writeFailure(dispatchId, dispatch.skill, rebuilt.handoff_path, rebuilt);
+    return `unresolved: effort mismatch (${rebuilt.reason ?? 'unknown'})`;
+  }
+  clearEffortFailure(dispatchId);
+  const deferred = takeDeferredProgression(dispatchId);
+  if (deferred === null) {
+    return 'unresolved: deferred progression already drained';
+  }
+  completeDispatch(null, {
+    skillName: deferred.skillName,
+    argsPath: deferred.handoff_path ?? '',
+    handoff: deferred.handoff_path !== null ? parseHandoffFile(deferred.handoff_path)?.handoff ?? null : null,
+    toolOutput: 'Log: ' + deferred.logPath,
+    opened_at: deferred.opened_at
+  }, held);
+  return 'verified';
+}
+
+function appendReplayEvidence(record: EffortEvidenceRecord): void {
+  const filePath = specPath('orchestrator', 'effort-evidence.jsonl');
+  fs.mkdirSync(specPath('orchestrator'), { recursive: true });
+  fs.appendFileSync(filePath, JSON.stringify(record) + '\n');
+}
+
+// A suspended record re-judges its retained stop against the current ledger:
+// only child terminal stops recorded before the stop count, a worker start
+// after it is never terminal, and a still-live suspension reports what is
+// still live or missing.
+function replaySuspended(state: HookStateData, attempt: Attempt, held: Parameters<typeof completeDispatch>[2]): string {
+  const { dispatch } = attempt.match;
+  const stop = dispatch.suspended_stop as SuspendedStop;
+  const agentId = dispatch.agent_id;
+  if (agentId === undefined) return 'unresolved: no bound worker agent';
+  const entry = state.agent_lifecycle?.[lifecycleKey(dispatch.session_id, agentId)];
+  if (entry === undefined) return `unresolved: no lifecycle evidence for agent ${agentId}`;
+  const stopEvents = entry.events.map((event, index) => ({ event, index })).filter(({ event }) => event.kind === 'stop');
+  const latestStop = stopEvents[stopEvents.length - 1];
+  if (latestStop === undefined) return `unresolved: no recorded stop for agent ${agentId}`;
+  if (entry.events.slice(latestStop.index + 1).some((event) => event.kind === 'start')) {
+    return `unresolved: worker ${agentId} still running`;
+  }
+  const verdict = evaluateAgentStopBefore(state, dispatch.session_id, agentId, {
+    permission_mode: stop.permission_mode,
+    background_tasks: stop.background_tasks
+  }, latestStop.event.at);
+  if (verdict.outcome !== 'terminal' || !noStartAfterStop(state, dispatch.session_id, agentId, latestStop.index)) {
+    if (!noStartAfterStop(state, dispatch.session_id, agentId, latestStop.index)) {
+      return `unresolved: worker ${agentId} still running`;
+    }
+    return 'unresolved: ' + verdict.conditions.map(conditionReason).join('; ');
+  }
+  // The suspended completion never claimed the record; the replay claims it
+  // so the recheck path's claim check stands. The completer reads the claim
+  // off this snapshot, so mirror it locally.
+  if (dispatch.claimed_at === undefined) {
+    if (!claimDispatch(dispatch.window_key)) {
+      return `refused: completion already claimed for ${dispatch.window_key}`;
+    }
+    dispatch.claimed_at = Date.now();
+  }
+  const evidence = entry.handback?.message ?? stop.last_assistant_message;
+  const line = completeDispatch(dispatch, {
+    skillName: dispatch.skill,
+    argsPath: dispatch.handoff_path,
+    handoff: attempt.match.handoff,
+    terminalEvidence: evidence ?? undefined,
+    effortEvidence: stop.agent_transcript_path !== undefined
+      ? {
+          kind: 'fork' as const,
+          transcriptPath: stop.agent_transcript_path,
+          agentId,
+          sessionId: dispatch.session_id,
+          hookEffortLevel: stop.effort_level ?? null,
+          lastAssistantMessage: stop.last_assistant_message ?? null
+        }
+      : undefined,
+    evidenceSource: 'cli-replay',
+    recheck: true
+  }, held);
+  return line ?? 'unresolved: completer returned no line';
+}
+
+// A killed run completes again only on current terminal evidence plus the
+// landed log: the ledger or the legacy transcript rule, rebuilt fork effort,
+// and the completer's own gates (a HALT or failed handback still blocks).
+function replayKilled(state: HookStateData, attempt: Attempt, held: Parameters<typeof completeDispatch>[2]): string {
+  const { dispatch, handoff } = attempt.match;
+  const hasLedger = ledgerEntry(state, dispatch).hasStops;
+  let terminalEvidence: string | undefined;
+  let effort: ReturnType<typeof workerTranscript> | null = null;
+  if (hasLedger) {
+    const entry = state.agent_lifecycle![lifecycleKey(dispatch.session_id, dispatch.agent_id as string)];
+    const lastStopIndex = entry.events.map((event, index) => ({ event, index })).filter(({ event }) => event.kind === 'stop').pop()!.index;
+    if (entry.events.slice(lastStopIndex + 1).some((event) => event.kind === 'start')) {
+      return `unresolved: worker ${dispatch.agent_id} still running`;
+    }
+    terminalEvidence = entry.handback?.message;
+    effort = workerTranscript(state, dispatch);
+  } else {
+    const terminal = legacyTerminalEvidence(state, dispatch);
+    if ('unresolved' in terminal) return 'unresolved: ' + terminal.unresolved;
+    terminalEvidence = terminal.handback;
+    effort = { transcriptPath: terminal.transcriptPath, agentId: terminal.agentId };
+  }
+  const logExists = (typeof handoff?.outputs?.log_path === 'string' || typeof dispatch.log_path === 'string');
+  if (!logExists) {
+    return 'unresolved: worker log never landed';
+  }
+  const line = completeDispatch(dispatch, {
+    skillName: dispatch.skill,
+    argsPath: dispatch.handoff_path,
+    handoff,
+    terminalEvidence,
+    effortEvidence: effort.transcriptPath !== null
+      ? {
+          kind: 'fork' as const,
+          transcriptPath: effort.transcriptPath,
+          agentId: effort.agentId,
+          sessionId: dispatch.session_id,
+          hookEffortLevel: dispatch.suspended_stop?.effort_level ?? null,
+          lastAssistantMessage: dispatch.suspended_stop?.last_assistant_message ?? null
+        }
+      : undefined,
+    evidenceSource: 'cli-replay',
+    recheck: true
+  }, held);
+  return line ?? 'unresolved: completer returned no line';
 }
 
 type Eligibility = { eligible: true } | { eligible: false; reason: string };
@@ -79,14 +427,9 @@ function eligibility(match: Match, phaseNow: string | null): Eligibility {
     return { eligible: false, reason: 'completion already passed' };
   }
   if (dispatch.completed_at === undefined) {
-    // claimed_at is set (matchingRecord filtered): a fresh claim means the
-    // original completion may still be running; a stale claim was cut off.
     return Date.now() - (dispatch.claimed_at as number) < RECHECK_CLAIM_LIVE_MS
       ? { eligible: false, reason: 'completion still running' }
       : { eligible: true };
-  }
-  if (dispatch.completion_outcome === 'blocked') {
-    return { eligible: true };
   }
   return { eligible: true };
 }
@@ -99,45 +442,152 @@ function refreshedRecord(dispatch: SkillDispatch): SkillDispatch | undefined {
     .find((record) => record.window_key === dispatch.window_key && record.opened_at === dispatch.opened_at);
 }
 
+// Close blockers that remain for the phase after the attempt verified:
+// pending signals and other unfinished or failed records naming this phase.
+function stillWaiting(state: HookStateData, step: string, exceptKey: string): string[] {
+  const names: string[] = [];
+  for (const [key, failure] of Object.entries(state.effort_failures ?? {})) {
+    if (failure.phase === step) names.push(`effort_failures ${key}`);
+  }
+  for (const [key, deferred] of Object.entries(state.deferred_progressions ?? {})) {
+    const entryPhase = deferred.handoff_path !== null
+      ? parseHandoffFile(deferred.handoff_path)?.handoff.phase ?? 'direct-mode'
+      : 'direct-mode';
+    if (entryPhase === step) names.push(`deferred_progressions ${key}`);
+  }
+  for (const [key, record] of Object.entries(state.skill_dispatches ?? {})) {
+    if (key === exceptKey) continue;
+    const match = matchFor(record);
+    if ((match.phase ?? record.skill) !== step) continue;
+    if (record.completed_at === undefined || record.failure_evidence !== undefined) {
+      names.push(`dispatch ${key}`);
+    }
+  }
+  return names.sort();
+}
+
 function main(): number {
-  const step = parseStepArg(process.argv.slice(2));
-  if (step === null) {
-    console.error('usage: recheck-completion.ts --step <name>');
+  const args = parseArgs(process.argv.slice(2));
+  if (args === null) {
+    console.error(USAGE);
     return 2;
   }
 
   return withLeaseLock(null, (held) => {
-    const match = matchingRecord(step);
-    if (match === null) {
-      console.log(`recheck-completion: unknown step '${step}'`);
-      return 1;
+    const state = readHookState(true);
+    let match: Match;
+    if (args.selector !== null) {
+      const resolved = resolveSelector(state, args.step, args.selector);
+      if ('refused' in resolved) {
+        console.log(`recheck-completion: refused: ${resolved.refused}`);
+        return 1;
+      }
+      match = resolved.match;
+    } else {
+      const candidates = candidatesForStep(state, args.step);
+      if (candidates.length === 0) {
+        console.log(`recheck-completion: unknown step '${args.step}'`);
+        return 1;
+      }
+      if (candidates.length > 1) {
+        console.log(`recheck-completion: step '${args.step}' names ${candidates.length} attempts; select one:`);
+        for (const candidate of candidates) {
+          console.log(`candidate: ${replayCommand(candidate.dispatch)}`);
+        }
+        return 1;
+      }
+      match = candidates[0];
     }
-    const gate = eligibility(match, workspacePhase());
-    if (!gate.eligible) {
-      console.log(`recheck-completion: ${gate.reason} (step '${step}')`);
+
+    const { dispatch } = match;
+    const kind = replayKind(readHookState(true), dispatch);
+    if (kind === 'completion' && dispatch.claimed_at === undefined) {
+      console.log(`recheck-completion: refused: record ${dispatch.window_key} has no claim and no blocking verdict`);
       return 1;
     }
 
-    const { dispatch, handoff, phase } = match;
-    completeDispatch(dispatch, {
+    if (kind === 'deferred') {
+      const outcome = replayDeferred(readHookState(true), { match, kind }, held);
+      if (outcome !== 'verified') {
+        console.log(`recheck-completion: ${outcome}`);
+        return 1;
+      }
+      return reportVerified(state, args.step, dispatch);
+    }
+    if (kind === 'suspended') {
+      const outcome = replaySuspended(readHookState(true), { match, kind }, held);
+      return reportAfterCompleting(outcome, args.step, dispatch);
+    }
+    if (kind === 'killed') {
+      const outcome = replayKilled(readHookState(true), { match, kind }, held);
+      return reportAfterCompleting(outcome, args.step, dispatch);
+    }
+
+    const gate = eligibility(match, workspacePhase());
+    if (!gate.eligible) {
+      console.log(`recheck-completion: refused: ${gate.reason} (step '${args.step}')`);
+      return 1;
+    }
+    const line = completeDispatch(dispatch, {
       skillName: dispatch.skill,
       argsPath: dispatch.window_key,
-      handoff,
+      handoff: match.handoff,
       opened_at: dispatch.opened_at,
       recheck: true
     }, held);
-
-    const finished = phase !== null
-      ? workspacePhase() !== phase
-      : refreshedRecord(dispatch)?.completion_outcome === 'passed';
-    if (finished) {
-      console.log(`recheck-completion: step '${step}' completed`);
-      return 0;
-    }
-    const evidence = refreshedRecord(dispatch)?.failure_evidence;
-    console.log(`recheck-completion: completion still blocked for step '${step}'${typeof evidence === 'string' && evidence !== '' ? ': ' + evidence : ''}`);
-    return 1;
+    return reportAfterCompleting(line ?? 'unresolved: completer returned no line', args.step, dispatch);
   });
+}
+
+// Completion-path reporting: `completed` when the phase moved or the record
+// passed; `verified; still waits` when the attempt verified but other work
+// blocks the close; `unresolved` when the completer blocked.
+function reportAfterCompleting(outcome: string, step: string, dispatch: SkillDispatch): number {
+  const finished = matchPhaseFinished(dispatch);
+  if (finished) {
+    console.log(`recheck-completion: step '${step}' completed`);
+    return 0;
+  }
+  const fresh = readHookState(true);
+  const record = Object.values(fresh.skill_dispatches ?? {})
+    .find((candidate) => candidate.window_key === dispatch.window_key && candidate.opened_at === dispatch.opened_at);
+  if (record?.completion_outcome === 'passed') {
+    console.log(`recheck-completion: step '${step}' completed`);
+    return 0;
+  }
+  if (outcome.startsWith('unresolved') || outcome.startsWith('refused')) {
+    console.log(`recheck-completion: ${outcome}`);
+    return 1;
+  }
+  const waiting = stillWaiting(fresh, step, dispatch.window_key);
+  if (waiting.length > 0) {
+    console.log(`recheck-completion: verified; phase '${step}' still waits on: ${waiting.join('; ')}`);
+    return 1;
+  }
+  const evidence = record?.failure_evidence;
+  console.log(`recheck-completion: unresolved: completion still blocked for step '${step}'${typeof evidence === 'string' && evidence !== '' ? ': ' + evidence : ''}`);
+  return 1;
+}
+
+function matchPhaseFinished(dispatch: SkillDispatch): boolean {
+  const handoff = parseHandoffFile(dispatch.handoff_path)?.handoff ?? null;
+  const phase = typeof handoff?.phase === 'string' && handoff.phase !== '' ? handoff.phase : null;
+  return phase !== null && workspacePhase() !== phase;
+}
+
+function reportVerified(before: HookStateData, step: string, dispatch: SkillDispatch): number {
+  const finished = matchPhaseFinished(dispatch);
+  if (finished) {
+    console.log(`recheck-completion: step '${step}' completed`);
+    return 0;
+  }
+  const waiting = stillWaiting(readHookState(true), step, dispatch.window_key);
+  if (waiting.length > 0) {
+    console.log(`recheck-completion: verified; phase '${step}' still waits on: ${waiting.join('; ')}`);
+    return 1;
+  }
+  console.log(`recheck-completion: step '${step}' completed`);
+  return 0;
 }
 
 if (import.meta.main) {

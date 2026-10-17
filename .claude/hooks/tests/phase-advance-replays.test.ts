@@ -910,11 +910,22 @@ function selectorArgs(step: string, record: { session_id: string; window_key: st
   return ['--step', step, '--session', record.session_id, '--window', record.window_key, '--opened_at', String(record.opened_at)];
 }
 
+// Declared outputs a real worker would have created at admission: the
+// deliverable dir is verified non-empty at completion.
+function materializeOutputs(handoff: Record<string, any>): void {
+  const dir = handoff.outputs?.deliverable_dir;
+  if (typeof dir !== 'string') return;
+  const abs = specRel(dir);
+  fs.mkdirSync(abs, { recursive: true });
+  fs.writeFileSync(path.join(abs, 'deliverable.md'), 'delivered\n');
+}
+
 // A completed claimed record holding a deferred progression plus the effort
 // evidence line the replay rebuilds from.
 function seedDeferredRecord(skill: string, phase: string, blueprintName: string, worker: { session_id: string; agent_id: string; transcript_path: string }, opts: { manifestPath?: string; units?: string[] } = {}) {
   const h = phaseHandoff(skill, phase, blueprintName, opts);
   writeHandoff(h.abs, h.handoff);
+  materializeOutputs(h.handoff);
   const key = dispatchKey(h.abs);
   const opened = readState().phaseEnteredAt + 1;
   const toolUseId = nextId('tu');
@@ -990,6 +1001,7 @@ function synthPinnedTranscript(agentId: string, sessionId: string, opts: { model
 function seedSuspendedRecord(skill: string, phase: string, blueprintName: string, worker: { session_id: string; agent_id: string; transcript_path?: string }, stop: Record<string, unknown>, ledger?: (entry: Record<string, any>) => void) {
   const h = phaseHandoff(skill, phase, blueprintName);
   writeHandoff(h.abs, h.handoff);
+  materializeOutputs(h.handoff);
   const key = dispatchKey(h.abs);
   const opened = readState().phaseEnteredAt + 1;
   const entry: Record<string, any> = {
@@ -1022,11 +1034,14 @@ function seedSuspendedRecord(skill: string, phase: string, blueprintName: string
   return { abs: h.abs, handoff: h.handoff, key, opened };
 }
 
-// A completed killed-run record: log never landed at terminal return.
-function seedKilledRecord(skill: string, phase: string, blueprintName: string, worker: { session_id: string; agent_id: string }, opts: { writeLog?: boolean } = {}) {
+// A completed killed-run record: log never landed at terminal return. The
+// retained suspended_stop carries the worker transcript path, as it does
+// on a real record when the last suspension preceded the kill.
+function seedKilledRecord(skill: string, phase: string, blueprintName: string, worker: { session_id: string; agent_id: string; transcript_path?: string }, opts: { writeLog?: boolean } = {}) {
   const h = phaseHandoff(skill, phase, blueprintName);
   writeHandoff(h.abs, h.handoff);
-  if (opts.writeLog !== false) writeFactsLog(h.handoff);
+  materializeOutputs(h.handoff);
+  if (opts.writeLog !== false) writeLogFor(h.handoff);
   const key = dispatchKey(h.abs);
   const opened = readState().phaseEnteredAt + 1;
   setHookField((s: any) => {
@@ -1041,6 +1056,12 @@ function seedKilledRecord(skill: string, phase: string, blueprintName: string, w
       failure_evidence: 'killed run: no log on disk (resolved ' + h.handoff.outputs.log_path + ', declared ' + h.handoff.outputs.log_path + ')',
       expected_pin: HAIKU_PIN
     };
+    if (worker.transcript_path !== undefined) {
+      s.skill_dispatches[key].suspended_stop = {
+        at: opened + 1, permission_mode: 'bypassPermissions',
+        agent_transcript_path: worker.transcript_path, last_assistant_message: 'done'
+      };
+    }
   });
   return { abs: h.abs, handoff: h.handoff, key, opened };
 }
@@ -1146,7 +1167,7 @@ test('replay: suspended record completes when the retained stop passes the rule'
   resetAll();
   blueprintState('test-adv-basic', 'a1', 0);
   const transcript = synthPinnedTranscript('agent-replay-s', 'sess-replay');
-  const rec = seedSuspendedRecord('test-pa-haiku', 'a1', 'test-adv-basic',
+  const rec = seedSuspendedRecord('test-pa-worker', 'a1', 'test-adv-basic',
     { session_id: 'sess-replay', agent_id: 'agent-replay-s', transcript_path: transcript },
     {}, (entry) => {
       entry.handback = { tool_use_id: 'tu-hb', message: 'done report', at: 0 };
@@ -1171,7 +1192,7 @@ test('replay: suspended record stays unresolved when the child stopped only afte
   resetAll();
   blueprintState('test-adv-basic', 'a1', 0);
   const transcript = synthPinnedTranscript('agent-replay-c', 'sess-replay');
-  const rec = seedSuspendedRecord('test-pa-haiku', 'a1', 'test-adv-basic',
+  const rec = seedSuspendedRecord('test-pa-worker', 'a1', 'test-adv-basic',
     { session_id: 'sess-replay', agent_id: 'agent-replay-c', transcript_path: transcript },
     {}, (entry) => {
       entry.launched_agents.push('child-1');
@@ -1203,7 +1224,7 @@ test('replay: suspended record stays unresolved when the worker resumed', () => 
   resetAll();
   blueprintState('test-adv-basic', 'a1', 0);
   const transcript = synthPinnedTranscript('agent-replay-r', 'sess-replay');
-  const rec = seedSuspendedRecord('test-pa-haiku', 'a1', 'test-adv-basic',
+  const rec = seedSuspendedRecord('test-pa-worker', 'a1', 'test-adv-basic',
     { session_id: 'sess-replay', agent_id: 'agent-replay-r', transcript_path: transcript },
     {}, (entry) => {
       entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' }, { kind: 'start', at: 1 });
@@ -1228,7 +1249,7 @@ test('replay: suspended auto-mode record reports the missing handback with its f
   resetAll();
   blueprintState('test-adv-basic', 'a1', 0);
   const transcript = synthPinnedTranscript('agent-replay-h', 'sess-replay');
-  const rec = seedSuspendedRecord('test-pa-haiku', 'a1', 'test-adv-basic',
+  const rec = seedSuspendedRecord('test-pa-worker', 'a1', 'test-adv-basic',
     { session_id: 'sess-replay', agent_id: 'agent-replay-h', transcript_path: transcript },
     { permission_mode: 'auto' }, (entry) => {
       entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' });
@@ -1250,7 +1271,7 @@ test('replay: suspended record on a running shell stays unresolved naming it', (
   resetAll();
   blueprintState('test-adv-basic', 'a1', 0);
   const transcript = synthPinnedTranscript('agent-replay-sh', 'sess-replay');
-  const rec = seedSuspendedRecord('test-pa-haiku', 'a1', 'test-adv-basic',
+  const rec = seedSuspendedRecord('test-pa-worker', 'a1', 'test-adv-basic',
     { session_id: 'sess-replay', agent_id: 'agent-replay-sh', transcript_path: transcript },
     { background_tasks: [{ id: 'shell-9', type: 'shell', status: 'running' }] }, (entry) => {
       entry.launched_shells.push('shell-9');
@@ -1271,7 +1292,7 @@ test('replay: suspended record on a running shell stays unresolved naming it', (
 test('replay: saved selector never acts on a replaced attempt; archived attempt refused', () => {
   resetAll();
   blueprintState('test-adv-basic', 'a1', 0);
-  const rec = seedSuspendedRecord('test-pa-haiku', 'a1', 'test-adv-basic',
+  const rec = seedSuspendedRecord('test-pa-worker', 'a1', 'test-adv-basic',
     { session_id: 'sess-replay', agent_id: 'agent-replay-x', transcript_path: synthPinnedTranscript('agent-replay-x', 'sess-replay') },
     {}, (entry) => { entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' }); });
   writeLogFor(rec.handoff);
@@ -1306,10 +1327,10 @@ test('replay: saved selector never acts on a replaced attempt; archived attempt 
 test('replay: --step alone with several attempts acts on none and lists candidates', () => {
   resetAll();
   blueprintState('test-adv-basic', 'a1', 0);
-  const a = seedSuspendedRecord('test-pa-haiku', 'a1', 'test-adv-basic',
+  const a = seedSuspendedRecord('test-pa-worker', 'a1', 'test-adv-basic',
     { session_id: 'sess-replay', agent_id: 'agent-a', transcript_path: synthPinnedTranscript('agent-a', 'sess-replay') },
     {}, (entry) => { entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' }); });
-  const b = seedSuspendedRecord('test-pa-haiku', 'a1', 'test-adv-basic',
+  const b = seedSuspendedRecord('test-pa-worker', 'a1', 'test-adv-basic',
     { session_id: 'sess-replay', agent_id: 'agent-b', transcript_path: synthPinnedTranscript('agent-b', 'sess-replay') },
     {}, (entry) => { entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' }); });
   setHookField((s: any) => {
@@ -1331,7 +1352,7 @@ test('replay: killed-run record completes again from the landed log and transcri
   blueprintState('test-adv-haiku', 'hp1', 0);
   const transcript = synthPinnedTranscript('agent-killed', 'sess-killed');
   const rec = seedKilledRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
-    { session_id: 'sess-killed', agent_id: 'agent-killed' });
+    { session_id: 'sess-killed', agent_id: 'agent-killed', transcript_path: transcript });
   setHookField((s: any) => {
     s.agent_lifecycle = s.agent_lifecycle || {};
     s.agent_lifecycle['sess-killed:agent-killed'] = {
@@ -1341,8 +1362,6 @@ test('replay: killed-run record completes again from the landed log and transcri
       events: [{ kind: 'stop', at: rec.opened + 11, outcome: 'terminal' }],
       updated_at: rec.opened + 11
     };
-    // The worker transcript the replay rebuilds effort from.
-    s.skill_dispatches[rec.key].suspended_stop = undefined;
   });
 
   const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
@@ -1360,7 +1379,7 @@ test('replay: killed-run record with a HALT handback report still blocks with it
   blueprintState('test-adv-haiku', 'hp1', 0);
   const transcript = synthPinnedTranscript('agent-halt', 'sess-killed', { handbackMessage: 'HALT: MISSING_INPUT units' });
   const rec = seedKilledRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
-    { session_id: 'sess-killed', agent_id: 'agent-halt' });
+    { session_id: 'sess-killed', agent_id: 'agent-halt', transcript_path: transcript });
   setHookField((s: any) => {
     s.agent_lifecycle = s.agent_lifecycle || {};
     s.agent_lifecycle['sess-killed:agent-halt'] = {
@@ -1391,8 +1410,10 @@ test('replay: killed-run record without terminal evidence reports unresolved', (
 
 test('replay: rerun on a declared DONE log is still refused by the collision guard', () => {
   resetAll();
-  blueprintState('test-adv-basic', 'a1', 0);
-  const done = completeDispatch('test-pa-worker', 'a1', 'test-adv-basic');
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-replay-done.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const done = completeDispatch('test-pa-worker', 'units', 'test-adv-par',
+    { manifestPath: specRef(m), units: ['u1'], facts: [{ unit_id: 'u1', result: 'done' }] });
   // A rerun declaring the same log path collides with the finished run's
   // DONE log; the refusal names the replay command with the owner's selector.
   const retry = pretool('test-pa-worker', done.abs, nextId('tu'));
@@ -1400,4 +1421,5 @@ test('replay: rerun on a declared DONE log is still refused by the collision gua
   const diag = retry.stdout + retry.stderr;
   expect(diag).toContain('log-collision');
   expect(diag).toContain('recheck-completion.ts');
+  expect(diag).toContain('--opened_at');
 }, 90000);

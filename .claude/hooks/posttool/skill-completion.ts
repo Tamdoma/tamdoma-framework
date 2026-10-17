@@ -44,6 +44,7 @@ import {
   readHookState,
   recordDispatchFailure,
   releaseSlotDispatch,
+  replayCommand,
   resolveDispatchByWindowKey,
   resolveDispatchIdentity,
   setEffortFailure,
@@ -152,6 +153,8 @@ export interface CompleteDispatchContext {
 
 interface EffortCompletionEvidence {
   status: EvidenceStatus;
+  reason: string | null;
+  record_id: string;
   dispatchId: string;
   handoffPath: string | null;
   guarded: boolean;
@@ -201,7 +204,10 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
   const toolOutput = ctx.toolOutput;
   const evidence = toolOutput ?? ctx.terminalEvidence;
   const openedAt = dispatch?.opened_at ?? ctx.opened_at ?? null;
-  const effort = dispatch && ctx.recheck !== true ? recordEffortEvidence(dispatch, ctx, skillName, originCtx) : null;
+  // A recheck replays the claim unscoped; it still rebuilds effort evidence
+  // whenever the replay supplies an observation input, so a deferral or a
+  // killed run re-verifies the worker transcript instead of skipping effort.
+  const effort = dispatch && (ctx.recheck !== true || ctx.effortEvidence !== undefined) ? recordEffortEvidence(dispatch, ctx, skillName, originCtx) : null;
 
   const skill = getSkillByName(skillName);
   const isHandoffSkill = skill?.argumentKind === 'handoff';
@@ -500,7 +506,7 @@ function recordUnattributedFailureProblem(dispatch: SkillDispatch | null, eviden
     evidenceRevision = `log:${dispatch.log_path}`;
   }
   const [problem]: TriageProblem[] = buildTriageProblems({
-    leftovers: [{ location: dispatch.log_path, obligation: 'dispatch-failure', effect: 'dispatch failed', evidence, uncertainty: '', evidence_revision: evidenceRevision }],
+    leftovers: [{ location: dispatch.log_path, obligation: 'dispatch-failure', effect: 'dispatch failed', evidence: evidence.startsWith('killed run:') ? evidence + '; recheck with ' + replayCommand(dispatch) : evidence, uncertainty: '', evidence_revision: evidenceRevision }],
     gateFindings: [],
     unrunChecks: [],
     hardBreaks: []
@@ -905,7 +911,7 @@ function recordEffortEvidence(dispatch: SkillDispatch, ctx: CompleteDispatchCont
     clearMatchingEffortFailures(dispatchId, dispatch.skill || skillName, phase, handoffPath);
     takeDeferredProgressionsForRerun(skillName, phase, handoffPath, dispatchId);
   }
-  return { status: record.status, dispatchId, handoffPath, guarded };
+  return { status: record.status, reason: record.reason, record_id: record.record_id, dispatchId, handoffPath, guarded };
 }
 
 function finalizeDispatchRecord(dispatch: SkillDispatch | null, skillName: string, result: CompletionResult, doneUnits: string[] = []): string {

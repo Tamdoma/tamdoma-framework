@@ -108,6 +108,8 @@ export {
   recordAgentStart,
   recordAgentStop,
   evaluateAgentStop,
+  evaluateAgentStopBefore,
+  replayCommand,
   noStartAfterStop,
   recordSuspendedStop,
   openPendingInlineCompletion,
