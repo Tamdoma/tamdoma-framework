@@ -1602,13 +1602,6 @@ function seedCannedCycle(ctx: ReplayCtx, criterion: string, input: { verbatimSit
   }
 }
 
-// N6: the engine reads <controlRoot>/network-config.json; seed the alias once
-// as a byte copy of the seeded config (a consumer input, not an artifact).
-function seedNetworkConfigAlias(paths: ConsumerPaths): void {
-  const alias = path.join(paths.controlRoot, 'network-config.json');
-  if (!fs.existsSync(alias)) fs.copyFileSync(paths.configPath, alias);
-}
-
 // Sites the cadence engine will classify 'full' and mark eligible right now:
 // live or handed_off, drip pending or active (run-drip-cadence classifySite +
 // resolveFullRunEligibility). DRIP_CADENCE_FIXTURE_NOW advances one quarter per
@@ -1664,13 +1657,16 @@ async function runCadence(
   expectedMembers: string[],
 ): Promise<string> {
   const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
-  seedNetworkConfigAlias(paths);
   const config = JSON.parse(fs.readFileSync(paths.configPath, 'utf8')) as SatelliteNetworkConfig;
-  for (const key of ['approved_authority_pool_path', 'approved_dilutor_pool_path', 'banned_outbound_domains_path', 'site_domain_list_path']) {
-    const rel = (config.drip_cadence as unknown as Record<string, unknown>)[key];
+  const drip = config.drip_cadence as unknown as Record<string, unknown>;
+  for (const key of ['approved_authority_pool_path', 'approved_dilutor_pool_path']) {
+    const rel = drip[key];
     if (typeof rel !== 'string' || !fs.existsSync(path.join(ctx.consumer.root, rel))) {
       fail(criterion, 'cadence input absent: ' + key + '=' + String(rel));
     }
+  }
+  if (!Array.isArray(drip.banned_outbound_domains)) {
+    fail(criterion, 'cadence input absent: banned_outbound_domains must be an array, got ' + String(drip.banned_outbound_domains));
   }
   seedCannedCycle(ctx, criterion, canned);
   const intended = processedSiteIds(ctx);
