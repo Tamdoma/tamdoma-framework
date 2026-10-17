@@ -1,0 +1,20 @@
+{
+  "case": "prep-missing",
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts --case prep-missing",
+  "source_revision": "56ab31ad9a3f90a8eb0a1ef6bb5d1b1d9848404d",
+  "recorded_at": "2026-10-17T21:17:39.018Z",
+  "claude_version": "2.1.302 (Claude Code)",
+  "blueprint": "advertising-landing-page",
+  "artifact_root": ".spec (recorded under artifacts/)",
+  "workspace": "landing-pages",
+  "project": "month-end-close-review",
+  "stopped": {
+    "phase": "copy-prep",
+    "status": "MISSING",
+    "unresolved_fields": [
+      "wireframe_path"
+    ]
+  },
+  "case_wall_ms": 180,
+  "sessions": []
+}
