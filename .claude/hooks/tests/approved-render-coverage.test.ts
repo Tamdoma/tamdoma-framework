@@ -12,14 +12,7 @@ test('render coverage pairs the saved revision while working files remain', () =
   try {
     const dataRoot: string = join(root, 'src/data');
     mkdirSync(join(dataRoot, 'pages'), { recursive: true });
-    writeFileSync(join(dataRoot, 'pages/home.json'), JSON.stringify({
-      sections: { prices: { sectionId: 'prices', parseStatus: 'structured', component: 'comp-stats', stats: [{ value: 'Licensed' }] } },
-    }));
-    mkdirSync(join(root, 'composition-maps/templates'), { recursive: true });
-    writeFileSync(join(root, 'composition-maps/templates/home.json'), JSON.stringify({
-      pages: ['home'],
-      contentArea: { sections: [{ consumer: 'prices', shape: 'stats', binding: { consumer_id: 'prices', sources: [], props: {}, shown: [] } }] },
-    }));
+    writeFileSync(join(dataRoot, 'pages/home.json'), JSON.stringify({ stats: [{ value: 'Licensed' }] }));
     const result: SpawnSyncReturns<string> = spawnSync('bun', [
       resolve(import.meta.dir, '../../skills/dev-build-astro/scripts/approved-page-data.js'),
       'save', '--root', dataRoot,
@@ -29,7 +22,7 @@ test('render coverage pairs the saved revision while working files remain', () =
       route: '/', data_file: 'src/data/_approved/pages/home.json', template: null,
       sources: ['src/data/_approved/pages/home.json'],
     }]));
-    const data: DataExtraction = extractDataFiles(root, join(root, 'composition-maps'));
+    const data: DataExtraction = extractDataFiles(root);
     const pages: HtmlPage[] = [{ route: '/', file_path: join(root, 'dist/index.html') }];
     const paired: Map<DataFile, HtmlPage> = pairDataFilesToRoutes(data.dataFiles, pages, root);
     expect(paired.size).toBe(1);

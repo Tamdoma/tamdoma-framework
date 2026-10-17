@@ -1,8 +1,0 @@
-{
-  "inputs": {
-    "project_path": ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-data-comments-emphasis/.tmp/project",
-    "dist_root": ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-data-comments-emphasis/.tmp/project/dist",
-    "composition_maps_path": ".claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures/pass-data-comments-emphasis/.tmp/project/composition-maps"
-  },
-  "outputs": {}
-}

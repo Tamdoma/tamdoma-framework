@@ -35,7 +35,6 @@ export function readCoverageContext(testVerifyHandoffPath: string): CoverageCont
   if (projectPath.length === 0) {
     throw new RenderCoverageHalt('MISSING_INPUT', 'no project_path resolved from test-verify or producer handoff');
   }
-  const distPath = resolveDistPath(testVerifyHandoff, projectPath);
   const compositionMapsPath = firstExistingPath([
     stringField(testVerifyHandoff.inputs, 'composition_maps_path'),
     stringField(producerHandoff.inputs, 'composition_maps_path'),
@@ -44,6 +43,7 @@ export function readCoverageContext(testVerifyHandoffPath: string): CoverageCont
   if (compositionMapsPath.length === 0) {
     throw new RenderCoverageHalt('MISSING_INPUT', 'no composition_maps_path resolved from test-verify or producer handoff');
   }
+  const distPath = resolveDistPath(testVerifyHandoff, projectPath);
   return {
     test_verify_handoff_path: handoffPath,
     phase_handoff_path: producerHandoffPath,
