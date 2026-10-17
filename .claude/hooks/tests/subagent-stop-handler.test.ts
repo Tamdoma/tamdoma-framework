@@ -202,6 +202,17 @@ function removeLog(logPath: string): void {
   fs.rmSync(path.join(TEMP_ROOT, logPath.replace(/^\/+/, '')), { force: true });
 }
 
+// The worker's closing exchange in recorded transcripts: the handback call
+// and its successful tool_ends_turn result. Completeness proofs read the
+// last attributed entry, not stop_reason.
+function handbackTailEntries(agentId: string, sessionId: string, opts: { effort?: string; model?: string } = {}): Array<Record<string, unknown>> {
+  const toolUseId = 'toolu_handback';
+  return [
+    { type: 'assistant', agentId, sessionId, version: '2.1.280', effort: opts.effort ?? 'medium', message: { role: 'assistant', model: opts.model ?? 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: toolUseId, name: 'SubagentHandback', input: { message: 'DONE' } }] } },
+    { type: 'user', agentId, sessionId, toolUseResult: { success: true, message: 'Handback delivered to parent' }, toolEndsTurn: true, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: toolUseId, content: 'Handback delivered to parent' }] } }
+  ];
+}
+
 function writeForkTranscript(filePath: string, agentId: string, sessionId: string, entries: Array<Record<string, unknown>>): void {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   const lines = [JSON.stringify(forkPromptEntry(agentId, sessionId)), ...entries.map((entry) => JSON.stringify({
@@ -221,7 +232,7 @@ function writeVerifiedForkTranscript(filePath: string, agentId: string, sessionI
   for (let i = 0; i < blocks; i += 1) {
     entries.push({ stop_reason: i === blocks - 1 ? 'end_turn' : null });
   }
-  writeForkTranscript(filePath, agentId, sessionId, entries);
+  writeForkTranscript(filePath, agentId, sessionId, [...entries, ...handbackTailEntries(agentId, sessionId)]);
 }
 
 // Seeds the state the spawned pretool writes: the session lease take that
@@ -542,7 +553,8 @@ test('delivery-a: persisted first prompt records failure and skips progression',
     fs.mkdirSync(path.dirname(forkTranscript), { recursive: true });
     fs.writeFileSync(forkTranscript, [
       JSON.stringify({ type: 'user', isSidechain: true, agentId: 'a1', sessionId: run.sessionId, message: { role: 'user', content: '<persisted-output>\nOutput too large (39KB). Full output saved to: /tmp/x.txt\n</persisted-output>' } }),
-      JSON.stringify({ type: 'assistant', agentId: 'a1', sessionId: run.sessionId, version: '2.1.280', effort: 'medium', message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'worker output' }] } })
+      JSON.stringify({ type: 'assistant', agentId: 'a1', sessionId: run.sessionId, version: '2.1.280', effort: 'medium', message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'worker output' }] } }),
+      ...handbackTailEntries('a1', run.sessionId).map((entry) => JSON.stringify(entry))
     ].join('\n') + '\n', 'utf8');
     const startedAt = Date.now();
     const outcome = await handleSubagentStop({ session_id: run.sessionId, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: forkTranscript });
@@ -673,7 +685,8 @@ test('delivery-checkpoint: forked completion with the recorded host reminder arm
       JSON.stringify({
         type: 'assistant', agentId: 'a1', sessionId, version: '2.1.280', effort: 'medium',
         message: { role: 'assistant', model: 'claude-opus-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text: 'worker output' }] }
-      })
+      }),
+      ...handbackTailEntries('a1', sessionId).map((entry) => JSON.stringify(entry))
     ].join('\n') + '\n', 'utf8');
 
     const outcome = await handleSubagentStop({ session_id: sessionId, agent_id: 'a1', last_assistant_message: 'DONE', agent_transcript_path: forkTranscript });
@@ -712,7 +725,7 @@ test('effort-a: verified fork records verified evidence and releases the slot', 
     expect(record.dispatch_kind).toBe('fork');
     expect(record.source).toBe('subagentstop');
     expect(record.transcript_path).toBe(run.forkTranscript);
-    expect(record.observed.assistant_messages).toBe(1);
+    expect(record.observed.assistant_messages).toBe(2);
     expect(record.observed.hook_effort_level).toBe('medium');
     expectSlotReleased(run);
     expect(windowOpen(run.handoff), 'verified fork closes window').toBe(false);
@@ -740,8 +753,8 @@ test('effort-b: multi-block verified fork records one verified record', async ()
 
     const record = expectSingleEvidence(run);
     expect(record.status).toBe('verified');
-    expect(record.observed.assistant_messages).toBe(3);
-    expect(record.observed.models).toEqual(['claude-opus-5-5', 'claude-opus-5-5', 'claude-opus-5-5']);
+    expect(record.observed.assistant_messages).toBe(4);
+    expect(record.observed.models).toEqual(['claude-opus-5-5', 'claude-opus-5-5', 'claude-opus-5-5', 'claude-opus-5-5']);
     expectSlotReleased(run);
     expectProgressed(run.handoff);
   });
@@ -752,7 +765,7 @@ test('effort-c: effort mismatch records mismatch, writes failure and releases th
     ensureEffortSkill(EFFORT_SLOT);
     ensureEffortSkill(EFFORT_WORKER);
     const run = await seedEffortDispatch('mismatch');
-    writeForkTranscript(run.forkTranscript, run.agentId, run.sessionId, [{ effort: 'high', stop_reason: 'end_turn' }]);
+    writeForkTranscript(run.forkTranscript, run.agentId, run.sessionId, [{ effort: 'high', stop_reason: 'end_turn' }, ...handbackTailEntries(run.agentId, run.sessionId, { effort: 'high' })]);
     writeLiveSuccessLog(run.log, EFFORT_WORKER);
     const commitsBefore = stepCommits();
 
@@ -768,7 +781,7 @@ test('effort-c: effort mismatch records mismatch, writes failure and releases th
     const record = expectSingleEvidence(run);
     expect(record.status).toBe('mismatch');
     expect(record.reason).toBe('effort-mismatch');
-    expect(record.observed.efforts).toEqual(['high']);
+    expect(record.observed.efforts).toEqual(['high', 'high']);
     expect(getEffortFailures()[run.dispatchId]?.status, 'mismatch writes effort failure').toBe('mismatch');
     expect(getDeferredProgressions()[run.dispatchId], 'mismatch defers nothing').toBe(undefined);
     expectSlotReleased(run);
@@ -938,7 +951,7 @@ test('effort-l: forked positional dispatch with wrong effort records mismatch an
     const sessionId = 'sess-pos-mismatch';
     const agentId = 'a9posmismatch1';
     const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', sessionId, 'subagents', 'agent-' + agentId + '.jsonl');
-    writeForkTranscript(forkTranscript, agentId, sessionId, [{ effort: 'high', stop_reason: 'end_turn' }]);
+    writeForkTranscript(forkTranscript, agentId, sessionId, [{ effort: 'high', stop_reason: 'end_turn' }, ...handbackTailEntries(agentId, sessionId, { effort: 'high' })]);
 
     seedPositionalDispatch(sessionId, 'tu-pos-mismatch', agentId);
 
@@ -1004,7 +1017,7 @@ test('effort-n: positional fork mismatch records the skill name and a re-run is 
     const agentTwo = 'a9posrerun2';
     const transcriptOne = path.join(TEMP_ROOT, '.temp', 'transcripts', sessionId, 'subagents', 'agent-' + agentOne + '.jsonl');
     const transcriptTwo = path.join(TEMP_ROOT, '.temp', 'transcripts', sessionId, 'subagents', 'agent-' + agentTwo + '.jsonl');
-    writeForkTranscript(transcriptOne, agentOne, sessionId, [{ effort: 'high', stop_reason: 'end_turn' }]);
+    writeForkTranscript(transcriptOne, agentOne, sessionId, [{ effort: 'high', stop_reason: 'end_turn' }, ...handbackTailEntries(agentOne, sessionId, { effort: 'high' })]);
     writeVerifiedForkTranscript(transcriptTwo, agentTwo, sessionId);
 
     seedPositionalDispatch(sessionId, 'tu-pos-rerun-1', agentOne);

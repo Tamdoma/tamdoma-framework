@@ -15,9 +15,24 @@ inputs:
   - key: project_name
     type: string
     description: Project identifier (from blueprint)
+  - key: project_path
+    type: path
+    description: Path to the built Astro project root; bound by the post-build gates and dist_root resolution
   - key: site_url
     type: string
     description: Canonical site URL. Required for whole-build routes (phases/whole-skill-default); written to <output_path>/.env as SITE.
+  - key: component_library_path
+    type: path
+    description: Path to design component library HTML (_component-library.html with comp-* IDs). Bound by the composition-coverage and architecture-compliance gates.
+  - key: composition_maps_path
+    type: path
+    description: Path to composition maps directory (custom/ and templates/ JSON files from design-create-compositions). Also contains _navigation-spec.json for navigation hierarchy. Bound by the composition-coverage, architecture-compliance and nav-closure gates.
+  - key: analytics_config_path
+    type: path
+    description: Path to analytics-config.yaml (from arch-create-analytics-config). Bound by the consent-lifecycle, analytics-id-presence and script-execution gates.
+  - key: schema_recommendations_path
+    type: path
+    description: Path to seo-planning schema-recommendations.md from Phase 2c/2b. Bound by the schema-conformance gate.
   optional:
   - key: bundle_path
     type: path
@@ -40,24 +55,12 @@ inputs:
   - key: component_map
     type: object
     description: Component map object (output of phases/mockup-analysis; used for subroutine execution)
-  - key: analytics_config_path
-    type: path
-    description: Path to analytics-config.yaml (from arch-create-analytics-config)
-  - key: component_library_path
-    type: path
-    description: Path to design component library HTML (_component-library.html with comp-* IDs). Required when design chain includes design-create-components.
   - key: ia_path
     type: path
     description: Path to IA deliverable. Used by content-extraction fallback when _navigation-spec.json is absent.
-  - key: composition_maps_path
-    type: path
-    description: Path to composition maps directory (custom/ and templates/ JSON files from design-create-compositions). Also contains _navigation-spec.json for navigation hierarchy.
   - key: meta_mapping_path
     type: path
     description: Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description)
-  - key: schema_recommendations_path
-    type: path
-    description: Path to seo-planning schema-recommendations.md from Phase 2c/2b (authoritative source for structured-data recommendations when supplied)
   - key: media_manifest_path
     type: path
     description: Path to media manifest JSON mapping photos to pages/sections
@@ -89,18 +92,9 @@ inputs:
       - national-brand-website
       - ecommerce-website
     required:
-    - key: component_library_path
-      type: path
-      description: Path to component library from design-create-components
-    - key: composition_maps_path
-      type: path
-      description: Path to composition maps from design-create-compositions
     - key: writer_content_path
       type: path
       description: Path to writer deliverables folder
-    - key: analytics_config_path
-      type: path
-      description: Path to analytics-config.yaml from arch-create-analytics-config
 outputs:
   - key: project_path
     type: path

@@ -10,7 +10,7 @@ planning_root: .spec/workspaces/website/
 phases:
   - name: project-init
     skill: manual
-    checkpoint: false
+    checkpoint: true
     actor: system
   - name: info-gathering
     skill: manual
@@ -263,7 +263,7 @@ phases:
     actor: user
   - name: seo-audit-call
     skill: manual
-    checkpoint: false
+    checkpoint: true
     actor: system
     invokes_blueprint: seo/technical-seo-audit
   - name: seo-fix-call
@@ -532,7 +532,7 @@ content-writing (no checkpoint)
 
 | YAML Name | Skill | Type | Checkpoint |
 |-----------|-------|------|------------|
-| `project-init` | manual | system | No |
+| `project-init` | manual | system | Yes |
 | `info-gathering` | manual | user | Yes |
 | `info-gathering-research` | write-research-voc | skill | No |
 | `information-architecture` | arch-create-ia | skill | Yes |
@@ -579,7 +579,7 @@ content-writing (no checkpoint)
 | `site-client-review` | dev-lens-connector | site-review | Yes |
 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No |
 | `seo-audit-offer` | manual | user | Yes |
-| `seo-audit-call` | manual | system | No |
+| `seo-audit-call` | manual | system | Yes |
 | `seo-fix-call` | manual | system | Yes |
 | `url-indexing` | dev-index-urls | skill | Yes |
 
@@ -618,15 +618,12 @@ All skill phases still receive deterministic deliverable verification in the hoo
 ### Phase 0: Project Init
 - **Skill:** Manual
 - **Type:** system
-- **Checkpoint:** No
+- **Checkpoint:** Yes
 - **Purpose:** Initialize project, change config.md type to project, create business folder structure
 
 **Actions:**
-1. User runs `/admin-project-init`
-2. User runs `/admin-activate-workspace website`
-3. User runs `/admin-select-blueprint local-business-website`
-4. Orchestrator updates `/.spec/config.md` to `mode: blueprint`
-5. Orchestrator creates `/.spec/shared/business/` folder structure:
+1. Orchestrator updates `/.spec/config.md` to `mode: blueprint`
+2. Orchestrator creates `/.spec/shared/business/` folder structure:
 
 ```
 /.spec/shared/business/

@@ -37,7 +37,7 @@ function test(name: string, fn: () => void): void {
   });
 }
 
-function runDesignSystemGatePhase(phase: string | undefined, validTokens: boolean): string {
+function runDesignSystemGatePhase(route: string, validTokens: boolean): string {
   const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'satellite-gate-phase-'));
   const outputPath = path.join(fixtureRoot, 'site');
   const deliverableDir = path.join(outputPath, '05-design-system');
@@ -91,10 +91,10 @@ accessibility:
   }
   fs.writeFileSync(handoffPath, JSON.stringify({
     $schema: 'handoff-v1',
-    mode: phase === undefined ? 'direct' : 'blueprint',
+    mode: 'direct',
     skill: 'design-create-design-system',
-    ...(phase === undefined ? {} : { phase }),
-    inputs: { output_path: outputPath, design_system_path: outputPath },
+    route,
+    inputs: { output_path: outputPath },
     outputs: { deliverable_dir: deliverableDir }
   }));
   try {
@@ -111,7 +111,7 @@ accessibility:
         tool_result: 'DONE'
       })
     });
-    expect(result.status, `PostToolUse runner should exit cleanly for ${phase ?? 'direct-mode'}: ${result.stderr}`).toBe(0);
+    expect(result.status, `PostToolUse runner should exit cleanly for route ${route}: ${result.stderr}`).toBe(0);
     return `${result.stdout}${result.stderr}`;
   } finally {
     fs.rmSync(fixtureRoot, { recursive: true, force: true });
@@ -360,16 +360,19 @@ test('dev-build-astro verification-gates.json binds gates to SKILL.md route name
   }
 });
 
-test('satellite token gate runner selects only per-site-design-system', () => {
-  const matching = runDesignSystemGatePhase('per-site-design-system', true);
-  expect(matching.includes('Gate "satellite-tokens-schema" passed'), `Satellite phase should execute the satellite token gate: ${matching}`).toBe(true);
+test('satellite token gate runner selects only the satellite route', () => {
+  const matching = runDesignSystemGatePhase('satellite', true);
+  expect(matching.includes('Gate "satellite-tokens-schema" passed'), `Satellite route should execute the satellite token gate: ${matching}`).toBe(true);
+  // token-contrast is route-bound: on the satellite route it checks
+  // output_path/05-design-system/tokens.yaml, which the fixture stamps.
+  expect(matching.includes('Gate "token-contrast" passed'), `Satellite route should pass token-contrast on the canonical file: ${matching}`).toBe(true);
 
-  for (const phase of ['design-system', 'operator-design-system', undefined]) {
-    const nonMatching = runDesignSystemGatePhase(phase, false);
-    expect(nonMatching.includes('satellite-tokens-schema'), `${phase ?? 'direct-mode'} should not execute the satellite token gate`).toBe(false);
-    // token-contrast is a wildcard gate (phases: ["*"]): it runs in every phase and
-    // passes vacuously here because no tokens.yaml exists among its arg candidates.
-    expect(nonMatching.includes('Gate "token-contrast" passed'), `${phase ?? 'direct-mode'} should execute the wildcard token-contrast gate`).toBe(true);
+  for (const route of ['default', 'targeted']) {
+    const nonMatching = runDesignSystemGatePhase(route, false);
+    expect(nonMatching.includes('satellite-tokens-schema'), `${route} should not execute the satellite token gate`).toBe(false);
+    // token-contrast still binds its route's single file — absent here, so it
+    // must fail rather than vacuously pass (#262).
+    expect(nonMatching.includes('Gate "token-contrast" passed'), `${route} token-contrast must not pass without its bound tokens file`).toBe(false);
   }
 });
 

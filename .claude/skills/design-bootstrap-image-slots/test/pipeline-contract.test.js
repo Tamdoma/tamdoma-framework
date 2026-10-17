@@ -398,8 +398,10 @@ test('satellite token gate accepts valid YAML and rejects malformed contracts', 
     assert.equal(divergence.status, 1);
     assert.match(divergence.stderr, /SATELLITE_TOKEN_PATH_DIVERGENCE/);
     const gates = JSON.parse(await readFile('.claude/skills/design-create-design-system/verification-gates.json', 'utf8'));
-    assert.equal(gates.gates[0].phase, 'per-site-design-system');
-    assert.notEqual(gates.gates[0].phase, 'direct-mode');
+    // Gate binds the satellite route (phase binding moved to routes per
+    // gate-input-sources D2); assert it covers satellite and not default.
+    assert.deepEqual(gates.gates[0].routes, ['satellite']);
+    assert.ok(!gates.gates[0].routes.includes('default'));
   } finally {
     await rm(root, { recursive: true, force: true });
   }

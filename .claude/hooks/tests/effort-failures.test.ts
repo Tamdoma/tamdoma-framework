@@ -184,13 +184,14 @@ function writeForkTranscript(entries: Record<string, unknown>[]): string {
   return writeTranscript([forkPromptEntry(AGENT, SESSION), ...entries]);
 }
 
-function forkEvidence(transcriptPath: string | null) {
+function forkEvidence(transcriptPath: string | null, lastAssistantMessage: string | null = 'done') {
   return {
     kind: 'fork' as const,
     transcriptPath,
     agentId: AGENT,
     sessionId: SESSION,
     hookEffortLevel: 'medium' as string | null,
+    lastAssistantMessage,
   };
 }
 
@@ -559,7 +560,9 @@ describe('completeDispatch effort evidence', () => {
       argsPath: dispatch.handoff_path,
       handoff: handoffFor(dispatch.log_path),
       toolOutput: 'DONE\nLog: ' + dispatch.log_path,
-      effortEvidence: forkEvidence(transcriptPath),
+      // No stop message recorded for this sync finish: the tool_use tail
+      // stays the last attributed entry and the run stays unverified.
+      effortEvidence: forkEvidence(transcriptPath, null),
     });
 
     const records = evidenceRecords();

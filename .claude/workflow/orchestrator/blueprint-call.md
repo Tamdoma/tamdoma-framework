@@ -36,17 +36,17 @@ When opening a frame, rewrite the same root sentinel operation with `_schema_ver
 ## Drive Rule
 
 1. Resolve the current phase from the caller workspace runtime state and confirm it has `skill: manual` plus `invokes_blueprint: <package>/<blueprint>`.
-2. Present the preceding offer/checkpoint when present. If the operator declines, mark the call phases skipped in Recent Actions, record them in `skipped_phases` on the next caller handoff, and continue the caller without opening a frame.
+2. Present the preceding offer/checkpoint when present. If the operator declines, mark the call phases skipped in Recent Actions, record them in `skipped_phases` on the next caller handoff, and continue the caller without opening a frame. The operator's decline answer on the caller's own call gate is `CHECKPOINT OVERRIDE: SKIP`.
 3. Resolve the callee target to `/.claude/workspaces/<package>/blueprints/<blueprint>.md`. If it does not resolve, halt before writing any frame.
 4. Write the root sentinel frame and stamp `_schema_version: "1.1.0"` in the same operation.
 5. Activate the callee workspace with `/admin-activate-workspace <package>/<blueprint>`.
 6. Immediately re-read `/.spec/orchestrator/state.md` and verify the frame still matches the caller and callee fields. If it was dropped or changed, halt and repair before spawning anything.
 7. Drive the callee blueprint normally through its own checkpoints and verification. The callee's final-phase completion commits its declared step outputs synchronously at completion; that step commit must finish before restoring the caller.
-8. Restore the caller workspace and caller phase after the callee final-phase step commit finishes. Record an excursion summary for the caller return checkpoint, then clear `blueprint_call: null`.
+8. Restore the caller workspace and caller phase after the callee final-phase step commit finishes. Record an excursion summary for the caller return checkpoint, then clear `blueprint_call: null`. The caller's armed checkpoint is answered by the operator's approval after the return, which advances the caller to its next phase; `CHECKPOINT OVERRIDE: SKIP` records the call skipped and advances the same way.
 
 ## Abort Rule
 
-If the operator abandons the excursion, restore the caller workspace and caller phase, record the callee's current state as aborted/deferred in the caller summary, and clear `blueprint_call: null`. Leave the callee workspace parked where it stopped. When the caller resumes past the call phase or other bypassed phases, record them in `skipped_phases` on the resuming handoff.
+If the operator abandons the excursion, restore the caller workspace and caller phase, record the callee's current state as aborted/deferred in the caller summary, and clear `blueprint_call: null`. Leave the callee workspace parked where it stopped. When the caller resumes past the call phase or other bypassed phases, record them in `skipped_phases` on the resuming handoff. The caller's armed call gate stays unanswered by the abort, so the operator answers it with `CHECKPOINT OVERRIDE: SKIP`, which resolves the gate `skipped`. The same operator answer applies on the fresh-run path and the parked-run path; only the parked path's reconcile scope differs.
 
 ## Related Runbooks
 

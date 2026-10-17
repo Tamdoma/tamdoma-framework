@@ -103,7 +103,7 @@ function assertLocalBusinessOpening(phases: ParsedPhase[]): void {
   expect(phases[phases.length - 1].name, 'Final phase name').toBe('url-indexing');
   expect(phases[0].name, 'Phase 0 name').toBe('project-init');
   expect(phases[0].skill, 'Phase 0 skill').toBe('manual');
-  expect(phases[0].checkpoint, 'Phase 0 checkpoint').toBe(false);
+  expect(phases[0].checkpoint, 'Phase 0 checkpoint').toBe(true);
   expect(phases[0].actor, 'Phase 0 explicit actor').toBe('system');
 }
 

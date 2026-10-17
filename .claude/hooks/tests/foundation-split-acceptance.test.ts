@@ -326,10 +326,20 @@ function writeLogFor(handoff: Record<string, any>): void {
 function forkTranscript(agentId: string, pin: { model: string; effort: string }): string {
   const abs = path.join(TEMP_ROOT, '.temp', nextId('fork-transcript') + '.jsonl');
   fs.mkdirSync(path.dirname(abs), { recursive: true });
+  const handbackId = nextId('toolu-handback');
   fs.writeFileSync(abs, JSON.stringify(forkPromptEntry(agentId, SESSION)) + '\n' + JSON.stringify({
     type: 'assistant', agentId, sessionId: SESSION, version: '2.1.280',
     effort: pin.effort,
     message: { role: 'assistant', model: pin.model, stop_reason: 'end_turn', content: [{ type: 'text', text: 'work' }] },
+  }) + '\n' + JSON.stringify({
+    type: 'assistant', agentId, sessionId: SESSION, version: '2.1.280',
+    effort: pin.effort,
+    message: { role: 'assistant', model: pin.model, stop_reason: 'tool_use', content: [{ type: 'tool_use', id: handbackId, name: 'SubagentHandback', input: { message: 'done' } }] },
+  }) + '\n' + JSON.stringify({
+    type: 'user', agentId, sessionId: SESSION,
+    toolUseResult: { success: true, message: 'Handback delivered to parent' },
+    toolEndsTurn: true,
+    message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: handbackId, content: 'Handback delivered to parent' }] },
   }) + '\n');
   return abs;
 }

@@ -515,14 +515,33 @@ function mainTranscript(toolUseId: string): string {
 function forkTranscript(agentId: string, stopReason: string, pin: { model: string; effort: string } = { model: 'sonnet', effort: 'high' }): string {
   const abs = path.join(TEMP_ROOT, '.temp', nextId('fork-transcript') + '.jsonl');
   fs.mkdirSync(path.dirname(abs), { recursive: true });
-  fs.writeFileSync(abs, JSON.stringify(forkPromptEntry(agentId, SESSION)) + '\n' + JSON.stringify({
+  const lines: string[] = [JSON.stringify(forkPromptEntry(agentId, SESSION)), JSON.stringify({
     type: 'assistant',
     agentId,
     sessionId: SESSION,
     version: '2.1.280',
     effort: pin.effort,
     message: { role: 'assistant', model: pin.model, stop_reason: stopReason, content: [{ type: 'text', text: 'work' }] }
-  }) + '\n');
+  })];
+  if (stopReason === 'end_turn') {
+    const handbackId = nextId('toolu-handback');
+    lines.push(JSON.stringify({
+      type: 'assistant',
+      agentId,
+      sessionId: SESSION,
+      version: '2.1.280',
+      effort: pin.effort,
+      message: { role: 'assistant', model: pin.model, stop_reason: 'tool_use', content: [{ type: 'tool_use', id: handbackId, name: 'SubagentHandback', input: { message: 'done' } }] }
+    }), JSON.stringify({
+      type: 'user',
+      agentId,
+      sessionId: SESSION,
+      toolUseResult: { success: true, message: 'Handback delivered to parent' },
+      toolEndsTurn: true,
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: handbackId, content: 'Handback delivered to parent' }] }
+    }));
+  }
+  fs.writeFileSync(abs, lines.join('\n') + '\n');
   return abs;
 }
 
@@ -805,14 +824,25 @@ test('effort: forked pinned dispatch defers progression until evidence verifies,
 
   // The transcript closes; reconcile verifies the pin and applies the
   // deferred progression (parallel: the phase itself still needs the close).
-  fs.appendFileSync(forkT, JSON.stringify({
-    type: 'assistant',
-    agentId: agent,
-    sessionId: SESSION,
-    version: '2.1.280',
-    effort: 'high',
-    message: { role: 'assistant', model: 'sonnet', stop_reason: 'end_turn', content: [{ type: 'text', text: 'done' }] }
-  }) + '\n');
+  const handbackId = nextId('toolu-handback');
+  fs.appendFileSync(forkT, [
+    JSON.stringify({
+      type: 'assistant',
+      agentId: agent,
+      sessionId: SESSION,
+      version: '2.1.280',
+      effort: 'high',
+      message: { role: 'assistant', model: 'sonnet', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: handbackId, name: 'SubagentHandback', input: { message: 'done' } }] }
+    }),
+    JSON.stringify({
+      type: 'user',
+      agentId: agent,
+      sessionId: SESSION,
+      toolUseResult: { success: true, message: 'Handback delivered to parent' },
+      toolEndsTurn: true,
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: handbackId, content: 'Handback delivered to parent' }] }
+    })
+  ].join('\n') + '\n');
   const reconcile = runScript(RECONCILE, []);
   expect(reconcile.status).toBe(0);
   expect(Object.keys(hookState().effort_failures ?? {}).length).toBe(0);

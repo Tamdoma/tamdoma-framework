@@ -181,7 +181,8 @@ async function main(): Promise<void> {
             : null,
           agentId,
           sessionId: dispatchSession ?? '',
-          hookEffortLevel: effortLevel
+          hookEffortLevel: effortLevel,
+          lastAssistantMessage: null
         },
         evidenceSource: 'taskstop'
       });

@@ -124,7 +124,10 @@ function rebuildInput(record: EffortEvidenceRecord): EffortObservationInput | nu
       transcriptPath: record.transcript_path,
       agentId: record.agent_id,
       sessionId: record.session_id,
-      hookEffortLevel: record.observed.hook_effort_level
+      hookEffortLevel: record.observed.hook_effort_level,
+      // Pre-ledger records carry no stop message: they verify only on the
+      // handback-result tail, matching completion-replay's legacy rule.
+      lastAssistantMessage: null
     };
   }
   return null;

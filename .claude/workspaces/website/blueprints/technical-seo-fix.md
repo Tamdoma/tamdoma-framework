@@ -30,7 +30,7 @@ phases:
     route: remediation
   - name: consumption-finalize
     skill: manual
-    checkpoint: false
+    checkpoint: true
     actor: system
     scope: finalize
 extension_points:
