@@ -6,8 +6,9 @@
  * UserPromptExpansion; positional, kindless and unknown commands expand.
  *
  * Name, alias and kind are read from this repo's real skill registry, never
- * copied into the test. The no-kind case adds one fixture skill to a scratch
- * root because the real registry's parse surface yields argumentKind: null.
+ * copied into the test. The real registry has no kindless skill today, so the
+ * no-valid-kind case runs the hook against a scratch root holding one fixture
+ * skill whose argument-kind the registry parses to null.
  */
 
 import { afterAll, describe, expect, test } from 'bun:test';
