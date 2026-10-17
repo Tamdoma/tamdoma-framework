@@ -221,6 +221,15 @@ for (const name of fixtureNames) {
   });
 }
 
+test('fidelity rejects a required recorded library class removed without a tag change', () => {
+  const { extraArgs } = materializeFixture('fidelity-library-wrap-pass');
+  const statsPath: string = path.join(extraArgs[0], 'src', 'components', 'Stats.astro');
+  const markup: string = fs.readFileSync(statsPath, 'utf8');
+  fs.writeFileSync(statsPath, markup.replace('class="text-white ', 'class="'));
+  const result: { status: number | null; output: string } = runVerifier(FIDELITY_VERIFIER, extraArgs, REPO_ROOT);
+  expect(result.status, result.output).toBe(1);
+});
+
 // --- lane: live recording replay ---
 
 function loadIndex(): { entries: IndexEntry[] } | { error: string } {
