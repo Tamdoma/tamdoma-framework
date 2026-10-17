@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { FleetHalt } from "../scripts/libraries/halt";
 import {
   FLEET_UNITS,
+  ScheduleInstallError,
   checkLinger,
   installSchedule,
   renderHealthService,
@@ -12,7 +13,12 @@ import {
   type UnitContext,
 } from "../scripts/run-schedule-install";
 
-const ctx: UnitContext = { consumerRepo: "/repo/consumer", fleetPath: "/home/op/emdash-fleet.yaml", bunPath: "/usr/bin/bun" };
+const ctx: UnitContext = {
+  consumerRepo: "/repo/consumer",
+  fleetPath: "/home/op/emdash-fleet.yaml",
+  bunPath: "/usr/bin/bun",
+  unitPath: "/unit/test-path",
+};
 const UNIT_DIR = "/fake-home/.config/systemd/user";
 const TIMER_LISTING = [
   "NEXT                        LEFT     LAST PASSED UNIT                      ACTIVATES",
@@ -42,6 +48,7 @@ const fakes = (responses: Record<string, string>): Fakes => {
       exec: async (cmd: string[]): Promise<string> => {
         const line = cmd.join(" ");
         calls.push(line);
+        if (responses[line] === "MISSING") throw new ScheduleInstallError(`command failed: ${line}`, { exit_code: "1" });
         return responses[line] ?? "";
       },
       writeFile: async (filePath: string, content: string): Promise<void> => {
@@ -53,12 +60,20 @@ const fakes = (responses: Record<string, string>): Fakes => {
 };
 
 const happy: Record<string, string> = {
+  "which bun": "/usr/bin/bun\n",
+  "which node": "/unit/test-path/node\n",
+  "which python3": "/usr/bin/python3\n",
+  "which git": "/usr/bin/git\n",
   "loginctl show-user op -p Linger": "Linger=yes\n",
   "systemctl --user list-timers emdash-fleet-backup.timer": TIMER_LISTING,
   "systemctl --user list-timers emdash-fleet-health.timer": HEALTH_TIMER_LISTING,
   "systemctl --user show emdash-fleet-backup.service -p Result -p ExecMainStatus": SHOW_OK,
   "systemctl --user show emdash-fleet-health.service -p Result -p ExecMainStatus": SHOW_OK,
 };
+
+// A "MISSING" entry makes the faked exec throw, the same failure a real
+// non-zero `which <tool>` produces on an absent binary.
+const withoutTool = (tool: string): Record<string, string> => ({ ...happy, [`which ${tool}`]: "MISSING" });
 
 describe("checkLinger (criterion 1)", () => {
   test("Linger=no halts with FLEET_LINGER_OFF naming the operator step", () => {
@@ -94,10 +109,38 @@ describe("renderService (criterion 3)", () => {
   test("oneshot running run-backup.ts from the consumer repo", () => {
     const service = renderService(ctx);
     expect(service).toContain(
-      "ExecStart=/usr/bin/bun /repo/consumer/.claude/skills/admin-emdash-fleet/scripts/run-backup.ts --fleet /home/op/emdash-fleet.yaml",
+      'ExecStart=:"/usr/bin/bun" "/repo/consumer/.claude/skills/admin-emdash-fleet/scripts/run-backup.ts" --fleet "/home/op/emdash-fleet.yaml"',
     );
     expect(service).toContain("WorkingDirectory=/repo/consumer");
+    expect(service).toContain('Environment="PATH=/unit/test-path"');
     expect(service).toContain("Type=oneshot");
+  });
+  test("quotes every ExecStart argument and doubles % in WorkingDirectory", () => {
+    const hostile: UnitContext = {
+      consumerRepo: '/tmp/probe/consumer repo %q',
+      fleetPath: '/tmp/probe/fleet file #.yaml',
+      bunPath: '/opt/b un/bin/bun',
+      unitPath: '/opt/b un/bin:/p%%ath',
+    };
+    const service = renderService(hostile);
+    expect(service).toContain(
+      'ExecStart=:"/opt/b un/bin/bun" "/tmp/probe/consumer repo %q/.claude/skills/admin-emdash-fleet/scripts/run-backup.ts" --fleet "/tmp/probe/fleet file #.yaml"',
+    );
+    expect(service).toContain("WorkingDirectory=/tmp/probe/consumer repo %%q");
+    expect(service).toContain('Environment="PATH=/opt/b un/bin:/p%%ath"');
+  });
+  test("escapes backslashes and quotes inside quoted values", () => {
+    const hostile: UnitContext = {
+      consumerRepo: '/tmp/probe/back\\\\slash "q" repo',
+      fleetPath: "/tmp/probe/fleet\\file.yaml",
+      bunPath: "/usr/bin/bun",
+      unitPath: '/unit/with\\\\sep "q"',
+    };
+    const service = renderService(hostile);
+    expect(service).toContain(
+      'ExecStart=:"/usr/bin/bun" "/tmp/probe/back\\\\\\\\slash \\"q\\" repo/.claude/skills/admin-emdash-fleet/scripts/run-backup.ts" --fleet "/tmp/probe/fleet\\\\file.yaml"',
+    );
+    expect(service).toContain('Environment="PATH=/unit/with\\\\\\\\sep \\"q\\""');
   });
 });
 
@@ -111,9 +154,10 @@ describe("health units (criterion 4)", () => {
   test("the health service runs run-health.ts hourly from the consumer repo", () => {
     const service = renderHealthService(ctx);
     expect(service).toContain(
-      "ExecStart=/usr/bin/bun /repo/consumer/.claude/skills/admin-emdash-fleet/scripts/run-health.ts --fleet /home/op/emdash-fleet.yaml",
+      'ExecStart=:"/usr/bin/bun" "/repo/consumer/.claude/skills/admin-emdash-fleet/scripts/run-health.ts" --fleet "/home/op/emdash-fleet.yaml"',
     );
     expect(service).toContain("WorkingDirectory=/repo/consumer");
+    expect(service).toContain('Environment="PATH=/unit/test-path"');
     expect(service).toContain("Type=oneshot");
   });
 });
@@ -134,27 +178,57 @@ describe("installSchedule (criterion 5)", () => {
     const { deps, calls } = fakes(happy);
     await installSchedule(ctx, deps);
     expect(calls).toEqual([
+      "which bun",
+      "which node",
+      "which python3",
+      "which git",
       "loginctl show-user op -p Linger",
       `write ${UNIT_DIR}/emdash-fleet-backup.service`,
       `write ${UNIT_DIR}/emdash-fleet-backup.timer`,
       `write ${UNIT_DIR}/emdash-fleet-health.service`,
       `write ${UNIT_DIR}/emdash-fleet-health.timer`,
       "systemctl --user daemon-reload",
-      "systemctl --user enable --now emdash-fleet-backup.timer",
-      "systemctl --user list-timers emdash-fleet-backup.timer",
       "systemctl --user start emdash-fleet-backup.service",
       "systemctl --user show emdash-fleet-backup.service -p Result -p ExecMainStatus",
-      "systemctl --user enable --now emdash-fleet-health.timer",
-      "systemctl --user list-timers emdash-fleet-health.timer",
       "systemctl --user start emdash-fleet-health.service",
       "systemctl --user show emdash-fleet-health.service -p Result -p ExecMainStatus",
+      "systemctl --user enable --now emdash-fleet-backup.timer",
+      "systemctl --user list-timers emdash-fleet-backup.timer",
+      "systemctl --user enable --now emdash-fleet-health.timer",
+      "systemctl --user list-timers emdash-fleet-health.timer",
     ]);
   });
   test("Linger=no halts before any write or systemctl call", async () => {
     const { deps, calls, writes } = fakes({ ...happy, "loginctl show-user op -p Linger": "Linger=no\n" });
     await expect(installSchedule(ctx, deps)).rejects.toMatchObject({ code: "FLEET_LINGER_OFF" });
     expect(writes).toEqual([]);
-    expect(calls).toEqual(["loginctl show-user op -p Linger"]);
+    expect(calls).toEqual(["which bun", "which node", "which python3", "which git", "loginctl show-user op -p Linger"]);
+  });
+  test("a repo path containing a backslash is refused by name before any call", async () => {
+    const bad: UnitContext = { ...ctx, consumerRepo: "/repo/consumer\\\\bad" };
+    const { deps, calls, writes } = fakes(happy);
+    await expect(installSchedule(bad, deps)).rejects.toThrow("/repo/consumer\\\\bad");
+    expect(writes).toEqual([]);
+    expect(calls).toEqual([]);
+  });
+  test("a fleet path containing a backslash is refused by name before any call", async () => {
+    const bad: UnitContext = { ...ctx, fleetPath: "/home/op/emdash\\\\fleet.yaml" };
+    const { deps, calls, writes } = fakes(happy);
+    await expect(installSchedule(bad, deps)).rejects.toThrow("/home/op/emdash\\\\fleet.yaml");
+    expect(writes).toEqual([]);
+    expect(calls).toEqual([]);
+  });
+  test("a PATH missing node is refused by name before any write", async () => {
+    const { deps, calls, writes } = fakes(withoutTool("node"));
+    await expect(installSchedule(ctx, deps)).rejects.toThrow("node");
+    expect(writes).toEqual([]);
+    expect(calls.every((call) => !call.startsWith("systemctl"))).toBe(true);
+  });
+  test.each(["bun", "python3", "git"])("a PATH missing %s is refused by name before any write", async (tool) => {
+    const { deps, calls, writes } = fakes(withoutTool(tool));
+    await expect(installSchedule(ctx, deps)).rejects.toThrow(tool);
+    expect(writes).toEqual([]);
+    expect(calls.every((call) => !call.startsWith("systemctl"))).toBe(true);
   });
   test("Result=failed fails the install", async () => {
     const { deps } = fakes({
@@ -169,6 +243,25 @@ describe("installSchedule (criterion 5)", () => {
       "systemctl --user show emdash-fleet-health.service -p Result -p ExecMainStatus": "Result=exit-code\nExecMainStatus=1\n",
     });
     await expect(installSchedule(ctx, deps)).rejects.toThrow("emdash-fleet-health.service run failed");
+  });
+  test("a failed service check issues no timer-enable command", async () => {
+    const { deps, calls } = fakes({
+      ...happy,
+      "systemctl --user show emdash-fleet-backup.service -p Result -p ExecMainStatus": "Result=exit-code\nExecMainStatus=1\n",
+    });
+    await expect(installSchedule(ctx, deps)).rejects.toThrow();
+    expect(calls.some((call) => call.includes("enable --now"))).toBe(false);
+    expect(calls.some((call) => call.includes("disable"))).toBe(false);
+  });
+  test("a failed health service check still leaves backup's timer enabled but never enables health's", async () => {
+    const { deps, calls } = fakes({
+      ...happy,
+      "systemctl --user show emdash-fleet-health.service -p Result -p ExecMainStatus": "Result=exit-code\nExecMainStatus=1\n",
+    });
+    await expect(installSchedule(ctx, deps)).rejects.toThrow();
+    expect(calls).toContain("systemctl --user enable --now emdash-fleet-backup.timer");
+    expect(calls.some((call) => call.includes("emdash-fleet-health.timer"))).toBe(false);
+    expect(calls.some((call) => call.includes("disable"))).toBe(false);
   });
   test("a non-zero ExecMainStatus fails the install", async () => {
     const { deps } = fakes({
