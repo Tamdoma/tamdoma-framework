@@ -1,12 +1,31 @@
 version: 1
-sampled_from: _sample-list.yaml
 total_shapes: 5
-total_unique: 11
+total_unique: 10
+variant_sections:
+  - section_id: hero
+    section_type: hero
+    source: variant
+    position: 1
+    html_pattern: "section > h1 + p"
+    motion_attributes: []
+    code: []
+    background: ""
+    decorations: []
+    wrapper: null
+  - section_id: cards
+    section_type: cards
+    source: variant
+    position: 2
+    html_pattern: "section > div.cards > article"
+    motion_attributes: []
+    code: [".cards"]
+    background: ""
+    decorations: []
+    wrapper: grid
 shapes:
   - type: hero
     frequency: 1
     page_types: [CUSTOM]
-    section_ids: [hero]
     variant_match: comp-section-hero
     status: matched
     source: variant
@@ -14,25 +33,22 @@ shapes:
   - type: story
     frequency: 1
     page_types: [CUSTOM]
-    section_ids: [story]
     variant_match: null
     status: unmatched
     source: content
     best_sample: { from_page: about, heading: null, word_count: 0 }
   - type: service-detail
     frequency: 1
-    stem_total: 2
+    represented_pages: 2
     page_types: [SERVICE]
-    section_ids: [service-detail]
     variant_match: null
     status: unmatched
     source: content
     best_sample: { from_page: service-a, heading: null, word_count: 0 }
   - type: location-detail
     frequency: 1
-    stem_total: 2
+    represented_pages: 2
     page_types: [LOCATION]
-    section_ids: [location-detail]
     variant_match: null
     status: unmatched
     source: content
@@ -40,7 +56,6 @@ shapes:
   - type: pdp-layout
     frequency: 1
     page_types: [PRODUCT]
-    section_ids: [product-detail]
     variant_match: null
     status: unmatched
     source: content
@@ -70,24 +85,3 @@ shapes:
     source: content
     variant_match: null
     notes: "required by ecommerce coverage contract row 14"
-variant_sections:
-  - section_id: hero
-    section_type: hero
-    position: 1
-    html_pattern: "section > h1 + p (no class on section)"
-    motion_attributes: []
-    code: []
-    background: ""
-    decorations: []
-    wrapper: null
-    source: variant
-  - section_id: cards
-    section_type: cards
-    position: 2
-    html_pattern: "section > div.cards > article"
-    motion_attributes: []
-    code: [".cards"]
-    background: ""
-    decorations: []
-    wrapper: grid
-    source: variant

@@ -9,3 +9,4 @@ sections:
         word_count: 0
         position: first
         sample: ""
+        note: "source section carries only the section marker and no body copy"
