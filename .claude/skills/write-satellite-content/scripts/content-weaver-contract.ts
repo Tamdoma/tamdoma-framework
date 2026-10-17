@@ -730,7 +730,7 @@ function inlineLinkSpans(token: Token, captured: CapturedSpan[], body: string, l
       start: contentOffsetToBody(body, lineStarts, token, span.start),
       end: contentOffsetToBody(body, lineStarts, token, span.end),
       anchor,
-      target: child.attrGet(child.type === "link_open" ? "href" : "src") ?? "",
+      target: String(child.attrGet(child.type === "link_open" ? "href" : "src") ?? ""),
       image: child.type === "image"
     });
   }
