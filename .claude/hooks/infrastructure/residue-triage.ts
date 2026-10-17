@@ -642,7 +642,7 @@ export function hardBreakReplaced(
       const handoff = typeof record.handoff_path === 'string' && record.handoff_path !== ''
         ? parseHandoffFile(record.handoff_path)?.handoff ?? null
         : null;
-      if (handoff === null || handoff.phase !== fact.phase) return;
+      if (handoff === null || handoff.phase !== fact.phase || handoff.blueprint !== factHandoff!.blueprint) return;
       if (factUnits.length > 0) {
         const covered = new Set(breakHandoffUnitIds(handoff));
         if (!factUnits.every((unit) => covered.has(unit))) return;
