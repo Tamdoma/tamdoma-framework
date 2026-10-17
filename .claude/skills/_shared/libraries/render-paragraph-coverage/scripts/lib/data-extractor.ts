@@ -148,17 +148,6 @@ function walkNode(state: WalkState, value: unknown, scope: WalkScope): void {
   for (const [fieldName, child] of Object.entries(value)) {
     const path = joinPath(scope.path, fieldName);
     if (scope.path.length === 0 && fieldName === 'meta' && isRecord(child)) continue;
-    // A root record that is neither the sections wrapper nor a section entry
-    // is a private container (e.g. a content-reference payload): its subtree
-    // never holds copy on its own. Archetype files keep the walk for
-    // secondary prose keys.
-    if (
-      scope.path.length === 0 &&
-      fieldName !== 'sections' &&
-      isRecord(child) &&
-      !isSectionEntry(child) &&
-      !state.archetype
-    ) continue;
     if (isScalar(child)) {
       emitLeaf(state, { path, fieldName, entry, imagePath }, child, value);
       continue;
