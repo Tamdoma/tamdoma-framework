@@ -135,16 +135,15 @@ credentials being used and without a container being touched.
 Invoke subroutine: api/resolve-target
   mode: {mode from handoff}
   api_mode: branch.api_mode
-  target_mode: branch.target_mode
   gtm_container_public_id: branch.existing_targets.gtm_container_public_id
   ga4_measurement_id: branch.existing_targets.ga4_measurement_id
   ga4_property_id: branch.existing_targets.ga4_property_id
 → container_path, public_container_id, property_name, measurement_id
 ```
 
-`mode` comes from the handoff because it is a dispatch value. `api_mode`,
-`target_mode` and the public IDs come from the branch artifact, which is where
-the preflight recorded what it observed.
+`mode` comes from the handoff because it is a dispatch value. `api_mode` and
+the public IDs come from the branch artifact, which is where the preflight
+recorded what it observed; resolution targets those existing IDs only.
 
 #### Step 3c: Resolve the Workspace
 
