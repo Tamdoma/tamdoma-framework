@@ -182,13 +182,14 @@ export type ShutdownFixture = {
   handoffPath: string;
   binDir: string;
   outputLogPath: string;
+  wranglerCallsPath: string;
 };
 
 // Shutdown fixture: a deployed site's dist with one client anchor, a complete
 // deploy receipt and a link-removal-only handoff. No ledger is written; the
 // receipt is the source of truth. `receiptAccountId` sets cf_account_id to a
 // value that can differ from the env-resolved account (CF_TEST_ACCOUNT_ID).
-export const createShutdownFixture = async (name: string, options: { receiptAccountId?: string; dryRun?: boolean } = {}): Promise<ShutdownFixture> => {
+export const createShutdownFixture = async (name: string, options: { receiptAccountId?: string; dryRun?: boolean; logWranglerCalls?: boolean } = {}): Promise<ShutdownFixture> => {
   const root = await mkdtemp(path.join(os.tmpdir(), `dev-cf-pages-deploy-shutdown-${name}-`));
   fixtureRoots.push(root);
   const siteRoot = path.join(root, "network", "site-1");
@@ -196,6 +197,7 @@ export const createShutdownFixture = async (name: string, options: { receiptAcco
   const handoffPath = path.join(root, "shutdown-handoff.json");
   const outputLogPath = path.join(root, "shutdown.log");
   const binDir = path.resolve(root, "bin");
+  const wranglerCallsPath = path.join(root, "wrangler-calls.log");
   await mkdir(dist, { recursive: true });
   await writeFile(path.join(dist, "index.html"), '<!doctype html><title>site-1</title><a href="https://client.example.test/">Client</a>');
   const distHash = await treeHash(dist, []);
@@ -250,9 +252,14 @@ export const createShutdownFixture = async (name: string, options: { receiptAcco
   const shimPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "wrangler-shim.mjs");
   await writeFile(path.join(binDir, "wrangler.cmd"), `@echo off\r\nbun "${shimPath}" %*\r\n`);
   const shimWrapperPath = path.join(binDir, "wrangler");
-  await writeFile(shimWrapperPath, `#!/usr/bin/env sh\nbun "${shimPath}" "$@"\n`);
+  // When logWranglerCalls is set the wrapper records every argv (including the
+  // direct `--version` spawn that bypasses the runner's invocation list).
+  const wrapperBody = options.logWranglerCalls === true
+    ? `echo "$@" >> "${wranglerCallsPath}"\nbun "${shimPath}" "$@"`
+    : `bun "${shimPath}" "$@"`;
+  await writeFile(shimWrapperPath, `#!/usr/bin/env sh\n${wrapperBody}\n`);
   await chmod(shimWrapperPath, 0o755);
-  return { root, siteRoot, deployLogPath, handoffPath, binDir, outputLogPath };
+  return { root, siteRoot, deployLogPath, handoffPath, binDir, outputLogPath, wranglerCallsPath };
 };
 
 // Renderer-contract (ledger 0.4.0) fixture: a real build record over the dist

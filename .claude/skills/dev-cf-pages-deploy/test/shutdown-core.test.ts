@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
+import { existsSync } from "fs";
 import { readdir, readFile } from "fs/promises";
 import path from "path";
+import { DeployHalt } from "../scripts/libraries/halt-codes";
 import { runShutdownDeploy } from "../scripts/shutdown-core";
 import { createShutdownFixture } from "./_helpers/site-fixture";
 
@@ -68,10 +70,21 @@ test("shutdown preflight passes on an empty scripts list without whoami", async 
 
 test("denied scripts list halts shutdown preflight before wrangler deploy", async () => {
   const fixture = await createShutdownFixture("access-denied");
+  const token = process.env.CF_TEST_API_TOKEN ?? "";
   scriptsAnswer = () =>
-    new Response(JSON.stringify({ success: false, result: null, errors: [{ code: 10000, message: "Authentication error" }], messages: [] }), { status: 401 });
+    new Response(JSON.stringify({ success: false, result: null, errors: [{ code: 10000, message: `Authentication error for token ${token}` }], messages: [] }), { status: 401 });
   process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
-  await expect(runShutdownDeploy(fixture.handoffPath)).rejects.toThrow("WRANGLER_PROJECT_FAILED");
+  const error = await runShutdownDeploy(fixture.handoffPath).then(
+    () => { throw new Error("expected shutdown to halt"); },
+    (thrown) => thrown,
+  );
+  expect(error).toBeInstanceOf(DeployHalt);
+  const halt = error as DeployHalt;
+  expect(halt.code).toBe("WRANGLER_PROJECT_FAILED");
+  expect(halt.context.status).toBe(401);
+  expect(halt.message).toContain("10000");
+  expect(halt.message).not.toContain(token);
+  expect(halt.message).toContain("<redacted>");
   const deployError = await deployErrorAt(fixture);
   expect(deployError?.error_code).toBe("WRANGLER_PROJECT_FAILED");
   expect(deployError?.wrangler_invocations.some((invocation) => invocation.args[0] === "deploy")).toBe(false);
@@ -87,11 +100,30 @@ test("malformed scripts envelope halts shutdown preflight", async () => {
   expect(deployError?.error_code).toBe("WRANGLER_PROJECT_FAILED");
 });
 
+test("scripts envelope missing success halts shutdown preflight", async () => {
+  const fixture = await createShutdownFixture("access-missing-success");
+  scriptsAnswer = () =>
+    new Response(JSON.stringify({ result: [], errors: [], messages: [] }), { status: 200 });
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  await expect(runShutdownDeploy(fixture.handoffPath)).rejects.toThrow("WRANGLER_PROJECT_FAILED");
+});
+
+test("non-array scripts result halts shutdown preflight", async () => {
+  const fixture = await createShutdownFixture("access-non-array-result");
+  scriptsAnswer = () =>
+    new Response(JSON.stringify({ success: true, result: { id: "w-1" }, errors: [], messages: [] }), { status: 200 });
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  await expect(runShutdownDeploy(fixture.handoffPath)).rejects.toThrow("WRANGLER_PROJECT_FAILED");
+});
+
 test("receipt account drift halts before access read and wrangler", async () => {
-  const fixture = await createShutdownFixture("receipt-drift", { receiptAccountId: "acc-9" });
+  const fixture = await createShutdownFixture("receipt-drift", { receiptAccountId: "acc-9", logWranglerCalls: true });
   process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
   await expect(runShutdownDeploy(fixture.handoffPath)).rejects.toThrow("CF_ACCOUNT_FINGERPRINT_MISMATCH");
   expect(scriptsFetchCount).toBe(0);
+  // The wrapper logs every wrangler process spawn, including the direct
+  // `--version` call assertWranglerVersion makes outside the runner.
+  expect(existsSync(fixture.wranglerCallsPath)).toBe(false);
   const deployError = await deployErrorAt(fixture);
   expect(deployError?.error_code).toBe("CF_ACCOUNT_FINGERPRINT_MISMATCH");
   expect(deployError?.wrangler_invocations).toEqual([]);

@@ -481,17 +481,28 @@ test("missing env halts before external mutation", async () => {
 test("denied scripts list halts deploy preflight before wrangler deploy", async () => {
   const fixture = await createFixture("access-denied");
   process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  const token = process.env.CF_TEST_API_TOKEN ?? "";
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     const url = String(input);
     if (url.includes("api.cloudflare.com")) {
       if (url.includes("/workers/scripts")) {
-        return new Response(JSON.stringify({ success: false, result: null, errors: [{ code: 10000, message: "Authentication error" }], messages: [] }), { status: 401 });
+        return new Response(JSON.stringify({ success: false, result: null, errors: [{ code: 10000, message: `Authentication error for token ${token}` }], messages: [] }), { status: 401 });
       }
       return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
     }
     return new Response("<!doctype html><title>ok</title>", { status: 200, headers: { "content-type": "text/html" } });
   }) as unknown as typeof fetch;
-  await expect(runPerSiteDeploy(fixture.handoffPath)).rejects.toThrow("WRANGLER_PROJECT_FAILED");
+  const error = await runPerSiteDeploy(fixture.handoffPath).then(
+    () => { throw new Error("expected deploy to halt"); },
+    (thrown) => thrown,
+  );
+  expect(error).toBeInstanceOf(DeployHalt);
+  const halt = error as DeployHalt;
+  expect(halt.code).toBe("WRANGLER_PROJECT_FAILED");
+  expect(halt.context.status).toBe(401);
+  expect(halt.message).toContain("10000");
+  expect(halt.message).not.toContain(token);
+  expect(halt.message).toContain("<redacted>");
   const failedDir = (await readdir(fixture.siteRoot)).find((entry) => entry.startsWith("09-deploy"));
   const deployError = JSON.parse(await readFile(path.join(fixture.siteRoot, failedDir ?? "09-deploy", "deploy_error.json"), "utf8")) as {
     error_code: string;
@@ -509,6 +520,38 @@ test("malformed scripts envelope halts deploy preflight", async () => {
     if (url.includes("api.cloudflare.com")) {
       if (url.includes("/workers/scripts")) {
         return new Response(JSON.stringify({ success: false, result: [{ id: "w-1" }], errors: [], messages: [] }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
+    }
+    return new Response("<!doctype html><title>ok</title>", { status: 200, headers: { "content-type": "text/html" } });
+  }) as unknown as typeof fetch;
+  await expect(runPerSiteDeploy(fixture.handoffPath)).rejects.toThrow("WRANGLER_PROJECT_FAILED");
+});
+
+test("scripts envelope missing success halts deploy preflight", async () => {
+  const fixture = await createFixture("access-missing-success");
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("api.cloudflare.com")) {
+      if (url.includes("/workers/scripts")) {
+        return new Response(JSON.stringify({ result: [], errors: [], messages: [] }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
+    }
+    return new Response("<!doctype html><title>ok</title>", { status: 200, headers: { "content-type": "text/html" } });
+  }) as unknown as typeof fetch;
+  await expect(runPerSiteDeploy(fixture.handoffPath)).rejects.toThrow("WRANGLER_PROJECT_FAILED");
+});
+
+test("non-array scripts result halts deploy preflight", async () => {
+  const fixture = await createFixture("access-non-array-result");
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("api.cloudflare.com")) {
+      if (url.includes("/workers/scripts")) {
+        return new Response(JSON.stringify({ success: true, result: { id: "w-1" }, errors: [], messages: [] }), { status: 200 });
       }
       return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
     }
