@@ -199,7 +199,7 @@ Use the most specific Schema.org subtype instead of generic `LocalBusiness`:
 | Category | Specific Subtypes |
 |----------|-------------------|
 | HomeAndConstructionBusiness | Electrician, Plumber, HVACBusiness, RoofingContractor, GeneralContractor, Locksmith, MovingCompany |
-| HealthAndBeautyBusiness | BeautySalon, DaySpa, HairSalon, NailSalon, MedicalSpa |
+| HealthAndBeautyBusiness | BeautySalon, DaySpa, HairSalon, NailSalon |
 | AutomotiveBusiness | AutoRepair, AutoBodyShop, AutoDealer |
 | ProfessionalService | Attorney, Accountant, Notary |
 | MedicalBusiness | Dentist, Physician, Optician |

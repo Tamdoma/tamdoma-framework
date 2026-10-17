@@ -40,8 +40,10 @@ import type {
   StepBaseline,
   StopCondition,
   SuspendedStop,
+  TerminalOutputSnapshot,
   TriageBuildBinding,
-  TriageProblem
+  TriageProblem,
+  WorkIdentity
 } from './hook-state-core';
 import { intersectRoots, resolveStepOutputs } from './step-baseline';
 import type { ParsedHandoff } from '../types';
@@ -191,6 +193,8 @@ export interface DispatchIdentity {
   // receipt binds). Stored verbatim; the denial reconcile reads them.
   caller_agent_id?: string;
   caller_transcript_path?: string;
+  // Work identity fixed by the caller at admission; stored verbatim.
+  work_identity?: WorkIdentity;
 }
 
 export function openDeclaredOutputWindow(
@@ -238,6 +242,9 @@ export function openDeclaredOutputWindow(
       if (dispatch.caller_transcript_path !== undefined) {
         record.caller_transcript_path = dispatch.caller_transcript_path;
       }
+      if (dispatch.work_identity !== undefined) {
+        record.work_identity = dispatch.work_identity;
+      }
       if (existing !== undefined) preserveAttemptRecord(state, normalizedHandoffPath, existing);
       state.skill_dispatches[normalizedHandoffPath] = record;
       stampOverlapRoots(state, record);
@@ -247,7 +254,7 @@ export function openDeclaredOutputWindow(
 
 // Declared roots for overlap evidence: the record's baseline when captured,
 // else best-effort from its handoff (records that bypassed capture).
-function recordDeclaredRoots(record: SkillDispatch): string[] {
+export function recordDeclaredRoots(record: SkillDispatch): string[] {
   if (record.baseline !== undefined) {
     return record.baseline.roots;
   }
@@ -329,8 +336,12 @@ function currentSlotPhaseNames(): ReadonlySet<string> | null {
 }
 
 // Copy a dispatch record into append-only attempt_records before the hot
-// registry deletes it. Idempotent per `window_key:opened_at`: a second call
-// for the same record keeps the first copy.
+// registry deletes it, including the proofs a later retry checks: admission
+// baseline, terminal output snapshot, work identity, completion outcome.
+// Records preserved before those fields existed carry only the original
+// shape, which reads as an attempt with no terminal snapshot. Idempotent
+// per `window_key:opened_at`: a second call for the same record keeps the
+// first copy.
 export function preserveAttemptRecord(
   state: HookStateData,
   key: string,
@@ -349,7 +360,7 @@ export function preserveAttemptRecord(
   const preserved: AttemptRecord = {
     dispatch_id: key,
     handoff_path: record.handoff_path,
-    units: handoffUnitIds(handoff),
+    units: record.work_identity?.units ?? handoffUnitIds(handoff),
     opened_at: record.opened_at,
     termination: state.termination_records?.[key] ?? null,
     preserved_at: Date.now()
@@ -363,6 +374,18 @@ export function preserveAttemptRecord(
   if (extra !== undefined) {
     preserved.not_started = extra.not_started;
     preserved.denial_kind = extra.denial_kind;
+  }
+  if (record.baseline !== undefined) {
+    preserved.baseline = record.baseline;
+  }
+  if (record.terminal_snapshot !== undefined) {
+    preserved.terminal_snapshot = record.terminal_snapshot;
+  }
+  if (record.work_identity !== undefined) {
+    preserved.work_identity = record.work_identity;
+  }
+  if (record.completion_outcome !== undefined) {
+    preserved.completion_outcome = record.completion_outcome;
   }
   state.attempt_records[attemptKey] = preserved;
 }
@@ -625,7 +648,8 @@ export function finalizeDispatch(
   windowKey: string,
   notice?: { notice_line: string; dispatch: SkillDispatch },
   now: number = Date.now(),
-  outcome?: 'passed' | 'blocked'
+  outcome?: 'passed' | 'blocked',
+  extras?: { terminal_snapshot?: TerminalOutputSnapshot; verified_units?: string[] }
 ): void {
   mutateHookStateStrict((state) => {
     const dispatch = state.skill_dispatches?.[windowKey];
@@ -638,6 +662,12 @@ export function finalizeDispatch(
     dispatch.completed_at = now;
     if (outcome !== undefined) {
       dispatch.completion_outcome = outcome;
+    }
+    if (extras?.terminal_snapshot !== undefined) {
+      dispatch.terminal_snapshot = extras.terminal_snapshot;
+    }
+    if (extras?.verified_units !== undefined) {
+      dispatch.verified_units = extras.verified_units;
     }
     if (notice) {
       dispatch.notice_pending = true;

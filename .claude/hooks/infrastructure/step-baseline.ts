@@ -2,8 +2,10 @@
  * STEP BASELINE — Ownership diff for step commits
  *
  * Pure module (no hook-state imports): declared-root resolution, root
- * intersection, admission baseline capture, and the freeze-time diff. State
- * mutation lives in step-commit.ts; this module does the git and file reads.
+ * intersection, admission baseline capture, the freeze-time diff, and the
+ * terminal output snapshot a blocked attempt leaves for a later retry's
+ * ownership transfer. State mutation lives in step-commit.ts; this module
+ * does the git and file reads.
  */
 
 import * as crypto from 'crypto';
@@ -11,7 +13,7 @@ import * as fs from 'fs';
 import { execFileSync } from 'child_process';
 import { normalizeRepoRelative, repoRoot, resolveDeclaredArtifact } from './paths';
 import type { ParsedHandoff } from '../types';
-import type { FrozenStepFile, SkillDispatch, StepBaseline, StepBaselineEntry } from './hook-state-core';
+import type { FrozenStepFile, SkillDispatch, StepBaseline, StepBaselineEntry, TerminalOutputSnapshot } from './hook-state-core';
 
 const GIT_TIMEOUT_MS = 2_000;
 
@@ -163,6 +165,33 @@ export function sha256Artifact(declared: string): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Terminal output snapshot: the bytes a terminal-stop completer sees under
+ * the declared roots, captured the same way the admission baseline scans
+ * them (git status -uall under literal pathspecs, sha256Artifact per
+ * reported path). An errored or empty-root scan records error so the
+ * attempt is never an eligible claimant for a retry's ownership transfer.
+ */
+export function captureTerminalSnapshot(roots: string[]): TerminalOutputSnapshot {
+  const snapshot: TerminalOutputSnapshot = { at: Date.now(), entries: {} };
+  if (roots.length === 0) {
+    snapshot.error = 'no declared roots';
+    return snapshot;
+  }
+  const status = gitStatusDetailed(roots.map(literal));
+  if (!status.ok) {
+    snapshot.error = status.error ?? 'git status failed';
+    return snapshot;
+  }
+  for (const entry of status.entries) {
+    if (isBlocklisted(entry.path)) {
+      continue;
+    }
+    snapshot.entries[entry.path] = entry.status === 'deleted' ? null : sha256Artifact(entry.path);
+  }
+  return snapshot;
 }
 
 // ============================================================================
