@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -150,4 +150,75 @@ test('meta-plan-summary emits plan rows, over-cap violations, and rendered rows'
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+const recordingsRoot = join(__dirname, '..', '..', '..', 'hooks', 'tests', 'fixtures', 'schema-spine', 'recordings');
+
+function recording(name: string): string {
+  return readFileSync(join(recordingsRoot, name, 'output', 'meta-mapping.md'), 'utf8');
+}
+
+test('meta-plan-summary emits one enriched plan row per summary row on recorded mappings', () => {
+  const expected: Record<string, string[]> = {
+    'producer-local': ['/', '/services/drain-cleaning/', '/contact/', '/thank-you/'],
+    'producer-national': ['/', '/platform/', '/about/', '/contact/'],
+    'producer-ecommerce': ['/', '/products/trail-pack/', '/collections/packs/', '/cart/']
+  };
+  for (const [name, routes] of Object.entries(expected)) {
+    const mappingPath = join(recordingsRoot, name, 'output', 'meta-mapping.md');
+    const result = spawnSync('node', [summaryPath, '--mapping', mappingPath], { encoding: 'utf8' });
+    expect(result.status).toBe(0);
+    const summary = JSON.parse(result.stdout) as {
+      plan: MetaMappingRecord[];
+      plan_violations: string[];
+    };
+    expect(summary.plan.map(record => record.route).sort()).toEqual(routes.slice().sort());
+    for (const record of summary.plan) {
+      expect(record.title.length).toBeGreaterThan(0);
+      expect(record.description.length).toBeGreaterThan(0);
+      expect(record.primary_keyword.length).toBeGreaterThan(0);
+    }
+    expect(summary.plan_violations.filter(code => code.includes('MISSING'))).toEqual([]);
+    expect(summary.plan_violations.filter(code => code.includes('DUPLICATE'))).toEqual([]);
+  }
+});
+
+test('meta-mapping parser keeps escaped pipes as literal pipes in summary cells (synthetic)', () => {
+  const markdown = recording('producer-local').replaceAll(
+    'Drain Cleaning Services - Harrison - Spine Plumbing Co',
+    'Drain Cleaning \\| Repair Services - Harrison'
+  );
+  const mapping = parseMetaMapping(markdown);
+  expect(mapping.size).toBe(4);
+  const drain = mapping.get('/services/drain-cleaning');
+  expect(drain?.title).toBe('Drain Cleaning | Repair Services - Harrison');
+  expect(drain?.primary_keyword).toBe('drain cleaning harrison');
+});
+
+test('meta-mapping parser ignores detail blocks for routes the summary table lacks (synthetic)', () => {
+  const markdown = recording('producer-local') + `\n### Orphan Page\n\n| Field | Value | Notes |\n|-------|-------|-------|\n| **URL** | /orphan/ | - |\n| **Target Keyword** | orphan keyword | - |\n| **Title Tag** | Orphan Title | - |\n| **Meta Description** | Orphan description | - |\n`;
+  const mapping = parseMetaMapping(markdown);
+  expect(mapping.size).toBe(4);
+  expect(mapping.has('/orphan')).toBe(false);
+});
+
+test('meta-mapping parser matches backticked and plain routes to the same row (synthetic)', () => {
+  const markdown = recording('producer-local').replace(
+    '| /contact/ | Contact Your Plumber',
+    '| `/contact/` | Contact Your Plumber'
+  );
+  const mapping = parseMetaMapping(markdown);
+  expect(mapping.size).toBe(4);
+  const contact = mapping.get('/contact');
+  expect(contact?.primary_keyword).toBe('plumber contact harrison');
+});
+
+test('meta-mapping parser drops a page whose summary row is removed (synthetic)', () => {
+  const markdown = recording('producer-local').replace(
+    '| /contact/ | Contact Your Plumber in Harrison - Spine Plumbing Co | Contact Spine Plumbing Co, your plumber in Harrison. Send a request for drain cleaning or plumbing help, and our team will reply soon to set up your visit. |\n',
+    ''
+  );
+  const mapping = parseMetaMapping(markdown);
+  expect(mapping.size).toBe(3);
+  expect(mapping.has('/contact')).toBe(false);
 });
