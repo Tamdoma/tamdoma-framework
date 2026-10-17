@@ -455,6 +455,7 @@ blueprint_call:
   // deliverable dir must be the canonical workspace deliverable pack; the
   // completion promotes it to .spec/shared/deliverables.
   const analysisDir = '.spec/workspaces/seo/deliverables/seo/technical-seo-audit/fixture-site';
+  const shaBeforeAnalysis = headSha();
   completeWorkerPhase({
     ws: 'seo', blueprint: CALLEE_BP, phase: 'seo-analysis',
     skill: 'test-audit-technical-seo', deliverableDir: analysisDir,
@@ -468,8 +469,22 @@ blueprint_call:
   const reviewGate = getCheckpointGate();
   expect(reviewGate?.phase).toBe('seo-review');
   expect(reviewGate?.skill).toBe('manual');
-  const shaAfterAnalysis = headSha();
-  expect(shaAfterAnalysis, 'the final worker phase committed its step outputs').not.toBe(shaAtOpen);
+
+  // Criterion 5's final step commit, verified phase-locally: the analysis
+  // outputs are promoted to .spec/shared (runtime state, never committed),
+  // so HEAD does not move and the durable evidence is the promoted pack at
+  // the shared root carrying the route's declared outputs before the caller
+  // is restored. A non-'.spec' declared path would show up as a new commit
+  // here; none exists for this route by design.
+  expect(headSha(), 'analysis commits no git-visible outputs (its pack promotes to .spec/shared)').toBe(shaBeforeAnalysis);
+  // The promotion root is the audit pack dir (category 'seo', name
+  // 'technical-seo-audit'); the site slug lives beneath it.
+  const promotedRoot = path.join(tempRoot, '.spec/shared/deliverables/seo/technical-seo-audit');
+  for (const file of ['promotion.yaml', 'fixture-site/findings.json', 'fixture-site/remediation-plan.md']) {
+    expect(fs.existsSync(path.join(promotedRoot, file)), `promoted pack carries ${file}`).toBe(true);
+  }
+  const promotionMeta = fs.readFileSync(path.join(promotedRoot, 'promotion.yaml'), 'utf8');
+  expect(promotionMeta).toContain('original_path: .spec/workspaces/seo/deliverables/seo/technical-seo-audit/');
 
   // Drive rule step 7: the callee's final-phase completion (the step commit
   // above) must finish before the caller is restored. seo-review is manual:
