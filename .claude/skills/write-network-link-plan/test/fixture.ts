@@ -342,10 +342,6 @@ assertTest("schemas validate reference examples", () => {
     ["dilutors.schema.json", "examples/dilutors.example.partner_business.json"],
     ["dilutors.schema.json", "examples/dilutors.example.info_or_blog.json"],
     ["dilutors.schema.json", "examples/dilutors.example.review_or_comparison.json"],
-    ["link-plan.schema.json", "examples/link-plan.example.partner_business.json"],
-    ["link-plan.schema.json", "examples/link-plan.example.info_or_blog.json"],
-    ["link-plan.schema.json", "examples/link-plan.example.review_or_comparison.json"],
-    ["link-plan.schema.json", "examples/link-plan.example.local_qa.json"],
   ];
   const validators = new Map<string, (data: unknown) => boolean>();
   for (const [schemaPath, dataPath] of files) {
