@@ -354,6 +354,23 @@ describe('verify reconciles planned pages', () => {
 });
 
 describe('finalize reconciles selected work', () => {
+  test('invalid page input stops before the content manifest is rewritten', async () => {
+    const repo: RepoFixture = makeRepo();
+    writeConfig(repo);
+    writeLedger(repo, null);
+    writeSiteArtifacts(repo);
+    const page: string = writePlannedPage(repo);
+    writeEvidence(repo, PLANNED_SLUG);
+    writeContentManifest(repo);
+    fs.writeFileSync(page, '---\nslug: ' + PLANNED_SLUG + '\n---\n\nA body with missing kind.\n');
+    const manifest: string = path.join(repo.artifact, '_content-manifest.yaml');
+    const before: string = fs.readFileSync(manifest, 'utf8');
+    const r: RunResult = await runMain(finalizeMain, [NETWORK_ID], runOpts(repo));
+    expect(r.code, output(r)).not.toBe(0);
+    expect(r.stderr + r.stdout).toContain('FINALIZE_PAGE_KIND_MISSING');
+    expect(fs.readFileSync(manifest, 'utf8')).toBe(before);
+  });
+
   test('a site with selected work but no evidence fails FINALIZE_EVIDENCE_MISSING naming site and slug', async () => {
     const repo = makeRepo();
     writeConfig(repo);
