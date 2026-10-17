@@ -1,0 +1,44 @@
+{
+  "kind": "template",
+  "templateType": "service",
+  "slug": "plumbing",
+  "expectStatus": "pass",
+  "composition": {
+    "$schema": "template-composition-v1",
+    "templateType": "service",
+    "pages": ["plumbing"],
+    "contentArea": {
+      "sections": [
+        {
+          "order": 1,
+          "component": "comp-section-content",
+          "shape": "body-prose",
+          "content_mapping": "intro",
+          "consumer": "service-body",
+          "binding": {
+            "consumer_id": "service-body",
+            "sources": ["intro"],
+            "component": "comp-section-content",
+            "props": {
+              "body": { "ref": "intro" }
+            },
+            "shown": ["body"]
+          }
+        }
+      ]
+    }
+  },
+  "data": {
+    "service-body": {
+      "sectionId": "service-body",
+      "parseStatus": "structured",
+      "component": "comp-section-content",
+      "blocks": [
+        {
+          "heading": "Residential Plumbing",
+          "content": "Repairs and installs for every home."
+        }
+      ]
+    }
+  }
+}

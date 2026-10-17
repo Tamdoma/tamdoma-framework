@@ -1,0 +1,38 @@
+{
+    "name": "shown-unbound-negative",
+    "expectedHalt": "SECTION_FIELD_EMPTY",
+    "compositions": {
+        "custom/about.json": {
+            "$schema": "composition-v1",
+            "page": "/about/",
+            "pageType": "CUSTOM",
+            "title": "About",
+            "sections": [
+                {
+                    "order": 1,
+                    "component": "comp-section-cta",
+                    "variant": "base",
+                    "shape": "cta",
+                    "content_source": "props",
+                    "consumer": "about-cta",
+                    "props": {
+                        "headline": "Get started"
+                    },
+                    "binding": {
+                        "consumer_id": "about-cta",
+                        "sources": [],
+                        "component": "comp-section-cta",
+                        "props": {
+                            "headline": { "literal": "Get started" }
+                        },
+                        "shown": ["headline", "ctaText"]
+                    },
+                    "background": "elevated"
+                }
+            ]
+        }
+    },
+    "writtenSections": {
+        "about": []
+    }
+}
