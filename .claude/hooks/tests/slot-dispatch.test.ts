@@ -464,12 +464,12 @@ test('a Skill denied inside a subagent retires through that subagent\'s transcri
   writeHandoff(p.handoff, p.log, p.deliverable, 'denied-nested');
   removeLog(p.log);
   const transcriptDir = path.join(TEMP_ROOT, '.temp', 'transcripts', 'nested');
-  fs.mkdirSync(path.join(transcriptDir, 'subagents'), { recursive: true });
+  fs.mkdirSync(path.join(transcriptDir, sessionId, 'subagents'), { recursive: true });
   const mainTranscript = path.join(transcriptDir, sessionId + '.jsonl');
   fs.copyFileSync(path.join(DENIED_FIXTURES, 'p14-main.jsonl'), mainTranscript);
   fs.copyFileSync(
     path.join(DENIED_FIXTURES, 'subagents', 'agent-' + agentId + '.jsonl'),
-    path.join(transcriptDir, 'subagents', 'agent-' + agentId + '.jsonl')
+    path.join(transcriptDir, sessionId, 'subagents', 'agent-' + agentId + '.jsonl')
   );
 
   const first = runPretool(SLOT, p.handoff, {
