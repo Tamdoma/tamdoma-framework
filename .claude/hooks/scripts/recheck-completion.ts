@@ -38,7 +38,7 @@ import {
 } from '../infrastructure/effort-evidence';
 import type { EffortEvidenceRecord } from '../infrastructure/effort-evidence';
 import { readHookState } from '../infrastructure/hook-state';
-import type { HookStateData, SkillDispatch, SuspendedStop } from '../infrastructure/hook-state';
+import type { AgentLifecycleEntry, HookStateData, SkillDispatch, SuspendedStop } from '../infrastructure/hook-state';
 import {
   claimDispatch,
   clearEffortFailure,
@@ -214,11 +214,20 @@ function workerTranscript(state: HookStateData, record: SkillDispatch): { transc
   return { transcriptPath: null, agentId: record.agent_id ?? null };
 }
 
-function ledgerEntry(state: HookStateData, record: SkillDispatch): { hasStops: boolean } {
-  const agentId = record.agent_id;
-  if (agentId === undefined) return { hasStops: false };
-  const events = state.agent_lifecycle?.[lifecycleKey(record.session_id, agentId)]?.events ?? [];
-  return { hasStops: events.some((event) => event.kind === 'stop') };
+function ledgerEntry(state: HookStateData, record: SkillDispatch): AgentLifecycleEntry | null {
+  return record.agent_id === undefined
+    ? null
+    : state.agent_lifecycle?.[lifecycleKey(record.session_id, record.agent_id)] ?? null;
+}
+
+function ledgerRefusal(state: HookStateData, entry: AgentLifecycleEntry): string | null {
+  const stopIndex = entry.events.findLastIndex((event) => event.kind === 'stop');
+  if (!noStartAfterStop(state, entry.session_id, entry.agent_id, stopIndex)) {
+    return `worker ${entry.agent_id} still running`;
+  }
+  return entry.events[stopIndex].outcome === 'terminal'
+    ? null
+    : `worker ${entry.agent_id} latest recorded stop is suspended`;
 }
 
 // Terminal evidence for a pre-ledger record: the worker transcript carries
@@ -256,8 +265,11 @@ function conditionReason(condition: { kind: string; id?: string; detail: string 
 function replayDeferred(state: HookStateData, attempt: Attempt, held: Parameters<typeof completeDispatch>[2]): string {
   const { dispatch } = attempt.match;
   const dispatchId = dispatchIdOf(dispatch);
-  const hasLedger = ledgerEntry(state, dispatch).hasStops;
-  if (!hasLedger) {
+  const ledger = ledgerEntry(state, dispatch);
+  if (ledger !== null) {
+    const refusal = ledgerRefusal(state, ledger);
+    if (refusal !== null) return 'unresolved: ' + refusal;
+  } else {
     const terminal = legacyTerminalEvidence(state, dispatch);
     if ('unresolved' in terminal) return 'unresolved: ' + terminal.unresolved;
   }
@@ -377,16 +389,13 @@ function replaySuspended(state: HookStateData, attempt: Attempt, held: Parameter
 // and the completer's own gates (a HALT or failed handback still blocks).
 function replayKilled(state: HookStateData, attempt: Attempt, held: Parameters<typeof completeDispatch>[2]): string {
   const { dispatch, handoff } = attempt.match;
-  const hasLedger = ledgerEntry(state, dispatch).hasStops;
+  const ledger = ledgerEntry(state, dispatch);
   let terminalEvidence: string | undefined;
   let effort: ReturnType<typeof workerTranscript> | null = null;
-  if (hasLedger) {
-    const entry = state.agent_lifecycle![lifecycleKey(dispatch.session_id, dispatch.agent_id as string)];
-    const lastStopIndex = entry.events.map((event, index) => ({ event, index })).filter(({ event }) => event.kind === 'stop').pop()!.index;
-    if (entry.events.slice(lastStopIndex + 1).some((event) => event.kind === 'start')) {
-      return `unresolved: worker ${dispatch.agent_id} still running`;
-    }
-    terminalEvidence = entry.handback?.message;
+  if (ledger !== null) {
+    const refusal = ledgerRefusal(state, ledger);
+    if (refusal !== null) return 'unresolved: ' + refusal;
+    terminalEvidence = ledger.handback?.message;
     effort = workerTranscript(state, dispatch);
   } else {
     const terminal = legacyTerminalEvidence(state, dispatch);
