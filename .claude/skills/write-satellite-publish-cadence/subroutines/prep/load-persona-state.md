@@ -3,9 +3,9 @@ name: load-persona-state
 parent_skill: write-satellite-publish-cadence
 inputs:
   required:
-  - key: network_root
-    type: path
-    description: Satellite network root directory.
+  - key: network_id
+    type: string
+    description: Satellite network id.
   optional: []
   variants: []
 ---

@@ -28,9 +28,9 @@ Runs the drip cadence engine for the active network after verifying at least one
 
 This command takes no arguments; `$ARGUMENTS` is empty.
 
-1. Resolve the active network ledger.
+1. Resolve the active network ledger at `.spec/workspaces/seo/satellite-network/<network_id>/ledger.json`.
 2. Require at least one site in `live` or `handed_off`.
-3. Run the engine over Bash: `bun .claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts --network-root <root> --apply`, where `<root>` is the network directory that holds `network-config.json` and `ledger.json`. Never invoke the `Skill` tool for this work.
+3. Run the engine over Bash: `bun .claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts --network-id <network_id> --apply`. The engine resolves that network's control-root `satellite-network-config.json` and `ledger.json` through `lib/network-paths.ts`. Never invoke the `Skill` tool for this work.
 4. Build the receipt `{network_id, cycle_id, sites, status}` from the engine exit code, the last `drip-cadence.log.jsonl` line, and the ledger:
    - exit 0 with the log entry's `cycle_id` set: `status` `opened`; `cycle_id` is that id; `sites` is the committed site ids.
    - `UPDATE_CYCLE_OPEN` on stderr: `status` `open_exists`; `cycle_id` and `sites` come from the ledger's open cycle (the open site ids).

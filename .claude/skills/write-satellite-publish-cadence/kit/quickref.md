@@ -5,11 +5,11 @@ This skill emits per-site maintenance idea bundles for satellite-network sites. 
 Primary output paths:
 
 - `seo/satellite-network/<network_id>/<site_id>/09-maintenance/drip-suggestions.json`
-- `<network>/drip-cadence.log.jsonl`
+- `.spec/workspaces/seo/satellite-network/<network_id>/drip-cadence.log.jsonl`
 
 Operator wrapper contract:
 
-- Run: `bun .claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts --network-root <network>`.
+- Run: `bun .claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts --network-id <network_id>`.
 - Dry run: add `--dry-run`; proposed bundles and the log entry print to stdout and no files are written. On a 0.4.0 ledger it still checks deployed-snapshot baseline agreement for cycle members.
 - `--force` bypasses quarterly cadence detection and records `trigger_reason: force_flag`.
 - `--apply` is required before `drip_state` or `drip_last_run_ts` are written to the ledger. On a 0.4.0 ledger it commits one update cycle plus the drip patch under the ledger lock before bundle bytes are written, and the run exits `UPDATE_CYCLE_OPEN` when a cycle is already open. An all-zero 0.4.0 run commits nothing.
@@ -25,11 +25,11 @@ Configuration and curation:
 - New-article drafts are pre-filtered on folded title plus exact slug seeded from every readable sitemap in ledger order; a duplicate drops and counts in `titles_dropped_duplicate` on the run log.
 - Approved authority pools must include `source_url`, `topic_category`, `authority_rationale`, and `last_curated_at` for every entry.
 - Review approved authority and dilutor pools quarterly, or immediately after a site is added to the network.
-- Banned outbound domains are enforced together with the per-network site-domain list; sibling network domains are never valid authority targets.
+- Banned outbound domains come from the `drip_cadence.banned_outbound_domains` policy in the control config; sibling domains derive from the network ledger's sites. Sibling network domains are never valid authority targets.
 
 Common failures:
 
-- `MISSING_INPUT`: required network config, ledger, persona, sitemap, weave manifest, page file, approved pool, or banned-domain file is absent.
+- `MISSING_INPUT`: required network config, ledger, persona, sitemap, weave manifest, page file, approved pool, or the `drip_cadence.banned_outbound_domains` policy key is absent.
 - `UPDATE_CYCLE_OPEN`: a 0.4.0 ledger already has an open update cycle; close it before rerunning.
 - `UPDATE_BASELINE_MISSING`: a cycle-member site has no deployed snapshot; publish the deploy snapshot first.
 - `UPDATE_BASELINE_MISMATCH`: the deployed snapshot disagrees with the last completed `09-deploy` output hash or the live `07-build/dist` tree hash; redeploy or republish the snapshot.
