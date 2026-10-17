@@ -13,8 +13,7 @@ const skillRoot = join(".claude", "skills", "write-satellite-publish-cadence");
 const schemaPaths = [
   join(skillRoot, "data", "drip-suggestions.schema.json"),
   join(skillRoot, "data", "approved-authority-pool.schema.json"),
-  join(skillRoot, "data", "approved-dilutor-pool.schema.json"),
-  join(".claude", "workspaces", "seo", "satellite-network", "schemas", "site-domains.schema.json")
+  join(skillRoot, "data", "approved-dilutor-pool.schema.json")
 ] as const;
 
 const ajv = new Ajv2020({ allErrors: true, strict: false, validateFormats: false });
@@ -42,11 +41,11 @@ validateData(join(skillRoot, "data", "drip-suggestions.schema.json"), join(skill
 const fixtureArgs = process.argv.slice(2);
 if (fixtureArgs.length !== 1) throw new Error(`usage: validate-schemas.ts <fixture-root>; got ${JSON.stringify(fixtureArgs)}`);
 const fixtureRoot = fixtureArgs[0];
-const fixtureNetwork = join(fixtureRoot, "network");
+// D8: the pool envelopes sit in the network control root under the fixture's .spec.
+const fixtureNetwork = join(fixtureRoot, ".spec", "workspaces", "seo", "satellite-network", "fixture-drip-2026-q2");
 if (existsSync(fixtureNetwork)) {
   validateData(join(skillRoot, "data", "approved-authority-pool.schema.json"), join(fixtureNetwork, "approved-authority-pool.json"));
   validateData(join(skillRoot, "data", "approved-dilutor-pool.schema.json"), join(fixtureNetwork, "approved-dilutor-pool.json"));
-  validateData(join(".claude", "workspaces", "seo", "satellite-network", "schemas", "site-domains.schema.json"), join(fixtureNetwork, "site-domains.json"));
 }
 
 const fixtureSeoRoot = join(fixtureRoot, "seo", "satellite-network");

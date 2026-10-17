@@ -5,10 +5,12 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { dirname, resolve } from "path";
 import { spawnSync } from "bun";
+import { sha256, stableJsonForHash } from "../../../hooks/infrastructure/hash-canonical";
 import { publishSnapshot } from "../../../workspaces/seo/satellite-network/lib/deployed-snapshot";
 import { buildRecordFileHash, writeBuildRecord } from "../../_shared/libraries/build-record";
 import { treeHash } from "../../_shared/libraries/tree-hash";
 import { pageBodySha256 } from "../../write-satellite-content/scripts/content-weaver-contract";
+import { writeApprovedPools } from "./fixture-inputs";
 
 type JsonValue = null | boolean | number | string | readonly JsonValue[] | { readonly [key: string]: JsonValue };
 
@@ -54,8 +56,10 @@ const writeText = (path: string, value: string): void => {
 
 rmSync(fixtureRoot, { recursive: true, force: true });
 
-const networkRoot = `${fixtureRoot}/network`;
-const siteRootFor = (siteId: string): string => `${fixtureRoot}/seo/satellite-network/fixture-drip-2026-q2/${siteId}`;
+const networkId = "fixture-drip-2026-q2";
+const controlRoot = `${fixtureRoot}/.spec/workspaces/seo/satellite-network/${networkId}`;
+const cannedDir = `${fixtureRoot}/.spec/workspaces/seo/satellite-network/canned-llm-output`;
+const siteRootFor = (siteId: string): string => `${fixtureRoot}/seo/satellite-network/${networkId}/${siteId}`;
 const now = "2026-05-10T00:00:00Z";
 const oldRun = "2026-01-01T00:00:00Z";
 const recentRun = "2026-05-01T00:00:00Z";
@@ -77,9 +81,12 @@ const siteRows = [
   { site_id: "site-9", current_state: "handed_off", drip_state: "pending", drip_last_run_ts: null, handed_off: true }
 ] as const;
 
-writeJson(`${networkRoot}/network-config.json`, {
+// D8: canonical control root. Pool paths are repo-relative .spec strings so the
+// committed fixture carries no absolute paths and the engine's
+// resolveRepoPathField resolves them under whichever root it runs in.
+const config = {
   _schema_version: "0.4.0",
-  network_id: "fixture-drip-2026-q2",
+  network_id: networkId,
   drip_cadence: {
     quarter_length_days: 90,
     new_article_count_per_quarter: [4, 8],
@@ -88,59 +95,13 @@ writeJson(`${networkRoot}/network-config.json`, {
     internal_link_recency_window_days: 180,
     outbound_authority_count_per_quarter: [4, 10],
     dilutor_refresh_quarter_days: 90,
-    approved_authority_pool_path: `${networkRoot}/approved-authority-pool.json`,
-    approved_dilutor_pool_path: `${networkRoot}/approved-dilutor-pool.json`,
-    banned_outbound_domains_path: `${networkRoot}/banned-outbound-domains.json`,
-    site_domain_list_path: `${networkRoot}/site-domains.json`
+    approved_authority_pool_path: `.spec/workspaces/seo/satellite-network/${networkId}/approved-authority-pool.json`,
+    approved_dilutor_pool_path: `.spec/workspaces/seo/satellite-network/${networkId}/approved-dilutor-pool.json`,
+    banned_outbound_domains: ["banned.example"]
   }
-});
-
-writeJson(`${networkRoot}/approved-authority-pool.json`, {
-  _schema_version: "1.0.0",
-  network_id: "fixture-drip-2026-q2",
-  last_curated_at: now,
-  banned_domains: ["banned.example"],
-  site_domains: [
-    ...siteRows.map((site) => ({ site_id: site.site_id, domain: `${site.site_id}.example` }))
-  ],
-  entries: [
-    {
-      url: "https://energy.gov/example",
-      domain: "energy.gov",
-      title: "Home energy guidance",
-      source_url: "https://energy.gov/example",
-      topic_category: "energy",
-      authority_rationale: "Government energy efficiency reference",
-      last_curated_at: now
-    }
-  ]
-});
-
-writeJson(`${networkRoot}/approved-dilutor-pool.json`, {
-  _schema_version: "1.0.0",
-  network_id: "fixture-drip-2026-q2",
-  last_curated_at: now,
-  candidates: [
-    { url: "https://weather.gov/example", title: "Weather guidance", topic_category: "weather" },
-    { url: "https://epa.gov/example", title: "Indoor air quality", topic_category: "air quality" },
-    { url: "https://energy.gov/other", title: "Energy savings", topic_category: "energy" }
-  ]
-});
-
-writeJson(`${networkRoot}/banned-outbound-domains.json`, {
-  _schema_version: "1.0.0",
-  network_id: "fixture-drip-2026-q2",
-  domains: ["banned.example"]
-});
-
-writeJson(`${networkRoot}/site-domains.json`, {
-  _schema_version: "1.0.0",
-  network_id: "fixture-drip-2026-q2",
-  generated_at: now,
-  domains: [
-    ...siteRows.map((site) => ({ site_id: site.site_id, domain: `${site.site_id}.example` }))
-  ]
-});
+} as const;
+writeJson(`${controlRoot}/satellite-network-config.json`, config);
+writeApprovedPools(controlRoot, networkId, siteRows.map((site) => site.site_id), now);
 
 for (const site of siteRows) {
   const siteId = site.site_id;
@@ -383,7 +344,7 @@ const replayCannedSuggestions = {
 for (const template of ["new-article", "refresh-without-rewrite", "internal-linking", "outbound-authority-linking", "dilutor-refresh"] as const) {
   const templateText = readFileSync(`.claude/skills/write-satellite-publish-cadence/kit/prompt-templates/${template}.md`, "utf8");
   const promptHash = createHash("sha256").update(templateText).digest("hex");
-  writeJson(`${fixtureRoot}/canned-llm-output/${promptHash}.json`, {
+  writeJson(`${cannedDir}/${promptHash}.json`, {
     _schema_version: "1.0.0",
     prompt_template: template,
     prompt_hash: promptHash,
@@ -440,7 +401,7 @@ for (const siteId of baselineSites) {
     },
     built_at: now
   });
-  await publishSnapshot("fixture-drip-2026-q2", siteId, siteRoot, {
+  await publishSnapshot(networkId, siteId, siteRoot, {
     revision: await buildRecordFileHash(siteRoot),
     dist_tree_hash: distHash,
     version_id: null,
@@ -459,10 +420,10 @@ for (const siteId of baselineSites) {
   });
 }
 
-writeJson(`${networkRoot}/ledger.json`, {
+writeJson(`${controlRoot}/ledger.json`, {
   _schema_version: "0.4.0",
-  network_id: "fixture-drip-2026-q2",
-  config_hash: "fixture",
+  network_id: networkId,
+  config_hash: sha256(stableJsonForHash(config as never)),
   current_state: "live",
   created_at: "2026-05-01T00:00:00Z",
   updated_at: now,
@@ -470,7 +431,7 @@ writeJson(`${networkRoot}/ledger.json`, {
     site_id: site.site_id,
     site_type: index % 2 === 0 ? "partner_business" : "info_or_blog",
     current_state: site.current_state,
-    artifact_root: `seo/satellite-network/fixture-drip-2026-q2/${site.site_id}`,
+    artifact_root: `seo/satellite-network/${networkId}/${site.site_id}`,
     domain: { mode: "new", name: `${site.site_id}.example`, status: "configured" },
     drip_state: site.drip_state,
     drip_last_run_ts: site.drip_last_run_ts,

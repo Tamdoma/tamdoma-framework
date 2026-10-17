@@ -51,6 +51,8 @@ issues/seeds/
 # under them are evidence bytes, not runtime state.
 !.claude/hooks/tests/fixtures/unit-outcome/**/.spec
 !.claude/hooks/tests/fixtures/unit-outcome/**/.temp
+# The cadence fixture's control root is canonical .spec state by design.
+!.claude/skills/write-satellite-publish-cadence/test/fixtures/**/.spec
 # <<< tamdoma-framework <<<
 issues/open/**/*.log
 issues/parked/**/*.log

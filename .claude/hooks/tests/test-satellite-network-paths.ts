@@ -5,7 +5,8 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import { satelliteConfigFixture } from './harness/satellite-config-fixture';
-import { networkConfigPath, siteArtifactRoot } from '../../workspaces/seo/satellite-network/lib/network-paths';
+import { networkConfigPath, networkControlRoot, networkLedgerPath, siteArtifactRoot } from '../../workspaces/seo/satellite-network/lib/network-paths';
+import { writeApprovedPools } from '../../skills/write-satellite-publish-cadence/scripts/fixture-inputs';
 import { gatherNetworkState } from '../../skills/cast-satellite-status-report/scripts/gather-network-state';
 
 const assert = (condition: boolean, message: string): void => {
@@ -99,10 +100,14 @@ const scenarioGatherDerivedRoot = (): void => {
   assert(!existsSync(bogusGatherRoot), 'bogus ledger artifact_root must stay untouched');
 };
 
+// D8 canonical layout: config, ledger and pool envelopes live in the control
+// root under the temp project's .spec; site artifacts and the ledger's
+// artifact_root field are ignored by the engine, which derives site roots.
 const scenarioDripDerivedRoot = (): void => {
-  const dripNetworkRoot = join(scenarioRoot, 'drip-network');
   const bogusDripRoot = join(scenarioRoot, 'bogus-drip-site-root');
-  writeJson(join(dripNetworkRoot, 'network-config.json'), {
+  const controlRoot = networkControlRoot(networkId);
+  const poolPath = (name: string): string => `.spec/workspaces/seo/satellite-network/${networkId}/${name}`;
+  writeJson(networkConfigPath(networkId), {
     network_id: networkId,
     drip_cadence: {
       quarter_length_days: 90,
@@ -112,13 +117,12 @@ const scenarioDripDerivedRoot = (): void => {
       internal_link_recency_window_days: 180,
       outbound_authority_count_per_quarter: [4, 10],
       dilutor_refresh_quarter_days: 90,
-      approved_authority_pool_path: join(dripNetworkRoot, 'approved-authority-pool.json'),
-      approved_dilutor_pool_path: join(dripNetworkRoot, 'approved-dilutor-pool.json'),
-      banned_outbound_domains_path: join(dripNetworkRoot, 'banned-outbound-domains.json'),
-      site_domain_list_path: join(dripNetworkRoot, 'site-domains.json')
+      approved_authority_pool_path: poolPath('approved-authority-pool.json'),
+      approved_dilutor_pool_path: poolPath('approved-dilutor-pool.json'),
+      banned_outbound_domains: ['banned.example']
     }
   });
-  writeJson(join(dripNetworkRoot, 'ledger.json'), {
+  writeJson(networkLedgerPath(networkId), {
     _schema_version: '0.3.0',
     network_id: networkId,
     current_state: 'live',
@@ -135,24 +139,7 @@ const scenarioDripDerivedRoot = (): void => {
     }],
     phase_log: []
   });
-  writeJson(join(dripNetworkRoot, 'approved-authority-pool.json'), {
-    network_id: networkId,
-    last_curated_at: '2026-05-10T00:00:00Z',
-    banned_domains: [],
-    site_domains: [],
-    entries: []
-  });
-  writeJson(join(dripNetworkRoot, 'approved-dilutor-pool.json'), {
-    network_id: networkId,
-    last_curated_at: '2026-05-10T00:00:00Z',
-    candidates: []
-  });
-  writeJson(join(dripNetworkRoot, 'banned-outbound-domains.json'), {
-    domains: ['banned.example']
-  });
-  writeJson(join(dripNetworkRoot, 'site-domains.json'), {
-    domains: [{ site_id: 'site-1', domain: 'site-1.example' }]
-  });
+  writeApprovedPools(controlRoot, networkId, ['site-1']);
   writeJson(join(siteArtifactRoot(networkId, 'site-1'), '03-ia', 'sitemap.json'), {
     site_id: 'site-1',
     site_type: 'partner_business',
@@ -164,8 +151,8 @@ const scenarioDripDerivedRoot = (): void => {
 
   const dripResult = spawnSync(process.execPath, [
     '.claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts',
-    '--network-root',
-    dripNetworkRoot
+    '--network-id',
+    networkId
   ], { encoding: 'utf8', env: { ...process.env, DRIP_CADENCE_FIXTURE_NOW: '2026-05-20T00:00:00.000Z' } });
   assert(dripResult.status === 0, `drip engine failed: ${dripResult.stdout}${dripResult.stderr}`);
   assert(existsSync(join(siteArtifactRoot(networkId, 'site-1'), '09-maintenance', 'drip-suggestions.json')), 'drip engine must write drip-suggestions.json under the derived site root');

@@ -1,0 +1,51 @@
+{
+  "_schema_version": "0.1.0",
+  "site_id": "site-1",
+  "site_type": "partner_business",
+  "niche": "hvac",
+  "geography": {
+    "city": "Fixture City",
+    "region": "FC",
+    "country": "US"
+  },
+  "seed": "0x01",
+  "pages": [
+    {
+      "url_path": "/",
+      "slug": "home",
+      "page_kind": "home",
+      "parent_url_path": null,
+      "display_title": "Fixture site-1 home",
+      "depth": 0
+    },
+    {
+      "url_path": "/hvac-hub",
+      "slug": "hvac-hub",
+      "page_kind": "topic_hub",
+      "parent_url_path": "/",
+      "display_title": "Fixture site-1 hvac-hub",
+      "depth": 1,
+      "topic_slug": "hvac",
+      "group": "hvac maintenance",
+      "subject": "Fixture hub subject"
+    },
+    {
+      "url_path": "/maintenance",
+      "slug": "maintenance",
+      "page_kind": "article",
+      "parent_url_path": "/",
+      "display_title": "Fixture site-1 maintenance",
+      "depth": 1,
+      "topic_slug": "hvac"
+    },
+    {
+      "url_path": "/repair",
+      "slug": "repair",
+      "page_kind": "article",
+      "parent_url_path": "/",
+      "display_title": "Fixture site-1 repair",
+      "depth": 1,
+      "topic_slug": "hvac"
+    }
+  ]
+}

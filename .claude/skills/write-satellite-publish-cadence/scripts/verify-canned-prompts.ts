@@ -20,7 +20,7 @@ const templates = [
   "dilutor-refresh"
 ] as const;
 const cannedDirs = [
-  join(skillRoot, "test", "fixtures", "satellite-network", "drip-cadence-fixture", "canned-llm-output"),
+  join(skillRoot, "test", "fixtures", "satellite-network", "drip-cadence-fixture", ".spec", "workspaces", "seo", "satellite-network", "canned-llm-output"),
   join(".claude", "workflow", "scripts", "fixtures", "satellite-update-replay", "canned-llm-output")
 ] as const;
 
