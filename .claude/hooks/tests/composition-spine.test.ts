@@ -127,6 +127,7 @@ const FIXTURES = path.join(ROOT, 'hooks', 'tests', 'fixtures', 'composition-spin
 const STAGE2 = path.join(FIXTURES, 'recordings', 'stage-2');
 const STAGE6 = path.join(FIXTURES, 'recordings', 'stage-6');
 const STAGE10 = path.join(FIXTURES, 'recordings', 'stage-10');
+const FINALIZE = path.join(FIXTURES, 'recordings', 'finalize');
 const WRITER_DIR = path.join(FIXTURES, 'family', 'content', 'writer');
 const SERVICE_PAGES_DIR = path.join(WRITER_DIR, 'service-pages');
 const BINDING_PRODUCER = 'design-create-compositions';
@@ -1437,6 +1438,55 @@ describe('stage 10: dev-assemble-batch recording', () => {
     expect(Object.keys(plumbing).sort()).toEqual(['cta', 'service-body', 'service-extras', 'trust-stats']);
     expect(Object.keys(drain).sort()).toEqual(['cta', 'service-body', 'trust-stats']);
     expect(plumbing['trust-stats'].stats.length).toBeGreaterThan(0);
+  });
+});
+
+// Finalize recording (receiving-contract-draft leaf, done-criterion 5): one
+// real design-create-compositions finalize session captured through
+// phase-capture (captureStage) on local-business-website's
+// composition-maps-finalize phase. The handoff is the resolver draft's own,
+// so the IA input is bound under ia_path and the run's Gate 0/Gate 12 IA
+// reads prove the renamed input end to end.
+describe('finalize recording: receiving-contract run', () => {
+  const recDir = FINALIZE;
+
+  test('resolver draft resolved and wrote the dispatch handoff', () => {
+    expect(fs.existsSync(path.join(recDir, 'draft-report.json'))).toBe(true);
+    const report = readJson(path.join(recDir, 'draft-report.json'));
+    expect(report.status).toBe('RESOLVED');
+    expect(fs.existsSync(path.join(recDir, 'handoff.json'))).toBe(true);
+  });
+
+  test('drafted handoff binds ia_path, never the removed ia_pages alias', () => {
+    const handoff = readJson(path.join(recDir, 'handoff.json'));
+    expect(handoff.skill).toBe('design-create-compositions');
+    expect(handoff.phase).toBe('composition-maps-finalize');
+    expect(handoff.route).toBe('finalize');
+    expect(handoff.inputs.ia_path).toMatch(/architecture\.md$/);
+    expect(handoff.inputs.ia_pages, 'the parsed-page alias must not be drafted').toBeUndefined();
+    expect(handoff.inputs.component_map).toMatch(/_component-map\.json$/);
+    expect(handoff.inputs.content_path).toBeDefined();
+    expect(handoff.inputs.output_path).toBeDefined();
+  });
+
+  test('records exactly one design-create-compositions dispatch at the skill pin', () => {
+    const session = loadSession(recDir);
+    expect(session.dispatches.length).toBe(1);
+    expect(session.dispatches[0].skill).toBe('design-create-compositions');
+    const tier = checkChildTier(
+      session.dispatches[0],
+      { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(recDir) },
+      skillPin('design-create-compositions'),
+    );
+    expect(tier.pass).toBe(true);
+  });
+
+  test('validation report shows Gates 0 and 12 ran against the IA file and passed', () => {
+    const notes = fs.readFileSync(path.join(recDir, 'output', '_composition-notes.md'), 'utf8');
+    expect(notes).toContain('Family Assignment');
+    expect(notes).toContain('Candidate Bindings');
+    expect(notes).toMatch(/Assignment check passed: YES/);
+    expect(notes).toMatch(/All candidate bindings pass: YES/);
   });
 });
 
