@@ -10,22 +10,6 @@ export const APPENDED_SQL =
 export const withAppended = (tablesSql: string): string =>
   tablesSql.endsWith("\n") ? tablesSql + APPENDED_SQL : `${tablesSql}\n${APPENDED_SQL}`;
 
-// Test-side mirror of export-tool.py's sorted-equal canonicalization: drop the
-// CREATE ... IF NOT EXISTS flag and the whitespace before the terminating
-// semicolon, the two text forms old whole exports carry that sqlite_master
-// never reproduces. Apply per statement, not to raw text.
-export const canonicalizeStatement = (statement: string): string => {
-  const body = statement.trim();
-  const withoutFlag = body.replace(/^(\s*CREATE\s+(?:UNIQUE\s+)?(?:TABLE|INDEX|TRIGGER|VIRTUAL\s+TABLE))\s+IF\s+NOT\s+EXISTS\s+/i, "$1 ");
-  return withoutFlag.replace(/\s+;$/, ";");
-};
-
-export const canonicalizeDump = (sql: string): string =>
-  sql
-    .split(/(?<=;)\n/)
-    .map((statement) => canonicalizeStatement(statement))
-    .join("\n");
-
 // Row type of the recorded fts-discover-schema answer.
 export type MasterRow = { type: string; name: string; tbl_name: string; sql: string | null };
 

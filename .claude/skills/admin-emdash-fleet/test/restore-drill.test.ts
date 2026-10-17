@@ -9,7 +9,7 @@ import type { BackupManifest, BackupRunRecord } from "../scripts/libraries/contr
 import { FleetHalt, type FleetHaltCode } from "../scripts/libraries/halt";
 import { runDrill, type DrillDeps, type DrillEvidence, type DrillInput } from "../scripts/run-restore-drill";
 import { fakeRunner, replay, type FakeRunner } from "./helpers/fake-runner";
-import { APPENDED_SQL, canonicalizeDump, withAppended, withDiscoverRows } from "./helpers/fleet-dump";
+import { withAppended, withDiscoverRows } from "./helpers/fleet-dump";
 
 const SKILL = path.join(import.meta.dir, "..");
 const RAW_EXPORT = readFileSync(path.join(import.meta.dir, "fixtures", "export-raw.sql"), "utf8");
@@ -178,14 +178,12 @@ const respond = (args: string[]) => {
     return result;
   }
   if (group === "d1" && sub === "export") {
-    const result = replay(args, {
+    // Wrangler writes table rows only; exportD1ByName appends the index and
+    // trigger definitions itself after this call returns.
+    return replay(args, {
       case: args.includes("--table") ? "fts-export-by-name" : "p3-d1-export",
       fileContents: { "files/export.sql": knobs.exportBody },
     });
-    // The production append happens after wrangler writes the file; mirror it.
-    const out = args[args.indexOf("--output") + 1];
-    if (args.includes("--table") && existsSync(out)) writeFileSync(out, readFileSync(out, "utf8") + APPENDED_SQL);
-    return result;
   }
   if (group === "d1" && sub === "delete") {
     if (!knobs.stubbornD1) world.d1 = world.d1.filter((db) => db.name !== third);
@@ -659,7 +657,10 @@ describe("repo_subdirectory (criterion 6)", () => {
 describe("backups written before the by-name export (criterion 9)", () => {
   test("an old whole export restores and the canonicalized re-export passes sorted-equal", async () => {
     seedBackup(world.store, RUN_ID, RAW_EXPORT);
-    knobs.exportBody = canonicalizeDump(RAW_EXPORT);
+    // The re-export writes the same text forms an old backup carried (IF NOT
+    // EXISTS, whitespace before the semicolon): sorted-equal's
+    // canonicalization must still compare them equal.
+    knobs.exportBody = RAW_EXPORT;
     knobs.discoverRows = (rows) => rows.filter((row) => row.type !== "index" && row.type !== "trigger");
     const evidence = await runDrill(makeDeps(), input());
     expect(evidence.status).toBe("passed");
@@ -668,7 +669,7 @@ describe("backups written before the by-name export (criterion 9)", () => {
 
   test("a real data difference still fails the comparison", async () => {
     seedBackup(world.store, RUN_ID, RAW_EXPORT);
-    knobs.exportBody = `${canonicalizeDump(RAW_EXPORT)}INSERT INTO "media" ("id") VALUES('planted');\n`;
+    knobs.exportBody = `${RAW_EXPORT}INSERT INTO "media" ("id") VALUES('planted');\n`;
     knobs.discoverRows = (rows) => rows.filter((row) => row.type !== "index" && row.type !== "trigger");
     await expectHalt(runDrill(makeDeps(), input()), "RESTORE_COMPARE_FAILED");
     expect(readEvidence().status).toBe("failed");
@@ -721,7 +722,7 @@ describe("criterion 5: forbidden commands and leaked URLs", () => {
     const leakyRunner = fakeRunner({
       respond: (args) =>
         args[0] === "d1" && args[1] === "export"
-          ? replay(args, { case: "p3-d1-export", fileContents: { "files/export.sql": knobs.exportBody }, mutate: (r) => ({ ...r, stdout: leaky }) })
+          ? replay(args, { case: args.includes("--table") ? "fts-export-by-name" : "p3-d1-export", fileContents: { "files/export.sql": knobs.exportBody }, mutate: (r) => ({ ...r, stdout: leaky }) })
           : respond(args),
       projectRoot: repoRoot,
     });

@@ -11,7 +11,7 @@ import type { BackupManifest, BackupRunRecord } from "../scripts/libraries/contr
 import { resolveDeployedCommit, servingVersionId, type Build, type Deployment, type LocalTipAt } from "../scripts/libraries/deployed-commit";
 import { FleetHalt } from "../scripts/libraries/halt";
 import { fakeRunner, replay, type FakeRunner } from "./helpers/fake-runner";
-import { APPENDED_SQL, withDiscoverRows } from "./helpers/fleet-dump";
+import { APPENDED_SQL, withDiscoverRows, type MasterRow } from "./helpers/fleet-dump";
 
 const SCRIPTS = path.join(import.meta.dir, "..", "scripts");
 const BACKUP = "fleet-backups";
@@ -95,6 +95,20 @@ const bucketRunner = (store: Store, body: string): FakeRunner =>
       return replay(args, { case: "p3-r2-object-get", fileContents: { "files/object": object.toString() } });
     },
   });
+
+const r2Objects = (store: Store) => (args: string[]) => {
+  if (!(args[0] === "r2" && args[1] === "object" && (args[2] === "put" || args[2] === "get"))) {
+    throw new Error("forbidden backup command: " + args.join(" "));
+  }
+  const file = args[args.indexOf("--file") + 1];
+  if (args[2] === "put") {
+    store.set(args[3], readFileSync(file));
+    return replay(args);
+  }
+  const object = store.get(args[3]);
+  if (object === undefined) return replay(args, { case: "p3-r2-object-get-absent" });
+  return replay(args, { case: "p3-r2-object-get", fileContents: { "files/object": object.toString() } });
+};
 
 const stored = <T>(store: Store, key: string): T => JSON.parse((store.get(`${BACKUP}/${key}`) ?? Buffer.alloc(0)).toString());
 
@@ -430,11 +444,7 @@ describe("backupSite", () => {
         if (args[0] === "d1" && args[1] === "export") {
           return replay(args, { case: args.includes("--table") ? "fts-export-by-name" : "p3-d1-export", fileContents: { "files/export.sql": GOOD_EXPORT } });
         }
-        if (args[0] === "r2" && args[1] === "object" && args[2] === "put") {
-          store.set(args[3], readFileSync(args[args.indexOf("--file") + 1]));
-          return replay(args);
-        }
-        throw new Error("forbidden backup command: " + args.join(" "));
+        return r2Objects(store)(args);
       },
     });
     expect((await backupSite(deps(runner))).status).toBe("failed");
@@ -444,8 +454,8 @@ describe("backupSite", () => {
   });
 
   test.each([
-    ["a view", (rows) => rows.map((row) => (row.name === "audit_log" ? { ...row, type: "view" } : row)), "audit_log"],
-    ["a virtual table outside _emdash_fts_", (rows) => [...rows, { type: "table", name: "custom_fts", tbl_name: "custom_fts", sql: "CREATE VIRTUAL TABLE custom_fts USING fts5(x)" }], "custom_fts"],
+    ["a view", (rows: MasterRow[]) => rows.map((row) => (row.name === "audit_log" ? { ...row, type: "view" } : row)), "audit_log"],
+    ["a virtual table outside _emdash_fts_", (rows: MasterRow[]) => [...rows, { type: "table", name: "custom_fts", tbl_name: "custom_fts", sql: "CREATE VIRTUAL TABLE custom_fts USING fts5(x)" }], "custom_fts"],
   ])("%s halts EXPORT_UNSUPPORTED_OBJECT naming it before any upload (criterion 2)", async (_label, transform, objectName) => {
     const runner = fakeRunner({
       respond: (args) => {
@@ -456,11 +466,7 @@ describe("backupSite", () => {
         if (args[0] === "d1" && args[1] === "export") {
           return replay(args, { case: args.includes("--table") ? "fts-export-by-name" : "p3-d1-export", fileContents: { "files/export.sql": GOOD_EXPORT } });
         }
-        if (args[0] === "r2" && args[1] === "object" && args[2] === "put") {
-          store.set(args[3], readFileSync(args[args.indexOf("--file") + 1]));
-          return replay(args);
-        }
-        throw new Error("forbidden backup command: " + args.join(" "));
+        return r2Objects(store)(args);
       },
     });
     expect((await backupSite(deps(runner))).status).toBe("failed");
