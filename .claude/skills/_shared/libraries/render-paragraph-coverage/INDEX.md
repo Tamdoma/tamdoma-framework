@@ -10,21 +10,27 @@ The executable entrypoint is:
 bun .claude/skills/_shared/libraries/render-paragraph-coverage/scripts/run-coverage.ts --handoff <test-verify-handoff-path>
 ```
 
-The handoff path is the `test-verify` handoff, not the producer handoff. The runner reads `inputs.phase_handoff_path` to locate the producer handoff, resolves `project_path` and `dist_path` from verifier-then-producer handoff fields, and writes the JSON coverage report to `<log_path>.render-coverage.json` next to the verifier handoff's `outputs.log_path`. The runner never writes `outputs.log_path` itself; the skill run owns the log.
+The handoff path is the `test-verify` handoff, not the producer handoff. The runner reads `inputs.phase_handoff_path` to locate the producer handoff, resolves `project_path` from verifier-then-producer handoff fields, and requires the verifier's `inputs.dist_root` to identify the published build. It resolves `composition_maps_path` from the verifier's inputs, then the producer's inputs or outputs, taking the first existing path. Missing composition input halts `MISSING_INPUT`; the runner never searches for composition maps. It writes the JSON coverage report to `<log_path>.render-coverage.json` next to the verifier handoff's `outputs.log_path`. The runner never writes `outputs.log_path` itself; the skill run owns the log.
 
 ## Algorithm
 
-1. Resolve `project_path` and `dist_path`. Missing dist is a halt, not a rebuild; there is no build fallback.
+1. Resolve `project_path`, `dist_path` and `composition_maps_path`. Missing dist is a halt, not a rebuild; there is no build fallback.
 2. Enumerate every `.html` file under `dist_path` and derive its route.
 3. When `src/data/_approved/` exists, walk only its saved page data. Projects without an approved revision use `src/data/`. Skip `shared/`, `_*` files, and `.ts` data modules into `skipped_files`.
-4. Collect `blocks[].content` strings recursively (under `sections`, top-level section entries, and nested entries) plus top-level `content` for SECONDARY prose pages. Collect typed payloads separately (see Typed Payloads): price-list items, feature-row fields, table cells, gallery captions, and scalar props.
+4. Classify data leaves using the section vocabulary's `field_roles`, composition bindings and secondary-page prose keys (see Copy Projection). Collect copy-role `content` as prose and other copy leaves as typed payloads. Keep unclassified paths as findings.
 5. Strip HTML comments and inline markdown (`[t](u)` to `t`, `![alt](u)` to `alt`, `**`/`__`/`~~`, paired `*`/`_` emphasis, backticks), split on blank-line paragraph boundaries, and normalize. Typed values are matched atomically (no paragraph splitting).
 6. Pair each data file to one built route (see Pairing).
-7. PASS only when every extracted paragraph at or above the prose floor, and every typed payload, appears in its paired route's normalized HTML text.
+7. PASS only when every extracted paragraph at or above the prose floor, and every typed payload, appears in its paired route's normalized HTML text, and no field is unclassified.
+
+## Copy Projection
+
+`_shared/schemas/section-shape-contract.ts` is the field-role authority: `copy`, `link`, `asset` or `structure`. For each data-file stem, read `custom/<stem>.json` first, otherwise a `templates/*.json` map listing the stem in `pages`. Section entries bind by `binding.consumer_id` or `consumer`. Vocabulary lookup checks the declared section roles before the remaining vocabulary roles. Bound entry leaves not otherwise classified are copy. Shown `binding.props` literals use the same classification walk, preserving their field paths.
+
+Page and section envelopes and block shape markers are structure. Canonical SectionImage `slot`, `src`, `alt`, `source` and `treatment.*` are assets. Link, asset and structure leaves are not visible copy. Archetype files also collect `eyebrow`, `title`, `lead`, `heading` and `body` as secondary prose. A `content` value naming a sibling object is a reference, so its target subtree is walked instead of matching the reference name. Remaining leaves are reported by path in `unclassified` and fail the route.
 
 ## Typed Payloads
 
-`collectTypedValues` walks each data file for strings and finite numbers outside the prose path: item, row, cell, caption, and scalar-prop values at any depth. Skipped keys (never visible rendered text): pipeline metadata (`sectionId`, `parseStatus`, `component`, `shape`), prose-owned `content`, `heading` (not collected), link/image targets (`href`, `src`, `url` exact or as a suffix such as `ctaHref`, plus `target` and `alt`), locators (`id`, `route`, `slug`), and the `meta`/`template`/`layout` subtrees. Each kept value becomes one typed paragraph matched by substring against the route corpus with no prose-floor skip, so short values such as `$50` still verify; a kept markdown heading marker at a value's line head is stripped (the renderer strips it too). Empty-after-normalization values are dropped.
+Copy strings and finite numbers outside the `content` prose path become typed paragraphs: item, row, cell, caption, heading and shown scalar-prop values. Each value is matched atomically by substring against the route corpus with no prose-floor skip, so short values such as `$50` still verify. A kept markdown heading marker at a value's line head is stripped. Empty-after-normalization values are dropped. A value with one `Label: body` separator can match split elements when both normalized parts appear; deleting either part still fails.
 
 ## Pairing
 
@@ -37,14 +43,16 @@ Pairing is map-only. `pairDataFilesToRoutes` reads `.page-map.json` at the proje
 ## Exit Codes
 
 - `0`: PASS
-- `1`: FAIL (at least one route misses paragraphs)
+- `1`: FAIL (at least one route misses paragraphs or has unclassified fields)
 - `2`: HALT
 
 HALT codes are `MISSING_INPUT`, `MISSING_DIST`, `MISSING_PAGE_MAP`, `PAIRING_UNMATCHED_FILE`, `PAIRING_AMBIGUOUS_ROUTE`, and `MANIFEST_SHAPE_MISMATCH`.
 
 ## Report Shape
 
-`{status, checked_routes, failed_routes, skipped_files, skipped, reports: [{route, data_file, status, missing_count, paragraphs}]}`
+`{status, checked_routes, failed_routes, skipped_files, skipped, unclassified, reports: [{route, data_file, status, missing_count, paragraphs, unclassified}]}`
+
+Each route's `unclassified` array names its data field paths. The report-level array aggregates those paths. `missing_count` counts missing paragraphs only, so an unclassified-only route fails with `missing_count: 0`.
 
 ## Prose Floor
 

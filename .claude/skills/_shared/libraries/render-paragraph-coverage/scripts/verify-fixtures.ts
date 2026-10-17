@@ -14,6 +14,7 @@ interface ExpectedFixture {
   checked_routes?: string[];
   skipped_files?: number;
   skipped_paragraphs?: number;
+  unclassified?: number;
 }
 
 interface FixtureResult {
@@ -70,6 +71,10 @@ function runFixtureBody(path: string, expected: ExpectedFixture): FixtureResult 
   const logPath = join(tmpDir, 'coverage-report.json');
   rmSync(tmpDir, { force: true, recursive: true });
   cpSync(join(path, 'project'), tmpProject, { recursive: true });
+  const compositionMapsPath = join(tmpProject, 'composition-maps');
+  if (existsSync(join(path, 'composition-maps'))) {
+    cpSync(join(path, 'composition-maps'), compositionMapsPath, { recursive: true });
+  }
   if (existsSync(join(tmpProject, '.page-bindings.json'))) {
     const writer = Bun.spawnSync([process.execPath, writerPath, tmpProject]);
     if (writer.exitCode !== 0) {
@@ -94,6 +99,7 @@ function runFixtureBody(path: string, expected: ExpectedFixture): FixtureResult 
     inputs: {
       project_path: tmpProject,
       dist_root: join(tmpProject, 'dist'),
+      composition_maps_path: compositionMapsPath,
     },
     outputs: {},
   }, null, 2));
@@ -101,6 +107,7 @@ function runFixtureBody(path: string, expected: ExpectedFixture): FixtureResult 
     inputs: {
       phase_handoff_path: producerHandoffPath,
       dist_root: join(tmpProject, 'dist'),
+      composition_maps_path: compositionMapsPath,
     },
     outputs: {
       log_path: logPath,
@@ -140,6 +147,9 @@ function expectedMismatch(report: RenderCoverageReport, expected: ExpectedFixtur
   }
   if (expected.skipped_paragraphs !== undefined && report.skipped.length !== expected.skipped_paragraphs) {
     problems.push(`expected ${expected.skipped_paragraphs} skipped paragraphs, got ${report.skipped.length}`);
+  }
+  if (expected.unclassified !== undefined && report.unclassified.length !== expected.unclassified) {
+    problems.push(`expected ${expected.unclassified} unclassified fields, got ${report.unclassified.length}`);
   }
   return problems;
 }

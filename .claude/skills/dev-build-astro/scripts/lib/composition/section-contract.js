@@ -47,12 +47,49 @@ function stringArrayValue(node) {
   return values;
 }
 
+const SECTION_FIELD_ROLES = ['copy', 'link', 'asset', 'structure'];
+
+function stringRecordValue(node) {
+  const expression = unwrapExpression(node);
+  if (!expression || expression.type !== 'ObjectExpression') return null;
+  const record = new Map();
+  for (const property of expression.properties) {
+    const name = propertyName(property);
+    const value = stringValue(property.value);
+    if (name === null || value === null) return null;
+    record.set(name, value);
+  }
+  return record;
+}
+
+function fieldRolesForEntry(contractPath, role, fields, fieldRoles) {
+  if (fieldRoles === null) {
+    throw new Error(`Section-shape vocabulary entry "${role}" has no field_roles object in ${contractPath}`);
+  }
+  for (const fieldPath of fields) {
+    const fieldRole = fieldRoles.get(fieldPath);
+    if (fieldRole === undefined) {
+      throw new Error(`Section-shape vocabulary entry "${role}" field_roles declares no role for "${fieldPath}" in ${contractPath}`);
+    }
+    if (!SECTION_FIELD_ROLES.includes(fieldRole)) {
+      throw new Error(`Section-shape vocabulary entry "${role}" field_roles["${fieldPath}"] is "${fieldRole}", expected one of ${SECTION_FIELD_ROLES.join(', ')} in ${contractPath}`);
+    }
+  }
+  for (const fieldPath of fieldRoles.keys()) {
+    if (!fields.includes(fieldPath)) {
+      throw new Error(`Section-shape vocabulary entry "${role}" field_roles declares "${fieldPath}" absent from fields[] in ${contractPath}`);
+    }
+  }
+  return fieldRoles;
+}
+
 function loadSectionShapeContract(root) {
   const contractPath = path.join(root, '.claude', 'skills', '_shared', 'schemas', 'section-shape-contract.ts');
   const source = fs.readFileSync(contractPath, 'utf8');
   const ast = babelParser.parse(source, { sourceType: 'module', plugins: ['typescript'] });
   const requiredFieldsByRole = new Map();
   const fieldsByRole = new Map();
+  const fieldRolesByRole = new Map();
 
   traverse(ast, {
     VariableDeclarator(variablePath) {
@@ -66,11 +103,16 @@ function loadSectionShapeContract(root) {
         const roleProperty = objectProperty(entry, 'role');
         const requiredFieldsProperty = objectProperty(entry, 'required_fields');
         const fieldsProperty = objectProperty(entry, 'fields');
+        const fieldRolesProperty = objectProperty(entry, 'field_roles');
         const role = roleProperty ? stringValue(roleProperty.value) : null;
         const requiredFields = requiredFieldsProperty ? stringArrayValue(requiredFieldsProperty.value) : null;
         const fields = fieldsProperty ? stringArrayValue(fieldsProperty.value) : null;
+        const fieldRoles = fieldRolesProperty ? stringRecordValue(fieldRolesProperty.value) : null;
         if (role && requiredFields) requiredFieldsByRole.set(role, requiredFields);
-        if (role && fields) fieldsByRole.set(role, fields);
+        if (role && fields) {
+          fieldsByRole.set(role, fields);
+          fieldRolesByRole.set(role, fieldRolesForEntry(contractPath, role, fields, fieldRoles));
+        }
       }
     }
   });
@@ -79,10 +121,14 @@ function loadSectionShapeContract(root) {
     throw new Error(`No section-shape required_fields entries found in ${contractPath}`);
   }
 
-  return { requiredFieldsByRole, fieldsByRole };
+  return { requiredFieldsByRole, fieldsByRole, fieldRolesByRole };
 }
 
-const { requiredFieldsByRole: SECTION_REQUIRED_FIELDS_BY_ROLE, fieldsByRole: SECTION_FIELDS_BY_ROLE } = loadSectionShapeContract(repoRoot);
+const {
+  requiredFieldsByRole: SECTION_REQUIRED_FIELDS_BY_ROLE,
+  fieldsByRole: SECTION_FIELDS_BY_ROLE,
+  fieldRolesByRole: FIELD_ROLES_BY_ROLE
+} = loadSectionShapeContract(repoRoot);
 
 // Framework-owned multi-word disclaimer markers (operator lock: no single-token entries;
 // the fixture runner asserts every entry contains whitespace).
@@ -310,5 +356,6 @@ module.exports = {
   validatePropsOnlySectionFields,
   validateSectionContentPurity,
   DISCLAIMER_PHRASES,
-  NARRATIVE_FIELD_PATHS_BY_ROLE
+  NARRATIVE_FIELD_PATHS_BY_ROLE,
+  FIELD_ROLES_BY_ROLE
 };

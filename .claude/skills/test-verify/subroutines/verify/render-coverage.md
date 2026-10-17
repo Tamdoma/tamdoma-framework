@@ -45,11 +45,11 @@ Cross-reference:
 - Run `bun .claude/skills/_shared/libraries/render-paragraph-coverage/scripts/run-coverage.ts --handoff [test_verify_handoff_path]`.
 
 PASS threshold:
-- PASS only if the runner exits 0: every extracted data paragraph appears in its paired route's built HTML.
+- PASS only if the runner exits 0: every extracted data paragraph appears in its paired route's built HTML and no data field is unclassified.
 
 FAIL threshold:
-- FAIL if the runner exits 1. Cite `RENDER_PARAGRAPH_MISSING:<route>:<count>` for each route in the report's `failed_routes`, using that route's `missing_count`.
-- HALT if the runner exits 2. Propagate the halt code: `MISSING_INPUT`, `MISSING_DIST`, `MISSING_PAGE_MAP`, `PAIRING_UNMATCHED_FILE`, `PAIRING_AMBIGUOUS_ROUTE`, or `MANIFEST_SHAPE_MISMATCH`.
+- FAIL if the runner exits 1. For each route in the report's `failed_routes`, cite `RENDER_PARAGRAPH_MISSING:<route>:<count>` when `missing_count > 0`, using that count. For every field path in the route's `unclassified` array, cite `RENDER_DATA_UNCLASSIFIED:<route>:<path>`. A route may emit both kinds of findings; an unclassified-only failure never emits a zero-count missing-paragraph finding.
+- HALT if the runner exits 2. Propagate the halt code: `MISSING_INPUT` (including a handoff that supplies no `composition_maps_path`, which render coverage requires to read the build's composition maps), `MISSING_DIST`, `MISSING_PAGE_MAP`, `PAIRING_UNMATCHED_FILE`, `PAIRING_AMBIGUOUS_ROUTE`, or `MANIFEST_SHAPE_MISMATCH`.
 
 coverage_basis: scope=census; surface=every built HTML route; renditions=extracted data paragraphs plus built HTML
 
@@ -58,6 +58,7 @@ Repairs mapping (route `development-render-verify`):
 | finding | kind | items content |
 |---|---|---|
 | `RENDER_PARAGRAPH_MISSING:<route>:<count>` | `failing_checks` | the code plus the report's missing paragraph excerpts for that route |
+| `RENDER_DATA_UNCLASSIFIED:<route>:<path>` | `failing_checks` | the code plus the route report's `data_file` and unclassified field path; classify the field through the shared role/composition contract rather than dropping it |
 
 Page-unit derivation (shared by every render-route subroutine): resolve each flagged page to its page-assembly batch unit through the verified phase handoff's manifest/assignments refs: read `inputs.manifest_path` when declared, else derive `<inputs.output_path>/manifest.yaml` (prep/compute-batch-assignments Step 4.5 writes it to `output_path`). Read `inputs.batch_assignments_path` when declared, else the prep output `_batch-assignments.yaml` under `.spec/workspaces/[workspace]/context/development/[project]/unit-specs/`. Derive the page slug from the finding's route (leading/trailing slashes trimmed, segments joined with hyphens) or from a cited data file's `slug` (or filename stem); match the slug on the manifest unit's `unit_id` or on the stem of the unit's `path`. The unit supplies `unit_id` and `path`. When the unit carries no `spec_path`, resolve it as the page's composition map (`<inputs.composition_maps_path>/custom/<slug>.json`, or `templates/<family>.json` for a family page), else the `inputs.component_map` file, first existing winning, mirroring the extraction prep doc's spec resolution order. A route the manifest does not carry (for example the finalize-written 404 page) has no repair unit.
 

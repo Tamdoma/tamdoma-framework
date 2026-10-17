@@ -1,0 +1,87 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "fixture",
+  "pageCount": 1,
+  "pages": [
+    "home"
+  ],
+  "contentArea": {
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-prices",
+        "variant": "base",
+        "consumer": "prices",
+        "shape": "list-items",
+        "binding": {
+          "consumer_id": "prices",
+          "sources": [],
+          "component": "comp-section-prices",
+          "props": {},
+          "shown": []
+        },
+        "conditional": false
+      },
+      {
+        "order": 2,
+        "component": "comp-section-features",
+        "variant": "base",
+        "consumer": "features",
+        "shape": "body-prose",
+        "binding": {
+          "consumer_id": "features",
+          "sources": [],
+          "component": "comp-section-features",
+          "props": {},
+          "shown": []
+        },
+        "conditional": false
+      },
+      {
+        "order": 3,
+        "component": "comp-section-specs",
+        "variant": "base",
+        "consumer": "specs",
+        "shape": "body-prose",
+        "binding": {
+          "consumer_id": "specs",
+          "sources": [],
+          "component": "comp-section-specs",
+          "props": {},
+          "shown": []
+        },
+        "conditional": false
+      },
+      {
+        "order": 4,
+        "component": "comp-section-gallery",
+        "variant": "base",
+        "consumer": "gallery",
+        "shape": "body-prose",
+        "binding": {
+          "consumer_id": "gallery",
+          "sources": [],
+          "component": "comp-section-gallery",
+          "props": {},
+          "shown": []
+        },
+        "conditional": false
+      },
+      {
+        "order": 5,
+        "component": "comp-section-stats",
+        "variant": "base",
+        "consumer": "stats",
+        "shape": "body-prose",
+        "binding": {
+          "consumer_id": "stats",
+          "sources": [],
+          "component": "comp-section-stats",
+          "props": {},
+          "shown": []
+        },
+        "conditional": false
+      }
+    ]
+  }
+}

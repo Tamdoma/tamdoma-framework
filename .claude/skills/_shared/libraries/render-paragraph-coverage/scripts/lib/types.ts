@@ -17,6 +17,7 @@ export interface HtmlPage {
 export interface DataFile {
   file: string;
   paragraphs: WriterParagraph[];
+  unclassified: string[];
 }
 
 export interface SkippedFile {
@@ -30,6 +31,7 @@ export interface RouteReport {
   status: CoverageStatus;
   missing_count: number;
   paragraphs: ParagraphReport[];
+  unclassified: string[];
 }
 
 export interface RenderCoverageReport {
@@ -38,6 +40,7 @@ export interface RenderCoverageReport {
   failed_routes: string[];
   skipped_files: SkippedFile[];
   skipped: ParagraphReport[];
+  unclassified: string[];
   reports: RouteReport[];
 }
 
@@ -47,6 +50,7 @@ export interface CoverageContext {
   log_path: string;
   project_path: string;
   dist_path: string;
+  composition_maps_path: string;
 }
 
 export class RenderCoverageHalt extends Error {

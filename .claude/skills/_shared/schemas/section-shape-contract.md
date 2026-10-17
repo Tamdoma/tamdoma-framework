@@ -20,6 +20,19 @@ This shared contract binds writer markdown patterns, composition roles, extracto
 | `service-area-grid` | `card-grid` | `items[].county`, `items[].links`, `blocks[].shape` | `[]` | canonical dataSource projection plus markdown table framing | Project canonical county-grouped-cities rows into card-grid data. | `items`, `eyebrow`, `headline`, `subhead`, `blocks` | canonical projection is conditional and absent |
 | `hero` | `paragraphs` | `eyebrow`, `heading`, `subheadline`, `body`, `ctaText`, `ctaHref`, `blocks[].shape` | `heading`, `eyebrow`, `subheadline` | H1 plus value-prop prose with optional CTA or stats | Project hero H1 into heading; project the first post-H1 paragraph into subheadline; project remaining paragraphs into body and blocks; project a trailing CTA line into ctaText and ctaHref. eyebrow is satisfied from composition props — writer markdown carries no eyebrow line. | `eyebrow`, `heading`, `subheadline`, `body`, `ctaText`, `ctaHref`, `blocks` | conditional composition section is absent |
 
+### Field Roles
+
+Every path in an entry's `fields` carries exactly one `field_roles` value. The map is keyed exactly by `fields` — no missing key, no extra key. The shared loader (`loadSectionShapeContract` in `dev-build-astro/scripts/lib/composition/section-contract.js`) throws at load time when a `fields` path has no role, when a role is outside the vocabulary, or when `field_roles` declares a key absent from `fields`.
+
+| role | meaning | declared paths |
+|---|---|---|
+| `copy` | expected visible copy | every path not listed below |
+| `link` | link target binding | `cta.ctaHref`, `related-links.links[].href`, `child-listing.items[].href`, `service-area-grid.items[].links` |
+| `asset` | media and image metadata | `client-gallery.images[].slot`, `client-gallery.images[].media_path` |
+| `structure` | non-copy storage or envelope field | `blocks[].shape` on every role |
+
+`FIELD_ROLES_BY_ROLE` (`Map<role, Map<path, role>>`) exposes the same map from that module.
+
 ## Field-Type Purity
 
 Narrative fields carry narrative copy only. Legal, privacy, or compliance disclaimer text never belongs in a narrative string field (`body`, `blocks[].content`, `items[].description`, card summaries); its only sanctioned home is the optional `disclaimer` field on a role that declares it (`client-gallery`, `child-listing`). The build gate (`validateSectionContentPurity` in `dev-build-astro/scripts/lib/composition/section-contract.js`) HALTs with `SECTION_DISCLAIMER_IN_NARRATIVE` when a registered narrative field entry is a fully-parenthesized whole entry or contains a framework-owned disclaimer phrase.

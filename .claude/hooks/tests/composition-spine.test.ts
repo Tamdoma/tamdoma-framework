@@ -1608,6 +1608,12 @@ function spineBuild(): SpineBuild {
   if (build.status !== 0) {
     throw new Error('astro build failed: ' + (build.stderr ?? '') + (build.stdout ?? ''));
   }
+  // The build's recorded composition maps are an input to render coverage
+  // (composition_maps_path); stage 12 reads binding.shown/consumer keys from
+  // them, never from a filesystem search.
+  const mapsDir = path.join(tmp, 'composition-maps', 'templates');
+  fs.mkdirSync(mapsDir, { recursive: true });
+  fs.copyFileSync(path.join(STAGE10, 'inputs', 'composition.json'), path.join(mapsDir, 'service.json'));
   const buildRecord = {
     site: 'https://example.com',
     base: '/',
@@ -1643,18 +1649,22 @@ function droppedScalarBuild(): SpineBuild {
   return { project: build.project, dist };
 }
 
-function spineCoverage(build: SpineBuild): {
+interface SpineCoverageReport {
   status: string;
   checked_routes: string[];
   failed_routes: string[];
   skipped: Array<{ text: string; status: string }>;
+  unclassified: string[];
   reports: Array<{
     route: string;
     status: string;
     missing_count: number;
+    unclassified: string[];
     paragraphs: Array<{ text: string; status: string }>;
   }>;
-} {
+}
+
+function spineCoverage(build: SpineBuild): SpineCoverageReport {
   const producerHandoffPath = path.join(build.project, '.tmp', 'producer-handoff.json');
   const testVerifyHandoffPath = path.join(build.project, '.tmp', 'test-verify-handoff.json');
   const logPath = path.join(build.project, '.tmp', 'coverage-report.json');
@@ -1664,21 +1674,52 @@ function spineCoverage(build: SpineBuild): {
     outputs: {},
   }));
   fs.writeFileSync(testVerifyHandoffPath, JSON.stringify({
-    inputs: { phase_handoff_path: producerHandoffPath, dist_root: build.dist },
+    inputs: {
+      phase_handoff_path: producerHandoffPath,
+      dist_root: build.dist,
+      composition_maps_path: path.join(build.project, 'composition-maps'),
+    },
     outputs: { log_path: logPath },
   }));
-  return runCoverage(testVerifyHandoffPath) as unknown as {
-    status: string;
-    checked_routes: string[];
-    failed_routes: string[];
-    skipped: Array<{ text: string; status: string }>;
-    reports: Array<{
-      route: string;
-      status: string;
-      missing_count: number;
-      paragraphs: Array<{ text: string; status: string }>;
-    }>;
-  };
+  return runCoverage(testVerifyHandoffPath) as unknown as SpineCoverageReport;
+}
+
+// Synthetic labelled variations of the recorded spine: mutate a copy of the
+// built project (page-data, composition map, page-map) and a copy of dist so
+// the rendered bytes match the mutated producer output. No second astro
+// build — the same overlay mechanism as droppedScalarBuild.
+function spineVariant(mutate: (project: string, dist: string) => void): SpineBuild {
+  const build = spineBuild();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'spine-stage12-variant-'));
+  const project = path.join(root, 'project');
+  const dist = path.join(root, 'dist');
+  fs.cpSync(build.project, project, { recursive: true });
+  fs.cpSync(build.dist, dist, { recursive: true });
+  mutate(project, dist);
+  return { project, dist };
+}
+
+function plumbingDataPath(project: string): string {
+  return path.join(project, 'src', 'data', '_approved', 'services', 'plumbing.json');
+}
+
+function plumbingHtmlPath(dist: string): string {
+  return path.join(dist, 'services', 'plumbing', 'index.html');
+}
+
+function readJsonFile(file: string): Record<string, unknown> {
+  return JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>;
+}
+
+function writeJsonFile(target: string, value: unknown): void {
+  fs.writeFileSync(target, JSON.stringify(value, null, 2) + '\n');
+}
+
+function insertBeforeBodyEnd(htmlPath: string, fragment: string): void {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const index = html.lastIndexOf('</body>');
+  if (index === -1) throw new Error('variant insert: no </body> in ' + htmlPath);
+  fs.writeFileSync(htmlPath, html.slice(0, index) + fragment + html.slice(index));
 }
 
 describe('stage 11: fixture site build', () => {
@@ -1727,6 +1768,200 @@ describe('stage 12: rendered typed-payload coverage', () => {
     const missing = report.reports.flatMap((route) =>
       route.paragraphs.filter((paragraph) => paragraph.status === 'MISSING').map((paragraph) => paragraph.text));
     expect(missing.some((text) => text.includes('Harrison plumbers'))).toBe(true);
+  }, 300000);
+
+  // Synthetic variation (criterion 1): canonical SectionImage metadata
+  // (slot, src, alt, source, treatment.*) classed asset — none of it is
+  // expected copy, so no metadata field surfaces as a finding.
+  test('synthetic: canonical image metadata reads as asset, not missing copy', () => {
+    const report = spineCoverage(spineVariant((project) => {
+      const dataFile = plumbingDataPath(project);
+      const data = readJsonFile(dataFile);
+      const extras = data['service-extras'] as { images: unknown[] };
+      extras.images = [{
+        slot: 'gallery',
+        src: '/public/heater.png',
+        alt: 'Replaced water heater',
+        source: 'composition',
+        treatment: { objectFit: 'cover', aspectRatio: '4:3' },
+        caption: 'New 50-gallon heater in a Harrison basement',
+      }];
+      writeJsonFile(dataFile, data);
+    }));
+    expect(report.status).toBe('pass');
+    expect(report.failed_routes).toEqual([]);
+    const findings = report.reports.flatMap((route) =>
+      route.paragraphs.filter((paragraph) => paragraph.status !== 'MATCHED').map((paragraph) => paragraph.text));
+    expect(report.unclassified).toEqual([]);
+    expect(findings.some((text) => /composition|objectFit|aspectRatio/.test(text))).toBe(false);
+  }, 300000);
+
+  // Synthetic variation (criterion 2): a 'Label: body' typed value the
+  // producer renders as two elements passes when both pieces are rendered,
+  // and still fails when the body side is deleted — the relation is kept.
+  test('synthetic: a label-body value rendered as two elements passes', () => {
+    const report = spineCoverage(spineVariant((project, dist) => {
+      const dataFile = plumbingDataPath(project);
+      const data = readJsonFile(dataFile);
+      const body = data['service-body'] as { items: Array<Record<string, string>> };
+      body.items.push({ service: 'Same-day service', price: 'Within 2 hours: parts stocked' });
+      writeJsonFile(dataFile, data);
+      insertBeforeBodyEnd(plumbingHtmlPath(dist),
+        '<ul><li><span>Same-day service</span><span><span>Within 2 hours</span><span>parts stocked</span></span></li></ul>');
+    }));
+    expect(report.status).toBe('pass');
+    expect(report.failed_routes).toEqual([]);
+  }, 300000);
+
+  test('synthetic: deleting the label-body body side still fails', () => {
+    const report = spineCoverage(spineVariant((project, dist) => {
+      const dataFile = plumbingDataPath(project);
+      const data = readJsonFile(dataFile);
+      const body = data['service-body'] as { items: Array<Record<string, string>> };
+      body.items.push({ service: 'Same-day service', price: 'Within 2 hours: parts stocked' });
+      writeJsonFile(dataFile, data);
+      insertBeforeBodyEnd(plumbingHtmlPath(dist),
+        '<ul><li><span>Same-day service</span><span><span>Within 2 hours</span></span></li></ul>');
+    }));
+    expect(report.status).toBe('fail');
+    const missing = report.reports.flatMap((route) =>
+      route.paragraphs.filter((paragraph) => paragraph.status === 'MISSING').map((paragraph) => paragraph.text));
+    expect(missing.some((text) => text.includes('parts stocked'))).toBe(true);
+  }, 300000);
+
+  // Synthetic variation (criterion 4): a component-specific prop the
+  // composition records as shown under a noncanonical name is expected copy
+  // through the composition layer even though no vocabulary path names it.
+  test('synthetic: shown props under noncanonical names pass rendered and fail deleted', () => {
+    const passReport = spineCoverage(spineVariant((project, dist) => {
+      const mapFile = path.join(project, 'composition-maps', 'templates', 'service.json');
+      const map = readJsonFile(mapFile);
+      const sections = (map.contentArea as { sections: Array<Record<string, unknown>> }).sections;
+      const extras = sections.find((section) => section.consumer === 'service-extras') as {
+        binding: { shown: string[]; props: Record<string, unknown> };
+      };
+      extras.binding.shown.push('categoryLabel');
+      extras.binding.props['categoryLabel'] = { literal: 'Fixture category label' };
+      writeJsonFile(mapFile, map);
+      const dataFile = plumbingDataPath(project);
+      const data = readJsonFile(dataFile);
+      (data['service-extras'] as Record<string, unknown>)['categoryLabel'] = 'Fixture category label';
+      writeJsonFile(dataFile, data);
+      insertBeforeBodyEnd(plumbingHtmlPath(dist), '<div><span>Fixture category label</span></div>');
+    }));
+    expect(passReport.status).toBe('pass');
+    expect(passReport.failed_routes).toEqual([]);
+
+    const failReport = spineCoverage(spineVariant((project) => {
+      const mapFile = path.join(project, 'composition-maps', 'templates', 'service.json');
+      const map = readJsonFile(mapFile);
+      const sections = (map.contentArea as { sections: Array<Record<string, unknown>> }).sections;
+      const extras = sections.find((section) => section.consumer === 'service-extras') as {
+        binding: { shown: string[]; props: Record<string, unknown> };
+      };
+      extras.binding.shown.push('categoryLabel');
+      extras.binding.props['categoryLabel'] = { literal: 'Fixture category label' };
+      writeJsonFile(mapFile, map);
+      const dataFile = plumbingDataPath(project);
+      const data = readJsonFile(dataFile);
+      (data['service-extras'] as Record<string, unknown>)['categoryLabel'] = 'Fixture category label';
+      writeJsonFile(dataFile, data);
+    }));
+    expect(failReport.status).toBe('fail');
+    const missing = failReport.reports.flatMap((route) =>
+      route.paragraphs.filter((paragraph) => paragraph.status === 'MISSING').map((paragraph) => paragraph.text));
+    expect(missing.some((text) => text.includes('Fixture category label'))).toBe(true);
+  }, 300000);
+
+  // Synthetic variation (criterion 5): secondary archetype prose — deleting
+  // the rendered body of a nonindexable page fails through the same
+  // projection, no composition needed for its prose keys.
+  test('synthetic: deleted secondary archetype prose fails', () => {
+    const variant = spineVariant((project, dist) => {
+      const dataFile = path.join(project, 'src', 'data', '_approved', 'pages', 'thank-you.json');
+      fs.mkdirSync(path.dirname(dataFile), { recursive: true });
+      writeJsonFile(dataFile, {
+        meta: { title: 'Thank you' },
+        hero: {
+          eyebrow: 'Request received',
+          title: 'Thank you for reaching out to our team.',
+          lead: 'A specialist will contact you within one business day.',
+        },
+        block: {
+          heading: 'What happens next after your request.',
+          body: 'We review every message personally and respond as soon as possible.',
+        },
+      });
+      const pageMap = readJsonFile(path.join(project, '.page-map.json')) as Array<Record<string, unknown>>;
+      pageMap.push({
+        route: '/thank-you/',
+        data_file: 'src/data/_approved/pages/thank-you.json',
+        template: 'src/pages/thank-you.astro',
+        sources: ['src/data/_approved/pages/thank-you.json', 'src/pages/thank-you.astro'],
+      });
+      writeJsonFile(path.join(project, '.page-map.json'), pageMap);
+      fs.mkdirSync(path.join(dist, 'thank-you'), { recursive: true });
+      fs.writeFileSync(path.join(dist, 'thank-you', 'index.html'),
+        '<html><body><span>Request received</span>' +
+        '<p>Thank you for reaching out to our team.</p>' +
+        '<p>A specialist will contact you within one business day.</p>' +
+        '<h2>What happens next after your request.</h2>' +
+        '<p>We review every message personally and respond as soon as possible.</p></body></html>');
+    });
+    const passReport = spineCoverage(variant);
+    expect(passReport.status).toBe('pass');
+
+    const html = path.join(variant.dist, 'thank-you', 'index.html');
+    fs.writeFileSync(html,
+      '<html><body><span>Request received</span>' +
+      '<p>Thank you for reaching out to our team.</p>' +
+      '<p>A specialist will contact you within one business day.</p>' +
+      '<h2>What happens next after your request.</h2></body></html>');
+    const failReport = spineCoverage(variant);
+    expect(failReport.status).toBe('fail');
+    expect(failReport.failed_routes).toContain('/thank-you/');
+  }, 300000);
+
+  // Synthetic variation (criterion 6): a data field outside the copy
+  // projection and classed as neither link, asset nor structure is reported
+  // unclassified by path and fails the route — never silently dropped.
+  test('synthetic: a field outside the copy projection reports unclassified by path', () => {
+    const report = spineCoverage(spineVariant((project) => {
+      const dataFile = plumbingDataPath(project);
+      const data = readJsonFile(dataFile);
+      data['slogan'] = 'Fixture-only unbound slogan';
+      writeJsonFile(dataFile, data);
+    }));
+    expect(report.status).toBe('fail');
+    const plumbingReport = report.reports.find((route) => route.route === '/services/plumbing/');
+    expect(plumbingReport?.unclassified).toContain('slogan');
+  }, 300000);
+
+  test('synthetic: an unknown root object reports its nested unclassified field', () => {
+    const report: SpineCoverageReport = spineCoverage(spineVariant((project: string) => {
+      const dataFile: string = plumbingDataPath(project);
+      const data: Record<string, unknown> = readJsonFile(dataFile);
+      data.unmapped = { slogan: 'Unclassified nested copy' };
+      writeJsonFile(dataFile, data);
+    }));
+    expect(report.status).toBe('fail');
+    expect(report.unclassified).toContain('unmapped.slogan');
+    expect(report.failed_routes).toContain('/services/plumbing/');
+  }, 300000);
+
+  test('synthetic: a shown literal CTA target stays a link rather than visible copy', () => {
+    const report: SpineCoverageReport = spineCoverage(spineVariant((project: string) => {
+      const mapFile: string = path.join(project, 'composition-maps', 'templates', 'service.json');
+      const map: Record<string, unknown> = readJsonFile(mapFile);
+      const sections: Array<{ binding: { consumer_id: string; props: Record<string, unknown> } }> =
+        (map.contentArea as { sections: Array<{ binding: { consumer_id: string; props: Record<string, unknown> } }> }).sections;
+      const cta: { binding: { consumer_id: string; props: Record<string, unknown> } } =
+        sections.find((section) => section.binding.consumer_id === 'cta')!;
+      cta.binding.props.ctaHref = { literal: '/contact/' };
+      writeJsonFile(mapFile, map);
+    }));
+    expect(report.status).toBe('pass');
+    expect(report.reports.flatMap((route) => route.paragraphs).some((paragraph) => paragraph.text === '/contact/')).toBe(false);
   }, 300000);
 });
 

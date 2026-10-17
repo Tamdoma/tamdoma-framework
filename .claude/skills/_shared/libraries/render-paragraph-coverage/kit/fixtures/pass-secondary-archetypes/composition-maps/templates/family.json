@@ -1,0 +1,13 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "fixture",
+  "pageCount": 3,
+  "pages": [
+    "404",
+    "form-error",
+    "thank-you"
+  ],
+  "contentArea": {
+    "sections": []
+  }
+}
