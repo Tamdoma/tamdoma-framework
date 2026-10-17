@@ -10,7 +10,7 @@ import type { ParagraphReport, RenderCoverageReport, RouteReport } from './types
 export function runCoverage(testVerifyHandoffPath: string): RenderCoverageReport {
   const context = readCoverageContext(testVerifyHandoffPath);
   const pages = enumerateHtmlPages(context.dist_path);
-  const { dataFiles, skippedFiles } = extractDataFiles(context.project_path);
+  const { dataFiles, skippedFiles } = extractDataFiles(context.project_path, context.composition_maps_path);
   const pairs = pairDataFilesToRoutes(dataFiles, pages, context.project_path);
 
   const corpora = new Map(pages.map((page) => [page.file_path, extractMockupCorpus(page.file_path)]));
@@ -24,12 +24,14 @@ export function runCoverage(testVerifyHandoffPath: string): RenderCoverageReport
       sentenceReport(paragraph, matchSentence(paragraph, corpus)),
     );
     const missingCount = paragraphs.filter((paragraph) => paragraph.status === 'MISSING').length;
+    const unclassified = dataFile.unclassified;
     return {
       route: page.route,
       data_file: dataFile.file,
-      status: missingCount > 0 ? 'fail' : 'pass',
+      status: missingCount > 0 || unclassified.length > 0 ? 'fail' : 'pass',
       missing_count: missingCount,
       paragraphs,
+      unclassified,
     };
   });
 
@@ -40,6 +42,7 @@ export function runCoverage(testVerifyHandoffPath: string): RenderCoverageReport
     failed_routes: failedRoutes,
     skipped_files: skippedFiles,
     skipped: reports.flatMap((routeReport) => routeReport.paragraphs.filter((paragraph) => paragraph.status.startsWith('SKIPPED:'))),
+    unclassified: reports.flatMap((routeReport) => routeReport.unclassified),
     reports,
   };
   writeJsonReport(report, `${context.log_path}.render-coverage.json`, context.log_path);

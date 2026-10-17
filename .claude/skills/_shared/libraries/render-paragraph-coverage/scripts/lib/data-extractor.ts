@@ -1,5 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
+import {
+  SECTION_SHAPE_BY_ROLE,
+  SECTION_SHAPE_VOCABULARY,
+  type SectionFieldRole,
+  type SectionRole,
+} from '../../../../schemas/section-shape-contract';
 import { normalizeText } from '../../../mockup-paragraph-coverage/scripts/lib/normalizer';
 import { resolveRepoPathField } from '../../../repo-paths';
 import { extractParagraphsFromLines, type BodyLine } from './paragraph-splitter';
@@ -10,18 +16,44 @@ export interface DataExtraction {
   skippedFiles: SkippedFile[];
 }
 
-interface CollectScope {
-  collectContent: boolean;
-  archetype: boolean;
-  inMeta: boolean;
-  inBlocksElement: boolean;
+interface EntryBinding {
+  roles: SectionRole[];
+  literals: string[];
 }
+
+interface EntryScope {
+  path: string;
+  roles: SectionRole[];
+  bound: boolean;
+}
+
+interface WalkScope {
+  path: string;
+  fieldName: string;
+  entry: EntryScope | null;
+  imagePath: string | null;
+}
+
+interface WalkState {
+  archetype: boolean;
+  bindings: Map<string, EntryBinding>;
+  presentEntries: Set<string>;
+  copyStrings: string[];
+  copyValues: string[];
+  unclassified: Set<string>;
+}
+
+type LeafClass = SectionFieldRole | 'unclassified';
 
 const ARCHETYPE_KIT_PATH = '.claude/skills/dev-build-astro/kit/nonindexable-archetypes.json';
 const SECONDARY_PROSE_KEYS = new Set(['eyebrow', 'title', 'lead', 'heading', 'body']);
+const PAGE_ENVELOPE_KEYS = new Set(['slug', 'route', 'pageType', 'id']);
+const ENTRY_ENVELOPE_KEYS = new Set(['sectionId', 'parseStatus', 'component']);
+const SECTION_IMAGE_KEYS = new Set(['slot', 'src', 'alt', 'source']);
+const BLOCK_SHAPE_PATH = /(^|\.)blocks\[\]\.shape$/;
 const CONTENT_REFERENCE_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
-export function extractDataFiles(projectPath: string): DataExtraction {
+export function extractDataFiles(projectPath: string, compositionMapsPath: string): DataExtraction {
   const dataRoot = join(projectPath, 'src', 'data');
   if (!existsSync(dataRoot)) {
     throw new RenderCoverageHalt('MISSING_INPUT', `${dataRoot} does not exist; render coverage requires src/data`);
@@ -51,10 +83,7 @@ export function extractDataFiles(projectPath: string): DataExtraction {
       skippedFiles.push({ file, reason: 'not a json data file' });
       continue;
     }
-    dataFiles.push({
-      file,
-      paragraphs: extractDataParagraphs(file, archetypeStems),
-    });
+    dataFiles.push(extractDataFile(file, archetypeStems, compositionMapsPath));
   }
   return { dataFiles: dataFiles.sort((a, b) => a.file.localeCompare(b.file)), skippedFiles };
 }
@@ -81,91 +110,203 @@ function loadArchetypeStems(): Set<string> {
   return new Set<string>([...kit.segments, '404']);
 }
 
-function extractDataParagraphs(file: string, archetypeStems: Set<string>): WriterParagraph[] {
-  const value = JSON.parse(readFileSync(file, 'utf8')) as unknown;
-  const contentStrings = collectContentStrings(value, {
-    collectContent: true,
-    archetype: archetypeStems.has(basename(file, '.json')),
-    inMeta: false,
-    inBlocksElement: false,
+function extractDataFile(file: string, archetypeStems: Set<string>, compositionMapsPath: string): DataFile {
+  const stem = basename(file, '.json');
+  const state: WalkState = {
+    archetype: archetypeStems.has(stem),
+    bindings: loadCompositionBindings(compositionMapsPath, stem),
+    presentEntries: new Set<string>(),
+    copyStrings: [],
+    copyValues: [],
+    unclassified: new Set<string>(),
+  };
+  walkNode(state, JSON.parse(readFileSync(file, 'utf8')) as unknown, {
+    path: '',
+    fieldName: '',
+    entry: null,
+    imagePath: null,
   });
-  const paragraphs: WriterParagraph[] = [];
-  let lineOffset = 0;
-  for (const content of contentStrings) {
-    const lines: BodyLine[] = stripInlineMarkdown(stripHtmlComments(content))
-      .replace(/\r\n/g, '\n')
-      .split('\n')
-      .map((text, index) => ({ text, line: lineOffset + index + 1 }));
-    paragraphs.push(...extractParagraphsFromLines(lines, file));
-    lineOffset += lines.length;
-  }
-  const typedValues: string[] = [];
-  collectTypedValues(value, typedValues);
-  for (const typed of typedValues) {
-    lineOffset += 1;
-    const paragraph = toTypedParagraph(typed, file, lineOffset);
-    if (paragraph !== null) paragraphs.push(paragraph);
-  }
-  return paragraphs;
+  appendLiteralValues(state);
+  return { file, paragraphs: buildParagraphs(file, state), unclassified: [...state.unclassified] };
 }
 
-function collectContentStrings(value: unknown, scope: CollectScope): string[] {
-  if (typeof value !== 'object' || value === null) return [];
-  if (Array.isArray(value)) return value.flatMap((item) => collectContentStrings(item, scope));
-  const record = value as Record<string, unknown>;
-  const collected: string[] = [];
-  if (
-    (scope.collectContent || scope.archetype) &&
-    typeof record.content === 'string' &&
-    !isContentReference(record, record.content)
-  ) {
-    collected.push(record.content);
-  }
-  for (const [key, child] of Object.entries(record)) {
-    if (key === 'content') continue;
-    if (
-      scope.archetype &&
-      !scope.inMeta &&
-      !scope.inBlocksElement &&
-      SECONDARY_PROSE_KEYS.has(key) &&
-      typeof child === 'string'
-    ) {
-      collected.push(child);
+function walkNode(state: WalkState, value: unknown, scope: WalkScope): void {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      walkNode(state, item, { ...scope, path: `${scope.path}[]` });
     }
-    collected.push(
-      ...collectContentStrings(child, {
-        collectContent: key === 'blocks' && Array.isArray(child),
-        archetype: scope.archetype,
-        inMeta: scope.inMeta || key === 'meta',
-        inBlocksElement: scope.inBlocksElement || (key === 'blocks' && Array.isArray(child)),
-      }),
-    );
+    return;
   }
-  return collected;
+  if (!isRecord(value)) return;
+  const entry = isEntryContainer(scope) && isSectionEntry(value) ? entryScope(state, scope) : scope.entry;
+  const imagePath =
+    scope.imagePath ?? (typeof value.src === 'string' && typeof value.alt === 'string' ? scope.path : null);
+  for (const [fieldName, child] of Object.entries(value)) {
+    const path = joinPath(scope.path, fieldName);
+    if (scope.path.length === 0 && fieldName === 'meta' && isRecord(child)) continue;
+    if (isScalar(child)) {
+      emitLeaf(state, { path, fieldName, entry, imagePath }, child, value);
+      continue;
+    }
+    walkNode(state, child, { path, fieldName, entry, imagePath });
+  }
 }
 
-function isContentReference(record: Record<string, unknown>, content: string): boolean {
-  if (!CONTENT_REFERENCE_PATTERN.test(content)) return false;
-  if (!Object.prototype.hasOwnProperty.call(record, content)) return false;
-  const sibling = record[content];
-  return typeof sibling === 'object' && sibling !== null;
+// A section entry sits directly under the file root (TEMPLATE storage) or
+// directly under the `sections` wrapper (CUSTOM storage).
+function isEntryContainer(scope: WalkScope): boolean {
+  return scope.path === scope.fieldName || scope.path === `sections.${scope.fieldName}`;
 }
 
-// Keys whose values are never visible rendered text: pipeline metadata,
-// prose-path-owned content, dropped headings (never collected), link/image
-// targets (attributes, absent from the text corpus), and the meta subtree.
-// Href/src/url match by suffix (ctaHref, imageSrc) as well as exact key.
-const TYPED_SKIP_KEYS = new Set([
-  'sectionId', 'parseStatus', 'component', 'shape', 'content', 'heading',
-  'href', 'src', 'url', 'target', 'id', 'route', 'slug', 'meta',
-  'template', 'layout', 'alt',
-]);
-
-function isSkippedTypedKey(key: string): boolean {
-  return TYPED_SKIP_KEYS.has(key) || /(href|src|url)$/i.test(key);
+function isSectionEntry(value: Record<string, unknown>): boolean {
+  return typeof value.sectionId === 'string';
 }
 
-function collectTypedValues(value: unknown, out: string[]): void {
+function entryScope(state: WalkState, scope: WalkScope): EntryScope {
+  const binding = state.bindings.get(scope.fieldName);
+  if (binding === undefined) return { path: scope.path, roles: [], bound: false };
+  state.presentEntries.add(scope.fieldName);
+  return { path: scope.path, roles: binding.roles, bound: true };
+}
+
+function emitLeaf(
+  state: WalkState,
+  scope: WalkScope,
+  value: string | number,
+  parent: Record<string, unknown>,
+): void {
+  const text = typeof value === 'number' ? String(value) : value;
+  const leafClass = classifyLeaf(state, scope);
+  if (leafClass === 'unclassified') {
+    state.unclassified.add(scope.path);
+    return;
+  }
+  if (leafClass !== 'copy') return;
+  if (scope.fieldName === 'content' && !isContentReference(parent, text)) {
+    state.copyStrings.push(text);
+    return;
+  }
+  state.copyValues.push(text);
+}
+
+function classifyLeaf(state: WalkState, scope: WalkScope): LeafClass {
+  const entry = scope.entry;
+  const relativePath = entry === null ? scope.path : scope.path.slice(entry.path.length + 1);
+  if (scope.path === scope.fieldName && PAGE_ENVELOPE_KEYS.has(scope.fieldName)) return 'structure';
+  if (entry !== null && ENTRY_ENVELOPE_KEYS.has(scope.fieldName) && relativePath === scope.fieldName) {
+    return 'structure';
+  }
+  if (BLOCK_SHAPE_PATH.test(relativePath)) return 'structure';
+  const relativeToImage = scope.imagePath === null ? null : scope.path.slice(scope.imagePath.length + 1);
+  if (relativeToImage !== null) {
+    if (relativeToImage.startsWith('treatment.')) return 'asset';
+    if (!relativeToImage.includes('.') && SECTION_IMAGE_KEYS.has(scope.fieldName)) return 'asset';
+  }
+  const role = vocabularyRole(relativePath, entry === null ? [] : entry.roles);
+  if (role !== null) return role;
+  if (entry !== null && entry.bound) return 'copy';
+  if (state.archetype && SECONDARY_PROSE_KEYS.has(scope.fieldName)) return 'copy';
+  return 'unclassified';
+}
+
+function vocabularyRole(relativePath: string, declaredRoles: SectionRole[]): SectionFieldRole | null {
+  for (const role of declaredRoles) {
+    const classified = lookupFieldRole(SECTION_SHAPE_BY_ROLE[role].field_roles, relativePath);
+    if (classified !== null) return classified;
+  }
+  for (const shape of SECTION_SHAPE_VOCABULARY) {
+    const classified = lookupFieldRole(shape.field_roles, relativePath);
+    if (classified !== null) return classified;
+  }
+  return null;
+}
+
+function lookupFieldRole(fieldRoles: Record<string, SectionFieldRole>, relativePath: string): SectionFieldRole | null {
+  return Object.hasOwn(fieldRoles, relativePath) ? fieldRoles[relativePath] : null;
+}
+
+function loadCompositionBindings(compositionMapsPath: string, stem: string): Map<string, EntryBinding> {
+  const map = readCompositionMap(compositionMapsPath, stem);
+  const bindings = new Map<string, EntryBinding>();
+  if (map === null) return bindings;
+  for (const section of compositionSections(map)) {
+    const key = bindingKey(section);
+    if (key === null) continue;
+    bindings.set(key, { roles: declaredRoles(section), literals: literalValues(section) });
+  }
+  return bindings;
+}
+
+function readCompositionMap(compositionMapsPath: string, stem: string): Record<string, unknown> | null {
+  const customPath = join(compositionMapsPath, 'custom', `${stem}.json`);
+  if (existsSync(customPath)) return readJsonRecord(customPath);
+  const templatesPath = join(compositionMapsPath, 'templates');
+  if (!existsSync(templatesPath)) return null;
+  for (const entry of readdirSync(templatesPath, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith('.json')) continue;
+    const template = readJsonRecord(join(templatesPath, entry.name));
+    if (template !== null && Array.isArray(template.pages) && template.pages.includes(stem)) return template;
+  }
+  return null;
+}
+
+// A map that cannot be read leaves its entries unbound; the classification
+// walk then reports those leaves instead of projecting them as copy.
+function readJsonRecord(path: string): Record<string, unknown> | null {
+  try {
+    const parsed = JSON.parse(readFileSync(path, 'utf8')) as unknown;
+    return isRecord(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function compositionSections(map: Record<string, unknown>): Record<string, unknown>[] {
+  const container = isRecord(map.contentArea) ? map.contentArea : map;
+  return Array.isArray(container.sections) ? container.sections.filter(isRecord) : [];
+}
+
+function bindingKey(section: Record<string, unknown>): string | null {
+  const binding = isRecord(section.binding) ? section.binding : null;
+  if (binding !== null && typeof binding.consumer_id === 'string' && binding.consumer_id.length > 0) {
+    return binding.consumer_id;
+  }
+  return typeof section.consumer === 'string' && section.consumer.length > 0 ? section.consumer : null;
+}
+
+function declaredRoles(section: Record<string, unknown>): SectionRole[] {
+  const roles: SectionRole[] = [];
+  const shape = section.shape;
+  if (typeof shape === 'string' && Object.hasOwn(SECTION_SHAPE_BY_ROLE, shape)) roles.push(shape as SectionRole);
+  if (Array.isArray(section.content_atoms)) {
+    for (const atom of section.content_atoms) {
+      if (!isRecord(atom) || typeof atom.role !== 'string' || !Object.hasOwn(SECTION_SHAPE_BY_ROLE, atom.role)) continue;
+      roles.push(atom.role as SectionRole);
+    }
+  }
+  return roles;
+}
+
+function literalValues(section: Record<string, unknown>): string[] {
+  const binding = isRecord(section.binding) ? section.binding : null;
+  if (binding === null || !isRecord(binding.props) || !Array.isArray(binding.shown)) return [];
+  const values: string[] = [];
+  for (const shown of binding.shown) {
+    if (typeof shown !== 'string') continue;
+    const prop = binding.props[shown];
+    if (isRecord(prop) && Object.hasOwn(prop, 'literal')) flattenScalars(prop.literal, values);
+  }
+  return values;
+}
+
+function appendLiteralValues(state: WalkState): void {
+  for (const key of state.presentEntries) {
+    const binding = state.bindings.get(key);
+    if (binding !== undefined) state.copyValues.push(...binding.literals);
+  }
+}
+
+function flattenScalars(value: unknown, out: string[]): void {
   if (typeof value === 'string') {
     out.push(value);
     return;
@@ -175,15 +316,38 @@ function collectTypedValues(value: unknown, out: string[]): void {
     return;
   }
   if (Array.isArray(value)) {
-    for (const item of value) collectTypedValues(item, out);
+    for (const item of value) flattenScalars(item, out);
     return;
   }
-  if (typeof value === 'object' && value !== null) {
-    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-      if (isSkippedTypedKey(key)) continue;
-      collectTypedValues(child, out);
-    }
+  if (isRecord(value)) {
+    for (const child of Object.values(value)) flattenScalars(child, out);
   }
+}
+
+function buildParagraphs(file: string, state: WalkState): WriterParagraph[] {
+  const paragraphs: WriterParagraph[] = [];
+  let lineOffset = 0;
+  for (const content of state.copyStrings) {
+    const lines: BodyLine[] = stripInlineMarkdown(stripHtmlComments(content))
+      .replace(/\r\n/g, '\n')
+      .split('\n')
+      .map((text, index) => ({ text, line: lineOffset + index + 1 }));
+    paragraphs.push(...extractParagraphsFromLines(lines, file));
+    lineOffset += lines.length;
+  }
+  for (const typed of state.copyValues) {
+    lineOffset += 1;
+    const paragraph = toTypedParagraph(typed, file, lineOffset);
+    if (paragraph !== null) paragraphs.push(paragraph);
+  }
+  return paragraphs;
+}
+
+function isContentReference(record: Record<string, unknown>, content: string): boolean {
+  if (!CONTENT_REFERENCE_PATTERN.test(content)) return false;
+  if (!Object.prototype.hasOwnProperty.call(record, content)) return false;
+  const sibling = record[content];
+  return typeof sibling === 'object' && sibling !== null;
 }
 
 function toTypedParagraph(value: string, file: string, line: number): WriterParagraph | null {
@@ -198,7 +362,40 @@ function toTypedParagraph(value: string, file: string, line: number): WriterPara
   if (text.length === 0) return null;
   const normalized = normalizeText(text);
   if (normalized.length === 0) return null;
-  return { id: `${file}:${line}:typed`, file, line, text, normalized, typed: true };
+  const pair = labelBodyPair(text);
+  return {
+    id: `${file}:${line}:typed`,
+    file,
+    line,
+    text,
+    normalized,
+    typed: true,
+    ...(pair === undefined ? {} : { pair }),
+  };
+}
+
+// A value shaped "label: body" renders as two elements in some components;
+// the pair keeps the relation so a deleted body side still fails.
+function labelBodyPair(text: string): [string, string] | undefined {
+  const parts = text.split(': ');
+  if (parts.length !== 2) return undefined;
+  const label = parts[0].trim();
+  const body = parts[1].trim();
+  if (label.length === 0 || body.length === 0) return undefined;
+  if (label.length > 80 || /[.!?]/.test(label)) return undefined;
+  return [label, body];
+}
+
+function joinPath(base: string, fieldName: string): string {
+  return base.length === 0 ? fieldName : `${base}.${fieldName}`;
+}
+
+function isScalar(value: unknown): value is string | number {
+  return typeof value === 'string' || (typeof value === 'number' && Number.isFinite(value));
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function stripHtmlComments(text: string): string {
