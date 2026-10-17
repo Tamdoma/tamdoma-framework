@@ -67,6 +67,7 @@ for (const name of cases) {
           '--manifest', join(root, 'manifest.yaml'),
           '--log', join(root, run.log),
           '--asset-root', root,
+          '--component-root', root,
         ];
         if (existsSync(join(root, 'ia.md'))) cliArgs.push('--ia', join(root, 'ia.md'));
         const result = spawnSync('bun', cliArgs, { cwd: repoRoot, encoding: 'utf8' });

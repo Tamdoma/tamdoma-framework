@@ -11,6 +11,13 @@
  * /.spec/ or /public/ prefix gate a bound media path must exist on disk
  * beneath it, else unresolved-ref.
  *
+ * --component-root binds the component root a matched map entry's
+ * astroComponent resolves under (the project's src/components, or
+ * src/offers/<slug>/components for an offer build); entries whose status is
+ * not 'matched' are never read, and a matched entry that is empty, missing,
+ * a directory or has no bound root prints a props-unavailable finding as
+ * <component>:unreadable instead of reading a file or crashing.
+ *
  * ia-path names the IA deliverable (architecture.md) whose site-tree routes
  * join the known-route set for unresolved-ref checks; pass "-" when no IA
  * file applies and routes fall back to writer frontmatter routes + member
@@ -35,9 +42,10 @@
  * page, runs checkBinding per (page, section) and prints one line per finding:
  *   <page> <consumerId> <rule> <target> <producer>
  * Sections without a binding emit a "binding-missing" finding (target is the
- * component id). A section whose component map entry names an astroComponent
- * that is missing, unparseable, or declares an interface Props yielding no
- * props emits "props-unavailable" — the Props contract never silently
+ * component id). A section whose matched component map entry is unreadable
+ * (empty or missing astroComponent, a directory, an unparseable file, a Props
+ * interface yielding no props, or no bound --component-root) emits
+ * "props-unavailable" — the Props contract never silently
  * disables. Conditional sections whose sources are all absent on a page are
  * skipped for that page. Exits 1 when any finding prints, else 0.
  *
@@ -50,7 +58,8 @@ const fs = require('fs');
 const path = require('path');
 const yaml = require('js-yaml');
 const { normalizeContentAuthority, consumerId } = require('../../dev-build-astro/scripts/lib/composition/content-authority.js');
-const { buildInventory, checkBinding, loadComponentProps } = require('./lib/candidate-binding.js');
+const { buildInventory, checkBinding } = require('./lib/candidate-binding.js');
+const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
 const { checkActionSection } = require('./lib/action-check.js');
 
 const PRODUCER = 'design-create-compositions';
@@ -157,14 +166,14 @@ function iaRoutes(iaPath) {
 function main() {
   const rawArgs = process.argv.slice(2);
   if (rawArgs.includes('--help') || rawArgs.includes('-h')) {
-    console.log('usage: check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path] [--phone <v>] [--email <v>] [--forms-config <p>] [--intake-root <r>]');
+    console.log('usage: check-candidate-bindings.js <composition-json> <content-root> <component-map-json> <asset-root> [ia-path] [--phone <v>] [--email <v>] [--forms-config <p>] [--intake-root <r>] [--component-root <dir>]');
     process.exit(0);
   }
   const positionals = [];
   const flags = {};
   for (let i = 0; i < rawArgs.length; i += 1) {
     const token = rawArgs[i];
-    if (token === '--phone' || token === '--email' || token === '--forms-config' || token === '--intake-root') {
+    if (token === '--phone' || token === '--email' || token === '--forms-config' || token === '--intake-root' || token === '--component-root') {
       const value = rawArgs[i + 1];
       if (typeof value !== 'string' || value.startsWith('--')) halt('INVALID_INPUT', token + ' needs a value');
       flags[token] = value;
@@ -199,7 +208,11 @@ function main() {
     : undefined;
   const composition = readJson(compositionPath, 'composition');
   const componentMap = readJson(componentMapPath, 'component-map');
-  const componentDir = path.dirname(path.resolve(componentMapPath));
+  // --component-root binds the root astroComponent resolves under (the
+  // project's src/components, or src/offers/<slug>/components for an offer
+  // build). The map's own folder is never a component root; a matched entry
+  // with no bound root reports props-unavailable instead of guessing.
+  const componentRoot = flags['--component-root'];
   const components = componentMap && typeof componentMap === 'object' && componentMap.components
     ? componentMap.components
     : (componentMap || {});
@@ -269,22 +282,9 @@ function main() {
       authorityError = error;
     }
     const mapEntry = typeof section.component === 'string' ? components[section.component] : null;
-    let componentProps = {};
-    let propsUnavailable = false;
-    if (mapEntry && typeof mapEntry.astroComponent === 'string') {
-      const astroPath = path.join(componentDir, mapEntry.astroComponent);
-      if (!fs.existsSync(astroPath)) {
-        propsUnavailable = true;
-      } else {
-        const loaded = loadComponentProps(fs.readFileSync(astroPath, 'utf8'));
-        if (loaded === null ||
-            (Object.keys(loaded).length === 0 && /interface\s+Props\b/.test(fs.readFileSync(astroPath, 'utf8')))) {
-          propsUnavailable = true;
-        } else {
-          componentProps = loaded;
-        }
-      }
-    }
+    const loadedEntry = componentPropsFor(section.component, mapEntry, componentRoot);
+    const componentProps = loadedEntry.props || {};
+    const propsUnavailable = loadedEntry.finding === 'unreadable';
     const authority = {
       consumerId: consumer,
       component: typeof section.component === 'string' ? section.component : undefined,
@@ -335,7 +335,7 @@ function main() {
       }
       if (entry.propsUnavailable) {
         report(slug, consumer, 'props-unavailable',
-          String(entry.section.component) + ':' + components[entry.section.component].astroComponent);
+          String(entry.section.component) + ':unreadable');
       }
       const binding = entry.section.binding;
       if (!binding || typeof binding !== 'object') {

@@ -832,6 +832,7 @@ describe('stage 5: candidate-binding function check', () => {
         COMPONENT_MAP_PATH,
         FAMILY_DIR,
         IA_PATH,
+        '--component-root', path.join(FAMILY_DIR, 'component-library'),
       ], { cwd: path.dirname(ROOT), encoding: 'utf8' });
       expect(result.status, result.stderr + result.stdout).toBe(1);
       expect(result.stdout).toContain('n1-unresolved');
@@ -1137,6 +1138,7 @@ describe('stage 5: candidate-binding function check', () => {
         compositionPath, WRITER_DIR,
         path.join(FIXTURES, 'family', 'component-library', '_component-map.json'),
         path.join(FIXTURES, 'family'), IA_PATH,
+        '--component-root', path.join(FAMILY_DIR, 'component-library'),
       ], { cwd: path.dirname(ROOT), encoding: 'utf8' });
       expect(result.status, result.stderr + result.stdout).toBe(1);
       expect(result.stdout).toContain('plumbing trust-stats props-misfit heading');
@@ -1207,7 +1209,7 @@ describe('stage 5: candidate-binding function check', () => {
       fs.mkdirSync(path.join(tmp, 'components'), { recursive: true });
       const mapPath: string = path.join(tmp, 'components', '_component-map.json');
       fs.writeFileSync(mapPath, JSON.stringify({
-        components: { 'comp-section-content': { astroComponent: 'sections/NotThere.astro' } },
+        components: { 'comp-section-content': { status: 'matched', astroComponent: 'sections/NotThere.astro' } },
       }));
       const composition = {
         $schema: 'composition-v1',
@@ -1227,10 +1229,11 @@ describe('stage 5: candidate-binding function check', () => {
       const result = spawnSync('bun', [
         path.join(ROOT, 'skills', 'design-create-compositions', 'scripts', 'check-candidate-bindings.js'),
         compositionPath, WRITER_DIR, mapPath, FAMILY_DIR, IA_PATH,
+        '--component-root', path.dirname(mapPath),
       ], { cwd: path.dirname(ROOT), encoding: 'utf8' });
       expect(result.status, result.stderr + result.stdout).toBe(1);
       expect(result.stdout).toContain('props-unavailable');
-      expect(result.stdout).toContain('sections/NotThere.astro');
+      expect(result.stdout).toContain('comp-section-content:unreadable');
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
@@ -1257,6 +1260,7 @@ describe('stage 5: candidate-binding function check', () => {
       const result = spawnSync('bun', [
         path.join(ROOT, 'skills', 'design-create-compositions', 'scripts', 'check-candidate-bindings.js'),
         compositionPath, WRITER_DIR, COMPONENT_MAP_PATH, FAMILY_DIR, IA_PATH,
+        '--component-root', path.join(FAMILY_DIR, 'component-library'),
       ], { cwd: path.dirname(ROOT), encoding: 'utf8' });
       expect(result.status, result.stderr + result.stdout).toBe(1);
       expect(result.stdout).toContain('binding-invalid');
@@ -1288,6 +1292,7 @@ describe('stage 5: candidate-binding function check', () => {
       const result = spawnSync('bun', [
         path.join(ROOT, 'skills', 'design-create-compositions', 'scripts', 'check-candidate-bindings.js'),
         compositionPath, WRITER_DIR, COMPONENT_MAP_PATH, FAMILY_DIR, IA_PATH,
+        '--component-root', path.join(FAMILY_DIR, 'component-library'),
       ], { cwd: path.dirname(ROOT), encoding: 'utf8' });
       expect(result.status, result.stderr + result.stdout).toBe(1);
       expect(result.stdout).toContain('unresolved-ref');
@@ -1378,6 +1383,7 @@ describe('stage 7: post-extraction function check', () => {
       '--log', path.join(STAGE6, 'output', 'log.md'),
       '--asset-root', path.join(FIXTURES, 'family'),
       '--ia', path.join(FIXTURES, 'family', 'ia', 'architecture.md'),
+      '--component-root', path.join(FAMILY_DIR, 'component-library'),
     ], { cwd: path.dirname(ROOT), encoding: 'utf8' });
     expect(result.status, (result.stderr ?? '') + (result.stdout ?? '')).toBe(0);
     expect((result.stdout ?? '').trim()).toBe('');
@@ -1548,6 +1554,7 @@ describe('stage 9: action-function check', () => {
       path.join(FAMILY_DIR, 'ia', 'architecture.md'),
       '--phone', '+1-555-0100',
       '--email', 'hello@spine-plumbing.test',
+      '--component-root', path.join(FAMILY_DIR, 'component-library'),
     ], { encoding: 'utf8' });
     expect(result.status, result.stderr + result.stdout).toBe(0);
     expect(result.stdout.trim()).toBe('');
@@ -1721,4 +1728,210 @@ describe('stage 12: rendered typed-payload coverage', () => {
       route.paragraphs.filter((paragraph) => paragraph.status === 'MISSING').map((paragraph) => paragraph.text));
     expect(missing.some((text) => text.includes('Harrison plumbers'))).toBe(true);
   }, 300000);
+});
+
+// ---------------------------------------------------------------------------
+// component-loader (check-accuracy leaf): one state- and root-aware loader
+// serves Gate 12 and the extracted-entries check. Entries resolve only when
+// status is 'matched', under the component root the caller binds, never the
+// map's folder. Every unreadable matched entry is a named props-unavailable
+// finding, never a crash (#276).
+// ---------------------------------------------------------------------------
+
+const CHECK_BINDINGS_CLI = path.join(
+  ROOT, 'skills', 'design-create-compositions', 'scripts', 'check-candidate-bindings.js');
+const CHECK_EXTRACTED_CLI = path.join(
+  ROOT, 'skills', 'dev-build-astro', 'scripts', 'check-extracted-entries.js');
+const COMPONENT_LIB_ROOT = path.join(FAMILY_DIR, 'component-library');
+const REAL_COMPONENT_MAP = path.join(
+  ROOT, 'hooks', 'tests', 'fixtures', 'declared-surfaces', 'recordings',
+  'components', 'output', '_component-map.json');
+
+interface CliRun { status: number | null; stdout: string; stderr: string }
+
+function runCheckBindings(compositionPath: string, mapPath: string, componentRoot: string | null): CliRun {
+  const args = [CHECK_BINDINGS_CLI, compositionPath, WRITER_DIR, mapPath, FAMILY_DIR, IA_PATH];
+  if (componentRoot !== null) args.push('--component-root', componentRoot);
+  const result = spawnSync('bun', args, { cwd: path.dirname(ROOT), encoding: 'utf8' });
+  return { status: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '' };
+}
+
+// Minimal custom composition binding one writer source to `componentId`.
+// `bindingProps`/`shown` default to blocks, matching the `comp-*` stubs the
+// other loader tests use; bound-root tests pass the stub's real prop names.
+function writeLoaderComposition(
+  dir: string,
+  componentId: string,
+  bindingProps: Record<string, unknown> = { blocks: { ref: 'intro' } },
+  shown: string[] = ['blocks'],
+): string {
+  const composition = {
+    $schema: 'composition-v1',
+    page: '/services/plumbing/',
+    sections: [{
+      order: 1,
+      component: componentId,
+      content_source: 'intro',
+      binding: {
+        consumer_id: 'intro',
+        sources: ['intro'],
+        component: componentId,
+        props: bindingProps,
+        shown,
+      },
+    }],
+  };
+  const compositionPath = path.join(dir, 'composition.json');
+  fs.writeFileSync(compositionPath, JSON.stringify(composition));
+  return compositionPath;
+}
+
+let loaderMapSerial = 0;
+function writeLoaderMap(dir: string, entries: Record<string, Record<string, unknown>>): string {
+  loaderMapSerial += 1;
+  const mapPath = path.join(dir, `_component-map-${loaderMapSerial}.json`);
+  fs.writeFileSync(mapPath, JSON.stringify({ $schema: 'component-map-v1', components: entries }));
+  return mapPath;
+}
+
+describe('component loader: state- and root-aware Props reads', () => {
+  test('real producer map: needs-creation entries read no file (Gate 12 reaches verdict)', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'loader-real-map-'));
+    try {
+      // The recorded design-create-components map: every entry is
+      // status needs-creation with astroComponent "" — the shape that
+      // crashed Gate 12 with EISDIR in #276.
+      const map = readJson(REAL_COMPONENT_MAP) as { components: Record<string, { status?: string; astroComponent?: string }> };
+      for (const entry of Object.values(map.components)) {
+        expect(entry.status).toBe('needs-creation');
+        expect(entry.astroComponent).toBe('');
+      }
+      const compositionPath = writeLoaderComposition(tmp, 'comp-section-content');
+      const run = runCheckBindings(compositionPath, REAL_COMPONENT_MAP, tmp);
+      expect(run.stderr).toBe('');
+      expect(run.status, run.stdout + run.stderr).toBe(0);
+      expect(run.stdout.trim()).toBe('');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  test('inline entry with no separate file passes (no file read)', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'loader-inline-'));
+    try {
+      // A nonexistent astroComponent value proves nothing is read for inline:
+      // any read would be a missing file under the bound root.
+      const mapPath = writeLoaderMap(tmp, {
+        'comp-section-content': { status: 'inline', astroComponent: 'sections/NeverWritten.astro' },
+      });
+      const compositionPath = writeLoaderComposition(tmp, 'comp-section-content');
+      const run = runCheckBindings(compositionPath, mapPath, tmp);
+      expect(run.stderr).toBe('');
+      expect(run.status, run.stdout + run.stderr).toBe(0);
+      expect(run.stdout).not.toContain('props-unavailable');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  test('matched unreadable entries are named findings, never crashes', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'loader-matched-bad-'));
+    try {
+      fs.mkdirSync(path.join(tmp, 'components', 'DirEntry.astro'), { recursive: true });
+      const cases: { name: string; entry: Record<string, unknown> }[] = [
+        { name: 'empty', entry: { status: 'matched', astroComponent: '' } },
+        { name: 'directory', entry: { status: 'matched', astroComponent: 'DirEntry.astro' } },
+        { name: 'missing', entry: { status: 'matched', astroComponent: 'sections/Gone.astro' } },
+      ];
+      for (const { name, entry } of cases) {
+        const mapPath = writeLoaderMap(tmp, { 'comp-loader-target': entry });
+        const compositionPath = writeLoaderComposition(tmp, 'comp-loader-target');
+        const run = runCheckBindings(compositionPath, mapPath, path.join(tmp, 'components'));
+        expect(run.status, name + ': ' + run.stdout + run.stderr).toBe(1);
+        expect(run.stderr, name + ': a crash leaks to stderr').toBe('');
+        expect(run.stdout, name).toContain('props-unavailable');
+        expect(run.stdout, name).toContain('comp-loader-target:unreadable');
+      }
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  test('matched entries resolve flat and category-relative under the bound root', () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'loader-roots-'));
+    try {
+      const sharedRoot = path.join(tmp, 'src', 'components');
+      const offerRoot = path.join(tmp, 'src', 'offers', 'spring', 'components');
+      fs.mkdirSync(sharedRoot, { recursive: true });
+      fs.mkdirSync(path.join(offerRoot, 'sections'), { recursive: true });
+      fs.writeFileSync(path.join(sharedRoot, 'FlatCta.astro'),
+        '---\ninterface Props { headline: string }\n---\n<div>{Astro.props.headline}</div>\n');
+      fs.writeFileSync(path.join(offerRoot, 'sections', 'SectionStats.astro'),
+        '---\ninterface Props { headline: string; stats: { value: string; label: string }[] }\n---\n<div />\n');
+
+      // Flat form under the shared root: a phantom bound prop can only be
+      // flagged when Props were actually read from the resolved file.
+      const flatMap = writeLoaderMap(tmp, {
+        'comp-flat': { status: 'matched', astroComponent: 'FlatCta.astro' },
+      });
+      const phantom = writeLoaderComposition(tmp, 'comp-flat',
+        { headline: { ref: 'intro' }, nope: { ref: 'intro' } }, ['headline', 'nope']);
+      let run = runCheckBindings(phantom, flatMap, sharedRoot);
+      expect(run.status, run.stdout + run.stderr).toBe(1);
+      expect(run.stdout).toContain('props-misfit');
+      expect(run.stdout).toContain('nope');
+      run = runCheckBindings(writeLoaderComposition(tmp, 'comp-flat',
+        { headline: { ref: 'intro' } }, ['headline']), flatMap, sharedRoot);
+      expect(run.status, run.stdout + run.stderr).toBe(0);
+
+      // Category-relative form under the offer root.
+      const offerMap = writeLoaderMap(tmp, {
+        'comp-offer': { status: 'matched', astroComponent: 'sections/SectionStats.astro' },
+      });
+      run = runCheckBindings(writeLoaderComposition(tmp, 'comp-offer',
+        { headline: { ref: 'intro' }, stats: { literal: [{ value: 'A', label: 'B' }] }, nope: { ref: 'intro' } },
+        ['headline', 'stats', 'nope']), offerMap, offerRoot);
+      expect(run.status, run.stdout + run.stderr).toBe(1);
+      expect(run.stdout).toContain('props-misfit');
+      expect(run.stdout).toContain('nope');
+      run = runCheckBindings(writeLoaderComposition(tmp, 'comp-offer',
+        { headline: { ref: 'intro' }, stats: { literal: [{ value: 'A', label: 'B' }] } },
+        ['headline', 'stats']), offerMap, offerRoot);
+      expect(run.status, run.stdout + run.stderr).toBe(0);
+
+      // The same flat entry with no bound root is a named finding, never a
+      // guess at the map's folder.
+      run = runCheckBindings(writeLoaderComposition(tmp, 'comp-flat',
+        { headline: { ref: 'intro' } }, ['headline']), flatMap, null);
+      expect(run.status, run.stdout + run.stderr).toBe(1);
+      expect(run.stderr).toBe('');
+      expect(run.stdout).toContain('props-unavailable');
+      expect(run.stdout).toContain('comp-flat:unreadable');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  test('check-extracted-entries loads Props through the same state-aware loader', () => {
+    const baseArgs = [
+      CHECK_EXTRACTED_CLI,
+      '--data', path.join(STAGE6, 'output', 'page-data', 'services'),
+      '--writer', path.join(FIXTURES, 'family', 'content'),
+      '--writer-manifest', path.join(FIXTURES, 'family', 'content', 'manifest.yaml'),
+      '--composition', path.join(STAGE2, 'output', 'templates', 'service.json'),
+      '--component-map', COMPONENT_MAP_PATH,
+      '--manifest', path.join(STAGE6, 'inputs', 'manifest.json'),
+      '--log', path.join(STAGE6, 'output', 'log.md'),
+      '--asset-root', FAMILY_DIR,
+      '--ia', IA_PATH,
+    ];
+    const bound = spawnSync('bun', [...baseArgs, '--component-root', COMPONENT_LIB_ROOT],
+      { cwd: path.dirname(ROOT), encoding: 'utf8' });
+    expect(bound.status, (bound.stderr ?? '') + (bound.stdout ?? '')).toBe(0);
+    const unbound = spawnSync('bun', baseArgs, { cwd: path.dirname(ROOT), encoding: 'utf8' });
+    expect(unbound.status, (unbound.stderr ?? '') + (unbound.stdout ?? '')).toBe(1);
+    expect(unbound.stdout ?? '').toContain('props-unavailable');
+    expect(unbound.stdout ?? '').toContain(':unreadable');
+    expect(unbound.stderr ?? '').toBe('');
+  });
 });

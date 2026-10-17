@@ -51,7 +51,7 @@ function materializeFixture(name) {
       ? fixture.composition.sections
       : fixture.composition.contentArea.sections;
     const components = {};
-    for (const section of sections) components[section.component] = { astroComponent: fixture.component };
+    for (const section of sections) components[section.component] = { status: 'matched', astroComponent: fixture.component };
     writeJson(path.join(componentLibraryPath, '_component-map.json'), { $schema: 'component-map-v1', components });
     fs.copyFileSync(
       path.join(repoRoot, '.claude', 'skills', 'design-create-compositions', 'test', 'hero-check-fixtures', 'components', fixture.component),
@@ -70,7 +70,7 @@ function runVerifier(projectPath, compositionMapsPath, componentLibraryPath) {
     '--composition-maps-path',
     compositionMapsPath
   ];
-  if (componentLibraryPath) args.push('--component-library-path', componentLibraryPath);
+  if (componentLibraryPath) args.push('--component-library-path', componentLibraryPath, '--component-root', componentLibraryPath);
   const result = spawnSync(process.execPath, args, {
     cwd: repoRoot,
     encoding: 'utf8'

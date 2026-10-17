@@ -1,5 +1,8 @@
 {
   "components": {
-    "comp-section-hero": { "astroComponent": "components/comp-section-hero.astro" }
+    "comp-section-hero": {
+      "astroComponent": "components/comp-section-hero.astro",
+      "status": "matched"
+    }
   }
 }

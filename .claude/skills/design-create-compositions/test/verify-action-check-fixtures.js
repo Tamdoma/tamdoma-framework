@@ -30,6 +30,7 @@ for (const name of fs.readdirSync(fixtureRoot, { withFileTypes: true })
       path.join(dir, 'component-map.json'),
       dir,
       spec.ia === null ? '-' : spec.ia,
+      '--component-root', dir,
     ];
     for (const flag of ['phone', 'email', 'forms-config', 'intake-root']) {
       const value = spec.flags && spec.flags[flag];
