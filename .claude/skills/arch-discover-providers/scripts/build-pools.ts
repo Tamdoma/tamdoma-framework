@@ -972,6 +972,16 @@ export async function main(
       }
       const providersPath = join(args.outputDir, 'providers.json');
       if (existsSync(providersPath)) copyFileSync(providersPath, join(scratch, '00-network', 'providers.json'));
+      for (const site of config.sites) {
+        for (const file of ['01-persona/persona.json', '03-ia/sitemap.json']) {
+          const source = join(dirname(args.outputDir), site.site_id, file);
+          if (existsSync(source)) {
+            const target = join(scratch, site.site_id, file);
+            mkdirSync(dirname(target), { recursive: true });
+            copyFileSync(source, target);
+          }
+        }
+      }
       const gate = await parityGate({
         mode: 'build',
         configRaw: config,
