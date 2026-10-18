@@ -135,7 +135,7 @@ const CONTENT_GATE_SKILL = 'write-satellite-content';
 const REVIEW_GATE_SKILL = 'test-audit-satellite-network';
 const CONTENT_LOG_DIR = '.spec/writing/logs/' + WRITE_BATCH_SKILL;
 const CAPTURE_DIR_REL = path.join('.temp', 'hook-capture');
-const BATCH_LAUNCH_CONCURRENCY = 4;
+const BATCH_LAUNCH_CONCURRENCY = 1;
 // The agent bind lands in PostToolUse only when the forked worker's Skill
 // receipt arrives — after the worker finishes, not at dispatch time — and
 // PostToolUse refuses the bind once the worker's lease is gone. The watch
