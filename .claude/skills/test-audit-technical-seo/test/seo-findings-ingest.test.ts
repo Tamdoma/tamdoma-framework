@@ -201,6 +201,9 @@ describe("check-ingest-input-completeness", () => {
     const dir = makeTemp();
     try {
       mkdirSync(join(dir, "raw"), { recursive: true });
+      // Partial bundle: a promised core export (response_codes_4xx) is absent
+      // and the completeness stop must not fire — lower tiers keep the
+      // nonblocking gap behavior (B review F2).
       writeFileSync(
         join(dir, "manifest.json"),
         JSON.stringify({
@@ -208,20 +211,12 @@ describe("check-ingest-input-completeness", () => {
           site_slug: "example-com",
           export_tier: "core",
           status: "complete",
-          files: [
-            { name: "internal_all.csv" },
-            { name: "response_codes_client_error_(4xx).csv" },
-            { name: "crawl_overview.csv" },
-          ],
+          files: [{ name: "internal_all.csv" }, { name: "crawl_overview.csv" }],
         }),
       );
       writeFileSync(
         join(dir, "raw", "internal_all.csv"),
         '"Address","Status Code","Indexability"\n"https://example.com/","200","Indexable"\n',
-      );
-      writeFileSync(
-        join(dir, "raw", "response_codes_client_error_(4xx).csv"),
-        '"Address","Status Code"\n',
       );
       writeFileSync(join(dir, "raw", "crawl_overview.csv"), '"Site Crawled"\n"https://example.com/"\n');
       const run = runScript(join(dir, "manifest.json"));
