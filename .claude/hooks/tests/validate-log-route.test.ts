@@ -91,6 +91,21 @@ routes:
 # stub
 `, {});
 
+// dev-batch-skill: parent skill carries the subroutines a batch worker may plan
+writeSkill('dev-parent-skill', `---
+name: dev-parent-skill
+---
+# stub
+`, {
+  'targeted/unit-kind-one.md': 'targeted/unit-kind-one.md'
+});
+writeSkill('dev-batch-skill', `---
+name: dev-batch-skill
+parent: dev-parent-skill
+---
+# stub
+`, {});
+
 const skillRegistry = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
 skillRegistry.invalidateCache();
 
@@ -319,6 +334,14 @@ coverage: complete
     const out = hookOutput(result);
     expect(out).toContain('log-route-file-missing');
     expect(out).toContain('phases/ghost');
+  });
+
+  test('batch skill local_plans accepts ids from its batch.parent subroutines', () => {
+    const { logPath } = dispatchLog('dev-batch-skill', 'parent-plan');
+    const content = factsFrontmatter('local_plans:\n  - targeted/unit-kind-one');
+    const result = runWrite(logPath, content);
+    const out = hookOutput(result);
+    expect(out, 'parent subroutine id must not block').not.toContain('log-route-file-missing');
   });
 });
 
