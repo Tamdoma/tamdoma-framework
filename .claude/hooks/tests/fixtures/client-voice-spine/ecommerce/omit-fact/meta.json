@@ -1,0 +1,127 @@
+{
+  "case": "ecommerce",
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ecommerce",
+  "source_revision": "13ab46ee5e8e5c57dcdc8d0964d4ca755349dc9a",
+  "recorded_at": "2026-10-18T08:20:49.026Z",
+  "claude_version": "2.1.302 (Claude Code)",
+  "parent": {
+    "model": "claude-sonnet-5-5",
+    "effort": "high"
+  },
+  "workspace": "website",
+  "project": "granite-run-supply",
+  "artifact_root": ".spec/workspaces/website (recorded under artifacts/workspaces/)",
+  "case_wall_ms": 345992,
+  "sessions": [
+    {
+      "label": "prep",
+      "skill": "write-content",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/ecommerce-prep-001.json",
+      "session_id": "f400b75c-5c31-47b2-9dde-fc29ea41ebb8",
+      "wall_ms": 142150,
+      "total_cost_usd": 0.6561951,
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 28,
+          "outputTokens": 22014,
+          "cacheReadInputTokens": 1003831,
+          "cacheCreationInputTokens": 121245,
+          "webSearchRequests": 0,
+          "costUSD": 0.6561951,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 8594,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "tier_check": {
+        "pass": true,
+        "failure": null
+      },
+      "expected_child": {
+        "model": "claude-sonnet-5-5",
+        "effort": "high"
+      }
+    },
+    {
+      "label": "write-1",
+      "skill": "meta-batch-slot-6",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/ecommerce-writing-r1-b1.json",
+      "session_id": "bebad77c-62e7-43d0-b16a-94f7ee1ac546",
+      "wall_ms": 82082,
+      "total_cost_usd": 0.42239540000000003,
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 12,
+          "outputTokens": 15125,
+          "cacheReadInputTokens": 229449,
+          "cacheCreationInputTokens": 86910,
+          "webSearchRequests": 0,
+          "costUSD": 0.42239540000000003,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 2392,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "tier_check": {
+        "pass": true,
+        "failure": null
+      },
+      "expected_child": {
+        "model": "claude-sonnet-5-5",
+        "effort": "high"
+      }
+    },
+    {
+      "label": "review",
+      "skill": "write-review-copy",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/review-website-001.json",
+      "session_id": "3e576c71-5d0f-4f00-b5c6-90011aecc886",
+      "wall_ms": 121122,
+      "total_cost_usd": 0.7520359000000001,
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 4,
+          "outputTokens": 582,
+          "cacheReadInputTokens": 42905,
+          "cacheCreationInputTokens": 21643,
+          "webSearchRequests": 0,
+          "costUSD": 0.0966905,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 0,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-opus-5-5": {
+          "inputTokens": 22,
+          "outputTokens": 12438,
+          "cacheReadInputTokens": 528012,
+          "cacheCreationInputTokens": 60179,
+          "webSearchRequests": 0,
+          "costUSD": 0.6553454,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 4612,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "tier_check": {
+        "pass": true,
+        "failure": null
+      },
+      "expected_child": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    }
+  ]
+}
