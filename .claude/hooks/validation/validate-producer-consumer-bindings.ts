@@ -29,6 +29,7 @@ export interface ProducerDeliverableBinding {
 export interface ConsumerRoutingInputs {
   blueprint: string;
   phase: string;
+  route?: string | null;
   inputs: Record<string, unknown>;
 }
 
@@ -220,9 +221,16 @@ export function checkProducerConsumerBindings(
       // A produces binding compels binding only where the consumer manifest
       // requires the input. Optional inputs stay optional: a blueprint that
       // has no producer for them legitimately leaves the key unbound.
-      const requiredKeys = new Set((manifest?.required ?? []).map((entry) => entry.key));
       const blueprintViolations = (input.routingInputs[consumer.skill] ?? [])
-        .filter((route) => requiredKeys.has(consumer.input) && !inputExists(route.inputs, consumer.input))
+        .filter((route) => {
+          const required: ManifestEntry[] = [
+            ...(manifest?.required ?? []),
+            ...matchedVariantRequiredEntries(manifest, route.inputs, {
+              blueprint: route.blueprint, phase: route.phase, route: route.route ?? null, skill: consumer.skill
+            })
+          ];
+          return required.some((entry) => entry.key === consumer.input) && !inputExists(route.inputs, consumer.input);
+        })
         .map((route): BindingViolation => ({
           code: 'BLUEPRINT_KEY_MISSING',
           producerSkill: binding.producerSkill,
@@ -360,14 +368,13 @@ export function checkConsumerProducerWalk(input: ConsumerProducerWalkCheckInput)
       phase: phase.name,
       route
     };
-    const declared = variants.filter((variant) => variantConditionIsDeterminate(variant.when, phaseInputs, handoffFields)
-      && variantConditionMatches(variant.when, phaseInputs, handoffFields));
+    const declared: ManifestEntry[] = matchedVariantRequiredEntries(manifest, phaseInputs, handoffFields);
     const undetermined = variants.filter((variant) => !variantConditionIsDeterminate(variant.when, phaseInputs, handoffFields));
     const branches: ManifestEntry[][] = [
       [
         ...(manifest?.required ?? []),
         ...(manifest?.one_of ?? []).flatMap((group) => group.keys.map((key): ManifestEntry => ({ key, type: 'path' }))),
-        ...declared.flatMap((variant) => variant.required ?? [])
+        ...declared
       ],
       ...undetermined.map((variant) => variant.required ?? [])
     ];
@@ -433,6 +440,17 @@ export function checkConsumerProducerWalk(input: ConsumerProducerWalkCheckInput)
   }
 
   return { violations, walkFindings, unmodelled, unmodelledCount: unmodelled.length, classes };
+}
+
+function matchedVariantRequiredEntries(
+  manifest: InputManifest | null,
+  phaseInputs: Record<string, unknown>,
+  handoffFields: Record<string, unknown>
+): ManifestEntry[] {
+  return (manifest?.variants ?? [])
+    .filter((variant) => variantConditionIsDeterminate(variant.when, phaseInputs, handoffFields)
+      && variantConditionMatches(variant.when, phaseInputs, handoffFields))
+    .flatMap((variant) => variant.required ?? []);
 }
 
 function variantConditionIsDeterminate(
@@ -520,7 +538,7 @@ export function scanLiveProducerConsumerBindings(): ProducerConsumerBindingScanR
     for (const phase of resolution.phases) {
       const key = phase.skill;
       routingInputs[key] = routingInputs[key] ?? [];
-      routingInputs[key].push({ blueprint, phase: phase.name, inputs: phase.inputs ?? {} });
+      routingInputs[key].push({ blueprint, phase: phase.name, route: phase.route ?? null, inputs: phase.inputs ?? {} });
     }
     const walk = checkConsumerProducerWalk({
       blueprint,
