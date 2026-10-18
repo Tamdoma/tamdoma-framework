@@ -222,6 +222,36 @@ type LedgerDoc = {
 };
 
 describe("proposal boundary (criteria 2-6)", () => {
+  test("handed-off-only apply records recency without opening a cycle", () => {
+    const root: string = buildFixture();
+    const p: ReturnType<typeof pathsFor> = pathsFor(root);
+    const initial: LedgerDoc = readJson<LedgerDoc>(p.ledgerPath);
+    writeJson(p.ledgerPath, {
+      ...initial,
+      sites: initial.sites.map((site) => ["site-1", "site-2"].includes(site.site_id) ? { ...site, drip_state: "archived" } : site)
+    });
+    const proposal: Proposal = validProposal(root);
+    writeProposal(root, { ...proposal, sites: proposal.sites.filter((site) => !["site-1", "site-2"].includes(site.site_id)) });
+    const before: string = hashFile(p.ledgerPath);
+    expect(runEngine(root, ["--dry-run"]).exitCode).toBe(0);
+    expect(runEngine(root, []).exitCode).toBe(0);
+    expect(hashFile(p.ledgerPath)).toBe(before);
+    const apply: ReturnType<typeof runEngine> = runEngine(root, ["--apply"]);
+    expect(apply.exitCode, apply.output).toBe(0);
+    const ledger: LedgerDoc = readJson<LedgerDoc>(p.ledgerPath);
+    expect(ledger.update_cycles ?? []).toHaveLength(0);
+    expect(ledger.drip_history).toHaveLength(1);
+    expect(ledger.drip_history![0].suggestions!.refresh_page_ids).toEqual(["repair"]);
+    expect(ledger.drip_history![0].suggested_at).toBe(FIXED_NOW);
+    const bound: Proposal = { ...proposal, input_binding: { ...proposal.input_binding, ledger_updated_at: ledger.updated_at } };
+    writeProposal(root, { ...bound, sites: bound.sites.filter((site) => !["site-1", "site-2"].includes(site.site_id)) });
+    const committed: string = hashFile(p.ledgerPath);
+    const repeat: ReturnType<typeof runEngine> = runEngine(root, ["--apply"]);
+    expect(repeat.exitCode, repeat.output).not.toBe(0);
+    expect(repeat.output).toContain("RECENCY_VIOLATION");
+    expect(hashFile(p.ledgerPath)).toBe(committed);
+  });
+
   test("valid recorded proposal validates, commits cycle and stamps handed-off drip_history", () => {
     const root = buildFixture();
     const p = pathsFor(root);
