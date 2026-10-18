@@ -11,8 +11,15 @@
  * lead key is the entry's form_key verbatim (slashes survive because
  * status-lead.js URL-decodes params.get('form')); when form_key is absent the
  * key falls back to name slugified. Empty or absent file emits
- * nothing. Prints {written, preserved, skipped, findings, ...} JSON on stdout.
+ * nothing. Prints {written, written_data, components_written, preserved,
+ * skipped, findings, ...} JSON on stdout.
  * Exits non-zero only on invocation errors (missing flags, unreadable forms file).
+ *
+ * Page data lives at src/data/pages/<route path>.json, mirroring the page
+ * under src/pages/, so two routes sharing a filename stem keep separate copy.
+ * Missing data files and a missing src/components/StatusPanel.astro are
+ * produced; project-authored files are never rewritten. Generated page bodies
+ * hold components only.
  *
  * ponytail: the layout Props surface is read by regex on `interface Props` plus
  * the `= Astro.props` destructure (non-optional keys without a destructure
@@ -28,16 +35,37 @@ import { createRequire } from 'node:module';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_STATUS_LEAD = path.resolve(HERE, '..', 'kit', 'status-lead.js');
 
-const INLINE_SECTION = [
-  '  <section class="bg-surface-base text-role-body mx-auto flex min-h-[60vh] max-w-3xl flex-col justify-center px-6 py-24 text-center">',
-  '    <p class="text-role-muted text-sm font-semibold uppercase tracking-wide">{data.hero?.eyebrow}</p>',
-  '    <h1 class="text-role-heading mt-4 text-4xl font-bold tracking-tight sm:text-5xl">{data.hero?.title}</h1>',
-  '    <p class="text-role-muted mt-6 text-lg">{data.hero?.lead}</p>',
-  '    <h2 class="text-role-heading mt-10 text-2xl font-semibold">{data.block?.heading}</h2>',
-  '    <p class="text-role-muted mt-4 text-base">{data.block?.body}</p>',
-  "    <a class=\"bg-surface-elevated text-role-link mt-8 inline-flex items-center justify-center self-center rounded-md px-5 py-3 font-semibold hover:underline\" href=\"/\">{data.home ?? 'Return Home'}</a>",
-  '  </section>'
-].join('\n');
+// Produced when the project ships no src/components/StatusPanel.astro.
+const STATUS_PANEL_SOURCE = `---
+const { data } = Astro.props;
+---
+
+<section class="bg-surface-base text-role-body mx-auto flex min-h-[60vh] max-w-3xl flex-col justify-center px-6 py-24 text-center">
+  <p class="text-role-muted text-sm font-semibold uppercase tracking-wide">{data.hero?.eyebrow}</p>
+  <h1 class="text-role-heading mt-4 text-4xl font-bold tracking-tight sm:text-5xl">{data.hero?.title}</h1>
+  <p class="text-role-muted mt-6 text-lg">{data.hero?.lead}</p>
+  <h2 class="text-role-heading mt-10 text-2xl font-semibold">{data.block?.heading}</h2>
+  <p class="text-role-muted mt-4 text-base">{data.block?.body}</p>
+  <a class="bg-surface-elevated text-role-link mt-8 inline-flex items-center justify-center self-center rounded-md px-5 py-3 font-semibold hover:underline" href="/">{data.home ?? 'Return Home'}</a>
+</section>
+`;
+
+const STATUS_COPY = {
+  'thank-you': {
+    title: 'Thank you',
+    description: 'Submission received.',
+    hero: { eyebrow: 'Submission received', title: 'Thank you', lead: 'Your submission reached us.' },
+    block: { heading: 'What happens next', body: 'A team member will follow up shortly.' },
+    home: 'Return Home'
+  },
+  'form-error': {
+    title: 'Something went wrong',
+    description: 'The submission could not be sent.',
+    hero: { eyebrow: 'Submission failed', title: 'Something went wrong', lead: 'The submission could not be sent.' },
+    block: { heading: 'What to do', body: 'Try again, or reach us another way.' },
+    home: 'Return Home'
+  }
+};
 
 function relPosix(project, abs) {
   return path.relative(project, abs).split(path.sep).join('/');
@@ -177,12 +205,22 @@ function resolveTransport(project) {
 }
 
 /**
+ * Page data file for an emission target, keyed by full route: the same path
+ * under src/data/pages/ as the page holds under src/pages/.
+ */
+function dataRelOf(targetRel) {
+  return targetRel.replace(/^src\/pages\//, 'src/data/pages/').replace(/\.astro$/, '.json');
+}
+
+/**
  * @param {{project: string, entries: object[], statusLeadPath?: string}} input
- * @returns {{written: string[], preserved: object[], skipped: object[], findings: string[]}}
+ * @returns {{written: string[], written_data: string[], components_written: string[], preserved: object[], skipped: object[], findings: string[]}}
  */
 function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS_LEAD }) {
   const report = {
     written: [],
+    written_data: [],
+    components_written: [],
     preserved: [],
     skipped: [],
     findings: [],
@@ -209,7 +247,6 @@ function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS
 
   const layoutName = layoutPath ? componentName(path.basename(layoutPath, '.astro')) : 'Layout';
   const statusPanelPath = path.join(project, 'src', 'components', 'StatusPanel.astro');
-  const hasStatusPanel = fs.existsSync(statusPanelPath);
   const bindings = loadBindings(project);
   const forms = [];
   const seenKeys = new Set();
@@ -266,17 +303,45 @@ function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS
 
     if (layoutPath === null) continue; // STATUS_LAYOUT_MISSING already reported
 
-    const stem = path.basename(target.rel, '.astro');
-    const dataPath = path.join(project, 'src', 'data', 'pages', stem + '.json');
-    const data = readJson(dataPath);
+    const dataRel = dataRelOf(target.rel);
+    const dataPath = path.join(project, dataRel);
+    let data = readJson(dataPath);
 
     const wanted = ['title', 'description', ...props.filter((p) => !['title', 'description', 'noIndex'].includes(p))];
-    const exprs = {};
-    const unsatisfied = [];
+    let exprs = {};
+    let unsatisfied = [];
     for (const prop of wanted) {
       const expr = propExpr(data, prop);
       if (expr === null) unsatisfied.push(prop);
       else exprs[prop] = expr;
+    }
+    if (unsatisfied.length > 0 && data === null) {
+      // No project data at the route-mirrored path: produce it. meta.title /
+      // meta.description cover the first two wanted props; every remaining
+      // required layout prop gets a TODO slot and a seeded finding.
+      const copy = STATUS_COPY[target.kind];
+      const seeded = {
+        meta: { title: copy.title, description: copy.description },
+        hero: copy.hero,
+        block: copy.block,
+        home: copy.home
+      };
+      const seededProps = wanted.slice(2);
+      for (const prop of seededProps) seeded[prop] = 'TODO';
+      fs.mkdirSync(path.dirname(dataPath), { recursive: true });
+      fs.writeFileSync(dataPath, JSON.stringify(seeded, null, 2) + '\n');
+      data = seeded;
+      report.written_data.push(dataRel);
+      report.findings.push(seededProps.length > 0
+        ? 'STATUS_DATA_SEEDED:' + dataRel + ':' + seededProps.join(',')
+        : 'STATUS_DATA_SEEDED:' + dataRel);
+      exprs = {};
+      unsatisfied = [];
+      for (const prop of wanted) {
+        const expr = propExpr(data, prop);
+        if (expr === null) unsatisfied.push(prop);
+        else exprs[prop] = expr;
+      }
     }
     if (unsatisfied.length > 0) {
       const reasons = unsatisfied.map((prop) => 'STATUS_PROP_UNSATISFIED:' + prop);
@@ -305,6 +370,14 @@ function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS
       leadSrc = lead.src;
     }
 
+    // The project ships no status component: produce it once, before the
+    // first page that renders it. A project-authored panel is never touched.
+    if (!fs.existsSync(statusPanelPath)) {
+      fs.mkdirSync(path.dirname(statusPanelPath), { recursive: true });
+      fs.writeFileSync(statusPanelPath, STATUS_PANEL_SOURCE);
+      report.components_written.push('src/components/StatusPanel.astro');
+    }
+
     const attrs = [
       'title={' + exprs.title + '}',
       'description={' + exprs.description + '}',
@@ -315,7 +388,7 @@ function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS
     const frontmatter = [
       '---',
       "import " + layoutName + " from '" + relImport(abs, layoutPath) + "';",
-      hasStatusPanel ? "import StatusPanel from '" + relImport(abs, statusPanelPath) + "';" : null,
+      "import StatusPanel from '" + relImport(abs, statusPanelPath) + "';",
       "import data from '" + relImport(abs, dataPath) + "';",
       '---',
       ''
@@ -328,7 +401,7 @@ function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS
       children.push('initStatusLead(' + JSON.stringify({ transport: report.transport, forms }) + ');');
       children.push('  </script>');
     }
-    children.push(hasStatusPanel ? '  <StatusPanel data={data} />' : INLINE_SECTION);
+    children.push('  <StatusPanel data={data} />');
 
     const page = [
       ...frontmatter,
@@ -515,7 +588,7 @@ function selfTest() {
     statusLeadPath: lead
   });
   check('G: both routes emitted', JSON.stringify([...reportG.written].sort()) === JSON.stringify([
-    'src/pages/offers/a/thanks.astro', 'src/pages/offers/b/thanks.astro'
+    'src/pages/offers/a/thanks.astro', 'src/pages/offers/b/thanks.astro', 'src/pages/form-error.astro'
   ].sort()), JSON.stringify(reportG.written));
   check('G: own data per route', JSON.stringify([...(reportG.written_data ?? [])].sort()) === JSON.stringify([
     'src/data/pages/offers/a/thanks.json', 'src/data/pages/offers/b/thanks.json'
