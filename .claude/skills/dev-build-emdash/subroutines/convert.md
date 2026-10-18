@@ -80,7 +80,7 @@ Block types come from the kit block map plus a site-owned rows file `<compositio
 | `BLOCK_RENDERER_MISSING` | a mapped section has no `src/components/<name>.astro` | add the component file |
 | `FORMS_DECLARED` | the project declares forms | remove them; EmDash has no forms until #269, stay static |
 | `FORMS_YAML_INVALID` | the forms declaration is unreadable or not a list | fix or remove the declaration |
-| `WORKER_UPLOADS` | the deploy config records `worker.uploads` | remove the upload bucket; EmDash has no uploads until #269 |
+| `WORKER_UPLOADS` | the deploy config records `worker.uploads` | keep the static runtime until a supported path keeps old upload links working |
 | `DEPLOY_CONFIG_INVALID` | the deploy config is missing or unreadable | fix the deploy config |
 | `GENERATED_FILE_CHANGED` | a file write-profile generated changed or vanished since the conversion | restore it, or delete it and re-run clean |
 | `COMPOSITION_INVALID` | a composition map is unreadable or lacks its required shape | fix the composition file |

@@ -628,7 +628,7 @@ function uploadFindings(projectDir: string, deployConfigPath: string): FitFindin
     code: "WORKER_UPLOADS",
     path: at,
     detail: at + " records worker.uploads" + (typeof bucket === "string" ? " (bucket_name " + bucket + ")" : ""),
-    fix: "remove the recorded upload bucket or keep the static runtime until #269",
+    fix: "keep the static runtime until a supported path keeps old upload links working",
   }];
 }
 
