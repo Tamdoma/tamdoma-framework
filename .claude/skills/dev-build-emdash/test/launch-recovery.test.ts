@@ -330,6 +330,25 @@ for (const pending of pendingStates) {
   });
 }
 
+test("recovery drains an initially running build after deleting its trigger", async () => {
+  const fixture: RecoveryFixture = await setupRecoveryFixture();
+  await writeOpenRecord(fixture);
+  await writeLaunchJson(fixture, { version: 1 });
+  const running: BuildRow = { build_uuid: "build-inflight", status: "running", build_outcome: null };
+  const finished: BuildRow = { build_uuid: "build-inflight", status: "stopped", build_outcome: "success" };
+  const stub: RecoveryStub = newRecoveryStub({ buildsQueue: [[running], [running], [finished]] });
+  const { deps }: ReturnType<typeof recoveryDeps> = recoveryDeps(stub);
+  const result = await recoverGateClose(
+    { evidenceDir: fixture.evidenceDir, recordPath: fixture.recordPath, deployConfigPath: fixture.deployConfigPath, projectRoot: fixture.projectRoot },
+    deps,
+  );
+  expect(result).toEqual({ closed: true, recovered: true });
+  expect(stub.order).toEqual([...EXPECTED_CLOSE_ORDER.slice(0, -2), "listWorkerBuilds", ...EXPECTED_CLOSE_ORDER.slice(-2)]);
+  expect(stub.sleeps).toEqual([15_000]);
+  const recovered: LaunchJson = JSON.parse(await readFile(fixture.launchJsonPath, "utf8")) as LaunchJson;
+  expect(recovered.recovery?.buildPolls).toBe(2);
+});
+
 test("a build appearing between the first builds read and the trigger delete is caught by the post-delete read", async () => {
   const fixture = await setupRecoveryFixture();
   await writeOpenRecord(fixture);
