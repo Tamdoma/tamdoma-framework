@@ -54,6 +54,8 @@ issues/seeds/
 # The cadence fixture's control root is canonical .spec state by design.
 !.claude/skills/write-satellite-publish-cadence/test/fixtures/**/.spec
 # <<< tamdoma-framework <<<
+# Live-proof reports are per-run evidence, not source.
+.claude/skills/dev-cf-workers-deploy/test/live/out/
 issues/open/**/*.log
 issues/parked/**/*.log
 issues/chart/*/direct/**/*.log
