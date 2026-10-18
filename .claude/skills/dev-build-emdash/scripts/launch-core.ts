@@ -30,6 +30,7 @@
 import { chmod, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { load as loadYaml } from "js-yaml";
 import { readSecret } from "../../_shared/libraries/secret-env";
 import { writeYamlAtomic } from "../../_shared/libraries/atomic-write";
@@ -428,7 +429,7 @@ const POST_CLOSE_WAIT_MS = 20_000;
 const GATE_CREDENTIALS_NAME = "access-gate.credentials.json";
 const PLACEHOLDER_MARKER = "emdash-launch-placeholder";
 const PLACEHOLDER_MARKER_HEADER = "x-launch-placeholder";
-const PLACEHOLDER_KIT_CONFIG = new URL("../kit/placeholder-worker/wrangler.jsonc", import.meta.url).pathname;
+const PLACEHOLDER_KIT_CONFIG = fileURLToPath(new URL("../kit/placeholder-worker/wrangler.jsonc", import.meta.url));
 const RECOVERY_BUILD_POLL_INTERVAL_MS = 15_000;
 const RECOVERY_BUILD_POLL_BUDGET_MS = 600_000;
 const TERMINAL_BUILD_OUTCOMES: ReadonlySet<string> = new Set(["success", "fail", "skipped", "cancelled", "terminated"]);
@@ -918,8 +919,10 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
   return { launchJsonPath };
 }
 
+const ANSI_ESCAPE_PATTERN: RegExp = new RegExp(String.fromCharCode(27) + "\\[[0-9;]*m", "g");
+
 const parsePlaceholderVersionId = (output: string): string | null => {
-  const stripped: string = output.replace(/\x1b\[[0-9;]*m/g, "");
+  const stripped: string = output.replace(ANSI_ESCAPE_PATTERN, "");
   const match: RegExpMatchArray | null = stripped.match(/^(?:Current )?Version ID:\s*(\S+)/m);
   return match === null ? null : match[1];
 };
