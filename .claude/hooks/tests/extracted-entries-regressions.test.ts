@@ -89,6 +89,27 @@ test('secondary pages require the metadata consumed by their prose layout', () =
   });
 });
 
+test('required gallery images cannot have blank media targets', () => {
+  withLandingFixture((root: string): void => {
+    const file: string = join(root, 'data/landing.json');
+    const page: { sections: { gallery: { images: { url: string }[] } } } =
+      JSON.parse(readFileSync(file, 'utf8'));
+    writeFileSync(file, JSON.stringify({
+      ...page,
+      sections: {
+        ...page.sections,
+        gallery: { ...page.sections.gallery, images: page.sections.gallery.images.map(
+          (image: { url: string }): { url: string } => ({ ...image, url: '' })),
+        },
+      },
+    }));
+    const result: SpawnSyncReturns<string> = checkLanding(root);
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('gallery unresolved-ref images[0].url=');
+  });
+});
+
 test('source-backed blocks must fit the actual array Props', () => {
   const root: string = mkdtempSync(join(tmpdir(), 'extracted-props-'));
   try {
