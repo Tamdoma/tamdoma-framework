@@ -86,7 +86,7 @@ bun .claude/skills/_shared/scripts/read-landing-census.ts <landing_copy_path>
 
 It returns `{ basePage, legalPages, sections, variantPages }` read from `landing-page.md`, `disclaimer.md`, `privacy-policy.md`, and `prep/section-sequence.md`. The page list is the base page (`landing-page`, url `/<offer_slug>`, content file `landing-page.md`) plus one SECONDARY entry per legal page (`disclaimer`, `privacy-policy`). Template types count zero.
 
-Section identity for `content_source` and `binding.sources` on this path is the kebab-cased census section id: strip a `(...)` qualifier, lowercase, and turn every non-alphanumeric run into `-`, in section-sequence order. Compositions bind these ids, never IA section names.
+Section identity for `content_source` and `binding.sources` on this path is the kebab-cased census section id: strip a `(...)` qualifier, lowercase, and turn every non-alphanumeric run into `-`, in section-sequence order. Compositions bind these ids, never IA section names and never the `##` headings inside `landing-page.md` (a heading like `## Hero Section` is a label, not a source id).
 
 ### Step 2: Classify by Composition Strategy
 

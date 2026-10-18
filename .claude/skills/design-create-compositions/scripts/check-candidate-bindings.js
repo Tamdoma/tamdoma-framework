@@ -202,12 +202,16 @@ function splitH2Blocks(body) {
 }
 
 // The census is the section authority: the Nth `##` block takes the Nth census
-// name. A count mismatch keys the whole file by its stem rather than inventing
-// ids for the extra block or the missing name.
+// name. Extra trailing blocks (the writer template's metadata H2s after the
+// last census section) key under the file stem, which no census name claims.
+// Fewer blocks than names is a real shape break: the whole file keys by stem
+// rather than inventing ids for a missing section.
 function censusSections(body, names, stem) {
   const blocks = splitH2Blocks(body);
-  if (blocks.length !== names.length) return new Map([[stem, body]]);
-  return new Map(names.map((name, index) => [kebabId(name), blocks[index]]));
+  if (blocks.length < names.length) return new Map([[stem, body]]);
+  const sections = new Map(names.map((name, index) => [kebabId(name), blocks[index]]));
+  if (blocks.length > names.length) sections.set(stem, blocks.slice(names.length).join('\n'));
+  return sections;
 }
 
 function walkMarkdown(dir) {
