@@ -30,6 +30,7 @@ import type { SiteGeography } from '../../../workspaces/seo/satellite-network/li
 import {
   affectedSites,
   effectiveIdeas,
+  openCycleSite,
   type CycleIdea
 } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { effectiveSiteDomain } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
@@ -72,12 +73,14 @@ import {
   applyDilutorSwaps,
   hashOrder,
   largestRemainder,
+  readRecordedDilutorFits,
   type AnchorDistribution,
   type AnchorSummary,
   type AnchorType,
   type DilutorSwap,
   type DilutorsFile,
   type FrozenCitation,
+  type RecordedDilutorFit,
   type SitePlacement
 } from './link-allocator';
 import { ChromePlanHalt, parseChromePlan, planChrome } from './chrome-plan';
@@ -241,6 +244,7 @@ interface AffectedPlanState {
   drawnSitemap: Sitemap;
   sitemap: Sitemap;
   emittedSlugs: Set<string>;
+  fitBySlug: Map<string, RecordedDilutorFit[]>;
   swaps: DilutorSwap[];
   snapshot: { tree_root: string } | null;
 }
@@ -703,6 +707,13 @@ async function planSites(
     }
   }
 
+  // plan D8: a present drip-proposal.json binds appended pages through the
+  // open cycle's per-site suggestions_sha256; absent, the digest draw stays.
+  const recordedFits = readRecordedDilutorFits(
+    networkId,
+    (siteId) => openCycleSite(ledger, siteId)?.site.suggestions_sha256 ?? null
+  );
+
   // planPoolsExist and peerState already ran, so the preview is certified and
   // its run_failures stay empty; checked anyway so a silent deviation fails.
   const preview = await previewSiteDraws({
@@ -817,10 +828,14 @@ async function planSites(
       }
 
       const ideasNow = effectiveIdeas(ledger, siteId);
+      const recordedSiteFits = recordedFits?.get(siteId);
       const emittedSlugs = new Set<string>();
+      const fitBySlug = new Map<string, RecordedDilutorFit[]>();
       for (const entry of ideasNow) {
         if (entry.idea.kind !== 'new_article' || entry.planned_slug === null || emittedSlugs.has(entry.planned_slug)) continue;
         emittedSlugs.add(entry.planned_slug);
+        const fit = recordedSiteFits?.get(entry.idea.idea_id);
+        if (fit !== undefined) fitBySlug.set(entry.planned_slug, fit);
       }
       const appended = (draw.appended ?? []) as Sitemap['pages'];
       const sitemap: Sitemap = { ...drawnSitemap, pages: [...drawnSitemap.pages, ...appended] };
@@ -835,6 +850,7 @@ async function planSites(
         drawnSitemap,
         sitemap,
         emittedSlugs,
+        fitBySlug,
         swaps: collectSwaps(ideasNow),
         snapshot: draw.snapshot ?? null
       });
@@ -914,19 +930,34 @@ async function planSites(
       const emittedPages = state.sitemap.pages.slice(drawnPageCount);
       if (emittedPages.length > 0) {
         // Appended pages get dilutors only: no client link, no anchor quota.
+        // plan D8: an appended page whose idea carries a recorded fit takes it
+        // verbatim; the rest draw from the citation pool as before.
         const usedUrls = new Set(dilutors.pages.flatMap((page) => page.dilutors.map((entry) => entry.url)));
         // A page the dilutors file already records keeps its entries verbatim;
         // only pages it does not hold yet draw.
         const unrecorded = emittedPages.filter((page) => !dilutors.pages.some((entry) => entry.slug === page.slug));
+        const drawnPages = unrecorded.filter((page) => !state.fitBySlug.has(page.slug));
+        const drawnBySlug = new Map<string, DilutorsFile['pages'][number]['dilutors']>(
+          drawnPages.length === 0
+            ? []
+            : allocateDilutors(drawnPages, site.site_id, citations, config.dilutor_count_range, seed, now, usedUrls).pages
+              .map((page): [string, DilutorsFile['pages'][number]['dilutors']] => [page.slug, page.dilutors])
+        );
+        const appendedDilutors = unrecorded.map((page): DilutorsFile['pages'][number] => {
+          const fit = state.fitBySlug.get(page.slug);
+          return {
+            slug: page.slug,
+            dilutors: fit === undefined
+              ? drawnBySlug.get(page.slug)!
+              : fit.map((entry) => ({ url: entry.url, title: entry.title, source: 'fresh' as const, verified_at: now }))
+          };
+        });
         linkPlan = {
           ...linkPlan,
           total_pages: state.sitemap.pages.length,
           pages: [...linkPlan.pages, ...emittedPages.map((page) => ({ slug: page.slug, page_kind: page.page_kind, cross_links: [] as never[] }))]
         };
-        if (unrecorded.length > 0) {
-          const appendedDilutors = allocateDilutors(unrecorded, site.site_id, citations, config.dilutor_count_range, seed, now, usedUrls);
-          dilutors = { ...dilutors, pages: [...dilutors.pages, ...appendedDilutors.pages] };
-        }
+        dilutors = { ...dilutors, pages: [...dilutors.pages, ...appendedDilutors] };
       }
       if (state.swaps.length > 0) {
         const swapped = applyDilutorSwaps(linkPlan, dilutors, state.swaps);

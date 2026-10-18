@@ -55,7 +55,7 @@ import {
   type SitemapPage
 } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
 import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
-import { digestMod, type FrozenCitation } from '../../arch-plan-satellite-network/scripts/link-allocator';
+import { digestMod, readRecordedDilutorFits, type FrozenCitation } from '../../arch-plan-satellite-network/scripts/link-allocator';
 import { siteSeed } from '../../arch-plan-satellite-network/scripts/init';
 
 export type DrawStatus = 'drawn' | 'failed' | 'blocked' | 'peer';
@@ -568,6 +568,12 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
   }
   const bans = loadPoolSmellBans();
   const rules = JSON.parse(readFileSync(join(sitemapSkillData, 'parent-child-rules.json'), 'utf8')) as ParentChildRules;
+  // plan D8: a present drip-proposal.json binds appended pages through the open
+  // cycle's per-site suggestions_sha256; absent, the digest draw stays in charge.
+  const recordedFits = readRecordedDilutorFits(
+    config.network_id,
+    (siteId) => (simLedger === null ? null : openCycleSite(simLedger, siteId)?.site.suggestions_sha256 ?? null)
+  );
 
   const blacklist: BlacklistCell[] = [];
   const contactSlugBlacklist = new Set<string>();
@@ -659,6 +665,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
 
     // Emitted pages: resolution simulates on the in-memory ledger clone.
     let snapshot: { tree_root: string } | null = null;
+    let emitted: CycleIdea[] = [];
     let appended: SitemapPage[] = [];
     let decisions: IdeaDecision[] = [];
     let cycleId: string | null = null;
@@ -689,7 +696,8 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
           ledgerView = applyIdeaDecisions(ledgerView, cycleEntry.cycle_id, siteId, decisions);
           simLedger = ledgerView;
         }
-        appended = appendedPages(site, emittedIdeas(ledgerView, siteId), drawnSitemap.pages, rules);
+        emitted = emittedIdeas(ledgerView, siteId);
+        appended = appendedPages(site, emitted, drawnSitemap.pages, rules);
       } catch (error) {
         const err = error as Error;
         sites[index] = {
@@ -712,10 +720,14 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
     // the shortage check mirrors its pool-size guard without drawing URLs.
     const range = config.dilutor_count_range;
     const dilutor_counts: Record<string, number> = {};
-    const perPageCounts = (pages: SitemapPage[]): number[] =>
-      pages.map((page) => digestMod(page.slug + '|' + seed, range.max - range.min + 1) + range.min);
-    const drawnCounts = perPageCounts(drawnSitemap.pages);
-    const appendedCounts = perPageCounts(appended);
+    const digestCount = (page: SitemapPage): number =>
+      digestMod(page.slug + '|' + seed, range.max - range.min + 1) + range.min;
+    const drawnCounts = drawnSitemap.pages.map(digestCount);
+    // plan D8: a bound proposal records an appended page's fit; its length is
+    // the count, and its URLs come from outside the citation pool.
+    const recordedSiteFits = recordedFits?.get(siteId);
+    const appendedFits = appended.map((_, at) => recordedSiteFits?.get(emitted[at].idea.idea_id)?.length);
+    const appendedCounts = appended.map((page, at) => appendedFits[at] ?? digestCount(page));
     drawnSitemap.pages.forEach((page, at) => {
       dilutor_counts[page.slug] = drawnCounts[at];
     });
@@ -723,7 +735,7 @@ export async function previewSiteDraws(args: PreviewArgs): Promise<DrawPreview> 
       dilutor_counts[page.slug] = appendedCounts[at];
     });
     const drawnNeeded = drawnCounts.reduce((sum, count) => sum + count, 0);
-    const appendedNeeded = appendedCounts.reduce((sum, count) => sum + count, 0);
+    const appendedNeeded = appendedCounts.reduce((sum, count, at) => sum + (appendedFits[at] === undefined ? count : 0), 0);
     const dilutor_shortage = drawnNeeded > citations.length
       ? { needed: drawnNeeded, available: citations.length }
       : appendedNeeded > Math.max(0, citations.length - drawnNeeded)

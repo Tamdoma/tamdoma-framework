@@ -11,7 +11,8 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
-import { sha256 } from '../../../hooks/infrastructure/hash-canonical';
+import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
+import { networkProposalPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import type { Sitemap, SitemapPage } from './schema-mapper';
 
 export type AnchorType = 'branded' | 'partial_match' | 'naked' | 'exact_match';
@@ -171,6 +172,40 @@ function anchorText(type: AnchorType, page: SitemapPage, sitemap: Sitemap, clien
   if (type === 'naked') return hostnameOf(clientUrl);
   if (type === 'partial_match') return sitemap.niche;
   return page.display_title;
+}
+
+export interface RecordedDilutorFit {
+  url: string;
+  title: string;
+}
+
+interface ProposalSite {
+  site_id: string;
+  new_articles: Array<{ idea_id: string; dilutor_fit: RecordedDilutorFit[] }>;
+}
+
+// plan D8: the recorded dilutor fit per site and idea, read from the network's
+// drip-proposal.json. Absent file -> null and the digest draw stays in charge.
+// Present -> the file binds the open cycle through each site entry's
+// suggestions_sha256; a disagreeing entry refuses PROPOSAL_BINDING_MISMATCH.
+export function readRecordedDilutorFits(
+  networkId: string,
+  suggestionsSha256: (siteId: string) => string | null
+): Map<string, Map<string, RecordedDilutorFit[]>> | null {
+  const proposalPath = networkProposalPath(networkId);
+  if (!fs.existsSync(proposalPath)) return null;
+  const proposal = readJson<{ sites: ProposalSite[] }>(proposalPath);
+  const fits = new Map<string, Map<string, RecordedDilutorFit[]>>();
+  for (const site of proposal.sites) {
+    const expected = suggestionsSha256(site.site_id);
+    if (expected === null) continue;
+    const actual = sha256(stableJsonForHash(site as never));
+    if (actual !== expected) {
+      refuse('PROPOSAL_BINDING_MISMATCH', { proposal: proposalPath, site_id: site.site_id, expected, actual });
+    }
+    fits.set(site.site_id, new Map(site.new_articles.map((idea) => [idea.idea_id, idea.dilutor_fit])));
+  }
+  return fits;
 }
 
 // Dilutor draw for any page list: per-page count sha256(slug|seed) mod
