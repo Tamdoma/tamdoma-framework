@@ -89,7 +89,8 @@
           "First assembly flagged unknown_proper_noun on the H1 Drain Service (fixed with sentence case) and evidence schema gaps (_schema_version, slug, applied_ideas as objects with cycle_id and idea_id), all fixed in-session."
         ]
       },
-      "recorded_at": "2026-10-08T02:53:20.240Z"
+      "recorded_at": "2026-10-08T02:53:20.240Z",
+      "log_fingerprint": "37d000b8e626f6de2c0c7c6cfeca867577e00acf9ce4cd0fe2340058e5698b16"
     }
   ],
   "eval_error": null,

@@ -11,7 +11,9 @@
  *
  * verification-gate (checker complaint): prevents spawns while a triaged
  * checker complaint stays unresolved for its phase. Accepts the complaint once
- * its disposition is accepted and current.
+ * its disposition is accepted and current, or a re-run of the complained
+ * skill in its phase, which a slot-rendered dispatch reaches only through the
+ * handoff's declared skill (live-replay run 8 deadlock).
  *
  * effort-failure: prevents later spawns after a dispatch ran a pinned skill at
  * an effort other than its pin. Accepts unverified effort entries, which hold
@@ -37,10 +39,18 @@ const rule: Rule = {
     const result = makeRuleResult();
     const state = readHookState();
     const fresh = readResidueFreshness();
-    const isGateRerun = (skill: string | undefined, phase: string): boolean => invocation.skillName !== null
-      && skill !== undefined
-      && invocation.skillName.toLowerCase() === skill.toLowerCase()
-      && (!invocation.handoff?.phase || !phase || invocation.handoff.phase === phase);
+    const isGateRerun = (skill: string | undefined, phase: string): boolean => {
+      if (skill === undefined) {
+        return false;
+      }
+      // A slot-rendered rerun names the meta slot, not the failed worker, so
+      // the invoked skill OR the skill its handoff declares may carry it.
+      const declared = invocation.handoff?.skill;
+      const sameSkill = (invocation.skillName !== null && invocation.skillName.toLowerCase() === skill.toLowerCase())
+        || (typeof declared === 'string' && declared.toLowerCase() === skill.toLowerCase());
+      return sameSkill
+        && (!invocation.handoff?.phase || !phase || invocation.handoff.phase === phase);
+    };
     const findings = Object.entries(listPendingVerificationGates());
     if (findings.length > 0) {
       // Accepted-current findings admit; every other finding still blocks.

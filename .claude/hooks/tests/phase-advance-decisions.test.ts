@@ -1562,6 +1562,39 @@ test('admission: a second blueprint dispatch on an unfinished window key is refu
   expect(rec.completed_at).toBeUndefined();
 });
 
+test('admission: an unfinished record from an ended session is reclaimed', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const h = phaseHandoff('test-pa-worker', 'a1', 'test-adv-basic');
+  writeHandoff(h.abs, h.handoff);
+  const transcript = path.join(TEMP_ROOT, 'dead-session.jsonl');
+  fs.writeFileSync(transcript, JSON.stringify({ type: 'assistant' }) + '\n' + JSON.stringify({ type: 'cost-state' }) + '\n');
+  openDeclaredOutputAuthority(handoffArg(h.abs), h.handoff, {
+    sessionId: 'session-dead', skillName: 'test-pa-worker', callerTranscriptPath: transcript
+  });
+  openDeclaredOutputAuthority(handoffArg(h.abs), h.handoff, {
+    sessionId: 'session-retry', skillName: 'test-pa-worker'
+  });
+  const rec = dispatches()[dispatchKey(h.abs)];
+  expect(rec.session_id).toBe('session-retry');
+  expect(rec.completed_at).toBeUndefined();
+});
+
+test('admission: an unfinished record from a live session still refuses', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const h = phaseHandoff('test-pa-worker', 'a1', 'test-adv-basic');
+  writeHandoff(h.abs, h.handoff);
+  const transcript = path.join(TEMP_ROOT, 'live-session.jsonl');
+  fs.writeFileSync(transcript, JSON.stringify({ type: 'assistant' }) + '\n');
+  openDeclaredOutputAuthority(handoffArg(h.abs), h.handoff, {
+    sessionId: 'session-live', skillName: 'test-pa-worker', callerTranscriptPath: transcript
+  });
+  expect(() => openDeclaredOutputAuthority(handoffArg(h.abs), h.handoff, {
+    sessionId: 'session-retry', skillName: 'test-pa-worker'
+  })).toThrow(/unfinished dispatch record/);
+});
+
 test('accept: failed manifest record closes after acceptance without a superseding dispatch', () => {
   resetAll();
   blueprintState('test-adv-par', 'units', 0);

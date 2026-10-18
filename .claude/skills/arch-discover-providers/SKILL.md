@@ -59,6 +59,9 @@ routes:
     - discovery/search-pools-citations
     - finalize/build-providers-file
     - finalize/build-pools-file
+  finalize:
+    - finalize/build-providers-file
+    - finalize/build-pools-file
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-discover-providers "$ARGUMENTS" --page 1`

@@ -205,6 +205,19 @@ test('placeholder text in an existing obligation still fails', () => {
   expect(result.checks.some((check) => check.name === 'placeholder' && !check.passed)).toBe(true);
 });
 
+test('an unsubstituted [Your X] slot fails; a real link starting with Your passes', () => {
+  const slot = repoStylePath(writeTempFile('deliverables/slot.md', 'Call us at [Your Phone Number] today.\n'));
+  const link = repoStylePath(writeTempFile('deliverables/link.md', 'See [Your Drinking Water report](https://example.com/report) for details.\n'));
+  const slotLog = writeFactsLog('slot', { skill: FILE_SKILL });
+  const linkLog = writeFactsLog('link', { skill: FILE_SKILL });
+
+  const failed = runDeliverableVerification(slotLog, routeHandoff(FILE_SKILL, 'default', { output_path: slot }, slotLog), FILE_SKILL);
+  const passed = runDeliverableVerification(linkLog, routeHandoff(FILE_SKILL, 'default', { output_path: link }, linkLog), FILE_SKILL);
+
+  expect(failed.checks.some((check) => check.name === 'placeholder' && !check.passed)).toBe(true);
+  expect(passed.checks.some((check) => check.name === 'placeholder' && !check.passed)).toBe(false);
+});
+
 test('missing handoff output is a structured failure', () => {
   const missing = repoStylePath(path.join(TEMP_ROOT, 'missing', 'handoff-out.md'));
   const logPath = writeFactsLog('handoff-out', { skill: 'x' });

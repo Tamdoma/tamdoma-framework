@@ -14,12 +14,14 @@ import * as path from 'path';
 import { afterAll, afterEach, expect, test } from 'bun:test';
 import {
   consumerPaths,
+  dispatchOutcome,
   runBatchChunk,
-  slotPoolSize,
   watchDispatchCapture,
   type BatchChunkJob,
   type BatchChunkSeams,
+  type ConsumerPaths,
 } from '../../workflow/scripts/run-satellite-live-replay';
+import { slotGroupMembers } from '../../workflow/scripts/lib/satellite-replay-consumer';
 import {
   launchSkillSession,
   launchSkillSessionAsync,
@@ -132,6 +134,36 @@ test('a settled-failed launcher throws after the chunk joins, chunk 2 never laun
   await expect(runBatchChunk(consumer, paths, 'content-writing', makeJobs(6), seams)).rejects.toThrow('boom-slot-2');
   expect(launched).toEqual([0, 1, 2, 3]); // chunk 2 (jobs 4-5) never started
   expect(settled.slice(0, 4)).toEqual([true, true, true, true]); // all four joined
+});
+
+test('a later chunk failure retains every fulfilled session exactly once', async () => {
+  for (const failure of ['watch', 'completion'] as const) {
+    const consumer: { root: string } = { root: tempDir('batch-records-') };
+    const paths: ConsumerPaths = consumerPaths(consumer.root, 'net-records');
+    const error: Error = new Error(failure);
+    const seams: BatchChunkSeams = {
+      launch: (job) => Promise.resolve({
+        done: new Promise<SessionRecord>((resolve, reject) => {
+          setTimeout(() => {
+            if (failure === 'completion' && job.slot === 'meta-batch-slot-6') reject(error);
+            else resolve(makeRecord(job.slot));
+          }, 5);
+        }),
+      }),
+      watchDispatch: (job) => failure === 'watch' && job.slot === 'meta-batch-slot-6'
+        ? Promise.reject(error)
+        : Promise.resolve(null),
+      release: () => {},
+    };
+    const result: SessionRecord[] | Error = await runBatchChunk(consumer, paths, 'content-writing', makeJobs(6), seams)
+      .catch((caught: Error & { records: SessionRecord[] }): Error => {
+        expect(caught.records.map((record: SessionRecord): string => record.session_id)).toEqual(
+          makeJobs(failure === 'watch' ? 6 : 5).map((job: BatchChunkJob): string => job.slot),
+        );
+        return caught;
+      });
+    expect(result).toBe(error);
+  }
 });
 
 test('a watch failure aborts the chunk mid-launch and still joins in-flight dones', async () => {
@@ -279,6 +311,34 @@ test('watchDispatchCapture resolves once the pretool lands and the record binds'
   await pending; // resolves only after BOTH sightings
 });
 
+test('watchDispatchCapture resolves on the admission record alone (tool_use_id match, no agent_id)', async () => {
+  // Live hook binding stamps agent_id only when the worker's forked response
+  // lands at its completion; the admission record's tool_use_id is the bind
+  // the chunked lane needs before releasing the lease.
+  const consumer = tempDir('watch-admit-');
+  const captureDir = path.join(consumer, '.temp', 'hook-capture');
+  fs.mkdirSync(captureDir, { recursive: true });
+  const hookStateFile = path.join(consumer, 'state.json');
+  const pending = watchDispatchCapture({
+    slot: 'meta-batch-slot-1',
+    handoff_rel: '.spec/handoffs/h1.json',
+    captureDir,
+    knownPretools: new Set<string>(),
+    hookStateFile,
+    timeoutMs: 5000,
+    pollMs: 10,
+  });
+  setTimeout(() => writePretool(captureDir, 'tu-1', 'meta-batch-slot-1'), 15);
+  setTimeout(() => {
+    fs.writeFileSync(hookStateFile, JSON.stringify({
+      skill_dispatches: {
+        '.spec/handoffs/h1.json': { session_id: 'sess-x', tool_use_id: 'tu-1' },
+      },
+    }));
+  }, 30);
+  await pending;
+});
+
 test('watchDispatchCapture ignores pre-existing and foreign-slot pretools, then times out naming slot and phase', async () => {
   const consumer = tempDir('watch-miss-');
   const captureDir = path.join(consumer, '.temp', 'hook-capture');
@@ -299,12 +359,43 @@ test('watchDispatchCapture ignores pre-existing and foreign-slot pretools, then 
   await expect(pending).rejects.toThrow(/content-writing.*meta-batch-slot-2/);
 });
 
-test('slotPoolSize returns the member count of slot-1 group tier', () => {
+test('dispatchOutcome reads passed attempts preserved after the hot record retires', () => {
+  const consumer = tempDir('outcome-');
+  const stateFile = path.join(consumer, 'state.json');
+  fs.writeFileSync(stateFile, JSON.stringify({
+    skill_dispatches: {},
+    attempt_records: {
+      '.spec/handoffs/h1.json:1': { handoff_path: '.spec/handoffs/h1.json', completion_outcome: 'passed' },
+      '.spec/handoffs/h2.json:1': { handoff_path: '.spec/handoffs/h2.json', completion_outcome: 'blocked' },
+    },
+  }));
+  expect(dispatchOutcome(stateFile, '.spec/handoffs/h1.json')).toEqual({ done: true, passed: true });
+  expect(dispatchOutcome(stateFile, '.spec/handoffs/h2.json')).toEqual({ done: true, passed: false });
+  expect(dispatchOutcome(stateFile, '.spec/handoffs/h3.json')).toEqual({ done: false, passed: false });
+});
+
+test('dispatchOutcome prefers a live skill_dispatches record over older attempts', () => {
+  const consumer = tempDir('outcome-');
+  const stateFile = path.join(consumer, 'state.json');
+  fs.writeFileSync(stateFile, JSON.stringify({
+    skill_dispatches: {
+      '.spec/handoffs/h1.json': { completed_at: 2, completion_outcome: 'blocked' },
+    },
+    attempt_records: {
+      '.spec/handoffs/h1.json:1': { handoff_path: '.spec/handoffs/h1.json', completion_outcome: 'passed' },
+    },
+  }));
+  // A blocked latest attempt in the hot table wins over an older passed
+  // attempt: the rerun must still happen.
+  expect(dispatchOutcome(stateFile, '.spec/handoffs/h1.json')).toEqual({ done: true, passed: false });
+});
+
+test('slotGroupMembers returns the members of the worker skill\'s group tier', () => {
   const root = tempDir('slot-pool-');
-  fs.mkdirSync(path.join(root, '.claude', 'skills', 'meta-batch-slot-1'), { recursive: true });
+  fs.mkdirSync(path.join(root, '.claude', 'skills', 'worker-skill'), { recursive: true });
   fs.writeFileSync(
-    path.join(root, '.claude', 'skills', 'meta-batch-slot-1', 'SKILL.md'),
-    '---\nname: meta-batch-slot-1\nmodel: claude-opus-5-5\neffort: medium\n---\n'
+    path.join(root, '.claude', 'skills', 'worker-skill', 'SKILL.md'),
+    '---\nname: worker-skill\nmodel: claude-opus-5-5\neffort: medium\n---\n'
   );
   fs.mkdirSync(path.join(root, '.claude', 'skills', '_shared', 'constants'), { recursive: true });
   fs.writeFileSync(
@@ -317,20 +408,20 @@ test('slotPoolSize returns the member count of slot-1 group tier', () => {
       ],
     })
   );
-  expect(slotPoolSize(root)).toBe(3);
+  expect(slotGroupMembers(root, 'worker-skill')).toEqual(['meta-batch-slot-1', 'meta-batch-slot-2', 'meta-batch-slot-3']);
 });
 
-test('slotPoolSize throws when no group matches slot-1 pin', () => {
+test('slotGroupMembers throws when no group matches the worker pin', () => {
   const root = tempDir('slot-pool-');
-  fs.mkdirSync(path.join(root, '.claude', 'skills', 'meta-batch-slot-1'), { recursive: true });
+  fs.mkdirSync(path.join(root, '.claude', 'skills', 'worker-skill'), { recursive: true });
   fs.writeFileSync(
-    path.join(root, '.claude', 'skills', 'meta-batch-slot-1', 'SKILL.md'),
-    '---\nname: meta-batch-slot-1\nmodel: claude-opus-5-5\neffort: medium\n---\n'
+    path.join(root, '.claude', 'skills', 'worker-skill', 'SKILL.md'),
+    '---\nname: worker-skill\nmodel: claude-opus-5-5\neffort: medium\n---\n'
   );
   fs.mkdirSync(path.join(root, '.claude', 'skills', '_shared', 'constants'), { recursive: true });
   fs.writeFileSync(
     path.join(root, '.claude', 'skills', '_shared', 'constants', 'batch-slot-pool.json'),
     JSON.stringify({ groups: [] })
   );
-  expect(() => slotPoolSize(root)).toThrow('batch slot pool has no group');
+  expect(() => slotGroupMembers(root, 'worker-skill')).toThrow('batch slot pool has no group');
 });

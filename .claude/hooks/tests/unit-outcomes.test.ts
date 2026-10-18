@@ -323,6 +323,32 @@ describe('criterion 8 head: two attempts combine and re-evaluation is idempotent
     const again = readOutcomes(dir);
     expect(Object.values(again.requests)[0].units.u2.attempts).toHaveLength(2);
   });
+
+  test('a retry on the same handoff id lands as a new attempt after a killed run', () => {
+    const dir = scenarioDir('d8k');
+    const out1 = path.join(dir, 'out', 'u1.md');
+    writeFile(out1, 'one');
+    const manifest = writeManifest(dir, [{ unit_id: 'u1' }]);
+    const handoff = writeHandoff(dir, {
+      id: 'w-r1-b1', skill: 'test-batch-worker', manifestPath: manifest, unitIds: ['u1'],
+      itemPaths: { u1: out1 },
+    });
+    // Killed first run: no log on disk.
+    evaluateAttempt(handoff, null);
+    expect(readOutcomes(dir).requests[Object.keys(readOutcomes(dir).requests)[0]].units.u1.disposition).toBe('unresolved');
+    // The relaunched batch writes its log under the same handoff id.
+    const retryLog = writeLog(dir, 'test-batch-worker', [
+      { unit_id: 'u1', result: 'done', outputs: [out1] },
+    ], 'w-r1-b1.md');
+    const second = evaluateAttempt(handoff, retryLog);
+    expect(byId(second, 'u1').disposition).toBe('complete');
+    const request = Object.values(readOutcomes(dir).requests)[0];
+    expect(request.units.u1.disposition).toBe('complete');
+    expect(request.units.u1.attempts).toHaveLength(2);
+    // A second pass over the same log stays idempotent.
+    evaluateAttempt(handoff, retryLog);
+    expect(Object.values(readOutcomes(dir).requests)[0].units.u1.attempts).toHaveLength(2);
+  });
 });
 
 describe('criterion 1 tail: unfinishedUnits returns exactly the non-complete set', () => {

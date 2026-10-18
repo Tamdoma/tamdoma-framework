@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/dev-render-satellite/photos.schema.json",
+  "title": "Photos",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["_schema_version", "entries", "_content_hashes"],
+  "properties": {
+    "_schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "page", "placement", "target", "decorative"],
+        "properties": {
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "description": "File name inside 06-images/pages/<page>/"
+          },
+          "page": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Page slug; the entry's target resolves against this page's catalog"
+          },
+          "placement": {
+            "type": "string",
+            "enum": ["hero-background", "hero-image", "section-background", "inline"]
+          },
+          "target": {
+            "type": "string",
+            "minLength": 1,
+            "description": "hero for hero placements, a data-section id for section-background, <block-index>:before|after for inline"
+          },
+          "decorative": {
+            "type": "boolean"
+          },
+          "alt": {
+            "type": "string",
+            "description": "Image purpose in the page; required and non-empty unless decorative is true"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": { "decorative": { "const": false } }
+            },
+            "then": {
+              "required": ["alt"],
+              "properties": { "alt": { "type": "string", "minLength": 1 } }
+            }
+          }
+        ]
+      }
+    },
+    "_content_hashes": {
+      "type": "object",
+      "description": "sha256 of each page's post-frontmatter body at placement time; a mismatch halts PHOTO_PLACEMENT_STALE",
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    }
+  }
+}

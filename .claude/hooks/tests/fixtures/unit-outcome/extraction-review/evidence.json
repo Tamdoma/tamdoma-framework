@@ -90,7 +90,8 @@
           "services-electrical"
         ]
       },
-      "recorded_at": "2026-10-08T02:52:29.515Z"
+      "recorded_at": "2026-10-08T02:52:29.515Z",
+      "log_fingerprint": "24870f75e2f4a1e5a0752940eba342cdebfa29f5b56b382519a20abcb9019026"
     }
   ],
   "eval_error": null,

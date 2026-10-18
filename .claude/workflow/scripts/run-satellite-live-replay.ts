@@ -52,10 +52,14 @@ import {
 import {
   createReplayConsumer,
   seedFixtureNetwork,
+  researchFinalizeObjective,
+  readPinnedTier,
+  slotGroupMembers,
   readTrapHits,
   DirtyWorktreeError,
   type ReplayConsumer,
 } from './lib/satellite-replay-consumer';
+export { readPinnedTier };
 import { sampledPageFiles } from '../../skills/test-audit-satellite-network/scripts/audit-core';
 import { distRoute } from '../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { serveStatic } from '../../skills/_shared/libraries/static-http.mjs';
@@ -119,10 +123,10 @@ const REVIEW_PREP_SCRIPT = '.claude/skills/test-audit-satellite-network/scripts/
 const REVIEW_VERIFY_SCRIPT = '.claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts';
 const BATCH_LANE = '.claude/skills/_shared/scripts/batch-lane.ts';
 const RELEASE_LEASE_SCRIPT = '.claude/workflow/scripts/release-session-lease.ts';
-const SLOT_POOL_PATH = '.claude/skills/_shared/constants/batch-slot-pool.json';
 const HOOK_STATE_MODULE = '.claude/hooks/infrastructure/hook-state.ts';
 const E2E_SCRIPT_NAME = 'test:e2e:satellite-live-replay';
 const RESEARCH_SKILL = 'arch-discover-providers';
+const RESEARCH_ROUTE = 'finalize';
 const RESEARCH_SCRIPTS = '.claude/skills/arch-discover-providers/scripts';
 const RECORDED_00_REL = '.claude/workspaces/seo/satellite-network/test/fixture-network/00-network';
 const WRITE_BATCH_SKILL = 'write-satellite-batch';
@@ -137,7 +141,7 @@ const CONTENT_MANIFEST = '_content-manifest.yaml';
 const REVIEW_MANIFEST = '08-review/review-manifest.yaml';
 
 const USAGE = [
-  'usage: run-satellite-live-replay.ts [--evidence-dir <dir>]',
+  'usage: run-satellite-live-replay.ts [--fixture-root <dir>] [--evidence-dir <dir>]',
   '       run-satellite-live-replay.ts --print-plan [--evidence-dir <dir>]',
   '       run-satellite-live-replay.ts trial --kind measured|probe [--revision <R>] [--case <id>|--case-file <path>]',
   '                                      [--limit-minutes <n>] [--evidence-dir <dir>]',
@@ -148,6 +152,10 @@ const USAGE = [
   'network-human-gate inside a disposable consumer built from HEAD, plants one',
   'faulted sentence in one depth-2 page, runs one repair round, invokes the',
   'consumer E2E, and writes <evidence>/receipt.json (label live).',
+  '',
+  '--fixture-root <dir> seeds the case network from that fixture tree',
+  '(control/satellite-network-config.json plus 00-network/ required);',
+  'default is the plumbing fixture-network.',
   '',
   'trial runs one claude -p orchestrator session over network-plan to',
   'content-verify in a consumer built from <R> (default HEAD) and restored from',
@@ -171,7 +179,7 @@ interface RoutedPhase {
 }
 const PHASES: RoutedPhase[] = [
   { name: 'foundation-init', kind: 'script', skill: 'arch-plan-satellite-network', describe: INIT_SCRIPT },
-  { name: 'network-research', kind: 'session', skill: RESEARCH_SKILL, describe: 'Skill session on a blueprint handoff (default route)' },
+  { name: 'network-research', kind: 'session', skill: RESEARCH_SKILL, describe: 'Skill session on a blueprint handoff (finalize route)' },
   { name: 'network-plan', kind: 'script', skill: 'arch-plan-satellite-network', describe: PLAN_SCRIPT },
   { name: 'content-prep', kind: 'session', skill: 'write-satellite-content', describe: 'Skill session on a blueprint handoff (prep route: script + chrome.json)' },
   { name: 'content-writing', kind: 'batch', skill: WRITE_BATCH_SKILL, describe: 'one meta-batch-slot-N session per batch-lane create handoff' },
@@ -292,38 +300,9 @@ export function applyConsumerEnv(consumer: ReplayConsumer): void {
 }
 
 // ---------------------------------------------------------------------------
-// Pins: model/effort read live from the consumer's SKILL.md frontmatter (N2)
+// Pins and slot groups: readPinnedTier and slotGroupMembers live in the
+// consumer lib; readPinnedTier is re-exported at the import block above.
 // ---------------------------------------------------------------------------
-
-export function readPinnedTier(consumerRoot: string, skill: string): { model: string; effort: string } {
-  const file = path.join(consumerRoot, '.claude', 'skills', skill, 'SKILL.md');
-  if (!fs.existsSync(file)) throw new Error('missing SKILL.md for pin read: ' + file);
-  const lines = fs.readFileSync(file, 'utf8').split('\n');
-  const end = lines.findIndex((line, i) => i > 0 && line === '---');
-  const head = lines[0] === '---' && end > 0 ? lines.slice(1, end) : [];
-  const frontmatterValue = (key: string): string => {
-    const line = head.find((l) => l.startsWith(key + ':'));
-    const value = line?.slice(key.length + 1).trim();
-    if (!value) throw new Error('skill ' + skill + ' frontmatter missing ' + key + ': ' + file);
-    return value;
-  };
-  return { model: frontmatterValue('model'), effort: frontmatterValue('effort') };
-}
-
-export function slotPoolSize(consumerRoot: string): number {
-  // Grouped pool (sonnet-slot-group): our workers run opus/medium, so we
-  // cycle the member slots of slot-1's group (slots 1-5 today). Never the
-  // whole pool: sonnet slots would mistier opus workers.
-  const file = path.join(consumerRoot, SLOT_POOL_PATH);
-  const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as {
-    groups?: { name?: unknown; model?: unknown; effort?: unknown; members?: unknown }[];
-  };
-  const pin = readPinnedTier(consumerRoot, 'meta-batch-slot-1');
-  const group = (parsed.groups ?? []).find((g) => g.model === pin.model && g.effort === pin.effort);
-  const members = group !== undefined && Array.isArray(group.members) ? group.members : [];
-  if (members.length < 1) throw new Error('batch slot pool has no group for ' + pin.model + '/' + pin.effort + ': ' + file);
-  return members.length;
-}
 
 // ---------------------------------------------------------------------------
 // Consumer runtime paths
@@ -628,10 +607,18 @@ export async function watchDispatchCapture(watch: BatchDispatchWatch): Promise<n
         skill_dispatches?: Record<string, { tool_use_id?: unknown; agent_id?: unknown }>;
       };
       const record = state.skill_dispatches?.[watch.handoff_rel];
+      // The forked Skill response carries the worker's result, so agent_id
+      // binds only at worker completion — waiting for it serializes every
+      // chunk past the watch deadline. The admission record is the bind the
+      // chunk needs (dispatch admitted; the lease can release): match its
+      // tool_use_id to the sighted pretool capture.
       if (
-        typeof record?.agent_id === 'string'
-        && record.agent_id !== ''
-        && (record.tool_use_id === undefined || record.tool_use_id === toolUseId)
+        record?.tool_use_id === toolUseId
+        || (
+          typeof record?.agent_id === 'string'
+          && record.agent_id !== ''
+          && (record.tool_use_id === undefined || record.tool_use_id === toolUseId)
+        )
       ) {
         return null;
       }
@@ -707,13 +694,110 @@ export async function runBatchChunk(
       if (chunkError !== null) break;
     }
     const settled = await Promise.allSettled(pending);
-    if (chunkError !== null) throw chunkError;
+    records.push(...settled.flatMap((result) => result.status === 'fulfilled' ? [result.value] : []));
+    if (chunkError !== null) {
+      // Carry the settled records so runBatchPhase's recovery pass can read
+      // which handoffs already produced a passed dispatch.
+      (chunkError as { records?: SessionRecord[] }).records = records;
+      throw chunkError;
+    }
     for (const result of settled) {
-      if (result.status === 'rejected') throw result.reason;
-      records.push(result.value);
+      if (result.status === 'rejected') {
+        (result.reason as { records?: SessionRecord[] }).records = records;
+        throw result.reason;
+      }
     }
   }
   return records;
+}
+
+// A dispatch record the phase can close on: completed with outcome passed.
+// Anything else (blocked verdicts, unlaunched handoffs with no record at all)
+// is retryable once so the lane supersedes its record before advance. Passed
+// records live in attempt_records: the hot skill_dispatches entry is deleted
+// at completion, so reading only the live table retries finished work.
+export function dispatchOutcome(hookStateFile: string, handoffRel: string): { done: boolean; passed: boolean } {
+  if (!fs.existsSync(hookStateFile)) {
+    return { done: false, passed: false };
+  }
+  const state = JSON.parse(fs.readFileSync(hookStateFile, 'utf8')) as {
+    skill_dispatches?: Record<string, { completed_at?: unknown; completion_outcome?: unknown }>;
+    attempt_records?: Record<string, { handoff_path?: unknown; completion_outcome?: unknown }>;
+  };
+  const record = state.skill_dispatches?.[handoffRel];
+  if (record !== undefined && record.completed_at !== undefined) {
+    return { done: true, passed: record.completion_outcome === 'passed' };
+  }
+  const attempts = Object.values(state.attempt_records ?? {}).filter(
+    (attempt) => attempt.handoff_path === handoffRel,
+  );
+  if (attempts.some((attempt) => attempt.completion_outcome === 'passed')) {
+    return { done: true, passed: true };
+  }
+  if (attempts.length === 0) {
+    return { done: false, passed: false };
+  }
+  return { done: true, passed: false };
+}
+
+// One recovery pass per batch phase: handoffs without a passed dispatch
+// relaunch on the same lanes. A slot-rendered rerun passes the
+// verification-gate checker-complaint block through the handoff's declared
+// skill (the lane's own re-run path); a rerun that still fails surfaces
+// through advanceChecked's manifest refusal, not here.
+async function runBatchRecovery(
+  consumer: ReplayConsumer,
+  paths: ConsumerPaths,
+  phaseName: string,
+  jobs: BatchChunkJob[],
+): Promise<SessionRecord[]> {
+  const retryJobs = jobs.filter((job) => !dispatchOutcome(paths.hookStateFile, job.handoff_rel).passed);
+  if (retryJobs.length === 0) {
+    return [];
+  }
+  return runBatchChunk(consumer, paths, phaseName, retryJobs);
+}
+
+// One recovery pass for a judgment session phase: a transient launch failure
+// or a blocked/undispatched completion leaves the phase unadvanced, so the
+// phase relaunches once on the same prompt. Still unadvanced after the
+// second attempt stays loud, the same cap runBatchRecovery applies.
+async function runSessionPhase(
+  consumer: ReplayConsumer,
+  paths: ConsumerPaths,
+  phaseName: string,
+  skill: string,
+  launch: SkillLaunch,
+  advancedTo: string,
+  events: PhaseEvent[],
+  sessions: SessionRecord[],
+): Promise<void> {
+  const { emit, markFailed } = phaseEmitters(events);
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const record = await launchChecked(launch);
+      releaseLease(consumer.root);
+      sessions.push(record);
+      const dispatch = record.dispatches.find((d) => d.skill === skill);
+      if (dispatch) {
+        emit(phaseName, 'dispatched', dispatch.tool_use_id);
+      }
+      lastError = null;
+    } catch (error) {
+      releaseLease(consumer.root);
+      lastError = error;
+    }
+    if (lastError === null && readWorkspacePhase(paths).phase === advancedTo) {
+      emit(phaseName, 'completed', 'session:' + phaseName);
+      return;
+    }
+  }
+  markFailed(phaseName, 'session:' + phaseName);
+  if (lastError !== null) {
+    throw lastError;
+  }
+  throw new Error(phaseName + ' completion did not advance to ' + advancedTo + ' after one recovery pass (state says ' + readWorkspacePhase(paths).phase + ')');
 }
 
 // Slot sessions: meta-batch-slot-N renders the worker named in the batch
@@ -726,6 +810,7 @@ async function runBatchPhase(
   consumer: ReplayConsumer,
   paths: ConsumerPaths,
   phaseName: string,
+  workerSkill: string,
   handoffDirAbs: string,
   manifestRel: string,
   closeTo: string,
@@ -738,13 +823,13 @@ async function runBatchPhase(
   if (handoffFiles.length === 0) {
     throw new Error(phaseName + ': no batch handoffs under ' + handoffDirAbs);
   }
-  const poolSize = slotPoolSize(consumer.root);
-  // Every handoff runs: slots are reusable lanes, so files beyond the pool
-  // cycle back over slot-1..N. Capping at poolSize would leave batches
-  // unexecuted and fail manifest coverage at advance (proven by live-replay
-  // run 8).
+  // Slot choice is keyed to the worker's pin: the pin-mismatch guard refuses
+  // a worker dispatched on a differently-pinned slot, so the group matching
+  // workerSkill cycles round-robin. Every handoff still runs (live-replay
+  // run 8 proved coverage).
+  const members = slotGroupMembers(consumer.root, workerSkill);
   const jobs: BatchChunkJob[] = handoffFiles.map((file, i) => {
-    const slot = 'meta-batch-slot-' + ((i % poolSize) + 1);
+    const slot = members[i % members.length];
     const pin = readPinnedTier(consumer.root, slot);
     const handoffRel = path.relative(consumer.root, path.join(handoffDirAbs, file));
     return {
@@ -753,13 +838,31 @@ async function runBatchPhase(
       launch: { consumer: consumer.root, prompt: skillPrompt(slot, handoffRel), model: pin.model, effort: pin.effort },
     };
   });
-  const records = await runBatchChunk(consumer, paths, phaseName, jobs);
+  const records: SessionRecord[] = [];
+  let firstError: { records?: SessionRecord[] } | null = null;
+  try {
+    records.push(...(await runBatchChunk(consumer, paths, phaseName, jobs)));
+  } catch (error) {
+    firstError = error as { records?: SessionRecord[] };
+    records.push(...(firstError.records ?? []));
+  }
+  // Recovery pass: any handoff that did not close with a passed dispatch
+  // (blocked verdicts, launches denied before dispatch, chunks aborted by a
+  // sibling error) re-runs once on the same slot lanes. A pretool-blocked
+  // launch leaves no record, so needsRecovery also covers never-dispatched
+  // handoffs; the one-pass cap keeps a genuinely uncompletable phase loud
+  // through advanceChecked instead of retrying forever.
+  records.push(...(await runBatchRecovery(consumer, paths, phaseName, jobs)));
+  const unresolved = jobs.filter((job) => !dispatchOutcome(paths.hookStateFile, job.handoff_rel).passed);
+  if (firstError !== null && unresolved.length > 0) {
+    throw firstError;
+  }
   sessions.push(...records);
-  records.forEach((record, i) => {
-    const slot = 'meta-batch-slot-' + ((i % poolSize) + 1); // same cycle as the launch loop above
-    const dispatch = record.dispatches.find((d) => d.skill === slot);
+  const slotFor = new Map(jobs.map((job) => [job.handoff_rel, job.slot]));
+  records.forEach((record) => {
+    const dispatch = record.dispatches.find((d) => slotFor.has(d.handoff_path));
     if (!dispatch) {
-      throw new Error(phaseName + ': session ' + record.session_id + ' captured no ' + slot + ' dispatch');
+      throw new Error(phaseName + ': session ' + record.session_id + ' captured no batch dispatch');
     }
     events.push({ phase: phaseName, event: 'dispatched', at: dispatch.dispatched_at, tool_use_id: dispatch.tool_use_id });
   });
@@ -778,7 +881,8 @@ async function runBatchPhase(
 }
 
 // One repair batch inside a gate phase: same slot session path, no advance
-// (the gate phase stays open until the rerun gate handoff closes it).
+// (the gate phase stays open until the rerun gate handoff closes it). The
+// slot comes from the repair worker's own pin, read from the handoff skill.
 async function runRepairSession(
   consumer: ReplayConsumer,
   phaseName: string,
@@ -786,7 +890,11 @@ async function runRepairSession(
   events: PhaseEvent[],
   sessions: SessionRecord[],
 ): Promise<void> {
-  const slot = 'meta-batch-slot-1';
+  const handoffSkill = (JSON.parse(fs.readFileSync(handoffAbs, 'utf8')) as { skill?: unknown }).skill;
+  if (typeof handoffSkill !== 'string' || handoffSkill === '') {
+    throw new Error(phaseName + ' repair: handoff has no skill: ' + handoffAbs);
+  }
+  const slot = slotGroupMembers(consumer.root, handoffSkill)[0];
   const pin = readPinnedTier(consumer.root, slot);
   const record = await launchChecked({
     consumer: consumer.root,
@@ -1069,7 +1177,7 @@ function printPlan(scratch: ReplayConsumer, paths: ConsumerPaths, networkId: str
     const seq = String(index + 1).padStart(2, '0');
     let line = '  ' + seq + ' ' + phase.name.padEnd(24) + phase.kind.padEnd(8) + ' skill=' + phase.skill.padEnd(28) + ' ' + phase.describe;
     if (phase.kind === 'session' || phase.kind === 'batch') {
-      const pin = readPinnedTier(scratch.root, phase.kind === 'batch' ? 'meta-batch-slot-1' : phase.skill);
+      const pin = readPinnedTier(scratch.root, phase.kind === 'batch' ? slotGroupMembers(scratch.root, phase.skill)[0] : phase.skill);
       line += ' [model=' + pin.model + ' effort=' + pin.effort + ']';
     }
     out.push(line);
@@ -1097,14 +1205,67 @@ function phaseEmitters(events: PhaseEvent[]): PhaseEmitters {
   return { emit, markFailed };
 }
 
+// The research handoff: route and objective come from the skill's declared
+// finalize route (readSkillRoute), so a route change lands in the session
+// with no driver edit.
+export interface ResearchHandoffDoc {
+  $schema: string;
+  id: string;
+  skill: string;
+  mode: string;
+  blueprint: string;
+  phase: string;
+  route: string;
+  objective: string;
+  session_run: { model: string; effort: string };
+  inputs: {
+    network_config_path: string;
+    output_path: string;
+    min_providers: number;
+    operator_ranking: unknown;
+  };
+  verified_inputs: string[];
+  outputs: { deliverable_dir: string; log_path: string };
+}
+
+export function buildResearchHandoff(consumerRoot: string, paths: ConsumerPaths, networkId: string): ResearchHandoffDoc {
+  const researchPin = readPinnedTier(consumerRoot, RESEARCH_SKILL);
+  return {
+    $schema: 'handoff-v1',
+    id: 'live-network-research-1',
+    skill: RESEARCH_SKILL,
+    mode: 'blueprint',
+    blueprint: BLUEPRINT,
+    phase: 'network-research',
+    // researchFinalizeObjective reads the declared route and throws when the
+    // skill declares no finalize route, so this key can only be valid here.
+    route: RESEARCH_ROUTE,
+    objective: researchFinalizeObjective(consumerRoot, networkId),
+    session_run: { model: researchPin.model, effort: researchPin.effort },
+    inputs: {
+      network_config_path: repoRel(consumerRoot, paths.configPath),
+      output_path: repoRel(consumerRoot, path.join(paths.artifactRoot, '00-network')),
+      // The recorded fixture set holds 8 Tucson providers; the script default
+      // is 12, so the replay pins the recorded size (print-plan already does).
+      min_providers: 8,
+      operator_ranking: JSON.parse(fs.readFileSync(path.join(paths.controlRoot, 'operator-ranking.json'), 'utf8')) as unknown,
+    },
+    verified_inputs: ['network_config_path', 'output_path'],
+    outputs: {
+      deliverable_dir: repoRel(consumerRoot, path.join(paths.artifactRoot, '00-network')),
+      log_path: repoRel(consumerRoot, path.join(paths.wsSpec, 'logs', 'architecture', RESEARCH_SKILL, today() + '-live-network-research.md')),
+    },
+  };
+}
+
 // Shared replay prefix (full replay and trial --record-snapshot): seed,
 // bootstrap, enter-blueprint, foundation-init plus advance, the real
 // network-research session, release the lease, and stop with network-plan
 // current and pending log reads cleared.
-async function runReplayPrefix(consumer: ReplayConsumer, events: PhaseEvent[], sessions: SessionRecord[]): Promise<{ networkId: string; paths: ConsumerPaths }> {
+async function runReplayPrefix(consumer: ReplayConsumer, events: PhaseEvent[], sessions: SessionRecord[], fixtureRoot?: string): Promise<{ networkId: string; paths: ConsumerPaths }> {
   applyConsumerEnv(consumer);
 
-  const { network_id: networkId } = await seedFixtureNetwork(consumer);
+  const { network_id: networkId } = await seedFixtureNetwork(consumer, undefined, { fixtureRoot });
   const paths = consumerPaths(consumer.root, networkId);
   bootstrapWorkspaceState(paths);
   enterBlueprint(consumer.root, networkId);
@@ -1124,60 +1285,31 @@ async function runReplayPrefix(consumer: ReplayConsumer, events: PhaseEvent[], s
   // network-research: real judgment session; posttool completion auto-advances.
   const researchPin = readPinnedTier(consumer.root, RESEARCH_SKILL);
   const researchHandoffAbs = path.join(paths.handoffDir, 'live-network-research-1.json');
-  const researchLogRel = repoRel(consumer.root, path.join(paths.wsSpec, 'logs', 'architecture', RESEARCH_SKILL, today() + '-live-network-research.md'));
-  writeJson(researchHandoffAbs, {
-    $schema: 'handoff-v1',
-    id: 'live-network-research-1',
-    skill: RESEARCH_SKILL,
-    mode: 'blueprint',
-    blueprint: BLUEPRINT,
-    phase: 'network-research',
-    objective: 'Replay the recorded search outputs already in output_path (provider-observations.json, pool-observations.json) through the finalize subroutines for network ' + networkId + ': run finalize/build-providers-file then finalize/build-pools-file with the handoff inputs, verify providers.json plus pools/ and citations.json, and write the execution log. Do not run WebSearch: the search step outputs are the recorded replay inputs, and a fresh search cannot rank the fixture client.',
-    session_run: { model: researchPin.model, effort: researchPin.effort },
-    inputs: {
-      network_config_path: repoRel(consumer.root, paths.configPath),
-      output_path: repoRel(consumer.root, path.join(paths.artifactRoot, '00-network')),
-      // The recorded fixture set holds 8 Tucson providers; the script default
-      // is 12, so the replay pins the recorded size (print-plan already does).
-      min_providers: 8,
-      operator_ranking: JSON.parse(fs.readFileSync(path.join(paths.controlRoot, 'operator-ranking.json'), 'utf8')) as unknown,
-    },
-    verified_inputs: ['network_config_path', 'output_path'],
-    outputs: {
-      deliverable_dir: repoRel(consumer.root, path.join(paths.artifactRoot, '00-network')),
-      log_path: researchLogRel,
-    },
-  });
-  try {
-    const record = await launchChecked({
+  writeJson(researchHandoffAbs, buildResearchHandoff(consumer.root, paths, networkId));
+  await runSessionPhase(
+    consumer,
+    paths,
+    'network-research',
+    RESEARCH_SKILL,
+    {
       consumer: consumer.root,
       prompt: skillPrompt(RESEARCH_SKILL, path.relative(consumer.root, researchHandoffAbs)),
       model: researchPin.model,
       effort: researchPin.effort,
-    });
-    releaseLease(consumer.root);
-    sessions.push(record);
-    const dispatch = record.dispatches.find((d) => d.skill === RESEARCH_SKILL);
-    if (!dispatch) throw new Error('network-research: no ' + RESEARCH_SKILL + ' dispatch captured');
-    emit('network-research', 'dispatched', dispatch.tool_use_id);
-    emit('network-research', 'completed', dispatch.tool_use_id);
-  } catch (error) {
-    markFailed('network-research', 'session:network-research');
-    throw error;
-  }
-  const afterResearch = readWorkspacePhase(paths);
-  if (afterResearch.phase !== 'network-plan') {
-    throw new Error('network-research completion did not advance to network-plan (state says ' + afterResearch.phase + ')');
-  }
+    },
+    'network-plan',
+    events,
+    sessions,
+  );
   return { networkId, paths };
 }
 
-async function runReplay(evidenceDir: string): Promise<void> {
+async function runReplay(evidenceDir: string, fixtureRoot?: string): Promise<void> {
   const consumer = await createReplayConsumer(evidenceDir);
   const sessions: SessionRecord[] = [];
   const gates: GateRecord[] = [];
   const events: PhaseEvent[] = [];
-  const { networkId, paths } = await runReplayPrefix(consumer, events, sessions);
+  const { networkId, paths } = await runReplayPrefix(consumer, events, sessions, fixtureRoot);
   const { emit, markFailed } = phaseEmitters(events);
   const scriptPhase = (phase: RoutedPhase, argv: string[], to: string, runId: string): void => {
     const toolUseId = 'script:' + phase.name + ':' + runId;
@@ -1229,27 +1361,21 @@ async function runReplay(evidenceDir: string): Promise<void> {
       log_path: prepLogRel,
     },
   });
-  try {
-    const prepRecord = await launchChecked({
+  await runSessionPhase(
+    consumer,
+    paths,
+    'content-prep',
+    PREP_SKILL,
+    {
       consumer: consumer.root,
       prompt: skillPrompt(PREP_SKILL, path.relative(consumer.root, prepHandoffAbs)),
       model: prepPin.model,
       effort: prepPin.effort,
-    });
-    releaseLease(consumer.root);
-    sessions.push(prepRecord);
-    const prepDispatch = prepRecord.dispatches.find((d) => d.skill === PREP_SKILL);
-    if (!prepDispatch) throw new Error('content-prep: no ' + PREP_SKILL + ' dispatch captured');
-    emit('content-prep', 'dispatched', prepDispatch.tool_use_id);
-    emit('content-prep', 'completed', prepDispatch.tool_use_id);
-  } catch (error) {
-    markFailed('content-prep', 'session:content-prep');
-    throw error;
-  }
-  const afterPrep = readWorkspacePhase(paths);
-  if (afterPrep.phase !== 'content-writing') {
-    throw new Error('content-prep completion did not advance to content-writing (state says ' + afterPrep.phase + ')');
-  }
+    },
+    'content-writing',
+    events,
+    sessions,
+  );
 
   // content-writing: one session per batch slot, then the manifest close.
   try {
@@ -1257,6 +1383,7 @@ async function runReplay(evidenceDir: string): Promise<void> {
       consumer,
       paths,
       'content-writing',
+      WRITE_BATCH_SKILL,
       path.join(paths.controlRoot, 'content-handoffs', 'round-1'),
       paths.networkOut + '/' + CONTENT_MANIFEST,
       'content-finalize',
@@ -1300,27 +1427,21 @@ async function runReplay(evidenceDir: string): Promise<void> {
       log_path: repoRel(consumer.root, path.join(paths.wsSpec, 'logs', 'writing', REVIEW_SKILL, today() + '-live-content-review.md')),
     },
   });
-  try {
-    const reviewRecord = await launchChecked({
+  await runSessionPhase(
+    consumer,
+    paths,
+    'content-review',
+    REVIEW_SKILL,
+    {
       consumer: consumer.root,
       prompt: skillPrompt(REVIEW_SKILL, path.relative(consumer.root, reviewHandoffAbs)),
       model: reviewPin.model,
       effort: reviewPin.effort,
-    });
-    releaseLease(consumer.root);
-    sessions.push(reviewRecord);
-    const reviewDispatch = reviewRecord.dispatches.find((d) => d.skill === REVIEW_SKILL);
-    if (!reviewDispatch) throw new Error('content-review: no ' + REVIEW_SKILL + ' dispatch captured');
-    emit('content-review', 'dispatched', reviewDispatch.tool_use_id);
-    emit('content-review', 'completed', reviewDispatch.tool_use_id);
-  } catch (error) {
-    markFailed('content-review', 'session:content-review');
-    throw error;
-  }
-  const afterReview = readWorkspacePhase(paths);
-  if (afterReview.phase !== 'content-verify') {
-    throw new Error('content-review completion did not advance to content-verify (state says ' + afterReview.phase + ')');
-  }
+    },
+    'content-verify',
+    events,
+    sessions,
+  );
 
   // Chromium is needed by review-prep's real page captures; install before the
   // first browser use, not at session start.
@@ -1346,7 +1467,7 @@ async function runReplay(evidenceDir: string): Promise<void> {
       gateId: 'content-verify-gate-1',
       scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
       scriptLogRel: null,
-      receiptRepairsAbs: path.join(reviewDir, 'repairs.failed.content-verify-gate-1.json'),
+      receiptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.failed.content-verify-gate-1.json'),
       receiptLogRel: repoRel(consumer.root, path.join(reviewDir, 'content-verify-gate-1.log.json')),
     }, events);
     if (failedGate.repairUnitIds.length !== 1 || failedGate.repairUnitIds[0] !== target.page_id) {
@@ -1395,7 +1516,7 @@ async function runReplay(evidenceDir: string): Promise<void> {
       gateId: 'content-verify-gate-2',
       scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
       scriptLogRel: null,
-      receiptRepairsAbs: path.join(reviewDir, 'repairs.accepted.content-verify-gate-2.json'),
+      receiptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.accepted.content-verify-gate-2.json'),
       receiptLogRel: repoRel(consumer.root, path.join(reviewDir, 'content-verify-gate-2.log.json')),
     }, events);
     if (acceptedGate.repairUnitIds.length !== 0) {
@@ -1440,6 +1561,7 @@ async function runReplay(evidenceDir: string): Promise<void> {
       consumer,
       paths,
       'network-rendered-review',
+      REVIEW_BATCH_SKILL,
       path.join(paths.artifactRoot, '08-review', 'handoffs'),
       paths.networkOut + '/' + REVIEW_MANIFEST,
       'network-review-verify',
@@ -1967,6 +2089,34 @@ async function runTrialCli(args: string[]): Promise<void> {
 // Entry
 // ---------------------------------------------------------------------------
 
+export interface ReplayArgs {
+  printPlan: boolean;
+  evidenceDir: string | null;
+  fixtureRoot: string | undefined;
+}
+
+// Full-run args. Unknown flags and flag values starting with '-' throw with
+// the USAGE text the caller prints; --fixture-root is refused with
+// --print-plan because plan printing rebuilds outputs from RECORDED_00_REL
+// and never honors a case root.
+export function parseReplayArgs(args: string[]): ReplayArgs {
+  const printPlan = args.includes('--print-plan');
+  const evidenceDir = argValue(args, '--evidence-dir');
+  const fixtureArg = argValue(args, '--fixture-root');
+  const known = ['--evidence-dir', '--print-plan', '--fixture-root'];
+  const takesValue = ['--evidence-dir', '--fixture-root'];
+  const unknown = args.filter((a, i) => a.startsWith('-') && !known.includes(a) && !takesValue.includes(args[i - 1] ?? ''));
+  if (unknown.length > 0) throw new Error('unknown flag(s): ' + unknown.join(' '));
+  if (printPlan && fixtureArg !== null) {
+    throw new Error('--print-plan builds from the recorded fixture and takes no --fixture-root');
+  }
+  return {
+    printPlan,
+    evidenceDir,
+    fixtureRoot: fixtureArg === null ? undefined : path.resolve(fixtureArg),
+  };
+}
+
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   if (args.includes('--help') || args.includes('-h')) {
@@ -1977,16 +2127,29 @@ async function main(): Promise<void> {
     await runTrialCli(args.slice(1));
     return;
   }
-  const printPlanFlag = args.includes('--print-plan');
-  const evidenceArg = argValue(args, '--evidence-dir');
-  const unknown = args.filter((a) => a.startsWith('-') && a !== '--evidence-dir' && a !== '--print-plan');
-  if (unknown.length > 0) fail('unknown flag(s): ' + unknown.join(' ') + '\n' + USAGE);
+  let parsed: ReplayArgs;
+  try {
+    parsed = parseReplayArgs(args);
+  } catch (error) {
+    fail((error as Error).message + '\n' + USAGE);
+  }
+
+  // A missing control config or 00-network in a named fixture root fails
+  // here, before any consumer is built or session runs, naming the path.
+  if (parsed.fixtureRoot !== undefined) {
+    const required = [
+      path.join(parsed.fixtureRoot, 'control', 'satellite-network-config.json'),
+      path.join(parsed.fixtureRoot, '00-network'),
+    ];
+    const missing = required.filter((rel) => !fs.existsSync(rel));
+    if (missing.length > 0) fail('--fixture-root is missing: ' + missing.join(' '));
+  }
 
   const head = runGit(['rev-parse', 'HEAD'], ROOT);
-  const evidenceDir = path.resolve(evidenceArg ?? path.join(ROOT, '.temp', 'satellite-live-replay', head));
+  const evidenceDir = path.resolve(parsed.evidenceDir ?? path.join(ROOT, '.temp', 'satellite-live-replay', head));
 
   try {
-    if (printPlanFlag) {
+    if (parsed.printPlan) {
       const scratchDir = fs.mkdtempSync(path.join(os.tmpdir(), 'satellite-live-replay-plan-'));
       const scratch = await createReplayConsumer(scratchDir);
       applyConsumerEnv(scratch);
@@ -1994,7 +2157,7 @@ async function main(): Promise<void> {
       printPlan(scratch, consumerPaths(scratch.root, networkId), networkId, evidenceDir);
       return;
     }
-    await runReplay(evidenceDir);
+    await runReplay(evidenceDir, parsed.fixtureRoot);
   } catch (error) {
     if (error instanceof DirtyWorktreeError) {
       console.error('[run-satellite-live-replay] ' + error.message);

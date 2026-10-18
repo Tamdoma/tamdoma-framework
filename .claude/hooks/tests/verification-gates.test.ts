@@ -338,6 +338,84 @@ test('same-skill match is case-insensitive', () => {
 });
 
 // --------------------------------------------------------------------------
+// 2b. Slot-rendered reruns (live-replay run 8 deadlock): a batch worker that
+// completes blocked leaves checker complaints keyed to the worker skill, but
+// every dispatch on that lane invokes a meta slot whose handoff declares the
+// worker. The recovery path must match the handoff's declared skill.
+// --------------------------------------------------------------------------
+console.log('\nSlot-rendered rerun recovery:');
+
+function seedCheckerProblem(workerSkill: string, phase: string): void {
+  const { mutateHookStateStrict } = require('../infrastructure/hook-state-core') as typeof import('../infrastructure/hook-state-core');
+  mutateHookStateStrict((state) => {
+    state.triage_problems = state.triage_problems || {};
+    state.triage_problems['deadbeefdeadbeef'] = {
+      problem_id: 'deadbeefdeadbeef',
+      kind: 'checker',
+      location: 'checker:deliverable-verification:deadbeefdeadbeef',
+      obligation: 'site-2/04-content/pages/home.md',
+      phase,
+      skill: workerSkill,
+      effect: 'verification failed (unit site-2/home log output): site-2/04-content/pages/home.md',
+      recommendation: 'fix',
+      evidence: 'verification of log failed: site-2/04-content/pages/home.md',
+      uncertainty: '',
+      evidence_revision: 'deadbeefdeadbeef',
+      scope: { obligations: ['site-2/04-content/pages/home.md'], artifact_revision: 'deadbeefdeadbeef' },
+      acceptable: true,
+    };
+  });
+}
+
+test('a slot rerun whose handoff declares the complained skill is admitted', () => {
+  const ruleMod = require('../infrastructure/enforcement/rules/verification-gate-failure');
+  const rule = ruleMod.default || ruleMod;
+
+  seedCheckerProblem('write-satellite-batch', 'content-writing');
+
+  const invocation = {
+    tool: 'Skill',
+    skillName: 'meta-batch-slot-8',
+    subagentType: null,
+    taskPrompt: null,
+    handoffPath: '.spec/handoffs/b8.json',
+    handoff: { id: 'b8', skill: 'write-satellite-batch', phase: 'content-writing', inputs: {}, outputs: {} },
+    skillPath: null,
+    filePath: null,
+    content: null,
+    model: null,
+    raw: {}
+  };
+
+  const result = rule.run(invocation, { phase: 'pre' as const });
+  expect(result.blocks.length, 'Slot rerun of the complained skill in its phase should pass').toBe(0);
+});
+
+test('a slot dispatch for a different skill in the same phase stays blocked', () => {
+  const ruleMod = require('../infrastructure/enforcement/rules/verification-gate-failure');
+  const rule = ruleMod.default || ruleMod;
+
+  seedCheckerProblem('write-satellite-batch', 'content-writing');
+
+  const invocation = {
+    tool: 'Skill',
+    skillName: 'meta-batch-slot-8',
+    subagentType: null,
+    taskPrompt: null,
+    handoffPath: '.spec/handoffs/review.json',
+    handoff: { id: 'rev', skill: 'write-review-copy', phase: 'content-writing', inputs: {}, outputs: {} },
+    skillPath: null,
+    filePath: null,
+    content: null,
+    model: null,
+    raw: {}
+  };
+
+  const result = rule.run(invocation, { phase: 'pre' as const });
+  expect(result.blocks.length > 0, 'A different skill in the complained phase must stay blocked').toBe(true);
+});
+
+// --------------------------------------------------------------------------
 // 3. Phase matching
 // --------------------------------------------------------------------------
 console.log('\nPhase matching (verification-gates.json schema):');

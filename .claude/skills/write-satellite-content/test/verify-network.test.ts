@@ -1347,6 +1347,41 @@ describe('verify-network', () => {
     expect(items).toEqual(['body_hash_mismatch: evidence,manifest body_sha256 stale: body=' + fresh]);
   });
 
+  // A hand-written evidence file is schema-valid but carries no assembly
+  // stamp; verify flags it as a links repair instead of letting finalize
+  // crash on the missing generation field.
+  test('an unstamped evidence file maps to a links repair', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', 'home', [{ slug: 'page-01' }], 'page-01');
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    const bodyHash = pageHash(repo, 'site-1', 'page-01');
+    writeJson(path.join(contentDir(repo, 'site-1'), 'evidence', 'page-01.json'), {
+      _schema_version: '1.0.0',
+      slug: 'page-01',
+      meta_description: 'Description for page-01',
+      anchor_judgments_body_sha256: bodyHash,
+      anchor_judgments: judgmentsFor(LINKED_BODY),
+      claim_bindings: [],
+      applied_ideas: [],
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1'
+    });
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = await runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(1);
+    expect(repairs[0].kind).toBe('links');
+    const items = repairs[0].items as string[];
+    expect(items).toContain('generation_missing: page-01');
+  });
+
   test('QK-O1 the item-1 client link verifies only on the planned top-N page', async () => {
     const repo = makeRepo();
     writeConfig(repo, ['site-1']);

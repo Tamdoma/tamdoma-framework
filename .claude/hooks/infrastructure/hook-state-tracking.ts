@@ -198,6 +198,22 @@ export interface DispatchIdentity {
   work_identity?: WorkIdentity;
 }
 
+// Whether the recorded session's transcript ended: `claude -p` always writes
+// a `cost-state` entry as the transcript's final line on exit, clean or
+// crashed; a transcript without it is a live session. Unreadable paths stay
+// unended so the admission guard refuses rather than guessing.
+function sessionTranscriptEnded(transcriptPath: string | undefined): boolean {
+  if (typeof transcriptPath !== 'string' || transcriptPath === '') return false;
+  try {
+    const text = fs.readFileSync(transcriptPath, 'utf8');
+    const lastLine = text.split('\n').filter((line) => line.trim() !== '').pop() ?? '';
+    if (lastLine === '') return false;
+    return (JSON.parse(lastLine) as { type?: unknown }).type === 'cost-state';
+  } catch {
+    return false;
+  }
+}
+
 export function openDeclaredOutputWindow(
   normalizedHandoffPath: string,
   authority: DeclaredOutputAuthority,
@@ -215,12 +231,20 @@ export function openDeclaredOutputWindow(
       pruneSkillDispatches(state, now);
       const existing = state.skill_dispatches?.[normalizedHandoffPath];
       if (existing && existing.completed_at === undefined && blueprintDispatchMode(existing)) {
+        // A dead session's unfinished record is reclaimable: the caller
+        // transcript ends on the session-exit marker (cost-state), so the
+        // Skill call can never return a completion for that claim.
+        if (sessionTranscriptEnded(existing.caller_transcript_path)) {
+          preserveAttemptRecord(state, normalizedHandoffPath, existing);
+          delete state.skill_dispatches![normalizedHandoffPath];
+        } else {
         // Refuse overlapping admission for the same blueprint handoff while
         // its record is unfinished; a completed record is replaced below.
         throw new Error(
           `Blueprint dispatch admission refused: handoff ${normalizedHandoffPath} ` +
           `has an unfinished dispatch record (skill ${existing.skill}, session ${existing.session_id})`
         );
+        }
       }
       state.skill_dispatches = state.skill_dispatches || {};
       const record: SkillDispatch = {

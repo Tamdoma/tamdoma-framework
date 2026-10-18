@@ -22,6 +22,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
+import { extractFrontmatter, isFrontmatterError } from '../../../hooks/infrastructure/frontmatter-utils';
 import type { SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 
 export interface ReplayConsumer {
@@ -229,6 +230,68 @@ export async function createReplayConsumer(
       sha256: sha256File(path.join(consumerRoot, rel)),
     })),
   };
+}
+
+// The skill's model/effort pin, read live from its SKILL.md frontmatter
+// inside the consumer (never a driver-held copy).
+export function readPinnedTier(consumerRoot: string, skill: string): { model: string; effort: string } {
+  const file = path.join(consumerRoot, '.claude', 'skills', skill, 'SKILL.md');
+  if (!fs.existsSync(file)) throw new Error('missing SKILL.md for pin read: ' + file);
+  const lines = fs.readFileSync(file, 'utf8').split('\n');
+  const end = lines.findIndex((line, i) => i > 0 && line === '---');
+  const head = lines[0] === '---' && end > 0 ? lines.slice(1, end) : [];
+  const frontmatterValue = (key: string): string => {
+    const line = head.find((l) => l.startsWith(key + ':'));
+    const value = line?.slice(key.length + 1).trim();
+    if (!value) throw new Error('skill ' + skill + ' frontmatter missing ' + key + ': ' + file);
+    return value;
+  };
+  return { model: frontmatterValue('model'), effort: frontmatterValue('effort') };
+}
+
+const SLOT_POOL_REL = path.join('.claude', 'skills', '_shared', 'constants', 'batch-slot-pool.json');
+
+// The meta-batch-slot-N member names of the pool group matching the worker
+// skill's pin. Batch dispatch must land on a slot whose pin equals the
+// worker's (the slot-worker-pin-mismatch guard refuses otherwise), so the
+// group is keyed by the WORKER's pin, never slot-1's.
+export function slotGroupMembers(consumerRoot: string, workerSkill: string): string[] {
+  const file = path.join(consumerRoot, SLOT_POOL_REL);
+  const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as {
+    groups?: { name?: unknown; model?: unknown; effort?: unknown; members?: unknown }[];
+  };
+  const pin = readPinnedTier(consumerRoot, workerSkill);
+  const group = (parsed.groups ?? []).find((g) => g.model === pin.model && g.effort === pin.effort);
+  const members = group !== undefined && Array.isArray(group.members) ? group.members : [];
+  if (members.length < 1) throw new Error('batch slot pool has no group for ' + pin.model + '/' + pin.effort + ': ' + file);
+  return members.filter((member): member is string => typeof member === 'string');
+}
+
+// One declared route's subroutine list, read from the skill's own SKILL.md
+// inside the consumer (the skill's copy, never a driver-held list). Throws
+// when the skill file, frontmatter or route key is absent.
+export function readSkillRoute(consumerRoot: string, skill: string, route: string): string[] {
+  const file = path.join(consumerRoot, '.claude', 'skills', skill, 'SKILL.md');
+  if (!fs.existsSync(file)) throw new Error('missing SKILL.md for route read: ' + file);
+  const fm = extractFrontmatter(fs.readFileSync(file, 'utf8'));
+  if (fm === null || isFrontmatterError(fm)) throw new Error('SKILL.md has no parseable frontmatter: ' + file);
+  const routes = fm.routes;
+  if (typeof routes !== 'object' || routes === null || Array.isArray(routes)) {
+    throw new Error('skill ' + skill + ' declares no routes map: ' + file);
+  }
+  const entries = (routes as Record<string, unknown>)[route];
+  if (!Array.isArray(entries) || entries.some((entry) => typeof entry !== 'string')) {
+    throw new Error('skill ' + skill + ' declares no route ' + route + ': ' + file);
+  }
+  return entries as string[];
+}
+
+// The research-session objective for recorded-observation replays: the
+// subroutine list comes from readSkillRoute, so a changed finalize route
+// changes the text with no driver edit. Shared by both replay drivers.
+export function researchFinalizeObjective(consumerRoot: string, networkId: string): string {
+  const entries = readSkillRoute(consumerRoot, 'arch-discover-providers', 'finalize');
+  return 'Replay the recorded search outputs already in output_path (provider-observations.json, pool-observations.json) through the finalize route arch-discover-providers declares (route "finalize") for network ' + networkId + ': run ' + entries.join(' then ') + ' with the handoff inputs, verify providers.json plus pools/ and citations.json, and write the execution log. Do not run WebSearch: the search step outputs are the recorded replay inputs, and a fresh search cannot rank the fixture client.';
 }
 
 export async function seedFixtureNetwork(

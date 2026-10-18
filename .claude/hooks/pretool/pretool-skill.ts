@@ -378,6 +378,12 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
         const state = readHookState(true);
         const owner = Object.values(state.skill_dispatches ?? {}).find((record) =>
           record.log_path === declaredLogPath && record.completed_at !== undefined);
+        // A run that wrote DONE but whose completion verdict was blocked
+        // (a gate rejected its outputs) was never accepted: the retry
+        // supersedes that attempt's log, so the collision rule stays out.
+        if (owner !== undefined && owner.completion_outcome === 'blocked') {
+          // fall through to admission
+        } else {
         const replayHint = owner !== undefined
           ? ` recheck with ${replayCommand(owner)}`
           : (() => {
@@ -399,6 +405,7 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
           file: declaredLogPath,
           diagnostic: 'pretool-skill.ts runAdmission log-collision: declared log path already holds a DONE log path=' + declaredLogPath + replayHint
         };
+        }
       }
     }
   }
