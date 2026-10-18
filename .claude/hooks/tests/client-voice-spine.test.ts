@@ -49,6 +49,8 @@ import {
   type AllocateRequest,
   caseDir,
   childEntries,
+  ecommerceCaseDir,
+  ecommerceRoot,
   PROJECT_REL,
   readText,
   recordedSession,
@@ -1753,6 +1755,237 @@ describe('stage 6: verify', () => {
     expect(meta.pin).toEqual(declaredPin(repoRoot, 'test-verify'));
     expect(meta.source_revision).toMatch(/^[0-9a-f]{40}$/);
   });
+});
+
+// ---------------------------------------------------------------------------
+// Ecommerce product lane (purchase-facts): replays the committed recordings
+// under fixtures/client-voice-spine/ecommerce/<case>/ written by
+// scripts/capture-website.ts --case ecommerce. The recorded prep outputs drive
+// the real batch-lane create; the emitted items feed check-batch-reads and the
+// read hook; the recorded unit-outcome store and page trees feed batch-lane
+// sync, recordLane/compareLane and the real check-review-edit check. A missing
+// case dir or file fails the test; nothing skips.
+// ---------------------------------------------------------------------------
+
+const ECOM_WS = 'artifacts/workspaces/website';
+const ECOM_WS_REL = '.spec/workspaces/website';
+const ECOM_SPEC_DIR = 'context/writing/granite-run-supply/unit-specs';
+const ECOM_CONTENT_DIR = 'deliverables/writing/pages/granite-run-supply';
+const ECOM_HANDOFF_DIR = 'orchestrator/handoffs';
+const ECOM_BATCH_HANDOFF = 'ecommerce-writing-r1-b1.json';
+const ECOM_CASES = ['good', 'omit-fact', 'contradict-fact', 'equivalent-fact', 'missing-record', 'missing-fact'] as const;
+const ECOM_FULL: readonly string[] = ['good', 'omit-fact', 'contradict-fact', 'equivalent-fact'];
+const ECOM_RECORD = '/.spec/shared/business/products/sample-products/pantry-pack.md';
+
+interface EcomItem { unit_id: string; unit_type?: string; path: string; spec_path: string; source_paths: string[]; route: string; title?: string; output_path: string }
+interface EcomHandoff { id: string; skill: string; phase: string; blueprint: string; inputs: Record<string, string>; work: { batchId: string; parallel_max: number; items: EcomItem[] } }
+interface EcomSessionMeta { label: string; skill: string; expected_child: { model: string; effort: string } }
+interface EcomMeta { case: string; source_revision: string; capture_command: string; sessions: EcomSessionMeta[] }
+interface EcomScript { label: string; argv: string[]; stdout: string }
+interface EcomCheck { status: number; stdout: string; stderr: string }
+
+const ecomRecorded = (caseName: string, ...rel: string[]): string => {
+  const file: string = path.join(ecommerceCaseDir(caseName), ...rel);
+  expect(fs.existsSync(file), 'missing ecommerce recording file: ' + path.relative(repoRoot, file)).toBe(true);
+  return file;
+};
+const ecomMeta = (caseName: string): EcomMeta => readJson<EcomMeta>(ecomRecorded(caseName, 'meta.json'));
+const ecomScripts = (caseName: string): EcomScript[] => readJson<EcomScript[]>(ecomRecorded(caseName, 'scripts.json'));
+const ecomHandoff = (caseName: string): EcomHandoff => readJson<EcomHandoff>(ecomRecorded(caseName, ECOM_WS, ECOM_HANDOFF_DIR, ECOM_BATCH_HANDOFF));
+const ecomManifestUnits = (caseName: string, tree: 'artifacts' | 'review-before' | 'review-after'): WebUnit[] => {
+  const dir: string = tree === 'artifacts' ? path.join(ECOM_WS, ECOM_CONTENT_DIR) : path.join('review', tree === 'review-before' ? 'before' : 'after');
+  return loadYamlFile<WebManifest>(ecomRecorded(caseName, dir, 'manifest.yaml')).units;
+};
+const ecomSession = (caseName: string, label: string): RecordedSession => {
+  const index: number = ecomMeta(caseName).sessions.findIndex((session) => session.label === label);
+  expect(index, caseName + ' meta.json names a ' + label + ' session').toBeGreaterThanOrEqual(0);
+  return recOf(ecommerceCaseDir(caseName), '0' + (index + 1) + '-' + label);
+};
+// The recorded consumer root tokenizes to <consumer>; a replay root tokenizes the same way.
+const consumerToken = (text: string, root: string): string => text.split(root).join('<consumer>');
+
+// A temp consumer carrying the recorded business artifacts and prep outputs,
+// then the real batch-lane create that consumed them in the live run.
+function ecomConsumer(caseName: string): { root: string; cleanup: () => void } {
+  const project: TempProjectRoot = createTempProjectRoot('client-voice-spine-ecom-');
+  const root: string = project.root;
+  const copyInto = (src: string, rel: string): void => {
+    fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+    fs.cpSync(src, path.join(root, rel), { recursive: true });
+  };
+  Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: root });
+  fs.symlinkSync(path.join(repoRoot, '.claude'), path.join(root, '.claude'));
+  fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(root, 'node_modules'));
+  copyInto(ecomRecorded(caseName, 'artifacts', 'business'), '.spec/shared/business');
+  copyInto(ecomRecorded(caseName, ECOM_WS, ECOM_SPEC_DIR), ECOM_WS_REL + '/' + ECOM_SPEC_DIR);
+  copyInto(ecomRecorded(caseName, ECOM_WS, ECOM_CONTENT_DIR, 'manifest.yaml'), ECOM_WS_REL + '/' + ECOM_CONTENT_DIR + '/manifest.yaml');
+  copyInto(path.join(ecommerceRoot, 'inputs'), '.temp/ecommerce-inputs');
+  writeText(path.join(root, '.spec', 'config.md'), '---\nmode: blueprint\n---\n');
+  writeText(path.join(root, '.spec', 'orchestrator', 'state.md'), '---\nworkspace: website\n---\n');
+  resetWorkspaceCache();
+  const created: RunResult = runScript(root, BATCH_LANE, [
+    'create',
+    '/' + ECOM_WS_REL + '/' + ECOM_CONTENT_DIR + '/manifest.yaml',
+    '/' + ECOM_WS_REL + '/' + ECOM_SPEC_DIR + '/_batch-assignments.yaml',
+    '/' + ECOM_WS_REL + '/' + ECOM_HANDOFF_DIR,
+    'ecommerce-writing',
+    '1',
+    '/.temp/ecommerce-inputs/writer-objective.md',
+    '/' + ECOM_WS_REL + '/logs/writing/write-batch',
+    'content-writing',
+    'write-batch',
+  ]);
+  const handoff = (): EcomHandoff & ParsedHandoff => readJson<EcomHandoff & ParsedHandoff>(path.join(root, ECOM_WS_REL, ECOM_HANDOFF_DIR, ECOM_BATCH_HANDOFF));
+  return { root, cleanup: () => { resetWorkspaceCache(); project.cleanup(); }, ...{ created, handoff } };
+}
+
+describe('ecommerce product lane (replayed)', () => {
+  const { runCliHook } = require('./harness/run-hook') as typeof import('./harness/run-hook');
+  const { buildDeclaredOutputAuthority, closeDeclaredOutputWindow, openDeclaredOutputWindow } = require('../infrastructure/hook-state-tracking') as typeof import('../infrastructure/hook-state-tracking');
+  const { normalizeRepoRelative } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+
+  for (const caseName of ECOM_CASES) {
+    describe(caseName, () => {
+      const consumerOf = memoized(() => ecomConsumer(caseName));
+      afterAll(() => consumerOf().cleanup());
+
+      test('meta.json records the head revision and every session ran at its recorded tier', () => {
+        const meta: EcomMeta = ecomMeta(caseName);
+        expect(meta.capture_command).toContain('capture-website.ts --case ecommerce');
+        expect(meta.source_revision).toMatch(/^[0-9a-f]{40}$/);
+        const dirs: string[] = fs.readdirSync(ecomRecorded(caseName)).filter((name) => /^\d+-/.test(name)).sort();
+        expect(dirs.length).toBe(meta.sessions.length);
+        for (const session of meta.sessions) {
+          const rec: RecordedSession = ecomSession(caseName, session.label);
+          expect(rec.session.dispatches.length).toBe(1);
+          expect(rec.session.dispatches[0].skill).toBe(session.skill);
+          expect(rec.expectedChild).toEqual(session.expected_child);
+          expect(tierCheck(rec, session.expected_child), caseName + ' ' + session.label).toEqual({ pass: true, failure: null });
+        }
+      });
+
+      test('scripts.json records exactly the consumer steps this case reached', () => {
+        const scripts: EcomScript[] = ecomScripts(caseName);
+        const labels: string[] = scripts.map((script) => script.label);
+        if (ECOM_FULL.includes(caseName)) {
+          expect(labels).toEqual(['batch-lane create', 'batch-lane sync', 'check-review-edit record', 'check-review-edit check']);
+        } else {
+          expect(labels).toEqual([]);
+        }
+        for (const script of scripts) {
+          expect(script.argv.length, caseName + ' ' + script.label).toBeGreaterThan(0);
+          expect(script.argv[0], caseName + ' ' + script.label + ' ran a real repo script').toMatch(/\.claude\/skills\/.*\.ts$/);
+        }
+      });
+
+      test('real batch-lane create on the recorded prep outputs emits the recorded work items', () => {
+        const consumer: ReturnType<typeof ecomConsumer> = consumerOf();
+        expectOk(consumer.created, 'batch-lane create');
+        const emitted: EcomHandoff = consumer.handoff();
+        const expectedUnits: WebUnit[] = ecomManifestUnits(caseName, 'artifacts');
+        expect(emitted.work.items.map((item) => item.unit_id), 'create emits every manifest unit').toEqual(expectedUnits.map((unit) => unit.unit_id));
+        if (ECOM_FULL.includes(caseName)) {
+          const recordedStep: EcomScript = ecomScripts(caseName).find((script) => script.label === 'batch-lane create') as EcomScript;
+          expect(consumerToken(consumer.created.stdout, consumer.root), 'create stdout').toBe(recordedStep.stdout);
+          const recorded: EcomHandoff = ecomHandoff(caseName);
+          expect(emitted.work.items, 'create items').toEqual(recorded.work.items);
+          expect(emitted.work.batchId).toBe(recorded.work.batchId);
+          expect(emitted.work.parallel_max).toBe(recorded.work.parallel_max);
+          expect(emitted.skill).toBe(recorded.skill);
+          expect(emitted.phase).toBe(recorded.phase);
+          expect(emitted.blueprint).toBe(recorded.blueprint);
+          expect(emitted.inputs.manifest_path).toBe(recorded.inputs.manifest_path);
+        }
+      });
+
+      if (ECOM_FULL.includes(caseName)) {
+        test('check-batch-reads passes on the emitted items and the read hook refuses the undeclared product record', () => {
+          const consumer: ReturnType<typeof ecomConsumer> = consumerOf();
+          const items: EcomItem[] = consumer.handoff().work.items;
+          const itemsFile: string = path.join(consumer.root, '.temp', 'ecom-items.json');
+          writeText(itemsFile, JSON.stringify(items));
+          const reads: RunResult = runScript(consumer.root, CHECK_BATCH_READS, ['write-batch', itemsFile]);
+          expectOk(reads, 'check-batch-reads');
+          const handoffRel: string = '/' + ECOM_WS_REL + '/' + ECOM_HANDOFF_DIR + '/' + ECOM_BATCH_HANDOFF;
+          const origCwd: string = process.cwd();
+          process.chdir(consumer.root);
+          try {
+            openDeclaredOutputWindow(normalizeRepoRelative(handoffRel), buildDeclaredOutputAuthority(handoffRel, consumer.handoff()));
+            try {
+              for (const declared of [...new Set(items.flatMap((item) => item.source_paths))].sort()) {
+                expect(declared.startsWith('/.spec/shared/business/'), 'declared source ' + declared).toBe(true);
+                const allowed = runCliHook('pretool/pretool-read.ts', { tool_name: 'Read', tool_input: { file_path: declared.slice(1) }, cwd: consumer.root, agent_id: 'spine-ecom-agent' }, { cwd: consumer.root, env: { CLAUDE_PROJECT_DIR: consumer.root, TAMDOMA_TEST_SPEC_ROOT: path.join(consumer.root, '.spec') } });
+                expect(allowed.exitCode, declared + ' read stderr=' + allowed.stderr.slice(0, 400)).toBe(0);
+              }
+              const refused = runCliHook('pretool/pretool-read.ts', { tool_name: 'Read', tool_input: { file_path: ECOM_RECORD.slice(1) }, cwd: consumer.root, agent_id: 'spine-ecom-agent' }, { cwd: consumer.root, env: { CLAUDE_PROJECT_DIR: consumer.root, TAMDOMA_TEST_SPEC_ROOT: path.join(consumer.root, '.spec') } });
+              expect(refused.exitCode).toBe(2);
+              expect(refused.stdout + '\n' + refused.stderr).toContain('[tamdoma][BLOCK][business-read-undeclared]');
+            } finally {
+              closeDeclaredOutputWindow(normalizeRepoRelative(handoffRel));
+            }
+          } finally {
+            process.chdir(origCwd);
+          }
+        }, { timeout: 60000 });
+
+        test('real batch-lane sync on the recorded page tree and outcome store reproduces the store statuses', () => {
+          const project: TempProjectRoot = createTempProjectRoot('client-voice-spine-ecom-sync-');
+          const root: string = project.root;
+          const copyRoot: string = path.join(root, ECOM_WS_REL, ECOM_CONTENT_DIR);
+          fs.mkdirSync(path.dirname(copyRoot), { recursive: true });
+          fs.cpSync(ecomRecorded(caseName, 'review', 'before'), copyRoot, { recursive: true });
+          fs.cpSync(ecomRecorded(caseName, ECOM_WS, ECOM_SPEC_DIR), path.join(root, ECOM_WS_REL, ECOM_SPEC_DIR), { recursive: true });
+          try {
+            Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: root });
+            fs.symlinkSync(path.join(repoRoot, '.claude'), path.join(root, '.claude'));
+            fs.symlinkSync(path.join(repoRoot, 'node_modules'), path.join(root, 'node_modules'));
+            writeText(path.join(root, '.spec', 'config.md'), '---\nmode: blueprint\n---\n');
+            writeText(path.join(root, '.spec', 'orchestrator', 'state.md'), '---\nworkspace: website\n---\n');
+            const sync: RunResult = runScript(root, BATCH_LANE, ['sync', '/' + ECOM_WS_REL + '/' + ECOM_CONTENT_DIR + '/manifest.yaml']);
+            expectOk(sync, 'batch-lane sync');
+            const plantedCount: number =
+              caseName === 'good'
+                ? 0
+                : readJson<{ files: string[] }>(ecomRecorded(caseName, 'review', 'planted-page.json')).files.length;
+            const complete: number = ecomManifestUnits(caseName, 'review-before').length - plantedCount;
+            const expected: string =
+              (complete > 0 ? complete + ' complete\n' : '') + (plantedCount > 0 ? plantedCount + ' pending\n' : '');
+            expect(sync.stdout, 'sync stdout').toBe(expected);
+          } finally {
+            resetWorkspaceCache();
+            project.cleanup();
+          }
+        });
+
+        test('the real check-review-edit check on the recorded review trees reproduces check.json and compareLane finds no invariant change', () => {
+          const copyRoot: string = fs.mkdtempSync(path.join(os.tmpdir(), 'client-voice-spine-ecom-review-'));
+          tmpRoots.push(copyRoot);
+          fs.cpSync(ecomRecorded(caseName, 'review', 'after'), copyRoot, { recursive: true });
+          const check: RunResult = runScript(repoRoot, CHECK_REVIEW_EDIT, [
+            'check',
+            'website',
+            copyRoot,
+            ecomRecorded(caseName, 'review', 'before.json'),
+          ]);
+          const recorded: EcomCheck = readJson<EcomCheck>(ecomRecorded(caseName, 'review', 'check.json'));
+          expect(check.code, 'check-review-edit check: ' + check.stderr).toBe(recorded.status);
+          expect(consumerToken(check.stdout, copyRoot)).toBe(recorded.stdout);
+          expect(consumerToken(check.stderr, copyRoot)).toBe(recorded.stderr);
+          const before: string = ecomRecorded(caseName, 'review', 'before');
+          expect(compareLane(recordLane('website', before), recordLane('website', copyRoot))).toEqual([]);
+          ecomRecorded(caseName, 'review', 'log.md');
+          ecomRecorded(caseName, 'review', 'diff.txt');
+        });
+
+        test('verdict.md pins the recorded head revision and a verdict row per written product page', () => {
+          const text: string = fs.readFileSync(ecomRecorded(caseName, 'verdict.md'), 'utf8');
+          expect(text).toContain('- revision: ' + ecomMeta(caseName).source_revision);
+          const rows: string[] = text.split('\n').filter((line) => /^\| \w/.test(line) && !line.includes('---') && !line.startsWith('| page'));
+          expect(rows.length).toBe(3 * 3);
+        });
+      }
+    });
+  }
 });
 
 const WRITER_PIN = { model: 'claude-sonnet-5-5', effort: 'high' } as const;
