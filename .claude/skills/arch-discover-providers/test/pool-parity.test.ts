@@ -18,6 +18,9 @@ import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical'
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
 import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import { updateNetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { openUpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import { publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
 import { main as buildPoolsMain } from '../scripts/build-pools';
 import { buildProviders } from '../scripts/build-providers';
 import { previewFitInput, writeAllEligible, writeEligibility, type FitJudgments } from './fit-helpers';
@@ -204,4 +207,41 @@ test('criterion 6: EMPTY output stays on an empty output directory', async () =>
   const result = await checkPools();
   expect(result.code).toBe(3);
   expect(result.stdout).toBe('EMPTY\n');
+});
+
+test('update rebuild previews candidate pools with the existing peer state', async () => {
+  stage();
+  expect((await buildPools()).code).toBe(0);
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await writeAllEligible(configPath, net00, ledgerPath, NOW);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  for (const siteId of ['site-1', 'site-2', 'site-3', 'site-4']) {
+    await publishSnapshot(NETWORK_ID, siteId, join(artifactRoot, siteId), {
+      revision: 'rev-1-' + siteId,
+      dist_tree_hash: 'd'.repeat(64),
+      version_id: null,
+      deployed_at: NOW
+    });
+  }
+  await updateNetworkLedger(ledgerPath, (ledger) => openUpdateCycle(ledger, {
+    cycle_id: 'cycle-1',
+    opened_at: '2026-10-19T00:00:00.000Z',
+    sites: [{
+      site_id: 'site-1',
+      suggestions_sha256: 'a'.repeat(64),
+      baseline_revision: 'b'.repeat(64),
+      baseline_dist_tree_hash: 'c'.repeat(64),
+      ideas: [],
+      state: 'open'
+    }],
+    gate_intent: null
+  }));
+  const peerPaths: string[] = ['site-2', 'site-3', 'site-4'].flatMap((siteId) =>
+    ['01-persona/persona.json', '03-ia/sitemap.json'].map((file) => join(artifactRoot, siteId, file)));
+  const peerBytes: Buffer[] = peerPaths.map((path) => readFileSync(path));
+  const checked: CliResult = await checkPools();
+  expect(checked.code, checked.stderr).toBe(0);
+  const built: CliResult = await buildPools();
+  expect(built.code, built.stderr).toBe(0);
+  expect(peerPaths.map((path) => readFileSync(path))).toEqual(peerBytes);
 });
