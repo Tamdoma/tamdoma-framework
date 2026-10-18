@@ -88,6 +88,7 @@
         "worker_name": { "type": "string" },
         "forbidden_routing_keys_present": { "type": "array", "items": { "type": "string" } },
         "zone_id_replaced": { "type": "string" },
+        "dist_scan": { "$ref": "#/$defs/distScan" },
         "sitemap_skip": {
           "type": "object",
           "required": ["reason", "page_count"],
@@ -160,6 +161,7 @@
         "workers_dev_url": { "type": "string" },
         "liveness_check": { "$ref": "#/$defs/liveness" },
         "sitemap_verification": { "$ref": "#/$defs/sitemapVerification" },
+        "dist_scan": { "$ref": "#/$defs/distScan" },
         "wrangler_invocations": { "type": "array", "items": { "$ref": "#/$defs/wranglerInvocation" } },
         "iso_timestamp": { "type": "string" }
       },
@@ -487,6 +489,15 @@
           "additionalProperties": false
         }
       ]
+    },
+    "distScan": {
+      "type": "object",
+      "required": ["status", "page_count"],
+      "properties": {
+        "status": { "enum": ["missing", "empty", "scanned"] },
+        "page_count": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
     },
     "sitemapVerification": {
       "oneOf": [
