@@ -3,6 +3,7 @@ import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "fs/promise
 import os from "os";
 import path from "path";
 import { checkUrlSmoke } from "../subroutines/validation/url-smoke";
+import { renderWorkersStaticAssetsConfig } from "../../_shared/libraries/cf-workers-deploy";
 import type { NetworkConfig } from "../scripts/libraries/contracts";
 
 // Real renderer output (fixture-network site-1 dist, 18 pages) with its
@@ -36,7 +37,7 @@ const walkFiles = async (dir: string): Promise<string[]> => {
   return files;
 };
 
-const makeDist = async (name: string): Promise<string> => {
+const makeDist = async (name: string, origin: string = ORIGIN): Promise<string> => {
   const root = await mkdtemp(path.join(os.tmpdir(), `url-smoke-${name}-`));
   roots.push(root);
   const dist = path.join(root, "dist");
@@ -44,7 +45,7 @@ const makeDist = async (name: string): Promise<string> => {
   for (const file of await walkFiles(dist)) {
     const text = await readFile(file, "utf8").catch(() => null);
     if (text === null || !text.includes(SOURCE_ORIGIN)) continue;
-    await writeFile(file, text.replaceAll(SOURCE_ORIGIN, ORIGIN));
+    await writeFile(file, text.replaceAll(SOURCE_ORIGIN, origin));
   }
   return dist;
 };
@@ -150,4 +151,64 @@ test("a dist with no emitted page URLs halts the smoke", async () => {
     (thrown) => thrown as Error,
   );
   expect(error.message).toContain("URL_SMOKE_EMPTY");
+});
+
+// url-serving leaf (brief criterion 4): the smoke detects the exact serving
+// regression the config prevents. A real local HTTP server behaves like
+// Cloudflare static assets, driven by the generated config: with the
+// product's html_handling value every emitted URL is a direct 200; emulate
+// Cloudflare without it (the deliberate break) and the same emitted URLs
+// answer 307 and the smoke halts URL_SMOKE_FAILED.
+test("the generated assets config decides pass or fail on a real serving emulation", async () => {
+  const generated = renderWorkersStaticAssetsConfig({
+    workerName: "smoke-assets",
+    compatibilityDate: "2026-06-14",
+    assetsDirectory: "dist",
+    customDomains: ["smoke.test"],
+    workersDev: false,
+    htmlHandling: "drop-trailing-slash",
+  });
+  const htmlHandling = (generated.assets as Record<string, unknown>).html_handling;
+  expect(htmlHandling).toBe("drop-trailing-slash");
+
+  let dropTrailingSlash = true;
+  let distPath = "";
+  const server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: async (request) => {
+      const url = new URL(request.url);
+      const pathname = url.pathname;
+      const last = pathname.split("/").at(-1) ?? "";
+      if (last.includes(".")) {
+        const asset = await readFile(path.join(distPath, pathname.slice(1)), "utf8").catch(() => null);
+        return new Response(asset ?? "missing", { status: asset === null ? 404 : 200 });
+      }
+      if (!dropTrailingSlash && !pathname.endsWith("/")) {
+        return new Response(null, { status: 307, headers: { location: `${pathname}/` } });
+      }
+      const page = await readFile(path.join(distPath, pathname, "index.html"), "utf8").catch(() => null);
+      if (page === null) return new Response("missing", { status: 404 });
+      return new Response(page, { status: 200, headers: { "content-type": "text/html" } });
+    },
+  });
+  try {
+    const origin = `http://127.0.0.1:${server.port}`;
+    distPath = await makeDist("serving", origin);
+    // Serving emulation with the generated config value (drop-trailing-slash).
+    dropTrailingSlash = htmlHandling === "drop-trailing-slash";
+    const result = await checkUrlSmoke({ distPath, origin, config });
+    expect(result.skipped).toBe(false);
+    // The deliberate break: the same emitted URLs served as if the config
+    // lacked html_handling (Cloudflare's default redirect behavior).
+    dropTrailingSlash = false;
+    const error = await checkUrlSmoke({ distPath, origin, config }).then(
+      () => { throw new Error("expected the smoke to halt"); },
+      (thrown) => thrown as Error,
+    );
+    expect(error.message).toContain("URL_SMOKE_FAILED");
+    expect(error.message).toContain("307");
+  } finally {
+    server.stop();
+  }
 });

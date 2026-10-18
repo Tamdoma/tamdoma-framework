@@ -137,3 +137,26 @@ test("receipt account drift halts on dry run before any preflight", async () => 
   await expect(runShutdownDeploy(fixture.handoffPath)).rejects.toThrow("CF_ACCOUNT_FINGERPRINT_MISMATCH");
   expect(scriptsFetchCount).toBe(0);
 });
+
+// url-serving leaf (brief criterion 1): shutdown's own config caller emits
+// the same drop-trailing-slash assets handling as the deploy callers. The
+// shim captures the real generated wrangler.jsonc; removing the shutdown
+// call site's htmlHandling argument turns this red.
+test("shutdown wrangler config carries drop-trailing-slash assets handling", async () => {
+  const fixture = await createShutdownFixture("config-capture");
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  await runShutdownDeploy(fixture.handoffPath);
+  const config = JSON.parse(await readFile(fixture.wranglerConfigPath, "utf8")) as {
+    assets: Record<string, string>;
+    workers_dev: boolean;
+    routes: Array<{ pattern: string; custom_domain: boolean }>;
+  };
+  // The work copy lives under a mkdtemp dir removed on exit; assert the
+  // emitted shape, including html_handling, exactly.
+  expect(Object.keys(config.assets).sort()).toEqual(["directory", "html_handling", "not_found_handling"]);
+  expect(config.assets.directory).toMatch(/shutdown-site-1-.+\/dist$/);
+  expect(config.assets.not_found_handling).toBe("404-page");
+  expect(config.assets.html_handling).toBe("drop-trailing-slash");
+  expect(config.routes).toEqual([{ pattern: "site-1.example.test", custom_domain: true }]);
+  expect(config.workers_dev).toBe(false);
+});

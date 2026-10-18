@@ -192,6 +192,7 @@ export type ShutdownFixture = {
   binDir: string;
   outputLogPath: string;
   wranglerCallsPath: string;
+  wranglerConfigPath: string;
 };
 
 // Shutdown fixture: a deployed site's dist with one client anchor, a complete
@@ -207,6 +208,7 @@ export const createShutdownFixture = async (name: string, options: { receiptAcco
   const outputLogPath = path.join(root, "shutdown.log");
   const binDir = path.resolve(root, "bin");
   const wranglerCallsPath = path.join(root, "wrangler-calls.log");
+  const wranglerConfigPath = path.join(root, "wrangler-config.jsonc");
   await mkdir(dist, { recursive: true });
   await writeFile(path.join(dist, "index.html"), '<!doctype html><title>site-1</title><link rel="canonical" href="https://site-1.example.test/"><a href="https://client.example.test/">Client</a>');
   const distHash = await treeHash(dist, []);
@@ -266,12 +268,16 @@ export const createShutdownFixture = async (name: string, options: { receiptAcco
   // test overrides WRANGLER_REPLAY_CASE. When logWranglerCalls is set the
   // wrapper records every argv (including the direct `--version` spawn that
   // bypasses the runner's invocation list).
-  const wrapperBody = options.logWranglerCalls === true
-    ? `echo "$@" >> "${wranglerCallsPath}"\nWRANGLER_REPLAY_CASE="\${WRANGLER_REPLAY_CASE:-p1-deploy-existing}" bun "${shimPath}" "$@"`
-    : `WRANGLER_REPLAY_CASE="\${WRANGLER_REPLAY_CASE:-p1-deploy-existing}" bun "${shimPath}" "$@"`;
+  // Capture the generated --config payload so tests assert the real assets
+  // fields shutdown hands to wrangler (the work dir is removed on exit).
+  const captureBody = `(while [ $# -gt 0 ]; do\nif [ "$1" = "--config" ] && [ -n "$2" ]; then cp "$2" "${wranglerConfigPath}"; shift; fi\nshift\ndone)\n`;
+  const wrapperBody = (options.logWranglerCalls === true
+    ? `echo "$@" >> "${wranglerCallsPath}"\n` : "")
+    + captureBody
+    + `WRANGLER_REPLAY_CASE="\${WRANGLER_REPLAY_CASE:-p1-deploy-existing}" bun "${shimPath}" "$@"`;
   await writeFile(shimWrapperPath, `#!/usr/bin/env sh\n${wrapperBody}\n`);
   await chmod(shimWrapperPath, 0o755);
-  return { root, siteRoot, deployLogPath, handoffPath, binDir, outputLogPath, wranglerCallsPath };
+  return { root, siteRoot, deployLogPath, handoffPath, binDir, outputLogPath, wranglerCallsPath, wranglerConfigPath };
 };
 
 // Renderer-contract (ledger 0.4.0) fixture: a real build record over the dist
