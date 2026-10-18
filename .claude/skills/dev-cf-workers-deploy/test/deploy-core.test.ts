@@ -7997,7 +7997,7 @@ test("listDeployments parses the recorded real deployments response", async () =
   }, false);
   const deployments = await client.listDeployments("offer-test-hub");
   expect(deployments.length).toBe(8);
-  expect(deployments[0]).toEqual({ id: "957e155c-b08d-4c4f-9599-328df5299ff3", created_on: "2026-09-30T06:19:43.949528Z" });
+  expect(deployments[0]).toEqual({ id: "957e155c-b08d-4c4f-9599-328df5299ff3", created_on: "2026-09-30T06:19:43.949528Z", versions: [{ version_id: "048db193-db7f-4489-b50d-08e2c2ae40da", percentage: 100 }] });
 });
 
 test("join go-live checks every offer route on each custom domain with no mutation calls", async () => {
