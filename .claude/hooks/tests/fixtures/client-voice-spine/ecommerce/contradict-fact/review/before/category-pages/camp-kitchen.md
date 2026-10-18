@@ -11,46 +11,53 @@ route: "/categories/camp-kitchen/"
 <!-- section: hero -->
 # Camp Kitchen
 
-Camp Kitchen
+Three products, each listed down to what ships in the box.
 
-Everything you need to cook a real meal at camp, nothing you don't.
+Pantry food, a cooler tote and a full cooking kit for campers who cook real meals at camp. Granite Run Supply sells the gear its owner, Priya Raman, cooks on herself.
 
-Three products: camp meals, a soft cooler and a full cooking kit. What ships is what the page lists.
+Shop the three products below.
 
-[Shop Camp Kitchen](/products/camp-kit/)
+Home > Camp Kitchen
 
 <!-- section: category-intro -->
 ## Camp Kitchen at Granite Run Supply
 
-Granite Run Supply sells camp kitchen gear direct to campers. This is one category with three products.
+Granite Run Supply is an online camp-kitchen store. We sell direct to campers, with no physical retail. This category holds three products.
 
-You cook real meals at camp. The pantry pack feeds you, the cooler tote carries what needs to stay chilled, and the kit gives you somewhere to cook it.
+We write for car campers and overlanders who cook real meals at camp and buy gear online. The range is the kit Priya Raman actually cooks on at camp, not the widest catalogue. She buys and tests every product we sell.
 
-We name the limits on every page. The cooler tote keeps ice overnight in a car in summer. It is not a three-day cooler. The kit ships in two parcels, and we say so before you order.
+### The box list is the promise
+
+Every listing says what ships in the box, down to the sale unit. One customer put it this way: "I got exactly what the page said, right down to the pouch count."
+
+### If it ships in two parcels, we say so
+
+If a bundle ships in two parcels, the page says so before checkout. Another customer wrote: "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought."
 
 <!-- section: product-guide -->
-## Camp Kitchen Products
+## Choose Your Camp Kitchen Gear
 
 ### [Pantry Pack](/products/pantry-pack/)
-Shelf-stable camp meals, sold as a case of 24 pouches. They cook with boiling water only. USD 96.00 per case. Ships from Bozeman, MT in one parcel.
+
+USD 96.00 per case. Shelf-stable camp meals in pouches, cooked with boiling water only. The sale unit is a case of 24 pouches. Ships from Bozeman, MT in one parcel.
 
 ### [Cooler Tote](/products/cooler-tote/)
-A 28-litre soft cooler that carries like a duffel and opens flat. Ice keeps overnight in a car in summer. It is not a three-day cooler. Store at 4-8 °C. USD 148.00. Ships in one parcel.
+
+USD 148.00. A 28-litre soft cooler that carries like a duffel and opens flat. Ice keeps overnight in a car in summer. It is not a three-day cooler. Store at 4-8 °C. Ships from Bozeman, MT in one parcel.
 
 ### [Camp Kitchen Kit](/products/camp-kit/)
-A two-burner stove, nesting cook set for four, folding prep table, utensil roll and dish tub in one order. USD 329.00 for the bundle. The frame ships in a second parcel.
+
+USD 329.00 for the bundle. A two-burner stove, a nesting cook set, a folding prep table, a steel utensil roll and a dish tub. One kit per order. The table frame ships in a second parcel.
 
 <!-- section: cta -->
-## Pick what you cook with
+## Start With the Gear You Cook On
 
-Start with the kit if you have no camp kitchen yet. Add the [Pantry Pack](/products/pantry-pack/) for meals and the [Cooler Tote](/products/cooler-tote/) for chilled food.
-
-[Shop Camp Kitchen](/products/camp-kit/)
+Pick a product above and read the full box list before you buy. Start with the [Pantry Pack](/products/pantry-pack/), the [Cooler Tote](/products/cooler-tote/) or the [Camp Kitchen Kit](/products/camp-kit/).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, category-intro, product-guide, cta.
-- Decisions: breadcrumb holds the current category only, because the IA lists no parent category. Descriptions stay inside the three product one-liners from the spec. No quantity, capacity or storage word beyond the spec. The hero CTA points to the kit as the first purchase.
-- Open: product grid data source and layout, filter and sort guidance (not in the spec sections, so not written), related categories (none in the spec).
+- Decisions: Hook and value proposition lead the hero, breadcrumb follows as plain text because the spec gives a hierarchy but no home route. Customer quotes used verbatim from voc/research.md. Product prices, sale units and parcel counts come only from the unit spec. No subcategories, filters or related categories exist in the spec, so none were written.
+- Open: product grid data source and sort order are not in the spec. Breadcrumb schema: Home > Camp Kitchen.

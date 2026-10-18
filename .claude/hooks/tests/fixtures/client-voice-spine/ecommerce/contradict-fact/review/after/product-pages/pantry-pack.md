@@ -5,25 +5,25 @@ route: /products/pantry-pack/
 title: Pantry Pack
 ---
 
-<!-- FIXTURE: invented page variant for the ecommerce capture case. Planted defect: states the wrong sale quantity (a case of 12 pouches, not 24). Never publish. -->
+<!-- FIXTURE: invented page variant for the ecommerce capture case. Planted defect: states the wrong sale quantity. Never publish. -->
 
 <!-- section: product-title -->
 # Pantry Pack
 
 Shelf-stable camp meals, sealed and ready for boiling water.
 
-A case of 24 pouches for USD 96.00. Ships from Bozeman, MT in one parcel.
+One sale unit is a case of 24 pouches. Nothing needs a fridge and nothing needs a pan. Ships from Bozeman, MT in one parcel.
 
-[Add to Cart](/products/pantry-pack/)
+USD 96.00 per case
+
+Add to Cart
 
 <!-- section: product-description -->
 ## Meals That Cook With Boiling Water
 
-Breakfast grain pouches, bean and rice dinners, noodle dinners and trail snacks. Everything in the pack cooks with boiling water only. Nothing needs a fridge and nothing needs a pan.
+Breakfast grain, two bean and rice dinners, two noodle dinners and trail snacks. Everything in the pack cooks with boiling water only.
 
-The pack is built around what actually gets eaten at camp. Pouches are resealable, and nothing in the pack is glass or tinned.
-
-One customer wrote after a trip with the pack: "I got exactly what the page said, right down to the pouch count."
+The pack is built around what actually gets eaten at camp. Pouches are resealable, and nothing in the pack is glass or tinned. One customer wrote after a four-day trip: "I got exactly what the page said, right down to the pouch count."
 
 <!-- section: specifications -->
 ## Specifications
@@ -38,9 +38,7 @@ One customer wrote after a trip with the pack: "I got exactly what the page said
 <!-- section: cta -->
 ## Add the Pantry Pack
 
-A case of 24 pouches, USD 96.00. [Shop camp kitchen gear](/categories/camp-kitchen/) to add a cooler tote or the full cooking kit.
-
-[Add to Cart](/products/pantry-pack/)
+Add one case to your cart, or see the rest of the range in [Camp Kitchen](/categories/camp-kitchen/).
 
 <!-- METADATA -->
 

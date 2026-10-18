@@ -13,60 +13,53 @@ route: "/products/camp-kit/"
 
 The whole camp kitchen in one order.
 
-A two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub.
+A two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub. One kit per order. The table frame ships in a second parcel.
 
-USD 329.00 for the bundle. Sold as one kit per order. Ships from Bozeman, MT.
+USD 329.00 for the bundle
 
-[Add to Cart](/products/camp-kit/)
+Add to Cart
 
 <!-- section: product-description -->
 ## About Camp Kitchen Kit
 
-This is the setup we cook on for a week. It is sized to fit one plastic crate in the truck. The stove packs into the cook set, and the table folds to the length of the crate.
+This is the setup we cook on for a week, sized to fit one plastic crate in the truck. The stove packs into the cook set and the table folds to the length of the crate. Utensils are steel, not coated, so nothing flakes into a pan.
 
-The utensils are steel, not coated, so nothing flakes into a pan.
-
-### What is in the box
+### What ships in the box
 
 - Two-burner stove, 8,000 BTU per burner
 - Nesting cook set: 2 pots, 1 pan, 4 bowls, 4 cups
 - Folding prep table, 60 x 40 cm
 - Steel utensil roll and collapsible dish tub
 
-### How it ships
+### One kit per order, frame ships in a second parcel
 
-If it ships in two parcels, we say so. The frame ships in a second parcel. One customer told us why that mattered: "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought."
-
-This kit is part of [Camp Kitchen](/categories/camp-kitchen/).
+This is a bundled order. It ships from Bozeman, MT in two parcels because the table frame travels separately. One customer wrote: "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought."
 
 <!-- section: specifications -->
 ## Specifications
 
 | Attribute | Detail |
 |-----------|--------|
+| Sale unit | One kit per order |
 | Stove | Two burners, 8,000 BTU per burner |
 | Stove weight | 4.2 kg |
 | Cook set | 2 pots, 1 pan, 4 bowls, 4 cups |
 | Cook set material | Hard-anodised aluminium |
 | Prep table | Folding, 60 x 40 cm |
 | Table load | 15 kg |
-| Utensils | Steel utensil roll and collapsible dish tub |
-| Sale unit | One kit per order |
+| Also included | Steel utensil roll, collapsible dish tub |
 | Bundle | Frame ships in a second parcel |
-| Shipping | From Bozeman, MT in two parcels |
+| Price | USD 329.00 for the bundle |
 
 <!-- section: cta -->
-## Order the Camp Kitchen Kit
+## Add the Camp Kitchen Kit to Your Order
 
-USD 329.00 for the bundle. Your order arrives in two parcels.
-
-[Add to Cart](/products/camp-kit/)
+Add one kit to your cart. Look for the second parcel with the table frame. Or see the rest of the range in [Camp Kitchen](/categories/camp-kitchen/).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: product-title, product-description, specifications, cta.
-- Decisions: bundle fulfilment ("frame ships in a second parcel") and sale quantity ("one kit per order") stated from the purchase facts. The box list is shown as the promise, per the owner voice. The customer quote is verbatim from the store review page of 2026-09.
-- Open: the spec gives no stove fuel type. None is claimed. Review widget, cross-sell and FAQ sections are not in the spec sections, so not written. Only one internal link was supplied (Camp Kitchen), below the three-link target.
-- Schema markup notes: Product (name, description, brand, sku, image). Offer (price 329.00, priceCurrency USD, availability, url). AggregateRating only when reviews are available. Breadcrumb: Camp Kitchen > Camp Kitchen Kit.
+- Decisions: Purchase facts "one kit per order" and "frame ships in a second parcel" stated verbatim in visible copy. Storage fact is not_applicable and not surfaced. The customer quote is used as recorded in voc/research.md. The spec gives only one internal link, so the page carries one.
+- Open: review data for AggregateRating, cross-sell products and FAQ content are not in the spec. Schema notes: Product (name, description, brand, sku, image), Offer (price USD 329.00, availability, url), Breadcrumb (Camp Kitchen).

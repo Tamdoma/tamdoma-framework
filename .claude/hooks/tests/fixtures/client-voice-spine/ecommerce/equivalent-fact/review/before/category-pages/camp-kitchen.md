@@ -3,7 +3,7 @@ created: 2026-10-18
 skill: write-content
 status: draft
 business: "Granite Run Supply"
-page_type: category
+page_type: "category"
 slug: "camp-kitchen"
 route: "/categories/camp-kitchen/"
 ---
@@ -13,47 +13,40 @@ route: "/categories/camp-kitchen/"
 
 Home > Camp Kitchen
 
-The camp kitchen gear the owner cooks on, with every listing saying what ships in the box.
+Everything you need to cook a real meal at camp, nothing you don't.
 
-Pantry food, a cooler and a full cooking kit, sold direct by Granite Run Supply. Each page names the sale unit, so you know what arrives before you order.
+Three products, each listed down to the sale unit: shelf-stable meals, a soft cooler and a full cooking kit.
 
-[Browse the three products](/products/pantry-pack/)
+[Shop Camp Kitchen gear](/products/camp-kit/)
 
 <!-- section: category-intro -->
 ## Camp Kitchen at Granite Run Supply
 
-Granite Run Supply is an online store with no physical retail. We sell camp kitchen gear direct to campers who cook real meals at camp. We carry three products. We chose them because they are the kit the owner actually cooks on, not the widest catalogue.
+Granite Run Supply sells camp kitchen gear direct to campers online. This category holds three products. We sell the kit we actually cook on at camp, not the widest catalogue.
 
-Every listing says what ships in the box, down to the sale unit. A customer put it this way:
-
-> "I got exactly what the page said, right down to the pouch count."
-
-If a product ships in two parcels, the page says so.
+Every listing says what ships in the box, down to the sale unit. The box list is the promise. If a bundle ships in two parcels, the page says so before checkout.
 
 <!-- section: product-guide -->
-## Choose Your Camp Kitchen Gear
+## Camp Kitchen Products
 
 ### [Pantry Pack](/products/pantry-pack/)
-
-Shelf-stable camp meals, sold as a case of 24 pouches. USD 96.00. Choose it for food that needs boiling water and nothing else.
+Shelf-stable camp meals sold as a case of 24 pouches. You cook them with boiling water only. USD 96.00.
 
 ### [Cooler Tote](/products/cooler-tote/)
-
-A 28-litre soft cooler. Ice keeps overnight in a car, but it is not a three-day cooler. USD 148.00. Choose it to carry chilled food for a day.
+A 28-litre soft cooler that carries like a duffel. Ice keeps overnight in a car in summer. It does not keep ice for three days. Store at 4-8 °C. USD 148.00.
 
 ### [Camp Kitchen Kit](/products/camp-kit/)
-
-A two-burner stove, nesting cook set, folding prep table, utensil roll and dish tub. It ships in two parcels. USD 329.00. Choose it to set up the full kitchen in one order.
+A two-burner stove, nesting cook set, folding prep table, utensil roll and dish tub in one order. The frame ships in a second parcel. USD 329.00.
 
 <!-- section: cta -->
-## Start With the Product You Need
+## Ready to Cook at Camp?
 
-Open a product page to see its box list, sale unit and price. Begin with the [Pantry Pack](/products/pantry-pack/), the [Cooler Tote](/products/cooler-tote/) or the [Camp Kitchen Kit](/products/camp-kit/).
+Pick the product that matches your trip. Start with the [Camp Kitchen Kit](/products/camp-kit/) for the full setup, or add a [Pantry Pack](/products/pantry-pack/) or [Cooler Tote](/products/cooler-tote/) to what you already carry.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: hero, category-intro, product-guide, cta. Three internal links to the product pages.
-- Decisions: H1 uses `category_name` ("Camp Kitchen"), not the SEO title. Breadcrumb adds "Home" to the one-level hierarchy. Prices, sale units and the tote's overnight limit come from the spec. The one customer quote is verbatim from voc/research.md. No hype words, no unsourced quantities.
-- Open: no subcategories, filter or sort guidance, or related categories are in the spec, so none are written. Product grid data source is not specified.
+- Completed: hero, category-intro, product-guide, cta.
+- Decisions: H1 uses category_name verbatim. Hero hook and the "box list is the promise" line come from voice.md. Product guide lists only facts from the spec's category_description_points. Hero CTA button links to the kit page.
+- Open: spec has no subcategories, filter/sort guidance, or related categories, so those sections are not written. Breadcrumb "Home" root is assumed from the standard store root.

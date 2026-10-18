@@ -1,14 +1,19 @@
 DONE
 Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-18-granite-run-supply-prep.md
 
-Prep is complete. I wrote 4 unit specs and a manifest with 4 pending units in 1 batch. `batch-lane.ts fit` passed and `_batch-assignments.yaml` is published.
+Prep is finished: 4 unit specs (1 category page, 3 product pages), a manifest, and `_batch-assignments.yaml` published after the fit check passed. Nothing is failed or halted.
 
-- **Specs:** the category `camp-kitchen` and the products `pantry-pack`, `cooler-tote` and `camp-kit`. They're in `/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/`, alongside `internal-links.yaml` and `_batch-assignments.yaml`.
-- **Manifest:** `/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/manifest.yaml`.
-- **Purchase facts:** the checker exits 0 for all three product specs against their records.
-- **Voice and customer words:** the voice source is `voice.md` only, since `approved-copy.md` doesn't exist. `check-voc-research.ts` returned `usable`.
-- **Content research:** every unit has `content_research: null`, logged as info-level data gaps.
+- **Unit specs:** `camp-kitchen`, `pantry-pack`, `cooler-tote` and `camp-kit`, plus `internal-links.yaml`, in `/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/`.
+- **Manifest:** `/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/manifest.yaml`, all 4 units pending in one batch.
+- **Checks:**
+  - `batch-lane.ts fit` returned `batch=1 pages=3 size=63807`. The candidate was then renamed to `_batch-assignments.yaml`.
+  - `check-purchase-facts.ts` passed for all three product specs.
+  - The customer-words research file checked as `usable`.
+- **Voice sources:** Only `brand/voice.md`. `approved-copy.md` does not exist, and no approvals were needed.
+- **Data gaps (info only):** `content_research` is null on every unit, because no content research path was handed off.
 
-**Open question for the owner:** the pantry-pack record says "Nine shelf-stable meals", "two people eat well for four days" and "Swap any pouch for a second of another kind". Its supplier spec sheet says "case of 24 pouches". The owner's voice file bars quantity words the spec sheet doesn't carry. I left those claims out of the pantry-pack spec and noted it in that spec's `source.notes` and in the log. The owner needs to confirm or correct the record.
+Two open items for the owner, both in the log:
+- **Pantry Pack:** The record says "Nine shelf-stable meals", "two people ... four days" and "Swap any pouch". These conflict with the sale unit of 24 pouches. They also break `voice.md`'s rule against quantity claims the supplier spec sheet doesn't carry. I left them out of the spec.
+- **Cooler Tote:** The "two 2-litre bottles" and "day of prepped ingredients for four" lines are only in the record description, not the supplier spec sheet. I kept them as written.
 
-I also ran `batch-lane.ts sync` on the manifest once by mistake. It only changed the `updated` timestamp.
+I took the internal links from the wireframe contracts, since the IA has no link map. The category spec holds the per-product facts as text points, not as a product array, so it doesn't duplicate IA-owned entities.

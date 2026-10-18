@@ -1,7 +1,7 @@
 # Ecommerce capture verdict
 
-- revision: 439b0360e37fc4f03858a8fb0351d56827ec0a45
-- recorded_at: 2026-10-18T09:51:47.470Z
+- revision: 2e105b0db9f226092d32179be498b3228ed8e08f
+- recorded_at: 2026-10-18T10:11:44.718Z
 - command: bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ecommerce --page-variant contradict-fact
 
 Purchase facts per written product page, read from the consumer product record

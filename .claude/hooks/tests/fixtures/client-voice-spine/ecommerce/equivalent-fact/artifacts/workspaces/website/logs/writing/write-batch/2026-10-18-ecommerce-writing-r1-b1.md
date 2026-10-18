@@ -26,27 +26,25 @@ inventory:
   - /.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md
 ---
 
-# Write batch log: ecommerce-writing-r1-b1
+# Write batch ecommerce-writing-r1-b1
 
-All four units written in create mode. Voice came from `/.spec/shared/business/brand/voice.md` (owner-approved voice description, no exact wording). Customer words came from `/.spec/shared/business/voc/research.md`. No neutral-draft or no-customer-words approval was used.
+All four units were written in create mode.
 
-## Reads
+## Inputs read
 
 - Unit specs: camp-kitchen, pantry-pack, cooler-tote, camp-kit.
-- Source paths: voice.md, research.md, each read whole.
+- Voice: /.spec/shared/business/brand/voice.md (owner Priya Raman, approved 2026-10-01, voice description, no exact wording, approved copy none).
+- Customer words: /.spec/shared/business/voc/research.md.
 
 ## Notes per unit
 
-- camp-kitchen: H1 is `category_name`. Product prices and sale units come from the spec. The tote's overnight limit is stated. One verbatim customer quote used.
-- pantry-pack: "case of 24 pouches" stated in visible copy. Unsourced figures from the record description (nine meals, four days for two people) and the "swap any pouch" line are left out.
-- cooler-tote: "one tote per order" and "store at 4-8 °C" stated in visible copy. The three-day limit is named. The customer question is quoted as recorded.
-- camp-kit: "one kit per order" and "frame ships in a second parcel" stated in visible copy. One verbatim customer quote used.
+- camp-kitchen: H1 is category_name. Facts come only from category_description_points. No subcategory, filter or related-category data in the spec, so those sections were not written.
+- pantry-pack: wrote only "case of 24 pouches", as the spec note directs. Left out the record's meal count, serving claim and the "swap any pouch" line. One recorded client review quoted as recorded.
+- cooler-tote: known purchase facts stated verbatim ("one tote per order", "store at 4-8 °C"). One recorded support-email question quoted as recorded. Limit stated plainly: overnight in a car in summer, not three days.
+- camp-kit: known purchase facts stated verbatim ("one kit per order", "frame ships in a second parcel"). One recorded client review quoted as recorded.
 
-## Residual observations
+## Flags
 
-- Product specs provide one internal link each, so pages carry fewer than the subroutine's three-link minimum. No links were invented.
-- Sections follow each spec's `inputs.sections`. Reviews, cross-sell, FAQ and schema sections from the subroutine template were not written because the specs do not list them.
-
-## Approved-text conflicts
-
-None.
+- Product pages carry one internal link each (Camp Kitchen). The spec supplies no more, so the 3-link target is unmet. No link was invented.
+- No neutral-draft or no-customer-words approval was used. Voice and customer words both applied.
+- Cooler-tote: owner should confirm how the 4-8 °C storage fact relates to the car-overnight answer.

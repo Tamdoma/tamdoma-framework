@@ -11,26 +11,38 @@ route: "/products/cooler-tote/"
 <!-- section: product-title -->
 # Cooler Tote
 
-A soft cooler that carries like a duffel and opens flat.
+A 28-litre soft cooler that carries like a duffel and opens flat.
 
-28 litres. USD 148.00. Sold as one tote per order. Ships from Bozeman, MT in one parcel.
+It holds a day of chilled food. One tote per order. Ships from Bozeman, MT in one parcel.
 
-[Add to Cart](/products/cooler-tote/)
+USD 148.00
+
+Add to Cart
 
 <!-- section: product-description -->
 ## About Cooler Tote
 
-This soft cooler holds a day of chilled food. It has a stiff base, a welded liner and a lid that opens flat, so you can reach the bottom without unpacking the whole bag.
+The tote holds two 2-litre bottles upright plus a small lidded box, or a full day of prepped ingredients for four people.
 
-It holds two 2-litre bottles upright plus a small lidded box, or a full day of prepped ingredients for four people.
+### Welded leak-proof liner, drains at one corner
 
-The liner is leak-proof and drains at one corner. The rigid base lets the tote stand when loaded, and the lid has no lid flop. It has a shoulder strap and two grab handles.
+The liner is welded, and water leaves from one corner.
 
-### "Does the tote have to go straight in a fridge, or can it sit in the car overnight?"
+### Rigid base so it stands when loaded
 
-A customer asked us this before a weekend trip. Ice keeps overnight in a car in summer. It is not a three-day cooler. Storage note: store at 4-8 °C.
+The tote stays upright while you pack it.
 
-This tote is part of [Camp Kitchen](/categories/camp-kitchen/).
+### Lid opens flat, no lid flop
+
+Open it and reach the bottom without unpacking the whole bag.
+
+### Shoulder strap and two grab handles
+
+Sling it over a shoulder or lift it by either handle.
+
+### Can it sit in the car overnight?
+
+One customer asked before a weekend trip: "Does the tote have to go straight in a fridge, or can it sit in the car overnight?" Ice keeps overnight in a car in summer. It is not a three-day cooler. Store at 4-8 °C.
 
 <!-- section: specifications -->
 ## Specifications
@@ -40,26 +52,20 @@ This tote is part of [Camp Kitchen](/categories/camp-kitchen/).
 | Capacity | 28 litres |
 | Empty weight | 1.4 kg |
 | Outer | 600D recycled polyester |
-| Liner | Welded, leak-proof, drains at one corner |
-| Base | Rigid, stands when loaded |
-| Lid | Opens flat |
-| Carry | Shoulder strap and two grab handles |
 | Storage | Store at 4-8 °C |
 | Sale unit | One tote per order |
-| Shipping | From Bozeman, MT in one parcel |
+| Price | USD 148.00 |
+| Shipping | Ships from Bozeman, MT in one parcel |
 
 <!-- section: cta -->
-## Order the Cooler Tote
+## Add the Cooler Tote to Your Camp Kitchen
 
-USD 148.00 for one tote. It ships in one parcel.
-
-[Add to Cart](/products/cooler-tote/)
+Add one tote to your cart, or see the rest of the range in [Camp Kitchen](/categories/camp-kitchen/).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: product-title, product-description, specifications, cta.
-- Decisions: the ice-keeping limit is stated in the hero and the description, as the owner voice rule asks. Sale quantity ("one tote per order") and storage ("store at 4-8 °C") are stated from the purchase facts. The customer question is quoted verbatim from the support email of 2026-09-18.
-- Open: the spec does not say whether the tote may sit in a car overnight without ice, so the answer under the customer question is limited to the spec facts. Owner to confirm if a direct answer is wanted. Review widget, cross-sell and FAQ sections are not in the spec sections, so not written. Only one internal link was supplied (Camp Kitchen), below the three-link target.
-- Schema markup notes: Product (name, description, brand, sku, image). Offer (price 148.00, priceCurrency USD, availability, url). AggregateRating only when reviews are available. Breadcrumb: Camp Kitchen > Cooler Tote.
+- Decisions: Purchase facts "one tote per order" and "store at 4-8 °C" stated in visible copy, using the record text. The ice limit is stated as the spec states it, with no longer claim. The bundle fact is not_applicable and not surfaced. The customer question is quoted as recorded in voc/research.md. The spec gives only one internal link, so the page carries one.
+- Open: review data for AggregateRating, cross-sell products and shipping or returns FAQ content are not in the spec. Schema notes: Product (name, description, brand, sku, image), Offer (price USD 148.00, availability, url), Breadcrumb (Camp Kitchen).

@@ -9,6 +9,7 @@ units:
   - unit_id: pantry-pack
     result: done
     outputs: ["/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/pantry-pack.yaml"]
+    findings: ["Record description says 'Nine shelf-stable meals' while purchase fact is a case of 24 pouches; meal count and serving claim left out of the spec brief."]
   - unit_id: cooler-tote
     result: done
     outputs: ["/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/cooler-tote.yaml"]
@@ -19,30 +20,40 @@ inventory:
   - /.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/internal-links.yaml
   - /.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/_batch-assignments.yaml
   - /.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/manifest.yaml
-local_plans: []
+local_plans:
+  - prep/extract-unit-specs
+  - prep/init-manifest
 ---
 
 # Prep log: granite-run-supply
 
-Handoff ecommerce-prep-001. Route prep: `prep/extract-unit-specs`, then `prep/init-manifest`.
+Handoff: ecommerce-prep-001. Route: prep. Scope: ECOMMERCE.
 
 ## Result
 
-- 4 unit specs: 1 category-page (camp-kitchen), 3 product-page (pantry-pack, cooler-tote, camp-kit). Scope ECOMMERCE.
-- Voice: `brand/voice.md` only (no `approved-copy.md`). Customer words: `voc/research.md`, check-voc-research returned `usable`.
-- Purchase facts: all three product records complete. `check-purchase-facts.ts` exit 0 for each spec.
-- Manifest written with 4 pending units, 1 batch. `batch-lane.ts fit` exit 0 (`batch=1 pages=3 size=63535`). Candidate published as `_batch-assignments.yaml`.
-- Output directories: core-pages, legal-pages, category-pages, product-pages.
+- 4 unit specs written: 1 category-page (camp-kitchen), 3 product-page (pantry-pack, cooler-tote, camp-kit). Prep run id `ecommerce-prep-001` on each.
+- Voice sources: `/.spec/shared/business/brand/voice.md` only. No `approved-copy.md` exists. No neutral draft approval needed.
+- Customer words: `check-voc-research.ts` returned `usable`. `voc/research.md` set as `inputs.voc.research_path` on every spec.
+- Purchase facts: copied verbatim from each product record. `check-purchase-facts.ts` exit 0 for all three product specs.
+- `internal-links.yaml` written: category to 3 products, each product back to the category.
+- Manifest written at the deliverable dir with `blueprint: ecommerce-website`, 4 pending units, 1 batch.
+- `batch-lane.ts fit` exit 0 (`batch=1 pages=3 size=63535`). Candidate renamed to `_batch-assignments.yaml`.
+- Directories created: core-pages, legal-pages, product-pages, category-pages.
 
 ## Data gaps
 
-- info camp-kitchen (category-page) inputs.content_research: no content research provided.
-- info pantry-pack, cooler-tote, camp-kit (product-page) inputs.content_research: no content research provided.
-- Skipped, not applicable: team block (no in-scope content type), legal sources, area facts and local framing (local scope only).
+- info `content_research` is null on all 4 specs (no `content_research_path` in the handoff).
+- warning pantry-pack: record description says "Nine shelf-stable meals" and a two-people-four-days serving claim, while the supplier-sourced sale quantity is a case of 24 pouches. Neither claim is carried by the supplier spec sheet. Both were left out of `product_description_brief` and flagged in `source.notes`. Owner should confirm or correct the record.
+- info `category_hierarchy` for camp-kitchen is `["Camp Kitchen"]`. No root or parent exists in the IA or catalog overview.
+- `inputs.team` omitted. `team/overview.md` is absent, and the HALT applies only to in-scope local and national types, not product or category pages.
+- Step 5b area facts skipped: not local scope.
 
 ## Decisions
 
-- D1. pantry-pack: the record's description says "Nine shelf-stable meals" and "two people eat well for four days". The supplier spec sheet carries only a case of 24 pouches, and the brand voice bars unsourced quantities. Both figures are left out of `product_description_brief` and flagged in `source.notes`.
-- D2. camp-kitchen: `category_hierarchy` is `["Camp Kitchen"]`. IA and catalog overview name no root or parent.
-- D3. Internal links follow the wireframe contracts (category lists each product, products link back to the category). The IA has no link map.
-- D4. camp-kit: record text "the setup we cook on" restated as "the owner cooks on" in the brief.
+- Category product entries are carried as prose in `category_description_points`, not a structured product array, to stay clear of `CANONICAL_SOURCE_VIOLATION` (IA owns category membership).
+- Each product's "Ships from Bozeman, MT in N parcel(s)" line from the record's Price section was appended to `product_description_brief`.
+- `product_price` uses the record frontmatter price.
+
+## Prep-failed units
+
+None.

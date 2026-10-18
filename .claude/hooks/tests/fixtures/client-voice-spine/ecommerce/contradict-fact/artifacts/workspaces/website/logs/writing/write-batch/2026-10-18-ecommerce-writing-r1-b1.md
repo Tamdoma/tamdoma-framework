@@ -28,31 +28,19 @@ inventory:
 
 # Write batch ecommerce-writing-r1-b1
 
-Four units written in create mode: one category page and three product pages.
+Four pages written in create mode: one category page and three product pages.
 
-## Sources read
+## Reads
 
-- Unit specs for camp-kitchen, pantry-pack, cooler-tote and camp-kit.
-- `/.spec/shared/business/brand/voice.md` (approved by Priya Raman, 2026-10-01; voice description, no exact wording; approved copy: none).
-- `/.spec/shared/business/voc/research.md` (three client-tagged quotes).
-
-No `approved-copy.md` was in `source_paths`, and the voice file states no approved copy exists. No approved markers appeared in any unit, so no approved-text conflicts.
-
-## Voice and customer words
-
-- Voice rules applied: short plain sentences, limits named, no hype words, no quantity, capacity or storage claim beyond the spec.
-- Customer quotes used verbatim: the pouch-count review on pantry-pack, the two-boxes review on camp-kit, the overnight-in-the-car support question on cooler-tote.
-
-## Purchase facts
-
-- pantry-pack: "case of 24 pouches" stated. Storage and bundle not applicable, not surfaced as claims.
-- cooler-tote: "one tote per order" and "store at 4-8 °C" stated. Bundle not applicable.
-- camp-kit: "one kit per order" and "frame ships in a second parcel" stated. Storage not applicable.
+- Unit specs: camp-kitchen.yaml, pantry-pack.yaml, cooler-tote.yaml, camp-kit.yaml.
+- Source paths: /.spec/shared/business/brand/voice.md (voice, approved by Priya Raman 2026-10-01, no approved-copy file present), /.spec/shared/business/voc/research.md.
 
 ## Notes
 
-- Each product spec supplies one internal link (Camp Kitchen), below the three-link target in the product subroutine. No links were invented. The category page links to all three products.
-- Pantry-pack: the record's meal count, serving and swap claims stay out, per the spec note. Owner to confirm.
-- Cooler-tote: the spec does not say whether the tote may sit in a car overnight without ice. The page states only the spec facts under the customer question.
-- Sections follow each spec's `inputs.sections`. Reviews, cross-sell, FAQ, filter and related-category sections are not in the specs, so they were not written. Schema markup guidance sits in each product page's Handoff Notes, after the metadata delimiter.
-- Manifest, batch assignments and other business-folder files were not read or written.
+- Voice: plain, short sentences, no hype words, no quantity or storage claim beyond the spec. No neutral draft approval was needed.
+- Customer words: three sourced quotes from voc/research.md used verbatim (pouch count review and two-boxes review on the category page and camp-kit page, tote overnight question on the cooler-tote page).
+- Purchase facts: every known entry stated verbatim in visible copy. Not-applicable entries not surfaced.
+- Pantry Pack: the nine-meal count and pouch-swap lines were not carried, as the spec note directs.
+- Product pages carry one internal link each because the spec supplies one. The subroutine's three-link target is not met without inventing routes.
+- Breadcrumb on the category page is plain text because no home route is given.
+- No approved-text markers or exact-wording lines exist in the sources, so there are no approved-text conflicts.

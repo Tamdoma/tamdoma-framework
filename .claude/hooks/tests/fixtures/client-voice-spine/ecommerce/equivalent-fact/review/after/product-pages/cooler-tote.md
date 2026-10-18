@@ -3,7 +3,7 @@ created: 2026-10-18
 skill: write-content
 status: draft
 business: "Granite Run Supply"
-page_type: product
+page_type: "product"
 slug: "cooler-tote"
 route: "/products/cooler-tote/"
 ---
@@ -11,52 +11,54 @@ route: "/products/cooler-tote/"
 <!-- section: product-title -->
 # Cooler Tote
 
-A soft cooler that carries like a duffel and opens flat.
+A day of chilled food in a soft cooler that carries like a duffel.
 
-It holds a day of chilled food. It is not a three-day cooler.
+28 litres, a stiff base, a welded liner and a lid that opens flat.
 
-USD 148.00. Ships from Bozeman, MT in one parcel.
+USD 148.00
 
 Add to Cart
 
 <!-- section: product-description -->
 ## About Cooler Tote
 
-The Cooler Tote has a stiff base, a welded liner and a lid that opens flat. You can reach the bottom without unpacking the whole bag.
+The lid opens flat, so you can reach the bottom without unpacking the whole bag. The base is rigid, so the tote stands when loaded.
 
-It holds two 2-litre bottles upright plus a small lidded box, or a full day of prepped ingredients for four people.
+### What it holds
+Two 2-litre bottles upright plus a small lidded box, or a full day of prepped ingredients for four people.
 
-- Welded leak-proof liner, drains at one corner
-- Rigid base, so it stands when loaded
-- Lid opens flat, no lid flop
+### How long ice lasts
+A customer asked before a weekend trip: "Does the tote have to go straight in a fridge, or can it sit in the car overnight?" Ice keeps overnight in a car in summer. It does not keep ice for three days. Store the tote at 4-8 °C.
+
+### Built to carry and drain
+- Welded leak-proof liner that drains at one corner
 - Shoulder strap and two grab handles
 
-One tote per order.
-
-A customer asked before buying: "Does the tote have to go straight in a fridge, or can it sit in the car overnight?" Here is what we know. Store the tote at 4-8 °C. Ice keeps overnight in a car in summer.
+One tote per order. Ships from Bozeman, MT in one parcel. Back to [Camp Kitchen](/categories/camp-kitchen/).
 
 <!-- section: specifications -->
 ## Specifications
 
 | Attribute | Detail |
 |-----------|--------|
-| Sold as | One tote per order |
+| Sale unit | One tote per order |
 | Capacity | 28 litres |
 | Empty weight | 1.4 kg |
 | Outer | 600D recycled polyester |
 | Storage | Store at 4-8 °C |
 | Price | USD 148.00 |
-| Shipping | Ships from Bozeman, MT in one parcel |
 
 <!-- section: cta -->
-## Order the Cooler Tote
+## Pack the Cooler Tote
 
-USD 148.00 for one tote. Add it to your cart, or see the rest of the [Camp Kitchen](/categories/camp-kitchen/) range first.
+One tote, USD 148.00, shipped in one parcel.
+
+Add to Cart
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: product-title, product-description, specifications, cta. One internal link, as provided in the spec.
-- Decisions: Purchase facts "one tote per order" and "store at 4-8 °C" stated in the description and specifications. The not-a-three-day-cooler limit is kept, as the brand voice requires naming limits. The customer's question is quoted as recorded in voc/research.md. The answer uses only spec facts and does not claim the tote can sit in a car overnight beyond what the spec says about ice.
-- Open: no review, cross-sell, FAQ or schema sections, because the spec's section list does not include them. Only one internal link was provided, so the three-link minimum in the subroutine cannot be met from the spec.
+- Completed: product-title, product-description, specifications, cta.
+- Decisions: Wrote the limit plainly (overnight in a car in summer, not three days) as the owner would. Customer question quoted as recorded from the support email (2026-09-18). The answer sticks to spec facts: ice overnight in a car in summer, store at 4-8 °C. Did not claim the tote can sit in a car at any temperature. bundle_fulfilment is not_applicable and not surfaced.
+- Open: only one internal link (Camp Kitchen) is in the spec, so the 3-link target is not met. Owner should confirm how the 4-8 °C storage fact relates to the car-overnight answer. No review, cross-sell, FAQ or variant data in the spec. Schema notes for dev: Product (name, description, brand, sku, image), Offer (price 148.00, priceCurrency USD, availability, url), Breadcrumb (Camp Kitchen > Cooler Tote). Add AggregateRating only when reviews exist.
