@@ -26,7 +26,7 @@ const reportPath = path.resolve(
     : process.argv[reportFlag + 1] ?? "",
 );
 
-const repoRoot = path.resolve(import.meta.dir, "../../../..");
+const repoRoot = path.resolve(import.meta.dir, "../../../../..");
 const kitDir = path.join(repoRoot, ".claude/skills/dev-cf-workers-deploy/kit");
 const fixturePath = path.join(
   repoRoot,
