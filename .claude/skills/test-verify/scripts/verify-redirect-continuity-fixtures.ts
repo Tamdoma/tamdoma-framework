@@ -740,24 +740,28 @@ testAsync("pull result binds the inventory to its own run while remote progress 
       const encoded = line.match(/-EncodedCommand\s+(\S+)/);
       return encoded ? Buffer.from(encoded[1], "base64").toString("utf16le") : line;
     });
-    assert(decoded.some((line) => line.includes("--config") && line.includes("technical-audit-v1.seospiderconfig")), `the remote crawl should run under technical-audit-v1, got ${JSON.stringify(decoded)}`);
+    const crawlCommands = decoded.filter((line) => line.includes("--config") && line.includes("technical-audit-v1.seospiderconfig"));
+    assert(crawlCommands.length === 1, `one remote crawl should run under technical-audit-v1 so far, got ${JSON.stringify(crawlCommands)}`);
     const boundRunId = crawl.runId;
     const boundCrawlPath = crawl.path!;
     const boundManifest = JSON.parse(fs.readFileSync(path.join(siteRoot, "crawls", boundRunId, "manifest.json"), "utf8")) as { crawl_end: string; run_id: string };
     assert(boundManifest.run_id === boundRunId && boundManifest.crawl_end === "2026-10-19T00-05-00Z", "the bound run manifest should carry the recorded crawl_end");
+    const decoyDir = path.join(siteRoot, "crawls", "decoy-run");
+    writeRun(decoyDir, minimalCsvFor(TEST_ORIGIN), TEST_ORIGIN, { runId: "decoy-run", crawlEnd: "1999-01-01T00-00-00Z" });
+    writeJson(path.join(siteRoot, "latest.json"), { path: "crawls/decoy-run", timestamp: "1999-01-01T00-00-00Z" });
     const outputPath = path.join(root, "out", "inventory.json");
-    const report = await createRedirectInventory({ targetUrl: TEST_ORIGIN, outputPath, schemaPath: inventorySchema }, {
-      runCrawl: async (targetUrl, profile) => {
-        const decoyDir = path.join(siteRoot, "crawls", "decoy-run");
-        writeRun(decoyDir, minimalCsvFor(TEST_ORIGIN), TEST_ORIGIN, { runId: "decoy-run", crawlEnd: "1999-01-01T00-00-00Z" });
-        writeJson(path.join(siteRoot, "latest.json"), { path: "crawls/decoy-run", timestamp: "1999-01-01T00-00-00Z" });
-        return { runId: boundRunId, crawlPath: boundCrawlPath };
-      },
-    });
+    const report = await createRedirectInventory({ targetUrl: TEST_ORIGIN, outputPath, schemaPath: inventorySchema }, { env: pullEnv });
     assert(report.inventory.crawl_timestamp === "2026-10-19T00-05-00Z", `inventory should read the run pull returned, not the latest.json decoy; got ${report.inventory.crawl_timestamp}`);
     assert(report.inventory.origin === TEST_ORIGIN.replace(/\/$/, ""), "inventory should carry the crawled origin");
     assert(report.summary.raw_rows === 2 && report.summary.emitted_entries === 1, "stubbed crawl CSV should project one 200 HTML entry");
     assert(fs.existsSync(outputPath), "inventory should be written");
+    const runDirs = fs.readdirSync(path.join(siteRoot, "crawls")).sort();
+    assert(runDirs.length === 3 && runDirs.includes("decoy-run") && runDirs.includes(boundRunId), `the inventory's own pull should create a second real run dir, got ${JSON.stringify(runDirs)}`);
+    const inventoryCommands = fs.readFileSync(sshLog, "utf8").trim().split("\n").map((line) => {
+      const encoded = line.match(/-EncodedCommand\s+(\S+)/);
+      return encoded ? Buffer.from(encoded[1], "base64").toString("utf16le") : line;
+    }).filter((line) => line.includes("--config") && line.includes("technical-audit-v1.seospiderconfig"));
+    assert(inventoryCommands.length === 2, `the inventory's pull should forward the approved profile to the remote crawl, got ${JSON.stringify(inventoryCommands)}`);
   } finally {
     fs.rmSync(siteRoot, { recursive: true, force: true });
     fs.rmSync(root, { recursive: true, force: true });
@@ -778,6 +782,12 @@ testAsync("an unapproved profile is refused before the crawl runner is called", 
   }).then(() => "", (error: unknown) => (error instanceof Error ? error.message : String(error)));
   assert(calls.filter((call) => call.includes("not-approved")).length === 0, `crawl runner must not run for a refused profile, called ${JSON.stringify(calls)}`);
   assert(refused.includes("not-approved") && refused.includes("technical-audit-v1"), `refusal should name the profile and the approved set, got ${JSON.stringify(refused)}`);
+  const inherited = await createRedirectInventory({ targetUrl: SD_CONTROLLED_ORIGIN, outputPath: path.join(root, "out3.json"), schemaPath: inventorySchema, profile: "toString" }, {
+    runCrawl: async (targetUrl, profile) => { calls.push(`${targetUrl} ${profile}`); return { runId: "x", crawlPath: "x" }; },
+    resolveRunDir: (runId) => runDirOf(root, runId),
+  }).then(() => "", (error: unknown) => (error instanceof Error ? error.message : String(error)));
+  assert(calls.filter((call) => call.includes("toString")).length === 0, `crawl runner must not run for an inherited property name, called ${JSON.stringify(calls)}`);
+  assert(inherited.includes("toString"), `inherited-name refusal should name the profile, got ${JSON.stringify(inherited)}`);
   const cli = spawnSync(process.execPath, [INVENTORY_SCRIPT, "--target-url", SD_CONTROLLED_ORIGIN, "--profile", "not-approved", "--output", path.join(root, "cli.json")], { encoding: "utf8", timeout: 60_000 });
   assert(cli.status !== 0, "CLI should refuse the unapproved profile");
   assert((cli.stderr + cli.stdout).includes("not-approved"), `CLI refusal should name the profile, got ${cli.stderr}`);
@@ -866,6 +876,7 @@ const writeBunStub = (root: string): string => {
       "echo 'stub pull progress: crawling' >&2\n" +
       "case \"$BUN_STUB_MODE\" in\n" +
       "  not-json) echo 'this is not json at all' ;;\n" +
+      "  null-result) echo 'null' ;;\n" +
       "  no-runid) echo '{\"ok\":true,\"crawl\":{\"path\":\"seo/x/crawls/y\"}}' ;;\n" +
       "  no-path) echo '{\"ok\":true,\"crawl\":{\"runId\":\"y\"}}' ;;\n" +
       "  fail) echo 'partial output on stdout'; exit 3 ;;\n" +
@@ -880,6 +891,7 @@ testAsync("pull output without a usable crawl binding fails keeping stdout and s
   const binDir = writeBunStub(root);
   for (const [mode, needles] of [
     ["not-json", ["this is not json at all", "stub pull progress"]],
+    ["null-result", ["stdout", "null", "stub pull progress"]],
     ["no-runid", ["runId", "seo/x/crawls/y", "stub pull progress"]],
     ["no-path", ["crawl", "stub pull progress"]],
     ["fail", ["partial output on stdout", "stub pull progress"]],
