@@ -6,7 +6,7 @@
  * the surviving minLength still halts; a frozen copy with a cap restored
  * halts on the long persona.
  */
-import { describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import {
 	existsSync,
@@ -131,10 +131,14 @@ function composeLongPersona(siteRoot: string): LongPersona {
 }
 
 describe("frozen renderer persona bounds", () => {
-	test("long-input persona renders a site without PERSONA_SCHEMA_DRIFT", async () => {
+	beforeAll(async () => {
 		const ctx = makeRunRoot(RUN_ROOT);
 		linkOrSandboxClaude(ctx, REPO, null);
 		await buildFixtureSites(ctx, REPO, [SITE_ID]);
+	}, 300_000);
+
+	test("long-input persona renders a site without PERSONA_SCHEMA_DRIFT", async () => {
+		const ctx = makeRunRoot(RUN_ROOT);
 		const siteRoot = siteRootOf(ctx, SITE_ID);
 		const { persona } = composeLongPersona(siteRoot);
 		stagePersona(siteRoot, persona);
