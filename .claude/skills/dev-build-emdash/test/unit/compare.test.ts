@@ -294,6 +294,23 @@ test("delivery failures report image-delivery, not digest", async function (): P
   }
 });
 
+test("delivery with a valid image header and truncated pixels fails image-delivery", async function (): Promise<void> {
+  const png: Buffer = await sharp({ create: { width: 100, height: 100, channels: 3, background: { r: 80, g: 40, b: 100 } } }).png().toBuffer();
+  const truncated: Buffer = png.subarray(0, 62);
+  expect((await sharp(truncated).metadata()).width).toBe(100);
+  await expect(sharp(truncated).raw().toBuffer()).rejects.toThrow();
+  const emdash: Served = serveTransformSide({ body: truncated, status: 200 }, { body: APPROVED_PNG, status: 200 });
+  const approved: Served = serveApprovedSide({ body: APPROVED_PNG, status: 200 });
+  try {
+    const issues = comparePages(await capturePage(new URL(emdash.origin + "/test")), await capturePage(new URL(approved.origin + "/test")));
+    expect(aspects(issues)).toContain("image-delivery");
+    expect(aspects(issues)).not.toContain("image-digest");
+  } finally {
+    emdash.stop();
+    approved.stop();
+  }
+});
+
 test("transform with missing, malformed or non-media href fails image-digest", async function (): Promise<void> {
   const badSrcs = [
     "/_image?w=640&f=webp",
