@@ -300,6 +300,25 @@ describe('input validation (criterion 2)', () => {
 });
 
 describe('identity check (criterion 3)', () => {
+  test('a receipt outside the configured workspace is refused even when both workspaces are visible', async () => {
+    const repo: string = makeRepo();
+    writeEntryYaml(repo, [receiptEntry({ workspace_id: 'ws-other' })]);
+    const before: string = fs.readFileSync(receiptPath(repo), 'utf8');
+    const calls: ApiCall[] = stubApi({
+      forms: new Map([[FORM_ID, formBack(FORM_ID, 'ws-other')]]),
+      workspaces: () => jsonResponse(200, {
+        data: [{ id: WS_ID }, { id: 'ws-other' }], hasMore: false, nextCursor: null
+      })
+    });
+    const result: Record<string, unknown> = await run(repo, updateArgs(repo, { emailThreading: false }));
+
+    expect(result.ok).toBe(false);
+    expect(problemTypes(result)).toContain('identity-mismatch');
+    expect(calls.map((call: ApiCall) => call.method)).toEqual(['GET', 'GET', 'GET']);
+    expect(fs.readFileSync(receiptPath(repo), 'utf8')).toBe(before);
+    expect(fs.existsSync(intentPath(repo, KEY))).toBe(false);
+  });
+
   test.each([
     ['a missing token scope', {
       me: () => jsonResponse(200, { scopes: ['forms:read'], expiresAt: null })
