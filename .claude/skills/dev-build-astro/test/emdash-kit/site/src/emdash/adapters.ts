@@ -177,10 +177,33 @@ const toCamelCase = (key: string): string =>
 const toFieldSlug = (key: string): string =>
   key.replace(/[A-Z]/g, (c) => "_" + c.toLowerCase());
 
+/** Internal media file route the /_image delivery URL wraps. */
+const MEDIA_FILE_ROUTE_PREFIX = "/_emdash/api/media/file/";
+
+/** The /_image delivery URL for an internal media file route. */
+const imageDeliverySrc = (fileRoute: string): string =>
+  `/_image?href=${encodeURIComponent(fileRoute)}&w=1920&f=webp`;
+
 const withAlt = (value: unknown, alt: unknown): unknown => {
   if (value === null || value === undefined) return value;
-  if (isRecord(value)) return { ...value, alt };
-  if (typeof value === "string") return { src: value, alt };
+  if (isRecord(value)) {
+    // Saved local media carries meta.storageKey; the /_image route delivers it
+    // from the public file route. A src is added only in that case -- bare
+    // { id } records stay untouched so unresolved values render the same
+    // placeholder the loader would.
+    const meta = isRecord(value.meta) ? value.meta : {};
+    const storageKey = typeof meta.storageKey === "string" ? meta.storageKey : "";
+    const src =
+      typeof value.src !== "string" && storageKey !== ""
+        ? imageDeliverySrc(`${MEDIA_FILE_ROUTE_PREFIX}${encodeURIComponent(storageKey)}`)
+        : undefined;
+    return { ...value, alt, ...(src === undefined ? null : { src }) };
+  }
+  if (typeof value === "string") {
+    // Stored string images may already be the file route; deliver those through
+    // /_image too. Everything else (already transformed, absolute) passes through.
+    return { src: value.startsWith(MEDIA_FILE_ROUTE_PREFIX) ? imageDeliverySrc(value) : value, alt };
+  }
   return { alt };
 };
 
