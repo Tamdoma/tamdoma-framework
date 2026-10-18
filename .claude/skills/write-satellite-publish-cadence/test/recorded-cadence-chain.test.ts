@@ -157,7 +157,7 @@ describe("recorded cadence chain replay (criterion 7)", () => {
 
     // Audit log: proposal hash and citation source provenance, no curation dates.
     const logPath = join(CONTROL(fixtureRoot), "drip-cadence.log.jsonl");
-    const entry = readJson<Record<string, unknown>>(readFileSync(logPath, "utf8").trim());
+    const entry = JSON.parse(readFileSync(logPath, "utf8").trim()) as Record<string, unknown>;
     expect(entry.proposal_sha256).toBe(hashFile(proposalPath));
     expect(JSON.stringify(entry)).not.toContain("last_curated_at");
   });

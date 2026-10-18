@@ -241,7 +241,7 @@ describe("proposal boundary (criteria 2-6)", () => {
     expect(site1Swap?.idea.candidate_urls).toEqual(["https://weather.gov/example", "https://epa.gov/example"]);
     const history = ledger.drip_history ?? [];
     expect(history.some((entry) => entry.site_id === "site-9" && entry.suggested_at === FIXED_NOW)).toBe(true);
-    const logLine = readJson<Record<string, unknown>>(readFileSync(p.logPath, "utf8").trim());
+    const logLine = JSON.parse(readFileSync(p.logPath, "utf8").trim()) as Record<string, unknown>;
     expect(logLine.proposal_sha256).toBe(hashFile(p.proposalPath));
     expect(logLine.last_curated_at).toBeUndefined();
     expect(typeof (logLine.citation_sources as Record<string, string>)["https://weather.gov/example"]).toBe("string");
@@ -397,7 +397,7 @@ describe("proposal boundary (criteria 2-6)", () => {
     writeProposal(root, validProposal(root));
     expect(runEngine(root, ["--apply"]).exitCode).toBe(0);
     const p = pathsFor(root);
-    const entry = readJson<Record<string, unknown>>(readFileSync(p.logPath, "utf8").trim());
+    const entry = JSON.parse(readFileSync(p.logPath, "utf8").trim()) as Record<string, unknown>;
     expect(entry.producer).toBeDefined();
     expect(JSON.stringify(entry)).not.toContain("last_curated_at");
   });
