@@ -1464,7 +1464,7 @@ async function runReplay(evidenceDir: string, fixtureRoot?: string): Promise<voi
       gateId: 'content-verify-gate-1',
       scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
       scriptLogRel: null,
-      receiptRepairsAbs: path.join(reviewDir, 'repairs.failed.content-verify-gate-1.json'),
+      receiptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.failed.content-verify-gate-1.json'),
       receiptLogRel: repoRel(consumer.root, path.join(reviewDir, 'content-verify-gate-1.log.json')),
     }, events);
     if (failedGate.repairUnitIds.length !== 1 || failedGate.repairUnitIds[0] !== target.page_id) {
@@ -1513,7 +1513,7 @@ async function runReplay(evidenceDir: string, fixtureRoot?: string): Promise<voi
       gateId: 'content-verify-gate-2',
       scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
       scriptLogRel: null,
-      receiptRepairsAbs: path.join(reviewDir, 'repairs.accepted.content-verify-gate-2.json'),
+      receiptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.accepted.content-verify-gate-2.json'),
       receiptLogRel: repoRel(consumer.root, path.join(reviewDir, 'content-verify-gate-2.log.json')),
     }, events);
     if (acceptedGate.repairUnitIds.length !== 0) {
