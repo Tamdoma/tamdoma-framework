@@ -58,6 +58,30 @@ test('declaration sensor reads accepted checker problems from the active workspa
   }
 });
 
+test('finalize gate evidence reads the status column in the recorded form-case layouts', () => {
+  const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'capture-gate-layouts-'));
+  const bc: BlueprintConsumer = testConsumer(root);
+  const logDir: string = path.join(root, '.spec/development/logs/dev-build-astro');
+  const log: string = path.join(logDir, '2026-10-18-real-site-form-marker-finalize.md');
+  const tables: string[] = [
+    '| Gate | Result | Output |\n|---|---|---|\n| default-404 | PASS | |\n| nav-closure | FAIL | NAV_CLOSURE_SPEC_INVALID: _navigation-spec.json desktop.items must be an array |',
+    '| gate | result |\n|---|---|\n| default-404 | PASS |\n| nav-closure | FAIL |',
+  ];
+  try {
+    fs.mkdirSync(logDir, { recursive: true });
+    for (const table of tables) {
+      fs.writeFileSync(log, '---\nresult: FAILED\n---\n' + table);
+      const failures: string[] = runner.finalizeGateFailures(bc, 'real-site-form-marker');
+      expect(failures.some((failure: string): boolean => failure.startsWith('nav-closure: FAIL'))).toBe(true);
+      expect(failures).not.toContain('post-build gate table missing');
+      fs.writeFileSync(log, '---\nresult: done\n---\n' + table.replace('| nav-closure | FAIL', '| nav-closure | PASS'));
+      expect(runner.finalizeGateFailures(bc, 'real-site-form-marker')).toEqual([]);
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('finalize gate evidence rejects the real three-column failure table and missing evidence', () => {
   const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'capture-gates-'));
   const bc: BlueprintConsumer = testConsumer(root);
