@@ -29,7 +29,12 @@ const DELIVERY_PATHNAME = "/_image";
 const unwrapDeliverySrc = (image: ImageValue): ImageValue => {
   const src = image.src;
   if (typeof src !== "string") return image;
-  const url = new URL(src, "http://placeholder");
+  let url: URL;
+  try {
+    url = new URL(src, "http://placeholder");
+  } catch {
+    return image;
+  }
   if (url.pathname !== DELIVERY_PATHNAME) return image;
   const href = url.searchParams.get("href");
   return href === null || href === "" ? image : { ...image, src: href };
