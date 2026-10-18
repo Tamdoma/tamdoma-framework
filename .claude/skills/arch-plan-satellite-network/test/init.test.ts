@@ -466,6 +466,13 @@ test('an explicit label is kept and unlabeled sites take unreserved accounts', a
   expect(site2Override?.overrides.domain?.preferred_name === 'override.example', 'the label merge keeps the domain override').toBe(true);
   expect(labelOf(written, 'site-1') === 'acct-b', 'site-1 takes the first unreserved account, got: ' + String(labelOf(written, 'site-1'))).toBe(true);
   expect(accountOf(written, 'site-1') === 'account-b', 'site-1 lands on account B').toBe(true);
+
+  const ledger = JSON.parse(readFileSync(ledgerPath, 'utf8')) as unknown as NetworkLedger;
+  const assigned = assignedHostingAccounts(written, ledger, ['site-1', 'site-2']);
+  expect(pickHostingAccount(written, ledger, 'site-1').account_id === 'account-b', 'the picker resolves site-1 to B on the explicit-override pair').toBe(true);
+  expect(assigned.get('site-1')?.account_id === 'account-b', 'the purchase resolver resolves site-1 to B on the explicit-override pair').toBe(true);
+  expect(pickHostingAccount(written, ledger, 'site-2').account_id === 'account-a', 'the picker resolves site-2 to A on the explicit-override pair').toBe(true);
+  expect(assigned.get('site-2')?.account_id === 'account-a', 'the purchase resolver resolves site-2 to A on the explicit-override pair').toBe(true);
 });
 
 test('the picker and purchase resolver return the frozen account per site', async () => {
