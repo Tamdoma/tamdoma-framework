@@ -694,20 +694,18 @@ export async function runBatchChunk(
       if (chunkError !== null) break;
     }
     const settled = await Promise.allSettled(pending);
+    records.push(...settled.flatMap((result) => result.status === 'fulfilled' ? [result.value] : []));
     if (chunkError !== null) {
       // Carry the settled records so runBatchPhase's recovery pass can read
       // which handoffs already produced a passed dispatch.
-      (chunkError as { records?: SessionRecord[] }).records = settled
-        .flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []));
+      (chunkError as { records?: SessionRecord[] }).records = records;
       throw chunkError;
     }
     for (const result of settled) {
       if (result.status === 'rejected') {
-        (result.reason as { records?: SessionRecord[] }).records = settled
-          .flatMap((s) => (s.status === 'fulfilled' ? [s.value] : []));
+        (result.reason as { records?: SessionRecord[] }).records = records;
         throw result.reason;
       }
-      records.push(result.value);
     }
   }
   return records;
