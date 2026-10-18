@@ -132,7 +132,7 @@ export const pinLabel = (pin: Pin): string => pin.model.replace('claude-', '').r
 // files resolve against; checkTargetRel is the check-review-edit.ts target.
 // ---------------------------------------------------------------------------
 
-interface LaneConfig {
+export interface LaneConfig {
   target: WorkspaceTarget;
   phase: string;
   project: string;
@@ -156,7 +156,7 @@ const SATELLITE_GATE_HANDOFF_REL = '.spec/workspaces/seo/orchestrator/handoffs/c
 
 const copyInto = (consumer: ReplayConsumer, src: string, rel: string): void => fs.cpSync(src, path.join(consumer.root, rel), { recursive: true });
 
-const LANE_CONFIG: Readonly<Record<ReviewLane, LaneConfig>> = {
+export const LANE_CONFIG: Readonly<Record<ReviewLane, LaneConfig>> = {
   website: {
     target: { workspace: 'website', blueprint: 'local-business-website' },
     phase: 'content-writing-review',
@@ -296,8 +296,7 @@ const handoffDirRel = (lane: LaneConfig): string => workspaceRel(lane.target) + 
 const isPathKey = (key: string): boolean => key.endsWith('_path');
 const pathExists = (consumer: string, value: string): boolean => fs.existsSync(path.join(consumer, value.replace(/^\//, '')));
 
-export function reviewHandoff(consumer: string, laneName: ReviewLane, handoffRel: string): JsonObject {
-  const lane: LaneConfig = LANE_CONFIG[laneName];
+export function reviewHandoff(lane: LaneConfig, consumer: string, laneName: ReviewLane, handoffRel: string): JsonObject {
   const entry = blueprintPhases(consumer, lane.target).find((phase) => phase.name === lane.phase) ?? fail(lane.target.blueprint + ' has no phase ' + lane.phase);
   // Step 1.5 verifies every path it lists, so a path whose file is absent (voc
   // research the skill reads only when it exists) is left out. The handoff itself
@@ -410,7 +409,7 @@ async function runLane(consumer: ReplayConsumer, laneName: ReviewLane, plants: L
     pinSkill: REVIEW_SKILL,
     phase: lane.phase,
     handoffRel: reviewRel,
-    handoff: reviewHandoff(root, laneName, reviewRel),
+    handoff: reviewHandoff(LANE_CONFIG[laneName], root, laneName, reviewRel),
   });
   const outcomes: SessionOutcome[] = [review];
   record(root, copyRoot, path.join(laneDir, 'after'));
