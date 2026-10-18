@@ -2,8 +2,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { createTempProjectRoot } from './harness/temp-project-root';
-import type { ConsumerProducerWalkCheckInput, ConsumerRoutingInputs, ProducerDeliverableBinding } from '../validation/validate-producer-consumer-bindings';
-import type { InputManifest, ProducesConsumerBinding } from '../types/contracts';
+import type { ConsumerProducerWalkCheckInput, ConsumerRoutingInputs, ProducerConsumerBindingCheckInput, ProducerDeliverableBinding } from '../validation/validate-producer-consumer-bindings';
+import type { InputManifest, ProducesConsumerBinding, ProducesEntry } from '../types/contracts';
 
 import { afterAll, test, expect } from 'bun:test';
 
@@ -634,5 +634,51 @@ test('walk: landing execution needs an earlier prep occurrence of its producer s
   expect(sameSlot.walkFindings).toContainEqual(expect.objectContaining({
     phase: 'copy-execution', key: 'section_sequence_path', code: 'PRODUCER_PHASE_AFTER'
   }));
+});
+
+test('bindings: website assembly keeps its blueprint-variant-required schema binding', () => {
+  removeSyntheticFixture();
+  const manifest: InputManifest = getSkillByName('dev-build-astro')!.inputs!;
+  const declaration: ProducesEntry =
+    getSkillContract('test-audit-technical-seo')!.produces!.find((entry) => entry.key === 'schema-recommendations')!;
+  const phases: NonNullable<ReturnType<typeof parseBlueprintPhases>> = parseBlueprintPhases('website/local-business-website')!;
+  const phase: (typeof phases)[number] = phases.find((entry) => entry.skill === 'dev-assemble-batch')!;
+  const binding: ProducerDeliverableBinding = {
+    producerSkill: 'test-audit-technical-seo',
+    deliverableKey: declaration.key,
+    consumers: declaration.consumers!
+  };
+  const routing: ConsumerRoutingInputs = {
+    blueprint: 'website/local-business-website',
+    phase: phase.name,
+    inputs: phase.inputs!
+  };
+  const input: Omit<ProducerConsumerBindingCheckInput, 'routingInputs'> = {
+    producerBindings: [binding],
+    consumerManifests: { 'dev-assemble-batch': manifest }
+  };
+  const missing: ReturnType<typeof checkProducerConsumerBindings> = checkProducerConsumerBindings({
+    ...input,
+    routingInputs: {
+      'dev-assemble-batch': [{
+        ...routing,
+        inputs: Object.fromEntries(Object.entries(routing.inputs).filter(([key]) => key !== 'schema_recommendations_path'))
+      }]
+    }
+  });
+  expect(missing.violations).toContainEqual(expect.objectContaining({
+    code: 'BLUEPRINT_KEY_MISSING',
+    blueprint: routing.blueprint,
+    phase: phase.name,
+    consumerSkill: 'dev-assemble-batch',
+    expectedInput: 'schema_recommendations_path'
+  }));
+  expect(checkProducerConsumerBindings({
+    ...input, routingInputs: { 'dev-assemble-batch': [routing] }
+  }).violations).toEqual([]);
+  expect(checkProducerConsumerBindings({
+    ...input,
+    routingInputs: { 'dev-assemble-batch': [{ ...routing, blueprint: 'landing-pages/advertising-landing-page', inputs: {} }] }
+  }).violations).toEqual([]);
 });
 
