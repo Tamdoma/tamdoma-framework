@@ -137,6 +137,27 @@ test('syntheticLedgerUpdate marks live, pending drip, labelled deliverable', () 
 	expect(log.event_type).toBeUndefined();
 });
 
+// Criterion 2/3: a site the engine cannot draft (no topic_hub group, not
+// partner_business) enters the synthetic state paused — the designed
+// operator state — so the cycle still processes it as typed_empty.
+test('syntheticLedgerUpdate accepts the paused drip state', () => {
+	const ledger = {
+		sites: [
+			{
+				site_id: 'site-2',
+				current_state: 'planned',
+				drip_state: 'pending',
+				drip_last_run_ts: null,
+				domain: { name: 'b.example', status: 'planned', mode: 'new' },
+			},
+		],
+		phase_log: [] as Record<string, unknown>[],
+	} as never;
+	const out = syntheticLedgerUpdate(ledger, 'site-2', 'deadbeef', '2026-10-18T00:00:00Z', '', 'paused');
+	expect(out.sites[0].drip_state).toBe('paused');
+	expect(out.sites[0].current_state).toBe('live');
+});
+
 // Criterion 5: the verdict record carries revision, date, command, the engine
 // invocation actually used and the cadence outcome.
 test('buildVerdict carries revision, date, command, engine and outcome', () => {

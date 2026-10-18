@@ -172,11 +172,12 @@ export function syntheticLedgerUpdate(
   distHash: string,
   now: string,
   inputHash = '',
+  dripState: 'pending' | 'paused' = 'pending',
 ): NetworkLedger {
   const site = ledger.sites.find((entry) => entry.site_id === siteId);
   if (site === undefined) throw new Error('syntheticLedgerUpdate: no site ' + siteId);
   site.current_state = 'live';
-  site.drip_state = 'pending';
+  site.drip_state = dripState;
   site.drip_last_run_ts = null;
   if (site.domain !== null) site.domain.status = 'configured';
   ledger.phase_log.push({
@@ -372,9 +373,11 @@ function affectedIds(paths: ConsumerPaths): string[] {
 function processedSiteIds(paths: ConsumerPaths): string[] {
   const ledger = readLedger(paths);
   if (ledger === null) return [];
+  // pending/active take the full engine path; paused sites still enter the
+  // cycle as typed_empty bundles, so the cadence checkpoint must include them.
   return ledger.sites
     .filter((site) => (site.current_state === 'live' || site.current_state === 'handed_off')
-      && (site.drip_state === 'pending' || site.drip_state === 'active'))
+      && (site.drip_state === 'pending' || site.drip_state === 'active' || site.drip_state === 'paused'))
     .map((site) => site.site_id);
 }
 
@@ -849,9 +852,24 @@ async function stageLiveEquivalent(ctx: CaptureCtx): Promise<void> {
         version_id: null,
         deployed_at: now,
       });
+      // Engine-classification boundary: the engine drafts article pages for
+      // every non-partner_business site and asserts a topic_hub group. A site
+      // whose sitemap carries none cannot be drafted today (the recorded
+      // upstream refusal); marking it paused is the designed operator state
+      // for "site live, drip not requested" and still lands it in the cycle
+      // as a typed_empty bundle. Draftable sites stay pending.
+      const sitemap = JSON.parse(fs.readFileSync(path.join(siteRoot, '03-ia', 'sitemap.json'), 'utf8')) as {
+        pages?: { page_kind?: string; group?: string }[];
+      };
+      const draftable = site.site_type === 'partner_business'
+        || (sitemap.pages ?? []).some((page) => page.page_kind === 'topic_hub' && typeof page.group === 'string' && page.group.length > 0);
+      const dripState = draftable ? 'pending' as const : 'paused' as const;
       labelled.push({ path: 'seo/satellite-network/' + ctx.networkId + '/' + siteId + '/07-build/build-record.json', reason: 'synthetic build record' });
       labelled.push({ path: '.spec/workspaces/seo/satellite-network/' + ctx.networkId + '/deployed/' + siteId, reason: 'synthetic deployed snapshot' });
-      await updateNetworkLedger(ledgerPathFor(paths), (ledger) => syntheticLedgerUpdate(ledger, siteId, distHash, now, buildHash));
+      await updateNetworkLedger(ledgerPathFor(paths), (ledger) => syntheticLedgerUpdate(ledger, siteId, distHash, now, buildHash, dripState));
+      if (!draftable) {
+        labelled.push({ path: '.spec/workspaces/seo/satellite-network/' + ctx.networkId + '/ledger.json#sites/' + siteId + '/drip_state', reason: 'synthetic pause: ' + site.site_type + ' site has no topic_hub group; engine article-draft path would refuse (recorded upstream defect)' });
+      }
     }
     await updateNetworkLedger(ledgerPathFor(paths), (ledger) => {
       ledger.current_state = 'live';
