@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -19,6 +20,8 @@ import { closeGate, pathFreezePlan } from "../../dev-cf-workers-deploy/scripts/l
 import type { AccessCredentials, GatePlan, GateProof, GateRecord } from "../../dev-cf-workers-deploy/scripts/libraries/access-gate";
 import type { AccessAppInput, CfRestClient } from "../../dev-cf-workers-deploy/scripts/libraries/cf-rest";
 import type { HttpLivenessCheck, ProjectDeployConfig, SitemapVerification } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
+import { replayRecording } from "../../_shared/scripts/recording-replay";
+import type { ReplayResult } from "../../_shared/scripts/recording-replay";
 
 const HERE = import.meta.dir;
 const FIXTURES = path.join(HERE, "fixtures", "upgrade");
@@ -38,6 +41,10 @@ const ADMIN_ENV = "TEST_UPGRADE_ADMIN_EMAIL";
 const FOOTER_ENV = "TEST_UPGRADE_FOOTER_LABEL";
 const BUCKET_ENV = "TEST_UPGRADE_BACKUP_BUCKET";
 const EMDASH_TOKEN_ENV = "EMDASH_TOKEN";
+
+const EMDASH_PIN = path.resolve(HERE, "..", "..", "dev-cf-workers-deploy", "data", "wrangler-emdash-version.txt");
+// Recorded under p3-d1-time-travel-info on the EmDash pin (wrangler 4.143.1).
+const RECORDED_BOOKMARK = "00000000-0000000c-00005106-b147a60fb1808596d3f1658db38619a0";
 
 const originalEnv: Record<string, string | undefined> = { ...process.env };
 const scratchRoots: string[] = [];
@@ -148,6 +155,8 @@ interface RunCalls {
   tokenDeletes: string[];
   spawnCalls: string[][];
   runnerTextCalls: string[][];
+  exportCalls: string[][];
+  uploads: Array<{ key: string; body: string }>;
   head: string;
 }
 
@@ -166,6 +175,8 @@ const newRunCalls = (): RunCalls => ({
   tokenDeletes: [],
   spawnCalls: [],
   runnerTextCalls: [],
+  exportCalls: [],
+  uploads: [],
   head: PRE_BUMP_HEAD,
 });
 
@@ -285,6 +296,13 @@ interface RunHarnessOptions {
   backupDeployedCommit?: string;
   fetchOverrides?: FetchOverrides;
   deployConfigPath?: string;
+  // Fault/synthetic variations applied in the injected runner, never by
+  // editing recordings. runnerTextArgv rewrites the argv the runner sends
+  // (e.g. to an unrecorded argv); runnerTextInject mutates the settled result
+  // (e.g. a JSON escape); exportCase selects the recorded export scenario.
+  runnerTextArgv?: (args: string[]) => string[];
+  runnerTextInject?: (recorded: ReplayResult) => ReplayResult;
+  exportCase?: string;
 }
 
 interface RunHarness {
@@ -407,11 +425,17 @@ const newRunHarness = async (opts: RunHarnessOptions = {}): Promise<RunHarness> 
     runner: {
       exportToFile: async (args: string[], outPath: string): Promise<void> => {
         calls.order.push("exportToFile");
-        await writeFile(outPath, "-- d1 export fixture\n");
+        calls.exportCalls.push(args);
+        const result = replayRecording({ pinFile: EMDASH_PIN, argv: args, case: opts.exportCase ?? "p3-d1-export" });
+        if (result.exit_code !== 0) {
+          throw new Error(`d1 export failed: ${result.stderr}`.slice(0, 400));
+        }
       },
       text: async (args: string[]): Promise<UpgradeRunnerResult> => {
-        calls.runnerTextCalls.push(args);
-        return { stdout: "bookmark: bk-1", stderr: "", exit_code: 0 };
+        const sent = opts.runnerTextArgv !== undefined ? opts.runnerTextArgv(args) : args;
+        calls.runnerTextCalls.push(sent);
+        const result = replayRecording({ pinFile: EMDASH_PIN, argv: sent });
+        return opts.runnerTextInject !== undefined ? opts.runnerTextInject(result) : result;
       },
     },
     spawn: async (input: UpgradeSpawnInput): Promise<UpgradeRunnerResult> => {
@@ -441,8 +465,10 @@ const newRunHarness = async (opts: RunHarnessOptions = {}): Promise<RunHarness> 
     },
     readCanaryRecord: async () => (opts.canaryRecord === undefined ? await loadFixtureJson("canary-success.json") : opts.canaryRecord),
     readBackupManifest: async () => ({ deployed_commit: opts.backupDeployedCommit ?? calls.head }),
-    uploadBackupObject: async () => {
+    uploadBackupObject: async (key: string, filePath: string): Promise<unknown> => {
       calls.order.push("uploadBackupObject");
+      calls.uploads.push({ key, body: readFileSync(filePath, "utf-8") });
+      return undefined;
     },
     readBunVersion: async () => "1.3.4",
     git,
@@ -764,13 +790,74 @@ test("rollback prints the manual restore command and never executes time-travel 
   } finally {
     console.log = originalLog;
   }
-  expect(output.some((line) => line.includes("wrangler d1 time-travel restore <db> --bookmark bk-1"))).toBe(true);
+  expect(output.some((line) => line.includes(`wrangler d1 time-travel restore <db> --bookmark ${RECORDED_BOOKMARK}`))).toBe(true);
   // Time Travel restore is operator-run by design: the runner must never spawn
   // it through git, the wrangler runner, or the spawn path.
   const ranRestore = (args: string[]): boolean =>
     args.some((arg, i) => arg === "time-travel" && args[i + 1] === "restore");
   const executed: string[][] = [...harness.calls.gitCalls, ...harness.calls.runnerTextCalls, ...harness.calls.spawnCalls];
   expect(executed.some(ranRestore)).toBe(false);
+});
+
+// ---------- 9.5. recorded wrangler answers ----------
+
+test("recovery point saves the recorded bookmark and the uploaded export holds the recorded SQL", async () => {
+  const harness = await newRunHarness({ decisions: { bump: "no-go" } });
+  await captureCode(() => cliMain(harness.runArgv(), harness.deps));
+  const record = (await harness.latestRecord()) as { recovery?: Record<string, unknown> };
+  expect(record.recovery?.bookmark).toBe(RECORDED_BOOKMARK);
+  expect(harness.calls.runnerTextCalls).toEqual([["d1", "time-travel", "info", "fixture-upgrade-d1", "--json"]]);
+  const expectedSql = readFileSync(
+    path.resolve(EMDASH_PIN, "..", "recordings", "wrangler-4.143.1", "emdash", "p3-d1-export", "files", "export.sql"),
+    "utf-8",
+  );
+  const d1Uploads = harness.calls.uploads.filter((upload) => upload.key.endsWith("/d1.sql"));
+  expect(d1Uploads.map((upload) => upload.body)).toEqual([expectedSql]);
+});
+
+// Synthetic labelled variation (design taken 2): the recorded JSON bookmark
+// with its dashes escaped as \u002d. parseJsonSafe's branch must decode it;
+// the text fallback never sees the dashes, so this proves the JSON branch.
+test("JSON-escaped recorded bookmark decodes through the JSON branch", async () => {
+  const harness = await newRunHarness({
+    decisions: { bump: "no-go" },
+    runnerTextInject: (recorded) => {
+      expect(recorded.stdout).toContain(RECORDED_BOOKMARK);
+      return { ...recorded, stdout: JSON.stringify({ bookmark: RECORDED_BOOKMARK }).replace(/-/g, "\\u002d") };
+    },
+  });
+  await captureCode(() => cliMain(harness.runArgv(), harness.deps));
+  const record = (await harness.latestRecord()) as { recovery?: Record<string, unknown> };
+  expect(record.recovery?.bookmark).toBe(RECORDED_BOOKMARK);
+});
+
+test("an unrecorded wrangler argv fails the upgrade with recording-missing", async () => {
+  const harness = await newRunHarness({
+    decisions: { bump: "no-go" },
+    runnerTextArgv: (args) => [...args, "--unrecorded-flag"],
+  });
+  const thrown = await cliMain(harness.runArgv(), harness.deps).then(
+    () => "",
+    (error: unknown) => (error instanceof Error ? error.message : String(error)),
+  );
+  expect(thrown).toContain("recording-missing");
+  const record = (await harness.latestRecord()) as { error?: { code?: string; message?: string } };
+  expect(record.error?.code).toBe("UPGRADE_STEP_FAILED");
+  expect(record.error?.message).toContain("recording-missing");
+  expect(harness.calls.uploads.filter((upload) => upload.key.endsWith("/d1.sql"))).toEqual([]);
+});
+
+test("a failing export fails the upgrade naming d1 export", async () => {
+  const harness = await newRunHarness({ decisions: { bump: "no-go" }, exportCase: "p3-d1-export-fts5" });
+  const thrown = await cliMain(harness.runArgv(), harness.deps).then(
+    () => "",
+    (error: unknown) => (error instanceof Error ? error.message : String(error)),
+  );
+  expect(thrown).toContain("d1 export");
+  const record = (await harness.latestRecord()) as { error?: { code?: string; message?: string } };
+  expect(record.error?.code).toBe("UPGRADE_STEP_FAILED");
+  expect(record.error?.message).toContain("d1 export");
+  expect(harness.calls.uploads.filter((upload) => upload.key.endsWith("/d1.sql"))).toEqual([]);
 });
 
 // ---------- 10. no credential leakage ----------
