@@ -432,6 +432,8 @@ const PLACEHOLDER_MARKER_HEADER = "x-launch-placeholder";
 const PLACEHOLDER_KIT_CONFIG = fileURLToPath(new URL("../kit/placeholder-worker/wrangler.jsonc", import.meta.url));
 const RECOVERY_BUILD_POLL_INTERVAL_MS = 15_000;
 const RECOVERY_BUILD_POLL_BUDGET_MS = 600_000;
+const RECOVERY_PROBE_INTERVAL_MS = 15_000;
+const RECOVERY_PROBE_BUDGET_MS = 300_000;
 const TERMINAL_BUILD_OUTCOMES: ReadonlySet<string> = new Set(["success", "fail", "skipped", "cancelled", "terminated"]);
 // Setup and admin-creating routes the recovery probes through the open gate:
 // each must answer 404 or carry the placeholder marker.
@@ -967,23 +969,37 @@ const assertPlaceholderServing = async (
 
 const triggerUuid = (row: WorkerTriggerRow): string => (typeof row.trigger_uuid === "string" && row.trigger_uuid !== "" ? row.trigger_uuid : String(row.uuid ?? ""));
 
+// A workers.dev deployment takes seconds to propagate; a probe can still hit
+// the previous version after the deployment read shows 100%. Retry until every
+// route answers 404 or the marker, bounded by accumulated wait.
 const assertRecoveryProbesInert = async (
   base: string,
   credentials: AccessCredentials,
   fetchImpl: typeof globalThis.fetch,
+  sleepImpl: (milliseconds: number) => Promise<void>,
 ): Promise<void> => {
-  for (const probe of RECOVERY_PROBE_ROUTES) {
-    const response: Response = await fetchImpl(base + probe.path, {
-      method: probe.method,
-      headers: probe.method === "POST" ? { ...accessHeaders(credentials), "Content-Type": "application/json" } : accessHeaders(credentials),
-      ...(probe.method === "POST" ? { body: "{}" } : {}),
-      redirect: "manual",
-    });
-    await response.body?.cancel().catch(() => undefined);
-    const status: number = response.status;
-    if (status !== 404 && response.headers.get(PLACEHOLDER_MARKER_HEADER) !== PLACEHOLDER_MARKER) {
-      recoveryUnsafe("placeholder-serving", "probe " + probe.method + " " + probe.path + " answered " + String(status) + " without the placeholder marker");
+  let waitedMs = 0;
+  for (;;) {
+    const nonInert: string[] = [];
+    for (const probe of RECOVERY_PROBE_ROUTES) {
+      const response: Response = await fetchImpl(base + probe.path, {
+        method: probe.method,
+        headers: probe.method === "POST" ? { ...accessHeaders(credentials), "Content-Type": "application/json" } : accessHeaders(credentials),
+        ...(probe.method === "POST" ? { body: "{}" } : {}),
+        redirect: "manual",
+      });
+      await response.body?.cancel().catch(() => undefined);
+      const status: number = response.status;
+      if (status !== 404 && response.headers.get(PLACEHOLDER_MARKER_HEADER) !== PLACEHOLDER_MARKER) {
+        nonInert.push(probe.method + " " + probe.path + " answered " + String(status));
+      }
     }
+    if (nonInert.length === 0) return;
+    if (waitedMs >= RECOVERY_PROBE_BUDGET_MS) {
+      recoveryUnsafe("placeholder-serving", "routes never answered inert after " + String(RECOVERY_PROBE_BUDGET_MS) + " ms: " + nonInert.join(","));
+    }
+    await sleepImpl(RECOVERY_PROBE_INTERVAL_MS);
+    waitedMs += RECOVERY_PROBE_INTERVAL_MS;
   }
 };
 
@@ -1052,25 +1068,28 @@ export async function recoverGateClose(input: RecoverGateCloseInput, deps: Recov
   const deployPlaceholder = deployPlaceholderImpl;
   const deployConfigPath: string = path.resolve(input.deployConfigPath);
   const config = validateDeployConfig(parseYamlFile(await readFile(deployConfigPath, "utf8"), deployConfigPath));
-  const workerName: string = record.plan.workerTag;
+  // workerTag is the hex builds tag; the placeholder deploy and the
+  // deployments readback need the script name, config.worker.name.
+  const scriptName: string = config.worker.name;
+  const workerTag: string = record.plan.workerTag;
   const siteUrl: string = config.worker.workers_dev_url;
   const deployed = await deployPlaceholder({
     projectRoot: input.projectRoot ?? "",
-    workerName,
+    workerName: scriptName,
   });
-  const placeholderDeploymentId: string = await assertPlaceholderServing(client, workerName, deployed.versionId, null);
+  const placeholderDeploymentId: string = await assertPlaceholderServing(client, scriptName, deployed.versionId, null);
   const base: string = siteUrl.replace(/\/+$/, "");
-  await assertRecoveryProbesInert(base, gateCredentials, fetchImpl);
+  await assertRecoveryProbesInert(base, gateCredentials, fetchImpl, sleepImpl);
 
   const pendingNow = (row: WorkerBuildRow): boolean => !TERMINAL_BUILD_OUTCOMES.has(String(row.build_outcome ?? ""));
   const pendingIds = (rows: WorkerBuildRow[]): string[] => rows.filter(pendingNow).map((row) => String(row.build_uuid ?? row.uuid ?? "unknown"));
 
-  const preDeletePending = pendingIds(await client.listWorkerBuilds(workerName));
+  const preDeletePending = pendingIds(await client.listWorkerBuilds(workerTag));
   if (preDeletePending.length > 0) {
     recoveryUnsafe("build-quiescence", "builds still running before trigger delete: " + preDeletePending.join(","));
   }
 
-  const listed = await client.listWorkerTriggers(workerName);
+  const listed = await client.listWorkerTriggers(workerTag);
   const deleteUuids: string[] = [];
   const persistedTrigger: string | null = config.builds?.production_trigger_uuid ?? null;
   if (persistedTrigger !== null && persistedTrigger !== "") deleteUuids.push(persistedTrigger);
@@ -1087,7 +1106,7 @@ export async function recoverGateClose(input: RecoverGateCloseInput, deps: Recov
       deleteErrors.push(uuid + ":" + message);
     }
   }
-  const rereadUuids: string[] = (await client.listWorkerTriggers(workerName)).map(triggerUuid).filter((uuid) => uuid !== "");
+  const rereadUuids: string[] = (await client.listWorkerTriggers(workerTag)).map(triggerUuid).filter((uuid) => uuid !== "");
   if (rereadUuids.length > 0) {
     recoveryUnsafe("trigger-delete", "build triggers still listed after delete: " + rereadUuids.join(","));
   }
@@ -1100,7 +1119,7 @@ export async function recoverGateClose(input: RecoverGateCloseInput, deps: Recov
   let waitedMs = 0;
   let buildPolls = 0;
   for (;;) {
-    const pending = pendingIds(await client.listWorkerBuilds(workerName));
+    const pending = pendingIds(await client.listWorkerBuilds(workerTag));
     buildPolls += 1;
     if (pending.length === 0) break;
     if (waitedMs >= RECOVERY_BUILD_POLL_BUDGET_MS) {
@@ -1110,7 +1129,7 @@ export async function recoverGateClose(input: RecoverGateCloseInput, deps: Recov
     waitedMs += RECOVERY_BUILD_POLL_INTERVAL_MS;
   }
 
-  await assertPlaceholderServing(client, workerName, deployed.versionId, placeholderDeploymentId);
+  await assertPlaceholderServing(client, scriptName, deployed.versionId, placeholderDeploymentId);
 
   const finalClose = await deps.closeGate(client, record, recordPath);
   await deleteGateCredentials(recordPath);
