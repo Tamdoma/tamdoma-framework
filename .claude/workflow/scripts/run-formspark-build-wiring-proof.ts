@@ -2311,19 +2311,23 @@ export function finalizeGateFailures(bc: BlueprintConsumer, caseName: string): s
   if (file === undefined) return ['finalize log missing'];
   const text = fs.readFileSync(path.join(dir, file), 'utf8');
   const failures: string[] = [];
-  let gateCount: number = 0;
+  let resultCount: number = 0;
   for (const line of text.split('\n')) {
+    if (!/\b(?:PASS|FAIL)\b/i.test(line)) continue;
+    resultCount += 1;
     const cells: string[] = line.split('|').slice(1, -1).map((cell: string): string => cell.trim());
     const statusColumn: number = cells.findIndex((cell: string, index: number): boolean => index > 0 && /^(?:PASS|FAIL)\b/i.test(cell));
-    if (statusColumn === -1) continue;
-    gateCount += 1;
+    if (statusColumn === -1) {
+      if (/\bFAIL\b/i.test(line)) failures.push(line.trim().replace(/^[-*]\s+/, ''));
+      continue;
+    }
     const failedExit: boolean = cells.slice(1, statusColumn)
       .some((cell: string): boolean => /^-?\d+$/.test(cell) && Number(cell) !== 0);
     if (failedExit || /^FAIL\b/i.test(cells[statusColumn])) {
       failures.push(cells[0] + ': ' + cells.slice(statusColumn).filter((cell: string): boolean => cell !== '').join(': '));
     }
   }
-  if (gateCount === 0) failures.push('post-build gate table missing');
+  if (resultCount === 0) failures.push('post-build gate evidence missing');
   const result: string | null = phaseLogResult(bc, caseName + '-finalize');
   if (result !== 'done') failures.push('finalize result: ' + String(result));
   return failures;
