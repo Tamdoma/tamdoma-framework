@@ -145,3 +145,28 @@ test("a commit without media records none and never fetches", async () => {
   expect(evidence.commit_sha).toBe(empty.commit);
   expect(fetches).toBe(before);
 });
+
+
+test("checker rejects a window that differs from the full GET slice", async () => {
+  const divergent = Bun.serve({
+    port: 0,
+    fetch(request: Request): Response {
+      const file: Uint8Array = FILES[new URL(request.url).pathname];
+      if (request.headers.has("range")) {
+        return new Response(file.slice(1), {
+          status: 206,
+          headers: { "content-range": `bytes 1-${file.length - 1}/${file.length}` },
+        });
+      }
+      const full: Uint8Array = file.slice();
+      full[10] ^= 255;
+      return new Response(full);
+    },
+  });
+  try {
+    await expect(checkMediaRange(repoWithMedia.root, repoWithMedia.commit, `http://127.0.0.1:${divergent.port}`, "validation/media-range", fetch))
+      .rejects.toMatchObject({ code: "MEDIA_RANGE_FAILED" });
+  } finally {
+    divergent.stop();
+  }
+});
