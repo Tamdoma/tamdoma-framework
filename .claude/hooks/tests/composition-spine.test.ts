@@ -1543,6 +1543,14 @@ describe('landing recording: composition walk on recorded copy', () => {
     expect(Array.isArray(composition.sections) && composition.sections.length > 0).toBe(true);
   });
 
+  test('landing components exist in the recorded producer map', () => {
+    const producerMap = readJson(path.join(FIXTURES, '..', 'declared-surfaces', 'recordings', 'components', 'output', '_component-map.json'));
+    const componentIds: Set<string> = new Set<string>(Object.keys(producerMap.components));
+    const composition: { sections: { component: string }[] } = readJson(path.join(recDir, 'compose', 'output', 'custom', 'landing-page.json'));
+    const missing: string[] = composition.sections.map((section) => section.component).filter((component) => !componentIds.has(component));
+    expect(missing).toEqual([]);
+  });
+
   test('finalize resolved and Gates 0 + 12 passed on the composition', () => {
     const report = readJson(path.join(recDir, 'finalize', 'draft-report.json'));
     expect(report.status).toBe('RESOLVED');
