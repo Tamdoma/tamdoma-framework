@@ -33,14 +33,10 @@ inputs:
   internal_links:
     - to_route: "/categories/camp-kitchen/"
       anchor_text: "Camp Kitchen"
-    - to_route: "/products/cooler-tote/"
-      anchor_text: "Cooler Tote"
-    - to_route: "/products/camp-kit/"
-      anchor_text: "Camp Kitchen Kit"
 
   product_name: "Pantry Pack"
   product_category: "Camp Kitchen"
-  product_description_brief: "Shelf-stable camp meals sold by the case of 24 pouches. Boil water, open a pouch, eat. Nothing needs a fridge and nothing needs a pan. The case is built around what actually gets eaten at camp: breakfast grain pouches, bean and rice dinners, noodle dinners and trail snacks."
+  product_description_brief: "Nine shelf-stable meals for camp cooking, portioned so two people eat well for four days. Boil water, open a pouch, eat. Nothing needs a fridge and nothing needs a pan."
   product_features:
     - "One sale unit is a case of 24 pouches"
     - "Shelf stable for 18 months sealed"
@@ -51,40 +47,18 @@ inputs:
     Shelf life: "18 months sealed"
     Weight: "3.1 kg per case"
     Storage: "ambient dry goods"
-  product_price: "USD 96.00 per case"
-
-  # Verbatim from the product record purchase_facts block.
-  purchase_facts:
-    sale_quantity: null          # key absent from the record's purchase_facts block; see source.notes
-    storage_handling:
-      state: not_applicable
-      reason: "ambient dry goods; supplier declares no storage constraint"
-    bundle_fulfilment:
-      state: not_applicable
-      reason: "single item, no bundle components"
-  fulfilment: "Ships from Bozeman, MT in one parcel."
+  product_price: "USD 96.00"
 
   target_word_count: null
 
 source:
   path: "/.temp/ecommerce-inputs/ia/ia.md"
   section: "Page Inventory: Pantry Pack | /products/pantry-pack/ | PRODUCT"
-  notes: >-
-    Copied from /.spec/shared/business/products/sample-products/pantry-pack.md.
-    purchase_facts.sale_quantity is null: the record's purchase_facts block has
-    no sale_quantity key (catalog-overview.md says every record carries all
-    three). The record's Features and Specifications do state the sale unit as a
-    case of 24 pouches, so product_features and product_specifications carry it.
-    Withheld from product_description_brief: the record Description's "Nine
-    shelf-stable meals ... two people eat well for four days", the counts "two
-    bean and rice dinners, two noodle dinners", and "Swap any pouch for a second
-    of another kind". They conflict with the sale unit of 24 pouches per case,
-    and the owner voice forbids quantity claims the supplier spec sheet does not
-    carry. The owner must confirm before any of them is written.
-
-status: pending
-reason: null
+  notes: null
 
 batch:
   batch_id: 1
   sequence: 1
+
+status: failed
+reason: "PURCHASE_FACT_MISSING pantry-pack sale_quantity: The Pantry Pack record has no sale_quantity entry in its purchase_facts block. What is the sale unit for the Pantry Pack (for example, one case of how many pouches), and which supplier document states it? Add sale_quantity as state: known with value and source, or state: not_applicable with a reason."

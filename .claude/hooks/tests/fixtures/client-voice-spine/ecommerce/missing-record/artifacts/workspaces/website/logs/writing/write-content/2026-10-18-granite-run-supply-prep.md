@@ -15,55 +15,48 @@ local_plans:
   - prep/init-manifest
 ---
 
-# Prep log: granite-run-supply (ecommerce-prep-001)
+# write-content prep: granite-run-supply
 
-Route: prep. Scope: ECOMMERCE. Handoff: ecommerce-prep-001.
+Handoff: ecommerce-prep-001. Route: prep. Scope: ECOMMERCE.
 
-## Execution log entry
+## Plan
 
-```yaml
 execution_log_entry:
   chosen_plan: ["prep/extract-unit-specs", "prep/init-manifest"]
-  rationale: "Handoff objective names the prep route only: unit specs, then manifest, then publish batch assignments."
-```
+  rationale: "Handoff objective names the prep route only."
 
 ## Voice and customer words
 
-- Step 0: voice sources = `/.spec/shared/business/brand/voice.md` only. `brand/approved-copy.md` does not exist. No neutral-draft approval needed.
-- Step 0b: `check-voc-research.ts` returned `usable`. `voc.research_path` = `/.spec/shared/business/voc/research.md`. No no-customer-words approval needed.
+- Voice sources: /.spec/shared/business/brand/voice.md. No approved-copy.md exists.
+- Customer words: check-voc-research.ts returned `usable`. Every spec points to /.spec/shared/business/voc/research.md.
+- No neutral-draft or no-customer-words approval was needed.
 
 ## Units (4)
 
-| unit_id | unit_type | route | batch |
-|---|---|---|---|
-| camp-kitchen | category-page | /categories/camp-kitchen/ | 1 / 0 |
-| pantry-pack | product-page | /products/pantry-pack/ | 1 / 1 |
-| cooler-tote | product-page | /products/cooler-tote/ | 1 / 2 |
-| camp-kit | product-page | /products/camp-kit/ | 1 / 3 |
+- category-page: camp-kitchen (pending)
+- product-page: cooler-tote (pending, purchase facts match record)
+- product-page: camp-kit (pending, purchase facts match record)
+- product-page: pantry-pack (status: failed)
+
+## Prep-failed units
+
+- pantry-pack: PRODUCT_RECORD_MISSING. No record at /.spec/shared/business/products/sample-products/pantry-pack.md. The spec carries no purchase_facts or product_record_path and no description, features, specifications or price. The unit stays in the manifest and batch assignments. Needs the owner to supply the record.
+
+## Checks
+
+- check-purchase-facts.ts: cooler-tote exit 0, camp-kit exit 0. pantry-pack skipped (no facts emitted).
+- batch-lane.ts fit: exit 0, `batch=1 pages=3 size=63535`. Candidate published as _batch-assignments.yaml (1 batch, 4 units).
 
 ## Data gaps
 
-- warning pantry-pack (product-page): `/.spec/shared/business/products/sample-products/pantry-pack.md` does not exist, though `catalog-overview.md` and the IA list the product. `product_description_brief`, `product_description`, `product_features`, `product_specifications`, `product_price`, `product_price_note` and `product_purchase_facts` are null. The unit will fail fast at writer Step 1 until the record exists and the unit is re-specced in rewrite mode.
-- warning pantry-pack: meta-mapping `seo.description` claims "one case", named meal types, "shelf-stable" and "Boiling water only" with no product record behind them. Copied as-is into `seo.description`; the writer brief allows no claim without a record.
-- info camp-kitchen: `category_hierarchy` holds the current category only. Neither the IA nor the catalog overview names a parent or root.
-- info all units: `content_research` is null (no `content_research_path` in the handoff).
-- info cooler-tote, camp-kit, camp-kitchen: `target_word_count` null (no targets file).
-- info all product units: the product wireframe's cta section links only to the category page, so each product page has 1 internal link. `units/product-page` Step 14 asks for 3 or more. Cross-sell links were not invented; the IA states none.
-- No `facts/local.md` and no area-using sections, so Step 5b allocated nothing. No `team/overview.md`: not required for product, category units.
+- info pantry-pack (product-page) inputs.product_features: null, no data source.
+- info pantry-pack (product-page) inputs.product_specifications: null, no data source.
+- info content_research on all four units: null, no content research provided.
+- Category product-guide entry for pantry-pack can carry name and link only.
+- team/overview.md absent. Not required: product and category are not in-scope content types for the team HALT, so no inputs.team is emitted.
+- Area facts (Step 5b) not applicable: ecommerce scope, no facts/local.md.
 
-## Additions to the ecommerce spec template
+## Notes
 
-Writers may not read the product records, so these fields carry record facts into the specs:
-- `product_description` (full record description, verbatim) and `product_price_note` (the record's price and shipping sentence).
-- `product_purchase_facts` (the record's `purchase_facts` block, verbatim: sale quantity, storage and handling, bundle fulfilment).
-- `category_products` on the category spec (name, route, price, one-line brief per product) for the product-guide section.
-
-## Batch fit
-
-- `batch-lane.ts fit` on the candidate: exit 0, `batch=1 pages=3 size=62319`.
-- Candidate renamed to `_batch-assignments.yaml` (1 batch, 4 units). Immutable from here.
-
-## Manifest
-
-- `manifest.yaml` written with 4 units, all `pending`, `batching.total_batches: 1`.
-- Directories created: core-pages, legal-pages, product-pages, category-pages.
+- Category hierarchy is the single known node ["Camp Kitchen"]; the IA carries no parent or root.
+- Output directories created: core-pages, legal-pages, product-pages, category-pages.

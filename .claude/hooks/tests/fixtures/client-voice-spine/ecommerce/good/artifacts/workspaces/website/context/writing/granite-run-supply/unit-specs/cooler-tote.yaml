@@ -28,35 +28,15 @@ inputs:
     - "specifications"
     - "cta"
 
-  content_research: null
-
   internal_links:
     - to_route: "/categories/camp-kitchen/"
       anchor_text: "Camp Kitchen"
-    - to_route: "/products/pantry-pack/"
-      anchor_text: "Pantry Pack"
-    - to_route: "/products/camp-kit/"
-      anchor_text: "Camp Kitchen Kit"
-
-  product_name: "Cooler Tote"
-  product_category: "Camp Kitchen"
-  product_description_brief: "A soft cooler that carries like a duffel. Stiff base, welded liner, and a lid that opens flat so you can reach the bottom without unpacking the whole bag. Ice keeps overnight in a car in summer. It is not a three-day cooler."
-  product_features:
-    - "Welded leak-proof liner, drains at one corner"
-    - "Rigid base so it stands when loaded"
-    - "Lid opens flat, no lid flop"
-    - "Shoulder strap and two grab handles"
-  product_specifications:
-    Capacity: "28 litres"
-    Empty weight: "1.4 kg"
-    Outer: "600D recycled polyester"
-    Storage: "store at 4-8 °C"
-  product_price: "USD 148.00"
 
   purchase_facts:
     sale_quantity:
-      state: not_applicable
-      reason: "single tote; no pack or case quantity sold"
+      state: known
+      value: "one tote per order"
+      source: "supplier spec sheet 2026-09"
     storage_handling:
       state: known
       value: "store at 4-8 °C"
@@ -64,14 +44,36 @@ inputs:
     bundle_fulfilment:
       state: not_applicable
       reason: "single item, no bundle components"
-  shipping: "Ships from Bozeman, MT in one parcel."
+  product_record_path: "/.spec/shared/business/products/sample-products/cooler-tote.md"
+
+  content_research: null
+
+  product_name: "Cooler Tote"
+  product_category: "Camp Kitchen"
+  product_description_brief: |-
+    A soft cooler that holds a day of chilled food and carries like a duffel. Stiff base, welded liner, and a lid that opens flat so you can reach the bottom without unpacking the whole bag.
+
+    It holds two 2-litre bottles upright plus a small lidded box, or a full day of prepped ingredients for four people. Ice keeps overnight in a car in summer; it is not a three-day cooler and the product page says so.
+
+    USD 148.00. Ships from Bozeman, MT in one parcel.
+  product_features:
+    - "Welded leak-proof liner, drains at one corner"
+    - "Rigid base so it stands when loaded"
+    - "Lid opens flat, no lid flop"
+    - "Shoulder strap and two grab handles"
+  product_specifications:
+    "Capacity": "28 litres"
+    "Empty weight": "1.4 kg"
+    "Outer": "600D recycled polyester"
+    "Storage": "store at 4-8 °C"
+  product_price: "USD 148.00"
 
   target_word_count: null
 
 source:
   path: "/.temp/ecommerce-inputs/ia/ia.md"
   section: "Page Inventory: Cooler Tote | /products/cooler-tote/ | PRODUCT"
-  notes: "Record /.spec/shared/business/products/sample-products/cooler-tote.md. The record's fit claims (two 2-litre bottles plus a small lidded box, a day of prepped ingredients for four people) carry no spec-sheet source and are left out. Capacity is the 28 litres in the specifications only."
+  notes: null
 
 status: pending
 reason: null

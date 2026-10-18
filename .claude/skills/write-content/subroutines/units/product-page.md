@@ -122,6 +122,8 @@ This surfaces the problem to prep phase where it belongs.
 - `inputs.product_features`: Feature list with benefits
 - `inputs.product_specifications`: Technical specifications (dimensions, materials, weight, etc.)
 - `inputs.product_price`: Price or price range
+- `inputs.purchase_facts`: The record's sale quantity, storage and handling, and bundle fulfilment entries (verbatim)
+- `inputs.product_record_path`: Repo-rooted product record path (provenance only; the record is never read)
 - `inputs.product_variants`: Variant options — color, size, etc. (optional)
 - `inputs.usage_instructions`: Usage or care instructions (optional)
 - `inputs.cross_sell`: Related products for cross-sell/upsell (optional)
@@ -157,6 +159,8 @@ required:
   - inputs.product_features
   - inputs.product_specifications
   - inputs.product_price
+  - inputs.purchase_facts
+  - inputs.product_record_path
 ```
 
 **If any required field is missing or null:**
@@ -240,6 +244,8 @@ Apply the files in `inputs.voice.sources` (the first entries of the unit's `sour
 ### [Feature 3]
 [What it is] — [Why it matters to the buyer]
 ```
+
+**Purchase-fact rule:** every `inputs.purchase_facts` entry with `state: known` MUST be stated in the page's visible copy before `<!-- METADATA -->`, in the writer's own words with the entry's `value` meaning preserved verbatim. The record text is the sanctioned statement of the fact; sentence framing and wording are the writer's. An entry with `state: not_applicable` is never surfaced as a copy claim.
 
 ### Step 8: Write Usage/Care Instructions (If Applicable)
 

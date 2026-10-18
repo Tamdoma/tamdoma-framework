@@ -1,0 +1,127 @@
+{
+  "case": "ecommerce",
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ecommerce --page-variant contradict-fact",
+  "source_revision": "b30fbb0c0aa8b68b902ba0b311996f8381010e45",
+  "recorded_at": "2026-10-18T10:36:16.631Z",
+  "claude_version": "2.1.302 (Claude Code)",
+  "parent": {
+    "model": "claude-sonnet-5-5",
+    "effort": "high"
+  },
+  "workspace": "website",
+  "project": "granite-run-supply",
+  "artifact_root": ".spec/workspaces/website (recorded under artifacts/workspaces/)",
+  "case_wall_ms": 292882,
+  "sessions": [
+    {
+      "label": "prep",
+      "skill": "write-content",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/ecommerce-prep-001.json",
+      "session_id": "178a4166-0318-4eec-be52-6be55dcb4d40",
+      "wall_ms": 99101,
+      "total_cost_usd": 0.5333921999999999,
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 24,
+          "outputTokens": 14943,
+          "cacheReadInputTokens": 778767,
+          "cacheCreationInputTokens": 109413,
+          "webSearchRequests": 0,
+          "costUSD": 0.5333921999999999,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 4027,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "tier_check": {
+        "pass": true,
+        "failure": null
+      },
+      "expected_child": {
+        "model": "claude-sonnet-5-5",
+        "effort": "high"
+      }
+    },
+    {
+      "label": "write-1",
+      "skill": "meta-batch-slot-6",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/ecommerce-writing-r1-b1.json",
+      "session_id": "144bc592-5953-4392-a765-fee65f0c4400",
+      "wall_ms": 65065,
+      "total_cost_usd": 0.3460357,
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 10,
+          "outputTokens": 9510,
+          "cacheReadInputTokens": 162972,
+          "cacheCreationInputTokens": 81554,
+          "webSearchRequests": 0,
+          "costUSD": 0.3460357,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 2673,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "tier_check": {
+        "pass": true,
+        "failure": null
+      },
+      "expected_child": {
+        "model": "claude-sonnet-5-5",
+        "effort": "high"
+      }
+    },
+    {
+      "label": "review",
+      "skill": "write-review-copy",
+      "handoff_rel": ".spec/workspaces/website/orchestrator/handoffs/review-website-001.json",
+      "session_id": "074151ad-8ca5-4e4c-8e7c-7d190b13d4d9",
+      "wall_ms": 128130,
+      "total_cost_usd": 0.7795989999999999,
+      "model_usage": {
+        "claude-sonnet-5-5": {
+          "inputTokens": 4,
+          "outputTokens": 682,
+          "cacheReadInputTokens": 44956,
+          "cacheCreationInputTokens": 21387,
+          "webSearchRequests": 0,
+          "costUSD": 0.0968716,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 0,
+          "canonicalModel": "claude-sonnet-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        },
+        "claude-opus-5-5": {
+          "inputTokens": 22,
+          "outputTokens": 13539,
+          "cacheReadInputTokens": 515497,
+          "cacheCreationInputTokens": 61752,
+          "webSearchRequests": 0,
+          "costUSD": 0.6827274,
+          "contextWindow": 1000000,
+          "maxOutputTokens": 128000,
+          "thinkingTokens": 4444,
+          "canonicalModel": "claude-opus-5-5",
+          "provider": "firstParty",
+          "costBasis": "list"
+        }
+      },
+      "tier_check": {
+        "pass": true,
+        "failure": null
+      },
+      "expected_child": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    }
+  ]
+}

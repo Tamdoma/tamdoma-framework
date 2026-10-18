@@ -11,35 +11,39 @@ route: "/categories/camp-kitchen/"
 <!-- section: hero -->
 # Camp Kitchen
 
+The gear we cook on at camp, and nothing padded out around it.
+
+Pantry packs, a cooler tote and a full cooking kit, sold direct from Granite Run Supply. Every listing says what ships and how it ships.
+
+[Browse the three products](/products/pantry-pack/)
+
 Home > Camp Kitchen
-
-Everything you need to cook a real meal at camp, nothing you don't.
-
-Three products: camp meals, a cooler and a full cooking kit. Each listing says what ships in the box.
-
-[See the three products](#product-guide)
 
 <!-- section: category-intro -->
 ## Camp Kitchen at Granite Run Supply
 
-We sell the kit we actually cook on at camp, not the widest catalogue. If you drive to your campsite and cook real meals there, this category is for you.
+Granite Run Supply is an online store. We sell direct to campers and have no physical retail. The range is small on purpose: we sell the kit the owner actually cooks on at camp, not the widest catalogue.
 
-The box list is the promise. Every listing says what ships, down to the sale unit. If a bundle ships in two parcels, the page says so before checkout.
+Three products sit in this category: the Pantry Pack, the Cooler Tote and the Camp Kitchen Kit. They are for car campers and overlanders who cook real meals at camp.
+
+Each listing says what ships in the box, down to the sale unit. If a bundle ships in two parcels, the page says so before checkout. One customer put it this way: "I got exactly what the page said, right down to the pouch count."
 
 <!-- section: product-guide -->
-## Camp Kitchen Products
+## Choose Your Camp Kitchen Gear
 
 ### [Pantry Pack](/products/pantry-pack/)
-USD 96.00 per case. Shelf-stable camp meals, sold by the case of 24 pouches. They cook with boiling water only. Ships in one parcel.
+Shelf-stable camp meals, sold as a case of 24 pouches. Cooks with boiling water only.
 
 ### [Cooler Tote](/products/cooler-tote/)
-USD 148.00. A 28-litre soft cooler that carries like a duffel and opens flat. Ice keeps overnight in a car in summer. It is not a three-day cooler. Ships in one parcel.
+A 28-litre soft cooler. Ice keeps overnight in a car in summer. It is not a three-day cooler, and the page says so.
 
 ### [Camp Kitchen Kit](/products/camp-kit/)
-USD 329.00 for the bundle. A two-burner stove, nesting cook set, folding prep table, utensil roll and dish tub in one order. The table frame ships in a second parcel.
+The whole camp kitchen in one order: stove, cook set, folding prep table, utensil roll and dish tub. It ships in two parcels, and the page tells you which part travels separately.
 
 <!-- section: cta -->
-Pick the piece you are missing, or order the kit and cook the whole meal.
+## Start With the Box List
+
+Open any product and read what ships before you buy. The list is the promise.
 
 [Shop the Camp Kitchen Kit](/products/camp-kit/)
 
@@ -48,5 +52,5 @@ Pick the piece you are missing, or order the kit and cook the whole meal.
 ## Handoff Notes
 
 - Completed: hero, category-intro, product-guide, cta.
-- Decisions: H1 uses `category_name` ("Camp Kitchen") verbatim; the work item title "Camp Kitchen Gear" is the SEO title only. Breadcrumb is plain text because the internal links map has no home or department route. Hero hook and the intro's "box list" and "two parcels" lines follow the owner's recorded phrases in voice.md. Product facts, prices and parcel counts come only from the unit spec. No subcategories, filters or related categories exist in the spec, so none are written.
-- Open: product grid data source and sort order are not in the spec. No customer quote was used on this page.
+- Decisions: H1 is category_name "Camp Kitchen" (spec title "Camp Kitchen Gear" stays the SEO title). Hook is the first paragraph after the H1; breadcrumb follows the CTA line. Product blurbs use only facts carried in the batch specs (case of 24 pouches, 28 litres, two parcels). One sourced client review quoted as recorded.
+- Open: breadcrumb has no parent level (hierarchy is one item). Filter and sort guidance and related categories were not in the spec sections and are not written. Spec carries three internal links, which are all used.

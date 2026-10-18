@@ -11,28 +11,30 @@ route: "/products/cooler-tote/"
 <!-- section: product-title -->
 # Cooler Tote
 
-A soft cooler that carries like a duffel and opens flat.
+A 28-litre soft cooler that carries like a duffel and opens flat.
 
-Ice keeps overnight in a car in summer. It is not a three-day cooler.
-
-USD 148.00
+Ice keeps overnight in a car in summer. It is not a three-day cooler. USD 148.00, one tote per order, ships from Bozeman, MT in one parcel.
 
 Add to Cart
 
 <!-- section: product-description -->
 ## About Cooler Tote
 
-The tote has a stiff base, a welded liner and a lid that opens flat. You reach the bottom without unpacking the whole bag. The base is rigid, so it stands when loaded.
+The Cooler Tote has a stiff base, a welded liner and a lid that opens flat. You can reach the bottom without unpacking the whole bag. The liner is leak-proof and drains at one corner.
 
-The liner is welded and leak-proof, and it drains at one corner. Carry it by the shoulder strap or either of the two grab handles.
+It stands when loaded, and it carries on a shoulder strap or two grab handles.
 
-Plan on overnight. Ice keeps overnight in a car in summer, and no longer than that.
+### Can it sit in the car overnight?
 
-Store the tote at 4-8 °C.
+A customer asked us: "Does the tote have to go straight in a fridge, or can it sit in the car overnight?" Ice keeps overnight in a car in summer. Store the tote at 4-8 °C. It is not a three-day cooler.
 
-Ships from Bozeman, MT in one parcel.
+Part of the [Camp Kitchen](/categories/camp-kitchen/) range.
 
-Pair it with the [Pantry Pack](/products/pantry-pack/) or the [Camp Kitchen Kit](/products/camp-kit/), or see the full [Camp Kitchen](/categories/camp-kitchen/) range.
+### Features
+- Welded leak-proof liner, drains at one corner
+- Rigid base so it stands when loaded
+- Lid opens flat, no lid flop
+- Shoulder strap and two grab handles
 
 <!-- section: specifications -->
 ## Specifications
@@ -42,14 +44,15 @@ Pair it with the [Pantry Pack](/products/pantry-pack/) or the [Camp Kitchen Kit]
 | Capacity | 28 litres |
 | Empty weight | 1.4 kg |
 | Outer | 600D recycled polyester |
-| Liner | Welded, leak-proof, drains at one corner |
-| Base | Rigid, stands when loaded |
-| Carry | Shoulder strap and two grab handles |
 | Storage | Store at 4-8 °C |
-| Ships | One parcel from Bozeman, MT |
+| Sale quantity | One tote per order |
+| Price | USD 148.00 |
+| Shipping | One parcel from Bozeman, MT |
 
 <!-- section: cta -->
-Need cold food for a weekend in the car? Add the tote to your cart.
+## Add the Cooler Tote to Your Cart
+
+One tote per order, USD 148.00, in one parcel.
 
 Add to Cart
 
@@ -57,6 +60,6 @@ Add to Cart
 
 ## Handoff Notes
 
-- Completed: product-title, product-description, specifications, cta. Schema notes below.
-- Decisions: capacity is the 28 litres in the specifications only; the record's bottle, box and "four people" fit claims are left out per the spec's source notes. The three-day limit is stated because the spec and voice file both name it. The customer question about fridge versus car storage in voc/research.md has no recorded answer, so it is not used.
-- Open: no review data, no variants. Schema markup notes for development: Product (name, description, brand, sku, image); Offer (price 148.00, priceCurrency USD, availability, url); AggregateRating (ratingValue, reviewCount) when reviews exist; Breadcrumb (Camp Kitchen).
+- Completed: product-title, product-description, specifications, cta.
+- Decisions: stated all known purchase facts (one tote per order, store at 4-8 °C). Named the limit (not a three-day cooler) per the voice file. Left out the bottle and "four people" capacity claims from the record brief because the voice file bars capacity words the supplier spec sheet does not carry; only 28 litres is used. The customer pre-purchase question is quoted as recorded and answered with record facts only. Bundle fulfilment is not_applicable.
+- Open: the spec carries one internal link (Camp Kitchen). No review widget or schema notes were requested in the spec sections.

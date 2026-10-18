@@ -1,15 +1,7 @@
 ---
 skill: write-content
-phase: content-writing-prep
-scope: prep
-status: success
 result: DONE
 coverage: complete
-written: 8
-failed: 0
-warnings: 2
-started: "2026-10-18T10:20:00Z"
-completed: "2026-10-18T10:35:00Z"
 inventory:
   - /.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/camp-kitchen.yaml
   - /.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/pantry-pack.yaml
@@ -18,54 +10,54 @@ inventory:
   - /.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/internal-links.yaml
   - /.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/_batch-assignments.yaml
   - /.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/manifest.yaml
-local_plans:
-  - prep/extract-unit-specs
-  - prep/init-manifest
+local_plans: ["prep/extract-unit-specs", "prep/init-manifest"]
 ---
 
-# Prep log: granite-run-supply (ecommerce-prep-001)
+# Prep log: granite-run-supply
 
-## Summary
+Prep run: ecommerce-prep-001. Scope: ECOMMERCE. Route: prep (extract-unit-specs, then init-manifest).
 
-Prep route ran: 4 unit specs, internal links map, manifest, and `_batch-assignments.yaml` published after `batch-lane.ts fit` passed (`batch=1 pages=3 size=62319`, exit 0). No pages were written.
+## Steps
 
-## Deliverables
+- Step 0 voice: `approved-copy.md` absent. Voice sources are `/.spec/shared/business/brand/voice.md` only. Neutral draft approval not needed.
+- Step 0b customer words: `check-voc-research.ts` returned `usable`. `voc.research_path` is `/.spec/shared/business/voc/research.md`.
+- Wireframes: CATEGORY and PRODUCT read. Sections copied in wireframe order.
+- Display labels: taken from IA page names (Camp Kitchen, Pantry Pack, Cooler Tote, Camp Kitchen Kit). No halt.
+- Canonical-source scan: no IA-owned entity arrays emitted.
+- `team/overview.md` is absent. No in-scope content type (homepage, about, service, location, solution, industry, case-study, resource) is in this batch, so no `MISSING_BUSINESS_DATA: team` halt. No `inputs.team` emitted.
+- No `content_research_path` and no `word_count_targets` given. `content_research` and `target_word_count` are null.
+- Step 5b area facts: skipped. Scope is ecommerce and no `facts/local.md` exists.
+- Step 2.9 purchase facts: cooler-tote and camp-kit records are complete, and `check-purchase-facts.ts` exits 0 on both specs. The pantry-pack record lacks `sale_quantity`.
 
-- Specs: `/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/` (`camp-kitchen`, `pantry-pack`, `cooler-tote`, `camp-kit`, `internal-links.yaml`)
-- Batch assignments (published, immutable): `.../unit-specs/_batch-assignments.yaml` (1 batch, 4 units; the earlier `batches: []` placeholder candidate was replaced, then renamed)
-- Manifest: `/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/manifest.yaml` (4 units, all `pending`)
-- Output directories: `category-pages/`, `product-pages/`, `core-pages/`, `legal-pages/`
+## Units
 
-## Unit specs generated
+4 units: 1 category-page, 3 product-page. One batch.
 
-Scope: ECOMMERCE. Total 4 units.
+## DATA GAPS
 
-- category-page: 1 (`camp-kitchen`)
-- product-page: 3 (`pantry-pack`, `cooler-tote`, `camp-kit`)
+- info camp-kitchen (category-page) inputs.content_research: no data source available
+- info pantry-pack (product-page) inputs.content_research: no data source available
+- info cooler-tote (product-page) inputs.content_research: no data source available
+- info camp-kit (product-page) inputs.content_research: no data source available
 
-## Voice and customer words
+## AREA FACTS
 
-- Step 0: `voice_sources` = `/.spec/shared/business/brand/voice.md` only. `brand/approved-copy.md` does not exist. No neutral-draft approval needed.
-- Step 0b: `check-voc-research.ts` returned `usable`. Every spec carries `inputs.voc.research_path` and no approval.
+None. Step 5b skipped.
 
-## Data gaps
+## PREP-FAILED UNITS
 
-- warning `pantry-pack` (product-page) `inputs.purchase_facts.sale_quantity`: the product record's `purchase_facts` block has no `sale_quantity` key, although `catalog-overview.md` says every record carries all three. Set to `null`. The sale unit (case of 24 pouches) is still carried by the record's Features and Specifications.
-- warning `pantry-pack` (product-page) `inputs.product_description_brief`: the record Description says "Nine shelf-stable meals ... two people eat well for four days", "two bean and rice dinners, two noodle dinners" and "Swap any pouch for a second of another kind". These conflict with the sale unit of 24 pouches per case, and the owner voice forbids quantity claims the supplier spec sheet does not carry. Withheld from the spec and noted in `source.notes`. Owner confirmation is needed before a writer may use them.
-- info all 4 units `content_research`: `null`, no `content_research_path` was handed off.
-- info `camp-kitchen` `category_hierarchy`: one level only, the IA defines no root or parent above Camp Kitchen.
+- pantry-pack: PURCHASE_FACT_MISSING sale_quantity. The record `/.spec/shared/business/products/sample-products/pantry-pack.md` has `storage_handling` and `bundle_fulfilment` but no `sale_quantity`. Its feature and spec lines say "case of 24 pouches", but that line has no supplier source, so prep did not infer the fact. Question for the owner: what is the sale unit of the Pantry Pack, and which supplier document states it?
+  - The spec omits `purchase_facts` and `product_record_path`, so `check-purchase-facts.ts` on this spec reports `storage_handling` and `bundle_fulfilment` as record-only. That is the expected result for a failed spec.
+  - The unit stays in the batch assignments and the manifest (status `pending` in the manifest, spec status `failed`). A writer dispatched on it fails fast on the missing `purchase_facts`.
 
-## Decisions
+## Record inconsistency (not a prep gate)
 
-- `unit_id` is the IA route's last segment (`camp-kit`, not `camp-kitchen-kit`), matching the route slug rule.
-- Added `inputs.purchase_facts` (copied verbatim from each record) and `inputs.fulfilment` to the product specs. Writers may not read the business folder, and the wireframe and owner voice require sale unit, storage and parcel count on the page. The ecommerce template has no field for them.
-- Category `category_description_points` carries one fact line per product (name, price, sale unit or capacity, parcels) because the `product-guide` section needs them and the writer cannot read product records. Facts only, copied from the records.
-- Internal links come from the 4-page IA: each product links to the category and its two siblings, the category links to all three products. The product subroutine asks for at least 3 links.
-- Team overview (`team/overview.md`), legal sources, `facts/local.md` and area facts were skipped. The IA has no homepage, about, contact, legal or local pages, and the ecommerce spec template carries no team block. Steps 2.6b, 2.6c and 2.8 found nothing to check or emit.
-- Step 2.6d passed: IA and product records supply render-ready display labels (`Camp Kitchen`, `Pantry Pack`, `Cooler Tote`, `Camp Kitchen Kit`).
-- Created only the output directories for unit types present, plus the always-created `core-pages/` and `legal-pages/`.
-- The candidate keeps the retained-documentation `rounds` block from the extract-unit-specs template. `batch-lane.ts fit` accepted it.
+The pantry-pack description says "Nine shelf-stable meals ... two people ... four days", while the same record says one sale unit is a case of 24 pouches. Resolve both when the owner supplies the sale unit.
 
-## Handoff
+## Batch assignments
 
-Next: dispatch batch 1 of `write-batch` (4 units, `parallel_max` 5 is not reached). Resolve the two pantry-pack warnings with the owner before or alongside writing, since the pantry-pack writer will leave the nine-meal and four-day claims out.
+Candidate staged with 1 batch of 4 units (camp-kitchen, pantry-pack, cooler-tote, camp-kit). `batch-lane.ts fit` passed: `batch=1 pages=3 size=63535`. Published as `_batch-assignments.yaml`. The candidate file was renamed, none remains.
+
+## Manifest
+
+`manifest.yaml` initialised with 4 units, all `pending`, `batching.parallel_max: 5`, `total_batches: 1`. Directories created: core-pages, legal-pages, product-pages, category-pages, buying-guides, comparison-pages, commerce-functional.

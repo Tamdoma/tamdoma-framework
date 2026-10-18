@@ -41,32 +41,22 @@ inputs:
   category_name: "Camp Kitchen"
   category_hierarchy: ["Camp Kitchen"]
   category_description_points:
-    - "Granite Run Supply sells camp kitchen gear direct to campers. One category, three products."
-    - "The store sells the kit the owner actually cooks on at camp, not the widest catalogue."
+    - "Camp Kitchen is the store's one category, with three products: Pantry Pack, Cooler Tote and Camp Kitchen Kit."
+    - "The store is online only, direct to the customer, and ships from one warehouse in Bozeman, MT."
+    - "Priya Raman, the founder, buys and tests every product the store sells."
+    - "The store sells the kit it cooks on at camp, not the widest catalogue."
     - "Every listing says what ships in the box, down to the sale unit."
     - "If a bundle ships in two parcels, the page says so before checkout."
-
-  # Product entries for the product-guide section. Facts are copied from the product records; null means the record has no data.
-  category_products:
-    - name: "Pantry Pack"
-      route: "/products/pantry-pack/"
-      price: null
-      brief: null
-    - name: "Cooler Tote"
-      route: "/products/cooler-tote/"
-      price: "USD 148.00"
-      brief: "A soft cooler that holds a day of chilled food and carries like a duffel."
-    - name: "Camp Kitchen Kit"
-      route: "/products/camp-kit/"
-      price: "USD 329.00"
-      brief: "The whole camp kitchen in one order: a two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub."
+    - "Cooler Tote: USD 148.00. One tote per order. 28 litres. Store at 4-8 °C. Ships in one parcel."
+    - "Camp Kitchen Kit: USD 329.00. One kit per order. The frame ships in a second parcel, so the order arrives in two parcels."
+    - "Pantry Pack: no product record yet, so no description facts are available beyond the name and route."
 
   target_word_count: null
 
 source:
   path: "/.temp/ecommerce-inputs/ia/ia.md"
   section: "Page Inventory: Camp Kitchen | /categories/camp-kitchen/ | CATEGORY"
-  notes: "No parent category in IA or catalog overview, so category_hierarchy holds the current category only. Pantry Pack has no product record (see pantry-pack spec)."
+  notes: "Pantry Pack has no product record (PRODUCT_RECORD_MISSING pantry-pack), so its product-guide entry may carry the name and link only."
 
 status: pending
 reason: null

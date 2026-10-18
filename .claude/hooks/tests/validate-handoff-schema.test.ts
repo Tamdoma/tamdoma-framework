@@ -1711,12 +1711,18 @@ describe('input-manifest-vocabulary', () => {
     return defects;
   }
 
+  // Each pattern captures the receiver chain and the key. The receiver
+  // stops at `?` so optional chaining is unchanged. A `spec` receiver is
+  // excluded in runnerKeyReadsFromSource: `spec.inputs` is parsed unit-spec
+  // data, not the owning skill's handoff, and the manifest never declares
+  // its keys.
+  const NON_HANDOFF_RECEIVERS: ReadonlySet<string> = new Set(['spec']);
   const RUNNER_KEY_PATTERNS = [
-    /[A-Za-z0-9_$]\.inputs\??\.([A-Za-z_][A-Za-z0-9_]*)/g,
-    /[A-Za-z0-9_$]\.inputs\s*\[\s*'([^']+)'\s*\]/g,
-    /[A-Za-z0-9_$]\.inputs\s*\[\s*"([^"]+)"\s*\]/g,
-    /\b[A-Za-z_$][A-Za-z0-9_$]*Field\(\s*[A-Za-z_$][\w$.]*\.inputs\b\s*,\s*'([^']+)'\s*\)/g,
-    /\b[A-Za-z_$][A-Za-z0-9_$]*Field\(\s*[A-Za-z_$][\w$.]*\.inputs\b\s*,\s*"([^"]+)"\s*\)/g
+    /\b([A-Za-z_$][\w$]*)\.inputs\??\.([A-Za-z_][A-Za-z0-9_]*)/g,
+    /\b([A-Za-z_$][\w$]*)\.inputs\s*\[\s*'([^']+)'\s*\]/g,
+    /\b([A-Za-z_$][\w$]*)\.inputs\s*\[\s*"([^"]+)"\s*\]/g,
+    /\b[A-Za-z_$][A-Za-z0-9_$]*Field\(\s*([A-Za-z_$][\w$.]*)\.inputs\b\s*,\s*'([^']+)'\s*\)/g,
+    /\b[A-Za-z_$][A-Za-z0-9_$]*Field\(\s*([A-Za-z_$][\w$.]*)\.inputs\b\s*,\s*"([^"]+)"\s*\)/g
   ];
 
   function runnerKeyReadsFromSource(source: string): string[] {
@@ -1725,7 +1731,9 @@ describe('input-manifest-vocabulary', () => {
       pattern.lastIndex = 0;
       let match = pattern.exec(source);
       while (match !== null) {
-        keys.add(match[1]);
+        const receiver: string = match[1];
+        const lastSegment: string = receiver.split('.').pop() as string;
+        if (!NON_HANDOFF_RECEIVERS.has(lastSegment)) keys.add(match[2]);
         match = pattern.exec(source);
       }
     }
@@ -2022,10 +2030,11 @@ describe('input-manifest-vocabulary', () => {
       "const b = handoff.inputs['bracket_key'];",
       "const c = stringField(handoff.inputs, 'field_key');",
       "const d = inputs.ignored_param_key;",
-      "const e = frontmatter?.inputs?.nested_key;"
+      "const e = frontmatter?.inputs?.nested_key;",
+      "const f = spec.inputs.parsed_data_key;"
     ].join('\n');
     const keys = runnerKeyReadsFromSource(source);
-    expect(keys, 'Member-access, bracket, and Field reads are extracted').toEqual([
+    expect(keys, 'Member-access, bracket, and Field reads are extracted; parsed spec data is not').toEqual([
       'bracket_key',
       'declared_key',
       'field_key'

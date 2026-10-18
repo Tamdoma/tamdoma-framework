@@ -184,6 +184,7 @@ Before placing a USP into any renderable unit-spec field, restate it as an evide
 - Store model (B2C/DTC/Marketplace/B2B Commerce)
 - Product catalog structure (departments, categories)
 - Sample product data (names, categories, features, specifications, pricing)
+- Product record per `product-page` unit: `<business_data_path>/products/sample-products/<unit_id>.md`, source of the `purchase_facts` block and `product_record_path` (Step 2.9)
 
 Also read `team/overview.md` under `business_data_path` and emit `inputs.team` as a top-level unit-spec block parallel to `inputs.business`. Extract only approved person names, aliases, credentials, affiliations, roles, and short source notes. If `team/overview.md` is absent for an in-scope content type, HALT with `MISSING_BUSINESS_DATA: team`.
 
@@ -597,6 +598,14 @@ inputs:
     - to_route: "/categories/[slug]/"
       anchor_text: "[suggested text]"
 
+  # Purchase facts: copied verbatim from the product record; never a depth field
+  # product-page units only; a failed spec omits both keys (Step 2.9)
+  purchase_facts:
+    sale_quantity: { state: known|not_applicable, value|reason, source? }
+    storage_handling: { state: known|not_applicable, value|reason, source? }
+    bundle_fulfilment: { state: known|not_applicable, value|reason, source? }
+  product_record_path: "/.spec/shared/business/products/sample-products/[slug].md"
+
   # Page-specific (varies by unit_type)
   # Depth field convention: null means no source data is available; [] / empty collection / blank string means a source was consulted and returned no depth material.
 
@@ -666,6 +675,17 @@ Every `inputs.*` field must be populated from source data. If data is missing:
 - Log which field is missing
 - Set field to `null` with a note
 - Unit will fail fast with clear reason rather than searching shared files
+
+#### Ecommerce Purchase Facts Admission (Step 2.9)
+
+Applies to every `product-page` unit. The record is `<business_data_path>/products/sample-products/<unit_id>.md`.
+
+- Record absent → write the spec with `status: failed`, `reason: PRODUCT_RECORD_MISSING <unit_id>: <guided question naming the product and the intake question>`, and omit both `inputs.purchase_facts` and `inputs.product_record_path`. The failed unit stays in `_batch-assignments.candidate.yaml` and the manifest, same convention as `LEGAL_SOURCE_EMPTY` in Step 2.8.
+- Record present but a fact key absent, or a `known` entry without `value` → `status: failed`, `reason: PURCHASE_FACT_MISSING <unit_id> <fact>: <guided question>`, both keys omitted.
+- `not_applicable` passes when it carries a `reason`; a `known` entry requires both `value` and `source`.
+- Record present and complete → emit `inputs.purchase_facts` as the record's block verbatim and `inputs.product_record_path` as the repo-rooted `<business_data_path>/products/sample-products/<unit_id>.md`, matching the `legal_source_path` precedent.
+
+After the product specs are written, run `bun .claude/skills/write-content/scripts/check-purchase-facts.ts <spec> <record>` once per emitted product spec. A nonzero exit rewrites that spec to `status: failed`, `reason: PURCHASE_FACT_MISMATCH`, drops `inputs.purchase_facts` and `inputs.product_record_path`, and the unit joins the Step 7 `PREP-FAILED UNITS` block. `purchase_facts` is admission data, never a depth field, so Step 6.5 does not scan it.
 
 For `legal-page` units, emit the required inputs `inputs.business.name`, `inputs.business_address`, `inputs.contact_email`, and `inputs.effective_date` (from `business_data_path`, all scopes), and add the Step 2.8 legal fields to `inputs` (all three scope templates use the same shape): `inputs.legal_source` (verbatim file text, byte-identical) and `inputs.legal_source_path` (repo-rooted `<business_data_path>/legal/<unit_id>.md`, provenance only). Omit both fields when the legal file is absent (standard content); omit both and write `status: failed`, `reason: LEGAL_SOURCE_EMPTY` when the file is whitespace-only. When the privacy-context record is present and valid, also emit `inputs.privacy_context` (nested block: `governing_law`, `legal_jurisdiction`, `consent_scope.regions`, `territories.operating`, `territories.targeted`); omit it when the record is absent or invalid.
 

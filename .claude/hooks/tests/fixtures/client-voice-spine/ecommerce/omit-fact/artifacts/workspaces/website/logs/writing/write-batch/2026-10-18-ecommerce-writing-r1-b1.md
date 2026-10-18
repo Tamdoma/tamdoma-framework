@@ -26,12 +26,25 @@ inventory:
   - /.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md
 ---
 
-# Write batch ecommerce-writing-r1-b1
+# Write batch log: ecommerce-writing-r1-b1
 
-Four pages written from their unit specs, voice.md (approved by Priya Raman, voice description) and voc/research.md, read whole in order.
+Four units written in create mode: one category page and three product pages.
 
-- Voice: no hype words. No quantity, capacity or storage claim beyond the specs. Meal counts, serving-days, tote contents and crate-fit claims were left out as the spec notes direct.
-- Customer words: only the three quotes recorded in voc/research.md, verbatim, with source labels.
-- Section markers follow each spec's `inputs.sections` in order. H1 is the spec's `category_name` or `product_name`.
-- Links use only the routes in each spec's `internal_links`.
-- The manifest and batch assignments were not read or written.
+## Sources read
+
+- Unit specs for camp-kitchen, pantry-pack, cooler-tote and camp-kit.
+- Voice: /.spec/shared/business/brand/voice.md (approval by Priya Raman, 2026-10-01, voice description, no exact wording, no approved copy).
+- Customer words: /.spec/shared/business/voc/research.md (three client quotes).
+- No neutral-draft or no-customer-words approval was needed.
+
+## Notes by unit
+
+- camp-kitchen: category hierarchy holds only the current category, so no breadcrumb line is rendered. Product facts come from the spec only.
+- pantry-pack: record conflict kept out of the page (nine-meals count and servings claim). Storage entry is not_applicable, so no storage claim is written. Customer quote used as recorded.
+- cooler-tote: sale quantity and 4-8 °C storage stated in copy. The VOC question is used verbatim and answered only from the spec. The capacity line without a supplier source is left out.
+- camp-kit: split shipment stated in hero, description, specifications and cta. Customer quote used as recorded.
+
+## Gaps
+
+- Product pages carry one internal link each, because the spec supplies one. The three-link target is not met on those pages.
+- Reviews, cross-sell, FAQ, usage and schema sections are not in the spec sections and are not written.

@@ -33,14 +33,24 @@ inputs:
   internal_links:
     - to_route: "/categories/camp-kitchen/"
       anchor_text: "Camp Kitchen"
-    - to_route: "/products/pantry-pack/"
-      anchor_text: "Pantry Pack"
-    - to_route: "/products/cooler-tote/"
-      anchor_text: "Cooler Tote"
+
+  purchase_facts:
+    sale_quantity:
+      state: known
+      value: "one kit per order"
+      source: "supplier spec sheet 2026-09"
+    storage_handling:
+      state: not_applicable
+      reason: "dry gear only; supplier declares no storage constraint"
+    bundle_fulfilment:
+      state: known
+      value: "frame ships in a second parcel"
+      source: "warehouse packing note 2026-09"
+  product_record_path: "/.spec/shared/business/products/sample-products/camp-kit.md"
 
   product_name: "Camp Kitchen Kit"
   product_category: "Camp Kitchen"
-  product_description_brief: "The whole camp kitchen in one order: a two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub. It is the setup the owner cooks on for a week, sized to fit one plastic crate in the truck. The stove packs into the cook set and the table folds to the length of the crate. Utensils are steel, not coated, so nothing flakes into a pan."
+  product_description_brief: "The whole camp kitchen in one order: a two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub. It is the setup we cook on for a week, sized to fit one plastic crate in the truck."
   product_features:
     - "Two-burner stove, 8,000 BTU per burner"
     - "Nesting cook set: 2 pots, 1 pan, 4 bowls, 4 cups"
@@ -52,32 +62,18 @@ inputs:
     Cook set material: "hard-anodised aluminium"
     Table load: "15 kg"
     Bundle: "frame ships in a second parcel"
-  product_price: "USD 329.00 for the bundle"
-
-  # Verbatim from the product record purchase_facts block.
-  purchase_facts:
-    sale_quantity:
-      state: not_applicable
-      reason: "one kit; no pack or case quantity sold"
-    storage_handling:
-      state: not_applicable
-      reason: "dry gear only; supplier declares no storage constraint"
-    bundle_fulfilment:
-      state: known
-      value: "frame ships in a second parcel"
-      source: "warehouse packing note 2026-09"
-  fulfilment: "Ships from Bozeman, MT in two parcels because the table frame travels separately."
+  product_price: "USD 329.00"
 
   target_word_count: null
 
 source:
   path: "/.temp/ecommerce-inputs/ia/ia.md"
   section: "Page Inventory: Camp Kitchen Kit | /products/camp-kit/ | PRODUCT"
-  notes: "Copied from /.spec/shared/business/products/sample-products/camp-kit.md. The record's Description says 'it is the setup we cook on for a week'; restated here as the owner's setup."
-
-status: pending
-reason: null
+  notes: null
 
 batch:
   batch_id: 1
   sequence: 3
+
+status: pending
+reason: null

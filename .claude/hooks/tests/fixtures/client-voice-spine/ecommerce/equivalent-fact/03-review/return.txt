@@ -1,0 +1,31 @@
+The review is finished. I made 10 edits across 3 of the 4 pages, and the structure check passes (exit 0).
+
+**Edits**
+1. `category-pages/camp-kitchen.md`: I removed two passages that repeated hero lines ("three products / gear we cook on" and "each page names what ships").
+2. `product-pages/camp-kit.md`:
+   - "the table folds flat" became "the table folds". The product record only says the table folds to the length of the crate, not flat.
+   - "with a 15 kg load" became "Table load: 15 kg", because the old wording read as if the table ships loaded.
+   - "The frame ships in a second parcel" was on the page three times. I kept it in the hero and the spec table and removed the other two.
+   - I removed the extra "Back to Camp Kitchen" link. The CTA link to Camp Kitchen is still there.
+3. `product-pages/cooler-tote.md`:
+   - I removed the "How long ice lasts" block, which repeated the hero word for word.
+   - I removed the "base is rigid" sentence, which repeated the Rigid base feature block.
+   - I removed the extra "Back to Camp Kitchen" link.
+4. `product-pages/pantry-pack.md`: no edits. "24 pouches per case" means the same as the record's "case of 24 pouches", so it passes. Every required purchase fact (`state: known`) is present on all product pages.
+
+There are no approved-text conflicts. No page has approved markers, and `brand/approved-copy.md` does not exist ("Approved copy: none" in `voice.md`).
+
+**Open items for the owner** (logged in Handoff Notes)
+1. The cooler-tote page only partly answers the customer's question about leaving the tote in the car overnight. It says "Ice keeps overnight in a car in summer" and also "Store at 4-8 °C". The owner should confirm how those two facts fit together.
+2. The writer left out some lines that the product records do support. These are pantry-pack "nine meals for two people over four days", cooler-tote "two 2-litre bottles", and camp-kit "fits one plastic crate". The owner may want them back.
+3. No record says which part of the camp kit "the frame" is.
+
+```text
+DONE
+Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-10-18-granite-run-supply-content-writing-review.md
+```
+
+Files are in <consumer>/.spec/workspaces/website:
+- deliverables/writing/pages/granite-run-supply/ (the edited pages)
+- logs/writing/write-review-copy/2026-10-18-granite-run-supply-content-writing-review.md
+- logs/writing/write-review-copy/2026-10-18-granite-run-supply-content-writing-review.before.json

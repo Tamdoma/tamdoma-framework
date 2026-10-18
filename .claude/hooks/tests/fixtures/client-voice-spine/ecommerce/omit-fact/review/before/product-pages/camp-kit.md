@@ -3,9 +3,9 @@ created: 2026-10-18
 skill: write-content
 status: draft
 business: "Granite Run Supply"
-page_type: "product"
-slug: "camp-kit"
-route: "/products/camp-kit/"
+page_type: product
+slug: camp-kit
+route: /products/camp-kit/
 ---
 
 <!-- section: product-title -->
@@ -13,34 +13,31 @@ route: "/products/camp-kit/"
 
 The whole camp kitchen in one order.
 
-A two-burner stove, a nesting cook set, a folding prep table, a steel utensil roll and a dish tub. The table frame ships in a second parcel.
+A two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub. The table frame ships in a second parcel.
 
-USD 329.00 for the bundle
+USD 329.00 for the bundle. One kit per order. Ships from Bozeman, MT in two parcels because the table frame travels separately.
 
 Add to Cart
-
-Ships from Bozeman, MT in two parcels because the table frame travels separately.
 
 <!-- section: product-description -->
 ## About Camp Kitchen Kit
 
-This is the setup the store cooks on at camp. The stove packs into the cook set. The utensils are steel, not coated, so nothing flakes into a pan.
+The stove packs into the cook set and the table folds. Utensils are steel, not coated.
 
-The box list:
+### Ships in two parcels
+The frame of the folding prep table ships in a second parcel. Expect two boxes, not one. A customer wrote: "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought."
 
-- Two-burner stove, 8,000 BTU per burner
-- Nesting cook set: 2 pots, 1 pan, 4 bowls, 4 cups
-- Folding prep table, 60 x 40 cm
-- Steel utensil roll
-- Collapsible dish tub
+### Two-burner stove
+8,000 BTU per burner.
 
-The kit is a bundled order. Expect two parcels. The table frame ships separately from Bozeman, MT. One customer said the split-shipment note decided it:
+### Nesting cook set
+2 pots, 1 pan, 4 bowls and 4 cups, for four people.
 
-> "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought."
->
-> Customer review, Granite Run Supply review page
+### Folding prep table
+60 x 40 cm. It holds 15 kg.
 
-Add food from the [Pantry Pack](/products/pantry-pack/) and a [Cooler Tote](/products/cooler-tote/). All three sit in [Camp Kitchen](/categories/camp-kitchen/).
+### Steel utensil roll and collapsible dish tub
+The utensils are steel, not coated. The dish tub collapses.
 
 <!-- section: specifications -->
 ## Specifications
@@ -51,27 +48,22 @@ Add food from the [Pantry Pack](/products/pantry-pack/) and a [Cooler Tote](/pro
 | Stove weight | 4.2 kg |
 | Cook set | 2 pots, 1 pan, 4 bowls, 4 cups |
 | Cook set material | Hard-anodised aluminium |
-| Prep table | Folding, 60 x 40 cm |
+| Prep table | 60 x 40 cm |
 | Table load | 15 kg |
 | Utensils | Steel utensil roll |
 | Dish tub | Collapsible |
-| Bundle | Table frame ships in a second parcel |
-| Price | USD 329.00 for the bundle |
-| Shipping | Ships from Bozeman, MT in two parcels |
+| Sale unit | One kit per order |
+| Shipping | Frame ships in a second parcel |
 
 <!-- section: cta -->
-## Add the Camp Kitchen Kit to your cart
+## Order the Camp Kitchen Kit
 
-USD 329.00 for the bundle. Two parcels from Bozeman, MT, because the table frame travels separately.
-
-Add to Cart
-
-Round out the setup with the [Pantry Pack](/products/pantry-pack/) and the [Cooler Tote](/products/cooler-tote/), or browse all of [Camp Kitchen](/categories/camp-kitchen/).
+USD 329.00 for the bundle. It ships in two parcels. See the rest of the [Camp Kitchen](/categories/camp-kitchen/) range.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: product-title, product-description, specifications, cta.
-- Decisions: The two-parcel shipment is stated in the hero, description, specifications and cta, per the bundle fulfilment record. Crate-fit claims (omitted per spec notes) are not used. Only the recorded review quote is used, verbatim.
-- Open: the spec gives no stove fuel type, so none is stated. Schema markup (Product, Offer) can use the specifications table and USD 329.00.
+- Decisions: Split shipment is stated in the hero, description, specifications and cta, before checkout. The customer quote is used as recorded from the 2026-09 store review. The record's crate-fit and "set we cook on for a week" lines are left out (no supplier source). The storage_handling entry is not_applicable, so no storage claim is written.
+- Open: Reviews, cross-sell, FAQ and schema notes are not in the spec sections and are not written. Only one internal link is supplied for this page, so the three-link target is not met.

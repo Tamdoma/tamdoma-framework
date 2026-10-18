@@ -41,23 +41,25 @@ inputs:
   category_name: "Camp Kitchen"
   category_hierarchy: ["Camp Kitchen"]
   category_description_points:
-    - "Camp Kitchen is the store's only category: three products. The owner, Priya Raman, buys and tests every product the store sells."
-    - "The store sells the kit the owner actually cooks on at camp, not the widest catalogue."
-    - "Pantry Pack, USD 96.00 per case: shelf-stable camp meals, 24 pouches per case, cooked with boiling water only. Ships from Bozeman, MT in one parcel."
-    - "Cooler Tote, USD 148.00: 28-litre soft cooler, 1.4 kg empty, carries like a duffel. Ice keeps overnight in a car in summer; it is not a three-day cooler. Store at 4-8 °C. Ships in one parcel."
-    - "Camp Kitchen Kit, USD 329.00: two-burner stove, nesting cook set, folding prep table, utensil roll and dish tub. Ships in two parcels because the table frame travels separately."
-    - "Every listing says what ships in the box. If a bundle ships in two parcels, the page says so before checkout."
+    - "Granite Run Supply is an online camp-kitchen gear store that sells direct to campers, with no physical retail. The category holds three products."
+    - "Who it suits: car campers and overlanders who cook real meals at camp and buy gear online."
+    - "Owner's words: we sell the kit we actually cook on at camp, not the widest catalogue. Every listing says what ships in the box, down to the sale unit."
+    - "Owner's words: if a bundle ships in two parcels, the page says so before checkout."
+    - "Everything ships from one warehouse in Bozeman, MT."
+    - "Pantry Pack: shelf-stable camp meals that cook with boiling water only. Product route /products/pantry-pack/."
+    - "Cooler Tote: a soft cooler that carries like a duffel, with a lid that opens flat. Ice keeps overnight in a car in summer; it is not a three-day cooler. Product route /products/cooler-tote/."
+    - "Camp Kitchen Kit: a two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub in one order. The table frame ships in a second parcel. Product route /products/camp-kit/."
 
   target_word_count: null
 
 source:
   path: "/.temp/ecommerce-inputs/ia/ia.md"
   section: "Page Inventory: Camp Kitchen | /categories/camp-kitchen/ | CATEGORY"
-  notes: "category_hierarchy holds one level because the IA defines no root or parent above Camp Kitchen. Product facts copied from /.spec/shared/business/products/sample-products/*.md and catalog-overview.md."
-
-status: pending
-reason: null
+  notes: null
 
 batch:
   batch_id: 1
   sequence: 0
+
+status: pending
+reason: null

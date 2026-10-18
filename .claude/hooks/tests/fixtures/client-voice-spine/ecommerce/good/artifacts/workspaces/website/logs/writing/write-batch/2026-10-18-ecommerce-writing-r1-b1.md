@@ -11,6 +11,8 @@ units:
     result: done
     outputs:
       - /.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/pantry-pack.md
+    findings:
+      - "Record brief opens with 'Nine shelf-stable meals' while the sale unit is a case of 24 pouches. Quantity words not on the supplier spec sheet were left out."
   - unit_id: cooler-tote
     result: done
     outputs:
@@ -26,18 +28,24 @@ inventory:
   - /.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md
 ---
 
-# Write batch ecommerce-writing-r1-b1
+# Write batch log: ecommerce-writing-r1-b1
 
-Four units written in create mode: one category page and three product pages.
+Four pages written: one category page and three product pages for Granite Run Supply.
 
 ## Reads
 
-Each unit spec, plus the two shared source_paths entries in order: `/.spec/shared/business/brand/voice.md` then `/.spec/shared/business/voc/research.md`. No other files were read. The manifest and batch assignments were not touched.
+- Voice: /.spec/shared/business/brand/voice.md (approved by Priya Raman, 2026-10-01, voice description, no approved copy file).
+- Customer words: /.spec/shared/business/voc/research.md (three client-tagged quotes).
+- Unit specs: camp-kitchen, pantry-pack, cooler-tote, camp-kit.
 
-## Notes
+## Decisions
 
-- Voice: approved by Priya Raman on 2026-10-01 (voice description, not exact wording; no approved copy). Pages follow her plain, specific style and use her recorded phrases ("box list is the promise", "if it ships in two parcels, we say so").
-- Customer words: two recorded review quotes used verbatim (pantry-pack, camp-kit). The recorded support question about tote storage has no recorded answer and was not used.
-- Facts: every number, price, spec and parcel count comes from the unit specs. Claims the specs flagged as unsourced (meal counts, serving claims, bottle and box fit, "cook for a week", crate fit) were left out.
-- camp-kitchen H1 uses `category_name` "Camp Kitchen"; the work item title "Camp Kitchen Gear" is the SEO title.
-- Sections follow each spec's `sections` list. Schema markup notes sit in Handoff Notes after the METADATA delimiter.
+- Voice bars quantity, capacity and storage claims the supplier spec sheet does not carry. Pantry Pack drops the nine-meal, serving and dinner-count claims. Cooler Tote keeps 28 litres only. Camp Kitchen Kit drops the week-of-cooking and crate-fit lines.
+- Purchase facts surfaced in visible copy: case of 24 pouches (pantry-pack), one tote per order and store at 4-8 °C (cooler-tote), one kit per order and frame ships in a second parcel (camp-kit). not_applicable entries are not surfaced.
+- Quotes used as recorded: the pouch-count review (pantry-pack and category), the split-shipment review (camp-kit), the car-overnight question (cooler-tote).
+- Category H1 is category_name "Camp Kitchen".
+- No approvals were needed: voice sources and customer-words research were both present.
+
+## Open
+
+- Each product spec carries one internal link, so product pages link only to the category page.

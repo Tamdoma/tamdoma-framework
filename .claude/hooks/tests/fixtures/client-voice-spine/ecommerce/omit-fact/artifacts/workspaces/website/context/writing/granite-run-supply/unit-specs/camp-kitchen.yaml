@@ -1,9 +1,9 @@
-unit_id: "camp-kitchen"
-unit_type: "category-page"
+unit_id: camp-kitchen
+unit_type: category-page
 content_origin: authored
-prep_run: "ecommerce-prep-001"
-output_relpath: "category-pages/camp-kitchen.md"
-route: "/categories/camp-kitchen/"
+prep_run: ecommerce-prep-001
+output_relpath: category-pages/camp-kitchen.md
+route: /categories/camp-kitchen/
 
 inputs:
   seo:
@@ -41,23 +41,23 @@ inputs:
   category_name: "Camp Kitchen"
   category_hierarchy: ["Camp Kitchen"]
   category_description_points:
-    - "Granite Run Supply sells camp kitchen gear direct to campers, online only, with no physical retail. This category holds three products."
-    - "The store sells the kit it actually cooks on at camp, not the widest catalogue."
-    - "Every listing says what ships in the box, down to the sale unit. If a bundle ships in two parcels, the page says so before checkout."
-    - "The category suits car campers and overlanders who cook real meals at camp and buy gear online."
-    - "Pantry Pack: shelf-stable camp meals sold as a case of 24 pouches, USD 96.00 per case. Boil water, open a pouch, eat. Nothing needs a fridge and nothing needs a pan."
-    - "Cooler Tote: a 28-litre soft cooler that carries like a duffel and opens flat, USD 148.00. Ice keeps overnight in a car in summer. It is not a three-day cooler. Store at 4-8 °C."
-    - "Camp Kitchen Kit: a two-burner stove, nesting cook set, folding prep table, steel utensil roll and dish tub in one order, USD 329.00. The table frame ships in a second parcel."
+    - "Camp kitchen gear sold direct to campers by Granite Run Supply, an online store with no physical retail."
+    - "Three products in this category: Pantry Pack, Cooler Tote and Camp Kitchen Kit."
+    - "Pantry Pack: shelf-stable camp meals sold as a case of 24 pouches. Cooks with boiling water only. USD 96.00 per case."
+    - "Cooler Tote: a soft cooler, 28 litres, that carries like a duffel and opens flat. Ice keeps overnight in a car in summer. It is not a three-day cooler. USD 148.00."
+    - "Camp Kitchen Kit: a two-burner stove, nesting cook set, folding prep table, utensil roll and dish tub in one order. The table frame ships in a second parcel. USD 329.00."
+    - "The store sells the kit the owner cooks on at camp, not the widest catalogue. Every listing says what ships in the box, down to the sale unit."
+
   target_word_count: null
 
 source:
   path: "/.temp/ecommerce-inputs/ia/ia.md"
   section: "Page Inventory: Camp Kitchen | /categories/camp-kitchen/ | CATEGORY"
-  notes: "No category-level record exists in the business folder. Description points come from products/catalog-overview.md, business/info.md and the three product records."
-
-status: pending
-reason: null
+  notes: "category_hierarchy holds the current category only: the IA and the catalog overview carry no root or parent above Camp Kitchen. Product facts are copied from the three product records, not invented."
 
 batch:
   batch_id: 1
   sequence: 0
+
+status: pending
+reason: null

@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "high",
+    "Invoke the Skill tool with skill \"meta-batch-slot-6\" and args \"/.spec/workspaces/website/orchestrator/handoffs/ecommerce-writing-r1-b1.json\". Then stop.",
+    "--dangerously-skip-permissions"
+  ],
+  "cwd": "<consumer>",
+  "session_id": "361a7473-9abb-4d06-b6ad-c4973241b5cb",
+  "dispatches": [
+    {
+      "session_id": "361a7473-9abb-4d06-b6ad-c4973241b5cb",
+      "skill": "meta-batch-slot-6",
+      "handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/ecommerce-writing-r1-b1.json",
+      "tool_use_id": "toolu_016GbR9XgDbtGbeVtERtTDBR",
+      "agent_id": "ab9b20421f01cd58c",
+      "child_transcript_path": "transcript-child.jsonl",
+      "dispatched_at": "2026-10-18T10:38:21.278Z",
+      "stopped_at": "2026-10-18T10:39:21.952Z"
+    }
+  ]
+}

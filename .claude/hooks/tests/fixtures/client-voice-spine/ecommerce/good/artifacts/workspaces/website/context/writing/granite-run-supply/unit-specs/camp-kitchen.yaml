@@ -28,8 +28,6 @@ inputs:
     - "product-guide"
     - "cta"
 
-  content_research: null
-
   internal_links:
     - to_route: "/products/pantry-pack/"
       anchor_text: "Pantry Pack"
@@ -38,24 +36,23 @@ inputs:
     - to_route: "/products/camp-kit/"
       anchor_text: "Camp Kitchen Kit"
 
+  content_research: null
+
   category_name: "Camp Kitchen"
   category_hierarchy: ["Camp Kitchen"]
   category_description_points:
-    - "Audience: car campers and overlanders who cook real meals at camp and buy gear online."
-    - "Three products: Pantry Pack, Cooler Tote, Camp Kitchen Kit."
-    - "Store position: Granite Run Supply sells the kit it actually cooks on at camp, not the widest catalogue."
-    - "Store position: every listing says what ships in the box, down to the sale unit."
-    - "Store position: if a bundle ships in two parcels, the page says so before checkout."
-    - "Pantry Pack (USD 96.00 per case): shelf-stable camp meals sold by the case of 24 pouches. Cooks with boiling water only. Ships in one parcel."
-    - "Cooler Tote (USD 148.00): 28-litre soft cooler that carries like a duffel and opens flat. Ice keeps overnight in a car in summer; it is not a three-day cooler. Ships in one parcel."
-    - "Camp Kitchen Kit (USD 329.00): two-burner stove, nesting cook set, folding prep table, utensil roll and dish tub in one order. The table frame ships in a second parcel."
+    - "Online camp-kitchen gear store selling direct to campers, with no physical retail."
+    - "Three products in this category: Pantry Pack, Cooler Tote and Camp Kitchen Kit."
+    - "The store sells the kit the owner actually cooks on at camp, not the widest catalogue."
+    - "Every listing says what ships in the box, down to the sale unit."
+    - "If a bundle ships in two parcels, the page says so before checkout."
 
   target_word_count: null
 
 source:
   path: "/.temp/ecommerce-inputs/ia/ia.md"
   section: "Page Inventory: Camp Kitchen | /categories/camp-kitchen/ | CATEGORY"
-  notes: "Product facts taken from /.spec/shared/business/products/sample-products/*.md. Category keyword in IA: camp kitchen gear."
+  notes: null
 
 status: pending
 reason: null
