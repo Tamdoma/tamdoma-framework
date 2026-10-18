@@ -1,0 +1,301 @@
+{
+  "network_id": "fixture-network-bookstore-2026-q1",
+  "observations": [
+    {
+      "target_city": "Portland",
+      "name": "Fern & Quill Books",
+      "website": {
+        "value": "https://fernandquill.example/",
+        "source_url": "https://fernandquill.example/",
+        "observed_at": "2026-01-15"
+      },
+      "city": {
+        "value": "Portland",
+        "source_url": "https://fernandquill.example/visit",
+        "observed_at": "2026-01-15"
+      },
+      "google_rating": {
+        "value": 4.9,
+        "source_url": "https://fernandquill.example/reviews",
+        "observed_at": "2026-01-15"
+      },
+      "google_review_count": {
+        "value": 412,
+        "source_url": "https://fernandquill.example/reviews",
+        "observed_at": "2026-01-15"
+      },
+      "google_business_profile": null,
+      "facts": [
+        {
+          "claim": "Storefront on SE Hawthorne with a used-fiction room at the back",
+          "source_url": "https://fernandquill.example/about",
+          "observed_at": "2026-01-15"
+        },
+        {
+          "claim": "Runs a Tuesday evening poetry circle and a monthly signed-edition table",
+          "source_url": "https://fernandquill.example/about",
+          "observed_at": "2026-01-15"
+        }
+      ]
+    },
+    {
+      "target_city": "Portland",
+      "name": "Alder Lane Books",
+      "website": {
+        "value": "https://alderlanebooks.example/",
+        "source_url": "https://alderlanebooks.example/",
+        "observed_at": "2026-01-15"
+      },
+      "city": {
+        "value": "Portland",
+        "source_url": "https://alderlanebooks.example/visit",
+        "observed_at": "2026-01-15"
+      },
+      "google_rating": {
+        "value": 4.7,
+        "source_url": "https://alderlanebooks.example/reviews",
+        "observed_at": "2026-01-15"
+      },
+      "google_review_count": {
+        "value": 288,
+        "source_url": "https://alderlanebooks.example/reviews",
+        "observed_at": "2026-01-15"
+      },
+      "google_business_profile": null,
+      "facts": [
+        {
+          "claim": "Single-room shop focused on literary fiction and small-press poetry",
+          "source_url": "https://alderlanebooks.example/about",
+          "observed_at": "2026-01-15"
+        },
+        {
+          "claim": "Special orders arrive in three to five business days",
+          "source_url": "https://alderlanebooks.example/about",
+          "observed_at": "2026-01-15"
+        }
+      ]
+    },
+    {
+      "target_city": "Portland",
+      "name": "Cobalt Margin Books",
+      "website": {
+        "value": "https://cobaltmarginbooks.example/",
+        "source_url": "https://cobaltmarginbooks.example/",
+        "observed_at": "2026-01-15"
+      },
+      "city": {
+        "value": "Portland",
+        "source_url": "https://cobaltmarginbooks.example/visit",
+        "observed_at": "2026-01-15"
+      },
+      "google_rating": {
+        "value": 4.6,
+        "source_url": "https://cobaltmarginbooks.example/reviews",
+        "observed_at": "2026-01-15"
+      },
+      "google_review_count": {
+        "value": 214,
+        "source_url": "https://cobaltmarginbooks.example/reviews",
+        "observed_at": "2026-01-15"
+      },
+      "google_business_profile": null,
+      "facts": [
+        {
+          "claim": "Carries a deep used-paperback shelf and a trade-in credit desk",
+          "source_url": "https://cobaltmarginbooks.example/about",
+          "observed_at": "2026-01-15"
+        },
+        {
+          "claim": "Hosts a Saturday morning childrens story hour",
+          "source_url": "https://cobaltmarginbooks.example/about",
+          "observed_at": "2026-01-15"
+        }
+      ]
+    },
+    {
+      "target_city": "Portland",
+      "name": "Halcyon Spine & Page",
+      "website": {
+        "value": "https://halcyonspineandpage.example/",
+        "source_url": "https://halcyonspineandpage.example/",
+        "observed_at": "2026-01-15"
+      },
+      "city": {
+        "value": "Portland",
+        "source_url": "https://halcyonspineandpage.example/visit",
+        "observed_at": "2026-01-15"
+      },
+      "google_rating": {
+        "value": 4.5,
+        "source_url": "https://halcyonspineandpage.example/reviews",
+        "observed_at": "2026-01-15"
+      },
+      "google_review_count": {
+        "value": 176,
+        "source_url": "https://halcyonspineandpage.example/reviews",
+        "observed_at": "2026-01-15"
+      },
+      "google_business_profile": null,
+      "facts": [
+        {
+          "claim": "Bindery counter offers cloth rebacks and page repairs",
+          "source_url": "https://halcyonspineandpage.example/about",
+          "observed_at": "2026-01-15"
+        },
+        {
+          "claim": "Stocks letterpress notebooks and locally printed chapbooks",
+          "source_url": "https://halcyonspineandpage.example/about",
+          "observed_at": "2026-01-15"
+        }
+      ]
+    },
+    {
+      "target_city": "Portland",
+      "name": "Bramble House Books",
+      "website": {
+        "value": "https://bramblehousebooks.example/",
+        "source_url": "https://bramblehousebooks.example/",
+        "observed_at": "2026-01-15"
+      },
+      "city": {
+        "value": "Portland",
+        "source_url": "https://bramblehousebooks.example/visit",
+        "observed_at": "2026-01-15"
+      },
+      "google_rating": {
+        "value": 4.4,
+        "source_url": "https://bramblehousebooks.example/reviews",
+        "observed_at": "2026-01-15"
+      },
+      "google_review_count": {
+        "value": 155,
+        "source_url": "https://bramblehousebooks.example/reviews",
+        "observed_at": "2026-01-15"
+      },
+      "google_business_profile": null,
+      "facts": [
+        {
+          "claim": "Converted house with rooms shelved by genre and a garden reading bench",
+          "source_url": "https://bramblehousebooks.example/about",
+          "observed_at": "2026-01-15"
+        },
+        {
+          "claim": "Book club picks are discounted ten percent for members",
+          "source_url": "https://bramblehousebooks.example/about",
+          "observed_at": "2026-01-15"
+        }
+      ]
+    },
+    {
+      "target_city": "Portland",
+      "name": "Riverbend Bookroom",
+      "website": {
+        "value": "https://riverbendbookroom.example/",
+        "source_url": "https://riverbendbookroom.example/",
+        "observed_at": "2026-01-15"
+      },
+      "city": {
+        "value": "Portland",
+        "source_url": "https://riverbendbookroom.example/visit",
+        "observed_at": "2026-01-15"
+      },
+      "google_rating": {
+        "value": 4.3,
+        "source_url": "https://riverbendbookroom.example/reviews",
+        "observed_at": "2026-01-15"
+      },
+      "google_review_count": {
+        "value": 133,
+        "source_url": "https://riverbendbookroom.example/reviews",
+        "observed_at": "2026-01-15"
+      },
+      "google_business_profile": null,
+      "facts": [
+        {
+          "claim": "Riverside shop with a regional nature-writing section",
+          "source_url": "https://riverbendbookroom.example/about",
+          "observed_at": "2026-01-15"
+        },
+        {
+          "claim": "Buys back used hardcovers for store credit on weekends",
+          "source_url": "https://riverbendbookroom.example/about",
+          "observed_at": "2026-01-15"
+        }
+      ]
+    },
+    {
+      "target_city": "Portland",
+      "name": "Paper Lantern Reads",
+      "website": {
+        "value": "https://paperlanternreads.example/",
+        "source_url": "https://paperlanternreads.example/",
+        "observed_at": "2026-01-15"
+      },
+      "city": {
+        "value": "Portland",
+        "source_url": "https://paperlanternreads.example/visit",
+        "observed_at": "2026-01-15"
+      },
+      "google_rating": {
+        "value": 4.2,
+        "source_url": "https://paperlanternreads.example/reviews",
+        "observed_at": "2026-01-15"
+      },
+      "google_review_count": {
+        "value": 98,
+        "source_url": "https://paperlanternreads.example/reviews",
+        "observed_at": "2026-01-15"
+      },
+      "google_business_profile": null,
+      "facts": [
+        {
+          "claim": "Gift-focused shop with bookish stationery and reading lights",
+          "source_url": "https://paperlanternreads.example/about",
+          "observed_at": "2026-01-15"
+        },
+        {
+          "claim": "Gift wrapping is free on purchases over twenty dollars",
+          "source_url": "https://paperlanternreads.example/about",
+          "observed_at": "2026-01-15"
+        }
+      ]
+    },
+    {
+      "target_city": "Portland",
+      "name": "Quarry Street Books",
+      "website": {
+        "value": "https://quarrystreetbooks.example/",
+        "source_url": "https://quarrystreetbooks.example/",
+        "observed_at": "2026-01-15"
+      },
+      "city": {
+        "value": "Portland",
+        "source_url": "https://quarrystreetbooks.example/visit",
+        "observed_at": "2026-01-15"
+      },
+      "google_rating": {
+        "value": 4.1,
+        "source_url": "https://quarrystreetbooks.example/reviews",
+        "observed_at": "2026-01-15"
+      },
+      "google_review_count": {
+        "value": 74,
+        "source_url": "https://quarrystreetbooks.example/reviews",
+        "observed_at": "2026-01-15"
+      },
+      "google_business_profile": null,
+      "facts": [
+        {
+          "claim": "Basement-level used-book shop sorted by publisher",
+          "source_url": "https://quarrystreetbooks.example/about",
+          "observed_at": "2026-01-15"
+        },
+        {
+          "claim": "Cash-and-credit trade-in counter open Thursday through Sunday",
+          "source_url": "https://quarrystreetbooks.example/about",
+          "observed_at": "2026-01-15"
+        }
+      ]
+    }
+  ]
+}

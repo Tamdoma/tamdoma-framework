@@ -1,0 +1,54 @@
+{
+  "criterion": "google_rating",
+  "direction": "desc",
+  "evidence": [
+    {
+      "provider": "Fern & Quill Books",
+      "value": 4.9,
+      "source_url": "https://fernandquill.example/reviews",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "provider": "Alder Lane Books",
+      "value": 4.7,
+      "source_url": "https://alderlanebooks.example/reviews",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "provider": "Cobalt Margin Books",
+      "value": 4.6,
+      "source_url": "https://cobaltmarginbooks.example/reviews",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "provider": "Halcyon Spine & Page",
+      "value": 4.5,
+      "source_url": "https://halcyonspineandpage.example/reviews",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "provider": "Bramble House Books",
+      "value": 4.4,
+      "source_url": "https://bramblehousebooks.example/reviews",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "provider": "Riverbend Bookroom",
+      "value": 4.3,
+      "source_url": "https://riverbendbookroom.example/reviews",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "provider": "Paper Lantern Reads",
+      "value": 4.2,
+      "source_url": "https://paperlanternreads.example/reviews",
+      "observed_at": "2026-01-15"
+    },
+    {
+      "provider": "Quarry Street Books",
+      "value": 4.1,
+      "source_url": "https://quarrystreetbooks.example/reviews",
+      "observed_at": "2026-01-15"
+    }
+  ]
+}
