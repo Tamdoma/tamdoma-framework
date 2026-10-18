@@ -808,10 +808,26 @@ async function stageCadence(ctx: CaptureCtx): Promise<void> {
 
 async function stageUpdateRun(ctx: CaptureCtx): Promise<void> {
   const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
-  enterBlueprint(ctx.consumer.root, ctx.networkId);
-  runScript(ctx, INIT_SCRIPT, ['--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot, '--handoff-network-id', ctx.networkId], 'foundation-init');
-  advanceOrdinary(ctx.consumer.root, 'foundation-init', 'network-research');
-
+  // The update cycle re-walks the blueprint from foundation-init, so a
+  // fresh entry rewinds the phase pointer; the research handoff's presence
+  // marks a cycle already entered, where the workspace phase is the resume
+  // point (live-equivalent's review-prep and update's own review-prep are
+  // otherwise indistinguishable).
+  const entered = fs.existsSync(path.join(paths.handoffDir, 'capture-network-research-update.json'));
+  if (!entered) {
+    enterBlueprint(ctx.consumer.root, ctx.networkId);
+  }
+  const at = readWorkspacePhase(paths);
+  const updateReached = ['foundation-init', 'network-research', 'network-plan', 'content-prep', 'content-writing', 'content-finalize', 'content-review', 'content-verify', 'network-photo-gate', 'network-build', 'review-prep', 'network-rendered-review', 'network-review-verify', LOCAL_BOUNDARY];
+  const atIndex = updateReached.indexOf(at.phase);
+  if (atIndex === -1) {
+    throw new Error('update-run resume at unexpected workspace phase ' + at.phase);
+  }
+  if (atIndex <= 0) {
+    runScript(ctx, INIT_SCRIPT, ['--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot, '--handoff-network-id', ctx.networkId], 'foundation-init');
+    advanceOrdinary(ctx.consumer.root, 'foundation-init', 'network-research');
+  }
+  if (atIndex <= 1) {
   await runSessionPhase(ctx, 'update', paths, {
     phaseName: 'network-research',
     skill: RESEARCH_SKILL,
@@ -830,10 +846,14 @@ async function stageUpdateRun(ctx: CaptureCtx): Promise<void> {
     },
     nextPhase: 'network-plan',
   });
+  }
 
-  runScript(ctx, PLAN_SCRIPT, ['--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot], 'network-plan');
-  advanceOrdinary(ctx.consumer.root, 'network-plan', 'content-prep');
+  if (atIndex <= 2) {
+    runScript(ctx, PLAN_SCRIPT, ['--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot], 'network-plan');
+    advanceOrdinary(ctx.consumer.root, 'network-plan', 'content-prep');
+  }
 
+  if (atIndex <= 3) {
   const providersRel = repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '00-network', 'providers.json'));
   await runSessionPhase(ctx, 'update', paths, {
     phaseName: 'content-prep',
@@ -862,22 +882,30 @@ async function stageUpdateRun(ctx: CaptureCtx): Promise<void> {
     },
     nextPhase: 'content-writing',
   });
+  }
 
-  const handoffRoot = path.join(paths.controlRoot, 'content-handoffs');
-  const rounds = fs.existsSync(handoffRoot) ? fs.readdirSync(handoffRoot).filter((dir) => /^round-\d+$/.test(dir)).sort() : [];
-  const newest = rounds.length === 0 ? null : rounds[rounds.length - 1];
-  if (newest === null) fail('update-run: no content-handoffs/round-N after content-prep');
-  await runBatchPhase(
-    ctx, 'update', paths, 'content-writing',
-    path.join(handoffRoot, newest),
-    paths.networkOut + '/' + CONTENT_MANIFEST,
-    'content-finalize',
-  );
+  if (atIndex <= 4) {
+    const handoffRoot = path.join(paths.controlRoot, 'content-handoffs');
+    const rounds = fs.existsSync(handoffRoot) ? fs.readdirSync(handoffRoot).filter((dir) => /^round-\d+$/.test(dir)).sort() : [];
+    const newest = rounds.length === 0 ? null : rounds[rounds.length - 1];
+    if (newest === null) fail('update-run: no content-handoffs/round-N after content-prep');
+    await runBatchPhase(
+      ctx, 'update', paths, 'content-writing',
+      path.join(handoffRoot, newest),
+      paths.networkOut + '/' + CONTENT_MANIFEST,
+      'content-finalize',
+    );
+  }
 
-  runScript(ctx, FINALIZE_SCRIPT, [ctx.networkId], 'content-finalize');
-  advanceOrdinary(ctx.consumer.root, 'content-finalize', 'content-review');
-  advanceOrdinary(ctx.consumer.root, 'content-review', 'content-verify');
+  if (atIndex <= 5) {
+    runScript(ctx, FINALIZE_SCRIPT, [ctx.networkId], 'content-finalize');
+    advanceOrdinary(ctx.consumer.root, 'content-finalize', 'content-review');
+  }
+  if (atIndex <= 6) {
+    advanceOrdinary(ctx.consumer.root, 'content-review', 'content-verify');
+  }
 
+  if (atIndex <= 7) {
   const reviewDir = path.join(paths.controlRoot, 'content-verify');
   const contentGate = runGatePhase(ctx.consumer, paths, {
     networkId: ctx.networkId,
@@ -901,52 +929,63 @@ async function stageUpdateRun(ctx: CaptureCtx): Promise<void> {
     accepted: true,
   });
   advanceChecked(ctx.consumer.root, 'content-verify', '--gate-handoff', contentGate.handoffRel, 'network-photo-gate');
-
-  runScript(ctx, PHOTO_GATE_SCRIPT, ['--network', ctx.networkId, '--reply', 'skip'], 'network-photo-gate');
-  advanceOrdinary(ctx.consumer.root, 'network-photo-gate', 'network-build');
-
-  runScript(ctx, BUILD_SCRIPT, ['--network', ctx.networkId, '--dev-source'], 'network-build dev-source pass');
-  const auditEvidenceDir = await writeAuditEvidence(ctx.consumer, paths, ctx.networkId, ctx.evidenceDir);
-  process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = AUDIT_LIGHTHOUSE_VERSION;
-  process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = AUDIT_EXIFTOOL_VERSION;
-  try {
-    runScript(ctx, BUILD_SCRIPT, ['--network', ctx.networkId, '--audit-evidence-dir', auditEvidenceDir], 'network-build');
-  } finally {
-    delete process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION;
-    delete process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION;
   }
-  advanceOrdinary(ctx.consumer.root, 'network-build', 'review-prep');
 
-  runScript(ctx, REVIEW_PREP_SCRIPT, [ctx.networkId], 'review-prep');
-  advanceOrdinary(ctx.consumer.root, 'review-prep', 'network-rendered-review');
-  await runBatchPhase(
-    ctx, 'update', paths, 'network-rendered-review',
-    path.join(paths.artifactRoot, '08-review', 'handoffs'),
-    paths.networkOut + '/' + REVIEW_MANIFEST,
-    'network-review-verify',
-  );
-  const reviewGate = runGatePhase(ctx.consumer, paths, {
-    networkId: ctx.networkId,
-    phaseName: 'network-review-verify',
-    gateSkill: REVIEW_GATE_SKILL,
-    gateScript: REVIEW_VERIFY_SCRIPT,
-    gateId: 'network-review-verify-gate-update',
-    scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
-    scriptLogRel: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '08-review', 'logs', 'network-review-verify-gate-update.log.json')),
-    receiptRepairsAbs: path.join(paths.controlRoot, 'network-review-verify', 'repairs.network-review-verify-gate-update.json'),
-    receiptLogRel: repoRel(ctx.consumer.root, path.join(paths.controlRoot, 'network-review-verify', 'network-review-verify-gate-update.log.json')),
-  }, []);
-  if (reviewGate.repairUnitIds.length !== 0) {
-    throw new Error('network-review-verify did not accept: ' + JSON.stringify(reviewGate.repairUnitIds));
+  if (atIndex <= 8) {
+    runScript(ctx, PHOTO_GATE_SCRIPT, ['--network', ctx.networkId, '--reply', 'skip'], 'network-photo-gate');
+    advanceOrdinary(ctx.consumer.root, 'network-photo-gate', 'network-build');
   }
-  ctx.gates.push({
-    gate_handoff_id: reviewGate.id,
-    repairs_path: reviewGate.repairsPath,
-    repairs_sha256: sha256File(reviewGate.repairsPath),
-    repair_unit_ids: reviewGate.repairUnitIds,
-    accepted: true,
-  });
-  advanceChecked(ctx.consumer.root, 'network-review-verify', '--gate-handoff', reviewGate.handoffRel, LOCAL_BOUNDARY);
+
+  if (atIndex <= 9) {
+    runScript(ctx, BUILD_SCRIPT, ['--network', ctx.networkId, '--dev-source'], 'network-build dev-source pass');
+    const auditEvidenceDir = await writeAuditEvidence(ctx.consumer, paths, ctx.networkId, ctx.evidenceDir);
+    process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = AUDIT_LIGHTHOUSE_VERSION;
+    process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = AUDIT_EXIFTOOL_VERSION;
+    try {
+      runScript(ctx, BUILD_SCRIPT, ['--network', ctx.networkId, '--audit-evidence-dir', auditEvidenceDir], 'network-build');
+    } finally {
+      delete process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION;
+      delete process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION;
+    }
+    advanceOrdinary(ctx.consumer.root, 'network-build', 'review-prep');
+  }
+
+  if (atIndex <= 10) {
+    runScript(ctx, REVIEW_PREP_SCRIPT, [ctx.networkId], 'review-prep');
+    advanceOrdinary(ctx.consumer.root, 'review-prep', 'network-rendered-review');
+  }
+  if (atIndex <= 11) {
+    await runBatchPhase(
+      ctx, 'update', paths, 'network-rendered-review',
+      path.join(paths.artifactRoot, '08-review', 'handoffs'),
+      paths.networkOut + '/' + REVIEW_MANIFEST,
+      'network-review-verify',
+    );
+  }
+  if (atIndex <= 12) {
+    const reviewGate = runGatePhase(ctx.consumer, paths, {
+      networkId: ctx.networkId,
+      phaseName: 'network-review-verify',
+      gateSkill: REVIEW_GATE_SKILL,
+      gateScript: REVIEW_VERIFY_SCRIPT,
+      gateId: 'network-review-verify-gate-update',
+      scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
+      scriptLogRel: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '08-review', 'logs', 'network-review-verify-gate-update.log.json')),
+      receiptRepairsAbs: path.join(paths.controlRoot, 'network-review-verify', 'repairs.network-review-verify-gate-update.json'),
+      receiptLogRel: repoRel(ctx.consumer.root, path.join(paths.controlRoot, 'network-review-verify', 'network-review-verify-gate-update.log.json')),
+    }, []);
+    if (reviewGate.repairUnitIds.length !== 0) {
+      throw new Error('network-review-verify did not accept: ' + JSON.stringify(reviewGate.repairUnitIds));
+    }
+    ctx.gates.push({
+      gate_handoff_id: reviewGate.id,
+      repairs_path: reviewGate.repairsPath,
+      repairs_sha256: sha256File(reviewGate.repairsPath),
+      repair_unit_ids: reviewGate.repairUnitIds,
+      accepted: true,
+    });
+    advanceChecked(ctx.consumer.root, 'network-review-verify', '--gate-handoff', reviewGate.handoffRel, LOCAL_BOUNDARY);
+  }
 
   const atGate = readWorkspacePhase(paths);
   if (atGate.phase !== LOCAL_BOUNDARY) {
@@ -1126,19 +1165,14 @@ async function main(): Promise<void> {
         case 'cadence':
           await stageCadence(ctx);
           break;
-        case 'update-run': {
-          const cadenceFile = path.join(ctx.evidenceDir, 'cycle', 'cadence-outcome.json');
-          const outcome = fs.existsSync(cadenceFile)
-            ? (JSON.parse(fs.readFileSync(cadenceFile, 'utf8')) as { outcome: OutcomeRecord }).outcome
-            : null;
-          if (outcome?.kind !== 'committed') {
-            state.stages[stage.name] = 'skipped';
-            writeState(evidenceDir, state);
-            continue;
-          }
+        // update-run runs whatever cadence produced: a refused cadence
+        // leaves no open cycle, so prepare-briefs plans the whole sitemap
+        // as ordinary units — the same inputs update-replay's first cycle
+        // builds on, and the same append/swap machinery the verdict
+        // records. A cycle only changes which units resolve.
+        case 'update-run':
           await stageUpdateRun(ctx);
           break;
-        }
         case 'final':
           exitCode = await stageFinal(ctx, state);
           state.stages[stage.name] = 'completed';
