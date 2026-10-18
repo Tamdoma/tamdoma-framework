@@ -420,6 +420,52 @@ describe('unrelated drift (criteria 4 and 6)', () => {
 });
 
 describe('interrupted runs (criterion 5)', () => {
+  test.each([
+    { form_id: 'form-original' },
+    { workspace_id: 'ws-original' },
+    { name: 'Original form' }
+  ])('a pending intent with a different receipt identity is preserved: %j', async (identity) => {
+    const repo: string = makeRepo();
+    writeEntryYaml(repo, [receiptEntry()]);
+    writeIntent(repo, makeIntent(identity));
+    const beforeReceipt: string = fs.readFileSync(receiptPath(repo), 'utf8');
+    const beforeIntent: string = fs.readFileSync(intentPath(repo, KEY), 'utf8');
+    const calls: ApiCall[] = stubApi({
+      forms: new Map([[FORM_ID, formBack(FORM_ID, WS_ID, { emailThreading: false })]])
+    });
+    const result: Record<string, unknown> = await run(repo, updateArgs(repo, { emailThreading: false }));
+
+    expect(result.ok).toBe(false);
+    expect(problemTypes(result)).toContain('intent-identity-mismatch');
+    expect(patchCalls(calls)).toHaveLength(0);
+    expect(fs.readFileSync(receiptPath(repo), 'utf8')).toBe(beforeReceipt);
+    expect(fs.readFileSync(intentPath(repo, KEY), 'utf8')).toBe(beforeIntent);
+  });
+
+  test.each([
+    { prior: undefined },
+    { prior: {} },
+    { change: undefined },
+    { change: {} },
+    { change: { email_threading: 'false' } },
+    { change: { custom_honeypot: null } }
+  ])('a malformed pending intent is rejected without changing local or remote state: %j', async (malformed) => {
+    const repo: string = makeRepo();
+    writeEntryYaml(repo, [receiptEntry()]);
+    fs.mkdirSync(intentDir(repo), { recursive: true });
+    fs.writeFileSync(intentPath(repo, KEY), yaml.dump({ ...makeIntent(), ...malformed }));
+    const beforeReceipt: string = fs.readFileSync(receiptPath(repo), 'utf8');
+    const beforeIntent: string = fs.readFileSync(intentPath(repo, KEY), 'utf8');
+    const calls: ApiCall[] = stubApi({
+      forms: new Map([[FORM_ID, formBack(FORM_ID, WS_ID, { emailThreading: false })]])
+    });
+
+    await expect(run(repo, updateArgs(repo, { emailThreading: false }))).rejects.toThrow(TypeError);
+    expect(calls).toHaveLength(0);
+    expect(fs.readFileSync(receiptPath(repo), 'utf8')).toBe(beforeReceipt);
+    expect(fs.readFileSync(intentPath(repo, KEY), 'utf8')).toBe(beforeIntent);
+  });
+
   test('a run stopped after PATCH and before the receipt save reconciles by GET without a second PATCH', async () => {
     const repo = makeRepo();
     writeEntryYaml(repo, [receiptEntry()]); // receipt still holds the pre-update values
