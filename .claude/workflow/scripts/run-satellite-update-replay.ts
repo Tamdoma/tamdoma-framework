@@ -683,6 +683,9 @@ async function runBatchPhase(
   for (let start = 0; start < jobs.length; start += BATCH_LAUNCH_CONCURRENCY) {
     const chunk = jobs.slice(start, start + BATCH_LAUNCH_CONCURRENCY);
     const pending: Promise<SessionRecord>[] = [];
+    // Every launched session is joined, even when its watch or repair fails:
+    // the session holds the lease and outlives the caller otherwise.
+    const joined: Promise<unknown>[] = [];
     let chunkError: unknown = null;
     for (const job of chunk) {
       for (let attempt = 0; ; attempt += 1) {
@@ -696,9 +699,7 @@ async function runBatchPhase(
         };
         try {
           const done = launchCheckedAsync(job.launch);
-          // A failed attempt's done is abandoned: consume its rejection so a
-          // retried launch's record alone lands in pending.
-          done.catch(() => {});
+          joined.push(done);
           const outcome: unknown = await Promise.race([
             watchDispatchCapture(watch),
             done.then((): string => 'ended', (error: unknown) => error),
@@ -721,11 +722,11 @@ async function runBatchPhase(
       }
       if (chunkError !== null) break;
     }
-    const settled = await Promise.allSettled(pending);
+    const settled = await Promise.allSettled([...pending, ...joined]);
     if (chunkError !== null) throw chunkError;
-    for (const result of settled) {
+    for (const result of settled.slice(0, pending.length)) {
       if (result.status === 'rejected') throw result.reason;
-      records.push(result.value);
+      records.push(result.value as SessionRecord);
     }
   }
   ctx.sessions.push(...records);
