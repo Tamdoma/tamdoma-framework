@@ -18,8 +18,6 @@ Routine flushes keep sediment from hardening at the bottom of the tank.
 
 Repair crews stage parts in the truck so repeat trips stay rare.
 
-See [Fix a Leak Week | US EPA](https://www.epa.gov/watersense/fix-leak-week) for guidance 1.
+See [NSF/ANSI 61-2010 - Drinking Water System Components - Health Effects](https://webstore.ansi.org/standards/nsf/nsfansi612010) for guidance 1.
 
-See [American Society of Plumbing Engineers](https://en.wikipedia.org/wiki/American_Society_of_Plumbing_Engineers) for guidance 2.
-
-See [Publication No. C 07-01 Arizona Department of Environmental Quality's Guide](https://extension.arizona.edu/sites/extension.arizona.edu/files/attachment/ADEQ-gray-water-brochure.pdf) for guidance 3.
+See [Guidelines for Testing Well Water | Drinking Water | CDC](https://www.cdc.gov/drinking-water/safety/guidelines-for-testing-well-water.html) for guidance 2.

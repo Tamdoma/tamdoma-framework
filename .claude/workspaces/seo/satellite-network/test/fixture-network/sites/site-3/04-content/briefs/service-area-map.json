@@ -1,0 +1,8 @@
+{
+  "slug": "service-area-map",
+  "page_kind": "contact",
+  "contact_pair": {
+    "field_profile": "standard",
+    "layout": "stacked"
+  }
+}

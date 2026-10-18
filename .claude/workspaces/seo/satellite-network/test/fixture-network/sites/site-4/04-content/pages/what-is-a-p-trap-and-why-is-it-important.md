@@ -18,8 +18,6 @@ Irrigation backflow checks matter most during the first warm weeks.
 
 Gate valves stick after years of sitting open in hot garages.
 
-See [Tankless water heating](https://en.wikipedia.org/wiki/Tankless_water_heating) for guidance 1.
+See [Save More with ENERGY STAR Gas Tankless Water Heaters | ENERGY STAR](https://www.energystar.gov/products/whole_home_tankless_gas_water_heaters/benefits-savings) for guidance 1.
 
-See [Replace Your Toilet Today Tucson Water offers a toilet rebate](https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/customer-service/documents/2015_het_commercial_toilet_rebate.pdf) for guidance 2.
-
-See [CONSERVATION & REBATES - REBATES - Albuquerque Bernalillo County Water Utility Authority](https://www.abcwua.org/conservation-rebates-rebates/) for guidance 3.
+See [2021 International Plumbing Code (IPC)](https://codes.iccsafe.org/content/IPC2021P3) for guidance 2.

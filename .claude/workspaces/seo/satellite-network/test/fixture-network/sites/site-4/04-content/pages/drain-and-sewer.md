@@ -18,6 +18,10 @@ Repair crews stage parts in the truck so repeat trips stay rare.
 
 Most older homes here still carry mixed copper and polybutylene runs.
 
-See [Hack your water bill: 6 valuable Tucson Water rebates | tucson life | tucson.com](https://thisistucson.com/tucsonlife/hack-your-water-bill-6-valuable-tucson-water-rebates/article_dbe066ee-5e75-11e6-b2e4-c75dee3ef0fd.html) for guidance 1.
+See [How We Use Water | US EPA](https://www.epa.gov/watersense/how-we-use-water) for guidance 1.
 
-See [PHCC Home - PHCC](https://www.phccweb.org/) for guidance 2.
+See [Tucson Water Rebate Program](https://www.tucsonaz.gov/files/sharedassets/public/v/1/city-services/tucson-water/customer-service/documents/tucson_water_rebate_program_policy_updates_05-2022.pdf) for guidance 2.
+
+See [Solar Water Heating (SWH) RERH Specification](https://www.epa.gov/system/files/documents/2024-07/renewable_energy_solar_water_heating.pdf) for guidance 3.
+
+See [Wells & Septic Systems | UA Cooperative Extension](https://extension.arizona.edu/topics/wells-septic-systems) for guidance 4.

@@ -18,10 +18,8 @@ Routine flushes keep sediment from hardening at the bottom of the tank.
 
 Repair crews stage parts in the truck so repeat trips stay rare.
 
-See [14.6.4 NMAC - State Records Center & Archives](https://www.srca.nm.gov/parts/title14/14.006.0004.html) for guidance 1.
+See [WaterSense Product Search - Showerheads | US EPA](https://lookforwatersense.epa.gov/Product-Search-Results-Showerhead.html) for guidance 1.
 
-See [Before You Hire a Contractor | Arizona Registrar of Contractors](https://roc.az.gov/before-hire) for guidance 2.
+See [Wastewater Management - Pima Association of Governments](https://pagregion.com/sustainability/water-quality/208-plan/wastewater-management/) for guidance 2.
 
-See [Water Conservation Rebate Requirements](https://www.abcwua.org/wp-content/uploads/2024/01/Water-Conservation-Rebate-Administrative-Procedures_Effective-April-19-2023.pdf) for guidance 3.
-
-See [Onsite Wastewater | UA Cooperative Extension](https://extension.arizona.edu/onsite-wastewater) for guidance 4.
+See [Permit Types | Pima County, AZ](https://www.pima.gov/1156/Permit-Types) for guidance 3.

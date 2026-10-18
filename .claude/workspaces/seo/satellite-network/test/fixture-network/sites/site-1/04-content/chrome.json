@@ -2,12 +2,11 @@
   "_schema_version": "1.0.0",
   "site_id": "site-1",
   "nav_labels": {
-    "/custom-shower-systems-and-body-sprays": "Custom Shower site-1",
-    "/luxury-kitchen-and-bathroom-fixture-installation-and-upgrades": "Luxury Kitchen site-1",
-    "/steam-bath-installation": "Steam Bath site-1",
-    "/designer-kitchen-plumbing-upgrades": "Designer site-1",
-    "/thermostatic-mixing-valves": "Thermostatic site-1",
-    "/products-we-use": "Products We site-1"
+    "/hydrostatic-pressure-testing": "Hydrostatic site-1",
+    "/plumbing-inspection-for-real-estate": "Plumbing site-1",
+    "/backflow-testing-and-certification": "Backflow site-1",
+    "/slab-leak-detection": "Slab Leak site-1",
+    "/establishment-date": "Establishment site-1"
   },
   "menu_label": "Menu site-1",
   "not_found": {

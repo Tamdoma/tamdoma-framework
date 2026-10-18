@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Cottonwood Plumbin
 schema_payload_path: 02-schema/schema.json
 slug: cottonwood-plumbing-drain
 title: Cottonwood Plumbing Drain - Tucson Plumbing Scout
-url_path: /leak-detection-services/cottonwood-plumbing-drain
+url_path: /drain-specialists/cottonwood-plumbing-drain
 ---
 Hard desert water leaves mineral scale inside heater tanks over time.
 
@@ -18,8 +18,8 @@ Routine flushes keep sediment from hardening at the bottom of the tank.
 
 Repair crews stage parts in the truck so repeat trips stay rare.
 
-See [Private Well Water Testing Program | Environmental Health Practice | CDC](https://www.cdc.gov/environmental-health-practice/php/gateway/private-well-water-testing-program.html) for guidance 1.
+See [Monitoring Building Water | Control Legionella | CDC](https://www.cdc.gov/control-legionella/php/guidance/monitor-water-guidance.html) for guidance 1.
 
-See [Inspecting Your Household Septic System | UA Cooperative Extension](https://extension.arizona.edu/publication/inspecting-your-household-septic-system) for guidance 2.
+See [Monitoring Your Well Water | New Mexico State University - BE BOLD. Shape the Future.](https://pubs.nmsu.edu/_m/M118/index.html) for guidance 2.
 
-See [CONSERVATION & REBATES-OVERVIEW - Albuquerque Bernalillo County Water Utility Authority](https://www.abcwua.org/conservation-rebates-overview/) for guidance 3.
+See [Attorney General Mayes Reminds Arizonans to Protect Themselves from Home Construction Scams | Attorney General's Office](https://www.azag.gov/press-release/attorney-general-mayes-reminds-arizonans-protect-themselves-home-construction-scams) for guidance 3.

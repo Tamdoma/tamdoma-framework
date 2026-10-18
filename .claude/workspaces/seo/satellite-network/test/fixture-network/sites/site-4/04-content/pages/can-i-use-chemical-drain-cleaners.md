@@ -18,8 +18,8 @@ Repair crews stage parts in the truck so repeat trips stay rare.
 
 Most older homes here still carry mixed copper and polybutylene runs.
 
-See [11 Winter 2009 Gray Water: Too Precious to Waste](https://cales.arizona.edu/backyards/sites/cals.arizona.edu.backyards/files/p11-12_1.pdf) for guidance 1.
+See [How To Fix a Leaking Toilet](https://www.thisoldhouse.com/bathrooms/21017864/how-to-fix-a-leaky-or-runny-toilet) for guidance 1.
 
-See [Which type of water heater is right for you? - Consumer Reports](https://www.consumerreports.org/youtest/what-type-of-water-heater-is-right-for-you) for guidance 2.
+See [Monitoring Building Water | Control Legionella | CDC](https://www.cdc.gov/control-legionella/php/guidance/monitor-water-guidance.html) for guidance 2.
 
-See [Development Services | Pima County, AZ](https://www.pima.gov/970/Development-Services) for guidance 3.
+See [Tucson Water-Approved Backflow Certified Testers City of Tucson](https://www.tucsonaz.gov/Departments/Water/Commercial-and-Multifamily-Customers/Backflow-Prevention/Tucson-Water-Approved-Backflow-Certified-Testers) for guidance 3.

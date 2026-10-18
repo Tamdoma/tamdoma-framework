@@ -18,14 +18,8 @@ Irrigation backflow checks matter most during the first warm weeks.
 
 Gate valves stick after years of sitting open in hot garages.
 
- for guidance 1.
+See [Tips to Save Water and Money | New Mexico State University - BE BOLD. Shape the Future.](https://pubs.nmsu.edu/_g/G533/index.html) for guidance 1.
 
- for guidance 2.
-
- for guidance 3.
-
-See Cottonwood Plumbing & Drain.
-
-See plumbing.
+See [Permits City of Tucson](https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits) for guidance 2.
 
 See [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/).

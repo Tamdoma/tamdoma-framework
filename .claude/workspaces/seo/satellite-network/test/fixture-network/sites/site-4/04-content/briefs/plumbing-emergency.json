@@ -2,7 +2,7 @@
   "slug": "plumbing-emergency",
   "page_kind": "contact",
   "contact_pair": {
-    "field_profile": "standard",
-    "layout": "two-column"
+    "field_profile": "detailed",
+    "layout": "stacked"
   }
 }
