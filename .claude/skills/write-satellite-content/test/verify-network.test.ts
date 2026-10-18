@@ -912,6 +912,27 @@ describe('verify-network', () => {
       { slug: 'question-a', title: 'Question A', url: '/pipes/question-a' },
       { slug: 'question-b', title: 'Question B', url: '/pipes/question-b' }
     ]);
+
+    // Criterion 3's other half: a repaired body that links the added child
+    // passes verify for both hub kinds. Rewrite the bodies, refresh
+    // evidence and manifest hashes, and rerun the same gate.
+    writePage(repo, 'site-1', 'topics', 'topic_hub', 'intro paragraph one.\n\nSee ' + linkA + ' here.\n\nAlso [the new child page](/topics/child-c).\n');
+    writePage(repo, 'site-2', 'pipes', 'topic_cluster', 'intro paragraph one.\n\nSee ' + linkQ + ' here.\n\nAlso [the new question](/pipes/question-b).\n');
+    writeEvidence(repo, 'site-1', 'topics');
+    writeEvidence(repo, 'site-2', 'pipes');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'topics', kind: 'topic_hub' },
+      { slug: 'child-a', kind: 'article' }
+    ]);
+    writeWeaveManifest(repo, 'site-2', [
+      { slug: 'pipes', kind: 'topic_cluster' },
+      { slug: 'question-a', kind: 'question_detail' }
+    ]);
+    const rerun = await runVerify(repo, handoff);
+    expect(rerun.code, 'verify rerun: ' + rerun.stderr + rerun.stdout).toBe(0);
+    const rerunUnits = new Set(readRepairs(repo).repairs.map((e) => e.unit_id));
+    expect(rerunUnits.has('site-1/topics')).toBe(false);
+    expect(rerunUnits.has('site-2/pipes')).toBe(false);
   });
 
   // #289 F1: the recorded writer run's own brief/body/evidence through all
