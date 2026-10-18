@@ -1929,6 +1929,36 @@ describe('landing copy sequence contract (recorded drafts)', () => {
   });
 });
 
+// ---------------------------------------------------------------------------
+// landing-copy-verify: a fresh copy-verify session on the recorded happy copy
+// (staged deliverables, real phase-capture machinery, one test-verify run).
+// ---------------------------------------------------------------------------
+
+describe('landing verify (replayed)', () => {
+  const verifyCase: string = caseDir('verify');
+
+  test('the fresh copy-verify session resolves and reports PASS at its tier', () => {
+    const rec = recordedSession('verify', '01-copy-verify');
+    expect(rec.session.dispatches.length).toBe(1);
+    expect(rec.session.dispatches[0].skill).toBe('test-verify');
+    expect(rec.expectedChild).toEqual(declaredPin(repoRoot, 'test-verify'));
+    expect(tierCheck(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
+    expect(rec.returnText.trimStart()).toMatch(/^PASS\b/);
+    const report: DraftReport = draftReportOf('verify', '01-copy-verify');
+    expect(report.status).toBe('RESOLVED');
+  });
+
+  test('the recording names the copy recording it consumed', () => {
+    const meta = JSON.parse(readText(verifyCase, 'meta.json')) as { consumed_copy_recording: string };
+    expect(meta.consumed_copy_recording).toBe('landing/happy');
+    const staged = fs.readdirSync(path.join(verifyCase, PROJECT_REL));
+    for (const file of ['landing-page.md', 'disclaimer.md', 'privacy-policy.md']) {
+      expect(staged).toContain(file);
+    }
+    expect(fs.existsSync(path.join(verifyCase, PROJECT_REL, 'prep', 'section-sequence.md'))).toBe(true);
+  });
+});
+
 const FIXTURES = path.resolve(import.meta.dir, 'fixtures', 'client-voice-spine');
 const PITCH_RECORDINGS = path.join(FIXTURES, 'recordings', 'stage-4-pitch');
 
