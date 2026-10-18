@@ -10,14 +10,14 @@
       "dilutors": [
         {
           "source": "fresh",
-          "title": "Plumbing reference 34 bulletin",
-          "url": "https://authority-034.example/plumbing-ref-34",
+          "title": "Plumbing reference 383 bulletin",
+          "url": "https://authority-383.example/plumbing-ref-383",
           "verified_at": "2026-10-17T00:00:00.000Z"
         },
         {
           "source": "fresh",
-          "title": "Plumbing reference 308 bulletin",
-          "url": "https://authority-308.example/plumbing-ref-308",
+          "title": "Plumbing reference 98 bulletin",
+          "url": "https://authority-098.example/plumbing-ref-98",
           "verified_at": "2026-10-17T00:00:00.000Z"
         }
       ],
@@ -27,27 +27,16 @@
       "dilutors": [
         {
           "source": "fresh",
-          "title": "Plumbing reference bulletin",
-          "url": "https://authority-404.example/plumbing-ref-404",
+          "title": "Plumbing reference 108 bulletin",
+          "url": "https://authority-108.example/plumbing-ref-108",
           "verified_at": "2026-10-17T00:00:00.000Z"
         },
         {
           "source": "fresh",
-          "title": "Plumbing reference 247 bulletin",
-          "url": "https://authority-247.example/plumbing-ref-247",
+          "title": "Plumbing reference 227 bulletin",
+          "url": "https://authority-227.example/plumbing-ref-227",
           "verified_at": "2026-10-17T00:00:00.000Z"
         },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 153 bulletin",
-          "url": "https://authority-153.example/plumbing-ref-153",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        }
-      ],
-      "slug": "hub-emergency-leaks"
-    },
-    {
-      "dilutors": [
         {
           "source": "fresh",
           "title": "Plumbing reference 166 bulletin",
@@ -56,8 +45,151 @@
         },
         {
           "source": "fresh",
-          "title": "Plumbing reference 368 bulletin",
-          "url": "https://authority-368.example/plumbing-ref-368",
+          "title": "Plumbing reference 140 bulletin",
+          "url": "https://authority-140.example/plumbing-ref-140",
+          "verified_at": "2026-10-17T00:00:00.000Z"
+        }
+      ],
+      "slug": "hub-water-pressure-care"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Plumbing reference 402 bulletin",
+          "url": "https://authority-402.example/plumbing-ref-402",
+          "verified_at": "2026-10-17T00:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Plumbing reference 113 bulletin",
+          "url": "https://authority-113.example/plumbing-ref-113",
+          "verified_at": "2026-10-17T00:00:00.000Z"
+        }
+      ],
+      "slug": "hub-winterizing-plumbing"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Plumbing reference 62 bulletin",
+          "url": "https://authority-062.example/plumbing-ref-62",
+          "verified_at": "2026-10-17T00:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Plumbing reference 10 bulletin",
+          "url": "https://authority-010.example/plumbing-ref-10",
+          "verified_at": "2026-10-17T00:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Plumbing reference 96 bulletin",
+          "url": "https://authority-096.example/plumbing-ref-96",
+          "verified_at": "2026-10-17T00:00:00.000Z"
+        }
+      ],
+      "slug": "balance-the-branch-lines-of-an-older-ranch-home"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Plumbing reference 237 bulletin",
+          "url": "https://authority-237.example/plumbing-ref-237",
+          "verified_at": "2026-10-17T00:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Plumbing reference bulletin",
+          "url": "https://authority-404.example/plumbing-ref-404",
+          "verified_at": "2026-10-17T00:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Plumbing reference 55 bulletin",
+          "url": "https://authority-055.example/plumbing-ref-55",
+          "verified_at": "2026-10-17T00:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Plumbing reference 15 bulletin",
+          "url": "https://authority-015.example/plumbing-ref-15",
+          "verified_at": "2026-10-17T00:00:00.000Z"
+        }
+      ],
+      "slug": "test-static-pressure-at-the-house-line"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Plumbing reference 122 bulletin",
+          "url": "https://authority-122.example/plumbing-ref-122",
+          "verified_at": "2026-10-17T00:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Plumbing reference 279 bulletin",
+          "url": "https://authority-279.example/plumbing-ref-279",
+          "verified_at": "2026-10-17T00:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Plumbing reference 310 bulletin",
+          "url": "https://authority-310.example/plumbing-ref-310",
+          "verified_at": "2026-10-17T00:00:00.000Z"
+        }
+      ],
+      "slug": "shut-the-irrigation-feed-to-a-guest-bath"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Plumbing reference 164 bulletin",
+          "url": "https://authority-164.example/plumbing-ref-164",
+          "verified_at": "2026-10-17T00:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Plumbing reference 57 bulletin",
+          "url": "https://authority-057.example/plumbing-ref-57",
+          "verified_at": "2026-10-17T00:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Plumbing reference 196 bulletin",
+          "url": "https://authority-196.example/plumbing-ref-196",
+          "verified_at": "2026-10-17T00:00:00.000Z"
+        }
+      ],
+      "slug": "clean-the-screen-inside-the-service-panel"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Plumbing reference 348 bulletin",
+          "url": "https://authority-348.example/plumbing-ref-348",
+          "verified_at": "2026-10-17T00:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Plumbing reference 339 bulletin",
+          "url": "https://authority-339.example/plumbing-ref-339",
+          "verified_at": "2026-10-17T00:00:00.000Z"
+        }
+      ],
+      "slug": "wrap-the-crawlspace-runs-of-an-older-ranch-home"
+    },
+    {
+      "dilutors": [
+        {
+          "source": "fresh",
+          "title": "Plumbing reference 225 bulletin",
+          "url": "https://authority-225.example/plumbing-ref-225",
           "verified_at": "2026-10-17T00:00:00.000Z"
         },
         {
@@ -68,256 +200,31 @@
         },
         {
           "source": "fresh",
-          "title": "Plumbing reference 32 bulletin",
-          "url": "https://authority-032.example/plumbing-ref-32",
+          "title": "Plumbing reference 276 bulletin",
+          "url": "https://authority-276.example/plumbing-ref-276",
           "verified_at": "2026-10-17T00:00:00.000Z"
         }
       ],
-      "slug": "hub-pipe-materials"
+      "slug": "log-pressure-swings-near-the-utility-room"
     },
     {
       "dilutors": [
         {
           "source": "fresh",
-          "title": "Plumbing reference 353 bulletin",
-          "url": "https://authority-353.example/plumbing-ref-353",
+          "title": "Plumbing reference 328 bulletin",
+          "url": "https://authority-328.example/plumbing-ref-328",
           "verified_at": "2026-10-17T00:00:00.000Z"
         },
         {
           "source": "fresh",
-          "title": "Plumbing reference 130 bulletin",
-          "url": "https://authority-130.example/plumbing-ref-130",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 186 bulletin",
-          "url": "https://authority-186.example/plumbing-ref-186",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 230 bulletin",
-          "url": "https://authority-230.example/plumbing-ref-230",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        }
-      ],
-      "slug": "hub-winterizing-plumbing"
-    },
-    {
-      "dilutors": [
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 319 bulletin",
-          "url": "https://authority-319.example/plumbing-ref-319",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 178 bulletin",
-          "url": "https://authority-178.example/plumbing-ref-178",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 104 bulletin",
-          "url": "https://authority-104.example/plumbing-ref-104",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 120 bulletin",
-          "url": "https://authority-120.example/plumbing-ref-120",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        }
-      ],
-      "slug": "shut-the-irrigation-feed-to-a-guest-bath"
-    },
-    {
-      "dilutors": [
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 415 bulletin",
-          "url": "https://authority-415.example/plumbing-ref-415",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 222 bulletin",
-          "url": "https://authority-222.example/plumbing-ref-222",
+          "title": "Plumbing reference 330 bulletin",
+          "url": "https://authority-330.example/plumbing-ref-330",
           "verified_at": "2026-10-17T00:00:00.000Z"
         },
         {
           "source": "fresh",
           "title": "Plumbing reference 101 bulletin",
           "url": "https://authority-101.example/plumbing-ref-101",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 21 bulletin",
-          "url": "https://authority-021.example/plumbing-ref-21",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        }
-      ],
-      "slug": "document-damage-around-the-utility-room"
-    },
-    {
-      "dilutors": [
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 401 bulletin",
-          "url": "https://authority-401.example/plumbing-ref-401",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 220 bulletin",
-          "url": "https://authority-220.example/plumbing-ref-220",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 364 bulletin",
-          "url": "https://authority-364.example/plumbing-ref-364",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        }
-      ],
-      "slug": "dry-the-cabinet-under-the-service-panel"
-    },
-    {
-      "dilutors": [
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 267 bulletin",
-          "url": "https://authority-267.example/plumbing-ref-267",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 132 bulletin",
-          "url": "https://authority-132.example/plumbing-ref-132",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 416 bulletin",
-          "url": "https://authority-416.example/plumbing-ref-416",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        }
-      ],
-      "slug": "cap-unused-branches-off-a-guest-bath"
-    },
-    {
-      "dilutors": [
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 77 bulletin",
-          "url": "https://authority-077.example/plumbing-ref-77",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 344 bulletin",
-          "url": "https://authority-344.example/plumbing-ref-344",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 82 bulletin",
-          "url": "https://authority-082.example/plumbing-ref-82",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        }
-      ],
-      "slug": "support-long-runs-of-the-utility-room"
-    },
-    {
-      "dilutors": [
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 409 bulletin",
-          "url": "https://authority-409.example/plumbing-ref-409",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 177 bulletin",
-          "url": "https://authority-177.example/plumbing-ref-177",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 281 bulletin",
-          "url": "https://authority-281.example/plumbing-ref-281",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        }
-      ],
-      "slug": "crimp-the-rings-on-an-older-ranch-home"
-    },
-    {
-      "dilutors": [
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 202 bulletin",
-          "url": "https://authority-202.example/plumbing-ref-202",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 94 bulletin",
-          "url": "https://authority-094.example/plumbing-ref-94",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 356 bulletin",
-          "url": "https://authority-356.example/plumbing-ref-356",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 96 bulletin",
-          "url": "https://authority-096.example/plumbing-ref-96",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        }
-      ],
-      "slug": "wrap-the-crawlspace-runs-of-an-older-ranch-home"
-    },
-    {
-      "dilutors": [
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 351 bulletin",
-          "url": "https://authority-351.example/plumbing-ref-351",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 299 bulletin",
-          "url": "https://authority-299.example/plumbing-ref-299",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 215 bulletin",
-          "url": "https://authority-215.example/plumbing-ref-215",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        }
-      ],
-      "slug": "trace-the-source-behind-a-first-floor-bath"
-    },
-    {
-      "dilutors": [
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 355 bulletin",
-          "url": "https://authority-355.example/plumbing-ref-355",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 17 bulletin",
-          "url": "https://authority-017.example/plumbing-ref-17",
           "verified_at": "2026-10-17T00:00:00.000Z"
         }
       ],
@@ -327,79 +234,68 @@
       "dilutors": [
         {
           "source": "fresh",
-          "title": "Plumbing reference 327 bulletin",
-          "url": "https://authority-327.example/plumbing-ref-327",
+          "title": "Plumbing reference 357 bulletin",
+          "url": "https://authority-357.example/plumbing-ref-357",
           "verified_at": "2026-10-17T00:00:00.000Z"
         },
         {
           "source": "fresh",
-          "title": "Plumbing reference 136 bulletin",
-          "url": "https://authority-136.example/plumbing-ref-136",
+          "title": "Plumbing reference 325 bulletin",
+          "url": "https://authority-325.example/plumbing-ref-325",
           "verified_at": "2026-10-17T00:00:00.000Z"
         },
         {
           "source": "fresh",
-          "title": "Plumbing reference 341 bulletin",
-          "url": "https://authority-341.example/plumbing-ref-341",
+          "title": "Plumbing reference 85 bulletin",
+          "url": "https://authority-085.example/plumbing-ref-85",
           "verified_at": "2026-10-17T00:00:00.000Z"
         },
         {
           "source": "fresh",
-          "title": "Plumbing reference 311 bulletin",
-          "url": "https://authority-311.example/plumbing-ref-311",
+          "title": "Plumbing reference 312 bulletin",
+          "url": "https://authority-312.example/plumbing-ref-312",
           "verified_at": "2026-10-17T00:00:00.000Z"
         }
       ],
-      "slug": "open-cabinet-doors-near-the-utility-room"
+      "slug": "the-publisher-desk"
     },
     {
       "dilutors": [
         {
           "source": "fresh",
-          "title": "Plumbing reference 190 bulletin",
-          "url": "https://authority-190.example/plumbing-ref-190",
+          "title": "Plumbing reference 186 bulletin",
+          "url": "https://authority-186.example/plumbing-ref-186",
           "verified_at": "2026-10-17T00:00:00.000Z"
         },
         {
           "source": "fresh",
-          "title": "Plumbing reference 216 bulletin",
-          "url": "https://authority-216.example/plumbing-ref-216",
+          "title": "Plumbing reference 17 bulletin",
+          "url": "https://authority-017.example/plumbing-ref-17",
           "verified_at": "2026-10-17T00:00:00.000Z"
         },
         {
           "source": "fresh",
-          "title": "Plumbing reference 116 bulletin",
-          "url": "https://authority-116.example/plumbing-ref-116",
+          "title": "Plumbing reference 187 bulletin",
+          "url": "https://authority-187.example/plumbing-ref-187",
+          "verified_at": "2026-10-17T00:00:00.000Z"
+        },
+        {
+          "source": "fresh",
+          "title": "Plumbing reference 267 bulletin",
+          "url": "https://authority-267.example/plumbing-ref-267",
           "verified_at": "2026-10-17T00:00:00.000Z"
         }
       ],
-      "slug": "insulate-hose-threads-on-a-first-floor-bath"
+      "slug": "drop-a-line"
     },
     {
       "dilutors": [
         {
           "source": "fresh",
-          "title": "Plumbing reference 245 bulletin",
-          "url": "https://authority-245.example/plumbing-ref-245",
+          "title": "Plumbing reference 360 bulletin",
+          "url": "https://authority-360.example/plumbing-ref-360",
           "verified_at": "2026-10-17T00:00:00.000Z"
         },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 149 bulletin",
-          "url": "https://authority-149.example/plumbing-ref-149",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 141 bulletin",
-          "url": "https://authority-141.example/plumbing-ref-141",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        }
-      ],
-      "slug": "about-our-plumbing-desk"
-    },
-    {
-      "dilutors": [
         {
           "source": "fresh",
           "title": "Plumbing reference 301 bulletin",
@@ -408,43 +304,8 @@
         },
         {
           "source": "fresh",
-          "title": "Plumbing reference 124 bulletin",
-          "url": "https://authority-124.example/plumbing-ref-124",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 180 bulletin",
-          "url": "https://authority-180.example/plumbing-ref-180",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 162 bulletin",
-          "url": "https://authority-162.example/plumbing-ref-162",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        }
-      ],
-      "slug": "send-a-service-note"
-    },
-    {
-      "dilutors": [
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 52 bulletin",
-          "url": "https://authority-052.example/plumbing-ref-52",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 105 bulletin",
-          "url": "https://authority-105.example/plumbing-ref-105",
-          "verified_at": "2026-10-17T00:00:00.000Z"
-        },
-        {
-          "source": "fresh",
-          "title": "Plumbing reference 359 bulletin",
-          "url": "https://authority-359.example/plumbing-ref-359",
+          "title": "Plumbing reference 285 bulletin",
+          "url": "https://authority-285.example/plumbing-ref-285",
           "verified_at": "2026-10-17T00:00:00.000Z"
         }
       ],

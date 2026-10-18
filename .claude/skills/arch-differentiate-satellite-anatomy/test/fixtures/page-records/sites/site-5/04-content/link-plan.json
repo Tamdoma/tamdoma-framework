@@ -29,12 +29,7 @@
     {
       "cross_links": [],
       "page_kind": "topic_hub",
-      "slug": "hub-emergency-leaks"
-    },
-    {
-      "cross_links": [],
-      "page_kind": "topic_hub",
-      "slug": "hub-pipe-materials"
+      "slug": "hub-water-pressure-care"
     },
     {
       "cross_links": [],
@@ -44,32 +39,22 @@
     {
       "cross_links": [],
       "page_kind": "article",
+      "slug": "balance-the-branch-lines-of-an-older-ranch-home"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "article",
+      "slug": "test-static-pressure-at-the-house-line"
+    },
+    {
+      "cross_links": [],
+      "page_kind": "article",
       "slug": "shut-the-irrigation-feed-to-a-guest-bath"
     },
     {
       "cross_links": [],
       "page_kind": "article",
-      "slug": "document-damage-around-the-utility-room"
-    },
-    {
-      "cross_links": [],
-      "page_kind": "article",
-      "slug": "dry-the-cabinet-under-the-service-panel"
-    },
-    {
-      "cross_links": [],
-      "page_kind": "article",
-      "slug": "cap-unused-branches-off-a-guest-bath"
-    },
-    {
-      "cross_links": [],
-      "page_kind": "article",
-      "slug": "support-long-runs-of-the-utility-room"
-    },
-    {
-      "cross_links": [],
-      "page_kind": "article",
-      "slug": "crimp-the-rings-on-an-older-ranch-home"
+      "slug": "clean-the-screen-inside-the-service-panel"
     },
     {
       "cross_links": [],
@@ -79,7 +64,7 @@
     {
       "cross_links": [],
       "page_kind": "article",
-      "slug": "trace-the-source-behind-a-first-floor-bath"
+      "slug": "log-pressure-swings-near-the-utility-room"
     },
     {
       "cross_links": [],
@@ -88,23 +73,13 @@
     },
     {
       "cross_links": [],
-      "page_kind": "article",
-      "slug": "open-cabinet-doors-near-the-utility-room"
-    },
-    {
-      "cross_links": [],
-      "page_kind": "article",
-      "slug": "insulate-hose-threads-on-a-first-floor-bath"
-    },
-    {
-      "cross_links": [],
       "page_kind": "about",
-      "slug": "about-our-plumbing-desk"
+      "slug": "the-publisher-desk"
     },
     {
       "cross_links": [],
       "page_kind": "contact",
-      "slug": "send-a-service-note"
+      "slug": "drop-a-line"
     },
     {
       "cross_links": [],
@@ -115,5 +90,5 @@
   "schema_version": "0.2.0",
   "site_id": "site-5",
   "site_placement": "home",
-  "total_pages": 18
+  "total_pages": 13
 }
