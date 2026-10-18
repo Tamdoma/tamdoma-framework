@@ -21,7 +21,6 @@ import * as os from 'os';
 import * as path from 'path';
 import {
   launchSkillSession,
-  launchSkillSessionAsync,
   type GateRecord,
   type SessionRecord,
   type SkillLaunch,
@@ -49,9 +48,7 @@ import {
   repoRel,
   runBun,
   runGatePhase,
-  slotPoolSize,
   skillPrompt,
-  watchDispatchCapture,
   writeAuditEvidence,
   type BatchChunkJob,
   type ConsumerPaths,
@@ -86,6 +83,22 @@ const RESEARCH_SKILL = 'arch-discover-providers';
 const CADENCE_SKILL = 'admin-satellite-publish-cadence';
 const CONTENT_GATE_SKILL = 'write-satellite-content';
 const REVIEW_GATE_SKILL = 'test-audit-satellite-network';
+const BATCH_WORKER_SKILL = 'write-satellite-batch';
+const SLOT_POOL_PATH = '.claude/skills/_shared/constants/batch-slot-pool.json';
+
+// Pool group whose pin matches the batch worker's: its member slots are the
+// only dispatches the slot-worker-pin gate admits for that worker.
+function slotMembersFor(consumerRoot: string, workerSkill: string): string[] {
+  const file = path.join(consumerRoot, SLOT_POOL_PATH);
+  const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as {
+    groups?: { model?: unknown; effort?: unknown; members?: unknown }[];
+  };
+  const pin = readPinnedTier(consumerRoot, workerSkill);
+  const group = (parsed.groups ?? []).find((g) => g.model === pin.model && g.effort === pin.effort);
+  const members = group !== undefined && Array.isArray(group.members) ? group.members : [];
+  if (members.length < 1) throw new Error('batch slot pool has no group for ' + pin.model + '/' + pin.effort + ': ' + file);
+  return members.filter((member): member is string => typeof member === 'string');
+}
 const FINALIZE_SCRIPT = '.claude/skills/write-satellite-content/scripts/finalize-network.ts';
 const PHOTO_GATE_SCRIPT = '.claude/skills/dev-render-satellite/scripts/photo-gate.ts';
 const VERIFY_SCRIPT = '.claude/skills/write-satellite-content/scripts/verify-network.ts';
@@ -250,6 +263,7 @@ interface RunState {
   stages: Record<string, 'completed' | 'failed' | 'skipped'>;
   sessions: RoleSession[];
   stage_error?: string;
+  attempt?: number;
 }
 
 function statePath(evidenceDir: string): string {
@@ -276,6 +290,13 @@ interface CaptureCtx {
   networkId: string;
   sessions: RoleSession[];
   gates: GateRecord[];
+  attempt: number;
+}
+
+// A blocked resume cannot reuse the previous attempt's log path: the
+// pretool log-collision gate refuses a DONE log at a declared path.
+function sessionLogName(ctx: CaptureCtx, label: string): string {
+  return today() + '-' + label + (ctx.attempt > 1 ? '-r' + String(ctx.attempt) : '') + '.md';
 }
 
 const STUB_SEAM: OfflineCloudflare = {
@@ -315,7 +336,8 @@ async function launchSkill(ctx: CaptureCtx, role: SessionRole, skill: string, ar
   const record = await launchSkillSession({ consumer: ctx.consumer.root, prompt: skillPrompt(skill, args), model: pin.model, effort: pin.effort })
     .catch((error: unknown) => {
       throw new Error((error as Error).message + ' (if a PreToolUse hook blocked the dispatch, its reason is in the session transcript under ~/.claude/projects/)');
-    });
+    })
+    .finally(() => releaseLease(ctx.consumer.root));
   ctx.sessions.push({ ...record, role });
   return record;
 }
@@ -345,6 +367,14 @@ function processedSiteIds(paths: ConsumerPaths): string[] {
     .filter((site) => (site.current_state === 'live' || site.current_state === 'handed_off')
       && (site.drip_state === 'pending' || site.drip_state === 'active'))
     .map((site) => site.site_id);
+}
+
+// Prep writes chrome.json for every config site, so its dispatched unit ids
+// are every config site_id, not only the ledger-live subset.
+function processedOrConfiguredSiteIds(paths: ConsumerPaths): string[] {
+  if (!fs.existsSync(paths.configPath)) return [];
+  const config = JSON.parse(fs.readFileSync(paths.configPath, 'utf8')) as SatelliteNetworkConfig;
+  return config.sites.map((site) => site.site_id).sort();
 }
 
 // One handoff-shaped session phase: write the handoff, launch, posttool
@@ -381,7 +411,6 @@ async function runSessionPhase(
     ...(input.extra ?? {}),
   });
   const record = await launchSkill(ctx, role, input.skill, path.relative(ctx.consumer.root, handoffAbs));
-  releaseLease(ctx.consumer.root);
   const dispatch = record.dispatches.find((d) => d.skill === input.skill);
   if (!dispatch) throw new Error(input.phaseName + ': no ' + input.skill + ' dispatch captured');
   const after = readWorkspacePhase(paths);
@@ -407,9 +436,29 @@ async function runBatchPhase(
   if (handoffFiles.length === 0) {
     throw new Error(phaseName + ': no batch handoffs under ' + handoffDirAbs);
   }
-  const poolSize = slotPoolSize(ctx.consumer.root);
-  const jobs: BatchChunkJob[] = handoffFiles.map((file, i) => {
-    const slot = 'meta-batch-slot-' + ((i % poolSize) + 1);
+  // Handoffs that finished an earlier attempt hold a DONE log at their
+  // declared log_path; the log-collision gate refuses a re-dispatch, so a
+  // resumed batch phase re-dispatches only unfinished work.
+  const pendingFiles = handoffFiles.filter((file) => {
+    const handoff = JSON.parse(fs.readFileSync(path.join(handoffDirAbs, file), 'utf8')) as {
+      outputs?: { log_path?: unknown };
+    };
+    const declared = handoff.outputs?.log_path;
+    if (typeof declared !== 'string') return true;
+    const logAbs = path.join(ctx.consumer.root, declared.replace(/^\/+/, ''));
+    return !(fs.existsSync(logAbs) && /^result:[ \t]*DONE/m.test(fs.readFileSync(logAbs, 'utf8')));
+  });
+  if (pendingFiles.length === 0) {
+    advanceChecked(ctx.consumer.root, phaseName, '--manifest', manifestRel, closeTo);
+    return;
+  }
+  const files = pendingFiles;
+  // The slot-worker-pin gate refuses a slot whose pin differs from the
+  // worker skill's, so batch handoffs dispatch over the pool group whose
+  // pin matches the batch worker's, not slot-1's group.
+  const slotMembers = slotMembersFor(ctx.consumer.root, BATCH_WORKER_SKILL);
+  const jobs: BatchChunkJob[] = files.map((file, i) => {
+    const slot = slotMembers[i % slotMembers.length];
     const pin = readPinnedTier(ctx.consumer.root, slot);
     const handoffRel = path.relative(ctx.consumer.root, path.join(handoffDirAbs, file));
     return {
@@ -419,44 +468,19 @@ async function runBatchPhase(
     };
   });
   const records: SessionRecord[] = [];
-  const captureDir = path.join(ctx.consumer.root, CAPTURE_DIR_REL);
-  const pretools = (): Set<string> => fs.existsSync(captureDir)
-    ? new Set(fs.readdirSync(captureDir).filter((f) => f.startsWith('pretool-')))
-    : new Set();
-  const pending: Promise<SessionRecord>[] = [];
   for (const job of jobs) {
-    const watch = {
-      slot: job.slot,
-      handoff_rel: job.handoff_rel,
-      captureDir,
-      knownPretools: pretools(),
-      hookStateFile: paths.hookStateFile,
-      phaseName,
-    };
+    // The forked worker binds its agent_id at Skill posttool, which fires
+    // when the worker finishes: hold the lease for the whole session rather
+    // than watching for an early bind, then release for the next job.
     try {
-      const handle = await launchSkillSessionAsync(job.launch);
-      pending.push(handle.done);
-      const outcome: unknown = await Promise.race([
-        watchDispatchCapture(watch),
-        handle.done.then((): string => 'ended', (error: unknown) => error),
-      ]);
-      if (outcome !== null) {
-        throw outcome instanceof Error
-          ? outcome
-          : new Error(phaseName + ' slot ' + job.slot + ': session ended before its Skill dispatch was captured');
-      }
+      records.push(await launchSkillSession(job.launch));
     } finally {
       releaseLease(ctx.consumer.root);
     }
   }
-  const settled = await Promise.allSettled(pending);
-  for (const result of settled) {
-    if (result.status === 'rejected') throw result.reason;
-    records.push(result.value);
-  }
   ctx.sessions.push(...records.map((record) => ({ ...record, role })));
   records.forEach((record, i) => {
-    const slot = 'meta-batch-slot-' + ((i % poolSize) + 1);
+    const slot = slotMembers[i % slotMembers.length];
     const dispatch = record.dispatches.find((d) => d.skill === slot);
     if (!dispatch) {
       throw new Error(phaseName + ': session ' + record.session_id + ' captured no ' + slot + ' dispatch');
@@ -506,119 +530,145 @@ function stageMaterialize(ctx: CaptureCtx, plant: 'canned' | 'alias' | null): vo
 async function stageContentBuild(ctx: CaptureCtx): Promise<void> {
   const paths = consumerPaths(ctx.consumer.root, ctx.networkId);
   bootstrapWorkspaceState(paths); // idempotent: snapshot state files already exist
+  // The stage resumes at whichever blueprint phase the last attempt reached;
+  // an earlier attempt's partial advance is left in place and skipped over.
   const at = readWorkspacePhase(paths);
-  if (at.phase !== 'network-plan') {
-    throw new Error('snapshot restored workspace phase ' + at.phase + ', expected network-plan');
+  const reached = ['network-plan', 'content-prep', 'content-writing', 'content-finalize', 'content-review', 'content-verify', 'network-photo-gate'];
+  const atIndex = reached.indexOf(at.phase);
+  if (atIndex === -1) {
+    throw new Error('content-build resume at unexpected workspace phase ' + at.phase);
   }
 
-  // Deterministic plan step (brief's run-satellite-live-replay.ts:1195).
-  runScript(ctx, PLAN_SCRIPT, ['--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot], 'network-plan');
-  advanceOrdinary(ctx.consumer.root, 'network-plan', 'content-prep');
-
-  const providersRel = repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '00-network', 'providers.json'));
-  if (!fs.existsSync(path.join(ctx.consumer.root, providersRel.slice(1)))) {
-    throw new Error('content-prep handoff input missing: ' + providersRel);
-  }
-  await runSessionPhase(ctx, 'setup', paths, {
-    phaseName: 'content-prep',
-    skill: PREP_SKILL,
-    handoffId: 'capture-content-prep-1',
-    objective: 'Run the prep route for network ' + ctx.networkId + ': prepare-briefs.ts, then one chrome.json per site from persona editorial_identity plus sitemap display titles.',
-    inputs: {
-      mode: 'prep',
-      network_id: ctx.networkId,
-      network_config_path: repoRel(ctx.consumer.root, paths.configPath),
-      network_root: paths.networkOut,
-      providers_path: providersRel,
-    },
-    verifiedInputs: ['network_config_path', 'network_root', 'providers_path'],
-    outputs: {
-      deliverable_dir: repoRel(ctx.consumer.root, paths.artifactRoot),
-      log_path: repoRel(ctx.consumer.root, path.join(paths.wsSpec, 'logs', 'writing', PREP_SKILL, today() + '-capture-content-prep.md')),
-    },
-    nextPhase: 'content-writing',
-  });
-
-  await runBatchPhase(
-    ctx, 'setup', paths, 'content-writing',
-    path.join(paths.controlRoot, 'content-handoffs', 'round-1'),
-    paths.networkOut + '/' + CONTENT_MANIFEST,
-    'content-finalize',
-  );
-
-  runScript(ctx, FINALIZE_SCRIPT, [ctx.networkId], 'content-finalize');
-  advanceOrdinary(ctx.consumer.root, 'content-finalize', 'content-review');
-
-  // content-review: real review session on the blueprint's phase inputs
-  // (live-replay's drive — update-replay skips this; the brief's content
-  // stages follow the live route).
-  const reviewPhase = (parseBlueprintPhases(WORKSPACE + '/' + BLUEPRINT) ?? fail('cannot parse ' + WORKSPACE + '/' + BLUEPRINT))
-    .find((phase) => phase.name === 'content-review') ?? fail(BLUEPRINT + ' has no content-review phase');
-  const writerHandoffDir = path.join(paths.controlRoot, 'content-handoffs', 'round-1');
-  const writerHandoffFile = fs.readdirSync(writerHandoffDir).filter((f) => f.endsWith('.json')).sort()[0]
-    ?? fail('content-review: no writer handoff under ' + writerHandoffDir);
-  const reviewHandoffAbs = path.join(paths.handoffDir, 'capture-content-review-1.json');
-  const reviewInputs: Record<string, unknown> = {
-    ...reviewPhase.inputs,
-    previous_phase_handoff_path: repoRel(ctx.consumer.root, path.join(writerHandoffDir, writerHandoffFile)),
-    phase_handoff_path: repoRel(ctx.consumer.root, reviewHandoffAbs),
-  };
-  const reviewPin = readPinnedTier(ctx.consumer.root, REVIEW_SKILL);
-  writeJson(reviewHandoffAbs, {
-    $schema: 'handoff-v1',
-    id: 'capture-content-review-1',
-    skill: REVIEW_SKILL,
-    mode: 'blueprint',
-    blueprint: BLUEPRINT,
-    phase: 'content-review',
-    route: reviewPhase.route,
-    objective: 'Review the finished satellite copy for network ' + ctx.networkId + ' against each site editorial_identity and fix concrete defects in place.',
-    session_run: reviewPin,
-    inputs: reviewInputs,
-    verified_inputs: Object.keys(reviewInputs).filter((key) => key.endsWith('_path')),
-    outputs: {
-      deliverable_dir: paths.networkOut + '/',
-      log_path: repoRel(ctx.consumer.root, path.join(paths.wsSpec, 'logs', 'writing', REVIEW_SKILL, today() + '-capture-content-review.md')),
-    },
-  });
-  const reviewRecord = await launchSkill(ctx, 'setup', REVIEW_SKILL, path.relative(ctx.consumer.root, reviewHandoffAbs));
-  releaseLease(ctx.consumer.root);
-  if (!reviewRecord.dispatches.some((d) => d.skill === REVIEW_SKILL)) {
-    throw new Error('content-review: no ' + REVIEW_SKILL + ' dispatch captured');
-  }
-  const afterReview = readWorkspacePhase(paths);
-  if (afterReview.phase !== 'content-verify') {
-    throw new Error('content-review completion did not advance to content-verify (state says ' + afterReview.phase + ')');
+  if (atIndex <= 0) {
+    // Deterministic plan step (brief's run-satellite-live-replay.ts:1195).
+    runScript(ctx, PLAN_SCRIPT, ['--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot], 'network-plan');
+    advanceOrdinary(ctx.consumer.root, 'network-plan', 'content-prep');
   }
 
-  const install = runNpm(['exec', '--', 'playwright', 'install', 'chromium'], ctx.consumer.root);
-  if (install.code !== 0) {
-    throw new Error('playwright install chromium failed (exit ' + install.code + '): ' + install.stderr.slice(0, 1000));
+  if (atIndex <= 1) {
+    const providersRel = repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '00-network', 'providers.json'));
+    if (!fs.existsSync(path.join(ctx.consumer.root, providersRel.slice(1)))) {
+      throw new Error('content-prep handoff input missing: ' + providersRel);
+    }
+    await runSessionPhase(ctx, 'setup', paths, {
+      phaseName: 'content-prep',
+      skill: PREP_SKILL,
+      handoffId: 'capture-content-prep-' + String(ctx.attempt),
+      objective: 'Run the prep route for network ' + ctx.networkId + ': prepare-briefs.ts, then one chrome.json per site from persona editorial_identity plus sitemap display titles.',
+      inputs: {
+        mode: 'prep',
+        network_id: ctx.networkId,
+        network_config_path: repoRel(ctx.consumer.root, paths.configPath),
+        network_root: paths.networkOut,
+        providers_path: providersRel,
+      },
+      verifiedInputs: ['network_config_path', 'network_root', 'providers_path'],
+      outputs: {
+        deliverable_dir: repoRel(ctx.consumer.root, paths.artifactRoot),
+        log_path: repoRel(ctx.consumer.root, path.join(paths.wsSpec, 'logs', 'writing', PREP_SKILL, sessionLogName(ctx, 'capture-content-prep'))),
+      },
+      // The prep worker reports log-facts units prepare-briefs plus one
+      // chrome-<site> per site; the completion check requires the dispatched
+      // unit ids, so the handoff declares them.
+      extra: {
+        work: {
+          items: [
+            { unit_id: 'prepare-briefs' },
+            ...processedOrConfiguredSiteIds(paths).map((siteId) => ({ unit_id: 'chrome-' + siteId })),
+          ],
+        },
+      },
+      nextPhase: 'content-writing',
+    });
   }
 
-  const reviewDir = path.join(paths.controlRoot, 'content-verify');
-  const contentGate = runGatePhase(ctx.consumer, paths, {
-    networkId: ctx.networkId,
-    phaseName: 'content-verify',
-    gateSkill: CONTENT_GATE_SKILL,
-    gateScript: VERIFY_SCRIPT,
-    gateId: 'content-verify-gate-capture-1',
-    scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
-    scriptLogRel: null,
-    receiptRepairsAbs: path.join(reviewDir, 'repairs.accepted.content-verify-gate-capture-1.json'),
-    receiptLogRel: repoRel(ctx.consumer.root, path.join(reviewDir, 'content-verify-gate-capture-1.log.json')),
-  }, []);
-  if (contentGate.repairUnitIds.length !== 0) {
-    throw new Error('content-verify did not accept on the first pass: ' + JSON.stringify(contentGate.repairUnitIds));
+  if (atIndex <= 2) {
+    await runBatchPhase(
+      ctx, 'setup', paths, 'content-writing',
+      path.join(paths.controlRoot, 'content-handoffs', 'round-1'),
+      paths.networkOut + '/' + CONTENT_MANIFEST,
+      'content-finalize',
+    );
   }
-  ctx.gates.push({
-    gate_handoff_id: contentGate.id,
-    repairs_path: contentGate.repairsPath,
-    repairs_sha256: sha256File(contentGate.repairsPath),
-    repair_unit_ids: contentGate.repairUnitIds,
-    accepted: true,
-  });
-  advanceChecked(ctx.consumer.root, 'content-verify', '--gate-handoff', contentGate.handoffRel, 'network-photo-gate');
+
+  if (atIndex <= 3) {
+    runScript(ctx, FINALIZE_SCRIPT, [ctx.networkId], 'content-finalize');
+    advanceOrdinary(ctx.consumer.root, 'content-finalize', 'content-review');
+  }
+
+  if (atIndex <= 4) {
+    // content-review: real review session on the blueprint's phase inputs
+    // (live-replay's drive — update-replay skips this; the brief's content
+    // stages follow the live route).
+    const reviewPhase = (parseBlueprintPhases(WORKSPACE + '/' + BLUEPRINT) ?? fail('cannot parse ' + WORKSPACE + '/' + BLUEPRINT))
+      .find((phase) => phase.name === 'content-review') ?? fail(BLUEPRINT + ' has no content-review phase');
+    const writerHandoffDir = path.join(paths.controlRoot, 'content-handoffs', 'round-1');
+    const writerHandoffFile = fs.readdirSync(writerHandoffDir).filter((f) => f.endsWith('.json')).sort()[0]
+      ?? fail('content-review: no writer handoff under ' + writerHandoffDir);
+    const reviewHandoffAbs = path.join(paths.handoffDir, 'capture-content-review-' + String(ctx.attempt) + '.json');
+    const reviewInputs: Record<string, unknown> = {
+      ...reviewPhase.inputs,
+      previous_phase_handoff_path: repoRel(ctx.consumer.root, path.join(writerHandoffDir, writerHandoffFile)),
+      phase_handoff_path: repoRel(ctx.consumer.root, reviewHandoffAbs),
+    };
+    const reviewPin = readPinnedTier(ctx.consumer.root, REVIEW_SKILL);
+    writeJson(reviewHandoffAbs, {
+      $schema: 'handoff-v1',
+      id: 'capture-content-review-' + String(ctx.attempt),
+      skill: REVIEW_SKILL,
+      mode: 'blueprint',
+      blueprint: BLUEPRINT,
+      phase: 'content-review',
+      route: reviewPhase.route,
+      objective: 'Review the finished satellite copy for network ' + ctx.networkId + ' against each site editorial_identity and fix concrete defects in place.',
+      session_run: reviewPin,
+      inputs: reviewInputs,
+      verified_inputs: Object.keys(reviewInputs).filter((key) => key.endsWith('_path')),
+      outputs: {
+        deliverable_dir: paths.networkOut + '/',
+        log_path: repoRel(ctx.consumer.root, path.join(paths.wsSpec, 'logs', 'writing', REVIEW_SKILL, sessionLogName(ctx, 'capture-content-review'))),
+      },
+    });
+    const reviewRecord = await launchSkill(ctx, 'setup', REVIEW_SKILL, path.relative(ctx.consumer.root, reviewHandoffAbs));
+    if (!reviewRecord.dispatches.some((d) => d.skill === REVIEW_SKILL)) {
+      throw new Error('content-review: no ' + REVIEW_SKILL + ' dispatch captured');
+    }
+    const afterReview = readWorkspacePhase(paths);
+    if (afterReview.phase !== 'content-verify') {
+      throw new Error('content-review completion did not advance to content-verify (state says ' + afterReview.phase + ')');
+    }
+  }
+
+  if (atIndex <= 5) {
+    const install = runNpm(['exec', '--', 'playwright', 'install', 'chromium'], ctx.consumer.root);
+    if (install.code !== 0) {
+      throw new Error('playwright install chromium failed (exit ' + install.code + '): ' + install.stderr.slice(0, 1000));
+    }
+
+    const reviewDir = path.join(paths.controlRoot, 'content-verify');
+    const contentGate = runGatePhase(ctx.consumer, paths, {
+      networkId: ctx.networkId,
+      phaseName: 'content-verify',
+      gateSkill: CONTENT_GATE_SKILL,
+      gateScript: VERIFY_SCRIPT,
+      gateId: 'content-verify-gate-capture-1',
+      scriptRepairsAbs: path.join(paths.artifactRoot, '08-review', 'repairs.json'),
+      scriptLogRel: null,
+      receiptRepairsAbs: path.join(reviewDir, 'repairs.accepted.content-verify-gate-capture-1.json'),
+      receiptLogRel: repoRel(ctx.consumer.root, path.join(reviewDir, 'content-verify-gate-capture-1.log.json')),
+    }, []);
+    if (contentGate.repairUnitIds.length !== 0) {
+      throw new Error('content-verify did not accept on the first pass: ' + JSON.stringify(contentGate.repairUnitIds));
+    }
+    ctx.gates.push({
+      gate_handoff_id: contentGate.id,
+      repairs_path: contentGate.repairsPath,
+      repairs_sha256: sha256File(contentGate.repairsPath),
+      repair_unit_ids: contentGate.repairUnitIds,
+      accepted: true,
+    });
+    advanceChecked(ctx.consumer.root, 'content-verify', '--gate-handoff', contentGate.handoffRel, 'network-photo-gate');
+  }
 }
 
 // The leaf's novel stage: everything below is synthetic and labelled. The
@@ -730,7 +780,6 @@ async function stageCadence(ctx: CaptureCtx): Promise<void> {
   writeJson(path.join(ctx.evidenceDir, 'cycle', 'ledger.before.json'), ledgerBefore);
 
   await launchSkill(ctx, 'cadence', CADENCE_SKILL, '');
-  releaseLease(ctx.consumer.root);
 
   const after = await checkpoint(replay, 'after-cadence', intended);
   const violations = compareCheckpoints(before, after, 'cadence');
@@ -777,7 +826,7 @@ async function stageUpdateRun(ctx: CaptureCtx): Promise<void> {
     verifiedInputs: ['network_config_path', 'output_path'],
     outputs: {
       deliverable_dir: repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '00-network')),
-      log_path: repoRel(ctx.consumer.root, path.join(paths.wsSpec, 'logs', 'architecture', RESEARCH_SKILL, today() + '-capture-research-update.md')),
+      log_path: repoRel(ctx.consumer.root, path.join(paths.wsSpec, 'logs', 'architecture', RESEARCH_SKILL, sessionLogName(ctx, 'capture-research-update'))),
     },
     nextPhase: 'network-plan',
   });
@@ -801,7 +850,15 @@ async function stageUpdateRun(ctx: CaptureCtx): Promise<void> {
     verifiedInputs: ['network_config_path', 'network_root', 'providers_path'],
     outputs: {
       deliverable_dir: repoRel(ctx.consumer.root, paths.artifactRoot),
-      log_path: repoRel(ctx.consumer.root, path.join(paths.wsSpec, 'logs', 'writing', PREP_SKILL, today() + '-capture-content-prep-update.md')),
+      log_path: repoRel(ctx.consumer.root, path.join(paths.wsSpec, 'logs', 'writing', PREP_SKILL, sessionLogName(ctx, 'capture-content-prep-update'))),
+    },
+    extra: {
+      work: {
+        items: [
+          { unit_id: 'prepare-briefs' },
+          ...processedOrConfiguredSiteIds(paths).map((siteId) => ({ unit_id: 'chrome-' + siteId })),
+        ],
+      },
     },
     nextPhase: 'content-writing',
   });
@@ -1027,10 +1084,18 @@ async function main(): Promise<void> {
     consumer = state.consumer;
     if (!fs.existsSync(consumer.root)) fail('persisted consumer root missing: ' + consumer.root);
   }
-  const ctx: CaptureCtx = { consumer, evidenceDir, networkId: state.network_id ?? '', sessions: state.sessions, gates: [] };
+  state.attempt = (state.attempt ?? 0) + 1;
+  writeState(evidenceDir, state);
+  const ctx: CaptureCtx = { consumer, evidenceDir, networkId: state.network_id ?? '', sessions: state.sessions, gates: [], attempt: state.attempt };
 
   const stageIndex = (name: string): number => STAGES.findIndex((stage) => stage.name === name);
   const startAt = fromStage === null ? 0 : stageIndex(fromStage);
+  if (fromStage !== null) {
+    // A resume reruns from the named stage: clear the recorded failure and
+    // every downstream status so the loop does not skip straight to final.
+    delete state.stage_error;
+    for (const stage of STAGES.slice(startAt)) delete state.stages[stage.name];
+  }
   let exitCode = 0;
 
   for (const stage of STAGES) {
