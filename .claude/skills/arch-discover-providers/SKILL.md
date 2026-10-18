@@ -107,7 +107,7 @@ Required inputs are `network_config_path` and `output_path`. Optional inputs are
 ## Process
 
 1. Load and validate the handoff, then read the network config at `network_config_path`.
-2. Run the `finalize/build-pools-file` preflight first: `bun scripts/build-pools.ts --check` before any WebSearch session. Exit 0 means the frozen pools and citations are valid: complete with no session and no write. Exit 1 surfaces `HALT: <CODE>: <detail>` verbatim. Exit 3 (`EMPTY`) proceeds to the session.
+2. Run the `finalize/build-pools-file` preflight first: `bun scripts/build-pools.ts --check` before any WebSearch session. Exit 0 means the frozen pools and citations are valid and the draw preview plus `dilutor-eligibility.json` gate passed: complete with no session and no write. Exit 1 surfaces `HALT: <CODE>: <detail>` verbatim. Exit 3 (`EMPTY`) proceeds to the session. Exit 4 (`MISSING dilutor-eligibility.json`, `STALE <config|citations|pages>`, `INVALID <detail>`) means the pools are valid but the fit evidence is not: resume at `finalize/dilutor-fit` and run it to completion.
 3. Execute `discovery/search-providers`: collect the distinct `target_city` of `review_or_comparison` sites; with none, write empty observations and skip provider WebSearch; otherwise search `<client.industry> in <target_city>` per city and write `provider-observations.json` to `output_path`.
 4. Execute `discovery/search-pools-citations` in the same session: run the fixed query templates per pool kind and write `pool-observations.json` to `output_path`.
 5. Execute `finalize/build-providers-file`: run `bun scripts/build-providers.ts` with the handoff inputs, surface any `HALT: <CODE>: <detail>` verbatim, and verify `providers.json` exists.
@@ -140,11 +140,11 @@ Before completing, verify:
 - `min_providers` and `operator_ranking` reached the script unchanged.
 - Any script halt was surfaced verbatim with its code, detail, and any comparison table.
 - `provider-observations.json` and `providers.json` exist under `output_path`.
-- `build-pools.ts --check` ran before any WebSearch session and its exit code was obeyed: 0 completed with no session and no write, 1 halted verbatim, 3 proceeded.
+- `build-pools.ts --check` ran before any WebSearch session and its exit code was obeyed: 0 completed with no session and no write, 1 halted verbatim, 3 proceeded, 4 resumed at `finalize/dilutor-fit`.
 - Every `pool-observations.json` entry carries an https `source_url` plus `observed_at`; unsourced values were dropped and no value, slug, question, neighborhood, or URL was invented.
 - `slug_pools` entries carry `page_kind` plus `route_key` taken from build script error output, never from running plan code.
 - One WebSearch session covered providers plus pools plus citations; no file, path, or script imported an Anthropic SDK or API adapter.
 - After a build, `pools/` plus `citations.json` exist under `output_path`.
-- `dilutor-fit.ts --check` printed `OK <n> pages` before completing; a `MISSING`, `STALE` or `INVALID` verdict resumed at `finalize/dilutor-fit` and never passed as fitted.
+- `dilutor-fit.ts --check` printed `OK <n> pages` before completing; a `MISSING`, `STALE` or `INVALID` verdict, from `dilutor-fit.ts --check` or from the `build-pools.ts --check` exit 4 that carries the same verdicts, resumed at `finalize/dilutor-fit` and never passed as fitted.
 - Every `dilutor-eligibility.json` page carries its judged eligible subset from `fit-input.json`; no judgment covered a page outside the preview or a URL outside `citations.json`.
 - The execution log exists on disk.

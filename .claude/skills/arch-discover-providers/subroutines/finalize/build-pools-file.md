@@ -14,19 +14,12 @@ bun scripts/build-pools.ts --check \
   --output-dir <output_path>
 ```
 
-Obey the exit-code trio:
+Obey the exit codes:
 
-- Exit 0, stdout `OK <n> files pass`: every expected frozen file exists and validates. Run no session and write nothing. Then run the fit check before completing, from the skill directory:
-
-```bash
-bun scripts/dilutor-fit.ts --check \
-  --network-config <network_config_path> \
-  --output-dir <output_path>
-```
-
-`OK <n> pages` (exit 0) completes with every `00-network` byte unchanged. `MISSING dilutor-eligibility.json`, `STALE <config|citations|pages>` or `INVALID <detail>` (exit 1) means the fit evidence is absent, bound to inputs that have since moved, or invalid: resume at `finalize/dilutor-fit` and run it to completion. Pools present with eligibility absent never pass as fitted and never halt this step.
-- Exit 1, stderr `HALT: <CODE>: <detail>`: partial or invalid frozen state. `FROZEN_POOLS_INVALID` names the file plus the failed rule (missing file, parse failure, schema, vocabulary, uniqueness, size below need, or source rule); `POOL_SMELL_FAILED` names a frozen file whose copy violates a smell rule, with detail `<pools-relative path>: <field>: <rule>` (for example `pools/slug-pools/topn_list/local_expert.json: slugs: formulaic pattern: top-5-...`); `POOLS_SCHEMA_INVALID` reports a config failure. Surface the stderr line verbatim, halt, and write nothing. The remedy for `POOL_SMELL_FAILED` is cleaner sourced entries in the observations followed by a rebuild of the frozen files, never a hand edit. Frozen pools are never regenerated from a new draw because that would move planned slugs.
+- Exit 0, stdout `OK <n> files pass`: every expected frozen file exists and validates, and the shared page draw preview plus the `dilutor-eligibility.json` gate passed, so `network-plan` accepts these pools on the same inputs. Run no session and write nothing; complete with every `00-network` byte unchanged.
+- Exit 1, stderr `HALT: <CODE>: <detail>`: partial or invalid frozen state, or a draw and fit gate that could not pass. `FROZEN_POOLS_INVALID` names the file plus the failed rule (missing file, parse failure, schema, vocabulary, uniqueness, size below need, or source rule); `POOL_SMELL_FAILED` names a frozen file whose copy violates a smell rule, with detail `<pools-relative path>: <field>: <rule>` (for example `pools/slug-pools/topn_list/local_expert.json: slugs: formulaic pattern: top-5-...`); `POOLS_SCHEMA_INVALID` reports a config failure; `POOL_DRAWS_UNCERTIFIED` names a missing peer input the draw needs; `POOL_DRAWS_FAILED` reports one line per site as `<site_id>: <CODE> <detail> [need <n>] [have <n>]`, with `<site_id>: blocked` for later dependent sites and `<site_id>: independent: ...` for sites the failure does not reach; `POOL_FIT_SHORTAGE` reports `<site_id>/<slug>: subject <subject> need <count> candidates <n>`, one line per short page. Surface the stderr line verbatim, halt, and write nothing. The remedy is fixing the named pools or the eligibility judgment and rerunning, never a hand edit; for `POOL_SMELL_FAILED` cleaner sourced entries in the observations followed by a rebuild of the frozen files. Frozen pools are never regenerated from a new draw because that would move planned slugs.
 - Exit 3, stdout `EMPTY`: no file under `<output_path>/pools/` and no `<output_path>/citations.json`. Continue to the search session, then run the build below.
+- Exit 4, stdout `MISSING dilutor-eligibility.json`, `STALE <config|citations|pages>` or `INVALID <detail>`: the frozen pools are valid; the fit evidence is absent, bound to inputs that have since moved, or invalid. Resume at `finalize/dilutor-fit` and run it to completion. This is never a halt and never a rebuild of the pools, and pools present with eligibility absent never pass as fitted.
 
 2. Build, after `<output_path>/pool-observations.json` exists. Run from the skill directory:
 
