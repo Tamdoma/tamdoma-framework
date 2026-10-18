@@ -6,7 +6,9 @@ import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-ca
 import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
 import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-config-fixture';
-import type { SatelliteNetworkConfig, SiteDomainConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import type { NetworkLedger, SatelliteHostingPoolEntry, SatelliteNetworkConfig, SiteDomainConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { pickHostingAccount } from '../../dev-cf-pages-deploy/subroutines/prep/pick-hosting-account';
+import { assignedHostingAccounts } from '../../dev-cf-domain-purchase/libraries/purchase-approval';
 import { runInit, siteSeed } from '../scripts/init';
 
 const project = createTempProjectRoot('plan-init-');
@@ -84,6 +86,8 @@ interface FixtureLedgerSite {
   drip_state: string;
   drip_last_run_ts: string | null;
   last_updated_at: string;
+  cf_hosting_label?: string;
+  cf_account_id?: string;
   handed_off?: boolean;
 }
 
@@ -196,10 +200,12 @@ test('fresh init creates a 0.4.0 ledger, seeds and one network-init entry', asyn
   const configPath = writeConfig(defaultConfig);
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
 
+  const writtenConfig = JSON.parse(readFileSync(defaultConfigPath), 'utf8') as SatelliteNetworkConfig;
+  const writtenConfigHash = sha256(stableJsonForHash(writtenConfig as never));
   const ledger = readLedger();
   expect(ledger._schema_version === '0.4.0', 'the ledger header should come from newLedgerHeader').toBe(true);
   expect(ledger.network_id === networkId, 'ledger should carry the config network_id').toBe(true);
-  expect(ledger.config_hash === defaultConfigHash, 'config_hash should be sha256 of the stable config JSON').toBe(true);
+  expect(ledger.config_hash === writtenConfigHash, 'config_hash should be sha256 of the stable config JSON init wrote').toBe(true);
   expect(ledger.created_at === NOW && ledger.updated_at === NOW, 'timestamps should use --now').toBe(true);
   expect(ledger.sites.length === 2, 'the ledger should list both config sites').toBe(true);
   const site1 = ledger.sites.find((site) => site.site_id === 'site-1');
@@ -210,10 +216,10 @@ test('fresh init creates a 0.4.0 ledger, seeds and one network-init entry', asyn
   expect(ledger.phase_log.length === 1, 'init should append exactly one phase_log entry').toBe(true);
   const entry = ledger.phase_log[0];
   expect(entry.phase === 'network-init' && entry.site_id === null, 'the entry should be a network-init record').toBe(true);
-  expect(entry.input_hash === defaultConfigHash, 'the entry input_hash should be the config hash').toBe(true);
+  expect(entry.input_hash === writtenConfigHash, 'the entry input_hash should be the written config hash').toBe(true);
 
   const seeds = JSON.parse(readFileSync(seedsPath, 'utf8')) as { seed: string; sites: string[] };
-  expect(seeds.seed === defaultConfigHash, 'persona-seeds seed should be the config hash').toBe(true);
+  expect(seeds.seed === writtenConfigHash, 'persona-seeds seed should be the written config hash').toBe(true);
   expect(seeds.sites.join(',') === 'site-1,site-2', 'persona-seeds should list site ids in config order').toBe(true);
 });
 
@@ -259,13 +265,14 @@ test('a rerun with a different config halts naming both hashes and writes nothin
   const configPath = writeConfig(defaultConfig);
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const ledgerBytes = readFileSync(ledgerPath);
+  const recordedHash = sha256(stableJsonForHash(JSON.parse(readFileSync(configPath), 'utf8') as never));
   const changed = testConfig({ sites: [schemaSite('site-1', { mode: 'new', preferred_name: 'changed.example' })] });
   const changedHash = sha256(stableJsonForHash(changed as never));
   const changedPath = join(project.root, 'config-changed.json');
   writeJson(changedPath, changed);
   const message = await haltMessage(changedPath);
   expect(message.includes('CONFIG_HASH_MISMATCH'), 'a changed config should halt naming the drift, got: ' + message).toBe(true);
-  expect(message.includes(defaultConfigHash) && message.includes(changedHash), 'the halt should name both hashes, got: ' + message).toBe(true);
+  expect(message.includes(recordedHash) && message.includes(changedHash), 'the halt should name both hashes, got: ' + message).toBe(true);
   expect(readFileSync(ledgerPath).equals(ledgerBytes), 'a changed-config halt must not touch the ledger').toBe(true);
 });
 
@@ -376,6 +383,216 @@ test('the CLI entry exits 1 with the typed error on a halt', () => {
   expect(result.status === 1, 'a halting init should exit 1, got: ' + result.status).toBe(true);
   expect(result.stderr.includes('NETWORK_BINDING_MISMATCH'), 'stderr should carry the halt, got: ' + result.stderr).toBe(true);
   expect(existsSync(ledgerPath), 'a halted CLI run must not create the ledger').toBe(false);
+});
+
+function poolEntries(count: number): SatelliteHostingPoolEntry[] {
+  return Array.from({ length: count }, (_, index) => ({
+    cf_hosting_label: 'acct-' + String.fromCharCode(97 + index),
+    account_id: 'account-' + String.fromCharCode(97 + index),
+    account_id_env: 'CF_ACCT_' + String.fromCharCode(65 + index) + '_ACCOUNT_ID',
+    api_token_env: 'CF_ACCT_' + String.fromCharCode(65 + index) + '_API_TOKEN'
+  }));
+}
+
+function labelOf(config: SatelliteNetworkConfig, siteId: string): string | undefined {
+  return config.per_site_overrides.find((override) => override.site_id === siteId)?.overrides.cf_hosting_label;
+}
+
+function accountOf(config: SatelliteNetworkConfig, siteId: string): string | undefined {
+  const label = labelOf(config, siteId);
+  return config.infrastructure?.cf_hosting_pool?.find((entry) => entry.cf_hosting_label === label)?.account_id;
+}
+
+function writtenConfigAt(path: string): SatelliteNetworkConfig {
+  return JSON.parse(readFileSync(path, 'utf8')) as SatelliteNetworkConfig;
+}
+
+test('fresh init freezes one distinct label per site before hashing', async () => {
+  resetRoots();
+  const config = testConfig({
+    sites: [
+      schemaSite('site-1', { mode: 'new', preferred_name: 'one.example' }),
+      schemaSite('site-2', { mode: 'new', preferred_name: 'two.example' }),
+      schemaSite('site-3', { mode: 'new', preferred_name: 'three.example' })
+    ]
+  });
+  config.infrastructure = { ...config.infrastructure, cf_hosting_pool: poolEntries(4) };
+  const configPath = writeConfig(config);
+  const inputBytes = readFileSync(configPath);
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+
+  const written = writtenConfigAt(configPath);
+  expect(inputBytes.equals(readFileSync(configPath)), 'init must rewrite the config with frozen labels').toBe(false);
+  const labels = written.sites.map((site) => labelOf(written, site.site_id));
+  expect(labels.every((label) => typeof label === 'string' && label.length > 0), 'every site should get a label, got: ' + JSON.stringify(labels)).toBe(true);
+  const accounts = written.sites.map((site) => accountOf(written, site.site_id));
+  expect(new Set(accounts).size === 3, 'the three sites should land on three distinct accounts, got: ' + JSON.stringify(accounts)).toBe(true);
+
+  const writtenHash = sha256(stableJsonForHash(written as never));
+  const ledger = readLedger();
+  expect(ledger.config_hash === writtenHash, 'config_hash should hash the written labeled config').toBe(true);
+  const seeds = JSON.parse(readFileSync(seedsPath, 'utf8')) as { seed: string };
+  expect(seeds.seed === writtenHash, 'the persona-seeds seed should hash the written labeled config').toBe(true);
+
+  const configBytes = readFileSync(configPath);
+  const ledgerBytes = readFileSync(ledgerPath);
+  const seedsBytes = readFileSync(seedsPath);
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  expect(readFileSync(configPath).equals(configBytes), 'a rerun must not rewrite the config').toBe(true);
+  expect(readFileSync(ledgerPath).equals(ledgerBytes), 'a rerun must not rewrite the ledger').toBe(true);
+  expect(readFileSync(seedsPath).equals(seedsBytes), 'a rerun must not rewrite the seeds').toBe(true);
+});
+
+test('an explicit label is kept and unlabeled sites take unreserved accounts', async () => {
+  resetRoots();
+  const config = testConfig({
+    sites: [
+      schemaSite('site-1', { mode: 'new', preferred_name: 'one.example' }),
+      schemaSite('site-2', { mode: 'new', preferred_name: 'two.example' })
+    ],
+    per_site_overrides: [{
+      site_id: 'site-2',
+      overrides: { cf_hosting_label: 'acct-a', domain: { mode: 'existing', preferred_name: 'override.example' } }
+    }]
+  });
+  config.infrastructure = { ...config.infrastructure, cf_hosting_pool: poolEntries(2) };
+  const configPath = writeConfig(config);
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+
+  const written = writtenConfigAt(configPath);
+  expect(labelOf(written, 'site-2') === 'acct-a', 'site-2 keeps its explicit label').toBe(true);
+  expect(accountOf(written, 'site-2') === 'account-a', 'site-2 stays on account A').toBe(true);
+  const site2Override = written.per_site_overrides.find((override) => override.site_id === 'site-2');
+  expect(site2Override?.overrides.domain?.preferred_name === 'override.example', 'the label merge keeps the domain override').toBe(true);
+  expect(labelOf(written, 'site-1') === 'acct-b', 'site-1 takes the first unreserved account, got: ' + String(labelOf(written, 'site-1'))).toBe(true);
+  expect(accountOf(written, 'site-1') === 'account-b', 'site-1 lands on account B').toBe(true);
+});
+
+test('the picker and purchase resolver return the frozen account per site', async () => {
+  resetRoots();
+  const config = testConfig({
+    sites: [
+      schemaSite('site-1', { mode: 'new', preferred_name: 'one.example' }),
+      schemaSite('site-2', { mode: 'new', preferred_name: 'two.example' }),
+      schemaSite('site-3', { mode: 'new', preferred_name: 'three.example' })
+    ]
+  });
+  config.infrastructure = { ...config.infrastructure, cf_hosting_pool: poolEntries(4) };
+  const configPath = writeConfig(config);
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+
+  const written = writtenConfigAt(configPath);
+  const ledger = JSON.parse(readFileSync(ledgerPath, 'utf8')) as unknown as NetworkLedger;
+  const siteIds = written.sites.map((site) => site.site_id);
+  const assigned = assignedHostingAccounts(written, ledger, siteIds);
+  for (const siteId of siteIds) {
+    const frozen = accountOf(written, siteId);
+    expect(pickHostingAccount(written, ledger, siteId).account_id === frozen, 'the picker should return the frozen account for ' + siteId).toBe(true);
+    expect(assigned.get(siteId)?.account_id === frozen, 'the purchase resolver should return the frozen account for ' + siteId).toBe(true);
+  }
+});
+
+test('a pool smaller than the site count halts with no writes', async () => {
+  resetRoots();
+  const config = testConfig({
+    sites: [
+      schemaSite('site-1', { mode: 'new', preferred_name: 'one.example' }),
+      schemaSite('site-2', { mode: 'new', preferred_name: 'two.example' }),
+      schemaSite('site-3', { mode: 'new', preferred_name: 'three.example' })
+    ]
+  });
+  config.infrastructure = { ...config.infrastructure, cf_hosting_pool: poolEntries(2) };
+  const configPath = writeConfig(config);
+  const inputBytes = readFileSync(configPath);
+  const message = await haltMessage(configPath);
+  expect(message.includes('INIT_HOSTING_POOL_EXHAUSTED'), 'an undersized pool should halt, got: ' + message).toBe(true);
+  expect(readFileSync(configPath).equals(inputBytes), 'the halt must leave the config byte-identical').toBe(true);
+  expect(existsSync(ledgerPath), 'the halt must not create the ledger').toBe(false);
+  expect(existsSync(seedsPath), 'the halt must not write the seeds').toBe(false);
+});
+
+test('two labels on one account halt with no writes', async () => {
+  resetRoots();
+  const config = testConfig({
+    sites: [
+      schemaSite('site-1', { mode: 'new', preferred_name: 'one.example' }),
+      schemaSite('site-2', { mode: 'new', preferred_name: 'two.example' })
+    ],
+    per_site_overrides: [
+      { site_id: 'site-1', overrides: { cf_hosting_label: 'label-a' } },
+      { site_id: 'site-2', overrides: { cf_hosting_label: 'label-b' } }
+    ]
+  });
+  config.infrastructure = {
+    ...config.infrastructure,
+    cf_hosting_pool: [
+      { cf_hosting_label: 'label-a', account_id: 'shared-account', account_id_env: 'CF_A_ACCOUNT_ID', api_token_env: 'CF_A_API_TOKEN' },
+      { cf_hosting_label: 'label-b', account_id: 'shared-account', account_id_env: 'CF_B_ACCOUNT_ID', api_token_env: 'CF_B_API_TOKEN' },
+      { cf_hosting_label: 'label-c', account_id: 'third-account', account_id_env: 'CF_C_ACCOUNT_ID', api_token_env: 'CF_C_API_TOKEN' }
+    ]
+  };
+  const configPath = writeConfig(config);
+  const inputBytes = readFileSync(configPath);
+  const message = await haltMessage(configPath);
+  expect(message.includes('INIT_HOSTING_ACCOUNT_COLLISION'), 'two sites resolving to one account should halt, got: ' + message).toBe(true);
+  expect(message.includes('site-1') && message.includes('site-2'), 'the halt should name the colliding sites, got: ' + message).toBe(true);
+  expect(message.includes('shared-account'), 'the halt should name the shared account, got: ' + message).toBe(true);
+  expect(readFileSync(configPath).equals(inputBytes), 'the halt must leave the config byte-identical').toBe(true);
+  expect(existsSync(ledgerPath), 'the halt must not create the ledger').toBe(false);
+  expect(existsSync(seedsPath), 'the halt must not write the seeds').toBe(false);
+});
+
+test('an override naming a label absent from the pool halts with no writes', async () => {
+  resetRoots();
+  const config = testConfig({
+    per_site_overrides: [{ site_id: 'site-1', overrides: { cf_hosting_label: 'not-in-pool' } }]
+  });
+  config.infrastructure = { ...config.infrastructure, cf_hosting_pool: poolEntries(2) };
+  const configPath = writeConfig(config);
+  const inputBytes = readFileSync(configPath);
+  const message = await haltMessage(configPath);
+  expect(message.includes('INVALID_HOSTING_LABEL'), 'an unknown label should halt, got: ' + message).toBe(true);
+  expect(message.includes('not-in-pool'), 'the halt should name the label, got: ' + message).toBe(true);
+  expect(readFileSync(configPath).equals(inputBytes), 'the halt must leave the config byte-identical').toBe(true);
+  expect(existsSync(ledgerPath), 'the halt must not create the ledger').toBe(false);
+  expect(existsSync(seedsPath), 'the halt must not write the seeds').toBe(false);
+});
+
+test('an existing ledger prints the sharing diagnostic on stderr and writes nothing', async () => {
+  resetRoots();
+  const config = testConfig({
+    sites: Array.from({ length: 10 }, (_, index) =>
+      schemaSite('site-' + (index + 1), { mode: 'new', preferred_name: 'site' + (index + 1) + '.example' }))
+  });
+  const configPath = writeConfig(config);
+  const sites = Array.from({ length: 10 }, (_, index) => ({
+    ...ledgerSite('site-' + (index + 1), 'built'),
+    cf_hosting_label: index % 2 === 0 ? 'cf-pages-a' : 'cf-pages-b',
+    cf_account_id: index % 2 === 0 ? '00000000000000000000000000000001' : '00000000000000000000000000000002'
+  }));
+  const ledger = { ...existingLedger(sites), config_hash: sha256(stableJsonForHash(config as never)) };
+  writeJson(ledgerPath, ledger);
+  const ledgerBytes = readFileSync(ledgerPath);
+  const configBytes = readFileSync(configPath);
+
+  const result = await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  expect(result === ledgerPath, 'the existing-ledger run should return the ledger path').toBe(true);
+  expect(readFileSync(ledgerPath).equals(ledgerBytes), 'the existing-ledger run must not rewrite the ledger').toBe(true);
+  expect(readFileSync(configPath).equals(configBytes), 'the existing-ledger run must not rewrite the config').toBe(true);
+  expect(existsSync(seedsPath), 'the existing-ledger run must not write the seeds').toBe(false);
+
+  const cli = spawnSync(process.execPath, [
+    resolve(import.meta.dir, '../scripts/init.ts'),
+    '--config', configPath,
+    '--control-root', controlRoot,
+    '--artifact-root', artifactRoot,
+    '--now', NOW
+  ], { encoding: 'utf8', env: { ...process.env } });
+  expect(cli.status === 0, 'the CLI should exit 0, got stderr: ' + cli.stderr).toBe(true);
+  expect(cli.stdout.trim() === ledgerPath, 'stdout should be only the ledger path, got: ' + cli.stdout).toBe(true);
+  expect(cli.stderr.includes('INIT_HOSTING_SHARING'), 'stderr should carry the sharing diagnostic, got: ' + cli.stderr).toBe(true);
+  expect(cli.stderr.includes('00000000000000000000000000000001') && cli.stderr.includes('site-1'), 'the diagnostic should name the shared account and its sites, got: ' + cli.stderr).toBe(true);
+  expect(readFileSync(ledgerPath).equals(ledgerBytes), 'the CLI run must not rewrite the ledger').toBe(true);
 });
 
 afterAll(() => {
