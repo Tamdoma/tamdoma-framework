@@ -119,35 +119,57 @@ describe("recorded ingest session on the full-tier G2b bundle (replay)", () => {
     expect(gaps.length).toBe(0);
   });
 
-  test("images_all drives image-asset findings with Dimensions and no alt-text conclusions", () => {
+  test("images_all drives image-asset findings with the Dimensions column and no alt-text conclusions", () => {
     const findings = readJson(findingsPath) as {
-      findings: { category?: string; source_file?: string; evidence?: unknown }[];
+      findings: { category?: string; source_file?: string; evidence?: Record<string, unknown> }[];
     };
     const all = findings.findings ?? [];
     const fromImagesAll = all.filter((f) => f.source_file === "images_all.csv");
     const asset = fromImagesAll.filter((f) => f.category === "image-asset");
     expect(asset.length, "images_all.csv should yield image-asset facts").toBeGreaterThan(0);
-    expect(asset.some((f) => JSON.stringify(f.evidence).includes("Dimensions"))).toBe(true);
+    expect(
+      asset.every((f) => f.evidence !== undefined && "dimensions" in f.evidence),
+      "image-asset findings carry the real 24.3 Dimensions column value",
+    ).toBe(true);
     const alt = fromImagesAll.filter((f) => f.category === "image-alt");
     expect(alt.length, "alt-text conclusions stay with images_missing_alt_text.csv").toBe(0);
   });
 
-  test("pagination uses the quoted rel columns; near-duplicate cells are unavailable, not defects", () => {
+  test("pagination_all was read through the handler; empty rel columns yield no findings, not a gap", () => {
     const findings = readJson(findingsPath) as {
-      findings: { category?: string; evidence?: unknown; handler?: string }[];
+      findings: { category?: string; source_file?: string; handler?: string }[];
     };
     const all = findings.findings ?? [];
-    const pagination = all.filter((f) => f.category === "pagination");
-    const json = JSON.stringify(all);
-    expect(json.includes('rel="next" 1') || json.includes("rel=\\\"next\\\" 1"), "pagination evidence should name the quoted rel columns").toBe(true);
-    expect(pagination.length).toBeGreaterThanOrEqual(0);
-    const nearDupeDefects = all.filter(
-      (f) => f.category === "content-quality" && JSON.stringify(f.evidence ?? {}).toLowerCase().includes("near duplicat") && JSON.stringify(f.evidence ?? {}).match(/\b0\b/) !== null && !JSON.stringify(f.evidence ?? {}).toLowerCase().includes("unavailable"),
+    const paginationGaps = all.filter(
+      (f) =>
+        (f.category === "data_not_available" || f.category === "unrecognized-export") &&
+        String(f.source_file ?? "") === "pagination_all.csv",
     );
+    expect(paginationGaps, "pagination_all.csv is a handled file, present or empty it is never a gap").toEqual([]);
+    // The G2b crawl has zero rel=next/prev values (0/57 rows), so correct
+    // extraction emits no pagination findings; prove the file was actually
+    // read through the recorded transcript rather than skipped.
+    const transcript = readFileSync(join(G2B_RECORDING, "01-ingest", "transcript-child.jsonl"), "utf8");
+    expect(transcript.includes("pagination_all.csv"), "child transcript shows pagination_all.csv was read").toBe(true);
+  });
+
+  test("empty near-duplicate cells are unavailable measurements, not defects", () => {
+    const findings = readJson(findingsPath) as {
+      findings: { category?: string; evidence?: Record<string, unknown> }[];
+    };
+    const all = findings.findings ?? [];
+    const notes = all.filter((f) => {
+      const unavailable = (f.evidence?.unavailable_columns ?? []) as string[];
+      return Array.isArray(unavailable) && unavailable.includes("No. Near Duplicates");
+    });
     expect(
-      nearDupeDefects.length,
-      "empty No. Near Duplicates cells are unavailable measurements, not zero-defect counts",
-    ).toBe(0);
+      notes.length,
+      "a coverage note names No. Near Duplicates as an unavailable measurement",
+    ).toBeGreaterThan(0);
+    const zeroDefects = all.filter(
+      (f) => f.category === "content-quality" && JSON.stringify(f.evidence ?? {}).toLowerCase().includes("near duplicat") && !("unavailable_columns" in (f.evidence ?? {})),
+    );
+    expect(zeroDefects, "empty cells are never counted as defects").toEqual([]);
   });
 
   test("no data_not_available names the full-tier promised handlers", () => {
