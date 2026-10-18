@@ -1,0 +1,104 @@
+{
+  "status": "MISSING",
+  "draft_handoff": {
+    "$schema": "handoff-v1",
+    "id": "3ae80c4c-76ea-4c72-b77e-4449a31ed779",
+    "mode": "blueprint",
+    "skill": "write-draft-landing-copy",
+    "inputs": {
+      "campaign_brief_path": "/.spec/shared/business/campaigns/brief.md",
+      "audience_path": "/.spec/shared/business/goals/audience.md",
+      "conversion_path": "/.spec/shared/business/goals/conversion.md",
+      "voc_research_path": "/.spec/shared/business/voc/research.md"
+    },
+    "outputs": {
+      "deliverable_dir": "/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/month-end-close-review/",
+      "log_path": "/.spec/workspaces/landing-pages/logs/writing/write-draft-landing-copy/2026-10-18-month-end-close-review-execution-missing-execution.md"
+    },
+    "blueprint": "advertising-landing-page",
+    "phase": "copy-execution",
+    "scope": "execution",
+    "objective": "Write the Ledgerline free month-end close review landing page copy from the prepared packet.",
+    "route": "execution"
+  },
+  "resolved_fields": [
+    {
+      "key": "campaign_brief_path",
+      "status": "RESOLVED",
+      "source": "blueprint_phase",
+      "verification_required": true,
+      "value": "/.spec/shared/business/campaigns/brief.md"
+    },
+    {
+      "key": "audience_path",
+      "status": "RESOLVED",
+      "source": "blueprint_phase",
+      "verification_required": true,
+      "value": "/.spec/shared/business/goals/audience.md"
+    },
+    {
+      "key": "conversion_path",
+      "status": "RESOLVED",
+      "source": "blueprint_phase",
+      "verification_required": true,
+      "value": "/.spec/shared/business/goals/conversion.md"
+    },
+    {
+      "key": "voc_research_path",
+      "status": "RESOLVED",
+      "source": "shared_business",
+      "verification_required": true,
+      "value": "/.spec/shared/business/voc/research.md"
+    }
+  ],
+  "ambiguous_fields": [],
+  "missing_fields": [
+    {
+      "key": "section_sequence_path",
+      "status": "MISSING",
+      "source": "skill_manifest",
+      "verification_required": true,
+      "producer_skill": "write-draft-landing-copy"
+    }
+  ],
+  "verification_actions": [
+    {
+      "key": "campaign_brief_path",
+      "action": "glob",
+      "target": "/.spec/shared/business/campaigns/brief.md",
+      "reason": "existing handoff path-backed input must be verified before spawn"
+    },
+    {
+      "key": "audience_path",
+      "action": "glob",
+      "target": "/.spec/shared/business/goals/audience.md",
+      "reason": "existing handoff path-backed input must be verified before spawn"
+    },
+    {
+      "key": "conversion_path",
+      "action": "glob",
+      "target": "/.spec/shared/business/goals/conversion.md",
+      "reason": "existing handoff path-backed input must be verified before spawn"
+    },
+    {
+      "key": "voc_research_path",
+      "action": "glob",
+      "target": "/.spec/shared/business/voc/research.md",
+      "reason": "canonical path-backed input must be verified before spawn"
+    },
+    {
+      "key": "section_sequence_path",
+      "action": "glob",
+      "target": "/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/month-end-close-review/prep/section-sequence.md",
+      "reason": "candidate path must be verified before handoff writing"
+    }
+  ],
+  "orchestrator_next_steps": [
+    {
+      "type": "producer_skill",
+      "field": "section_sequence_path",
+      "producer_skill": "write-draft-landing-copy",
+      "message": "Resolve required input section_sequence_path"
+    }
+  ]
+}
