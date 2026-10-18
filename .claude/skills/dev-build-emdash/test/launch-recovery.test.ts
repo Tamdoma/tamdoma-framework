@@ -327,6 +327,17 @@ for (const pending of pendingStates) {
     const record = JSON.parse(await readFile(fixture.recordPath, "utf8")) as GateRecord;
     expect(record.closed_at).toBeNull();
     expect(existsSync(fixture.credsPath)).toBe(true);
+    // The trigger was deleted and re-read before the builds poll began, and
+    // the full 600 s wait budget was spent before the refusal: 40 sleeps of
+    // 15 s with a builds read at each boundary.
+    const deleteIdx = stub.order.indexOf("deleteBuildTrigger:" + PROD_TRIGGER);
+    const triggerRereadIdx = stub.order.indexOf("listWorkerTriggers", deleteIdx);
+    const pollIdx = stub.order.indexOf("listWorkerBuilds", deleteIdx);
+    expect(deleteIdx).toBeGreaterThanOrEqual(0);
+    expect(triggerRereadIdx).toBeGreaterThan(deleteIdx);
+    expect(pollIdx).toBeGreaterThan(triggerRereadIdx);
+    expect(stub.sleeps).toEqual(new Array(40).fill(15_000));
+    expect(stub.order.slice(-41)).toEqual(new Array(41).fill("listWorkerBuilds"));
   });
 }
 
