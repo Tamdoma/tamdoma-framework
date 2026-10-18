@@ -19,6 +19,7 @@ import {
   launchSkillSession,
   type SessionRecord,
   type SkillDispatchRecord,
+  type TierCheck,
   type TranscriptEntry,
 } from '../../../../../workflow/scripts/lib/session-trace';
 import type { ReplayConsumer } from '../../../../../workflow/scripts/lib/satellite-replay-consumer';
@@ -66,6 +67,7 @@ export const REPLAY_TEST_RELS: readonly string[] = [
   '.claude/hooks/tests/voc-research-check.test.ts',
   '.claude/hooks/tests/landing-writer-voice.test.ts',
   '.claude/hooks/tests/landing-writer-context.test.ts',
+  '.claude/hooks/tests/capture-ecommerce.test.ts',
   '.claude/hooks/tests/fixtures/client-voice-spine',
 ];
 
@@ -140,6 +142,7 @@ export interface SessionOutcome {
   wall_ms: number;
   total_cost_usd: number | null;
   model_usage: JsonObject | null;
+  tier: TierCheck;
   claude_result: string;
   record: SessionRecord;
 }
@@ -175,6 +178,7 @@ export async function runSession(consumer: ReplayConsumer, target: WorkspaceTarg
     wall_ms: wallMs,
     total_cost_usd: parsed.total_cost_usd ?? null,
     model_usage: parsed.modelUsage ?? null,
+    tier,
     claude_result: claudeResult,
     record: session,
   };
