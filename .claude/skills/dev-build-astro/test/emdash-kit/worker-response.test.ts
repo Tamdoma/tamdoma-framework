@@ -22,6 +22,16 @@ const { Miniflare, convertV4MiniflareOptions } = requireFromSite("miniflare") as
   convertV4MiniflareOptions: (options: Record<string, unknown>) => unknown;
 };
 
+// The pinned core's real CSP builder: resolved against the site's own
+// node_modules (emdash@1.0.1) so the expected policy is core's output, not a
+// copy in the test. dist/index.mjs sits at <pkg>/dist, so its parent dir's
+// parent is the package root that ships src/.
+const emdashEntry: string = requireFromSite.resolve("emdash");
+const { buildEmDashCsp } = (await import(
+  path.join(path.dirname(emdashEntry), "..", "src", "astro", "middleware", "csp.ts")
+)) as { buildEmDashCsp: (registry?: unknown, storageEndpoint?: string) => string };
+const emdashCsp: string = buildEmDashCsp(undefined, "https://storage.example.test");
+
 // The adapter stub routes by path so each case gets the upstream response
 // shape the wrapper must replace or keep.
 const ADAPTER_STUB = `const routes = {
@@ -44,8 +54,28 @@ const ADAPTER_STUB = `const routes = {
       "X-Frame-Options": "ALLOWALL",
     },
   }),
+  "/_emdash/admin": () => new Response("admin", {
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Content-Security-Policy": "${emdashCsp}",
+      "X-Content-Type-Options": "nosniff",
+    },
+  }),
+  "/_emdash/api/health": () => new Response("ok", {
+    headers: { "Content-Type": "application/json" },
+  }),
   "/_emdash/api/media/file/img.png": () => new Response("png", {
-    headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=3600" },
+    headers: {
+      "Content-Type": "image/png",
+      "Cache-Control": "public, max-age=3600",
+      "Content-Security-Policy": "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
+    },
+  }),
+  "/_emdash-other": () => new Response("other", {
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Content-Security-Policy": "default-src 'boundary'",
+    },
   }),
 };
 export default { fetch: async (request) => {
@@ -202,9 +232,10 @@ test("non-canonical hosts carry noindex", async () => {
 });
 
 // Criterion 4: /_emdash responses keep EmDash's own header values (nothing
-// from the merged map is set or replaced), the compiled CSP still replaces
-// the upstream CSP, and a non-canonical host still gets noindex.
-test("/_emdash keeps its own headers, gains compiled CSP and noindex", async () => {
+// from the merged map is set or replaced) — including an upstream
+// Content-Security-Policy kept byte-identical — and a non-canonical host
+// still gets noindex.
+test("/_emdash keeps its own CSP and headers, gains noindex", async () => {
   const res = await workerFetch(new Request(CANONICAL + "/_emdash"), {}, {});
   expect(res.status).toBe(200);
   expect(await res.text()).toBe("admin");
@@ -213,11 +244,49 @@ test("/_emdash keeps its own headers, gains compiled CSP and noindex", async () 
   expect(res.headers.get("x-frame-options")).toBe("ALLOWALL");
   expect(res.headers.get("permissions-policy")).toBeNull();
   expect(res.headers.get("x-content-type-options")).toBe("nosniff");
-  expect(res.headers.get("content-security-policy")).toBe(cspPolicy.header);
+  expect(res.headers.get("content-security-policy")).toBe("default-src 'unsafe-inline'");
 
   const preview = await workerFetch(new Request(PREVIEW + "/_emdash"), {}, {});
   expect(preview.headers.get("x-robots-tag")).toBe("noindex");
   expect(preview.headers.get("x-frame-options")).toBe("ALLOWALL");
+});
+
+// Criteria 1+4 (brief): a CSP the upstream already set on a /_emdash path
+// survives the wrapper byte-identical — a media response keeps the sandbox
+// policy and an admin response keeps the pinned core's real buildEmDashCsp
+// output (imported from the site's node_modules/emdash above).
+test("an upstream CSP on /_emdash paths is kept byte-identical", async () => {
+  const media = await workerFetch(
+    new Request(CANONICAL + "/_emdash/api/media/file/img.png"),
+    {},
+    {},
+  );
+  expect(media.headers.get("content-security-policy")).toBe(
+    "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'",
+  );
+
+  const admin = await workerFetch(new Request(CANONICAL + "/_emdash/admin"), {}, {});
+  expect(admin.headers.get("content-security-policy")).toBe(emdashCsp);
+  expect(admin.headers.get("content-security-policy")).toContain("form-action 'self'");
+  expect(admin.headers.get("x-content-type-options")).toBe("nosniff");
+});
+
+// Criterion 2 (brief): a /_emdash path whose upstream response carries no CSP
+// gets the compiled site CSP, as today.
+test("a /_emdash response without an upstream CSP gets the site CSP", async () => {
+  const res = await workerFetch(new Request(CANONICAL + "/_emdash/api/health"), {}, {});
+  expect(res.headers.get("content-security-policy")).toBe(cspPolicy.header);
+});
+
+// Criterion 3 (brief): /_emdash-other is outside the namespace — the wrapper
+// replaces even an upstream CSP with the compiled site CSP and applies the
+// merged security headers.
+test("/_emdash-other is outside the namespace and gets the site CSP", async () => {
+  const res = await workerFetch(new Request(CANONICAL + "/_emdash-other"), {}, {});
+  expect(res.headers.get("content-security-policy")).toBe(cspPolicy.header);
+  for (const [name, value] of Object.entries(securityHeaders)) {
+    expect(res.headers.get(name), `/_emdash-other ${name}`).toBe(value);
+  }
 });
 
 // Criteria 5+6 (worker half): the wrapper leaves headers it does not own

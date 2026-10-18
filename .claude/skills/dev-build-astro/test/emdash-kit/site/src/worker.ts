@@ -11,8 +11,9 @@
  * falls through to the EmDash (Astro) handler. Every response carries the
  * merged security headers from security-headers.json (outside /_emdash),
  * the compiled CSP from csp-policy.json (csp-contribution-compiler plan
- * D8), and X-Robots-Tag: noindex when the request host is not the
- * canonical host.
+ * D8) — kept as an upstream CSP on /_emdash paths where core already set
+ * one, set only when the response has none — and X-Robots-Tag: noindex
+ * when the request host is not the canonical host.
  */
 
 import type { ExportedHandler } from "@cloudflare/workers-types";
@@ -50,8 +51,10 @@ if (!emdashFetch) {
 // outside /_emdash (the admin SPA needs inline scripts and the API sets its
 // own baseline headers), the compiled CSP, and preview noindex. The map is
 // applied before the CSP and noindex so a map entry using one of those
-// names cannot undo them. The response is rebuilt because
-// Response.redirect() headers are immutable.
+// names cannot undo them. Inside /_emdash an upstream CSP survives: core
+// sets its own admin and media sandbox policies there, and the site CSP is
+// set only on /_emdash responses that carry none. The response is rebuilt
+// because Response.redirect() headers are immutable.
 function wrapResponse(response: Response, request: Request): Response {
   const wrapped = new Response(response.body, {
     status: response.status,
@@ -65,7 +68,9 @@ function wrapResponse(response: Response, request: Request): Response {
       wrapped.headers.set(name, value);
     }
   }
-  wrapped.headers.set("Content-Security-Policy", cspPolicyJson.header);
+  if (!(emdashOwned && response.headers.has("Content-Security-Policy"))) {
+    wrapped.headers.set("Content-Security-Policy", cspPolicyJson.header);
+  }
   if (url.hostname !== (canonicalHostJson as { host: string }).host) {
     wrapped.headers.set("X-Robots-Tag", "noindex");
   }
