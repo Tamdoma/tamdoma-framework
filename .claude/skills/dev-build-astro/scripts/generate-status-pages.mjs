@@ -617,6 +617,22 @@ function selfTest() {
   check('H: page uses authored data', reportH.written.includes('src/pages/offers/x/thanks.astro')
     && fs.existsSync(hPagePath) && fs.readFileSync(hPagePath, 'utf8').includes("from '../../../data/pages/offers/x/thanks.json'"));
 
+  // --- fixture I: malformed authored data is never replaced with seed copy ---
+  const i = path.join(tmp, 'i');
+  buildFixture(i);
+  const malformedData = '{ "meta": { "title": "Authored title", } }\n';
+  write(i, 'src/data/pages/thank-you.json', malformedData);
+  const reportI = generateStatusPages({
+    project: i,
+    entries: [{ name: 'Contact Form' }],
+    statusLeadPath: lead
+  });
+  check('I: malformed authored data preserved and page skipped',
+    fs.readFileSync(path.join(i, 'src/data/pages/thank-you.json'), 'utf8') === malformedData
+      && !reportI.written_data.includes('src/data/pages/thank-you.json')
+      && reportI.skipped.some((page) => page.path === 'src/pages/thank-you.astro')
+      && !fs.existsSync(path.join(i, 'src/pages/thank-you.astro')));
+
   // --- fixture C: no layout ---
   const c = path.join(tmp, 'c');
   write(c, 'src/data/pages/thank-you.json', PAGE_DATA);
