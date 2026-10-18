@@ -128,7 +128,7 @@ routes:
 
 ## Purpose
 
-Deploy either one satellite-network site or one assembled pitch presentation to Cloudflare Workers static assets without browser OAuth or GitHub integration. `deploy_mode` is required. Satellite mode treats `07-build/dist/` as immutable input, checks Leaf 12 domain readiness, picks a Cloudflare account from `infrastructure.cf_hosting_pool[]`, deploys through Wrangler with a generated per-site config, verifies custom-domain liveness, and writes deploy evidence. Pitch mode consumes a pitch handoff with `pitch_id` and `pitch_root`.
+Deploy either one satellite-network site or one assembled pitch presentation to Cloudflare Workers static assets without browser OAuth or GitHub integration. `deploy_mode` is required. Satellite mode treats `07-build/dist/` as immutable input, checks Leaf 12 domain readiness, picks a Cloudflare account from `infrastructure.cf_hosting_pool[]`, deploys through Wrangler with a generated per-site config carrying `assets.html_handling: "drop-trailing-slash"`, verifies custom-domain liveness and an emitted-URL smoke, and writes deploy evidence. Pitch mode consumes a pitch handoff with `pitch_id` and `pitch_root`.
 
 ## Subroutines
 
@@ -145,7 +145,8 @@ Deploy either one satellite-network site or one assembled pitch presentation to 
 | `connectors/wrangler-project` | Retired legacy Pages project connector retained only as migration history. | Do not invoke for Workers deploys. | no | n/a | n/a |
 | `connectors/cf-custom-domain` | Retired legacy Pages custom-domain connector retained only as migration history. | Do not invoke for Workers deploys. | no | n/a | n/a |
 | `validation/liveness` | Wait for DNS to settle, then fetch the custom domain with bounded retries. | Domain is attached and should be reachable. | yes | live URL | liveness result |
-| `validation/post-deploy` | Write deploy logs, deploy index, and final ledger fields. | Deploy and liveness succeeded. | yes | deploy result | deploy artifacts |
+| `validation/url-smoke` | Fetch every emitted page URL (canonical, og:url, sitemap locs, internal links) with redirects off; require direct 200 and self-canonical on indexable pages. | After liveness, before any success path reaches live. | yes | dist path, domain | url_smoke evidence or typed halt |
+| `validation/post-deploy` | Write deploy logs, deploy index, and final ledger fields. | Deploy, liveness and URL smoke succeeded. | yes | deploy result | deploy artifacts |
 
 When the resolved route carries no entries, use `handoff.objective` and resolved `deploy_mode` to choose `phases/per-site` or `phases/per-pitch`. Halt with `NEEDS_CLARIFICATION` when the objective cannot be mapped safely. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 

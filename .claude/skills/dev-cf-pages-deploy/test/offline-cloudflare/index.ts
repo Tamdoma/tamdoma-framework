@@ -189,9 +189,12 @@ const offlineFetch = async (input, init) => {
   const state = loadState();
   const controls = loadControls();
   if (isWorldHostname(url.hostname, state, controls)) {
+    const canonicalPath = url.pathname === "/" ? "/" : url.pathname.replace(/\/+$/, "");
     const answer = controls.liveness[url.hostname] ?? {
       status: 200,
-      html: "<html><head><title>" + url.hostname + "</title></head><body></body></html>",
+      html: "<html><head><title>" + url.hostname + "</title>"
+        + '<link rel="canonical" href="' + url.origin + canonicalPath + '">'
+        + "</head><body></body></html>",
     };
     record("fetch", detail, false);
     return new Response(answer.html, { status: answer.status, headers: { "content-type": "text/html" } });

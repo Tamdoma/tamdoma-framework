@@ -251,7 +251,7 @@ test("liveness 503 leaves pending; a 200 rerun finishes without redeploy", async
   const ledgerAfter = await fixture.readLedger();
   expect(deployEntriesFor(ledgerAfter, "site-1", "failed").at(-1)?.error).toBe("DEPLOY_PENDING_RECONCILIATION");
 
-  await setOfflineControls(fixture.offline, { liveness: { "site-1.net-deploy.test": { status: 200, html: "<title>up</title>" } }, kill_parent_after: null });
+  await setOfflineControls(fixture.offline, { liveness: { "site-1.net-deploy.test": { status: 200, html: "<title>up</title><link rel=\"canonical\" href=\"https://site-1.net-deploy.test/\">" } }, kill_parent_after: null });
   const rerun = await runNetworkDeploy(fixture);
   expect(rerun.exitCode).toBe(0);
   expect(await siteStateOf(fixture, "site-1")).toBe("live");
@@ -606,4 +606,37 @@ test("a changed recorded versions deploy exit code halts and pending holds the u
   const uploaded = workers.find((worker) => worker.name === fixture.workerName("site-1"))?.versions.at(-1);
   expect(pending.uploaded_version_id).toBe(uploaded?.id);
   expect(pending.uploaded_version_id).not.toBeNull();
+});
+
+// url-serving leaf (brief criterion 5): reconciling an activated pending
+// reaches the shared finish path, and a failing URL smoke stops it from
+// reaching live — the served page's canonical is not itself.
+test("reconcile of an activated pending is stopped by the URL smoke before live", async () => {
+  const fixture = await setupNetwork("reconcile-url-smoke", [
+    { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: null },
+  ]);
+  await writePending(fixture, "site-1", {
+    prior_state: "domain_ready",
+    previous_version_id: null,
+    uploaded_version_id: NEW_VERSION,
+  });
+  await mutateWorkerState(fixture, (workers) => {
+    activateVersion(workers, fixture.workerName("site-1"), NEW_VERSION, null);
+  });
+  // Answers 200 so liveness passes, but carries no canonical: every emitted
+  // URL the smoke fetches fails the self-canonical rule.
+  await setOfflineControls(fixture.offline, {
+    liveness: { "site-1.net-deploy.test": { status: 200, html: "<title>no canonical</title>" } },
+    kill_parent_after: null,
+  });
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(1);
+  expect(run.stderr + run.stdout).toContain("URL_SMOKE_FAILED");
+  expect(await siteStateOf(fixture, "site-1")).toBe("deploying");
+  expect(existsSync(pendingPath(fixture, "site-1"))).toBe(true);
+  const deployError = JSON.parse(
+    await readFile(path.join(fixture.siteRoot("site-1"), "09-deploy", "deploy_error.json"), "utf8"),
+  ) as { error_code: string };
+  expect(deployError.error_code).toBe("URL_SMOKE_FAILED");
 });

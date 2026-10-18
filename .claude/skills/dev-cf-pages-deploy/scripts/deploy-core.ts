@@ -20,6 +20,7 @@ import { createWranglerRunner } from "./libraries/wrangler-runner";
 import { renderWorkersStaticAssetsConfig } from "../../_shared/libraries/cf-workers-deploy";
 import { pickHostingAccount } from "../subroutines/prep/pick-hosting-account";
 import { checkLiveness } from "../subroutines/validation/liveness";
+import { checkUrlSmoke } from "../subroutines/validation/url-smoke";
 import { existingSkippedDeployLog, readDomainPurchaseLog, runPreflight } from "../subroutines/validation/preflight";
 import { makeDeployLog, recordDeployFailure, transitionToDeploying, transitionToLive, updateDeployIndex } from "../subroutines/validation/post-deploy";
 
@@ -243,7 +244,7 @@ const preparePitchRun = async (handoffPath: string): Promise<PitchDeploymentRun>
 
 const writeWorkersWranglerConfig = async (
   outputPath: string,
-  input: { workerName: string; compatibilityDate: string; assetsDirectory: string; customDomains: string[]; isWorkersDev: boolean },
+  input: { workerName: string; compatibilityDate: string; assetsDirectory: string; customDomains: string[]; isWorkersDev: boolean; htmlHandling?: "drop-trailing-slash" },
 ): Promise<void> => {
   await mkdir(path.dirname(outputPath), { recursive: true });
   await writeFile(outputPath, `${JSON.stringify(renderWorkersStaticAssetsConfig({
@@ -252,6 +253,7 @@ const writeWorkersWranglerConfig = async (
     assetsDirectory: input.assetsDirectory,
     customDomains: input.isWorkersDev ? [] : input.customDomains,
     workersDev: input.isWorkersDev,
+    htmlHandling: input.htmlHandling,
   }), null, 2)}\n`);
 };
 
@@ -371,9 +373,11 @@ const renameTerminalDeployDir = async (run: DeploymentRun): Promise<void> => {
 
 const finishLivenessFollowUp = async (run: DeploymentRun, prior: DeployLog): Promise<DeployLog> => {
   const livenessCheck = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
+  const urlSmoke = await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun });
   const log = {
     ...prior,
     liveness_check: livenessCheck,
+    url_smoke: urlSmoke,
     iso_timestamp: new Date().toISOString(),
     deploy_at_actual: new Date().toISOString(),
     wrangler_invocations: run.wrangler.invocations,
@@ -415,6 +419,9 @@ const maybeHashIdenticalUpdate = async (run: DeploymentRun): Promise<DeployLog |
   if (openEntry.site.baseline_dist_tree_hash !== distHash) return null;
   const buildRecordHash = await buildRecordFileHash(run.handoff.inputs.site_root);
   const priorLog = await readJsonFile<DeployLog>(path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH)).catch(() => null);
+  // The hash-identical shortcut is still a success path: the smoke verifies
+  // the live serving surface before the cycle closes (brief criterion 5).
+  await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun });
   const snapshot = await currentSnapshot(run.config.network_id, site.site_id);
   if (snapshot === null || snapshot.meta.revision !== buildRecordHash) {
     await publishSnapshot(run.config.network_id, site.site_id, run.handoff.inputs.site_root, {
@@ -445,12 +452,17 @@ const finishActivatedDeploy = async (run: DeploymentRun, pending: DeployPending,
   const recorded = priorLog !== null
     && priorLog.liveness_check.skipped !== true
     && priorLog._deployment_id === versionId
+    && priorLog.url_smoke?.skipped === false
+    && priorLog.url_smoke.urls_checked > 0
     && (pending.attempted_build_record_hash === "" || priorLog._deployed_build_record_hash === pending.attempted_build_record_hash);
   let log = priorLog;
   if (!recorded) {
     const livenessCheck = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
+    const urlSmoke: DeployLog["url_smoke"] = run.skipLiveness
+      ? { skipped: true, reason: "operator requested liveness follow-up" }
+      : await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun });
     log = {
-      ...makeDeployLog(run, versionId, pending.attempted_dist_tree_hash, livenessCheck),
+      ...makeDeployLog(run, versionId, pending.attempted_dist_tree_hash, livenessCheck, urlSmoke),
       _deployed_build_record_hash: pending.attempted_build_record_hash === "" ? null : pending.attempted_build_record_hash,
     };
     await writeJsonAtomic(deployLogPath, log, deployLogSchema);
@@ -536,6 +548,7 @@ export const runSingleSiteDeploy = async (
       assetsDirectory: run.distPath,
       customDomains: [run.domain],
       isWorkersDev: false,
+      htmlHandling: "drop-trailing-slash",
     });
     if (networkMode && run.priorState === "live") {
       const uploadedId = await uploadWorkerVersion(run, configPath, attemptId);
@@ -555,7 +568,10 @@ export const runSingleSiteDeploy = async (
       return log;
     }
     const livenessCheck = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
-    const log = makeDeployLog(run, run.activatedVersionId, preflight.distHash, livenessCheck);
+    const urlSmoke: DeployLog["url_smoke"] = run.skipLiveness
+      ? { skipped: true, reason: "operator requested liveness follow-up" }
+      : await checkUrlSmoke({ distPath: run.distPath, origin: `https://${run.domain}`, config: run.config, dryRun: run.dryRun });
+    const log = makeDeployLog(run, run.activatedVersionId, preflight.distHash, livenessCheck, urlSmoke);
     const deployLogPath = path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH);
     await writeJsonAtomic(deployLogPath, log, deployLogSchema);
     if (run.skipLiveness) halt("LIVENESS_SKIPPED", "operator requested liveness follow-up", "validation/liveness", { deploy_log_path: deployLogPath });
