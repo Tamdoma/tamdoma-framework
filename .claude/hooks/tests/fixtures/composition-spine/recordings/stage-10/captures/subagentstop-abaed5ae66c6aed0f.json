@@ -1,0 +1,18 @@
+{
+  "session_id": "261f76e1-b05d-4b21-a7c3-4d1e73ca4a19",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-action/261f76e1-b05d-4b21-a7c3-4d1e73ca4a19.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-action",
+  "prompt_id": "33741e1d-38e2-42f2-b80c-3940b419f4ff",
+  "permission_mode": "auto",
+  "agent_id": "abaed5ae66c6aed0f",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-action/261f76e1-b05d-4b21-a7c3-4d1e73ca4a19/subagents/agent-abaed5ae66c6aed0f.jsonl",
+  "last_assistant_message": "PARTIAL\nLog: .temp/proof-34b/spine/logs/dev-assemble-batch-b1.log.md\nCoverage: residue: chrome zones comp-header-main and comp-footer-main not rendered: no component map or layout path bound in the handoff; section components comp-section-content, comp-section-stats, comp-section-cta rendered as inline markup in the route: no component file paths bound in the handoff; gallery img tags lack width/height: service-extras images carry no dimensions",
+  "background_tasks": [],
+  "session_crons": []
+}

@@ -37,12 +37,15 @@
     "sectionId": "cta",
     "parseStatus": "structured",
     "component": "comp-section-cta",
-    "blocks": [
-      { "heading": "Ready When You Are" }
-    ],
-    "headline": "Schedule Drain Cleaning",
+    "headline": "Ready When You Are",
     "body": "Same-week drain cleaning slots open every weekday in Harrison.",
     "ctaText": "Clear my drain",
-    "ctaHref": "/contact/"
+    "ctaHref": "/contact/",
+    "blocks": [
+      {
+        "heading": "Schedule Drain Cleaning",
+        "content": "Same-week drain cleaning slots open every weekday in Harrison."
+      }
+    ]
   }
 }
