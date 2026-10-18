@@ -1,18 +1,21 @@
 ---
 skill: dev-assemble-batch
-result: DONE
-status: success
-coverage: complete
+result: PARTIAL
+coverage:
+  residue:
+    - "image-dimensions: service-extras images carry no width/height, so the <img> tags violate Prohibition 0 until dimensions are added to page data"
+    - "layout-meta: page data has no meta/title/description field, so BaseLayout is rendered without title or description props"
+    - "unverified-interfaces: SectionContent, SectionStats, SectionCta, BaseLayout, the services collection schema, sectionParts and md were not readable by this worker; the route assumes a background prop plus a default slot, a 'services' collection keyed by id, and sectionParts(entry) returning {heading, content}[]"
 units:
   - unit_id: service-template
     result: done
     outputs:
-      - .temp/proof-34b/spine/site/src/pages/services/[...slug].astro
+      - ".temp/proof-34b/spine/site/src/pages/services/[...slug].astro"
     findings:
-      - "BaseLayout receives no title/description: page data carries no meta entry"
-      - "Component prop contracts (SectionContent, SectionStats, SectionCta, sectionParts) were not readable in this batch; route passes the stored fields by name"
+      - "service-extras image src values start with /public/ (stored field rendered as-is); built URLs normally drop the /public prefix"
+      - "cta.body read directly per the handoff objective (stored field, no derived helper), which overrides the generic no-entry.body rule"
 inventory:
-  - .temp/proof-34b/spine/site/src/pages/services/[...slug].astro
+  - ".temp/proof-34b/spine/site/src/pages/services/[...slug].astro"
 local_plans:
   - phases/page-assembly
 ---
@@ -21,23 +24,18 @@ local_plans:
 
 Turns: 2 (no lookup rounds)
 
-## service-template
+Unit service-template assembled as one dynamic route. getStaticPaths inlines the member list from composition pages[] (plumbing, drain-cleaning) and filters the services collection by it.
 
-Route: `src/pages/services/[...slug].astro`, SERVICE family, members `plumbing`, `drain-cleaning` inlined inside `getStaticPaths`. Data loads from `src/data/_approved/services/<slug>.json` through an eager `import.meta.glob` scoped inside `getStaticPaths`. A member without a data file throws.
+Sections render in composition order through the matching components:
+1. service-body via SectionContent (background base): blocks heading + md(content), items as service/price dl pairs, rows as table cells.
+2. trust-stats via SectionStats (background card): blocks (empty in both members) and stats as value/label dl pairs, read from page data.
+3. service-extras via SectionContent (background base), gated by presence. Renders on plumbing only. Blocks plus images as figure/img/figcaption with caption.
+4. cta via SectionCta (background elevated): headline, md(body), ctaHref/ctaText link, plus its blocks.
 
-Sections in composition order, joined on `data[consumerId]`:
+Block access goes through sectionParts. Orphan keys: none. Metadata keys skipped: sectionId, parseStatus, component, image slot (rendered as data-slot), image source.
 
-1. `service-body` -> SectionContent (background base): `blocks` via `sectionParts`, `items`, `rows`, `images`.
-2. `trust-stats` -> SectionStats (background card): stored `stats` value/label pairs. Entry `blocks` is empty.
-3. `service-extras` -> SectionContent (background base), gated on presence. Absent on drain-cleaning. Plumbing renders `blocks` and `images` (with captions).
-4. `cta` -> SectionCta (background elevated): `headline`, `body`, `ctaText`, `ctaHref`, plus `blocks` via `sectionParts`.
+Unrendered keys: none.
 
-Metadata keys not rendered: `sectionId`, `parseStatus`, `component`.
-
-## Unrendered keys
-
-None in the route. Rendering of `items`, `rows`, `images[].caption` and `cta.blocks` depends on SectionContent / SectionCta accepting those props.
-
-## Not verified
-
-No astro build or typecheck ran. The site tree held no layout, components, or utils at write time.
+Bindings:
+- {route: /services/plumbing/, data_file: src/data/_approved/services/plumbing.json, template: src/layouts/BaseLayout.astro, sources: [src/data/_approved/services/plumbing.json, src/layouts/BaseLayout.astro, src/pages/services/[...slug].astro]}
+- {route: /services/drain-cleaning/, data_file: src/data/_approved/services/drain-cleaning.json, template: src/layouts/BaseLayout.astro, sources: [src/data/_approved/services/drain-cleaning.json, src/layouts/BaseLayout.astro, src/pages/services/[...slug].astro]}

@@ -1,0 +1,18 @@
+{
+  "session_id": "49af1da4-befd-4c21-ac59-a5be923acdc0",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-action/49af1da4-befd-4c21-ac59-a5be923acdc0.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-action",
+  "prompt_id": "452a032c-b8ea-4bc3-a9e3-f91c3bb9c97b",
+  "permission_mode": "auto",
+  "agent_id": "a93a888d9fc373945",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-action/49af1da4-befd-4c21-ac59-a5be923acdc0/subagents/agent-a93a888d9fc373945.jsonl",
+  "last_assistant_message": "PARTIAL\nLog: .temp/proof-34b/spine/logs/dev-assemble-batch-b1.log.md\nCoverage: residue: image-dimensions: service-extras images carry no width/height, so the <img> tags violate Prohibition 0 until dimensions are added to page data; layout-meta: page data has no meta/title/description field, so BaseLayout is rendered without title or description props; unverified-interfaces: SectionContent, SectionStats, SectionCta, BaseLayout, the services collection schema, sectionParts and md were not readable by this worker; the route assumes a background prop plus a default slot, a 'services' collection keyed by id, and sectionParts(entry) returning {heading, content}[]",
+  "background_tasks": [],
+  "session_crons": []
+}

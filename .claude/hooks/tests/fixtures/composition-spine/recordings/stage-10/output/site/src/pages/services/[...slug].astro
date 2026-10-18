@@ -1,114 +1,104 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SectionContent from '../../components/sections/SectionContent.astro';
 import SectionStats from '../../components/sections/SectionStats.astro';
 import SectionCta from '../../components/sections/SectionCta.astro';
 import { sectionParts } from '../../utils/section-content';
-
-interface PriceItem {
-  service: string;
-  price: string;
-}
-
-interface GalleryImage {
-  slot: string;
-  src: string;
-  alt: string;
-  source: string;
-  caption: string;
-}
-
-interface Stat {
-  value: string;
-  label: string;
-}
-
-interface ContentEntry {
-  sectionId: string;
-  parseStatus: string;
-  component: string;
-  blocks: { heading: string; content: string }[];
-  items?: PriceItem[];
-  rows?: string[][];
-  images?: GalleryImage[];
-}
-
-interface StatsEntry {
-  sectionId: string;
-  parseStatus: string;
-  component: string;
-  blocks: { heading: string; content: string }[];
-  stats: Stat[];
-}
-
-interface CtaEntry {
-  sectionId: string;
-  parseStatus: string;
-  component: string;
-  headline: string;
-  body: string;
-  ctaText: string;
-  ctaHref: string;
-  blocks: { heading: string; content: string }[];
-}
-
-interface ServicePageData {
-  'service-body': ContentEntry;
-  'trust-stats': StatsEntry;
-  'service-extras'?: ContentEntry;
-  cta: CtaEntry;
-}
-
-interface Props {
-  data: ServicePageData;
-}
+import { md } from '../../utils/markdown';
 
 export async function getStaticPaths() {
+  // Resolved members from the SERVICE template composition pages[].
+  // Inlined here so the list survives getStaticPaths code-splitting.
   const members: string[] = ['plumbing', 'drain-cleaning'];
-  const modules: Record<string, { default: ServicePageData }> = import.meta.glob<{ default: ServicePageData }>(
-    '../../data/_approved/services/*.json',
-    { eager: true },
-  );
-  return members.map((slug: string) => {
-    const key: string = `../../data/_approved/services/${slug}.json`;
-    const mod: { default: ServicePageData } | undefined = modules[key];
-    if (!mod) {
-      throw new Error(`SERVICE member "${slug}" has no approved data file at ${key}`);
-    }
-    return { params: { slug }, props: { data: mod.default } };
-  });
+  const services = await getCollection('services', ({ id }) => members.includes(id));
+  return services.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
 }
 
-const { data } = Astro.props as Props;
-const body: ContentEntry = data['service-body'];
-const stats: StatsEntry = data['trust-stats'];
-const extras: ContentEntry | undefined = data['service-extras'];
-const cta: CtaEntry = data.cta;
+const { entry } = Astro.props;
+const data = entry.data;
+
+const serviceBody = data['service-body'];
+const trustStats = data['trust-stats'];
+const serviceExtras = data['service-extras'];
+const cta = data['cta'];
 ---
+
 <BaseLayout>
-  <SectionContent
-    background="base"
-    blocks={sectionParts(body)}
-    items={body.items}
-    rows={body.rows}
-    images={body.images}
-  />
-  <SectionStats background="card" stats={stats.stats} />
-  {extras && (
-    <SectionContent
-      background="base"
-      blocks={sectionParts(extras)}
-      items={extras.items}
-      rows={extras.rows}
-      images={extras.images}
-    />
+  <SectionContent background="base">
+    {sectionParts(serviceBody).map((block) => (
+      <div>
+        <h2>{block.heading}</h2>
+        <div set:html={md(block.content)} />
+      </div>
+    ))}
+    <dl>
+      {serviceBody.items.map((item) => (
+        <div>
+          <dt>{item.service}</dt>
+          <dd>{item.price}</dd>
+        </div>
+      ))}
+    </dl>
+    <table>
+      <tbody>
+        {serviceBody.rows.map((row) => (
+          <tr>
+            {row.map((cell) => (
+              <td>{cell}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </SectionContent>
+
+  <SectionStats background="card">
+    {sectionParts(trustStats).map((block) => (
+      <div>
+        <h2>{block.heading}</h2>
+        <div set:html={md(block.content)} />
+      </div>
+    ))}
+    <dl>
+      {trustStats.stats.map((stat) => (
+        <div>
+          <dt>{stat.value}</dt>
+          <dd>{stat.label}</dd>
+        </div>
+      ))}
+    </dl>
+  </SectionStats>
+
+  {serviceExtras && (
+    <SectionContent background="base">
+      {sectionParts(serviceExtras).map((block) => (
+        <div>
+          <h2>{block.heading}</h2>
+          <div set:html={md(block.content)} />
+        </div>
+      ))}
+      {serviceExtras.images.map((image) => (
+        <figure data-slot={image.slot}>
+          <img src={image.src} alt={image.alt} loading="lazy" />
+          <figcaption>{image.caption}</figcaption>
+        </figure>
+      ))}
+    </SectionContent>
   )}
-  <SectionCta
-    background="elevated"
-    headline={cta.headline}
-    body={cta.body}
-    ctaText={cta.ctaText}
-    ctaHref={cta.ctaHref}
-    blocks={sectionParts(cta)}
-  />
+
+  <SectionCta background="elevated">
+    <h2>{cta.headline}</h2>
+    <div set:html={md(cta.body)} />
+    <a href={cta.ctaHref}>{cta.ctaText}</a>
+    {sectionParts(cta).map((block) => (
+      <div>
+        <h3>{block.heading}</h3>
+        <div set:html={md(block.content)} />
+      </div>
+    ))}
+  </SectionCta>
 </BaseLayout>
