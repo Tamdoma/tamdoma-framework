@@ -283,6 +283,7 @@ for (const name of [
   'props-only-empty-negative',
   'props-only-item-field-negative',
   'pages-required-negative',
+  'shown-unbound-negative',
 ]) {
   if (collectCase(name, () => assertFixture(name))) failures += 1;
 }

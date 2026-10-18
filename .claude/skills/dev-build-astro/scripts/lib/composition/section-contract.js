@@ -1,6 +1,14 @@
 const fs = require('fs');
 const path = require('path');
 const { regions, interpolates, stripScanned } = require('../../../../_shared/scripts/hero-render-scan.js');
+const {
+  bindingPropsOf,
+  parseRef,
+  propBinding,
+  resolvePropValues,
+  valueBlank
+} = require('../../../../_shared/libraries/binding-resolution/index.js');
+const { slugifyN1Heading } = require('./n1-source.js');
 const babelParser = require('@babel/parser');
 const traverseModule = require('@babel/traverse');
 
@@ -178,10 +186,80 @@ function normalizeRequiredFieldValue(value) {
   return String(value).trim();
 }
 
+// Structural entry keys carry no copy: they are ids, status markers and the
+// projected block list, which supplies its own units.
+const STRUCTURAL_ENTRY_KEYS = new Set(['sectionId', 'parseStatus', 'component', 'sourceRawKey', 'blocks', 'meta']);
+
+// The extracted entry as a resolver inventory: one heading unit plus one
+// content unit per block, and one unit per copy field. Units repeat per
+// declared binding source so any listed source resolves.
+function entryInventory(section, entry) {
+  const sources = Array.isArray(section && section.binding && section.binding.sources)
+    ? section.binding.sources
+    : [];
+  const blocks = Array.isArray(entry.blocks) ? entry.blocks : [];
+  const units = [];
+  for (const source of sources) {
+    blocks.forEach((block, index) => {
+      if (block === null || typeof block !== 'object' || Array.isArray(block)) return;
+      let headingId = null;
+      if (typeof block.heading === 'string' && block.heading.trim().length > 0) {
+        const localId = slugifyN1Heading(block.heading);
+        headingId = source + '#' + localId;
+        units.push({ id: headingId, kind: 'heading', source_ref: source, localId, slug: localId, text: block.heading });
+      }
+      const localId = 'content-' + index;
+      const unit = { id: source + '#' + localId, kind: 'paragraph', source_ref: source, localId, text: block.content };
+      if (headingId !== null) unit.container = headingId;
+      units.push(unit);
+    });
+    for (const [key, value] of Object.entries(entry)) {
+      if (STRUCTURAL_ENTRY_KEYS.has(key)) continue;
+      const localId = 'field-' + key;
+      units.push({ id: source + '#' + localId, kind: 'paragraph', source_ref: source, localId, text: normalizeRequiredFieldValue(value) });
+    }
+  }
+  return { sources, units };
+}
+
+// Bare refs target named fields when present, and missing fields in field-only
+// entries stay empty. Props without a named field retain block resolution.
+function propTargetedProps(binding, inventory) {
+  const fieldIds = new Set(inventory.units
+    .filter((unit) => unit.localId.startsWith('field-'))
+    .map((unit) => unit.id));
+  const blockSources = new Set(inventory.units
+    .filter((unit) => !unit.localId.startsWith('field-'))
+    .map((unit) => unit.source_ref));
+  const props = {};
+  for (const [prop, raw] of Object.entries(bindingPropsOf(binding))) {
+    const bound = propBinding(raw);
+    if (bound.kind !== 'ref') {
+      props[prop] = raw;
+      continue;
+    }
+    props[prop] = {
+      ref: bound.refs.map((ref) => {
+        const { source, frag } = parseRef(ref);
+        const fieldId = source + '#field-' + prop;
+        return frag === null && (fieldIds.has(fieldId) || !blockSources.has(source)) ? fieldId : ref;
+      })
+    };
+  }
+  return { props };
+}
+
+// A shown prop covers when its binding resolves to non-blank text, the same
+// rule checkBinding's blank-shown uses. A shown prop absent from
+// binding.props resolves to nothing and is reported.
 function shownFieldErrors(section, entry) {
-  const shown = section.binding && Array.isArray(section.binding.shown) ? section.binding.shown : [];
+  const binding = section && section.binding;
+  const shown = binding && Array.isArray(binding.shown) ? binding.shown : [];
+  if (shown.length === 0) return [];
+  const inventory = entryInventory(section, entry);
+  const { values } = resolvePropValues(propTargetedProps(binding, inventory), inventory, {});
   return shown
-    .filter((field) => normalizeRequiredFieldValue(entry[field]).length === 0)
+    .filter((field) => !Object.prototype.hasOwnProperty.call(values, field) || valueBlank(values[field]))
     .map((field) => ({ role: 'shown', field }));
 }
 
@@ -351,6 +429,7 @@ function validateSectionContentPurity({ scope, page, sectionId, section, entry, 
 module.exports = {
   recordMessage,
   declaredSectionRoles,
+  requiredSectionFieldErrors,
   validateRequiredSectionFields,
   propsOnlyFieldErrors,
   validatePropsOnlySectionFields,

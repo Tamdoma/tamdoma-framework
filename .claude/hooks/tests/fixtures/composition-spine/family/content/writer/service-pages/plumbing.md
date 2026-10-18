@@ -42,6 +42,9 @@ Water heater flushes, sump checks and seasonal shutoff walkthroughs.
 
 Every visit by a licensed plumber.
 
+![Licensed crew at work](/public/crew.png)
+*Crew from the Harrison shop on a licensed call*
+
 ### Same-Week Visits
 
 Book today, fixed this week.

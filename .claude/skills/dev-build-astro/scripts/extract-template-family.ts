@@ -46,8 +46,9 @@ const { normalizeN1MatchText, customN1MatchHeadings, slugifyN1Heading } = n1Sour
   slugifyN1Heading: (value: string) => string;
 };
 
-const { propsOnlyFieldErrors } = sectionContract as {
+const { propsOnlyFieldErrors, requiredSectionFieldErrors } = sectionContract as {
   propsOnlyFieldErrors: (section: CompositionSection, entry: Record<string, unknown>) => Array<{ role: string; field: string }>;
+  requiredSectionFieldErrors: (section: CompositionSection, entry: Record<string, unknown>) => Array<{ role: string; field: string }>;
 };
 
 interface ParsedGroup {
@@ -578,24 +579,13 @@ function applyCompositionExtras(
 }
 
 function checkRequiredFields(
-  roles: string[],
-  shown: string[],
+  section: CompositionSection,
   entry: Record<string, unknown>,
   cid: string,
   slug: string
 ): void {
-  for (const role of roles) {
-    for (const field of shapeEntry(role)!.required_fields) {
-      if (normalizeFieldValue(entry[field]).length === 0) {
-        halt('SECTION_FIELD_EMPTY', `${slug}/${cid}:${role}:${field}`);
-      }
-    }
-  }
-  for (const field of shown) {
-    if (normalizeFieldValue(entry[field]).length === 0) {
-      halt('SECTION_FIELD_EMPTY', `${slug}/${cid}:shown:${field}`);
-    }
-  }
+  const errors = requiredSectionFieldErrors(section, entry);
+  if (errors.length > 0) halt('SECTION_FIELD_EMPTY', `${slug}/${cid}:${errors.map(({ role, field }) => `${role}:${field}`).join(', ')}`);
 }
 
 function resolveSharedSourceSlices(
@@ -765,7 +755,7 @@ function extractPage(
     }
 
     applyCompositionExtras(section, entry, cid, page.slug, roles, assignments);
-    checkRequiredFields(roles, section.binding?.shown ?? [], entry, cid, page.slug);
+    checkRequiredFields(section, entry, cid, page.slug);
     entries[cid] = entry;
     structuredCount++;
   }

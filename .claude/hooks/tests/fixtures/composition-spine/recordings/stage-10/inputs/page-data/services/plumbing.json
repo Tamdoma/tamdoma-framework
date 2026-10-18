@@ -57,8 +57,17 @@
     ],
     "images": [
       {
+        "slot": "licensed-crew",
+        "src": "/public/crew.png",
+        "alt": "Licensed crew at work",
+        "source": "composition",
+        "caption": "Crew from the Harrison shop on a licensed call"
+      },
+      {
+        "slot": "service-promise",
         "src": "/public/heater.png",
         "alt": "Replaced water heater",
+        "source": "composition",
         "caption": "New 50-gallon heater in a Harrison basement"
       }
     ]
@@ -67,10 +76,15 @@
     "sectionId": "cta",
     "parseStatus": "structured",
     "component": "comp-section-cta",
-    "blocks": [],
     "headline": "Ready When You Are",
-    "body": "### Schedule Plumbing Service\n\nCall today for same-week plumbing appointments in Harrison.",
+    "body": "Call today for same-week plumbing appointments in Harrison.",
     "ctaText": "Book a plumber",
-    "ctaHref": "/contact/"
+    "ctaHref": "/contact/",
+    "blocks": [
+      {
+        "heading": "Schedule Plumbing Service",
+        "content": "Call today for same-week plumbing appointments in Harrison."
+      }
+    ]
   }
 }
