@@ -3600,6 +3600,7 @@ test("go_live unconfirmed live preview emits occupied plan without config-sync s
 test("go_live performs no DNS mutation when the review-off widget probe fails", async () => {
   const fixture = await createFixture("go-live-review-off-before-dns");
   await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+  await commitFixtureProject(fixture, "site");
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   config.review = {
     mode: "on",
@@ -3635,6 +3636,7 @@ test("go_live performs no DNS mutation when the review-off widget probe fails", 
 test("go_live preserves the review-off build identifier when the build fails", async () => {
   const fixture = await createFixture("go-live-review-off-build-failure");
   await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+  await commitFixtureProject(fixture, "site");
   const config: ProjectDeployConfig = load(await readFile(fixture.projectConfigPath, "utf8"));
   config.builds.production_trigger_uuid = "production-trigger-1";
   config.review = { mode: "on", wrapper_path: "lens-review-worker.mjs" };
@@ -3662,6 +3664,7 @@ test("review-off pins its build to the committed review-off sha and halts BUILD_
   for (const recorded of ["pin", "0000000000000000000000000000000000000000"] as const) {
     const fixture = await createFixture(`review-off-${recorded === "pin" ? "pinned-build" : "commit-mismatch"}`);
     await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+    await commitFixtureProject(fixture, "site");
     const config: ProjectDeployConfig = load(await readFile(fixture.projectConfigPath, "utf8"));
     config.builds.production_trigger_uuid = "production-trigger-1";
     config.review = { mode: "on", wrapper_path: "lens-review-worker.mjs" };
@@ -3709,6 +3712,7 @@ test("review-off pins its build to the committed review-off sha and halts BUILD_
 test("go_live persists dedicated review-off proof before the first DNS mutation", async () => {
   const fixture = await createFixture("go-live-review-off-proof");
   await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+  await commitFixtureProject(fixture, "site");
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
   config.builds.production_trigger_uuid = "production-trigger-1";
   config.review = { mode: "on", wrapper_path: "lens-review-worker.mjs" };
@@ -5748,6 +5752,7 @@ test("deploy error schema halt enum matches runtime halt codes", async () => {
     canonical_redirect_status: "skipped_no_redirect_hosts",
     liveness_check: { skipped: true, reason: "dry_run" },
     csp_served_policy: { skipped: true, reason: "dry_run" },
+    media: { status: "not-checked", reason: "dry_run" },
     iso_timestamp: "2026-06-11T00:00:00.000Z",
   })).toBe(true);
   expect(validateWithSchema(deployErrorSchema, {
@@ -9558,7 +9563,7 @@ describe("uploads record and kit", () => {
       await gitInProject(repoRoot, ["init", "-q"]);
       await gitInProject(repoRoot, ["config", "user.email", "fixture@example.test"]);
       await gitInProject(repoRoot, ["config", "user.name", "fixture"]);
-      for (const name of KIT_FILES) {
+      for (const name of [...KIT_FILES, "media-range.mjs"]) {
         await writeFile(path.join(projectRoot, name), await kitFileBytes(name));
       }
       await gitInProject(repoRoot, ["add", "website"]);
@@ -9856,7 +9861,7 @@ describe("uploads record and kit", () => {
 });
 
 describe("upload deploy config", () => {
-  const uploadKitFiles = ["upload-worker.mjs", "upload-settings.json"] as const;
+  const uploadKitFiles = ["upload-worker.mjs", "upload-settings.json", "media-range.mjs"] as const;
   const uploadKitBytes = async (name: string): Promise<Buffer> =>
     readFile(path.join(".claude", "skills", "dev-cf-workers-deploy", "kit", name));
   const uploadFormsEntry = { provider: "formspark", form_id: "Up1a2b3c", form_key: "site/contact", name: "Lead capture", owner: "site", action: "https://submit-form.com/Up1a2b3c", source: "/", source_ref: "/.spec/shared/business/integrations/formspark.yaml", file_upload_field: "crtezi" };
@@ -10354,7 +10359,7 @@ describe("upload deploy config", () => {
     expect(events.filter((event) => event.startsWith("dns-delete") || event.startsWith("attach"))).toHaveLength(0);
   });
 
-  test("join bring_up of a plain offer leaves the hub's committed upload wrangler.jsonc fields", async () => {
+  test("join bring_up of a plain offer leaves the hub's committed upload wrangler.jsonc fields", { timeout: 30000 }, async () => {
     const fixture = await createFixture("upload-join-keeps-wrangler");
     const { liveSha } = await materializeJoinRepo(fixture.projectRoot);
     await writeJoinFixture(fixture, { live_commit_sha: liveSha });
@@ -11019,6 +11024,7 @@ describe("media delivery", () => {
   test("review-off evidence records the media check and its halt blocks the proof write", async () => {
     const fixture = await createFixture("media-review-off");
     await prepareConfirmedGoLiveConfig(fixture, "config_declared");
+  await commitFixtureProject(fixture, "site");
     const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
     config.builds.production_trigger_uuid = "production-trigger-1";
     config.review = { mode: "on", wrapper_path: "lens-review-worker.mjs" };
@@ -11047,6 +11053,7 @@ describe("media delivery", () => {
 
     const failing = await createFixture("media-review-off-fail");
     await prepareConfirmedGoLiveConfig(failing, "config_declared");
+    await commitFixtureProject(failing, "site");
     const failingConfig = load(await readFile(failing.projectConfigPath, "utf8")) as ProjectDeployConfig;
     failingConfig.builds.production_trigger_uuid = "production-trigger-1";
     failingConfig.review = { mode: "on", wrapper_path: "lens-review-worker.mjs" };

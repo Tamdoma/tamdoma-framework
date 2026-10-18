@@ -78,7 +78,9 @@
         "GO_LIVE_CSP_IDENTITY_MISSING",
         "UPLOAD_BUCKET_SETUP_FAILED",
         "UPLOAD_PROBE_FAILED",
-        "HEADERS_STALE"
+        "HEADERS_STALE",
+        "MEDIA_RANGE_FAILED",
+        "MEDIA_KIT_MISMATCH"
       ]
     },
     "error_message": { "type": "string" },

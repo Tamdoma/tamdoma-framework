@@ -1,5 +1,6 @@
 import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "fs/promises";
 import { existsSync, type Dirent } from "fs";
+import { spawnSync } from "child_process";
 import { createRequire } from "module";
 import os from "os";
 import path from "path";
@@ -53,6 +54,8 @@ import {
   ProjectDeployOwnedProjection,
   ProjectDeployOwnedRegion,
   DryRunReviewProbe,
+  MediaCheckEvidence,
+  MediaCheckResult,
   ReviewAbsentProbe,
   ReviewDeployEvidence,
   ReviewDeployHandoff,
@@ -135,6 +138,12 @@ const { checkSitemapFinalizer, EXPECTED_FINALIZER_CONTRACT_VERSION } = createReq
   EXPECTED_FINALIZER_CONTRACT_VERSION: string;
 };
 const finalizerContractVersion = EXPECTED_FINALIZER_CONTRACT_VERSION as "1.0.0";
+const { MEDIA_ROUTE_PATTERNS, isMediaPath } = createRequire(import.meta.url)(
+  "../kit/media-range.mjs",
+) as {
+  MEDIA_ROUTE_PATTERNS: string[];
+  isMediaPath: (pathname: string) => boolean;
+};
 const packageScriptsSchema = {
   type: "object",
   required: ["scripts"],
@@ -517,20 +526,31 @@ const reviewContractRelativePath = (projectRoot: string): string =>
 const reviewInstalledFiles = (projectRoot: string): string[] => [
   reviewWrapperRelativePath(projectRoot),
   reviewContractRelativePath(projectRoot),
+  ...MEDIA_KIT_FILES,
+];
+
+const UPLOAD_KIT_FILES = ["upload-worker.mjs", "upload-settings.json"] as const;
+const UPLOAD_KIT_INSTALLED = [...UPLOAD_KIT_FILES, "media-range.mjs"] as const;
+const MEDIA_KIT_FILES = ["media-range.mjs", "media-worker.mjs"] as const;
+const REVIEW_WRAPPER_FILES = [reviewWrapperName, reviewContractName, ...MEDIA_KIT_FILES] as const;
+
+const REVIEW_WRAPPER_SOURCES: ReadonlyArray<{ name: string; kitUrl: URL }> = [
+  { name: reviewWrapperName, kitUrl: new URL(`../kit/${reviewWrapperName}`, import.meta.url) },
+  { name: reviewContractName, kitUrl: new URL(`../../../../integrations/lens/${reviewContractName}`, import.meta.url) },
+  ...MEDIA_KIT_FILES.map((name) => ({ name, kitUrl: new URL(`../kit/${name}`, import.meta.url) })),
 ];
 
 export const assertReviewWrapperMatchesKit = async (wrapperPath: string): Promise<void> => {
-  const contractPath = reviewContractPath(wrapperPath);
-  const [kitBytes, projectBytes, contractSourceBytes, contractProjectBytes] = await Promise.all([
-    readFile(new URL(`../kit/${reviewWrapperName}`, import.meta.url)),
-    readFile(wrapperPath),
-    readFile(new URL(`../../../../integrations/lens/${reviewContractName}`, import.meta.url)),
-    readFile(contractPath),
-  ]);
-  if (!kitBytes.equals(projectBytes) || !contractSourceBytes.equals(contractProjectBytes)) {
-    halt("REVIEW_WRAPPER_MISMATCH", "consumer review wrapper or CSP contract differs from its owned source", "validation/review-wrapper", {
+  const projectRoot = path.dirname(wrapperPath);
+  const pairs = await Promise.all(REVIEW_WRAPPER_SOURCES.map(async ({ name, kitUrl }) => ({
+    name,
+    kit: await readFile(kitUrl),
+    project: await readFile(path.join(projectRoot, name)).catch(() => null),
+  })));
+  if (pairs.some(({ kit, project }) => project === null || !kit.equals(project))) {
+    halt("REVIEW_WRAPPER_MISMATCH", "consumer review wrapper, CSP contract or media kit differs from its owned source", "validation/review-wrapper", {
       wrapper_path: wrapperPath,
-      contract_path: contractPath,
+      files: REVIEW_WRAPPER_SOURCES.map(({ name }) => name).join(","),
     });
   }
 };
@@ -538,17 +558,13 @@ export const assertReviewWrapperMatchesKit = async (wrapperPath: string): Promis
 const installReviewWrapper = async (projectRoot: string): Promise<string> => {
   const wrapperPath = reviewWrapperPath(projectRoot);
   await mkdir(path.dirname(wrapperPath), { recursive: true });
-  await Promise.all([
-    copyFile(new URL(`../kit/${reviewWrapperName}`, import.meta.url), wrapperPath),
-    copyFile(new URL(`../../../../integrations/lens/${reviewContractName}`, import.meta.url), reviewContractPath(wrapperPath)),
-  ]);
+  await Promise.all(REVIEW_WRAPPER_SOURCES.map(({ name, kitUrl }) =>
+    copyFile(kitUrl, path.join(projectRoot, name))));
   await assertReviewWrapperMatchesKit(wrapperPath);
   return wrapperPath;
 };
 
-const UPLOAD_KIT_FILES = ["upload-worker.mjs", "upload-settings.json"] as const;
-
-const uploadInstalledFiles = (projectRoot: string): string[] => [...UPLOAD_KIT_FILES];
+const uploadInstalledFiles = (projectRoot: string): string[] => [...UPLOAD_KIT_INSTALLED];
 
 const projectHasUploads = (config: ProjectDeployConfig): boolean =>
   config.worker.uploads !== undefined && (config.worker.runtime ?? "static") === "static";
@@ -573,7 +589,7 @@ const uploadWranglerFields = (
   assets: {
     ...assets,
     binding: "ASSETS",
-    run_worker_first: [uploadKitSettings.uploadPath, uploadKitSettings.downloadPrefix + "*"],
+    run_worker_first: [uploadKitSettings.uploadPath, uploadKitSettings.downloadPrefix + "*", ...MEDIA_ROUTE_PATTERNS],
   },
   r2_buckets: [{ binding: uploadKitSettings.r2Binding, bucket_name: config.worker.uploads!.bucket_name }],
   ratelimits: uploadRatelimits(),
@@ -586,7 +602,7 @@ const uploadKitMismatch = (file: string, state: string, phase: string): never =>
   });
 
 export const assertUploadKitWorkingBytes = async (projectRoot: string, phase: string): Promise<void> => {
-  for (const name of UPLOAD_KIT_FILES) {
+  for (const name of UPLOAD_KIT_INSTALLED) {
     const kitBytes = await readFile(new URL(`../kit/${name}`, import.meta.url));
     let projectBytes: Buffer;
     try {
@@ -600,7 +616,7 @@ export const assertUploadKitWorkingBytes = async (projectRoot: string, phase: st
 };
 
 export const assertUploadKitHeadBytes = async (projectRoot: string, phase: string): Promise<void> => {
-  for (const name of UPLOAD_KIT_FILES) {
+  for (const name of UPLOAD_KIT_INSTALLED) {
     const proc = Bun.spawn(["git", "show", `HEAD:./${name}`], { cwd: projectRoot, stdout: "pipe", stderr: "pipe" });
     const [exitCode, stdout] = await Promise.all([
       proc.exited,
@@ -614,9 +630,43 @@ export const assertUploadKitHeadBytes = async (projectRoot: string, phase: strin
 };
 
 const installUploadKit = async (projectRoot: string, phase: string): Promise<void> => {
-  await Promise.all(UPLOAD_KIT_FILES.map((name) =>
+  await Promise.all(UPLOAD_KIT_INSTALLED.map((name) =>
     copyFile(new URL(`../kit/${name}`, import.meta.url), path.join(projectRoot, name))));
   await assertUploadKitWorkingBytes(projectRoot, phase);
+};
+
+const mediaKitMismatch = (file: string, state: string, phase: string): never =>
+  halt("MEDIA_KIT_MISMATCH", `media kit file ${file} differs from its owned source (${state})`, phase, {
+    file,
+    state,
+  });
+
+const assertMediaKitWorkingBytes = async (projectRoot: string, phase: string): Promise<void> => {
+  for (const name of MEDIA_KIT_FILES) {
+    const kitBytes = await readFile(new URL(`../kit/${name}`, import.meta.url));
+    const projectBytes = await readFile(path.join(projectRoot, name)).catch(() => null);
+    if (projectBytes === null || !kitBytes.equals(projectBytes)) mediaKitMismatch(name, "working_differs", phase);
+  }
+};
+
+const assertMediaKitHeadBytes = async (projectRoot: string, phase: string): Promise<void> => {
+  for (const name of MEDIA_KIT_FILES) {
+    const proc = Bun.spawn(["git", "show", `HEAD:./${name}`], { cwd: projectRoot, stdout: "pipe", stderr: "pipe" });
+    const [exitCode, stdout] = await Promise.all([
+      proc.exited,
+      new Response(proc.stdout).arrayBuffer(),
+      new Response(proc.stderr).text(),
+    ]);
+    if (exitCode !== 0) mediaKitMismatch(name, "uncommitted", phase);
+    const kitBytes = await readFile(new URL(`../kit/${name}`, import.meta.url));
+    if (!kitBytes.equals(Buffer.from(stdout))) mediaKitMismatch(name, "head_differs", phase);
+  }
+};
+
+const installMediaKit = async (projectRoot: string, phase: string): Promise<void> => {
+  await Promise.all(MEDIA_KIT_FILES.map((name) =>
+    copyFile(new URL(`../kit/${name}`, import.meta.url), path.join(projectRoot, name))));
+  await assertMediaKitWorkingBytes(projectRoot, phase);
 };
 
 const buildCommandMatch = /^((?:bun|npm)) run ([A-Za-z0-9:_-]+)$/;
@@ -797,15 +847,23 @@ const wranglerConfigFromProject = (config: ProjectDeployConfig): WranglerStaticA
     customDomains: [],
     workersDev: false,
   });
+  if (projectHasUploads(config)) {
+    const uploadFields = uploadWranglerFields(config, rendered.assets);
+    return {
+      name: rendered.name,
+      compatibility_date: rendered.compatibility_date,
+      ...uploadFields,
+    };
+  }
   return {
     name: rendered.name,
     compatibility_date: rendered.compatibility_date,
-    assets: rendered.assets,
-    ...(projectHasUploads(config) ? uploadWranglerFields(config, rendered.assets) : {}),
+    assets: { ...rendered.assets, binding: "ASSETS", run_worker_first: MEDIA_ROUTE_PATTERNS },
+    main: "media-worker.mjs",
   };
 };
 
-const wranglerGoLiveConfigFromProject = (config: ProjectDeployConfig): WranglerGoLiveConfig => {
+export const wranglerGoLiveConfigFromProject = (config: ProjectDeployConfig): WranglerGoLiveConfig => {
   const rendered = renderWorkersStaticAssetsConfig({
     workerName: config.worker.name,
     compatibilityDate: config.worker.compatibility_date,
@@ -813,9 +871,13 @@ const wranglerGoLiveConfigFromProject = (config: ProjectDeployConfig): WranglerG
     customDomains: config.worker.custom_domains,
     workersDev: config.worker.workers_dev_post_go_live === "keep_enabled",
   });
+  if (projectHasUploads(config)) {
+    return { ...rendered, ...uploadWranglerFields(config, rendered.assets) };
+  }
   return {
     ...rendered,
-    ...(projectHasUploads(config) ? uploadWranglerFields(config, rendered.assets) : {}),
+    assets: { ...rendered.assets, binding: "ASSETS", run_worker_first: MEDIA_ROUTE_PATTERNS },
+    main: "media-worker.mjs",
   };
 };
 
@@ -1278,6 +1340,81 @@ export const verifyDeployedSitemap = async (baseUrl: string, canonicalHost: stri
   };
 };
 
+const mediaLiveHalt = (message: string, phase: string, context: Record<string, string | number | boolean | null>): never =>
+  halt("MEDIA_RANGE_FAILED", `${message}; the deployment is live, verify before retrying`, phase, context);
+
+export const checkMediaRange = async (
+  projectRoot: string,
+  commitSha: string,
+  baseUrl: string,
+  phase: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<MediaCheckEvidence> => {
+  const mediaGit = (args: string[]): Buffer => {
+    const result = spawnSync("git", args, { cwd: projectRoot, maxBuffer: 64 * 1024 * 1024 });
+    if (result.status !== 0) {
+      mediaLiveHalt(`git ${args[0]} failed in ${projectRoot}: ${result.stderr.toString("utf8").trim()}`, phase, {
+        git_args: args.join(" "),
+        commit_sha: commitSha,
+      });
+    }
+    return result.stdout;
+  };
+  const tree = mediaGit(["ls-tree", "-r", "--name-only", commitSha, "--", "public/"]).toString("utf8").split("\n")
+    .filter((line) => line.length > 0);
+  const mediaPaths = tree.filter((line) => line.startsWith("public/") && isMediaPath(line.slice("public".length)));
+  if (mediaPaths.length === 0) return { status: "none", commit_sha: commitSha };
+
+  const results: MediaCheckResult[] = [];
+  for (const repoPath of mediaPaths) {
+    const mediaPath = repoPath.slice("public".length);
+    const url = new URL(mediaPath, baseUrl).toString();
+    const expected = mediaGit(["show", `${commitSha}:./${repoPath}`]);
+    const fullResponse = await fetchImpl(url);
+    if (fullResponse.status !== 200) {
+      mediaLiveHalt(`deployed media ${url} answered ${fullResponse.status}`, phase, {
+        url, status: fullResponse.status, commit_sha: commitSha,
+      });
+    }
+    const fullBody = new Uint8Array(await fullResponse.arrayBuffer());
+    const length = fullBody.byteLength;
+    const range = "bytes=1-";
+    const rangeResponse = await fetchImpl(url, { headers: { Range: range } });
+    const rangeBody = new Uint8Array(await rangeResponse.arrayBuffer());
+    const contentRange = rangeResponse.headers.get("content-range");
+    const expectedContentRange = `bytes 1-${length - 1}/${length}`;
+    const bytesEqual = rangeBody.length === length - 1 && rangeBody.every((byte, index) => byte === expected[index + 1]);
+    const result: MediaCheckResult = {
+      path: repoPath,
+      url,
+      range,
+      status: rangeResponse.status,
+      content_range: contentRange,
+      bytes: rangeBody.byteLength,
+      bytes_equal: bytesEqual,
+      length,
+      commit_sha: commitSha,
+    };
+    results.push(result);
+    if (
+      rangeResponse.status !== 206
+      || contentRange !== expectedContentRange
+      || !bytesEqual
+    ) {
+      mediaLiveHalt(`deployed media ${url} did not serve the requested window`, phase, {
+        url,
+        range,
+        status: rangeResponse.status,
+        content_range: contentRange,
+        expected_content_range: expectedContentRange,
+        bytes_equal: bytesEqual,
+        commit_sha: commitSha,
+      });
+    }
+  }
+  return { status: "checked", results };
+};
+
 const expectedCustomDomainTarget = (config: ProjectDeployConfig, account: ResolvedCloudflareAccount): string =>
   `${config.worker.name}.${account.workers_dev_subdomain}.workers.dev`;
 
@@ -1385,6 +1522,7 @@ type GoLiveDependencies = {
   verifyRemoteProductionCommit?: typeof verifyRemoteProductionCommit;
   probeReviewWidget?: (url: string, expected: "absent") => Promise<ReviewAbsentProbe>;
   fetchServedCsp?: (url: string) => Promise<Response>;
+  checkMediaRange?: typeof checkMediaRange;
 };
 
 type RollbackState =
@@ -1403,6 +1541,7 @@ export type ReviewDeployDependencies = {
   resolveTransportRemote?: typeof resolveTransportRemote;
   verifyRemoteProductionCommit?: typeof verifyRemoteProductionCommit;
   probeReviewWidget?: (url: string, expected: "present") => Promise<VerifiedReviewProbe>;
+  checkMediaRange?: typeof checkMediaRange;
 };
 
 const shouldRestoreAfter = (error: DeployHalt): boolean =>
@@ -2527,6 +2666,15 @@ export const runReviewDeploy = async (
       ...reviewInstalledFiles(handoff.inputs.project_root),
       ...handoff.inputs.affected_files,
     ];
+    const media: MediaCheckEvidence = dryRun
+      ? { status: "not-checked", reason: "dry_run" }
+      : await (dependencies.checkMediaRange ?? checkMediaRange)(
+        handoff.inputs.project_root,
+        commitSha,
+        config.worker.workers_dev_url,
+        "validation/media-range",
+        fetch,
+      );
     const evidenceFields = {
       _schema_version: "3.0.0",
       _deploy_run_id: runId,
@@ -2540,6 +2688,7 @@ export const runReviewDeploy = async (
       build_uuid: buildUuid,
       build_status: buildStatus,
       workers_dev_url: config.worker.workers_dev_url,
+      media,
       iso_timestamp: new Date().toISOString(),
     } as const;
     const evidence: ReviewDeployEvidence = dryRun
@@ -2585,6 +2734,7 @@ export type BringUpDependencies = {
   pushProductionBranch?: typeof pushProductionBranch;
   resolveTransportRemote?: typeof resolveTransportRemote;
   verifyRemoteProductionCommit?: typeof verifyRemoteProductionCommit;
+  checkMediaRange?: typeof checkMediaRange;
 };
 
 const EMDASH_CRON = "* * * * *";
@@ -2933,6 +3083,7 @@ const runEmdashBringUp = async (context: EmdashBringUpContext): Promise<BringUpE
     liveness_check: livenessCheck,
     sitemap_verification: { skipped: true, reason: "emdash_profile" },
     wrangler_invocations: wrangler.invocations,
+    media: { status: "not-checked", reason: "emdash_runtime" },
     iso_timestamp: livenessObservedAt,
   };
   const evidencePath = path.join(path.dirname(handoff.outputs.log_path), BRING_UP_EVIDENCE_NAME);
@@ -3094,6 +3245,15 @@ export const runBringUp = async (
       sitemap_verification: sitemapVerification,
       ...(distScan === null ? {} : { dist_scan: { status: distScan.status, page_count: distScan.pageCount } }),
       wrangler_invocations: wrangler.invocations,
+      media: dryRun
+        ? { status: "not-checked", reason: "dry_run" }
+        : await (deps.checkMediaRange ?? checkMediaRange)(
+          handoff.inputs.project_root,
+          sourceProof!.commit_sha,
+          config.worker.workers_dev_url,
+          "validation/media-range",
+          fetch,
+        ),
       iso_timestamp: livenessObservedAt,
     };
     const evidencePath = path.join(path.dirname(handoff.outputs.log_path), BRING_UP_EVIDENCE_NAME);
@@ -3136,15 +3296,16 @@ type WranglerStaticReviewOffCandidate = WranglerStaticAssetsConfig & {
 };
 
 export const assertStaticReviewOffConfig = (candidate: WranglerStaticReviewOffCandidate): void => {
-  const assets = candidate.assets;
-  if (
-    Object.prototype.hasOwnProperty.call(candidate, "main")
-    || Object.prototype.hasOwnProperty.call(assets, "binding")
-    || Object.prototype.hasOwnProperty.call(assets, "run_worker_first")
-  ) {
-    halt("REVIEW_MODE_ACTIVE", "static review-off config still declares review Worker routing", "validation/review-off", {
+  const reviewOffHalt = (member: string, observedValue: unknown): never =>
+    halt("REVIEW_MODE_ACTIVE", "static review-off config lost or changed a media worker field", "validation/review-off", {
       review_mode_active: true,
+      member,
+      observed_value: observedValue === undefined ? null : JSON.stringify(observedValue),
     });
+  if (candidate.main !== "media-worker.mjs") reviewOffHalt("main", candidate.main);
+  if (candidate.assets.binding !== "ASSETS") reviewOffHalt("assets.binding", candidate.assets.binding);
+  if (JSON.stringify(candidate.assets.run_worker_first) !== JSON.stringify(MEDIA_ROUTE_PATTERNS)) {
+    reviewOffHalt("assets.run_worker_first", candidate.assets.run_worker_first);
   }
 };
 
@@ -3155,7 +3316,7 @@ export const assertStaticUploadReviewOffConfig = (candidate: WranglerStaticRevie
       member,
       observed_value: observedValue === undefined ? null : JSON.stringify(observedValue),
     });
-  const expectedRunWorkerFirst = [uploadKitSettings.uploadPath, uploadKitSettings.downloadPrefix + "*"];
+  const expectedRunWorkerFirst = [uploadKitSettings.uploadPath, uploadKitSettings.downloadPrefix + "*", ...MEDIA_ROUTE_PATTERNS];
   if (candidate.main !== UPLOAD_KIT_FILES[0]) reviewOffHalt("main", candidate.main);
   if (candidate.assets.binding !== "ASSETS") reviewOffHalt("assets.binding", candidate.assets.binding);
   if (JSON.stringify(candidate.assets.run_worker_first) !== JSON.stringify(expectedRunWorkerFirst)) {
@@ -3190,12 +3351,17 @@ const persistReviewOffSource = async ({
   await writeFile(wranglerConfigPath, `${JSON.stringify(staticConfig, null, 2)}\n`);
   const commitSha = await (dependencies.commitExactFiles ?? commitExactFiles)({
     project_root: handoff.inputs.project_root,
-    files: [WRANGLER_CONFIG_NAME, ...(projectHasUploads(config) ? uploadInstalledFiles(handoff.inputs.project_root) : [])],
+    files: [
+      WRANGLER_CONFIG_NAME,
+      ...(projectHasUploads(config) ? uploadInstalledFiles(handoff.inputs.project_root) : [...MEDIA_KIT_FILES]),
+    ],
     message: "chore(deploy): disable Lens site review",
     dry_run: false,
   });
   if (projectHasUploads(config)) {
     await assertUploadKitHeadBytes(handoff.inputs.project_root, "validation/upload-kit");
+  } else {
+    await assertMediaKitHeadBytes(handoff.inputs.project_root, "validation/media-kit");
   }
   await (dependencies.pushProductionBranch ?? pushProductionBranch)({
     project_root: handoff.inputs.project_root,
@@ -3263,13 +3429,20 @@ const proveReviewOffDeployment = async (
     static_config_proof: projectHasUploads(config)
       ? {
           main: UPLOAD_KIT_FILES[0],
-          run_worker_first: [uploadKitSettings.uploadPath, uploadKitSettings.downloadPrefix + "*"],
+          run_worker_first: [uploadKitSettings.uploadPath, uploadKitSettings.downloadPrefix + "*", ...MEDIA_ROUTE_PATTERNS],
           r2_binding: uploadKitSettings.r2Binding,
           ratelimit_bindings: uploadRatelimits().map((entry) => entry.name),
         }
-      : { main_absent: true, assets_binding_absent: true },
+      : { main: "media-worker.mjs", run_worker_first: MEDIA_ROUTE_PATTERNS },
     workers_dev_url: config.worker.workers_dev_url,
     widget_probe: widgetProbe,
+    media: await (dependencies.checkMediaRange ?? checkMediaRange)(
+      handoff.inputs.project_root,
+      source.commitSha,
+      config.worker.workers_dev_url,
+      "validation/media-range",
+      fetch,
+    ),
     iso_timestamp: new Date().toISOString(),
   };
 };
@@ -3575,6 +3748,7 @@ export const runGoLive = async (
       cspServedPolicy: CspServedPolicyCheck,
       customDomainReadiness: CustomDomainReadiness | undefined,
       wranglerInvocations: BringUpEvidence["wrangler_invocations"],
+      media: MediaCheckEvidence,
       precutoverSnapshotPath?: string,
       emdashSiteUrl?: string,
     ): Promise<GoLiveEvidence> => {
@@ -3595,6 +3769,7 @@ export const runGoLive = async (
         canonical_redirect_status: canonicalRedirectStatus,
         liveness_check: livenessCheck,
         csp_served_policy: cspServedPolicy,
+        media,
         ...(customDomainReadiness === undefined ? {} : { custom_domain_readiness: customDomainReadiness }),
         ...(emdashSiteUrl === undefined ? {} : { emdash_site_url: emdashSiteUrl }),
         ...(wranglerInvocations.length === 0 ? {} : { wrangler_invocations: wranglerInvocations }),
@@ -3616,6 +3791,7 @@ export const runGoLive = async (
         { skipped: true, reason: dryRun ? "dry_run" : "cutover_not_confirmed" },
         { skipped: true, reason: dryRun ? "dry_run" : "cutover_not_confirmed" },
         [],
+        { status: "not-checked", reason: dryRun ? "dry_run" : "cutover_not_confirmed" },
       );
     }
     if (projectHasUploads(config)) {
@@ -3702,7 +3878,18 @@ export const runGoLive = async (
       go_live: { ...config.go_live, completed_at: new Date().toISOString() },
     };
     await writeYamlAtomic(handoff.inputs.project_config_path, config, projectDeploySchema);
-    return await writeGoLiveEvidence(customDomainResults, canonicalRedirectStatus, livenessCheck, cspServedPolicy, customDomainReadiness, wranglerInvocations, precutoverSnapshotPath, emdashSiteUrl);
+    const media = (config.worker.runtime ?? "static") === "emdash"
+      ? { status: "not-checked" as const, reason: "emdash_runtime" as const }
+      : liveCommitSha === undefined
+        ? { status: "not-checked" as const, reason: "no_live_commit" as const }
+        : await (dependencies.checkMediaRange ?? checkMediaRange)(
+          handoff.inputs.project_root,
+          liveCommitSha,
+          config.worker.workers_dev_url,
+          "validation/media-range",
+          fetch,
+        );
+    return await writeGoLiveEvidence(customDomainResults, canonicalRedirectStatus, livenessCheck, cspServedPolicy, customDomainReadiness, wranglerInvocations, media, precutoverSnapshotPath, emdashSiteUrl);
   } catch (error) {
     if (error instanceof ReadinessHalt) await writeFailure(handoff.outputs.log_path, runId, error, error.readiness, undefined, wranglerInvocations);
     else if (error instanceof DeployHalt) {

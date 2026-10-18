@@ -73,6 +73,8 @@ export const HALT_CODES = [
   "UPLOAD_BUCKET_SETUP_FAILED",
   "UPLOAD_PROBE_FAILED",
   "HEADERS_STALE",
+  "MEDIA_RANGE_FAILED",
+  "MEDIA_KIT_MISMATCH",
 ] as const;
 
 export type HaltCode = (typeof HALT_CODES)[number];
