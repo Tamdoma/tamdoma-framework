@@ -90,6 +90,29 @@
         }
       ]
     },
+    "url_smoke": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["skipped", "urls_checked", "duration_seconds"],
+          "properties": {
+            "skipped": { "const": false },
+            "urls_checked": { "type": "integer", "minimum": 0 },
+            "duration_seconds": { "type": "number", "minimum": 0 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["skipped", "reason"],
+          "properties": {
+            "skipped": { "const": true },
+            "reason": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    },
     "wrangler_invocations": {
       "type": "array",
       "items": { "$ref": "#/$defs/wrangler_invocation" }
@@ -137,7 +160,10 @@
         "required": ["_schema_version"]
       },
       "then": {
-        "required": ["hosting_platform", "cf_worker_name"]
+        "required": ["hosting_platform", "cf_worker_name", "url_smoke"],
+        "properties": {
+          "url_smoke": { "$ref": "#/properties/url_smoke" }
+        }
       }
     },
     {

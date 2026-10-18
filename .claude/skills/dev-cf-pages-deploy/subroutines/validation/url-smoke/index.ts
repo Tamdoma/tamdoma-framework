@@ -1,0 +1,158 @@
+import { readdir, readFile } from "fs/promises";
+import path from "path";
+import { DeployLog, NetworkConfig } from "../../../scripts/libraries/contracts";
+import { cloudflareTransport } from "../../../../_shared/libraries/cf-transport";
+import { halt } from "../../../scripts/libraries/halt-codes";
+
+export type UrlSmokeInput = {
+  distPath: string;
+  origin: string;
+  config: NetworkConfig;
+  dryRun?: boolean;
+};
+
+export type UrlSmokeDeps = {
+  fetch?: typeof fetch;
+};
+
+const ANCHOR_RE = /<a\b[^>]*?\bhref\s*=\s*"([^"]*)"/gi;
+const FORM_ACTION_RE = /<form\b[^>]*?\baction\s*=\s*"([^"]*)"/gi;
+const CANONICAL_RE = /<link\b[^>]*?\brel\s*=\s*"canonical"[^>]*?\bhref\s*=\s*"([^"]*)"/i;
+const CANONICAL_ALT_RE = /<link\b[^>]*?\bhref\s*=\s*"([^"]*)"[^>]*?\brel\s*=\s*"canonical"/i;
+const OG_URL_RE = /<meta\b[^>]*?\bproperty\s*=\s*"og:url"[^>]*?\bcontent\s*=\s*"([^"]*)"/i;
+const ROBOTS_RE = /<meta\b[^>]*?\bname\s*=\s*"robots"[^>]*?\bcontent\s*=\s*"([^"]*)"/i;
+const SITEMAP_LOC_RE = /<loc>([^<]+)<\/loc>/g;
+
+const isIndexable = (html: string): boolean => {
+  const robots = ROBOTS_RE.exec(html)?.[1] ?? "";
+  return !robots.split(/[,\s]+/).some((token) => token.toLowerCase() === "noindex");
+};
+
+const canonicalOf = (html: string): string | null =>
+  CANONICAL_RE.exec(html)?.[1] ?? CANONICAL_ALT_RE.exec(html)?.[1] ?? null;
+
+// A dotted last segment is an asset file, not a page route.
+const looksLikeFile = (pathname: string): boolean => {
+  const last = pathname.split("/").at(-1) ?? "";
+  return last.includes(".");
+};
+
+const toEmittedUrl = (raw: string, origin: string, pagePath: string): string | null => {
+  const value = raw.trim();
+  if (value === "" || value.startsWith("#")) return null;
+  let url: URL;
+  try {
+    url = value.startsWith("/") || value.startsWith("http")
+      ? new URL(value, origin)
+      : new URL(value, `${origin}${pagePath}`);
+  } catch {
+    return null;
+  }
+  if (url.origin !== origin) return null;
+  url.hash = "";
+  if (looksLikeFile(url.pathname)) return null;
+  return url.toString();
+};
+
+const walkHtml = async (dir: string): Promise<string[]> => {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const files: string[] = [];
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) files.push(...(await walkHtml(full)));
+    else if (entry.name.endsWith(".html")) files.push(full);
+  }
+  return files;
+};
+
+const pageRouteOf = (distPath: string, file: string): string =>
+  file === path.join(distPath, "index.html")
+    ? "/"
+    : `/${path.relative(distPath, path.dirname(file)).split(path.sep).join("/")}`;
+
+// Every emitted page URL, deduplicated: sitemap locs, canonical and og:url on
+// indexable pages, and anchor/form targets on all pages. Non-indexable pages
+// contribute their links but not their own canonical or og:url, so the 404
+// page's self-og:url never enters the set.
+const emittedPageUrls = async (distPath: string, origin: string): Promise<Set<string>> => {
+  const urls = new Set<string>();
+  const sitemap = await readFile(path.join(distPath, "sitemap.xml"), "utf8").catch(() => "");
+  for (const match of sitemap.matchAll(SITEMAP_LOC_RE)) {
+    const url = toEmittedUrl(match[1] as string, origin, "/");
+    if (url !== null) urls.add(url);
+  }
+  for (const file of await walkHtml(distPath)) {
+    const html = await readFile(file, "utf8");
+    const pagePath = pageRouteOf(distPath, file);
+    if (isIndexable(html)) {
+      const canonical = canonicalOf(html);
+      if (canonical !== null) {
+        const url = toEmittedUrl(canonical, origin, pagePath);
+        if (url !== null) urls.add(url);
+      }
+      const ogUrl = OG_URL_RE.exec(html)?.[1];
+      if (ogUrl !== undefined) {
+        const url = toEmittedUrl(ogUrl, origin, pagePath);
+        if (url !== null) urls.add(url);
+      }
+    }
+    for (const re of [ANCHOR_RE, FORM_ACTION_RE]) {
+      re.lastIndex = 0;
+      for (const match of html.matchAll(re)) {
+        const url = toEmittedUrl(match[1] as string, origin, pagePath);
+        if (url !== null) urls.add(url);
+      }
+    }
+  }
+  return urls;
+};
+
+// The smoke derives the emitted URL set from the real dist, requests each once
+// with redirects off and requires a direct 200 plus a self-canonical on every
+// indexable page (design "Trailing slash", brief criteria 3-5).
+export const checkUrlSmoke = async (
+  input: UrlSmokeInput,
+  deps: UrlSmokeDeps = {},
+): Promise<DeployLog["url_smoke"]> => {
+  if (input.dryRun) return { skipped: true, reason: "dry-run" };
+  const fetcher = deps.fetch ?? cloudflareTransport().fetch;
+  const timeoutSeconds = input.config.infrastructure.liveness_check_timeout_seconds ?? 30;
+  const concurrency = Math.max(1, input.config.infrastructure.url_smoke_concurrency ?? 8);
+  const urls = [...(await emittedPageUrls(input.distPath, input.origin))].sort();
+  if (urls.length === 0) {
+    halt("URL_SMOKE_EMPTY", `no emitted page URLs found under ${input.distPath}`, "validation/url-smoke", { dist_path: input.distPath });
+  }
+  const failures: string[] = [];
+  const started = performance.now();
+  let cursor = 0;
+  const worker = async (): Promise<void> => {
+    while (cursor < urls.length) {
+      const url = urls[cursor] as string;
+      cursor += 1;
+      let response: Response;
+      try {
+        response = await fetcher(url, { redirect: "manual", signal: AbortSignal.timeout(timeoutSeconds * 1000) });
+      } catch (error) {
+        failures.push(`${url} request failed ${error instanceof Error ? error.message : String(error)}`);
+        continue;
+      }
+      const body = await response.text();
+      if (response.status !== 200) {
+        failures.push(`${url} answered ${response.status}`);
+        continue;
+      }
+      if (isIndexable(body)) {
+        const canonical = canonicalOf(body);
+        const expected = toEmittedUrl(canonical ?? "", input.origin, "/");
+        if (canonical === null || expected !== url) {
+          failures.push(`${url} answered 200 with canonical ${canonical ?? "none"}`);
+        }
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, urls.length) }, () => worker()));
+  if (failures.length > 0) {
+    halt("URL_SMOKE_FAILED", `${failures.length} emitted URL(s) failed: ${failures.join("; ")}`, "validation/url-smoke", { failures: failures.join("; ") });
+  }
+  return { skipped: false, urls_checked: urls.length, duration_seconds: Math.max(0, (performance.now() - started) / 1000) };
+};

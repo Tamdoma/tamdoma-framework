@@ -13,6 +13,7 @@ import { createWranglerRunner } from "./libraries/wrangler-runner";
 import { directoryExists, treeHash } from "../../_shared/libraries/tree-hash";
 import { renderWorkersStaticAssetsConfig } from "../../_shared/libraries/cf-workers-deploy";
 import { checkLiveness } from "../subroutines/validation/liveness";
+import { checkUrlSmoke } from "../subroutines/validation/url-smoke";
 import { runShutdownPreflight } from "../subroutines/validation/preflight";
 
 const SHUTDOWN_COMPATIBILITY_DATE = "2026-06-14";
@@ -214,10 +215,12 @@ export const runShutdownDeploy = async (handoffPath: string): Promise<ShutdownSi
       assetsDirectory: workDist,
       customDomains: [receipt.domain],
       workersDev: false,
+      htmlHandling: "drop-trailing-slash",
     }), null, 2)}\n`);
     const deployStdout = await wrangler.text(["deploy", "--config", configPath], "connectors/wrangler-deploy", "WRANGLER_DEPLOY_FAILED", SHUTDOWN_RETRY);
     const deploymentId = deployStdout.match(/Current Version ID: (\S+)/)?.[1] ?? null;
     const livenessCheck = await checkLiveness({ domain: receipt.domain, url: receipt.live_url, config: shutdownLivenessConfig(), dryRun });
+    const urlSmoke = await checkUrlSmoke({ distPath: workDist, origin: `https://${receipt.domain}`, config: shutdownLivenessConfig(), dryRun });
     const now = new Date().toISOString();
     const linkRemoved = inputs.mode === "link-removal-only";
     const rewritten: DeployLog = {
@@ -229,6 +232,7 @@ export const runShutdownDeploy = async (handoffPath: string): Promise<ShutdownSi
       _deployed_dist_tree_hash: workHash,
       deploy_at_actual: now,
       liveness_check: livenessCheck,
+      url_smoke: urlSmoke,
       wrangler_invocations: wrangler.invocations,
       iso_timestamp: now,
       link_removed: linkRemoved,

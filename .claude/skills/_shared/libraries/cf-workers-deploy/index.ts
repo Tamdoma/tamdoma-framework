@@ -8,6 +8,7 @@ export type WorkersStaticAssetsConfig = {
   assets: {
     directory: string;
     not_found_handling: "404-page";
+    html_handling?: "drop-trailing-slash";
   };
   routes: Array<{
     pattern: string;
@@ -98,6 +99,7 @@ export const renderWorkersStaticAssetsConfig = (
     assetsDirectory: string;
     customDomains: string[];
     workersDev: boolean;
+    htmlHandling?: "drop-trailing-slash";
   },
 ): WorkersStaticAssetsConfig => ({
   name: input.workerName,
@@ -105,6 +107,7 @@ export const renderWorkersStaticAssetsConfig = (
   assets: {
     directory: input.assetsDirectory,
     not_found_handling: "404-page",
+    ...(input.htmlHandling === undefined ? {} : { html_handling: input.htmlHandling }),
   },
   routes: input.customDomains.map((hostname) => ({
     pattern: hostname,

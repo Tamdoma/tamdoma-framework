@@ -21,6 +21,7 @@ export type NetworkConfig = {
     liveness_check_backoff_seconds?: number;
     liveness_check_attempts?: number;
     liveness_settle_timeout_sec?: number;
+    url_smoke_concurrency?: number;
     cf_deploy_max_concurrent_per_account?: number;
     cf_account_quota_warn_threshold_pct?: number;
     cf_account_project_hard_limit?: number;
@@ -196,6 +197,19 @@ export type LivenessCheck =
     reason: string;
   };
 
+// Post-deploy URL smoke evidence: every emitted page URL fetched with
+// redirects off answered 200 and each indexable page was self-canonical.
+export type UrlSmoke =
+  | {
+    skipped: false;
+    urls_checked: number;
+    duration_seconds: number;
+  }
+  | {
+    skipped: true;
+    reason: string;
+  };
+
 // 09-deploy/deploy_pending.json: written before any activating wrangler call on
 // the satellite-network deploy route; the reconcile pass resolves it.
 export type DeployPending = {
@@ -240,6 +254,7 @@ export type DeployLog = {
     warning: string | null;
   };
   liveness_check: LivenessCheck;
+  url_smoke: UrlSmoke;
   wrangler_invocations: WranglerInvocation[];
   iso_timestamp: string;
   link_removed?: boolean;

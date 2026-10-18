@@ -93,6 +93,7 @@ export const makeDeployLog = (
   deploymentId: string | null,
   distHash: string,
   livenessCheck: DeployLog["liveness_check"],
+  urlSmoke: DeployLog["url_smoke"],
 ): DeployLog => ({
   _schema_version: "1.1.0",
   _deploy_run_id: run.deployRunId,
@@ -118,6 +119,7 @@ export const makeDeployLog = (
   deploy_at_actual: run.startedAt,
   quota_check: run.quotaCheck,
   liveness_check: livenessCheck,
+  url_smoke: urlSmoke,
   wrangler_invocations: run.wrangler.invocations,
   iso_timestamp: run.startedAt,
 });
