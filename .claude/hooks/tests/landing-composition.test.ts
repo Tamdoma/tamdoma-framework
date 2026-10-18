@@ -220,10 +220,14 @@ const LANDING_PAGE = [
   '',
   'See [privacy](/offer-a/privacy) for the data policy, or jump to the [form](#form-cta).',
   '',
+  '## Form (CTA)',
+  '',
+  'Fill the form.',
+  '',
 ].join('\n');
 const DISCLAIMER = '# Disclaimer\n\nStandard terms.\n';
 const PRIVACY = '# Privacy Policy\n\nHow data is handled.\n';
-const SEQUENCE = ['# Section sequence', '', '1. **Hero** only section', ''].join('\n');
+const SEQUENCE = ['# Section sequence', '', '1. **Hero** only section', '2. **Form** (CTA)', ''].join('\n');
 
 function landingCopyDir(): string {
   const dir = fs.mkdtempSync(path.join(tempRoot, 'landing-copy-'));
