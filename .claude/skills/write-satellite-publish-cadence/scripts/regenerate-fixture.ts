@@ -81,6 +81,7 @@ const siteRows = [
 const config = {
   _schema_version: "0.4.0",
   network_id: networkId,
+  dilutor_count_range: { min: 1, max: 4 },
   drip_cadence: {
     quarter_length_days: 90,
     new_article_count_per_quarter: [4, 8],

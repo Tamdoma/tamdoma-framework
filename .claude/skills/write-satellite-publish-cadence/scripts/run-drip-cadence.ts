@@ -237,6 +237,7 @@ const validateSiteEntry = (
   pagesById: ReadonlyMap<string, SitePage>,
   recency: SiteRecency,
   cadence: DripCadenceConfig,
+  dilutorRange: NetworkConfig["dilutor_count_range"],
   policy: DomainPolicy,
   now: string,
   seenTitles: Set<string>,
@@ -296,6 +297,7 @@ const validateSiteEntry = (
 
   const fitUrls = new Set<string>();
   for (const idea of entry.new_articles) {
+    assert(idea.dilutor_fit.length >= dilutorRange.min && idea.dilutor_fit.length <= dilutorRange.max, "CAP_OVERFLOW", `${siteId}: ${idea.idea_id}: dilutor_fit count ${idea.dilutor_fit.length} outside ${dilutorRange.min}..${dilutorRange.max}`);
     for (const fit of idea.dilutor_fit) {
       const citation = requireCitation(fit.url, siteId, policy);
       assert(!fitUrls.has(fit.url), "PROPOSAL_INVALID", `${siteId}: ${idea.idea_id}: duplicate dilutor_fit ${fit.url}`);
@@ -514,7 +516,7 @@ const main = async (): Promise<void> => {
     const domain = site.domain;
     assert(domain !== null && domain.name.length > 0, "MISSING_INPUT", ledgerPath);
     const pagesById = new Map(sitePages(run.siteRoot, domain.name, run.sitemap).map((page) => [page.page_id, page]));
-    validateSiteEntry(entry, pagesById, recencyForSite(ledger, site.site_id), cadence, policy, startedAt, seenTitles, seenSlugs, consumed);
+    validateSiteEntry(entry, pagesById, recencyForSite(ledger, site.site_id), cadence, config.dilutor_count_range, policy, startedAt, seenTitles, seenSlugs, consumed);
     if (site.current_state === "live" && ideaCount(entry) > 0) {
       cycleMembers.push({ run, pagesById });
     }

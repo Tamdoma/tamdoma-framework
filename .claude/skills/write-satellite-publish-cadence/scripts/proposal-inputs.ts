@@ -29,6 +29,7 @@ export type DripCadenceConfig = {
 
 export type NetworkConfig = {
   readonly network_id: string;
+  readonly dilutor_count_range: { readonly min: number; readonly max: number };
   readonly drip_cadence: DripCadenceConfig;
 };
 

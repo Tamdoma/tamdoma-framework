@@ -16,7 +16,7 @@ Proposal shape:
 
 - Run header: `network_id`, `generated_at`, `producer{skill, skill_version, model_used}`, and `input_binding{config_hash, ledger_updated_at}`.
 - `sites[]` covers every engine-processed site exactly once with `site_id`, `output_mode` (`full` or `typed_empty`), `persona_id`, and `persona_schema_version`. `typed_empty` entries carry `paused_reason` or `halt_evidence` and empty class arrays.
-- `new_article.dilutor_fit` and `dilutor_refresh.candidates` each carry at least one entry.
+- Each `new_article.dilutor_fit` count is within the context's network-level `dilutor_count_range.min` and `.max`, inclusive. Each `dilutor_refresh.candidates` list carries at least one entry.
 - Every URL-bearing entry carries `source_url` and `rationale` or `authority_rationale`.
 
 The five suggestion classes are new articles, refresh-without-rewrite, within-site internal linking, outbound authority linking, and dilutor refresh. Satellite-network sites are never linked to each other. Authority and dilutor targets are citation URLs, minus banned and sibling domains.

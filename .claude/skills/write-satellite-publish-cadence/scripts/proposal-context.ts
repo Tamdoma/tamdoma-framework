@@ -54,6 +54,7 @@ const main = (): void => {
     generated_at: now,
     config_hash: configHashOf(config),
     ledger_updated_at: ledger.updated_at,
+    dilutor_count_range: config.dilutor_count_range,
     drip_cadence: cadence,
     banned_domains: bannedOutboundDomains(cadence.banned_outbound_domains),
     sibling_domains: ledgerSiblingDomains(ledger),

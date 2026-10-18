@@ -194,7 +194,7 @@ const recordedProposal = (consumer: string, sites: readonly { site_id: string }[
           group: null,
           topic_tags: ["blog_post"],
           rationale: "Synthetic seasonal idea.",
-          dilutor_fit: [sourced(fit)]
+          dilutor_fit: [sourced(fit), sourced(firstCandidate)]
         }],
         refresh_without_rewrite: [{ idea_id: `${site.site_id}-refresh-1`, page_id: source, angle: "Add a current note.", rationale: "Synthetic refresh." }],
         internal_links: slugs.length < 2 ? [] : [{ idea_id: `${site.site_id}-internal-1`, source_page_id: source, target_page_id: target, anchor_text_options: ["related guide"], topical_authority_rationale: "Synthetic link." }],
