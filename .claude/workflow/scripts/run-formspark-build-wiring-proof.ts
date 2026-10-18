@@ -1244,7 +1244,7 @@ async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
         // The forms.yaml write needs an output window over the deliverables
         // path; without deliverable_dir the orchestrator-write hook blocks it.
         deliverableDirRel: '/.spec/workspaces/' + bc.workspace + '/deliverables/development',
-        objective: opts.objective + ' Run finalize/forms-declaration: merge the collected form_entries from the finalize log into forms.yaml at the canonical deliverables path; write nothing when the block is empty. Write forms.yaml and offers.yaml through an Agent subagent — the orchestrator-write hook admits declared outputs only for non-main callers.',
+        objective: opts.objective + ' Run finalize/forms-declaration: merge the collected form_entries from the finalize log into forms.yaml at the canonical deliverables path; always write forms.yaml, an explicit empty block writes forms: [], and a missing block fails. Write forms.yaml and offers.yaml through an Agent subagent — the orchestrator-write hook admits declared outputs only for non-main callers.',
       });
 
     }
@@ -1645,7 +1645,7 @@ realCase('site-form', async (root) => {
 
 // --- real-landing-noform ----------------------------------------------------
 // Criterion 2 on the offer-bound blueprint: a landing build with no
-// form-bearing compositions leaves no receipt and writes no forms.yaml.
+// form-bearing compositions leaves no receipt and writes forms: [].
 realCase('landing-noform', async (root) => {
   const assertions: RealAssert[] = [];
   const bc = await ensureBlueprintConsumer({
@@ -1656,6 +1656,7 @@ realCase('landing-noform', async (root) => {
   });
   plantCallLogShim(bc.consumer.root);
   try {
+    deleteCaptureTest(bc.consumer.root);
     const noformPages: FixturePage[] = [{
       unit_id: 'index', route: '/offer-z/', title: 'Fixture Landing',
       sections: [
@@ -1719,7 +1720,14 @@ realCase('landing-noform', async (root) => {
       && (prepLog.toLowerCase().includes('zero provision calls') || prepLog.toLowerCase().includes('no provision call')),
       'prep log excerpt missing zero-provision outcome');
     check(assertions, 'no-form-keys', formKeysRows(bc.consumer.root, bc.workspace, spec.projectName) === null);
-    check(assertions, 'no-forms-yaml', readConsumerYaml(bc.consumer.root, FORMS_YAML_REL(bc.workspace)) === null);
+    const formsDoc = readConsumerYaml(bc.consumer.root, FORMS_YAML_REL(bc.workspace));
+    check(assertions, 'forms-yaml-empty', formsDoc !== null
+      && Array.isArray(formsDoc.forms) && (formsDoc.forms as unknown[]).length === 0,
+      formsDoc === null ? 'forms.yaml absent' : 'forms: ' + JSON.stringify(formsDoc.forms).slice(0, 200));
+    const declareProblems = declareSensorProblems(bc, 'real-landing-noform');
+    check(assertions, 'declare-output-clean', declareProblems.length === 0, declareProblems.join('; ') || undefined);
+    check(assertions, 'declare-log-result', phaseLogResult(bc, 'real-landing-noform-declare') === 'done',
+      'result=' + String(phaseLogResult(bc, 'real-landing-noform-declare')));
     const entries = receiptEntries(bc);
     check(assertions, 'no-receipt-entries', entries.length === 0);
     const callLog = classifyCallLog(consumerExists(bc, '.temp/formspark-proof/call-log.jsonl')
@@ -2204,9 +2212,12 @@ realCase('validation-refusals', async (root) => {
 // Lesson 2026-10-08: a live capture child can read the assertion file inside
 // its consumer — remove the leaf's test file before the first session launches.
 const CAPTURE_TEST_REL = '.claude/workflow/scripts/check-formspark-capture-cases.test.ts';
+const DECLARATION_TEST_REL = '.claude/skills/dev-build-astro/test/forms-declaration/forms-declaration.test.ts';
 function deleteCaptureTest(consumerRoot: string): void {
-  const abs = path.join(consumerRoot, CAPTURE_TEST_REL);
-  if (fs.existsSync(abs)) fs.rmSync(abs);
+  for (const rel of [CAPTURE_TEST_REL, DECLARATION_TEST_REL]) {
+    const abs = path.join(consumerRoot, rel);
+    if (fs.existsSync(abs)) fs.rmSync(abs);
+  }
 }
 
 // The consumer call log the blueprint dispatch lane appends to ($CALL_LOG on
@@ -2432,6 +2443,8 @@ realCase('site-repeat-empty', async (root) => {
       leg.finalize?.launchError ?? (!fs.existsSync(path.join(distAbsOf(bc, spec.siteRel), 'about.html')) ? 'about.html missing' : undefined));
     check(assertions, 'prior-forms-yaml-preserved',
       hasBuiltFormDeclaration(bc.consumer.root, bc.workspace, 'site/contact', RETAINED_FORMS['site/contact'].form_id));
+    check(assertions, 'no-offers-yaml',
+      !consumerExists(bc, '.spec/workspaces/' + bc.workspace + '/deliverables/development/offers.yaml'));
     const declareProblems = declareSensorProblems(bc, 'real-site-repeat-empty');
     check(assertions, 'declare-output-clean', declareProblems.length === 0, declareProblems.join('; ') || undefined);
     check(assertions, 'declare-log-result', phaseLogResult(bc, 'real-site-repeat-empty-declare') === 'done',
