@@ -8,9 +8,7 @@ import { buildProperNounAllowlist, requiresProperNounEvidence, validateProperNou
 
 export type WritingPageCheck = 'authoring-label-leak' | 'structure' | 'section-missing' | 'proper-noun-source';
 export type WritingPageFinding = { page: string; unit_id: string; check: WritingPageCheck; kind: 'missing_sections' | 'violations'; detail: string };
-export type WritingPagesInput =
-  | { contentRoot: string; manifestPath: string; properNounEvidencePath: string }
-  | { contentRoot: string; sequencePath: string; sequence: string[]; properNounEvidencePath: string };
+export type WritingPagesInput = { contentRoot: string; manifestPath: string; properNounEvidencePath: string };
 
 export class WritingPagesInputError extends Error {
   readonly field: string;
@@ -25,11 +23,7 @@ export class WritingPagesInputError extends Error {
 }
 
 type GateHandoff = { inputs?: { phase_handoff_path?: string; proper_noun_evidence_path?: string } };
-type WriteHandoff = {
-  skill?: string;
-  inputs?: { manifest_path?: string; output_path?: string; section_sequence_path?: string };
-  outputs?: { deliverable_dir?: string };
-};
+type WriteHandoff = { inputs?: { manifest_path?: string; output_path?: string } };
 type ManifestUnit = { unit_id: string; path: string; spec_path: string; route: string };
 type UnitSpecYaml = { content_origin?: string; inputs?: { sections?: string[] } };
 type WritingSpec = { content_origin: ProperNounSpec['content_origin']; sections: string[] };
@@ -43,18 +37,6 @@ export function readWritingPagesInput(gateHandoffPath: string): WritingPagesInpu
   const gate = readParsed<GateHandoff>('gate handoff', gatePath, JSON.parse);
   const writePath = existingPath('inputs.phase_handoff_path', gate.inputs?.phase_handoff_path, gatePath);
   const write = readParsed<WriteHandoff>('inputs.phase_handoff_path', writePath, JSON.parse);
-  if (write.skill === 'write-draft-landing-copy') {
-    // Landing shape: section-sequence.md names the required sections and the
-    // deliverable dir holds landing-page.md. No manifest or unit spec exists.
-    const deliverableDir = existingPath('outputs.deliverable_dir', write.outputs?.deliverable_dir, writePath);
-    const sequencePath = existingPath('inputs.section_sequence_path', write.inputs?.section_sequence_path, writePath);
-    return {
-      contentRoot: deliverableDir,
-      sequencePath,
-      sequence: readSequenceSections(sequencePath),
-      properNounEvidencePath: existingPath('inputs.proper_noun_evidence_path', gate.inputs?.proper_noun_evidence_path, gatePath)
-    };
-  }
   const contentRoot: string = existingPath('inputs.output_path', write.inputs?.output_path, writePath);
   return {
     contentRoot,
@@ -63,39 +45,7 @@ export function readWritingPagesInput(gateHandoffPath: string): WritingPagesInpu
   };
 }
 
-// section-sequence.md lists required sections as "N. **Name**" lines.
-function readSequenceSections(sequencePath: string): string[] {
-  const names = [...readInput('inputs.section_sequence_path', sequencePath).matchAll(/^\d+\.\s+\*\*([^*]+)\*\*/gm)].map((m) => m[1].trim());
-  if (names.length === 0) throw new WritingPagesInputError('inputs.section_sequence_path', sequencePath, 'no numbered sections found');
-  return names;
-}
-
-// Landing headings are free text ("Form Section" for sequence name "CTA
-// (form)"), so the page is checked positionally: ## section i covers sequence
-// entry i. Extra ## sections after the sequence are allowed.
-function checkLandingPage(input: Extract<WritingPagesInput, { sequence: string[] }>): WritingPageFinding[] {
-  const page = 'landing-page.md';
-  const file = join(input.contentRoot, page);
-  const source = readInput(page, file);
-  const sections = [...source.matchAll(/^##\s+.+$/gm)].map((match) => match.index);
-  const findings: PageIssue[] = input.sequence.flatMap((name, i) => {
-    if (i >= sections.length) return [missingSection(`${name}: only ${sections.length} ## sections on the page`)];
-    const end = i + 1 < sections.length ? sections[i + 1] : source.length;
-    const body = source.slice(sections[i], end).split('\n').slice(1).join('\n').trim();
-    if (body.length < 40) return [missingSection(`${name}: section is blank`)];
-    return /\[[^\]]*\](?!\()/.test(body) ? [missingSection(`${name}: placeholder text in section`)] : [];
-  });
-  const specIndex: ReadonlyMap<string, ProperNounSpec> = new Map([[page, { content_origin: 'authored' }]]);
-  const allowlist = requiresProperNounEvidence([file], input.contentRoot, specIndex) ? buildProperNounAllowlist(input.properNounEvidencePath) : [];
-  return [
-    ...findings,
-    ...validateRenderReadyFields(file).map((violation): PageIssue => ({ check: 'authoring-label-leak', kind: 'violations', detail: `line ${violation.line}: ${violation.paragraph_excerpt}` })),
-    ...validateProperNounSources(file, input.contentRoot, allowlist, specIndex).map((violation): PageIssue => ({ check: 'proper-noun-source', kind: 'violations', detail: `line ${violation.line}: ${violation.evidence}` }))
-  ].map((issue): WritingPageFinding => ({ page, unit_id: 'landing-page', ...issue }));
-}
-
 export function checkWritingPages(input: WritingPagesInput): WritingPageFinding[] {
-  if ('sequence' in input) return checkLandingPage(input);
   const pages = readManifestUnits(input.manifestPath).map((unit) => ({
     unit,
     file: join(input.contentRoot, unit.path),
