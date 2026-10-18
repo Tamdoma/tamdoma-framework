@@ -215,6 +215,8 @@ Write to `output_path/custom/[slug].json`:
 
 `content_source` accepts three forms: a single writer section ID, an ordered non-empty list of writer section IDs rendered in list order, or the literal `"props"` for a props-only section fed by its resolved `props`. Multi-source and props-only sections declare a `consumer` field for their consumer ID; a single-source section defaults to its bare source ID.
 
+**Landing blueprint (`advertising-landing-page`):** the source ids are the census-kebab section ids from `prep/section-sequence.md`, in that file's order. The rule is `check-candidate-bindings.js`'s `kebabId`: strip parentheticals, lowercase, run every non-`[a-z0-9]` character to a single `-`, trim leading and trailing `-`. So `Form (CTA)` → `form-cta` and `Hero` → `hero`. `binding.sources` and `content_source` use those ids in sequence order; a section that consumes the whole page uses the unit's own stem (`landing-page`) as its single source. `content_files` list the deliverable files the unit covers — `landing-page.md` for the base unit, `disclaimer.md` and `privacy-policy.md` for the SECONDARY units.
+
 ## Output
 
 One composition JSON file per CUSTOM page at `output_path/custom/[slug].json`.
