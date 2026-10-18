@@ -19,6 +19,7 @@ import {
   watchDispatchCapture,
   type BatchChunkJob,
   type BatchChunkSeams,
+  type ConsumerPaths,
 } from '../../workflow/scripts/run-satellite-live-replay';
 import { slotGroupMembers } from '../../workflow/scripts/lib/satellite-replay-consumer';
 import {
@@ -133,6 +134,36 @@ test('a settled-failed launcher throws after the chunk joins, chunk 2 never laun
   await expect(runBatchChunk(consumer, paths, 'content-writing', makeJobs(6), seams)).rejects.toThrow('boom-slot-2');
   expect(launched).toEqual([0, 1, 2, 3]); // chunk 2 (jobs 4-5) never started
   expect(settled.slice(0, 4)).toEqual([true, true, true, true]); // all four joined
+});
+
+test('a later chunk failure retains every fulfilled session exactly once', async () => {
+  for (const failure of ['watch', 'completion'] as const) {
+    const consumer: { root: string } = { root: tempDir('batch-records-') };
+    const paths: ConsumerPaths = consumerPaths(consumer.root, 'net-records');
+    const error: Error = new Error(failure);
+    const seams: BatchChunkSeams = {
+      launch: (job) => Promise.resolve({
+        done: new Promise<SessionRecord>((resolve, reject) => {
+          setTimeout(() => {
+            if (failure === 'completion' && job.slot === 'meta-batch-slot-6') reject(error);
+            else resolve(makeRecord(job.slot));
+          }, 5);
+        }),
+      }),
+      watchDispatch: (job) => failure === 'watch' && job.slot === 'meta-batch-slot-6'
+        ? Promise.reject(error)
+        : Promise.resolve(null),
+      release: () => {},
+    };
+    const result: SessionRecord[] | Error = await runBatchChunk(consumer, paths, 'content-writing', makeJobs(6), seams)
+      .catch((caught: Error & { records: SessionRecord[] }): Error => {
+        expect(caught.records.map((record: SessionRecord): string => record.session_id)).toEqual(
+          makeJobs(failure === 'watch' ? 6 : 5).map((job: BatchChunkJob): string => job.slot),
+        );
+        return caught;
+      });
+    expect(result).toBe(error);
+  }
 });
 
 test('a watch failure aborts the chunk mid-launch and still joins in-flight dones', async () => {
