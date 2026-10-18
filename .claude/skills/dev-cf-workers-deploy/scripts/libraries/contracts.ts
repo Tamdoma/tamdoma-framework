@@ -180,7 +180,7 @@ export const PROJECT_DEPLOY_OWNED_REGIONS = {
     path: ["review"],
     presence: "optional",
     owner: "review_deploy",
-    writers: ["review_deploy", "go_live"],
+    writers: ["review_deploy", "go_live", "prep"],
   },
   emdash_resources: {
     path: ["worker", "emdash", "resources"],

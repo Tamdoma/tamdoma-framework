@@ -168,6 +168,7 @@ if (!underBun) {
         "--deploy-config", path.join(projectDir, "inputs", "deploy.yaml"),
         "--analytics-config", path.join(projectDir, "inputs", "analytics-config.yaml"),
         "--registry", path.join(projectDir, "inputs", "deploy-registry.json"),
+        "--composition-maps", path.join(projectDir, "inputs", "composition-maps"),
       ]);
       expect(profile.exitCode, profile.out.slice(-2000)).toBe(0);
       const seed = runBun(BUILD_SEED, [

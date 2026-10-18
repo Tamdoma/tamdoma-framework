@@ -14,10 +14,10 @@
  * dir when public/images/brand/ lacks logo.* or favicon.*, halts listing
  * every convert fit check finding, halts pointing to the L10 join
  * extension when evidence launch.json records a verified import unless
- * worker.runtime is already emdash (rerun pass), then writes
- * worker.runtime: emdash (and review.mode: off when a review block exists)
- * into deploy.yaml, writes preflight.json to the evidence dir, and prints
- * the workers.dev OAuth callback plus the verified-email note. It reads no
+ * worker.runtime is already emdash (rerun pass), then writes preflight.json
+ * to the evidence dir, reporting the unchanged deploy config's runtime and
+ * review mode, and prints the workers.dev OAuth callback plus the
+ * verified-email note. It never writes the deploy config. It reads no
  * EMDASH_OAUTH_GITHUB_* value and calls no Cloudflare API.
  *
  * assertEmdashPin reads <projectRoot>/package.json dependencies and passes
@@ -30,7 +30,7 @@
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { dump as dumpYaml, load as loadYaml } from "js-yaml";
+import { load as loadYaml } from "js-yaml";
 import { readSecret } from "../../_shared/libraries/secret-env";
 import { collectConvertFitFindings } from "./lib/convert-fit";
 import type {
@@ -79,8 +79,8 @@ const parseYamlFile = (raw: string, label: string): unknown => {
 
 // Minimal structural validation, called exactly once per file before use.
 // Full project-deploy schema requires worker.emdash when runtime is emdash, and
-// admits custom_domains [] with zone_id null, but preflight itself writes runtime
-// before the emdash block lands and runs before go-live domains or a zone exist,
+// admits custom_domains [] with zone_id null, but prep writes runtime before the
+// emdash block lands and preflight runs before go-live domains or a zone exist,
 // so it accepts those intermediate states.
 const validateRegistry = (raw: unknown): DeployAccountsRegistry => {
   if (!isRecord(raw)) throw new CodedError("LAUNCH_PREFLIGHT_FAILED", "registry must be an object");
@@ -229,15 +229,6 @@ export async function runLaunchPreflight(input: RunLaunchPreflightInput): Promis
   const subdomain = account.workers_dev_subdomain;
   const callbackUrl = "https://" + workerName + "." + subdomain + ".workers.dev/_emdash/api/auth/oauth/github/callback";
 
-  // Persist runtime + review mode. No schema re-validation on write: the
-  // emdash deploy block lands later, and the brief requires only these keys.
-  const nextConfig = {
-    ...config,
-    worker: { ...config.worker, runtime: "emdash" as const },
-    ...(config.review === undefined ? {} : { review: { ...config.review, mode: "off" as const } }),
-  };
-  await writeFile(deployConfigPath, dumpYaml(nextConfig, { lineWidth: 120, noRefs: true }));
-
   await mkdir(evidenceDir, { recursive: true });
   const evidencePath = path.join(evidenceDir, "preflight.json");
   const evidence = {
@@ -249,8 +240,8 @@ export async function runLaunchPreflight(input: RunLaunchPreflightInput): Promis
       const name = emdashBlock[key as string] as unknown;
       return typeof name === "string" ? name : key;
     }),
-    runtime: "emdash",
-    ...(nextConfig.review === undefined ? {} : { reviewMode: nextConfig.review.mode }),
+    runtime: config.worker.runtime ?? "static",
+    ...(config.review === undefined ? {} : { reviewMode: config.review.mode }),
     iso_timestamp: new Date().toISOString(),
   };
   await writeFile(evidencePath, JSON.stringify(evidence, null, 2) + "\n");

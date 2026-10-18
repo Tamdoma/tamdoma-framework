@@ -46,4 +46,4 @@ bun .claude/skills/dev-build-emdash/scripts/launch-core.ts --preflight --project
 
 The run also performs the read-only convert fit check. Any finding refuses the run with one `LAUNCH_PREFLIGHT_FAILED` error listing every finding as `code path: detail — fix:`, before the deploy config or the evidence dir is touched. The per-code fix table is in `subroutines/convert.md`'s Finding codes section.
 
-Halt on non-zero with its code and detail. The run writes `preflight.json` in the evidence dir and writes `worker.runtime: emdash` into the deploy config. Never print env values, tokens, or header values; names only in errors.
+Halt on non-zero with its code and detail. The run writes `preflight.json` in the evidence dir only; the deploy config is untouched, and `preflight.json` reports that unchanged config's runtime and review mode. Never print env values, tokens, or header values; names only in errors.

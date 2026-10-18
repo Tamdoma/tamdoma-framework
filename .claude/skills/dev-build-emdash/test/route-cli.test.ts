@@ -343,7 +343,7 @@ test("route-cli preflight writes preflight.json on success", async () => {
   const evidencePath = path.join(fix.evidenceDir, "preflight.json");
   expect(existsSync(evidencePath)).toBe(true);
   const evidence = JSON.parse(await readFile(evidencePath, "utf8")) as Record<string, unknown>;
-  expect(evidence["runtime"]).toBe("emdash");
+  expect(evidence["runtime"]).toBe("static");
 });
 
 test("route-cli launch writes launch.json on stubbed success", async () => {

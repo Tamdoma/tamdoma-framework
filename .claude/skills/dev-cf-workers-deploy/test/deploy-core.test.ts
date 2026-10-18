@@ -1284,7 +1284,7 @@ test("owned-region manifest matches lifecycle ownership and resolves every schem
       path: ["review"],
       presence: "optional",
       owner: "review_deploy",
-      writers: ["review_deploy", "go_live"],
+      writers: ["review_deploy", "go_live", "prep"],
     },
     emdash_resources: {
       path: ["worker", "emdash", "resources"],
@@ -6028,6 +6028,35 @@ describe("emdash prep", () => {
     expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(true);
   });
 
+  test("emdash prep turns a preserved review block's mode off keeping other fields, and absent stays absent", async () => {
+    for (const seed of ["on", "off", "absent"] as const) {
+      const fixture = await createFixture("emdash-prep-review-" + seed);
+      await runPrep(repoRelativePath(fixture.prepHandoffPath));
+      if (seed !== "absent") {
+        const seeded = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+        await writeYaml(fixture.projectConfigPath, {
+          ...seeded,
+          review: { mode: seed, wrapper_path: "lens-review-worker.mjs", probe_evidence_path: "logs/review-probe.json" },
+        });
+      }
+      await writeEmdashPrepHandoff(fixture);
+      await writeEmdashWorkerEntry(fixture.projectRoot);
+      await runPrep(repoRelativePath(fixture.prepHandoffPath));
+      const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+      expect(validateWithSchema(projectDeploySchema, config)).toBe(true);
+      expect(config.worker.runtime).toBe("emdash");
+      if (seed === "absent") {
+        expect(config.review).toBeUndefined();
+      } else {
+        expect(config.review).toEqual({
+          mode: "off",
+          wrapper_path: "lens-review-worker.mjs",
+          probe_evidence_path: "logs/review-probe.json",
+        });
+      }
+    }
+  });
+
   test("project schema rejects runtime emdash without worker.emdash", async () => {
     const fixture = await createFixture("emdash-prep-schema-block");
     await writeEmdashPrepHandoff(fixture);
@@ -10377,7 +10406,7 @@ describe("upload scope guards", () => {
     expect(error).toBeInstanceOf(DeployHalt);
     expect(error.code).toBe("UPLOAD_SCOPE_UNSUPPORTED");
     expect(error.context.mode).toBe("emdash");
-    expect(error.message).toContain("launch-preflight");
+    expect(error.message).toContain("emdash prep");
     expect(error.message).toContain("locally");
     expect(await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8")).toBe("/* kept-headers\n");
     expect(existsSync(fixture.projectConfigPath)).toBe(false);
@@ -10411,7 +10440,7 @@ describe("upload scope guards", () => {
     expect(error.code).toBe("UPLOAD_SCOPE_UNSUPPORTED");
     expect(error.context.mode).toBe("emdash");
     expect(error.context.bucket_name).toBe("fixture-site-uploads");
-    expect(error.message).toContain("launch-preflight");
+    expect(error.message).toContain("emdash prep");
     expect(await readFile(fixture.projectConfigPath, "utf8")).toBe(configBefore);
     expect(await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8")).toBe("/* kept-headers\n");
     expect(existsSync(path.join(fixture.projectRoot, "wrangler.jsonc"))).toBe(false);

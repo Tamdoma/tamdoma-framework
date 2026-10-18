@@ -175,7 +175,12 @@ function frontmatterPrerendered(filePath, defaultPrerender) {
   const source = fs.readFileSync(filePath, 'utf8');
   const end = source.startsWith('---') ? source.indexOf('---', 3) : -1;
   const code = filePath.endsWith('.astro') ? (end >= 0 ? source.slice(3, end) : '') : source;
-  const ast = babelParser.parse(code, { sourceType: 'module', plugins: ['typescript'] });
+  const ast = babelParser.parse(code, {
+    sourceType: 'module',
+    plugins: ['typescript'],
+    // Server routes (EmDash entry routes) return a Response at top level.
+    allowReturnOutsideFunction: true,
+  });
   for (const statement of ast.program.body) {
     if (statement.type !== 'ExportNamedDeclaration' || statement.declaration === null
       || statement.declaration.type !== 'VariableDeclaration') continue;

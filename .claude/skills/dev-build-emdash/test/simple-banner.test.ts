@@ -70,7 +70,7 @@ test("simple_banner fixture converts with banner preserved and all gates green",
   const inputs = (name: string): string => path.join(projectDir, "inputs", name);
 
   const steps: Array<[string, string[]]> = [
-    ["write-profile.ts", ["--project", projectDir, "--deploy-config", inputs("deploy.yaml"), "--analytics-config", inputs("analytics-config.yaml"), "--registry", inputs("deploy-registry.json")]],
+    ["write-profile.ts", ["--project", projectDir, "--deploy-config", inputs("deploy.yaml"), "--analytics-config", inputs("analytics-config.yaml"), "--registry", inputs("deploy-registry.json"), "--composition-maps", inputs("composition-maps")]],
     ["build-seed.ts", ["--project", projectDir, "--composition-maps", inputs("composition-maps"), "--redirect-map", inputs("approved-redirect-map.json")]],
     ["fill-local.ts", ["--project", projectDir]],
     ["crawl-compare.ts", ["--project", projectDir]],
