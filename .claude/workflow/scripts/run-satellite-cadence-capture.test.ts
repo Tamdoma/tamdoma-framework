@@ -1,0 +1,127 @@
+/**
+ * run-satellite-cadence-capture.test.ts — criterion tests for the bounded
+ * cadence capture driver. Covers the seam guard, stage/boundary declaration,
+ * session-role separation, the synthetic live-equivalent ledger update, the
+ * machinery deletion list and the verdict record.
+ */
+import { describe, expect, test } from 'bun:test';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import {
+	assertNoReplaySeams,
+	buildVerdict,
+	CAPTURE_MACHINERY,
+	LOCAL_BOUNDARY,
+	SESSION_ROLES,
+	STAGES,
+	syntheticLedgerUpdate,
+} from './run-satellite-cadence-capture';
+
+const REPO = path.resolve(import.meta.dir, '..', '..', '..');
+
+const tmpControl = (): string => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cadence-guard-'));
+	return path.join(dir, 'net');
+};
+
+// Criterion 4: a canned-ideas file or config alias present in the consumer
+// fails the capture by name before any launch.
+describe('assertNoReplaySeams', () => {
+	test('passes on a clean control root', () => {
+		const control = tmpControl();
+		fs.mkdirSync(control, { recursive: true });
+		expect(() => assertNoReplaySeams(control)).not.toThrow();
+	});
+
+	test('names a planted canned-ideas file', () => {
+		const control = tmpControl();
+		const canned = path.join(path.dirname(control), 'canned-llm-output');
+		fs.mkdirSync(canned, { recursive: true });
+		fs.mkdirSync(control, { recursive: true });
+		fs.writeFileSync(path.join(canned, 'deadbeef.json'), '{}');
+		expect(() => assertNoReplaySeams(control)).toThrow(/canned-llm-output\/deadbeef\.json/);
+	});
+
+	test('names a planted config alias', () => {
+		const control = tmpControl();
+		fs.mkdirSync(control, { recursive: true });
+		fs.writeFileSync(path.join(control, 'network-config.json'), '{}');
+		expect(() => assertNoReplaySeams(control)).toThrow(/network-config\.json/);
+	});
+});
+
+// Criterion 1: the capture stops at its declared boundary and never names a
+// purchase, deploy or Cloudflare stage.
+test('stage order and declared local boundary', () => {
+	expect(LOCAL_BOUNDARY).toBe('network-human-gate');
+	const names = STAGES.map((stage) => stage.name);
+	expect(names[0]).toBe('materialize');
+	expect(names.at(-1)).toBe('final');
+	expect(names).toEqual(
+		expect.arrayContaining(['content-build', 'live-equivalent', 'cadence', 'update-run']),
+	);
+	expect(names.indexOf('cadence')).toBeLessThan(names.indexOf('update-run'));
+	expect(JSON.stringify(STAGES)).not.toMatch(/domain-purchase|network-deploy|dev-cf-/);
+});
+
+// Criterion 1: every machinery path the capture deletes exists in the repo, so
+// the deletion list cannot drift from the files it names.
+test('capture machinery list exists in repo', () => {
+	for (const rel of CAPTURE_MACHINERY) {
+		expect(fs.existsSync(path.join(REPO, rel)), rel).toBe(true);
+	}
+});
+
+// Criterion 2: setup, cadence and update sessions are separated by role.
+test('session roles are the three declared groups', () => {
+	expect(SESSION_ROLES).toEqual(['setup', 'cadence', 'update']);
+});
+
+// Criterion 2/3: the synthetic live-equivalent ledger update flips state to
+// live with pending drip and a labelled deploy log line, never a schema enum.
+test('syntheticLedgerUpdate marks live, pending drip, labelled deliverable', () => {
+	const ledger = {
+		sites: [
+			{
+				site_id: 'site-1',
+				current_state: 'planned',
+				drip_state: 'pending',
+				domains: [{ name: 'a.example', status: 'pending', mode: 'new' }],
+			},
+		],
+		phase_log: [] as Record<string, unknown>[],
+	};
+	const out = syntheticLedgerUpdate(ledger, 'site-1', 'deadbeef', '2026-10-18T00:00:00Z');
+	const site = out.sites[0];
+	expect(site.current_state).toBe('live');
+	expect(site.drip_state).toBe('pending');
+	expect(site.domains[0].status).toBe('configured');
+	const log = out.phase_log.at(-1)!;
+	expect(log.phase).toBe('09-deploy');
+	expect(log.status).toBe('completed');
+	expect(log.output_hash).toBe('deadbeef');
+	expect((log.deliverables as string[]).join(',')).toContain('synthetic-deploy/site-1');
+	expect(log.event_type).toBeUndefined();
+});
+
+// Criterion 5: the verdict record carries revision, date, command, the engine
+// invocation actually used and the cadence outcome.
+test('buildVerdict carries revision, date, command, engine and outcome', () => {
+	const verdict = buildVerdict({
+		revision: 'abc123',
+		command: 'bun run replay:satellite-cadence',
+		engineInvocation: 'bun .claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts --network-id <id> --apply',
+		cadenceOutcome: { kind: 'refused', detail: 'MISSING_INPUT: network config' },
+		updateOutcome: { kind: 'not_run', detail: 'cadence stage failed' },
+		boundary: LOCAL_BOUNDARY,
+		sessionsByRole: { setup: 3, cadence: 1, update: 0 },
+		syntheticFiles: ['approved-authority-pool.json'],
+		trapHits: 0,
+	});
+	expect(verdict.revision).toBe('abc123');
+	expect(verdict.date).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+	expect(verdict.command).toContain('replay:satellite-cadence');
+	expect(verdict.engine_invocation).toContain('run-drip-cadence');
+	expect(verdict.cadence_outcome.kind).toBe('refused');
+});
