@@ -39,6 +39,7 @@ const NOW_UPDATE = '2026-10-19T00:00:00.000Z';
 const FIXTURE_ROOT = join(import.meta.dir, '../../../workspaces/seo/satellite-network/test/fixture-network');
 
 const project = createTempProjectRoot('dilutor-fit-');
+resetRepoRootCache();
 const controlRoot = networkControlRoot(NETWORK_ID);
 const artifactRoot = networkArtifactRoot(NETWORK_ID);
 const configPath = join(controlRoot, 'satellite-network-config.json');
