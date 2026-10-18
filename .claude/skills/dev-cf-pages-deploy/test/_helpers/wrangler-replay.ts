@@ -188,10 +188,11 @@ const applyEnvFaults = (argv: string[], result: ReplayResult, env: NodeJS.Proces
 };
 
 export const answerWrangler = (argv: string[], ctx: ReplayCtx): WranglerAnswer => {
-  const finish = (result: ReplayResult, command: string | null): WranglerAnswer => ({
-    result: applyEnvFaults(argv, applyOverrides(argv, result, readOverrides(ctx)), ctx.env),
-    command,
-  });
+  const finish = (result: ReplayResult, command: string | null, state: OfflineState | null = null): WranglerAnswer => {
+    const answer: ReplayResult = applyEnvFaults(argv, applyOverrides(argv, result, readOverrides(ctx)), ctx.env);
+    if (state !== null && answer.exit_code === 0) saveState(ctx, state);
+    return { result: answer, command };
+  };
 
   if (argv.length === 1 && argv[0] === "--version") {
     return finish(replay(argv, "p1-version"), null);
@@ -226,9 +227,8 @@ export const answerWrangler = (argv: string[], ctx: ReplayCtx): WranglerAnswer =
         created_on: now,
         annotations: { "workers/message": flagValue(argv, "--message") },
       });
-      saveState(ctx, state);
       const recordedId = caseName === "p1-deploy-first" ? REC_PRIOR_ID : REC_DEPLOY_EXISTING_ID;
-      return finish(substitute(result, [[recordedId, versionId], [REC_WORKER, name]]), "deploy");
+      return finish(substitute(result, [[recordedId, versionId], [REC_WORKER, name]]), "deploy", state);
     }
     if (state === null && name !== null) {
       return finish(substitute(result, [[REC_WORKER, name]]), "deploy");
@@ -251,8 +251,7 @@ export const answerWrangler = (argv: string[], ctx: ReplayCtx): WranglerAnswer =
       annotations: { "workers/tag": argv[5], "workers/message": argv[7] ?? null },
       metadata: { created_on: new Date().toISOString() },
     });
-    saveState(ctx, state);
-    return finish(substitute(result, [[REC_UPLOAD_ID, versionId], [REC_WORKER, name]]), "versions upload");
+    return finish(substitute(result, [[REC_UPLOAD_ID, versionId], [REC_WORKER, name]]), "versions upload", state);
   }
 
   if (argv[0] === "versions" && argv[1] === "deploy" && argv.length === 8
@@ -277,7 +276,6 @@ export const answerWrangler = (argv: string[], ctx: ReplayCtx): WranglerAnswer =
         created_on: new Date().toISOString(),
         annotations: { "workers/message": message },
       });
-      saveState(ctx, state);
     }
     return finish(
       substitute(result, [
@@ -287,6 +285,7 @@ export const answerWrangler = (argv: string[], ctx: ReplayCtx): WranglerAnswer =
         [REC_WORKER, name],
       ]),
       "versions deploy",
+      state,
     );
   }
 
