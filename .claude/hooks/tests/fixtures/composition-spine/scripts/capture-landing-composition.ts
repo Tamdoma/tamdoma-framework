@@ -78,7 +78,10 @@ const COPY_SOURCE = path.join(
   'client-voice-spine', 'landing', 'happy', 'artifacts',
   'workspaces', 'landing-pages', 'deliverables', 'writing', 'landing-page-copy', 'month-end-close-review',
 );
-const COMPONENT_MAP_SOURCE = path.join(FIXTURES, 'declared-surfaces', 'recordings', 'components', 'output', '_component-map.json');
+// The staged map is the recorded declared-surfaces map plus a
+// comp-section-form entry: without a form-capable component the composer
+// binds no action prop and Gate 13's action-missing rule fires.
+const COMPONENT_MAP_SOURCE = path.join(FIXTURES, 'landing-inputs', 'component-library', '_component-map.json');
 const TOKENS_SOURCE = path.join(FIXTURES, 'declared-surfaces', 'recordings', 'design-system', 'output', 'tokens.yaml');
 
 const WS_REL = '.spec/workspaces/' + WORKSPACE;
