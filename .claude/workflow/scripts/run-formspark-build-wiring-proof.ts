@@ -1886,6 +1886,86 @@ realCase('offer-chain', async (root) => {
   }
 });
 
+// --- real-declare-missing-block ---------------------------------------------
+// Criterion 3 negative (synthetic input, labelled): a finalize log with no
+// form_entries block reaches the real finalize/forms-declaration subroutine,
+// which must fail by name and write neither declared output. Only the declare
+// phase is dispatched; the synthetic log stands in for the collector.
+realCase('declare-missing-block', async (root) => {
+  const assertions: RealAssert[] = [];
+  const bc = await ensureBlueprintConsumer({
+    root,
+    workspace: 'landing-pages',
+    blueprint: 'landing-pages/advertising-landing-page',
+  });
+  plantCallLogShim(bc.consumer.root);
+  try {
+    deleteCaptureTest(bc.consumer.root);
+    const caseName = 'real-missing-block';
+    const dateTag = new Date().toISOString().slice(0, 10);
+    const syntheticLogRel = '.spec/development/logs/dev-build-astro/' + dateTag + '-' + caseName + '-finalize.md';
+    // Synthetic input: a finalize execution log carrying no form_entries
+    // fence. The collector always emits the block, so this shape can only be
+    // hand-made — which is why the case is labelled synthetic.
+    consumerWrite(bc, syntheticLogRel, [
+      '---',
+      'phase: development-page-assembly-finalize',
+      'result: done',
+      '---',
+      '',
+      '# Finalize execution log (synthetic — no form_entries block)',
+      '',
+      'Assembly finalize completed. No collection block was emitted.',
+      '',
+    ].join('\n'));
+    const deliverablesRel = '.spec/workspaces/' + bc.workspace + '/deliverables/development';
+    for (const stale of [deliverablesRel + '/forms/forms.yaml', deliverablesRel + '/offers.yaml']) {
+      if (consumerExists(bc, stale)) fs.rmSync(consumerPath(bc, stale));
+    }
+    if (process.env.DECLARE_MISSING_BREAK === '1') {
+      // Deliberate break for the case's red demonstration (check.fix rule):
+      // restore the pre-leaf skip-on-missing behavior inside the consumer's
+      // copy of the subroutine doc — the archived HEAD is untouched.
+      const docRel = '.claude/skills/dev-build-astro/subroutines/finalize/forms-declaration.md';
+      const broken = consumerRead(bc, docRel).replace(
+        'When the `form_entries` block is absent, fail `HALT: MISSING_INPUT form_entries` and write nothing',
+        'When the `form_entries` block is absent or empty, write nothing and skip to Return');
+      if (broken === consumerRead(bc, docRel)) throw new Error('break knob: doc pattern not found');
+      consumerWrite(bc, docRel, broken);
+    }
+
+    const declare = await runAstroPhase(bc, {
+      id: caseName + '-declare',
+      phase: 'development-forms-declaration',
+      inputs: {
+        workspace: bc.workspace,
+        project_name: 'f3-missing-block',
+        output_path: 'landing-pages/f3-missing-block',
+        form_entries_log: '/' + syntheticLogRel,
+      },
+      deliverableDirRel: '/' + deliverablesRel,
+      objective: 'Run finalize/forms-declaration: merge the collected form_entries from the finalize log into forms.yaml at the canonical deliverables path; always write forms.yaml, an explicit empty block writes forms: [], and a missing block fails.',
+    });
+
+    check(assertions, 'declare-ran', declare.launchError === null, declare.launchError ?? undefined);
+    const declareLogRel = '.spec/development/logs/dev-build-astro/' + dateTag + '-' + caseName + '-declare.md';
+    const declareLog = consumerExists(bc, declareLogRel) ? consumerRead(bc, declareLogRel) : declare.transcript;
+    check(assertions, 'fails-by-name', /MISSING_INPUT/.test(declareLog) && declareLog.includes('form_entries'),
+      declareLog === '' ? 'declare log missing' : declareLog.split('\n').filter((l) => /missing|halt|fail|error/i.test(l)).slice(0, 6).join(' | ').slice(0, 300) || 'no failure line found');
+    check(assertions, 'declare-not-done', phaseLogResult(bc, caseName + '-declare') !== 'done',
+      'result=' + String(phaseLogResult(bc, caseName + '-declare')));
+    check(assertions, 'no-forms-yaml', !consumerExists(bc, deliverablesRel + '/forms/forms.yaml'));
+    check(assertions, 'no-offers-yaml', !consumerExists(bc, deliverablesRel + '/offers.yaml'));
+    const callLog = caseCallLog(bc);
+    check(assertions, 'zero-provider-requests', callLog.total === 0 && callLog.invalid === 0,
+      'requests: ' + String(callLog.total));
+    const skills = declare.record === null ? [] : declare.record.dispatches.map((d) => d.skill);
+    return { assertions, dispatchSkills: skills, blueprint: bc.blueprint, call_log: callLog, framework_revision: bc.consumer.revision };
+  } finally {
+    releaseBlueprintConsumer(bc);
+  }
+});
+
 // --- real-pending-path ------------------------------------------------------
 // Criterion 4 + 7: provision creates a form whose protection stays pending;
 // the build halts cleanly in prep with no page batches and the log carries
