@@ -926,6 +926,7 @@ export interface GateRun {
   handoffRel: string;
   handoffAbs: string;
   repairsPath: string;
+  scriptRepairsAbs: string;
   logRel: string;
   toolUseId: string;
   repairUnitIds: string[];
@@ -1024,6 +1025,7 @@ export function runGatePhase(
     handoffRel,
     handoffAbs,
     repairsPath: input.receiptRepairsAbs,
+    scriptRepairsAbs: input.scriptRepairsAbs,
     logRel: input.receiptLogRel,
     toolUseId,
     repairUnitIds,
@@ -1486,7 +1488,10 @@ async function runReplay(evidenceDir: string, fixtureRoot?: string): Promise<voi
     fs.mkdirSync(path.join(consumer.root, CONTENT_LOG_DIR), { recursive: true });
     const repairOut = runBun([
       BATCH_LANE, 'repair',
-      repoRel(consumer.root, failedGate.repairsPath),
+      // batch-lane repair validates the repairs file sits under a receipt
+      // dir the gate handoff declares (report_dir here); the receipt-stable
+      // copy lives outside them, so feed the script's own repairs.json.
+      repoRel(consumer.root, failedGate.scriptRepairsAbs),
       path.join(paths.controlRoot, 'content-handoffs', 'round-2'),
       'content-' + networkId,
       '2',
