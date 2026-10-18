@@ -1,0 +1,153 @@
+{
+  "_schema_version": "1.0.0",
+  "network_id": "fixture-drip-2026-q2",
+  "generated_at": "2026-05-20T00:00:00.000Z",
+  "producer": {
+    "skill": "write-satellite-publish-cadence",
+    "skill_version": "0.1.0",
+    "model_used": "recorded-proposal-fixture"
+  },
+  "input_binding": {
+    "config_hash": "RECORDED-AT-REPLAY",
+    "ledger_updated_at": "RECORDED-AT-REPLAY"
+  },
+  "sites": [
+    {
+      "site_id": "site-1",
+      "output_mode": "full",
+      "persona_id": "site-1-persona",
+      "persona_schema_version": "1.0.0",
+      "new_articles": [
+        {
+          "idea_id": "site-1-new-1",
+          "subject": "Seasonal maintenance planning",
+          "title": "Site 1 seasonal planning guide",
+          "slug": "site-1-seasonal-planning-guide",
+          "page_kind": "article",
+          "group": "hvac maintenance",
+          "topic_tags": ["hvac"],
+          "rationale": "Extends coverage.",
+          "dilutor_fit": [
+            { "url": "https://weather.gov/example", "title": "Weather guidance", "source_url": "https://research.example/weather", "rationale": "Suitable neutral authority." },
+            { "url": "https://epa.gov/example", "title": "Indoor air quality", "source_url": "https://research.example/epa", "rationale": "Suitable neutral authority." }
+          ]
+        }
+      ],
+      "refresh_without_rewrite": [
+        { "idea_id": "site-1-refresh-1", "page_id": "repair", "angle": "Add a comparison note.", "rationale": "Freshness." }
+      ],
+      "internal_links": [
+        { "idea_id": "site-1-internal-1", "source_page_id": "home", "target_page_id": "repair", "anchor_text_options": ["repair guide"], "topical_authority_rationale": "Related pages." }
+      ],
+      "outbound_authority_links": [
+        { "idea_id": "site-1-authority-1", "source_page_id": "home", "target_url": "https://energy.gov/example", "anchor_text_options": ["energy guidance"], "authority_rationale": "Authority reference.", "source_url": "https://energy.gov/example" }
+      ],
+      "dilutor_refreshes": [
+        {
+          "idea_id": "site-1-dilutor-1",
+          "replace_url": "https://old-dilutor.example/resource",
+          "candidates": [
+            { "url": "https://weather.gov/example", "title": "Weather guidance", "source_url": "https://research.example/weather", "rationale": "Suitable." },
+            { "url": "https://epa.gov/example", "title": "Indoor air quality", "source_url": "https://research.example/epa", "rationale": "Suitable." }
+          ],
+          "rationale": "Refresh stale dilutor."
+        }
+      ]
+    },
+    {
+      "site_id": "site-2",
+      "output_mode": "full",
+      "persona_id": "site-2-persona",
+      "persona_schema_version": "1.0.0",
+      "new_articles": [
+        {
+          "idea_id": "site-2-new-1",
+          "subject": "Maintenance cost factors",
+          "title": "Site 2 maintenance cost explainer",
+          "slug": "site-2-maintenance-cost-explainer",
+          "page_kind": "article",
+          "group": "hvac maintenance",
+          "topic_tags": ["hvac", "cost"],
+          "rationale": "Extends coverage.",
+          "dilutor_fit": [
+            { "url": "https://energy.gov/other", "title": "Energy savings", "source_url": "https://research.example/energy-savings", "rationale": "Suitable neutral authority." }
+          ]
+        }
+      ],
+      "refresh_without_rewrite": [
+        { "idea_id": "site-2-refresh-1", "page_id": "repair", "angle": "Add a seasonal note.", "rationale": "Freshness." }
+      ],
+      "internal_links": [
+        { "idea_id": "site-2-internal-1", "source_page_id": "home", "target_page_id": "repair", "anchor_text_options": ["repair"], "topical_authority_rationale": "Related pages." }
+      ],
+      "outbound_authority_links": [
+        { "idea_id": "site-2-authority-1", "source_page_id": "home", "target_url": "https://energy.gov/other", "anchor_text_options": ["energy savings"], "authority_rationale": "Authority reference.", "source_url": "https://energy.gov/other" }
+      ],
+      "dilutor_refreshes": []
+    },
+    {
+      "site_id": "site-3",
+      "output_mode": "typed_empty",
+      "persona_id": "site-3-persona",
+      "persona_schema_version": "1.0.0",
+      "paused_reason": "live/paused",
+      "new_articles": [],
+      "refresh_without_rewrite": [],
+      "internal_links": [],
+      "outbound_authority_links": [],
+      "dilutor_refreshes": []
+    },
+    {
+      "site_id": "site-5",
+      "output_mode": "typed_empty",
+      "persona_id": "site-5-persona",
+      "persona_schema_version": "1.0.0",
+      "halt_evidence": "halted/active",
+      "new_articles": [],
+      "refresh_without_rewrite": [],
+      "internal_links": [],
+      "outbound_authority_links": [],
+      "dilutor_refreshes": []
+    },
+    {
+      "site_id": "site-9",
+      "output_mode": "full",
+      "persona_id": "site-9-persona",
+      "persona_schema_version": "1.0.0",
+      "new_articles": [
+        {
+          "idea_id": "site-9-new-1",
+          "subject": "Home comfort preparation",
+          "title": "Site 9 home comfort guide",
+          "slug": "site-9-home-comfort-guide",
+          "page_kind": "article",
+          "group": "hvac maintenance",
+          "topic_tags": ["hvac"],
+          "rationale": "Extends coverage.",
+          "dilutor_fit": [
+            { "url": "https://weather.gov/example", "title": "Weather guidance", "source_url": "https://research.example/weather", "rationale": "Suitable." }
+          ]
+        }
+      ],
+      "refresh_without_rewrite": [
+        { "idea_id": "site-9-refresh-1", "page_id": "repair", "angle": "Add a checklist note.", "rationale": "Freshness." }
+      ],
+      "internal_links": [
+        { "idea_id": "site-9-internal-1", "source_page_id": "home", "target_page_id": "repair", "anchor_text_options": ["repair"], "topical_authority_rationale": "Related pages." }
+      ],
+      "outbound_authority_links": [
+        { "idea_id": "site-9-authority-1", "source_page_id": "home", "target_url": "https://epa.gov/example", "anchor_text_options": ["air quality"], "authority_rationale": "Authority reference.", "source_url": "https://epa.gov/example" }
+      ],
+      "dilutor_refreshes": [
+        {
+          "idea_id": "site-9-dilutor-1",
+          "replace_url": "https://old-dilutor.example/resource",
+          "candidates": [
+            { "url": "https://weather.gov/example", "title": "Weather guidance", "source_url": "https://research.example/weather", "rationale": "Suitable." }
+          ],
+          "rationale": "Refresh stale dilutor."
+        }
+      ]
+    }
+  ]
+}
