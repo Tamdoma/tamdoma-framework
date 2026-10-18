@@ -550,6 +550,31 @@ status: partial
     expect(result.stderr).toContain('[tamdoma][BLOCK][log-collision]');
   });
 
+  test('allows Skill dispatch when the DONE log owner completed blocked', () => {
+    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/next-phase.md', `---
+skill: test-resume-gate
+status: success
+result: DONE
+---
+
+# Execution Log
+`);
+    const hookStateRel = path.join(WORKSPACE_STATE_DIR, '.hook-state.json');
+    writeFile(hookStateRel, `${JSON.stringify({
+      skill_dispatches: {
+        'sess:tool': {
+          session_id: 'sess',
+          tool_use_id: 'tool',
+          log_path: '.spec/workspaces/website/logs/testing/test-resume-gate/next-phase.md',
+          completed_at: 1,
+          completion_outcome: 'blocked'
+        }
+      }
+    }, null, 2)}\n`);
+    const result = runSkill('test-resume-gate', HANDOFF_REL);
+    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
+  });
+
   test('allows Skill dispatch when log_path holds a failed log', () => {
     writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/next-phase.md', `---
 skill: test-resume-gate
