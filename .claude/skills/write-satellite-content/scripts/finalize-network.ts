@@ -56,6 +56,7 @@ import {
   type Refusal,
 } from './content-weaver-contract';
 import { ideaSlug, isValidChoiceFile } from './update-units';
+import { main as assembleMain } from './assemble-page';
 
 const SKILL_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ajv = new Ajv2020({ allErrors: true, strict: false });
@@ -387,6 +388,33 @@ export async function main(args: string[]): Promise<number> {
   const ledger = await readNetworkLedger(networkId);
   const affected = affectedSites(ledger, config);
   const isoTimestamp: string = new Date().toISOString();
+
+  // A batch unit logged done without its assembly run leaves a hand-written
+  // evidence file: no generation stamp, and no repair gate sits between
+  // writing and this phase. The contract draft (brief plus body file) is
+  // still on disk, so assemble it now instead of crashing the manifest build.
+  // A unit without the draft cannot be closed here and fails named.
+  for (const siteId of affected) {
+    const contentDir = join(artifactRoot, siteId, '04-content');
+    const evidenceDir = join(contentDir, 'evidence');
+    if (!existsSync(evidenceDir)) continue;
+    for (const file of readdirSync(evidenceDir).filter((name) => name.endsWith('.json')).sort()) {
+      const doc = readJsonFile<EvidenceDoc>(join(evidenceDir, file));
+      if (doc.generation !== undefined) continue;
+      const slug = doc.slug ?? file.slice(0, -'.json'.length);
+      const specPath = join(contentDir, 'briefs', slug + '.json');
+      const bodyPath = join(contentDir, 'bodies', slug + '.body.md');
+      if (!existsSync(specPath) || !existsSync(bodyPath)) {
+        fail('EVIDENCE_UNCOMMITTED: ' + siteId + '/' + slug + ': evidence has no generation stamp and no body draft at ' + bodyPath);
+      }
+      const assembled = captureStdio(() => assembleMain([specPath, bodyPath]));
+      process.stdout.write(assembled.stdout);
+      process.stderr.write(assembled.stderr);
+      if (assembled.code !== 0) {
+        fail('ASSEMBLY_FINDINGS: ' + siteId + '/' + slug);
+      }
+    }
+  }
 
   // Every site input is read and checked before the first write (sync included).
   const outputs: SiteOutputs[] = affected.flatMap((siteId): SiteOutputs[] => {

@@ -10,6 +10,7 @@ import {
   parseMarkdownDocument,
   renderRefusals,
   serializeMarkdownDocument,
+  sha256,
   type AnchorJudgment,
   type Refusal,
 } from '../scripts/content-weaver-contract';
@@ -545,6 +546,93 @@ describe('finalize-network', () => {
     // The contract helper renders empty refusals as the empty string; finalize
     // writes its output verbatim.
     expect(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'refusals-explained.md'), 'utf8')).toBe(renderRefusals([]));
+  });
+
+  // A batch unit logged done without running assemble-page leaves a draft
+  // evidence file (no generation stamp); the draft contract on disk (brief
+  // plus bodies/<slug>.body.md) is enough for finalize to assemble it.
+  test('a unit closed without its assembly stamp is assembled during finalize', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    const pages = [{ slug: 'page-01', page_kind: 'article' }];
+    writeSitemap(repo, 'site-1', pages);
+    writeLinkPlan(repo, 'site-1', pages);
+    writeDilutors(repo, 'site-1', { 'page-01': [FIXTURE_DILUTOR] });
+    // Brief without client_link: assemble still needs the site client URL.
+    writeJson(path.join(contentDir(repo, 'site-1'), 'briefs', 'page-01.json'), {
+      _schema_version: '1.0.0',
+      site_id: 'site-1',
+      slug: 'page-01',
+      page_kind: 'article',
+      url_path: '/page-01',
+      title: 'page-01',
+      schema_payload_path: '02-schema/schema.json',
+      client_url: 'https://client.example/',
+      dilutors: [FIXTURE_DILUTOR],
+      proper_noun_allowlist: [],
+      provider_context: null,
+      editorial_identity: IDENTITY
+    });
+
+    // The worker's draft: body file plus draft evidence, neither stamped.
+    const draftBody = BODY + '\nSee [the fixture resource](https://d.example/fixture) before filing.\n';
+    const finalBody = '\n' + draftBody.trimStart();
+    writeFile(path.join(contentDir(repo, 'site-1'), 'bodies', 'page-01.body.md'), draftBody);
+    writeJson(path.join(contentDir(repo, 'site-1'), 'evidence', 'page-01.json'), {
+      _schema_version: '1.0.0',
+      slug: 'page-01',
+      meta_description: 'Description for page-01',
+      anchor_judgments_body_sha256: sha256(finalBody),
+      anchor_judgments: judgmentsFor(finalBody),
+      claim_bindings: [],
+      applied_ideas: [],
+      session_id: 'meta-batch-slot-1',
+      tool_use_id: 'batch-1:page-01'
+    });
+    writeContentManifest(repo, [pageUnit('site-1', 'page-01')]);
+
+    const r = await runFinalize(repo);
+    expectOk(r);
+    const stamped = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'evidence', 'page-01.json'), 'utf8')) as {
+      generation?: { body_sha256: string };
+    };
+    expect(stamped.generation?.body_sha256).toBe(sha256(finalBody));
+    expect(fs.existsSync(path.join(contentDir(repo, 'site-1'), 'pages', 'page-01.md'))).toBe(true);
+    const manifest = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'), 'utf8')) as {
+      pages: { slug: string; generation: { body_sha256: string }; links: { kind: string; target_url: string }[] }[];
+    };
+    expect(validateManifest(manifest), JSON.stringify(validateManifest.errors)).toBe(true);
+    expect(manifest.pages[0].generation.body_sha256).toBe(sha256(finalBody));
+    expect(manifest.pages[0].links.some((l) => l.kind === 'dilutor' && l.target_url === 'https://d.example/fixture')).toBe(true);
+  });
+
+  test('an unstamped evidence file with no body draft fails EVIDENCE_UNCOMMITTED', async () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    const pages = [{ slug: 'page-01', page_kind: 'article' }];
+    writeSitemap(repo, 'site-1', pages);
+    writeLinkPlan(repo, 'site-1', pages);
+    writeDilutors(repo, 'site-1', { 'page-01': [FIXTURE_DILUTOR] });
+    writeBrief(repo, 'site-1', 'page-01', 'article', null, null);
+    // No body draft exists, so the unstamped evidence cannot be assembled.
+    writeJson(path.join(contentDir(repo, 'site-1'), 'evidence', 'page-01.json'), {
+      _schema_version: '1.0.0',
+      slug: 'page-01',
+      meta_description: 'Description for page-01',
+      anchor_judgments_body_sha256: hash('body'),
+      anchor_judgments: [],
+      claim_bindings: [],
+      applied_ideas: [],
+      session_id: 'meta-batch-slot-1',
+      tool_use_id: 'batch-1:page-01'
+    });
+    writeContentManifest(repo, [pageUnit('site-1', 'page-01')]);
+
+    const r = await runFinalize(repo);
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain('EVIDENCE_UNCOMMITTED: site-1/page-01');
   });
 
   test('AC6.1 a refusal recorded in evidence lands in refusals.json', async () => {

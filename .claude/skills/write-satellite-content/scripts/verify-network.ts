@@ -118,6 +118,7 @@ const ITEM_KIND: Record<string, string> = {
   dilutor_choice_stale: 'links',
   dilutor_swap_pending: 'links',
   claim_bindings_missing: 'links',
+  generation_missing: 'links',
   raw_url_in_text: 'paragraphs',
   claim_binding_missing: 'paragraphs',
   claim_binding_wrong_provider: 'paragraphs',
@@ -446,6 +447,12 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
   }
   if (evidence !== null && evidence.claim_bindings !== undefined && !Array.isArray(evidence.claim_bindings)) {
     add(buckets, site, slug, 'claim_bindings_missing', slug);
+  }
+  // A hand-written evidence draft never carries the assembly-stamped
+  // generation block; finalize requires it, so the gate flags it here and
+  // the repair lane reruns assembly to produce the committed form.
+  if (evidence !== null && evidence.generation === undefined) {
+    add(buckets, site, slug, 'generation_missing', slug);
   }
 
   const staleGen = [
