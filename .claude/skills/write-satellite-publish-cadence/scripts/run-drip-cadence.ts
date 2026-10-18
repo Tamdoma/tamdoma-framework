@@ -599,6 +599,15 @@ const main = async (): Promise<void> => {
     };
     const patch: DripPatchEntry[] = liveFull.map((run) => ({ site_id: run.site.site_id, drip_last_run_ts: startedAt }));
     await updateNetworkLedger(ledgerPath, (current) => applyCadenceCommit(current, cycle, patch, handedOffHistory));
+  } else if (isCycleLedger && args.apply && handedOffHistory.length > 0) {
+    await updateNetworkLedger(ledgerPath, (current) => {
+      assert(current.updated_at === proposal.input_binding.ledger_updated_at, "PROPOSAL_BINDING_MISMATCH", `${proposalPath}: ledger changed before commit`);
+      return {
+        ...current,
+        updated_at: startedAt,
+        drip_history: [...((current.drip_history as readonly DripHistoryItem[] | null) ?? []), ...handedOffHistory]
+      };
+    });
   }
   appendFileSync(logPath, `${JSON.stringify(logEntry)}\n`);
 
