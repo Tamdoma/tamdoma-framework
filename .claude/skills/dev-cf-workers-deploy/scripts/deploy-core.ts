@@ -1383,7 +1383,7 @@ export const checkMediaRange = async (
     const rangeBody = new Uint8Array(await rangeResponse.arrayBuffer());
     const contentRange = rangeResponse.headers.get("content-range");
     const expectedContentRange = `bytes 1-${length - 1}/${length}`;
-    const bytesEqual = rangeBody.length === length - 1 && rangeBody.every((byte, index) => byte === expected[index + 1]);
+    const bytesEqual = rangeBody.length === length - 1 && rangeBody.every((byte, index) => byte === fullBody[index + 1] && byte === expected[index + 1]);
     const result: MediaCheckResult = {
       path: repoPath,
       url,
