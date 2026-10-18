@@ -136,7 +136,12 @@ const REVIEW_GATE_SKILL = 'test-audit-satellite-network';
 const CONTENT_LOG_DIR = '.spec/writing/logs/' + WRITE_BATCH_SKILL;
 const CAPTURE_DIR_REL = path.join('.temp', 'hook-capture');
 const BATCH_LAUNCH_CONCURRENCY = 4;
-const DISPATCH_WATCH_TIMEOUT_MS = 120_000;
+// The agent bind lands in PostToolUse only when the forked worker's Skill
+// receipt arrives — after the worker finishes, not at dispatch time — and
+// PostToolUse refuses the bind once the worker's lease is gone. The watch
+// must therefore outlast the slowest batch worker (up to 8 page units),
+// not just dispatch latency.
+const DISPATCH_WATCH_TIMEOUT_MS = 30 * 60 * 1000;
 const CONTENT_MANIFEST = '_content-manifest.yaml';
 const REVIEW_MANIFEST = '08-review/review-manifest.yaml';
 
