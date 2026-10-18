@@ -18,6 +18,13 @@ const skillRoot = path.resolve(import.meta.dir, "..");
 const inventorySchema = path.resolve(skillRoot, "../test-audit-technical-seo/schemas/existing-url-inventory.schema.json");
 const SD_CONTROLLED_CSV = path.resolve(import.meta.dir, "../../../../integrations/tests/fixtures/seo-spider/sd-controlled/internal_all.csv");
 const SD_CONTROLLED_ORIGIN = "http://localhost:18765";
+const INVENTORY_SCRIPT = path.resolve(import.meta.dir, "../../test-audit-technical-seo/scripts/build-redirect-inventory.ts");
+const SEO_FIXTURES = path.resolve(import.meta.dir, "../../../../integrations/tests/fixtures/seo-spider");
+const MMF_RECORDING = path.join(SEO_FIXTURES, "modernmedicalfl-2026-10-18");
+const MMF_RUN_ID = "2026-10-18T06-33-38Z-6fcb2760";
+const MMF_TARGET = "https://modernmedicalfl.com/";
+const APPROVED_PROFILES: Record<string, string> = { "technical-audit-v1": "1b7235725d932ddf29b99c28b050cd31d0b791e546d36d920ac5a0be3ea3f511" };
+const TEST_ORIGIN = "https://run-binding-ref.test";
 
 let passed = 0;
 let failed = 0;
@@ -352,21 +359,40 @@ test("origin mismatch and missing declared Wrangler config fail closed", () => {
   cleanup(fixture);
 });
 
-const writeCrawl = (root: string, csv: string | Buffer, site = SD_CONTROLLED_ORIGIN): void => {
-  const crawlRoot = path.join(root, "crawls", "2026-10-13");
-  const rawRoot = path.join(crawlRoot, "raw");
+const writeRun = (runDir: string, csv: string | Buffer, site = SD_CONTROLLED_ORIGIN, overrides: { runId?: string; crawlEnd?: string } = {}): void => {
+  const rawRoot = path.join(runDir, "raw");
   fs.mkdirSync(rawRoot, { recursive: true });
-  writeJson(path.join(root, "latest.json"), { path: "crawls/2026-10-13" });
-  writeJson(path.join(crawlRoot, "manifest.json"), { site, crawl_end: "2026-10-13T00-10-00Z", status: "complete", files: [{ name: "internal_all.csv" }] });
+  writeJson(path.join(runDir, "manifest.json"), {
+    run_id: overrides.runId ?? path.basename(runDir),
+    site,
+    crawl_end: overrides.crawlEnd ?? "2026-10-13T00-10-00Z",
+    status: "complete",
+    config_profile: "technical-audit-v1",
+    config_sha256: APPROVED_PROFILES["technical-audit-v1"].toUpperCase(),
+    files: [{ name: "internal_all.csv" }],
+  });
   fs.writeFileSync(path.join(rawRoot, "internal_all.csv"), csv);
 };
 
+const writeCrawl = (root: string, csv: string | Buffer, site = SD_CONTROLLED_ORIGIN): void => {
+  writeRun(path.join(root, "crawls", "2026-10-13"), csv, site);
+};
+
+const bindingFor = (runDir: string, site = SD_CONTROLLED_ORIGIN) => ({
+  runId: path.basename(runDir),
+  targetUrl: site,
+  configProfile: "technical-audit-v1",
+  approvedProfiles: APPROVED_PROFILES,
+});
+
 type InventoryReport = Awaited<ReturnType<typeof createRedirectInventory>>;
 
+const runDirOf = (root: string, runId = "2026-10-13"): string => path.join(root, "crawls", runId);
+
 const runInventory = async (root: string): Promise<InventoryReport> =>
-  createRedirectInventory({ targetUrl: SD_CONTROLLED_ORIGIN, outputPath: path.join(root, "out", "inventory.json"), schemaPath: inventorySchema }, {
-    runCrawl: async () => {},
-    resolveSiteRoot: () => root,
+  createRedirectInventory({ targetUrl: SD_CONTROLLED_ORIGIN, outputPath: path.join(root, "out", "inventory.json"), schemaPath: inventorySchema, runId: "2026-10-13" }, {
+    runCrawl: async () => { throw new Error("run-id reads must not crawl"); },
+    resolveRunDir: (runId) => runDirOf(root, runId),
   });
 
 const failureMessage = async (root: string): Promise<string> =>
@@ -394,15 +420,14 @@ test("CSV parser preserves quoted commas and escaped quotes", () => {
   assert(rows[1][1] === 'A "quoted" title', "escaped quote should be decoded");
 });
 
-test("SEO Spider inventory requires latest, manifest, raw export and keeps only 200", () => {
+test("SEO Spider inventory requires manifest, raw export and keeps only 200", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-"));
   const crawlRoot = path.join(root, "crawls", "2026-01-01");
   const rawRoot = path.join(crawlRoot, "raw");
   fs.mkdirSync(rawRoot, { recursive: true });
-  writeJson(path.join(root, "latest.json"), { path: "crawls/2026-01-01" });
-  writeJson(path.join(crawlRoot, "manifest.json"), { site: "https://example.com", crawl_end: "2026-01-01T00-10-00Z", status: "complete", files: [{ name: "internal_all.csv" }] });
+  writeJson(path.join(crawlRoot, "manifest.json"), { run_id: "2026-01-01", site: "https://example.com", crawl_end: "2026-01-01T00-10-00Z", status: "complete", config_profile: "technical-audit-v1", config_sha256: APPROVED_PROFILES["technical-audit-v1"], files: [{ name: "internal_all.csv" }] });
   fs.writeFileSync(path.join(rawRoot, "internal_all.csv"), "Address,Content Type,Status Code,Canonical Link Element 1\nhttps://example.com/,text/html,200,https://example.com/\nhttps://example.com/missing,text/html,404,\n", "utf8");
-  const inventory = buildInventory(root, inventorySchema);
+  const inventory = buildInventory(crawlRoot, inventorySchema, bindingFor(crawlRoot, "https://example.com"));
   assert(inventory.entries.length === 1 && inventory.entries[0].source === "/", "inventory should contain only crawled 200 URL");
   assert(inventory.crawl_timestamp === "2026-01-01T00-10-00Z", "inventory should retain crawl timestamp");
   assert(inventory.entries[0].original_url === "https://example.com/", "inventory should retain original URL");
@@ -410,9 +435,9 @@ test("SEO Spider inventory requires latest, manifest, raw export and keeps only 
   assert(inventory.entries[0].final_status === 200, "inventory should retain final status");
   assert(inventory.entries[0].final_canonical_url === "https://example.com/", "inventory should retain final canonical URL");
   fs.writeFileSync(path.join(rawRoot, "internal_all.csv"), "Address,Content Type,Status Code,Canonical Link Element 1\nhttps://other.example/,text/html,200,\n", "utf8");
-  expectThrow(() => buildInventory(root, inventorySchema), "outside the manifest origin");
-  fs.rmSync(path.join(root, "latest.json"));
-  expectThrow(() => buildInventory(root, inventorySchema), "Latest crawl pointer is missing");
+  expectThrow(() => buildInventory(crawlRoot, inventorySchema, bindingFor(crawlRoot, "https://example.com")), "outside the manifest origin");
+  fs.rmSync(path.join(crawlRoot, "manifest.json"));
+  expectThrow(() => buildInventory(crawlRoot, inventorySchema, bindingFor(crawlRoot, "https://example.com")), "Crawl manifest is missing");
   fs.rmSync(root, { recursive: true, force: true });
 });
 
@@ -422,10 +447,9 @@ test("query-bearing crawl URLs retain provenance and emit path-only rules", () =
   const rawRoot = path.join(crawlRoot, "raw");
   const exportPath = path.join(rawRoot, "internal_all.csv");
   fs.mkdirSync(rawRoot, { recursive: true });
-  writeJson(path.join(root, "latest.json"), { path: "crawls/2026-01-01" });
-  writeJson(path.join(crawlRoot, "manifest.json"), { site: "https://example.com", crawl_end: "2026-01-01T00-10-00Z", status: "complete", files: [{ name: "internal_all.csv" }] });
+  writeJson(path.join(crawlRoot, "manifest.json"), { run_id: "2026-01-01", site: "https://example.com", crawl_end: "2026-01-01T00-10-00Z", status: "complete", config_profile: "technical-audit-v1", config_sha256: APPROVED_PROFILES["technical-audit-v1"], files: [{ name: "internal_all.csv" }] });
   fs.writeFileSync(exportPath, "Address,Content Type,Status Code,Canonical Link Element 1\nhttps://example.com/old?campaign=spring,text/html,200,https://example.com/old?campaign=spring\n", "utf8");
-  const inventory = buildInventory(root, inventorySchema);
+  const inventory = buildInventory(crawlRoot, inventorySchema, bindingFor(crawlRoot, "https://example.com"));
   assert(inventory.entries[0].original_url === "https://example.com/old?campaign=spring", "inventory should retain the full original URL");
   assert(inventory.entries[0].source === "/old", "inventory source should omit the query string");
   assert(inventory.entries[0].normalized_path === "/old", "normalized path should omit the query string");
@@ -437,26 +461,23 @@ test("query-bearing crawl URLs retain provenance and emit path-only rules", () =
   });
   assert(rendered.content === "/old /new?from=legacy 301\n/old/ /new?from=legacy 301\n", "emitter should use path-only sources while preserving target queries");
   fs.writeFileSync(exportPath, "Address,Content Type,Status Code,Canonical Link Element 1\nhttps://example.com/old?campaign=spring,text/html,200,\nhttps://example.com/old?campaign=summer,text/html,200,\n", "utf8");
-  expectThrow(() => buildInventory(root, inventorySchema), "distinct query variants");
+  expectThrow(() => buildInventory(crawlRoot, inventorySchema, bindingFor(crawlRoot, "https://example.com")), "distinct query variants");
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-testAsync("redirect inventory invokes the old-origin crawl and uses its URL-slugged artifact root", async () => {
+testAsync("redirect inventory invokes the old-origin crawl with the approved profile and binds the returned run", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-run-"));
   const crawlRoot = path.join(root, "crawls", "2026-01-01");
-  const rawRoot = path.join(crawlRoot, "raw");
   const outputPath = path.join(root, "output", "inventory.json");
-  fs.mkdirSync(rawRoot, { recursive: true });
-  writeJson(path.join(root, "latest.json"), { path: "crawls/2026-01-01" });
-  writeJson(path.join(crawlRoot, "manifest.json"), { site: "https://legacy.example.com", crawl_end: "2026-01-01T00-10-00Z", status: "complete", files: [{ name: "internal_all.csv" }] });
-  fs.writeFileSync(path.join(rawRoot, "internal_all.csv"), "Address,Content Type,Status Code,Canonical Link Element 1\nhttps://legacy.example.com/,text/html,200,\n", "utf8");
+  writeRun(crawlRoot, "Address,Content Type,Status Code,Canonical Link Element 1\nhttps://legacy.example.com/,text/html,200,\n", "https://legacy.example.com");
   const invoked: string[] = [];
   const report = await createRedirectInventory({ targetUrl: "https://legacy.example.com", outputPath, schemaPath: inventorySchema }, {
-    runCrawl: async (targetUrl) => { invoked.push(targetUrl); },
-    resolveSiteRoot: () => root,
+    runCrawl: async (targetUrl, profile) => { invoked.push(`${targetUrl} ${profile}`); return { runId: "2026-01-01", crawlPath: "seo/legacy-example-com/crawls/2026-01-01" }; },
+    resolveRunDir: (runId) => runDirOf(root, runId),
   });
-  assert(invoked.join() === "https://legacy.example.com", "inventory should invoke the crawler with the authoritative old origin");
+  assert(invoked.join() === "https://legacy.example.com technical-audit-v1", "inventory should run the crawl with the approved default profile");
   assert(report.inventory.origin === "https://legacy.example.com", "inventory should project the crawled old origin");
+  assert(report.inventory.crawl_timestamp === "2026-10-13T00-10-00Z", "inventory should read the run the crawl returned");
   assert(fs.existsSync(outputPath), "inventory should be written after a successful crawl");
   assert(path.basename(resolveCrawlSiteRoot("https://legacy.example.com")) === "legacy-example-com", "crawl root should use the integration's URL slug");
   assert(path.basename(resolveCrawlSiteRoot("https://legacy.example.com")) !== "new-project", "project slug must not select the crawl root");
@@ -469,7 +490,7 @@ testAsync("redirect inventory fails loudly when the old-origin crawl fails", asy
   await expectReject(
     () => createRedirectInventory({ targetUrl: "https://unreachable.example", outputPath, schemaPath: inventorySchema }, {
       runCrawl: async () => { throw new Error("Remote crawl failed for https://unreachable.example"); },
-      resolveSiteRoot: () => root,
+      resolveRunDir: (runId) => runDirOf(root, runId),
     }),
     "Remote crawl failed",
   );
@@ -477,15 +498,15 @@ testAsync("redirect inventory fails loudly when the old-origin crawl fails", asy
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-testAsync("redirect inventory fails closed when the crawl output is incomplete", async () => {
+testAsync("redirect inventory fails closed when the bound run is missing artifacts", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-artifact-fail-"));
   const outputPath = path.join(root, "inventory.json");
   await expectReject(
     () => createRedirectInventory({ targetUrl: "https://legacy.example.com", outputPath, schemaPath: inventorySchema }, {
-      runCrawl: async () => {},
-      resolveSiteRoot: () => root,
+      runCrawl: async () => ({ runId: "missing-run", crawlPath: "seo/legacy-example-com/crawls/missing-run" }),
+      resolveRunDir: (runId) => runDirOf(root, runId),
     }),
-    "Latest crawl pointer is missing",
+    "missing-run",
   );
   assert(!fs.existsSync(outputPath), "incomplete crawl artifacts must not produce an inventory");
   fs.rmSync(root, { recursive: true, force: true });
@@ -634,12 +655,242 @@ test("CLI prints the classification summary", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-cli-"));
   writeCrawl(root, fs.readFileSync(SD_CONTROLLED_CSV));
   const outputPath = path.join(root, "out", "inventory.json");
-  const script = path.resolve(import.meta.dir, "../../test-audit-technical-seo/scripts/build-redirect-inventory.ts");
-  const run = spawnSync("bun", [script, "--target-url", SD_CONTROLLED_ORIGIN, "--crawl-root", path.join(root, "crawls", "2026-10-13"), "--output", outputPath], { encoding: "utf8", timeout: 60_000 });
+  const run = spawnSync(process.execPath, [INVENTORY_SCRIPT, "--target-url", SD_CONTROLLED_ORIGIN, "--run-id", "2026-10-13", "--crawl-root", path.join(root, "crawls", "2026-10-13"), "--output", outputPath], { encoding: "utf8", timeout: 60_000 });
   assert(run.status === 0, `CLI should exit 0, got status ${String(run.status)} stderr ${run.stderr}`);
   const line = JSON.parse(run.stdout.trim()) as { outputPath: string; summary: { raw_rows: number; emitted_entries: number; hashbang_urls: string[] } };
   assert(line.outputPath === outputPath, "CLI line should report the output path");
   assert(line.summary.raw_rows === 6 && line.summary.emitted_entries === 6, "CLI summary should classify the recorded rows");
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+// --- run-binding criterion tests -------------------------------------------
+
+const minimalCsvFor = (origin: string): string =>
+  `Address,Content Type,Status Code,Canonical Link Element 1\n${origin},text/html,200,\n${origin}gone,text/html,404,\n`;
+
+const writeStubBin = (root: string): string => {
+  const binDir = path.join(root, "bin");
+  fs.mkdirSync(binDir, { recursive: true });
+  const sshStub = path.join(binDir, "ssh");
+  fs.writeFileSync(
+    sshStub,
+    "#!/bin/sh\n" +
+      `echo "$@" >> "$RUN_BINDING_SSH_LOG"\n` +
+      "echo 'remote stdout progress: crawl 12%'\n" +
+      "echo 'remote stderr progress: crawl 12%' >&2\n",
+    { encoding: "utf8", mode: 0o755 },
+  );
+  const scpStub = path.join(binDir, "scp");
+  fs.writeFileSync(
+    scpStub,
+    "#!/bin/sh\n" +
+      "localp=\"\"; remotep=\"\"\n" +
+      "while [ $# -gt 0 ]; do\n" +
+      "  case \"$1\" in\n" +
+      "    -i|-o) shift 2 ;;\n" +
+      "    -r) shift ;;\n" +
+      "    *) if [ -z \"$localp\" ]; then localp=\"$1\"; else remotep=\"$1\"; fi; shift ;;\n" +
+      "  esac\n" +
+      "done\n" +
+      "case \"$remotep\" in\n" +
+      "  *:*/profile) exit 0 ;;\n" +
+      "  *:*) remote=\"${remotep##*:}\"; localdir=\"$localp\" ;;\n" +
+      "  *) remote=\"$localp\"; localdir=\"$remotep\" ;;\n" +
+      "esac\n" +
+      "mkdir -p \"$localdir\"\n" +
+      "case \"$remote\" in\n" +
+      "  */crawl) mkdir -p \"$localdir/crawl\" && cp \"$RUN_BINDING_CSV\" \"$localdir/crawl/internal_all.csv\" ;;\n" +
+      "  */provenance.json) rid=$(echo \"$remote\" | sed 's|.*/\\([^/]*\\)/provenance.json|\\1|'); printf '{\"run_id\":\"%s\",\"site\":\"%s\",\"crawl_start\":\"2026-10-19T00-00-00Z\",\"crawl_end\":\"%s\",\"sf_version\":\"24.3\",\"config_profile\":\"technical-audit-v1\",\"config_sha256\":\"%s\",\"export_tier\":\"full\",\"auth_config\":null}' \"$rid\" \"$RUN_BINDING_SITE\" \"$RUN_BINDING_CRAWL_END\" \"$RUN_BINDING_SHA\" > \"$localdir/provenance.json\" ;;\n" +
+      "  *) exit 9 ;;\n" +
+      "esac\n",
+    { encoding: "utf8", mode: 0o755 },
+  );
+  return binDir;
+};
+
+testAsync("pull result binds the inventory to its own run while remote progress stays off stdout", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-binding-"));
+  const binDir = writeStubBin(root);
+  const siteRoot = resolveCrawlSiteRoot(TEST_ORIGIN);
+  const sshLog = path.join(root, "ssh-args.log");
+  const crawlCsv = path.join(root, "internal_all.csv");
+  fs.writeFileSync(crawlCsv, minimalCsvFor(TEST_ORIGIN), "utf8");
+  fs.rmSync(siteRoot, { recursive: true, force: true });
+  const pullEnv = {
+    ...process.env,
+    PATH: `${binDir}${path.delimiter}${process.env.PATH ?? ""}`,
+    SEO_SPIDER_SSH_HOST: "seo-vps",
+    SEO_SPIDER_SSH_USER: "crawlbot",
+    SEO_SPIDER_SSH_KEY_PATH: path.join(root, "id_test"),
+    RUN_BINDING_SSH_LOG: sshLog,
+    RUN_BINDING_CSV: crawlCsv,
+    RUN_BINDING_SITE: TEST_ORIGIN,
+    RUN_BINDING_CRAWL_END: "2026-10-19T00-05-00Z",
+    RUN_BINDING_SHA: APPROVED_PROFILES["technical-audit-v1"].toUpperCase(),
+  };
+  const pull = spawnSync(process.execPath, ["run", "integration", "seo-spider", "pull", "--url", TEST_ORIGIN, "--config", "technical-audit-v1"], { encoding: "utf8", env: pullEnv, timeout: 120_000 });
+  try {
+    assert(pull.status === 0, `pull should exit 0, got ${String(pull.status)} stderr ${pull.stderr}`);
+    assert(pull.stderr.includes("remote stdout progress") && pull.stderr.includes("remote stderr progress"), `remote progress on both remote streams should reach the parent stderr, got ${JSON.stringify(pull.stderr)}`);
+    const result = JSON.parse(pull.stdout) as { crawl?: { runId?: string; path?: string } };
+    assert(typeof result.crawl?.runId === "string" && result.crawl.runId.length > 0, `pull stdout should parse as one result with crawl.runId, got ${pull.stdout}`);
+    assert(result.crawl.path === `seo/run-binding-ref-test/crawls/${result.crawl.runId}`, `crawl.path should name the bound run, got ${result.crawl.path}`);
+    const decoded = fs.readFileSync(sshLog, "utf8").trim().split("\n").map((line) => {
+      const encoded = line.match(/-EncodedCommand\s+(\S+)/);
+      return encoded ? Buffer.from(encoded[1], "base64").toString("utf16le") : line;
+    });
+    assert(decoded.some((line) => line.includes("--config") && line.includes("technical-audit-v1.seospiderconfig")), `the remote crawl should run under technical-audit-v1, got ${JSON.stringify(decoded)}`);
+    const boundManifest = JSON.parse(fs.readFileSync(path.join(siteRoot, "crawls", result.crawl.runId, "manifest.json"), "utf8")) as { crawl_end: string; run_id: string };
+    assert(boundManifest.run_id === result.crawl.runId && boundManifest.crawl_end === "2026-10-19T00-05-00Z", "the bound run manifest should carry the recorded crawl_end");
+    const outputPath = path.join(root, "out", "inventory.json");
+    const report = await createRedirectInventory({ targetUrl: TEST_ORIGIN, outputPath, schemaPath: inventorySchema }, {
+      runCrawl: async (targetUrl, profile) => {
+        const decoyDir = path.join(siteRoot, "crawls", "decoy-run");
+        writeRun(decoyDir, minimalCsvFor(TEST_ORIGIN), TEST_ORIGIN, { runId: "decoy-run", crawlEnd: "1999-01-01T00-00-00Z" });
+        writeJson(path.join(siteRoot, "latest.json"), { path: "crawls/decoy-run", timestamp: "1999-01-01T00-00-00Z" });
+        return { runId: result.crawl.runId!, crawlPath: result.crawl.path! };
+      },
+    });
+    assert(report.inventory.crawl_timestamp === "2026-10-19T00-05-00Z", `inventory should read the run pull returned, not the latest.json decoy; got ${report.inventory.crawl_timestamp}`);
+    assert(report.inventory.origin === TEST_ORIGIN.replace(/\/$/, ""), "inventory should carry the crawled origin");
+    assert(report.summary.raw_rows === 2 && report.summary.emitted_entries === 1, "stubbed crawl CSV should project one 200 HTML entry");
+    assert(fs.existsSync(outputPath), "inventory should be written");
+  } finally {
+    fs.rmSync(siteRoot, { recursive: true, force: true });
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+testAsync("an unapproved profile is refused before the crawl runner is called", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-profile-"));
+  const calls: string[] = [];
+  await createRedirectInventory({ targetUrl: SD_CONTROLLED_ORIGIN, outputPath: path.join(root, "out.json"), schemaPath: inventorySchema }, {
+    runCrawl: async (targetUrl, profile) => { calls.push(`${targetUrl} ${profile}`); return { runId: "x", crawlPath: "x" }; },
+    resolveRunDir: (runId) => runDirOf(root, runId),
+  }).then(() => "", () => "");
+  assert(calls.join() === `${SD_CONTROLLED_ORIGIN} technical-audit-v1`, `default profile should reach the crawl runner as technical-audit-v1, got ${JSON.stringify(calls)}`);
+  const refused = await createRedirectInventory({ targetUrl: SD_CONTROLLED_ORIGIN, outputPath: path.join(root, "out2.json"), schemaPath: inventorySchema, profile: "not-approved" }, {
+    runCrawl: async (targetUrl, profile) => { calls.push(`${targetUrl} ${profile}`); return { runId: "x", crawlPath: "x" }; },
+    resolveRunDir: (runId) => runDirOf(root, runId),
+  }).then(() => "", (error: unknown) => (error instanceof Error ? error.message : String(error)));
+  assert(calls.filter((call) => call.includes("not-approved")).length === 0, `crawl runner must not run for a refused profile, called ${JSON.stringify(calls)}`);
+  assert(refused.includes("not-approved") && refused.includes("technical-audit-v1"), `refusal should name the profile and the approved set, got ${JSON.stringify(refused)}`);
+  const cli = spawnSync(process.execPath, [INVENTORY_SCRIPT, "--target-url", SD_CONTROLLED_ORIGIN, "--profile", "not-approved", "--output", path.join(root, "cli.json")], { encoding: "utf8", timeout: 60_000 });
+  assert(cli.status !== 0, "CLI should refuse the unapproved profile");
+  assert((cli.stderr + cli.stdout).includes("not-approved"), `CLI refusal should name the profile, got ${cli.stderr}`);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+const writeForbiddenBin = (root: string): string => {
+  const binDir = path.join(root, "bin");
+  fs.mkdirSync(binDir, { recursive: true });
+  for (const tool of ["ssh", "scp", "bun"]) {
+    fs.writeFileSync(path.join(binDir, tool), "#!/bin/sh\nexit 42\n", { encoding: "utf8", mode: 0o755 });
+  }
+  return binDir;
+};
+
+testAsync("--run-id replays the recorded crawl with no crawl call and no network", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-runid-"));
+  const binDir = writeForbiddenBin(root);
+  const siteRoot = resolveCrawlSiteRoot(MMF_TARGET);
+  const runDir = path.join(siteRoot, "crawls", MMF_RUN_ID);
+  fs.rmSync(siteRoot, { recursive: true, force: true });
+  fs.mkdirSync(path.join(runDir, "raw"), { recursive: true });
+  fs.copyFileSync(path.join(MMF_RECORDING, "manifest.json"), path.join(runDir, "manifest.json"));
+  fs.copyFileSync(path.join(MMF_RECORDING, "internal_all.csv"), path.join(runDir, "raw", "internal_all.csv"));
+  const outputPath = path.join(root, "inventory.json");
+  try {
+    const run = spawnSync(process.execPath, [INVENTORY_SCRIPT, "--target-url", MMF_TARGET, "--run-id", MMF_RUN_ID, "--output", outputPath], {
+      encoding: "utf8",
+      timeout: 60_000,
+      env: { ...process.env, PATH: `${binDir}${path.delimiter}${process.env.PATH ?? ""}` },
+    });
+    assert(run.status === 0, `run-id replay should exit 0 with every external process failing, got ${String(run.status)} stderr ${run.stderr}`);
+    const inventory = JSON.parse(fs.readFileSync(outputPath, "utf8")) as { origin: string; crawl_timestamp: string; entries: unknown[] };
+    assert(inventory.origin === "https://modernmedicalfl.com", `inventory should carry the recorded origin, got ${inventory.origin}`);
+    assert(inventory.crawl_timestamp === "2026-10-18T06-38-43Z", `inventory should carry the recorded crawl_end, got ${inventory.crawl_timestamp}`);
+    const summary = JSON.parse(run.stdout.trim()) as { summary: { raw_rows: number; emitted_entries: number } };
+    assert(summary.summary.raw_rows === 152, `recorded run has 152 raw rows, got ${summary.summary.raw_rows}`);
+    assert(summary.summary.emitted_entries > 0 && summary.summary.emitted_entries <= summary.summary.raw_rows, "summary should balance over recorded rows");
+  } finally {
+    fs.rmSync(siteRoot, { recursive: true, force: true });
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+testAsync("manifest binding mismatches fail naming field, expected and found", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-manifest-"));
+  const seedRun = (mutate: (manifest: Record<string, unknown>) => void): string => {
+    const runDir = path.join(root, "crawls", MMF_RUN_ID);
+    fs.rmSync(runDir, { recursive: true, force: true });
+    fs.mkdirSync(path.join(runDir, "raw"), { recursive: true });
+    const manifest = JSON.parse(fs.readFileSync(path.join(MMF_RECORDING, "manifest.json"), "utf8")) as Record<string, unknown>;
+    mutate(manifest);
+    writeJson(path.join(runDir, "manifest.json"), manifest);
+    fs.copyFileSync(path.join(MMF_RECORDING, "internal_all.csv"), path.join(runDir, "raw", "internal_all.csv"));
+    return runDir;
+  };
+  const attempt = async (mutate: (manifest: Record<string, unknown>) => void): Promise<string> => {
+    seedRun(mutate);
+    return createRedirectInventory({ targetUrl: MMF_TARGET, outputPath: path.join(root, "out", "i.json"), schemaPath: inventorySchema, runId: MMF_RUN_ID }, {
+      runCrawl: async () => { throw new Error("run-id reads must not crawl"); },
+      resolveRunDir: (runId) => path.join(root, "crawls", runId),
+    }).then(() => "", (error: unknown) => (error instanceof Error ? error.message : String(error)));
+  };
+  const runIdMiss = await attempt((manifest) => { manifest.run_id = "different-run"; });
+  assert(runIdMiss.includes("run_id") && runIdMiss.includes("different-run") && runIdMiss.includes(MMF_RUN_ID), `run_id mismatch should name field, expected and found, got ${JSON.stringify(runIdMiss)}`);
+  const siteMiss = await attempt((manifest) => { manifest.site = "https://other.example/"; });
+  assert(siteMiss.includes("site") && siteMiss.includes("other.example"), `site mismatch should name field, expected and found, got ${JSON.stringify(siteMiss)}`);
+  const profileMiss = await attempt((manifest) => { manifest.config_profile = "other-profile"; });
+  assert(profileMiss.includes("config_profile") && profileMiss.includes("other-profile") && profileMiss.includes("technical-audit-v1"), `config_profile mismatch should name field, expected and found, got ${JSON.stringify(profileMiss)}`);
+  const digestMiss = await attempt((manifest) => { manifest.config_sha256 = "f".repeat(64); });
+  assert(digestMiss.includes("config_sha256") && digestMiss.includes("ffffffff"), `config_sha256 mismatch should name field, expected and found, got ${JSON.stringify(digestMiss)}`);
+  const missing = await createRedirectInventory({ targetUrl: MMF_TARGET, outputPath: path.join(root, "out", "i.json"), schemaPath: inventorySchema, runId: "no-such-run" }, {
+    runCrawl: async () => { throw new Error("run-id reads must not crawl"); },
+    resolveRunDir: (runId) => path.join(root, "crawls", runId),
+  }).then(() => "", (error: unknown) => (error instanceof Error ? error.message : String(error)));
+  assert(missing.includes("no-such-run"), `missing run folder should name the path, got ${JSON.stringify(missing)}`);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+const writeBunStub = (root: string): string => {
+  const binDir = path.join(root, "bin");
+  fs.mkdirSync(binDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(binDir, "bun"),
+    "#!/bin/sh\n" +
+      "echo 'stub pull progress: crawling' >&2\n" +
+      "case \"$BUN_STUB_MODE\" in\n" +
+      "  not-json) echo 'this is not json at all' ;\n" +
+      "  no-runid) echo '{\"ok\":true,\"crawl\":{\"path\":\"seo/x/crawls/y\"}}' ;\n" +
+      "  no-path) echo '{\"ok\":true,\"crawl\":{\"runId\":\"y\"}}' ;\n" +
+      "  fail) echo 'partial output on stdout'; exit 3 ;\n" +
+      "esac\n",
+    { encoding: "utf8", mode: 0o755 },
+  );
+  return binDir;
+};
+
+testAsync("pull output without a usable crawl binding fails keeping stdout and stderr", async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "redirect-inventory-pullout-"));
+  const binDir = writeBunStub(root);
+  for (const [mode, needles] of [
+    ["not-json", ["this is not json at all", "stub pull progress"]],
+    ["no-runid", ["runId", "seo/x/crawls/y", "stub pull progress"]],
+    ["no-path", ["crawl", "stub pull progress"]],
+    ["fail", ["partial output on stdout", "stub pull progress"]],
+  ] as Array<[string, string[]]>) {
+    const message = await createRedirectInventory({ targetUrl: SD_CONTROLLED_ORIGIN, outputPath: path.join(root, `out-${mode}.json`), schemaPath: inventorySchema }, {
+      runCrawl: undefined,
+      resolveRunDir: (runId) => runDirOf(root, runId),
+      env: { ...process.env, PATH: `${binDir}${path.delimiter}${process.env.PATH ?? ""}`, BUN_STUB_MODE: mode },
+    }).then(() => "", (error: unknown) => (error instanceof Error ? error.message : String(error)));
+    assert(message !== "", `mode ${mode} should fail`);
+    for (const needle of needles) {
+      assert(message.includes(needle), `mode ${mode} failure should keep the streams, missing ${JSON.stringify(needle)} in ${JSON.stringify(message)}`);
+    }
+  }
   fs.rmSync(root, { recursive: true, force: true });
 });
 
