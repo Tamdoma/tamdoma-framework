@@ -117,4 +117,4 @@ Run `scripts/run-prep.ts` for production behavior.
 
 The Phase A Wrangler config contains no `routes`, `custom_domains`, or `workers_dev` keys.
 
-Under `runtime: emdash`, prep skips the finalizer and wrapper and renders no config.
+Under `runtime: emdash`, prep skips the finalizer and wrapper and renders no config, writes `worker.runtime: emdash`, and turns a preserved `review.mode` to `off`.

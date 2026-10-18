@@ -388,7 +388,7 @@ const assertUploadScope = (scope: {
   }
   if (scope.runtime === "emdash" && (scope.uploadsDeclared || scope.bucketName !== null)) {
     const reason = scope.uploadsDeclared ? "upload declarations" : "a recorded worker.uploads bucket";
-    halt("UPLOAD_SCOPE_UNSUPPORTED", `runtime "emdash" does not support ${reason}; launch-preflight may already have set worker.runtime: "emdash" and review.mode: "off" in the project deploy config; undo that locally before rerunning`, "validation/upload-scope", {
+    halt("UPLOAD_SCOPE_UNSUPPORTED", `runtime "emdash" does not support ${reason}; a previous emdash prep may already have set worker.runtime: "emdash" and review.mode: "off" in the project deploy config; undo that locally before rerunning`, "validation/upload-scope", {
       ...context,
       mode: "emdash",
     });
@@ -494,7 +494,11 @@ const projectConfigFromPrep = async (
         ? {}
         : { config_sync_smoke: preserved["go_live.config_sync_smoke"] }),
     },
-    ...(preserved.review === undefined ? {} : { review: preserved.review }),
+    ...(preserved.review === undefined
+      ? {}
+      : emdash === undefined
+        ? { review: preserved.review }
+        : { review: { ...preserved.review, mode: "off" as const } }),
   };
   return { config, zoneIdReplaced };
 };
