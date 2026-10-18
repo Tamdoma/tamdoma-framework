@@ -21,7 +21,8 @@ import { fileURLToPath } from 'node:url';
 import * as yaml from 'js-yaml';
 import Ajv2020 from 'ajv/dist/2020';
 import { rootSpecDir } from '../../../hooks/infrastructure/paths';
-import { loadSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
+import { loadSitemap, sitemapChildren } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
+import type { Sitemap } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
 import { loadPersona } from '../../arch-define-entity/scripts/persona-contract';
 import { loadDilutors, loadLinkPlan } from '../../arch-plan-satellite-network/scripts/link-plan-contract';
 import {
@@ -74,6 +75,8 @@ const UNITS_PER_BATCH = 8;
 const PHASE = 'content-writing';
 const SKILL = 'write-satellite-batch';
 const BLUEPRINT = 'satellite-network-v2';
+// Hub kinds list their sitemap children; every other kind carries no children.
+const HUB_KINDS: ReadonlySet<string> = new Set(['topic_hub', 'topic_cluster']);
 const SKILL_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ajv = new Ajv2020({ allErrors: true, strict: false });
 const validateBriefSchema = ajv.compile(
@@ -136,21 +139,6 @@ function readRequest(file: string): ContentRequest | null {
 
 // ---------- producer shapes, read-only at this boundary ----------
 
-interface SitemapPage {
-  url_path: string;
-  slug: string;
-  page_kind: string;
-  display_title: string;
-  subject?: string;
-  city?: string;
-  geo_scope?: string;
-  contact_pair?: { field_profile: string; layout: string };
-}
-
-interface SitemapDoc {
-  pages: SitemapPage[];
-}
-
 interface LinkPlanPageEntry {
   slug: string;
   page_kind: string;
@@ -212,7 +200,7 @@ interface ManifestUnit {
 }
 
 interface SiteInputs {
-  sitemap: SitemapDoc;
+  sitemap: Sitemap;
   linkPlanBySlug: Map<string, LinkPlanPageEntry>;
   dilutorsBySlug: Map<string, { url: string; title: string }[]>;
   persona: PersonaDoc;
@@ -232,7 +220,7 @@ function siteInputs(
 ): SiteInputs {
   suppliedFacts = normalizeSuppliedFacts(suppliedFacts);
   const siteRoot = join(artifactRoot, siteId);
-  const sitemap: SitemapDoc = loadSitemap(join(siteRoot, '03-ia', 'sitemap.json'));
+  const sitemap: Sitemap = loadSitemap(join(siteRoot, '03-ia', 'sitemap.json'));
   const linkPlan: LinkPlanDoc = loadLinkPlan(join(siteRoot, '04-content', 'link-plan.json'));
   const dilutors: DilutorsDoc = loadDilutors(join(siteRoot, '04-content', 'dilutors.json'));
   const persona: PersonaDoc = loadPersona(join(siteRoot, '01-persona', 'persona.json'));
@@ -836,6 +824,8 @@ function briefJson(
 ): string {
   const clientLink = clientLinkFor(inputs, fields.slug);
   const sitemapPage = inputs.sitemap.pages.find((p) => p.slug === fields.slug);
+  const kind = sitemapPage?.page_kind ?? fields.page_kind;
+  const urlPath = sitemapPage?.url_path ?? fields.url_path;
   const brief: Record<string, unknown> = {
     _schema_version: '1.0.0',
     site_id: siteId,
@@ -846,6 +836,15 @@ function briefJson(
     ...(fields.subject === undefined ? {} : { subject: fields.subject }),
     schema_payload_path: '02-schema/schema.json',
     dilutors: inputs.dilutorsBySlug.get(fields.slug) ?? [],
+    ...(HUB_KINDS.has(kind)
+      ? {
+          children: sitemapChildren(inputs.sitemap, urlPath).map((child) => ({
+            slug: child.slug,
+            title: child.display_title,
+            url: child.url_path,
+          })),
+        }
+      : {}),
     proper_noun_allowlist: buildPageProperNounAllowlist(inputs.allowlist, fields.title, sitemapPage ?? {}),
     provider_context: inputs.geography,
     client_url: inputs.clientUrl,
