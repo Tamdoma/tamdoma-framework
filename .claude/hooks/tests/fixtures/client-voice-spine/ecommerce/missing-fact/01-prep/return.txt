@@ -1,0 +1,20 @@
+DONE
+Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-18-granite-run-supply-prep.md
+
+The prep route ran: 4 unit specs, `internal-links.yaml`, the manifest, and the published `_batch-assignments.yaml`. No pages were written.
+
+- **Fit check:** `batch-lane.ts fit` exited 0 (`batch=1 pages=3 size=62319`), so I renamed the candidate to `_batch-assignments.yaml`. It replaces the earlier `batches: []` placeholder.
+- **Units:** `camp-kitchen` is a category page. `pantry-pack`, `cooler-tote` and `camp-kit` are product pages. All four are in one batch, and all are `pending` in `manifest.yaml`.
+- **Voice and customer words:** Voice comes from `voice.md` only, because `approved-copy.md` doesn't exist. The customer-words check returned `usable`.
+
+Two data gaps need an owner decision (both warnings in the log):
+1. **Missing `sale_quantity` key:** The `pantry-pack` record has no `sale_quantity` key in its `purchase_facts` block. I set it to `null`. The case-of-24-pouches sale unit is still carried by the record's features and specs.
+2. **Conflicting claims:** The `pantry-pack` description says "nine meals" and "four days", plus pouch counts and a swap line. These conflict with the sale unit of 24 pouches per case. I left them out of the spec and noted this in `source.notes`. The owner must confirm before any writer uses them.
+
+Two decisions I made beyond the template:
+- I added `inputs.purchase_facts` and `inputs.fulfilment` to the product specs. Writers can't read the business folder, and the wireframe and owner voice need sale unit, storage and parcel count on the page.
+- I added one fact line per product to the category spec's `category_description_points`, for the same reason.
+
+Skipped as not applicable: team overview, legal sources and area facts, since the IA has no homepage, about, contact, legal or local pages.
+
+Files are in `/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/` and `/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/manifest.yaml`.
