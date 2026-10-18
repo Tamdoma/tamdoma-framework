@@ -38,6 +38,8 @@ function tmpdir(prefix: string): string {
 const SKILL_MD = [
   '---',
   'name: arch-discover-providers',
+  'model: claude-opus-5-5',
+  'effort: medium',
   'routes:',
   '  default:',
   '    - discovery/search-providers',
@@ -51,12 +53,25 @@ const SKILL_MD = [
   '# body',
 ].join('\n');
 
-// A scratch consumer root holding only the research skill file under test.
+const PREP_SKILL_MD = [
+  '---',
+  'name: write-satellite-content',
+  'model: claude-sonnet-5-5',
+  'effort: high',
+  '---',
+  '# body',
+].join('\n');
+
+// A scratch consumer root holding the research skill file under test plus a
+// minimal prep skill for the pin read in sessionHandoffDoc's no-route case.
 function scratchConsumerWithSkill(skillMd: string): string {
   const root = tmpdir('replay-cases-consumer-');
   const skillDir = path.join(root, '.claude', 'skills', 'arch-discover-providers');
   fs.mkdirSync(skillDir, { recursive: true });
   fs.writeFileSync(path.join(skillDir, 'SKILL.md'), skillMd);
+  const prepDir = path.join(root, '.claude', 'skills', 'write-satellite-content');
+  fs.mkdirSync(prepDir, { recursive: true });
+  fs.writeFileSync(path.join(prepDir, 'SKILL.md'), PREP_SKILL_MD);
   return root;
 }
 
@@ -117,8 +132,8 @@ test('live research handoff names the declared route; objective comes from its e
   expect(doc.objective).not.toContain('discovery/search-providers');
 
   const changed = scratchConsumerWithSkill(SKILL_MD.replace(
-    '    - finalize/build-pools-file\n  ---',
-    '    - finalize/build-pools-file\n    - finalize/judge-fit\n  ---',
+    '    - finalize/build-pools-file\n---',
+    '    - finalize/build-pools-file\n    - finalize/judge-fit\n---',
   ));
   const doc2 = buildResearchHandoff(changed, seededPaths(changed), 'net-9');
   expect(doc2.objective).toContain('finalize/judge-fit');
