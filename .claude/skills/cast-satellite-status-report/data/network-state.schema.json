@@ -3,7 +3,7 @@
   "$id": "https://tamdoma.local/schemas/seo/satellite-network/status-report-state.schema.json",
   "type": "object",
   "additionalProperties": false,
-  "required": ["_state_model_version", "network_id", "network_state", "generated_at", "config", "sites", "risks", "partial_render"],
+  "required": ["_state_model_version", "network_id", "network_state", "teardown", "generated_at", "config", "sites", "risks", "partial_render"],
   "properties": {
     "_state_model_version": { "const": "1.0.0" },
     "network_id": { "type": "string" },
@@ -24,6 +24,7 @@
         "aborted"
       ]
     },
+    "teardown": { "type": ["string", "null"] },
     "generated_at": { "type": "string" },
     "config": {
       "type": "object",

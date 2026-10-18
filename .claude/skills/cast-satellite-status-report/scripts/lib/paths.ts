@@ -8,7 +8,7 @@ export interface FoundationSchemaPaths {
   networkConfig: string;
 }
 
-export type SkillDataFile = 'icons.json' | 'network-state.schema.json' | 'risk-register-defaults.json' | 'status.css';
+export type SkillDataFile = 'icons.json' | 'network-state.schema.json' | 'risk-register-defaults.json' | 'status-read.schema.json' | 'status.css';
 
 export function foundationSchemaPaths(): FoundationSchemaPaths {
   const paths = {

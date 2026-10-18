@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import Ajv2020, { type ValidateFunction } from 'ajv/dist/2020';
 import { haltCodes, ArtifactJsonParseError, ArtifactValidationError, MissingRequiredFieldError, StatusHalt } from './lib/halt-codes';
 import { skillDataPath } from './lib/paths';
+import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { networkArtifactRoot, siteArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { parseReviewEnvelopeValue, parseSiteReviewValue, reviewFreshnessSync, siteReviewPath, ReviewRecordHalt, type RenderedReviewEnvelope } from '../../_shared/libraries/satellite-review-records';
 import { readHandoff, readJson, resolvePaths, stateModelVersion, type NetworkLifecycleState, type NetworkState, type PartialRenderSite, type RiskEntry, type SiteLifecycleState, type SiteReviewBlock, type SiteState, type StatusHandoff } from './lib/state-types';
@@ -19,6 +20,7 @@ interface NetworkConfig {
 interface Ledger {
   network_id: string;
   current_state: NetworkLifecycleState;
+  tear_down_state?: string;
   sites: Array<{
     site_id: string;
     site_type: string;
@@ -127,7 +129,7 @@ export function gatherNetworkState(handoff: StatusHandoff): NetworkState {
   const partials: PartialRenderSite[] = [];
   const generatedAt = handoff.inputs.frozen_time_iso || new Date().toISOString();
   const sites = ledger.sites.map((site): SiteState => {
-    const siteRoot = siteArtifactRoot(ledger.network_id, site.site_id);
+    const siteRoot = resolveSiteRoot(paths.networkRoot, ledger.network_id, site);
     try {
       return gatherSite(site, ledger, siteRoot, envelope, partials);
     } catch (error) {
@@ -148,6 +150,7 @@ export function gatherNetworkState(handoff: StatusHandoff): NetworkState {
     _state_model_version: stateModelVersion,
     network_id: ledger.network_id,
     network_state: ledger.current_state,
+    teardown: ledger.tear_down_state ?? null,
     generated_at: generatedAt,
     config: {
       industry: config.client.industry,
@@ -231,7 +234,7 @@ function gatherSite(site: Ledger['sites'][number], ledger: Ledger, siteRoot: str
     deploy_summary: deploy === null ? 'not yet deployed' : `${deploy.deployment_id || 'deployment'} on ${deploy.cf_account_label || 'account'}`,
     audit_status: audit?.overall_status || 'audit pending',
     drip_summary: dripSummary(drip),
-    next_recommended_action: nextAction(site.current_state, halt, audit?.overall_status || null, ledger.network_id, ledger.current_state),
+    next_recommended_action: nextAction(site.current_state, halt, audit?.overall_status || null, ledger.network_id, ledger.current_state, ledger.tear_down_state ?? null),
     halt_reason: halt,
     warnings: partials.filter((entry) => entry.site_id === site.site_id).map((entry) => entry.error_message),
     review: gatherSiteReview(site, siteRoot, envelope, partials)
@@ -301,7 +304,21 @@ function dripSummary(drip: DripArtifact | null): string {
   return topics.slice(0, 3).join(', ') || 'drip scheduled';
 }
 
-function nextAction(siteState: string, haltReason: string | null, auditStatus: string | null, networkId: string, networkState: NetworkLifecycleState): string {
+// Teardown owns the site's next move while it is in flight, so lifecycle
+// recommendations would send the operator into a torn-down site.
+const teardownStatesInFlight: ReadonlySet<string> = new Set(['stage_1_running', 'cooldown', 'stage_2_running', 'stage_2_failed', 'archived']);
+
+function resolveSiteRoot(networkRoot: string, networkId: string, site: Ledger['sites'][number]): string {
+  const canonical = siteArtifactRoot(networkId, site.site_id);
+  return [
+    canonical,
+    resolveRepoPathField(site.artifact_root),
+    join(networkRoot, 'sites', site.site_id)
+  ].find(existsSync) ?? canonical;
+}
+
+function nextAction(siteState: string, haltReason: string | null, auditStatus: string | null, networkId: string, networkState: NetworkLifecycleState, teardown: string | null): string {
+  if (teardown !== null && teardownStatesInFlight.has(teardown)) return `Teardown ${teardown}`;
   if (haltReason !== null || siteState === 'halted' || siteState === 'aborted') return 'Resolve halt reason';
   if (auditStatus === 'fail' || auditStatus === 'blocked') return 'Review audit failure';
   if (auditStatus === 'pass' && (siteState === 'audited' || siteState === 'awaiting_approval' || siteState === 'approved')) {
