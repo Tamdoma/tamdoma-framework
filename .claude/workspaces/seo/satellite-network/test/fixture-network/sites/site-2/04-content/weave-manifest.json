@@ -488,7 +488,7 @@
         "source": "session",
         "session_id": "content-fixture-network-2026-q1-r1-b3",
         "tool_use_id": "write-satellite-batch:water-heater-installers",
-        "body_sha256": "75e1a1b04add0ecbf6e741e20eb8d1155ad7c082e80b0695c89587f6ee4c050b"
+        "body_sha256": "d2ad87155966e97ef1058c81a02166d5e92f876621a95860c1e4982a0054e03c"
       },
       "links": [
         {
@@ -520,7 +520,7 @@
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "75e1a1b04add0ecbf6e741e20eb8d1155ad7c082e80b0695c89587f6ee4c050b",
+      "anchor_judgments_body_sha256": "d2ad87155966e97ef1058c81a02166d5e92f876621a95860c1e4982a0054e03c",
       "anchor_judgments": [
         {
           "anchor_text": "Cottonwood Plumbing & Drain",
@@ -925,7 +925,7 @@
           "anchor_text": "Consumer Reports water heater reviews",
           "target_url": "https://www.consumerreports.org/appliances/water-heaters/",
           "verdict": "YES",
-          "rationale": "Anchor restates the subject of the target titled 'Best Water Heater Reviews – Consumer Reports'.",
+          "rationale": "Anchor restates the subject of the target titled 'Best Water Heater Reviews \u2013 Consumer Reports'.",
           "session_id": "content-fixture-network-2026-q1-r1-b4",
           "tool_use_id": "write-satellite-batch:old-pueblo-drain-co"
         }
@@ -1022,7 +1022,7 @@
           "anchor_text": "Arizona Registrar of Contractors on what you need to know about contracting in Arizona",
           "target_url": "https://roc.az.gov/news/contracting-arizona-heres-what-you-need-know",
           "verdict": "YES",
-          "rationale": "Anchor restates the subject of the target titled 'Contracting in Arizona? Here’s What You Need to Know! | Arizona Registrar of Contractors'.",
+          "rationale": "Anchor restates the subject of the target titled 'Contracting in Arizona? Here\u2019s What You Need to Know! | Arizona Registrar of Contractors'.",
           "session_id": "content-fixture-network-2026-q1-r1-b4",
           "tool_use_id": "write-satellite-batch:mission-district-plumbing"
         },
@@ -1180,7 +1180,7 @@
           "anchor_text": "NSF/ANSI 61 on drinking water system components and health effects",
           "target_url": "https://www.nsf.org/knowledge-library/nsf-ansi-standard-61-drinking-water-system-components-health-effects",
           "verdict": "YES",
-          "rationale": "Anchor restates the subject of the target titled 'NSF/ANSI 61: Drinking Water System Components – Health Effects | NSF'.",
+          "rationale": "Anchor restates the subject of the target titled 'NSF/ANSI 61: Drinking Water System Components \u2013 Health Effects | NSF'.",
           "session_id": "content-fixture-network-2026-q1-r1-b4",
           "tool_use_id": "write-satellite-batch:licensed-bonded-and-insured"
         }

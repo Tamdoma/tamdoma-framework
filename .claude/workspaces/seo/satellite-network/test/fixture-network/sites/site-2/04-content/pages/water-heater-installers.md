@@ -25,7 +25,7 @@ Methodology: the ranking criterion is google_rating, which is each company's Goo
 
 A rating is one public number. It does not describe the work, so each entry note below includes something to ask.
 
-## Ranked list
+## ranked-list
 
 1. [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/)
 2. Copper State Rooter
