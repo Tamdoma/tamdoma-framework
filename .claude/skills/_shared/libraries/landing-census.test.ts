@@ -37,7 +37,7 @@ test("happy deliverable returns base page, legal pages and ordered sections", ()
   ]);
   expect(census.variantPages).toEqual([]);
   expect(census.sections).toEqual([
-    "Hero (page title",
+    "Hero",
     "Problem",
     "Solution",
     "Benefits",
