@@ -372,6 +372,8 @@ test('walk: producer in a later phase only fails as PRODUCER_PHASE_AFTER with fu
     producer: 'test-producer',
     edge: 'producer-only-later'
   }));
+  // A non-excluded active-lane producer edge is what fails the check.
+  expect(result.blockedFindings).toEqual([finding]);
 });
 
 test('walk: producer absent from the walk fails as PRODUCER_PHASE_MISSING with full naming', () => {
@@ -392,6 +394,7 @@ test('walk: producer absent from the walk fails as PRODUCER_PHASE_MISSING with f
     producer: 'test-ghost-producer',
     edge: 'missing-producer'
   }));
+  expect(result.blockedFindings).toEqual([finding]);
 });
 
 test('walk: a produces consumer input the route manifest does not declare is CONSUMER_INPUT_UNDECLARED with route naming', () => {
@@ -550,6 +553,8 @@ test('walk: an undetermined when branch is evaluated alone, not merged into the 
   const keys = result.classes.map((entry) => entry.key).sort();
   expect(keys).toEqual(['consent_path', 'produced_path']);
   expect(result.walkFindings.find((entry) => entry.key === 'consent_path' && entry.code === 'PRODUCER_PHASE_MISSING')).toBeTruthy();
+  // A branch that cannot be active at runtime reports but never blocks.
+  expect(result.blockedFindings.find((entry) => entry.key === 'consent_path')).toBeUndefined();
 });
 
 test('live: every shipped blueprint resolves and the walk scan reports its classes', () => {
@@ -574,6 +579,24 @@ test('live: every shipped blueprint resolves and the walk scan reports its class
     expect(finding.blueprint.length > 0 && finding.phase.length > 0 && finding.key.length > 0,
       `walk finding must carry full naming: ${JSON.stringify(finding)}`).toBeTruthy();
   }
+  // The repository gate: only excluded out-of-chart gaps may survive as
+  // operator findings; any other producer edge fails the check.
+  expect(result.blockedFindings, JSON.stringify(result.blockedFindings, null, 2)).toEqual([]);
+  expect(result.operatorFindings.map((finding) => [finding.blueprint, finding.phase, finding.key].join(' | ')).sort()).toEqual([
+    'landing-pages/advertising-landing-page | design-components | content_path',
+    'landing-pages/advertising-landing-page | mockups-refine | content_path',
+    'website/technical-seo-fix | redirect-rebuild | analytics_config_path',
+    'website/technical-seo-fix | redirect-rebuild | component_library_path',
+    'website/technical-seo-fix | redirect-rebuild | composition_maps_path'
+  ]);
+  // Emit the census through the check surface: names, count and excluded
+  // operator findings must appear in the check's own output on success.
+  console.log(JSON.stringify({
+    unmodelledCount: result.unmodelledCount,
+    unmodelled: result.unmodelled,
+    operatorFindings: result.operatorFindings,
+    blockedFindings: result.blockedFindings
+  }));
 });
 
 afterAll(() => {
