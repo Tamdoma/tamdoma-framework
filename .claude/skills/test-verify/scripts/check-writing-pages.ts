@@ -134,8 +134,8 @@ function landingFindings(input: LandingPagesInput): WritingPageFinding[] {
   return [
     ...missing,
     ...sequence.issues.map((value) => issue('prep/section-sequence.md', 'section sequence', value)),
-    ...sequence.sections.flatMap((name) =>
-      landingSectionIssues(basePage, name).map((value) => issue('landing-page.md', name, value))
+    ...sequence.sections.flatMap((name, index) =>
+      landingSectionIssues(basePage, name, sequence.sections[index - 1]).map((value) => issue('landing-page.md', name, value))
     ),
     ...pages.flatMap((page) =>
       validateRenderReadyFields(page.path).map((violation) =>
@@ -173,10 +173,12 @@ function sequenceWithoutCensus(deliverableDir: string): { sections: string[]; is
   return { sections, issues: sections.length === 0 ? [emptySequence()] : [] };
 }
 
-function landingSectionIssues(basePage: LandingFile | undefined, name: string): PageIssue[] {
+function landingSectionIssues(basePage: LandingFile | undefined, name: string, previousName: string | undefined): PageIssue[] {
   if (basePage === undefined) return [];
   const heading = sectionForName(basePage.sections, name);
   if (heading === undefined) return [missingSection(`${name}: no ## heading on the base page`)];
+  const previousHeading: LandingSection | undefined = previousName === undefined ? undefined : sectionForName(basePage.sections, previousName);
+  if (previousHeading !== undefined && heading.line <= previousHeading.line) return [structure(`${name}: section is not after ${previousName} in census sequence order`)];
   if (heading.body.replace(/\s/g, '').length < LANDING_MIN_SECTION_CHARS) return [missingSection(`${name}: section body is blank`)];
   if (LANDING_PLACEHOLDER.test(heading.body)) return [missingSection(`${name}: section body has placeholder text`)];
   return [];
