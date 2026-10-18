@@ -37,6 +37,46 @@ function checkEntries(data: string, composition: string): SpawnSyncReturns<strin
   ], { cwd: ROOT, encoding: 'utf8' });
 }
 
+function withLandingFixture(run: (root: string) => void): void {
+  const root: string = mkdtempSync(join(tmpdir(), 'extracted-landing-'));
+  try {
+    cpSync(join(ROOT, '.claude/skills/dev-build-astro/test/check-extracted-entries/landing-full'), root, { recursive: true });
+    run(root);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+function checkLanding(root: string): SpawnSyncReturns<string> {
+  return spawnSync('bun', [
+    join(ROOT, '.claude/skills/dev-build-astro/scripts/check-extracted-entries.js'),
+    '--data', 'data', '--writer', 'writer', '--writer-manifest', 'writer-manifest.yaml',
+    '--composition', 'composition',
+    '--component-map', 'deliverables/design/components/landing/_component-map.json',
+    '--component-root', root, '--manifest', 'manifest.yaml', '--log', 'log.md',
+    '--asset-root', root, '--secondary', 'secondary.txt', '--ia', 'ia.md',
+  ], { cwd: root, encoding: 'utf8' });
+}
+
+test('array URL fields resolve page routes rather than media files', () => {
+  withLandingFixture((root: string): void => {
+    const file: string = join(root, 'data/landing.json');
+    const page: { sections: { hero: { cards?: { title: string; url: string }[] } } } =
+      JSON.parse(readFileSync(file, 'utf8'));
+    writeFileSync(file, JSON.stringify({
+      ...page,
+      sections: {
+        ...page.sections,
+        hero: { ...page.sections.hero, cards: [{ title: 'Go', url: '/landing/' }] },
+      },
+    }));
+    const result: SpawnSyncReturns<string> = checkLanding(root);
+    expect(result.stderr).toBe('');
+    expect(result.stdout).toBe('');
+    expect(result.status).toBe(0);
+  });
+});
+
 test('source-backed blocks must fit the actual array Props', () => {
   const root: string = mkdtempSync(join(tmpdir(), 'extracted-props-'));
   try {
