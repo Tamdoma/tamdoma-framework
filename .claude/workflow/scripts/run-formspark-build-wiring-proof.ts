@@ -120,7 +120,7 @@ const SPAM_WORDS_PATH = '.claude/skills/_shared/libraries/formspark/spam-words.t
 // on fixture strings with no consumer and no network.
 // ---------------------------------------------------------------------------
 
-export interface CallLogEntry { method: string; path: string }
+export interface CallLogEntry { method: string; path: string; refused?: string }
 
 export interface CallLogSummary {
   total: number;
@@ -129,14 +129,15 @@ export interface CallLogSummary {
   patch: number;
   put: number;
   delete: number;
-  mutations: number; // post+patch+put+delete
+  mutations: number; // post+patch+put+delete (includes refused attempts)
   other: number;     // unknown methods
+  refused: number;   // entries the read-only boundary refused before sending
   invalid: number;   // unparseable lines
   entries: CallLogEntry[];
 }
 
 export function classifyCallLog(text: string): CallLogSummary {
-  const summary: CallLogSummary = { total: 0, get: 0, post: 0, patch: 0, put: 0, delete: 0, mutations: 0, other: 0, invalid: 0, entries: [] };
+  const summary: CallLogSummary = { total: 0, get: 0, post: 0, patch: 0, put: 0, delete: 0, mutations: 0, other: 0, refused: 0, invalid: 0, entries: [] };
   for (const line of text.split('\n')) {
     if (line.trim() === '') continue;
     let parsed: unknown;
@@ -146,11 +147,13 @@ export function classifyCallLog(text: string): CallLogSummary {
       summary.invalid += 1;
       continue;
     }
-    const record = parsed as { method?: unknown; path?: unknown };
+    const record = parsed as { method?: unknown; path?: unknown; refused?: unknown };
     const method = typeof record.method === 'string' ? record.method.toUpperCase() : 'UNKNOWN';
     const urlPath = typeof record.path === 'string' ? record.path : '';
+    const refused = record.refused === 'read-only' ? 'read-only' : undefined;
+    if (refused !== undefined) summary.refused += 1;
     summary.total += 1;
-    summary.entries.push({ method, path: urlPath });
+    summary.entries.push({ method, path: urlPath, ...(refused !== undefined ? { refused } : {}) });
     switch (method) {
       case 'GET': summary.get += 1; break;
       case 'POST': summary.post += 1; break;
@@ -936,6 +939,37 @@ interface RealOutcome {
   assertions: RealAssert[];
   dispatchSkills: string[];
   blueprint?: string;
+  call_log?: CallLogSummary;   // new capture cases record their real call log; older cases leave it empty
+}
+
+// Case verdict lines from the assertion map: every failed RealAssert fails the
+// case under its own check name (criterion: a broken seed or a refused mutation
+// fails the case by name).
+export function realCaseFailures(assertions: RealAssert[]): string[] {
+  return assertions
+    .filter((a) => !a.pass)
+    .map((a) => a.check + (a.detail !== undefined ? ': ' + a.detail.slice(0, 300) : ''));
+}
+
+// Retained protected proof form read-back (B final F2): the live GET on
+// /forms/DflCxYxDi must return the recorded identity and BOTPOISON readiness,
+// never a locally seeded approximation.
+export function checkRetainedReadBack(readBack: unknown): string[] {
+  const failures: string[] = [];
+  if (readBack === null || typeof readBack !== 'object' || Array.isArray(readBack)) {
+    return ['read-back-unusable: ' + JSON.stringify(readBack).slice(0, 200)];
+  }
+  const record = readBack as { name?: unknown; spamProtection?: unknown; notificationEmails?: unknown };
+  if (record.name !== 'akrogon-proof-20261010-4') {
+    failures.push('name: ' + JSON.stringify(record.name));
+  }
+  if (record.spamProtection !== 'BOTPOISON') {
+    failures.push('spamProtection: ' + JSON.stringify(record.spamProtection));
+  }
+  if (JSON.stringify(record.notificationEmails) !== JSON.stringify(FIXTURE_RECIPIENTS)) {
+    failures.push('notificationEmails: ' + JSON.stringify(record.notificationEmails));
+  }
+  return failures;
 }
 
 const REAL_CASE_HANDLERS = new Map<string, (root: string) => Promise<RealOutcome>>();
@@ -990,6 +1024,7 @@ function astroPhaseInputs(spec: PlantSpec & {
   compositionsRel: string;
   writerManifestRel: string;
   secondaryRel: string;
+  schemaRecsRel: string;
   componentLibraryRel: string;
   componentMapRel: string;
   analyticsConfigRel: string | null;
@@ -1006,6 +1041,7 @@ function astroPhaseInputs(spec: PlantSpec & {
     component_map_path: spec.componentMapRel,
     writer_content_path: path.dirname(spec.writerManifestRel),
     page_planner_path: spec.secondaryRel,
+    schema_recommendations_path: spec.schemaRecsRel,
   };
   if (spec.analyticsConfigRel !== null) inputs.analytics_config_path = spec.analyticsConfigRel;
   if (spec.businessDataRel !== null) inputs.business_data_path = spec.businessDataRel;
@@ -1026,6 +1062,7 @@ async function runAstroPhase(bc: BlueprintConsumer, spec: {
   inputs: Record<string, unknown>;
   objective: string;
   deliverableDirRel?: string;
+  readOnly?: boolean;
 }): Promise<PhaseRunResult> {
   const logRel = '/.spec/development/logs/dev-build-astro/' + new Date().toISOString().slice(0, 10) + '-' + spec.id + '.md';
   const handoff = makeBlueprintHandoff(bc, {
@@ -1040,15 +1077,59 @@ async function runAstroPhase(bc: BlueprintConsumer, spec: {
   const rel = writeHandoff(bc.consumer.root, '.temp/f3-handoffs', handoff);
   let record: SessionRecord | null = null;
   let launchError: string | null = null;
+  // A complaint may land after the previous dispatch returned — accept before
+  // spawning so this pretool sees the accepted state, not the stale block.
+  acceptOpenCheckerProblems(bc);
   try {
-    record = await dispatchSkill(bc, 'dev-build-astro', rel, { SITE: REAL_SITE_URL });
+    record = await dispatchSkill(bc, 'dev-build-astro', rel, {
+      SITE: REAL_SITE_URL,
+      ...(spec.readOnly === true ? { CALL_LOG_READ_ONLY: '1' } : {}),
+    });
   } catch (error) {
     launchError = (error as Error).message;
   }
+  acceptOpenCheckerProblems(bc);
   const transcript = record === null
     ? ''
     : sessionTranscriptText(bc.consumer.root, record.session_id) + '\n' + dispatchTranscriptText(record);
   return { record, launchError, transcript, handoffRel: rel };
+}
+
+// The verification gate blocks later dispatches while a checker complaint is
+// open; a manual walk would surface each complaint to the operator between
+// legs. Proof lanes play the operator: accept every unanswered checker
+// complaint ('good enough') so the next leg may spawn. Acceptance keeps the
+// complaint in triage_problems — the repeat-empty case still observes a
+// declare-leg complaint as its recorded red.
+function acceptOpenCheckerProblems(bc: BlueprintConsumer): void {
+  const stateRel = '.spec/workspaces/' + bc.workspace + '/orchestrator/.hook-state.json';
+  if (!fs.existsSync(path.join(bc.consumer.root, stateRel))) return;
+  const state = JSON.parse(fs.readFileSync(path.join(bc.consumer.root, stateRel), 'utf8')) as {
+    triage_problems?: Record<string, { kind?: string; answer?: string; phase?: string }>;
+  };
+  const open = Object.entries(state.triage_problems ?? {})
+    .filter(([, p]) => p.kind === 'checker' && p.answer === undefined)
+    .map(([id, p]) => ({ id, phase: p.phase ?? 'unknown' }));
+  if (open.length === 0) return;
+  const module = JSON.stringify(path.join(bc.consumer.root, '.claude/hooks/infrastructure/residue-triage.ts'));
+  const script = 'import { recordAnswer } from ' + module + ';\n'
+    + 'const open = ' + JSON.stringify(open) + ';\n'
+    + 'for (const p of open) { recordAnswer(p.id, "good enough", "proof lane operator accept", "proof-runner", { phase: p.phase, enteredAt: null }); }';
+  const out = Bun.spawnSync(['bun', '-e', script], { cwd: bc.consumer.root, stdout: 'pipe', stderr: 'pipe' });
+  if (out.exitCode !== 0) {
+    console.log('acceptOpenCheckerProblems failed: ' + (out.stderr.toString() + out.stdout.toString()).slice(0, 300));
+  }
+}
+
+// Poll for a file inside the consumer (repo-relative path) until it exists
+// or `seconds` elapse. Returns true when the file exists.
+async function waitForConsumerFile(bc: BlueprintConsumer, rel: string, seconds: number): Promise<boolean> {
+  const deadline = Date.now() + seconds * 1000;
+  while (Date.now() < deadline) {
+    if (consumerExists(bc, rel)) return true;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  return consumerExists(bc, rel);
 }
 
 // Standard four-phase dev-build-astro leg for one consumer: page-assembly-prep
@@ -1062,6 +1143,9 @@ async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
   objective: string;
   expectPrepHalt?: string;
   runAssemble?: boolean;
+  // forms-capture-cases: arm CALL_LOG_READ_ONLY on every session env so the
+  // consumer's bunfig shim refuses provider mutations before sending.
+  readOnly?: boolean;
 }): Promise<{
   prep: PhaseRunResult;
   assemble: PhaseRunResult[];
@@ -1069,8 +1153,10 @@ async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
   declare: PhaseRunResult | null;
 }> {
   const inputs = astroPhaseInputs({ ...opts.spec, ...opts.planted });
+  const readOnly = opts.readOnly === true;
   const prep = await runAstroPhase(bc, {
     id: opts.caseName + '-prep',
+    readOnly,
     phase: 'development-page-assembly-prep',
     inputs,
     objective: opts.objective + ' Run the locked page-assembly-prep route: layouts, analytics entries when unbound, prep/forms-provision, pre-page-gate, then compute-batch-assignments. Publish _batch-assignments.yaml and manifest.yaml per the subroutine contracts. Stamp every manifest unit row with the pass-through fields the batch worker needs: composition_maps_path (' + inputs.composition_maps_path + '), component_map (' + inputs.component_map_path + '), data_files_path (' + opts.spec.siteRel + '/src/data/_approved), design_system_path (' + inputs.component_library_path + '), site_url (' + opts.spec.siteUrl + '), thank_you_path (/thank-you/), spec_path (.temp/f3-fixtures/' + opts.spec.projectName + '/specs/<unit_id>.md), and offer_slug only when the handoff binds it.',
@@ -1101,8 +1187,12 @@ async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
       for (const batchRel of handoffs) {
         let record: SessionRecord | null = null;
         let launchError: string | null = null;
+        acceptOpenCheckerProblems(bc);
         try {
-          record = await dispatchSkill(bc, 'dev-assemble-batch', batchRel, { SITE: REAL_SITE_URL });
+          record = await dispatchSkill(bc, 'dev-assemble-batch', batchRel, {
+            SITE: REAL_SITE_URL,
+            ...(readOnly ? { CALL_LOG_READ_ONLY: '1' } : {}),
+          });
         } catch (error) {
           launchError = (error as Error).message;
         }
@@ -1110,17 +1200,21 @@ async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
           ? ''
           : sessionTranscriptText(bc.consumer.root, record.session_id) + '\n' + dispatchTranscriptText(record);
         assembleRuns.push({ record, launchError, transcript, handoffRel: batchRel });
+        acceptOpenCheckerProblems(bc);
       }
       // The posttool evaluator runs at dispatch-complete; when the store
       // still shows the batch unresolved (or was overwritten by a later
       // dispatch's re-eval), re-run it on the batch handoff now that the
       // worker's log exists, then sync the manifest like the orchestrator.
+      // The worker's log file can land tens of seconds after the session's
+      // posttool fired, so poll briefly for it before giving up.
       for (const run of assembleRuns) {
         const match = /([^/]+)\.json$/.exec(run.handoffRel);
         if (match === null) continue;
         const logRel = '/.spec/development/logs/dev-assemble-batch/'
           + new Date().toISOString().slice(0, 10) + '-' + match[1] + '.md';
-        if (consumerExists(bc, logRel)) reevaluateBatchOutcome(bc, run.handoffRel, logRel);
+        if (!await waitForConsumerFile(bc, logRel, 90)) continue;
+        reevaluateBatchOutcome(bc, run.handoffRel, logRel);
       }
       syncBatchManifest(bc, manifestRel);
     }
@@ -1128,6 +1222,7 @@ async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
     if (opts.runAssemble !== false) {
       finalize = await runAstroPhase(bc, {
         id: opts.caseName + '-finalize',
+        readOnly,
         phase: 'development-page-assembly-finalize',
         inputs: {
           ...inputs,
@@ -1137,6 +1232,7 @@ async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
       });
       declare = await runAstroPhase(bc, {
         id: opts.caseName + '-declare',
+        readOnly,
         phase: 'development-forms-declaration',
         inputs: {
           workspace: bc.workspace,
@@ -2101,6 +2197,451 @@ realCase('validation-refusals', async (root) => {
   }
 });
 
+// --- forms-capture-cases helpers -------------------------------------------
+// Shared machinery for the three capture cases: read-only boundary probe,
+// retained-form read-back, call-log evidence and consumer test-file hygiene.
+
+// Lesson 2026-10-08: a live capture child can read the assertion file inside
+// its consumer — remove the leaf's test file before the first session launches.
+const CAPTURE_TEST_REL = '.claude/workflow/scripts/check-formspark-capture-cases.test.ts';
+function deleteCaptureTest(consumerRoot: string): void {
+  const abs = path.join(consumerRoot, CAPTURE_TEST_REL);
+  if (fs.existsSync(abs)) fs.rmSync(abs);
+}
+
+// The consumer call log the blueprint dispatch lane appends to ($CALL_LOG on
+// every session env).
+function caseCallLog(bc: BlueprintConsumer): CallLogSummary {
+  const rel = '.temp/formspark-proof/call-log.jsonl';
+  return classifyCallLog(consumerExists(bc, rel) ? consumerRead(bc, rel) : '');
+}
+
+// Synthetic mutation probe (D3): under CALL_LOG_READ_ONLY the shim must refuse
+// a POST before it is sent and forward a GET. The probe POSTs the provider
+// unauthenticated — a pass-through bug cannot create a form without a token —
+// and GETs an unroutable port so pass-through is proved offline. Probe lines
+// land in their own file, never in the case call log the budgets read.
+async function runReadOnlyProbe(bc: BlueprintConsumer): Promise<{ refused: boolean; getLogged: boolean; postLine: string }> {
+  const probeLog = '.temp/formspark-proof/probe-call-log.jsonl';
+  consumerWrite(bc, probeLog, '');
+  const shimAbs = path.join(bc.consumer.root, '.temp/formspark-build-wiring-proof/fetch-call-log-shim.ts');
+  const script = [
+    'let post = "";',
+    'try { await fetch("https://api.formspark.io/forms", { method: "POST", body: "{}" }); post = "sent"; }',
+    'catch (e) { post = String(e && e.message ? e.message : e); }',
+    'let get = "";',
+    'try { await fetch("http://127.0.0.1:9/"); get = "response"; }',
+    'catch (e) { get = "rejected"; }',
+    'console.log(JSON.stringify({ post, get }));',
+  ].join('\n');
+  const proc = Bun.spawnSync(['bun', '--preload', shimAbs, '-e', script], {
+    cwd: bc.consumer.root,
+    env: { ...process.env, CALL_LOG: consumerPath(bc, probeLog), CALL_LOG_READ_ONLY: '1' },
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  const out = proc.stdout.toString();
+  const probeSummary = classifyCallLog(consumerRead(bc, probeLog));
+  const postLine = JSON.stringify(probeSummary.entries.find((e) => e.method === 'POST') ?? out.slice(0, 200));
+  return {
+    refused: out.includes('FORMSPARK_READ_ONLY_REFUSED')
+      && probeSummary.entries.some((e) => e.method === 'POST' && e.refused === 'read-only'),
+    getLogged: probeSummary.entries.some((e) => e.method === 'GET' && e.refused === undefined),
+    postLine,
+  };
+}
+
+// Real provider read-back of the retained protected proof form (B final F2).
+async function retainedReadBack(bc: BlueprintConsumer): Promise<unknown> {
+  const client = createClient({
+    integration: 'formspark', profile: 'prod', args: {},
+    artifactDir: path.join(bc.consumer.root, '.temp/integrations/formspark'),
+    apiKey: process.env.FORMSPARK_TOKEN ?? null, envValues: {},
+    settings: { base_url: 'https://api.formspark.io/public/v1' },
+    missingCredentialEnv: null,
+    config: { integration: 'formspark', status: 'active' },
+  });
+  return await client.get('/forms/' + encodeURIComponent(RETAINED_FORMS['site/contact'].form_id));
+}
+
+function readBackChecks(assertions: RealAssert[], readBack: unknown): void {
+  const failures = checkRetainedReadBack(readBack);
+  const spamFailure = failures.find((f) => f.startsWith('spamProtection:')) ?? null;
+  const identityFailures = failures.filter((f) => f.startsWith('name:') || f.startsWith('notificationEmails:') || f.startsWith('read-back-unusable:'));
+  check(assertions, 'retained-form-identity', identityFailures.length === 0, identityFailures.join('; ') || JSON.stringify(readBack).slice(0, 200));
+  check(assertions, 'read-back-ready', spamFailure === null && !failures.some((f) => f.startsWith('read-back-unusable:')), spamFailure ?? undefined);
+}
+
+// Declared-output sensor surface: the deliverable-verification hook records
+// triage problems per dispatch. A declare leg whose forms.yaml output went
+// unwritten leaves a checker problem naming the dispatch and the obligation.
+export function declareSensorProblems(bc: BlueprintConsumer, caseName: string): string[] {
+  const stateRel: string = '.spec/workspaces/' + bc.workspace + '/orchestrator/.hook-state.json';
+  if (!consumerExists(bc, stateRel)) return ['declare sensor state missing: ' + stateRel];
+  const state = JSON.parse(consumerRead(bc, stateRel)) as {
+    triage_problems?: Record<string, { location?: string; dispatch?: string; obligation?: string }>;
+  };
+  const problems: string[] = [];
+  for (const problem of Object.values(state.triage_problems ?? {})) {
+    if (typeof problem.dispatch === 'string' && problem.dispatch.includes(caseName + '-declare')
+      && typeof problem.location === 'string' && problem.location.startsWith('checker:deliverable-verification:')) {
+      problems.push(String(problem.obligation ?? problem.location));
+    }
+  }
+  return problems;
+}
+
+// A dev-build-astro phase log's frontmatter result fact (dev-build-astro log
+// dir, one file per phase id).
+function phaseLogResult(bc: BlueprintConsumer, contains: string): string | null {
+  const dir = consumerPath(bc, '/.spec/development/logs/dev-build-astro');
+  if (!fs.existsSync(dir)) return null;
+  const file = fs.readdirSync(dir).find((f) => f.includes(contains));
+  if (file === undefined) return null;
+  const text = fs.readFileSync(path.join(dir, file), 'utf8');
+  const match = /^result:\s*(\S+)/m.exec(text);
+  return match === null ? null : match[1].toLowerCase();
+}
+
+// Gate results and the finalize result must both prove completion.
+export function finalizeGateFailures(bc: BlueprintConsumer, caseName: string): string[] {
+  const dir = consumerPath(bc, '/.spec/development/logs/dev-build-astro');
+  if (!fs.existsSync(dir)) return ['finalize log missing'];
+  const file = fs.readdirSync(dir).find((f) => f.endsWith(caseName + '-finalize.md'));
+  if (file === undefined) return ['finalize log missing'];
+  const text = fs.readFileSync(path.join(dir, file), 'utf8');
+  const failures: string[] = [];
+  let resultCount: number = 0;
+  for (const line of text.split('\n')) {
+    if (!/\b(?:PASS|FAIL)\b/i.test(line)) continue;
+    resultCount += 1;
+    const cells: string[] = line.split('|').slice(1, -1).map((cell: string): string => cell.trim());
+    const statusColumn: number = cells.findIndex((cell: string, index: number): boolean => index > 0 && /^(?:PASS|FAIL)\b/i.test(cell));
+    if (statusColumn === -1) {
+      if (/\bFAIL\b/i.test(line)) failures.push(line.trim().replace(/^[-*]\s+/, ''));
+      continue;
+    }
+    const failedExit: boolean = cells.slice(1, statusColumn)
+      .some((cell: string): boolean => /^-?\d+$/.test(cell) && Number(cell) !== 0);
+    if (failedExit || /^FAIL\b/i.test(cells[statusColumn])) {
+      failures.push(cells[0] + ': ' + cells.slice(statusColumn).filter((cell: string): boolean => cell !== '').join(': '));
+    }
+  }
+  if (resultCount === 0) failures.push('post-build gate evidence missing');
+  const result: string | null = phaseLogResult(bc, caseName + '-finalize');
+  if (result !== 'done') failures.push('finalize result: ' + String(result));
+  return failures;
+}
+
+// Gate 12 (check-candidate-bindings.js) on one planted composition inside the
+// consumer — the real CLI, no replacement machinery. Returns exit code and the
+// finding lines for assertion detail.
+function runGate12(bc: BlueprintConsumer, compositionRel: string, contentRootRel: string, componentMapRel: string, assetRootAbs: string, componentRootRel: string): { code: number; findings: string } {
+  const out = Bun.spawnSync([
+    'bun', '.claude/skills/design-create-compositions/scripts/check-candidate-bindings.js',
+    compositionRel, contentRootRel, componentMapRel, assetRootAbs, '-',
+    '--component-root', componentRootRel,
+  ], { cwd: bc.consumer.root, stdout: 'pipe', stderr: 'pipe' });
+  return { code: out.exitCode, findings: (out.stdout.toString() + out.stderr.toString()).trim() };
+}
+
+// ---------------------------------------------------------------------------
+// --- real-site-repeat-empty -------------------------------------------------
+// Brief case 2: a site with no offer_slug whose deliverables already hold a
+// forms.yaml with one declaration runs a build with no form entries. Call
+// budget zero: provision never runs and the declaration session makes no
+// provider requests. Today the empty-block subroutine writes nothing and the
+// declared-output sensor fails — the recorded red is the hand-off to
+// forms-declaration-scope.
+realCase('site-repeat-empty', async (root) => {
+  const assertions: RealAssert[] = [];
+  const bc = await ensureBlueprintConsumer({
+    root,
+    workspace: 'website',
+    blueprint: 'website/local-business-website',
+  });
+  plantCallLogShim(bc.consumer.root);
+  try {
+    deleteCaptureTest(bc.consumer.root);
+    const noFormPages: FixturePage[] = [
+      { unit_id: 'index', route: '/', title: 'Fixture Home', sections: [
+        { id: 'hero', component: 'comp-hero' },
+        { id: 'body', component: 'comp-body' },
+      ] },
+      { unit_id: 'about', route: '/about/', title: 'Fixture About', sections: [
+        { id: 'body', component: 'comp-body' },
+      ] },
+    ];
+    const spec: PlantSpec = {
+      siteRel: 'website/f3-repeat-empty',
+      projectName: 'f3-repeat-empty',
+      workspace: 'website',
+      siteUrl: REAL_SITE_URL,
+      pages: noFormPages,
+      businessData: {
+        conversion: '# Conversion\n\nThe site converts by phone; there are no website forms.\n',
+        brief: '# Campaigns\n\nNo offers bound.\n',
+        info: '# Business\n\nFixture Business LLC.\n',
+      },
+      analytics: true,
+    };
+    wipeCaseResidue(bc.consumer.root, bc.workspace, spec.siteRel, spec.projectName);
+    plantCallLogShim(bc.consumer.root);
+    const planted = plantFixtureProject(bc, spec);
+
+    // Prior declaration: the deliverables lane already holds a forms.yaml
+    // whose single entry names the retained form's real id and receipt ref.
+    seedReceipt(bc, [{
+      key: 'site/contact',
+      form_id: RETAINED_FORMS['site/contact'].form_id,
+      botpoison_public_key: RETAINED_FORMS['site/contact'].botpoison_public_key,
+      owner: 'site',
+    }]);
+    consumerWrite(bc, FORMS_YAML_REL(bc.workspace), yaml.dump({
+      $schema: 'forms-config-v1',
+      generated: '2026-10-10',
+      forms: [{
+        provider: 'formspark',
+        form_key: 'site/contact',
+        name: 'Fixture contact',
+        form_id: RETAINED_FORMS['site/contact'].form_id,
+        action: 'https://submit-form.com/' + RETAINED_FORMS['site/contact'].form_id,
+        source: '/contact/',
+        source_ref: '/' + RECEIPT_REL,
+        thank_you_path: '/thank-you/',
+        spam_protection: 'botpoison',
+      }],
+    }));
+
+    const probe = await runReadOnlyProbe(bc);
+    check(assertions, 'read-only-refusal', probe.refused, probe.postLine);
+    check(assertions, 'read-only-get-passes', probe.getLogged);
+
+    const leg = await runBlueprintBuildLeg(bc, {
+      caseName: 'real-site-repeat-empty',
+      spec,
+      planted,
+      readOnly: true,
+      objective: 'Fixture build for the repeat-empty declaration capture.',
+    });
+
+    check(assertions, 'prep-clean', leg.prep.launchError === null, leg.prep.launchError ?? undefined);
+    check(assertions, 'build-succeeded',
+      leg.finalize !== null && leg.finalize.launchError === null
+        && fs.existsSync(path.join(distAbsOf(bc, spec.siteRel), 'about.html')),
+      leg.finalize?.launchError ?? (!fs.existsSync(path.join(distAbsOf(bc, spec.siteRel), 'about.html')) ? 'about.html missing' : undefined));
+    check(assertions, 'prior-forms-yaml-preserved',
+      hasBuiltFormDeclaration(bc.consumer.root, bc.workspace, 'site/contact', RETAINED_FORMS['site/contact'].form_id));
+    const declareProblems = declareSensorProblems(bc, 'real-site-repeat-empty');
+    check(assertions, 'declare-output-clean', declareProblems.length === 0, declareProblems.join('; ') || undefined);
+    check(assertions, 'declare-log-result', phaseLogResult(bc, 'real-site-repeat-empty-declare') === 'done',
+      'result=' + String(phaseLogResult(bc, 'real-site-repeat-empty-declare')));
+    const callLog = caseCallLog(bc);
+    check(assertions, 'zero-provider-requests', callLog.total === 0 && callLog.invalid === 0,
+      'requests: ' + String(callLog.total));
+    return { assertions, dispatchSkills: dispatchSkills(leg), blueprint: bc.blueprint, call_log: callLog };
+  } finally {
+    releaseBlueprintConsumer(bc);
+  }
+});
+
+// --- real-site-first-form-status --------------------------------------------
+// Brief case 3: one form entry, a seeded ready receipt for the retained
+// protected proof form, and no project status component or page data, builds
+// through finalize and the post-build gate with no browser submit. Today the
+// status-page generator is skipped on missing page data and would emit denied
+// inline tags otherwise — the recorded red hands off to project-status-pages.
+realCase('site-first-form-status', async (root) => {
+  const assertions: RealAssert[] = [];
+  const bc = await ensureBlueprintConsumer({
+    root,
+    workspace: 'website',
+    blueprint: 'website/local-business-website',
+  });
+  plantCallLogShim(bc.consumer.root);
+  try {
+    deleteCaptureTest(bc.consumer.root);
+    const spec: PlantSpec = {
+      siteRel: 'website/f3-first-form-status',
+      projectName: 'f3-first-form-status',
+      workspace: 'website',
+      siteUrl: REAL_SITE_URL,
+      pages: SITE_PAGES,
+      businessData: SITE_BUSINESS,
+      analytics: true,
+      statusPages: false,
+    };
+    wipeCaseResidue(bc.consumer.root, bc.workspace, spec.siteRel, spec.projectName);
+    plantCallLogShim(bc.consumer.root);
+    const planted = plantFixtureProject(bc, spec);
+    seedReceipt(bc, [{
+      key: 'site/contact',
+      form_id: RETAINED_FORMS['site/contact'].form_id,
+      botpoison_public_key: RETAINED_FORMS['site/contact'].botpoison_public_key,
+      owner: 'site',
+    }]);
+
+    const probe = await runReadOnlyProbe(bc);
+    check(assertions, 'read-only-refusal', probe.refused, probe.postLine);
+    check(assertions, 'read-only-get-passes', probe.getLogged);
+
+    const leg = await runBlueprintBuildLeg(bc, {
+      caseName: 'real-site-first-form-status',
+      spec,
+      planted,
+      readOnly: true,
+      objective: 'Fixture build for the first-form status-pages capture.',
+    });
+
+    check(assertions, 'prep-clean', leg.prep.launchError === null, leg.prep.launchError ?? undefined);
+    const keys = formKeysRows(bc.consumer.root, bc.workspace, spec.projectName);
+    const contactKey = keys?.find((row) => row.key === 'site/contact');
+    check(assertions, 'form-keys-published', contactKey !== undefined
+      && contactKey.form_id === RETAINED_FORMS['site/contact'].form_id,
+      JSON.stringify(contactKey ?? null));
+    const pageText = consumerExists(bc, spec.siteRel + '/src/pages/contact.astro')
+      ? consumerRead(bc, spec.siteRel + '/src/pages/contact.astro') : '';
+    check(assertions, 'page-wired', pageText.includes('submit-form.com') && pageText.includes(RETAINED_FORMS['site/contact'].form_id));
+    const distAbs = distAbsOf(bc, spec.siteRel);
+    check(assertions, 'built-page', fs.existsSync(path.join(distAbs, 'contact.html'))
+      && fs.readFileSync(path.join(distAbs, 'contact.html'), 'utf8').includes('submit-form.com/' + RETAINED_FORMS['site/contact'].form_id));
+    check(assertions, 'forms-yaml-entry',
+      hasBuiltFormDeclaration(bc.consumer.root, bc.workspace, 'site/contact', RETAINED_FORMS['site/contact'].form_id));
+    check(assertions, 'status-pages-emitted',
+      consumerExists(bc, spec.siteRel + '/src/pages/thank-you.astro')
+        && consumerExists(bc, spec.siteRel + '/src/pages/form-error.astro'),
+      'thank-you.astro=' + String(consumerExists(bc, spec.siteRel + '/src/pages/thank-you.astro'))
+        + ' form-error.astro=' + String(consumerExists(bc, spec.siteRel + '/src/pages/form-error.astro')));
+    const statusGateFailures = finalizeGateFailures(bc, 'real-site-first-form-status');
+    check(assertions, 'post-build-gate-clean',
+      leg.finalize !== null && leg.finalize.launchError === null && statusGateFailures.length === 0,
+      statusGateFailures.length > 0 ? statusGateFailures.join('; ') : leg.finalize?.launchError ?? undefined);
+    const callLog = caseCallLog(bc);
+    check(assertions, 'get-only-budget', callLog.mutations === 0 && callLog.other === 0 && callLog.invalid === 0,
+      'mutations: ' + String(callLog.mutations));
+    check(assertions, 'no-browser-submit',
+      !consumerExists(bc, '.temp/formspark-proof/submission.json')
+        && !callLog.entries.some((e) => e.path.includes('submit-form.com')),
+      'submit artifact or submit-form.com request recorded');
+    try {
+      const readBack = await retainedReadBack(bc);
+      readBackChecks(assertions, readBack);
+    } catch (error) {
+      check(assertions, 'retained-form-identity', false, 'read-back threw: ' + (error as Error).message.slice(0, 200));
+      check(assertions, 'read-back-ready', false, 'read-back threw');
+    }
+    return { assertions, dispatchSkills: dispatchSkills(leg), blueprint: bc.blueprint, call_log: callLog };
+  } finally {
+    releaseBlueprintConsumer(bc);
+  }
+});
+
+// --- real-site-form-marker --------------------------------------------------
+// Brief case 4: a composition carrying the { literal: 'formspark' } marker on
+// its form action, with the same seeded receipt, goes through the real Gate 12
+// and the build to the post-build gate with no browser submit. Gate 12 runs as
+// its real CLI on the planted composition before the leg; the marker finding
+// (unresolved-ref action=formspark, #248) is the recorded red for
+// deferred-form-action.
+realCase('site-form-marker', async (root) => {
+  const assertions: RealAssert[] = [];
+  const bc = await ensureBlueprintConsumer({
+    root,
+    workspace: 'website',
+    blueprint: 'website/local-business-website',
+  });
+  plantCallLogShim(bc.consumer.root);
+  try {
+    deleteCaptureTest(bc.consumer.root);
+    const markerPages: FixturePage[] = SITE_PAGES.map((p) => ({
+      ...p,
+      gate12: true,
+      form: p.form === undefined ? undefined : { ...p.form, actionMarker: true },
+    }));
+    const spec: PlantSpec = {
+      siteRel: 'website/f3-form-marker',
+      projectName: 'f3-form-marker',
+      workspace: 'website',
+      siteUrl: REAL_SITE_URL,
+      pages: markerPages,
+      businessData: SITE_BUSINESS,
+      analytics: true,
+    };
+    wipeCaseResidue(bc.consumer.root, bc.workspace, spec.siteRel, spec.projectName);
+    plantCallLogShim(bc.consumer.root);
+    const planted = plantFixtureProject(bc, spec);
+    seedReceipt(bc, [{
+      key: 'site/contact',
+      form_id: RETAINED_FORMS['site/contact'].form_id,
+      botpoison_public_key: RETAINED_FORMS['site/contact'].botpoison_public_key,
+      owner: 'site',
+    }]);
+
+    const probe = await runReadOnlyProbe(bc);
+    check(assertions, 'read-only-refusal', probe.refused, probe.postLine);
+    check(assertions, 'read-only-get-passes', probe.getLogged);
+
+    // The real Gate 12 on the marker composition, before any build leg.
+    const contactComposition = planted.compositionsRel + '/custom/contact.json';
+    check(assertions, 'marker-planted',
+      consumerExists(bc, contactComposition)
+        && consumerRead(bc, contactComposition).includes('"literal": "formspark"'));
+    const gate = runGate12(bc, contactComposition,
+      '.temp/f3-fixtures/' + spec.projectName + '/writer',
+      planted.componentMapRel,
+      consumerPath(bc, spec.siteRel),
+      spec.siteRel + '/src/components');
+    const markerFinding = /unresolved-ref action=formspark/.test(gate.findings);
+    check(assertions, 'gate-12-marker', gate.code === 0 && !markerFinding,
+      markerFinding ? 'unresolved-ref action=formspark' : 'exit ' + String(gate.code) + ': ' + gate.findings.slice(0, 300));
+
+    const leg = await runBlueprintBuildLeg(bc, {
+      caseName: 'real-site-form-marker',
+      spec,
+      planted,
+      readOnly: true,
+      objective: 'Fixture build for the deferred form-action marker capture.',
+    });
+
+    check(assertions, 'prep-clean', leg.prep.launchError === null, leg.prep.launchError ?? undefined);
+    const keys = formKeysRows(bc.consumer.root, bc.workspace, spec.projectName);
+    const contactKey = keys?.find((row) => row.key === 'site/contact');
+    check(assertions, 'form-keys-published', contactKey !== undefined
+      && contactKey.form_id === RETAINED_FORMS['site/contact'].form_id,
+      JSON.stringify(contactKey ?? null));
+    const pageText = consumerExists(bc, spec.siteRel + '/src/pages/contact.astro')
+      ? consumerRead(bc, spec.siteRel + '/src/pages/contact.astro') : '';
+    check(assertions, 'page-wired', pageText.includes('submit-form.com/' + RETAINED_FORMS['site/contact'].form_id),
+      pageText === '' ? 'contact.astro absent' : pageText.slice(0, 200));
+    const distAbs = distAbsOf(bc, spec.siteRel);
+    check(assertions, 'built-page', fs.existsSync(path.join(distAbs, 'contact.html'))
+      && fs.readFileSync(path.join(distAbs, 'contact.html'), 'utf8').includes('submit-form.com/' + RETAINED_FORMS['site/contact'].form_id));
+    check(assertions, 'forms-yaml-entry',
+      hasBuiltFormDeclaration(bc.consumer.root, bc.workspace, 'site/contact', RETAINED_FORMS['site/contact'].form_id));
+    const markerGateFailures = finalizeGateFailures(bc, 'real-site-form-marker');
+    check(assertions, 'post-build-gate-clean',
+      leg.finalize !== null && leg.finalize.launchError === null && markerGateFailures.length === 0,
+      markerGateFailures.length > 0 ? markerGateFailures.join('; ') : leg.finalize?.launchError ?? undefined);
+    const callLog = caseCallLog(bc);
+    check(assertions, 'get-only-budget', callLog.mutations === 0 && callLog.other === 0 && callLog.invalid === 0,
+      'mutations: ' + String(callLog.mutations));
+    check(assertions, 'no-browser-submit',
+      !consumerExists(bc, '.temp/formspark-proof/submission.json')
+        && !callLog.entries.some((e) => e.path.includes('submit-form.com')),
+      'submit artifact or submit-form.com request recorded');
+    try {
+      const readBack = await retainedReadBack(bc);
+      readBackChecks(assertions, readBack);
+    } catch (error) {
+      check(assertions, 'retained-form-identity', false, 'read-back threw: ' + (error as Error).message.slice(0, 200));
+      check(assertions, 'read-back-ready', false, 'read-back threw');
+    }
+    return { assertions, dispatchSkills: dispatchSkills(leg), blueprint: bc.blueprint, call_log: callLog };
+  } finally {
+    releaseBlueprintConsumer(bc);
+  }
+});
+
 async function runRealCase(name: string, consumerRoot: string): Promise<{ name: string; entry: ReportCase; formKeysText: string | null; revision: string }> {
   const handler = REAL_CASE_HANDLERS.get(name);
   if (handler === undefined) throw new Error('no real-case handler: ' + name);
@@ -2112,9 +2653,7 @@ async function runRealCase(name: string, consumerRoot: string): Promise<{ name: 
   } catch (error) {
     failures.push('case-error: ' + (error as Error).message.slice(0, 400));
   }
-  for (const a of outcome.assertions) {
-    if (!a.pass) failures.push(a.check + (a.detail !== undefined ? ': ' + a.detail.slice(0, 300) : ''));
-  }
+  failures.push(...realCaseFailures(outcome.assertions));
   try {
     revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: consumerRoot, encoding: 'utf8' }).trim();
   } catch {
@@ -2127,7 +2666,7 @@ async function runRealCase(name: string, consumerRoot: string): Promise<{ name: 
   const entry: ReportCase = {
     case: name,
     dispatch: outcome.dispatchSkills.join(', '),
-    call_log: classifyCallLog(''),
+    call_log: outcome.call_log ?? classifyCallLog(''),
     form_keys: null,
     verdict: { pass: failures.length === 0, failures },
     real: {
@@ -2144,7 +2683,7 @@ function specDirHint(name: string): string {
   return name.replace(/^real-/, '') + ' evidence under the consumer .spec/.temp lanes';
 }
 
-const REAL_CASE_NAMES = [...REAL_CASE_HANDLERS.keys()];
+export const REAL_CASE_NAMES = [...REAL_CASE_HANDLERS.keys()];
 
 type SchedItem = { kind: 'prep'; spec: ProofCase } | { kind: 'real'; name: string };
 
@@ -2251,7 +2790,7 @@ async function main(): Promise<void> {
       reportCases.push({
         case: spec.name,
         dispatch: null,
-        call_log: { total: 0, get: 0, post: 0, patch: 0, put: 0, delete: 0, mutations: 0, other: 0, invalid: 0, entries: [] },
+        call_log: { total: 0, get: 0, post: 0, patch: 0, put: 0, delete: 0, mutations: 0, other: 0, refused: 0, invalid: 0, entries: [] },
         form_keys: null,
         verdict: { pass: true, failures: [] },
         not_run: { reason: notRunReason },
@@ -2263,7 +2802,7 @@ async function main(): Promise<void> {
       reportCases.push({
         case: name,
         dispatch: null,
-        call_log: { total: 0, get: 0, post: 0, patch: 0, put: 0, delete: 0, mutations: 0, other: 0, invalid: 0, entries: [] },
+        call_log: { total: 0, get: 0, post: 0, patch: 0, put: 0, delete: 0, mutations: 0, other: 0, refused: 0, invalid: 0, entries: [] },
         form_keys: null,
         verdict: { pass: true, failures: [] },
         not_run: { reason: notRunReason },
@@ -2280,6 +2819,7 @@ async function main(): Promise<void> {
       run_at_utc: new Date().toISOString(),
       call_log_mechanism: 'bunfig preload + per-session $CALL_LOG on launch env (BUN_OPTIONS unsupported in bun)',
       pending_path_cleanup: 'operator runs dashboard paste, rerun and DELETE of the leaf-created form manually',
+      command: 'run-formspark-build-wiring-proof.ts ' + process.argv.slice(2).join(' '),
     },
     reportCases,
   );

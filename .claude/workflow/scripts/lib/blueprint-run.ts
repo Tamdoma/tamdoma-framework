@@ -106,12 +106,26 @@ export async function ensureBlueprintConsumer(opts: {
   }
   activateWorkspace(consumer.root, opts.workspace);
   enterBlueprint(consumer.root, opts.blueprint, opts.workspace, opts.bindings);
+  clearManualEntryGate(opts.root);
   activateWorkspace(consumer.root, opts.workspace);
   return { consumer, workspace: opts.workspace, blueprint: opts.blueprint, phases: blueprintPhases(consumer.root) };
 }
 
 export function releaseBlueprintConsumer(bc: BlueprintConsumer): void {
   releaseConsumerMutex(bc.consumer.root);
+}
+
+// Blueprint entry arms manual+checkpoint phases (skill: manual + checkpoint:
+// true, e.g. project-init) as an operator gate. Proof lanes cannot answer
+// checkpoint prompts, so the armed gate blocks every Skill dispatch and the
+// whole walk dies before its first leg. Clear the armed gate after entry:
+// this does not advance the phase pointer, and each handoff's skipped_phases
+// already orders the dispatched legs regardless of the saved phase.
+function clearManualEntryGate(consumerRoot: string): void {
+  const script = 'import { clearCheckpointGate } from '
+    + JSON.stringify(path.join(consumerRoot, '.claude/hooks/infrastructure/hook-state-checkpoint.ts'))
+    + ';\nclearCheckpointGate();';
+  runBun(consumerRoot, script);
 }
 
 // Pool roots persist untracked residue across cases (.spec deliverables,

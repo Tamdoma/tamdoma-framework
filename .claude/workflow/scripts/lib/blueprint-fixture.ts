@@ -43,7 +43,8 @@ export interface FixturePage {
   route: string;
   title: string;
   sections: Array<{ id: string; component: string }>;
-  form?: { purpose: string };
+  form?: { purpose: string; actionMarker?: boolean }; // actionMarker: composition plants action { literal: 'formspark' } instead of the resolved endpoint
+  gate12?: boolean;  // emit a binding on every section so the planted composition can stand alone at Gate 12 (marker case); unset keeps the historical shape
 }
 
 export interface PlantSpec {
@@ -56,6 +57,7 @@ export interface PlantSpec {
   businessData?: { conversion: string; brief: string; info: string };
   analytics?: boolean;             // plant analytics-config + GA4 integrations lane
   reserveOfferDir?: boolean;      // leave src/offers/<slug>/ creation to reserve-offer (real order)
+  statusPages?: boolean;          // default plants project-authored thank-you/form-error pages+data; false leaves the status assets absent (forms-capture-cases)
 }
 
 const SECTION_COMPONENT: Record<string, string> = {
@@ -81,24 +83,38 @@ function pageDataJson(page: FixturePage): string {
   }, null, 2) + '\n';
 }
 
-function compositionJson(page: FixturePage): string {
+export function compositionJson(page: FixturePage): string {
   const sections = page.sections.map((s, i) => {
     const base: Record<string, unknown> = {
       order: i + 1,
       component: s.component,
-      content_source: 'data',
+      content_source: s.id,
     };
+    if (page.gate12 === true) {
+      base.binding = {
+        consumer_id: s.id,
+        sources: [s.id],
+        component: s.component,
+        props: {},
+        shown: [],
+      };
+    }
     if (s.component === 'comp-section-form' && page.form !== undefined) {
+      base.shape = 'body-prose';
       base.binding = {
         consumer_id: 'form',
         sources: ['form'],
         component: s.component,
         props: {
           heading: { ref: 'form' },
-          action: { literal: 'https://submit-form.com/' + RETAINED_FORMS['site/contact'].form_id },
+          action: {
+            literal: page.form.actionMarker === true
+              ? 'formspark'
+              : 'https://submit-form.com/' + RETAINED_FORMS['site/contact'].form_id,
+          },
           submitLabel: { literal: 'Send' },
         },
-        shown: ['heading', 'action', 'submitLabel'],
+        shown: [],
       };
     }
     return base;
@@ -173,6 +189,7 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
   compositionsRel: string;
   writerManifestRel: string;
   secondaryRel: string;
+  schemaRecsRel: string;
   componentLibraryRel: string;
   componentMapRel: string;
   analyticsConfigRel: string | null;
@@ -206,12 +223,16 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
   }
   fs.writeFileSync(path.join(siteAbs, 'src', 'components', 'CompSectionForm.astro'), COMP_SECTION_FORM);
   // Project-authored archetype pages: finalize skips emitting its own when
-  // these exist. 404 is never auto-emitted.
-  for (const [page, key, lead] of [
-    ['thank-you', 'thank-you', 'Submission recorded.'],
-    ['form-error', 'form-error', 'The submission could not be sent.'],
-    ['404', '404', 'The requested page does not exist.'],
-  ] as Array<[string, string, string]>) {
+  // these exist. 404 is never auto-emitted. statusPages:false withholds the
+  // thank-you/form-error pair so a first-form build must produce them.
+  const archetypes: Array<[string, string, string]> = spec.statusPages === false
+    ? [['404', '404', 'The requested page does not exist.']]
+    : [
+        ['thank-you', 'thank-you', 'Submission recorded.'],
+        ['form-error', 'form-error', 'The submission could not be sent.'],
+        ['404', '404', 'The requested page does not exist.'],
+      ];
+  for (const [page, key, lead] of archetypes) {
     fs.writeFileSync(path.join(siteAbs, 'src', 'pages', page + '.astro'), STATUS_PAGE(key));
     fs.writeFileSync(path.join(siteAbs, 'src', 'data', 'pages', key + '.json'), STATUS_DATA(key === '404' ? 'Not found' : lead.replace(/\.$/, ''), lead));
   }
@@ -276,6 +297,34 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
   const secondaryRel = fxRel + '/planner-secondary.txt';
   consumerWrite(bc, secondaryRel, '');
 
+  // dev-build-astro declares schema_recommendations_path as a required handoff
+  // input (bound by the schema-conformance gate), and the schema injector
+  // requires the <!-- schema-plan:v1 --> machine plan or it halts
+  // SCHEMA_PLAN_MISSING. Plant one BASIC template per fixture route.
+  const schemaRecsRel = fxRel + '/seo/schema-recommendations.md';
+  const schemaRoutes = Object.fromEntries(spec.pages.map((p) => [p.route, {
+    template: 'BASIC',
+    tokens: { 'site-url': spec.siteUrl, 'page-url': spec.siteUrl + p.route },
+  }]));
+  const schemaPlan = {
+    plan_format: 'schema-plan/v1',
+    scope: 'local',
+    producer_revision: 'f3-fixture@1',
+    tokens: ['site-url', 'page-url'],
+    templates: {
+      BASIC: {
+        graph: [
+          { '@type': 'LocalBusiness', '@id': '[site-url]#organization', name: 'Fixture Business', url: '[site-url]' },
+          { '@type': 'WebPage', '@id': '[page-url]#webpage', url: '[page-url]' },
+        ],
+      },
+    },
+    routes: schemaRoutes,
+  };
+  consumerWrite(bc, schemaRecsRel,
+    '# Schema recommendations\n\nLocal scope: Fixture Business.\n\n'
+      + '<!-- schema-plan:v1 -->\n```json\n' + JSON.stringify(schemaPlan, null, 2) + '\n```\n');
+
   const componentLibraryRel = fxRel + '/component-library/_component-library.html';
   consumerWrite(bc, componentLibraryRel,
     spec.pages.length === 0 ? '<div></div>\n'
@@ -310,6 +359,20 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
       '# ' + page.title + '\n\nAssemble ' + page.route + ' from its composition JSON and the approved data file.\n');
   }
 
+  // Section-marked writer pages: Gate 12 rebuilds its writer-source inventory
+  // from these files, so bound composition sources need a `<!-- section: <id> -->`
+  // marker under a slug frontmatter matching the page's writer slug. Only
+  // gate12 pages plant them — other cases never invoke the binding gate.
+  const writerPagesRel = fxRel + '/writer/pages';
+  for (const page of spec.pages) {
+    if (page.gate12 !== true) continue;
+    const markedSections = page.sections
+      .map((s) => '<!-- section: ' + s.id + ' -->\n## Fixture ' + page.unit_id + ' ' + s.id)
+      .join('\n\n');
+    consumerWrite(bc, writerPagesRel + '/' + page.unit_id + '.md',
+      '---\nslug: ' + page.unit_id + '\nroute: ' + page.route + '\n---\n\n' + markedSections + '\n');
+  }
+
   // The fetch call log lives under a fixed consumer path; create it so the
   // bunfig preload shim can append from any subprocess cwd.
   fs.mkdirSync(path.join(consumer, '.temp', 'formspark-proof'), { recursive: true });
@@ -326,6 +389,7 @@ export function plantFixtureProject(bc: BlueprintConsumer, spec: PlantSpec): {
     compositionsRel,
     writerManifestRel,
     secondaryRel,
+    schemaRecsRel,
     componentLibraryRel,
     componentMapRel,
     analyticsConfigRel,
