@@ -7,6 +7,16 @@
  *     --writer-manifest <yaml> --composition <composition.json|dir>
  *     --component-map <json> --manifest <yaml> --log <md>
  *     [--asset-root <dir>] [--ia <md>] [--component-root <dir>]
+ *     [--secondary <file>]
+ *
+ * --secondary names a file of unit IDs, one per line (the planner
+ * secondary_pages.pages list). A listed unit never reads a composition: its
+ * extraction contract is the page-assembly prose wrapper — the data file
+ * carries `meta` and `content` (writer markdown for `md()`). Missing data
+ * yields missing-unit, a missing `content` key props-misfit, blank content
+ * blank-shown, uncovered writer units unbound-unit and dead link targets
+ * unresolved-ref; nothing in the secondary contract halts the run. A unit
+ * with no composition file outside the set still halts INVALID_INPUT.
  *
  * --component-root binds the component root a matched map entry's
  * astroComponent resolves under (the project's src/components, or
@@ -58,6 +68,7 @@ const yaml = require('js-yaml');
 const { normalizeContentAuthority, consumerId } = require('./lib/composition/content-authority.js');
 const { buildInventory, checkBinding, isLandingCopyMarkdown } = require('../../design-create-compositions/scripts/lib/candidate-binding.js');
 const { componentPropsFor } = require('../../_shared/libraries/component-loader/index.js');
+const { FIELD_ROLES_BY_ROLE, declaredSectionRoles } = require('./lib/composition/section-contract.js');
 const { parseLogFacts } = require('../../../hooks/infrastructure/log-facts.ts');
 
 const PRODUCER = 'dev-extract-batch';
@@ -71,6 +82,13 @@ const SECTION_START = new RegExp(MARKERS.pattern_regex);
 const SECTION_END = /^<!-- \/section -->$/;
 const MD_INLINE = /!\[([^\]]*)\]\(([^)]+)\)|\[([^\]]*)\]\(([^)]+)\)/g;
 const STRUCTURAL_SKIP = new Set(['sectionId', 'parseStatus', 'component']);
+const EXTERNAL_SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
+const PLACEHOLDER_TOKENS = new Set([
+  'todo', 'tbd', 'xxx', 'placeholder', 'lorem', 'lorem-ipsum', 'changeme',
+  'change-me', 'your-link-here', 'link-here', 'insert-link-here',
+  'coming-soon', 'null', 'undefined', 'test', 'example',
+]);
+const PLACEHOLDER_HOSTS = new Set(['example.com', 'example.org', 'example.net']);
 
 function halt(code, detail) {
   console.error('HALT: ' + code + ': ' + detail);
@@ -175,10 +193,11 @@ function iaRoutes(iaPath) {
 // ---------------------------------------------------------------------------
 
 function norm(text) {
-  // Formatting markers are presentational: bold/italic/code runs strip on
-  // both sides so a cleaned value still certifies its marked source unit.
-  // Links keep their markup here; link pairs extract separately below.
-  return String(text).replace(/(\*\*|__|~~|`+)/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
+  // Markdown values compare as rendered copy: images reduce to alt text and
+  // links to labels before formatting markers strip on both sides, so a
+  // cleaned value certifies its marked or linked source unit. Link relation
+  // checks extract pairs from the raw value separately below.
+  return String(stripInline(text)).replace(/(\*\*|__|~~|`+)/g, '').trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
 function stripInline(text) {
@@ -189,15 +208,82 @@ function sourceFitsValue(source, value) {
   return Math.min(source.length, value.length) < 4 ? source === value : value.includes(source);
 }
 
-function collectValues(node, key, group, out) {
+// Field paths walk entry keys; `x[].f` matches every array element's `f`.
+// Each leaf records its concrete path (x[0].f) and its wildcard path (x[].f).
+function entryLeafPaths(value, key, paths) {
+  const collect = (node, leafPath, vocabPath) => {
+    if (node !== null && typeof node === 'object') {
+      if (Array.isArray(node)) {
+        for (const [index, item] of node.entries()) {
+          collect(item, leafPath + '[' + index + ']', vocabPath + '[]');
+        }
+        return;
+      }
+      for (const [childKey, childValue] of Object.entries(node)) {
+        collect(childValue, leafPath + '.' + childKey, vocabPath + '.' + childKey);
+      }
+      return;
+    }
+    paths.push({ path: vocabPath, leafPath, value: node });
+  };
+  collect(value, key, key);
+  return paths;
+}
+
+// Vocabulary leaf paths (x[].f) vs entry leaf paths (x[0].f).
+function isFieldPath(value, declared) {
+  const normalized = value.replace(/\[\d+\]/g, '[]');
+  return declared.has(value) || declared.has(normalized);
+}
+
+// Field roles for one section, merged over its declared roles (atoms else
+// shape). Returns null when the section declares no known role.
+function fieldRolesOf(section) {
+  const roles = declaredSectionRoles(section);
+  const out = new Map();
+  for (const role of roles) {
+    const map = FIELD_ROLES_BY_ROLE.get(role);
+    if (!map) continue;
+    for (const [path, kind] of map) if (!out.has(path)) out.set(path, kind);
+  }
+  return out;
+}
+
+// Leaf-path classification for collectValues and the literal/misfit passes:
+// 'asset' | 'link' | 'structure' | 'copy' (declared or undeclared copy).
+// Undeclared media/target leaf names classify by the checkBinding prop-name
+// rule so SectionImage fields and hrefs behave the same nested as top-level.
+const MEDIA_LEAF = /^(media_path|mediaPath|src|image|photo|poster|url)$/i;
+const TARGET_LEAF = /href$/i;
+const ACTION_LEAF = /^action$/i;
+function leafRoleOf(leafPath, path, roles) {
+  const normalized = path.replace(/\[\d+\]/g, '[]');
+  const declared = roles !== null ? roles.get(normalized) : undefined;
+  if (declared) return declared;
+  const leaf = leafPath.slice(leafPath.lastIndexOf('.') + 1).replace(/\[\d+\]/g, '');
+  if (MEDIA_LEAF.test(leaf)) return 'asset';
+  if (TARGET_LEAF.test(leaf) || ACTION_LEAF.test(leaf)) return 'link';
+  return 'copy';
+}
+
+function collectValues(node, key, group, out, leafPath, roles, skip) {
   if (typeof node === 'string' || typeof node === 'number' || typeof node === 'boolean') {
-    out.push({ key, group, raw: node, text: norm(String(node)) });
+    const leafPathName = leafPath === undefined ? key : leafPath;
+    const role = leafRoleOf(leafPathName, leafPathName.replace(/\[\d+\]/g, '[]'), roles);
+    // Declared asset/structure leaves are extractor-owned; media-named
+    // leaves still collect so image-ref units certify against their src.
+    if (skip && skip.has(role)) {
+      const leaf = leafPathName.slice(leafPathName.lastIndexOf('.') + 1).replace(/\[\d+\]/g, '');
+      if (!(role === 'asset' && MEDIA_LEAF.test(leaf))) return;
+    }
+    out.push({ key, group, raw: node, text: norm(String(node)), path: leafPathName });
     return;
   }
   if (Array.isArray(node)) {
     node.forEach((item, index) => {
       const sub = item !== null && typeof item === 'object' && !Array.isArray(item) ? index : group;
-      collectValues(item, key, sub, out);
+      collectValues(item, key, sub, out,
+        (leafPath === undefined ? key : leafPath) + '[' + index + ']', roles, skip);
     });
     return;
   }
@@ -206,7 +292,8 @@ function collectValues(node, key, group, out) {
       // Object keys carry header semantics (e.g. item {service, price} keys
       // certify a price-table header row); keys match header rows only.
       out.push({ key, group, raw: childKey, text: norm(childKey), keyValue: true });
-      collectValues(value, key, group, out);
+      collectValues(value, key, group, out,
+        (leafPath === undefined ? key : leafPath) + '.' + childKey, roles, skip);
     }
   }
 }
@@ -234,12 +321,13 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
     shown: section.binding && Array.isArray(section.binding.shown) ? [...section.binding.shown] : [],
   };
   const direct = new Set();
-  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return { binding, direct };
+  const roles = fieldRolesOf(section);
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return { binding, direct, roles };
   if (normalized.kind !== 'writer') {
     for (const [key, value] of Object.entries(entry)) {
       if (!STRUCTURAL_SKIP.has(key)) binding.props[key] = { literal: value };
     }
-    return { binding, direct };
+    return { binding, direct, roles };
   }
   const candidates = inventory.units.filter((unit) => sources.includes(unit.source_ref));
   const rowsWithParts = new Set(candidates
@@ -260,8 +348,9 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
   }
 
   const values = [];
+  const SKIP_ROLES = new Set(['asset', 'structure']);
   for (const [key, value] of Object.entries(entry)) {
-    if (!STRUCTURAL_SKIP.has(key)) collectValues(value, key, 0, values);
+    if (!STRUCTURAL_SKIP.has(key)) collectValues(value, key, 0, values, key, roles, SKIP_ROLES);
   }
   const matched = new Map();
   const groupOf = (key, group) => key + '#' + group;
@@ -346,15 +435,21 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
 
   // Links certify with both label and href present in entry values, either
   // split across values (structured ctaText/ctaHref props) or as an embedded
-  // markdown pair inside one value (verbatim body copy).
+  // markdown pair inside one value (verbatim body copy). Writer-internal
+  // .md hrefs normalize to the page route through routeForWriterFile.
   const valueTexts = new Set(values.map((item) => item.text));
+  // Href equality is route-insensitive: '/privacy-policy/' and
+  // '/privacy-policy' are one target.
+  const hrefEquals = (a, b) =>
+    a === b || (a.startsWith('/') && b.startsWith('/') &&
+      normalizeRouteValue(a) === normalizeRouteValue(b));
   const embeddedPairs = [];
   for (const item of values) {
     const re = /(?<!!)\[([^\]]*)\]\(([^)]+)\)/g;
     let match;
     const raw = String(item.raw ?? '');
     while ((match = re.exec(raw)) !== null) {
-      embeddedPairs.push({ label: norm(match[1]), href: norm(match[2]) });
+      embeddedPairs.push({ label: norm(match[1]), href: norm(routeForWriterFile(match[2])) });
     }
   }
   for (const unit of candidates) {
@@ -362,9 +457,9 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
     const label = norm(unit.text || '');
     const href = norm(unit.href || '');
     const pairHit = embeddedPairs.some((pair) =>
-      sourceFitsValue(label, pair.label) && pair.href === href);
+      sourceFitsValue(label, pair.label) && hrefEquals(pair.href, href));
     const labelHit = [...valueTexts].some((text) => sourceFitsValue(label, text));
-    const hrefHit = valueTexts.has(href);
+    const hrefHit = [...valueTexts].some((text) => hrefEquals(text, href));
     if (pairHit || (labelHit && hrefHit)) {
       const owner = values.find((item) => sourceFitsValue(label, item.text));
       matched.set(unit.id, { key: owner ? owner.key : '', group: '' });
@@ -409,7 +504,7 @@ function synthesize(entry, section, normalized, cons, inventory, unitsById, shar
       binding.props[key] = { literal: value };
     }
   }
-  return { binding, direct };
+  return { binding, direct, roles };
 }
 
 // Coverage audit over direct matches. Mirrors checkBinding's unbound-unit
@@ -452,6 +547,152 @@ function compositionSections(compositionPath) {
   return { composition, sections };
 }
 
+// Writer-internal .md hrefs normalize to the page route the writer
+// manifest gives the linked file (privacy-policy.md -> /privacy-policy/);
+// unmapped files keep the raw value. Bound at unit scope by makeRouteFor.
+let routeForWriterFile = (href) => href;
+function makeRouteFor(writerUnits) {
+  const byFile = new Map();
+  for (const unit of writerUnits) {
+    if (typeof unit.path !== 'string') continue;
+    const stem = path.basename(unit.path).replace(/\.md$/, '');
+    if (!byFile.has(stem)) byFile.set(stem, normalizeRouteValue(unit.route || stem));
+  }
+  return (href) => {
+    const text = String(href).trim();
+    const match = text.match(/^\.\/?([^/]+)\.md$/) || text.match(/^([^/#?]+)\.md$/);
+    if (!match) return text;
+    return byFile.get(match[1]) || '/' + match[1] + '/';
+  };
+}
+
+// Verdict helpers mirror checkBinding's literal-value rules: media values
+// must live under /.spec/ or /public/ and exist under --asset-root; targets
+// take the same placeholder/http/tel/route/fragment branches.
+function leafMediaResolves(value, assetRoot) {
+  const text = String(value).trim();
+  if (/^(javascript|data):/i.test(text) || /(^|\/)\.\.(\/|$)/.test(text) || /^\/\//.test(text)) return false;
+  if (!text.startsWith('/.spec/') && !text.startsWith('/public/')) return false;
+  return typeof assetRoot === 'string' && assetRoot.length > 0
+    ? fs.existsSync(path.join(assetRoot, text))
+    : true;
+}
+
+function leafTargetVerdict(value, routes) {
+  const text = String(value).trim();
+  if (/^(javascript|data):/i.test(text) || /(^|\/)\.\.(\/|$)/.test(text) || /^\/\//.test(text)) return 'bad';
+  if (/^https?:\/\//i.test(text)) return URL.canParse(text) ? 'ok' : 'bad';
+  if (/^(tel|mailto|sms):\S+$/i.test(text)) return 'ok';
+  let bare = text.startsWith('#') ? text.slice(1) : text;
+  bare = bare.replace(/^(mailto|tel|sms|fax):/i, '');
+  if (text === '#' || PLACEHOLDER_TOKENS.has(bare.toLowerCase())) return 'placeholder';
+  const hostMatch = bare.toLowerCase().match(/^(?:[a-z][a-z0-9+.-]*:\/\/)?([^/:?#\s]+)/);
+  if (hostMatch && PLACEHOLDER_HOSTS.has(hostMatch[1].replace(/^www\./, ''))) return 'placeholder';
+  if (EXTERNAL_SCHEME_RE.test(text)) return 'bad';
+  const hash = text.indexOf('#');
+  const base = hash === -1 ? text : text.slice(0, hash);
+  if (base.length > 0) {
+    if (!base.startsWith('/')) return 'bad';
+    if (!routes.has(normalizeRouteValue(base))) return 'bad';
+    return 'ok';
+  }
+  return hash !== -1 && text.slice(hash + 1).length > 0 ? 'ok' : 'bad';
+}
+
+// Scalar leaf targets under array items are outside checkBinding's
+// per-prop object walk; classify them by field role/leaf name and run the
+// same verdicts checkBinding applies to literal props. Top-level leaves
+// stay with the literal pass so nothing reports twice.
+function checkLeafTargets(entry, roles, routes, assetRoot, report, cons) {
+  const paths = [];
+  for (const [key, value] of Object.entries(entry)) {
+    if (!STRUCTURAL_SKIP.has(key)) entryLeafPaths(value, key, paths);
+  }
+  for (const { path: vocabPath, leafPath, value } of paths) {
+    if (typeof value !== 'string' || value.trim().length === 0) continue;
+    if (!/\[\d+\]/.test(leafPath)) continue;
+    const leaf = leafPath.slice(leafPath.lastIndexOf('.') + 1).replace(/\[\d+\]/g, '');
+    const role = leafRoleOf(leafPath, vocabPath, roles);
+    if (role === 'asset' || MEDIA_LEAF.test(leaf)) {
+      // Media-named leaves check every value; other declared asset leaves
+      // (slot, source) check only values that look like paths.
+      const pathLike = /^\//.test(value.trim()) || /^\./.test(value.trim());
+      if ((MEDIA_LEAF.test(leaf) || pathLike) && !leafMediaResolves(value, assetRoot)) {
+        report(cons, 'unresolved-ref', leafPath + '=' + value);
+      }
+      continue;
+    }
+    if (role === 'link' || TARGET_LEAF.test(leaf) || ACTION_LEAF.test(leaf)) {
+      const verdict = leafTargetVerdict(value, routes);
+      if (verdict === 'placeholder') report(cons, 'placeholder-target', leafPath + '=' + value);
+      else if (verdict === 'bad') report(cons, 'unresolved-ref', leafPath + '=' + value);
+      continue;
+    }
+    if (/^\//.test(value.trim()) && !leafMediaResolves(value, assetRoot)) {
+      report(cons, 'unresolved-ref', leafPath + '=' + value);
+    }
+  }
+}
+
+// The secondary extraction contract (page-assembly's prose wrapper): the
+// data file carries meta + content markdown; the writer body is the whole
+// inventory. Findings never halt.
+function checkSecondaryUnit(unit, dataDir, singleFile, writerRaw, body, routes, assetRoot, report) {
+  let dataFile = null;
+  if (singleFile) {
+    dataFile = singleFile;
+  } else if (typeof unit.path === 'string') {
+    for (const candidate of [path.join(dataDir, unit.path), path.join(dataDir, path.basename(unit.path))]) {
+      if (fs.existsSync(candidate)) {
+        dataFile = candidate;
+        break;
+      }
+    }
+  }
+  if (!dataFile) {
+    report(unit.unit_id, '', 'missing-unit', typeof unit.path === 'string' ? unit.path : '(no path)');
+    return;
+  }
+  const pageData = readJson(dataFile, 'page-data');
+  const content = pageData !== null && typeof pageData === 'object' && !Array.isArray(pageData)
+    ? pageData.content : undefined;
+  if (content === undefined) {
+    report(unit.unit_id, '', 'props-misfit', 'content');
+    return;
+  }
+  if (typeof content !== 'string' || norm(content).length === 0) {
+    report(unit.unit_id, '', 'blank-shown', 'content');
+    return;
+  }
+  const inventory = buildInventory([{ id: unit.unit_id, markdown: body,
+    landingCopy: isLandingCopyMarkdown(writerRaw) }]);
+  const contentNorm = norm(content);
+  const covered = new Set();
+  for (const inv of inventory.units) {
+    if (inv.role === 'label') continue;
+    const present = inv.kind === 'image-ref'
+      ? content.includes(inv.src || '')
+      : inv.kind === 'link'
+        ? contentNorm.includes(norm(inv.text || ''))
+        : contentNorm.includes(norm(inv.text || ''));
+    if (!present) {
+      report(unit.unit_id, '', 'unbound-unit', inv.id);
+      continue;
+    }
+    covered.add(inv.id);
+  }
+  for (const relation of inventory.relations) {
+    if (relation.kind !== 'link-target' || !covered.has(relation.from)) continue;
+    const target = routeForWriterFile(relation.to);
+    const verdict = leafTargetVerdict(target, routes);
+    if (verdict === 'placeholder') {
+      report(unit.unit_id, '', 'placeholder-target', relation.from + ' -> ' + target);
+    } else if (verdict === 'bad') {
+      report(unit.unit_id, '', 'unresolved-ref', relation.from + ' -> ' + target);
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
 
 function main() {
@@ -470,6 +711,14 @@ function main() {
   const componentMap = readJson(args['component-map'], 'component-map');
   const dispatchManifest = readYaml(args.manifest, 'manifest');
   const writerManifest = readYaml(args['writer-manifest'], 'writer-manifest');
+  const secondaryUnits = new Set();
+  if (typeof args.secondary === 'string') {
+    if (!fs.existsSync(args.secondary)) halt('INVALID_INPUT', '--secondary not found: ' + args.secondary);
+    for (const line of fs.readFileSync(args.secondary, 'utf8').split('\n')) {
+      const id = line.trim();
+      if (id.length > 0 && !id.startsWith('#')) secondaryUnits.add(id);
+    }
+  }
   // --component-root binds the root astroComponent resolves under (the
   // project's src/components, or src/offers/<slug>/components for an offer
   // build). The map's own folder is never a component root; a matched entry
@@ -481,8 +730,16 @@ function main() {
 
   const manifestUnits = Array.isArray(dispatchManifest.units) ? dispatchManifest.units : [];
   if (manifestUnits.length === 0) halt('INVALID_INPUT', args.manifest + ': no units');
-  const writerById = new Map((Array.isArray(writerManifest.units) ? writerManifest.units : [])
-    .map((unit) => [unit.unit_id, unit]));
+  const writerUnits = Array.isArray(writerManifest.units) ? writerManifest.units : [];
+  const writerById = new Map(writerUnits.map((unit) => [unit.unit_id, unit]));
+  routeForWriterFile = makeRouteFor(writerUnits);
+  // Every manifest unit's route joins the target set so cross-page links
+  // resolve without an IA entry.
+  const allRoutes = new Set();
+  for (const unit of manifestUnits) allRoutes.add(normalizeRouteValue(unit.unit_id));
+  for (const unit of writerUnits) {
+    if (typeof unit.route === 'string') allRoutes.add(normalizeRouteValue(unit.route));
+  }
 
   const findings = [];
   const report = (unitId, consumer, kind, sourceRef) => {
@@ -530,15 +787,6 @@ function main() {
   });
 
   for (const unit of manifestUnits) {
-    const compositionPath = compositionDir !== null
-      ? path.join(compositionDir, unit.unit_id + '.json')
-      : args.composition;
-    if (compositionDir !== null && !fs.existsSync(compositionPath)) {
-      halt('INVALID_INPUT', compositionPath + ': no composition for unit ' + unit.unit_id);
-    }
-    const unitComposition = compositionSections(compositionPath);
-    const composition = unitComposition.composition;
-    const normalizedSections = normalizeSections(unitComposition.sections, compositionPath);
     const writerUnit = writerById.get(unit.unit_id);
     if (!writerUnit || typeof writerUnit.path !== 'string') {
       halt('INVALID_INPUT', args['writer-manifest'] + ': no path for unit ' + unit.unit_id);
@@ -549,15 +797,46 @@ function main() {
     }
     const writerRaw = fs.readFileSync(writerFile, 'utf8');
     const { frontmatter, body } = parseFrontmatter(writerRaw);
+    const routes = [...allRoutes, ...(typeof frontmatter.route === 'string'
+      ? [normalizeRouteValue(frontmatter.route)] : []), ...iaRoutes(args.ia)];
+    const pageArg = { slug: unit.unit_id, routes };
+
+    // Secondary units check against their own extraction contract: the data
+    // file carries {meta, content} and content renders the writer markdown
+    // (page-assembly's prose wrapper). No composition is read and nothing
+    // here halts the run.
+    if (secondaryUnits.has(unit.unit_id)) {
+      checkSecondaryUnit(unit, dataDir, singleFile, writerRaw, body,
+        new Set(routes), args['asset-root'],
+        (unitId, cons, kind, target) => report(unitId, cons, kind, target));
+      continue;
+    }
+
+    const compositionPath = compositionDir !== null
+      ? path.join(compositionDir, unit.unit_id + '.json')
+      : args.composition;
+    if (compositionDir !== null && !fs.existsSync(compositionPath)) {
+      halt('INVALID_INPUT', compositionPath + ': no composition for unit ' + unit.unit_id);
+    }
+    const unitComposition = compositionSections(compositionPath);
+    const composition = unitComposition.composition;
+    const normalizedSections = normalizeSections(unitComposition.sections, compositionPath);
     const pageSections = parseSections(truncateAtMetadataBoundary(body));
     const landingCopy = isLandingCopyMarkdown(writerRaw);
     const inventory = buildInventory(
       [...pageSections.entries()].map(([id, markdown]) => ({ id, markdown, landingCopy })));
+    // Writer .md hrefs resolve to the manifest route map on both the unit
+    // and the relation side so link certification and link-target verdicts
+    // see the same normalized target.
+    for (const inv of inventory.units) {
+      if (inv.kind === 'link' && typeof inv.href === 'string') inv.href = routeForWriterFile(inv.href);
+    }
+    for (const relation of inventory.relations) {
+      if (relation.kind === 'link-target' && typeof relation.to === 'string') {
+        relation.to = routeForWriterFile(relation.to);
+      }
+    }
     const unitsById = new Map(inventory.units.map((unit) => [unit.id, unit]));
-    const routes = [...(typeof frontmatter.route === 'string' ? [frontmatter.route] : []),
-      unit.unit_id, ...iaRoutes(args.ia)];
-    if (typeof writerUnit.route === 'string') routes.push(writerUnit.route);
-    const pageArg = { slug: unit.unit_id, routes };
 
     const active = normalizedSections.filter((entry) => {
       if (!entry.normalized || entry.normalized.kind !== 'writer') return true;
@@ -582,6 +861,9 @@ function main() {
     }
     const pageData = readJson(dataFile, 'page-data');
     const pageEntries = composition.$schema === 'composition-v1' ? pageData.sections : pageData;
+    if (pageEntries === null || typeof pageEntries !== 'object' || Array.isArray(pageEntries)) {
+      halt('INVALID_INPUT', dataFile + ': not a page-data entry map');
+    }
 
     const sharedOf = (entry) => entry.normalized.kind === 'writer'
       ? entry.normalized.sources.filter((source) => active.some((other) => other !== entry &&
@@ -624,14 +906,48 @@ function main() {
       const brokenTargets = new Set(sectionFindings
         .filter((finding) => finding.rule === 'broken-relation')
         .map((finding) => finding.target));
+      const rawEntry = pageEntries[entry.cons];
       for (const finding of sectionFindings) {
         if (finding.rule === 'unbound-unit' || finding.rule === 'props-misfit') continue;
+        // blank-shown fires on the entry's rendered value: a prop claimed
+        // only by link units resolves to empty text while the entry value
+        // itself still carries rendered copy.
+        if (finding.rule === 'blank-shown' && rawEntry && typeof rawEntry === 'object' &&
+            norm(String(rawEntry[finding.target] ?? '')).length > 0) continue;
         report(unit.unit_id, finding.consumerId, finding.rule, finding.target);
       }
+      // The literal pass proves Props fit for entry keys the Props map or
+      // the vocabulary declares; extractor-owned envelope keys (blocks,
+      // images, and role-declared field paths) stay out.
+      const sectionRoles = current.roles;
+      const declaredFieldPaths = sectionRoles === null ? new Set() : new Set(sectionRoles.keys());
+      const hasProp = (key) => entry.componentProps &&
+        Object.prototype.hasOwnProperty.call(entry.componentProps, key);
+      // A shown prop whose vocabulary coverage is entirely non-copy
+      // (asset/structure/link leaves, e.g. images) is extractor-owned: it
+      // leaves shown so its absence cannot read as an unrendered copy prop.
+      const shown = binding.shown.filter((key) => {
+        if (hasProp(key)) return true;
+        const covered = [...declaredFieldPaths].filter((path) =>
+          path === key || path.startsWith(key + '.') || path.startsWith(key + '[]'));
+        if (covered.length === 0) return true;
+        return covered.some((path) => {
+          const role = sectionRoles === null ? undefined : sectionRoles.get(path);
+          return role === undefined || role === 'copy';
+        });
+      });
       const valueBinding = {
         ...binding,
-        props: Object.fromEntries(Object.entries(pageEntries[entry.cons] || {})
+        shown,
+        props: Object.fromEntries(Object.entries(rawEntry || {})
           .filter(([key]) => !STRUCTURAL_SKIP.has(key))
+          .filter(([key, value]) => {
+            const leafPaths = entryLeafPaths(value, key, []);
+            const allSkipped = leafPaths.length > 0 && leafPaths.every(({ path }) =>
+              ['asset', 'structure'].includes(leafRoleOf(path, path, sectionRoles)));
+            if (allSkipped) return false;
+            return hasProp(key) || isFieldPath(key, declaredFieldPaths);
+          })
           .map(([key, value]) => [key, { literal: value }])),
       };
       for (const finding of checkBinding(valueBinding, inventory, entry.componentProps, pageArg, {
@@ -642,6 +958,10 @@ function main() {
         if (finding.rule === 'props-misfit') {
           report(unit.unit_id, finding.consumerId, finding.rule, finding.target);
         }
+      }
+      if (rawEntry && typeof rawEntry === 'object' && !Array.isArray(rawEntry)) {
+        checkLeafTargets(rawEntry, sectionRoles, new Set(pageArg.routes.map(normalizeRouteValue)),
+          args['asset-root'], (cons, rule, target) => report(unit.unit_id, cons, rule, target), entry.cons);
       }
       const mySources = entry.normalized.kind === 'writer' ? entry.normalized.sources : [];
       for (const gap of auditCoverage(mySources, unitsById, direct, siblingDirect, brokenTargets)) {
