@@ -13,6 +13,7 @@ import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { buildProviders } from '../../arch-discover-providers/scripts/build-providers';
 import { main as buildPoolsMain } from '../../arch-discover-providers/scripts/build-pools';
+import { writeAllEligible } from '../../arch-discover-providers/test/fit-helpers';
 import { main as assembleMain } from '../scripts/assemble-page';
 import { main as verifyMain } from '../scripts/verify-network';
 import { renderPage, type PageSource } from '../../dev-render-satellite/scripts/render-page';
@@ -276,27 +277,40 @@ describe('readable-outbound-links e2e', () => {
       update_cycles: null
     });
 
-    // Real build-pools over recorded probe outcomes, then its --check pass.
+    // Real build-providers over recorded observations -> dossier geography.
+    // The dossier lands before the pools build: build-pools draws its provider
+    // pool from the dossier the pipeline already wrote.
+    const outputDir = path.join(repo.artifact, '00-network');
+    const observations = readFixtureJson('provider-observations.json') as never;
+    const config = readFixtureJson('network-config.json') as never;
+    const dossier = buildProviders(observations, config, { minProviders: 8 });
+    writeJson(path.join(outputDir, 'providers.json'), dossier);
+    const geography = dossier.geographies[0];
+    expect(geography.ranking.order).toEqual([
+      'Sunrise Air',
+      'Valley Comfort',
+      'Saguaro Climate Care',
+      'Catalina Air Works',
+      'Rincon Heating and Cooling',
+      'Desert Peak Mechanical',
+      'Sentinel Peak HVAC',
+      'Tortolita Comfort Systems'
+    ]);
+    expect(geography.providers.every((p) => p.google_business_profile !== null)).toBe(true);
+
+    // Real build-pools over recorded probe outcomes, then the fit artifact its
+    // --check requires, then the --check pass itself.
     const out: string[] = [];
     const errs: string[] = [];
-    const outputDir = path.join(repo.artifact, '00-network');
     const buildCode = await buildPoolsMain(['--network-config', path.join(repo.control, 'satellite-network-config.json'), '--observations', path.join(FIXTURES, 'pool-observations.json'), '--output-dir', outputDir], (c) => out.push(c), (c) => errs.push(c));
     capture('build-pools exit=' + buildCode, errs.join('') + out.join(''));
     expect(buildCode, errs.join('')).toBe(0);
+    await writeAllEligible(path.join(repo.control, 'satellite-network-config.json'), outputDir, path.join(repo.control, 'ledger.json'), '2026-09-26T00:00:00Z');
     const checkCode = await buildPoolsMain(['--network-config', path.join(repo.control, 'satellite-network-config.json'), '--output-dir', outputDir, '--check'], (c) => out.push(c), (c) => errs.push(c));
     capture('build-pools --check exit=' + checkCode, errs.join('') + out.slice(-3).join(''));
     expect(checkCode).toBe(0);
     const citations = JSON.parse(fs.readFileSync(path.join(outputDir, 'citations.json'), 'utf8')) as { citations: { url: string; title: string }[] };
-    expect(citations.citations.map((c) => c.title)).toEqual(['Coil Cleaning Basics', 'Refrigerant Handling Rules']);
-
-    // Real build-providers over recorded observations -> dossier geography.
-    const observations = readFixtureJson('provider-observations.json') as never;
-    const config = readFixtureJson('network-config.json') as never;
-    const dossier = buildProviders(observations, config, { minProviders: 3 });
-    writeJson(path.join(outputDir, 'providers.json'), dossier);
-    const geography = dossier.geographies[0];
-    expect(geography.ranking.order).toEqual(['Sunrise Air', 'Valley Comfort', 'Desert Peak Mechanical']);
-    expect(geography.providers.every((p) => p.google_business_profile !== null)).toBe(true);
+    expect(citations.citations.map((c) => c.title)).toEqual(['Coil Cleaning Basics', 'Refrigerant Handling Rules', 'Duct Sealing Guide', 'Thermostat Placement Rules']);
 
     // Brief fixtures validate against page-brief.schema.json and stand in for prep.
     for (const slug of [TOPN_SLUG, ARTICLE_SLUG]) {

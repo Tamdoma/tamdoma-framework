@@ -132,6 +132,181 @@
       "observed_at": "2026-09-26"
      }
     ]
+   },
+   {
+    "name": "Saguaro Climate Care",
+    "website": {
+     "value": "https://saguaroclimate.example/",
+     "source_url": "https://profiles.example/saguaro-climate",
+     "observed_at": "2026-09-26"
+    },
+    "city": {
+     "value": "Tucson",
+     "source_url": "https://profiles.example/saguaro-climate",
+     "observed_at": "2026-09-26"
+    },
+    "google_rating": {
+     "value": 4.5,
+     "source_url": "https://profiles.example/saguaro-climate",
+     "observed_at": "2026-09-26"
+    },
+    "google_review_count": {
+     "value": 208,
+     "source_url": "https://profiles.example/saguaro-climate",
+     "observed_at": "2026-09-26"
+    },
+    "google_business_profile": {
+     "value": "https://www.google.com/maps/place/Saguaro-Climate-Care-Tucson",
+     "source_url": "https://profiles.example/saguaro-climate",
+     "observed_at": "2026-09-26"
+    },
+    "facts": [
+     {
+      "claim": "Saguaro Climate Care publishes a flat diagnostic fee.",
+      "source_url": "https://profiles.example/saguaro-climate",
+      "observed_at": "2026-09-26"
+     }
+    ]
+   },
+   {
+    "name": "Catalina Air Works",
+    "website": {
+     "value": "https://catalinaair.example/",
+     "source_url": "https://profiles.example/catalina-air",
+     "observed_at": "2026-09-26"
+    },
+    "city": {
+     "value": "Tucson",
+     "source_url": "https://profiles.example/catalina-air",
+     "observed_at": "2026-09-26"
+    },
+    "google_rating": {
+     "value": 4.4,
+     "source_url": "https://profiles.example/catalina-air",
+     "observed_at": "2026-09-26"
+    },
+    "google_review_count": {
+     "value": 355,
+     "source_url": "https://profiles.example/catalina-air",
+     "observed_at": "2026-09-26"
+    },
+    "google_business_profile": {
+     "value": "https://www.google.com/maps/place/Catalina-Air-Works-Tucson",
+     "source_url": "https://profiles.example/catalina-air",
+     "observed_at": "2026-09-26"
+    },
+    "facts": [
+     {
+      "claim": "Catalina Air Works schedules two-hour arrival windows.",
+      "source_url": "https://profiles.example/catalina-air",
+      "observed_at": "2026-09-26"
+     }
+    ]
+   },
+   {
+    "name": "Rincon Heating and Cooling",
+    "website": {
+     "value": "https://rinconheating.example/",
+     "source_url": "https://profiles.example/rincon-heating",
+     "observed_at": "2026-09-26"
+    },
+    "city": {
+     "value": "Tucson",
+     "source_url": "https://profiles.example/rincon-heating",
+     "observed_at": "2026-09-26"
+    },
+    "google_rating": {
+     "value": 4.3,
+     "source_url": "https://profiles.example/rincon-heating",
+     "observed_at": "2026-09-26"
+    },
+    "google_review_count": {
+     "value": 144,
+     "source_url": "https://profiles.example/rincon-heating",
+     "observed_at": "2026-09-26"
+    },
+    "google_business_profile": {
+     "value": "https://www.google.com/maps/place/Rincon-Heating-and-Cooling-Tucson",
+     "source_url": "https://profiles.example/rincon-heating",
+     "observed_at": "2026-09-26"
+    },
+    "facts": [
+     {
+      "claim": "Rincon Heating and Cooling runs weekend service calls.",
+      "source_url": "https://profiles.example/rincon-heating",
+      "observed_at": "2026-09-26"
+     }
+    ]
+   },
+   {
+    "name": "Sentinel Peak HVAC",
+    "website": {
+     "value": "https://sentinelpeak.example/",
+     "source_url": "https://profiles.example/sentinel-peak",
+     "observed_at": "2026-09-26"
+    },
+    "city": {
+     "value": "Tucson",
+     "source_url": "https://profiles.example/sentinel-peak",
+     "observed_at": "2026-09-26"
+    },
+    "google_rating": {
+     "value": 4.1,
+     "source_url": "https://profiles.example/sentinel-peak",
+     "observed_at": "2026-09-26"
+    },
+    "google_review_count": {
+     "value": 96,
+     "source_url": "https://profiles.example/sentinel-peak",
+     "observed_at": "2026-09-26"
+    },
+    "google_business_profile": {
+     "value": "https://www.google.com/maps/place/Sentinel-Peak-HVAC-Tucson",
+     "source_url": "https://profiles.example/sentinel-peak",
+     "observed_at": "2026-09-26"
+    },
+    "facts": [
+     {
+      "claim": "Sentinel Peak HVAC stocks common capacitor sizes on the truck.",
+      "source_url": "https://profiles.example/sentinel-peak",
+      "observed_at": "2026-09-26"
+     }
+    ]
+   },
+   {
+    "name": "Tortolita Comfort Systems",
+    "website": {
+     "value": "https://tortolitacomfort.example/",
+     "source_url": "https://profiles.example/tortolita-comfort",
+     "observed_at": "2026-09-26"
+    },
+    "city": {
+     "value": "Tucson",
+     "source_url": "https://profiles.example/tortolita-comfort",
+     "observed_at": "2026-09-26"
+    },
+    "google_rating": {
+     "value": 4,
+     "source_url": "https://profiles.example/tortolita-comfort",
+     "observed_at": "2026-09-26"
+    },
+    "google_review_count": {
+     "value": 57,
+     "source_url": "https://profiles.example/tortolita-comfort",
+     "observed_at": "2026-09-26"
+    },
+    "google_business_profile": {
+     "value": "https://www.google.com/maps/place/Tortolita-Comfort-Systems-Tucson",
+     "source_url": "https://profiles.example/tortolita-comfort",
+     "observed_at": "2026-09-26"
+    },
+    "facts": [
+     {
+      "claim": "Tortolita Comfort Systems offers a seasonal tune-up plan.",
+      "source_url": "https://profiles.example/tortolita-comfort",
+      "observed_at": "2026-09-26"
+     }
+    ]
    }
   ],
   "ranking": {
@@ -151,16 +326,51 @@
      "observed_at": "2026-09-26"
     },
     {
+     "provider": "Saguaro Climate Care",
+     "value": 4.5,
+     "source_url": "https://profiles.example/saguaro-climate",
+     "observed_at": "2026-09-26"
+    },
+    {
+     "provider": "Catalina Air Works",
+     "value": 4.4,
+     "source_url": "https://profiles.example/catalina-air",
+     "observed_at": "2026-09-26"
+    },
+    {
+     "provider": "Rincon Heating and Cooling",
+     "value": 4.3,
+     "source_url": "https://profiles.example/rincon-heating",
+     "observed_at": "2026-09-26"
+    },
+    {
      "provider": "Desert Peak Mechanical",
      "value": 4.2,
      "source_url": "https://desertpeakmechanical.example/reviews",
+     "observed_at": "2026-09-26"
+    },
+    {
+     "provider": "Sentinel Peak HVAC",
+     "value": 4.1,
+     "source_url": "https://profiles.example/sentinel-peak",
+     "observed_at": "2026-09-26"
+    },
+    {
+     "provider": "Tortolita Comfort Systems",
+     "value": 4,
+     "source_url": "https://profiles.example/tortolita-comfort",
      "observed_at": "2026-09-26"
     }
    ],
    "order": [
     "Sunrise Air",
     "Valley Comfort",
-    "Desert Peak Mechanical"
+    "Saguaro Climate Care",
+    "Catalina Air Works",
+    "Rincon Heating and Cooling",
+    "Desert Peak Mechanical",
+    "Sentinel Peak HVAC",
+    "Tortolita Comfort Systems"
    ]
   }
  },
