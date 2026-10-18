@@ -851,7 +851,8 @@ async function runBatchPhase(
   // handoffs; the one-pass cap keeps a genuinely uncompletable phase loud
   // through advanceChecked instead of retrying forever.
   records.push(...(await runBatchRecovery(consumer, paths, phaseName, jobs)));
-  if (firstError !== null) {
+  const unresolved = jobs.filter((job) => !dispatchOutcome(paths.hookStateFile, job.handoff_rel).passed);
+  if (firstError !== null && unresolved.length > 0) {
     throw firstError;
   }
   sessions.push(...records);
