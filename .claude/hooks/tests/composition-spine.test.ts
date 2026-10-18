@@ -1531,7 +1531,12 @@ describe('landing recording: composition walk on recorded copy', () => {
     };
     const body = parsed.plan ?? {};
     const custom = body.custom_pages?.pages ?? [];
-    expect(custom).toEqual([{ slug: 'landing-page', url: '/offer-a', content_file: 'landing-page.md' }]);
+    expect(custom).toEqual([{
+      slug: 'landing-page',
+      url: '/offer-a',
+      content_file: 'landing-page.md',
+      content_sources: ['hero', 'problem', 'solution', 'benefits', 'mechanism', 'proof', 'form', 'faq', 'final-cta'],
+    }]);
     expect(body.template_types?.count ?? 0).toBe(0);
     expect((body.secondary_pages?.pages ?? []).sort()).toEqual(['disclaimer', 'privacy-policy']);
   });
