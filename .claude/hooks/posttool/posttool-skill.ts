@@ -119,11 +119,29 @@ async function main(): Promise<void> {
           if (leaseResult.status === 'owner') {
             bind = leaseResult.value;
           } else {
-            emit('INFO', 'session-lease-refused', 'Skipping forked-receipt bind: session does not hold the lease', {
-              session_id: receiptSession,
-              reason: leaseResult.reason
-            });
-            stampDispatchForked(windowKey, true, { agent_id: forkedReceipt.agentId, task_id: receiptTaskId(forkedReceipt) });
+            // The forked response arrives at worker completion, so a chunked
+            // lane that released the lease after admission sees its own
+            // receipt land under a successor's lease. Bind anyway when the
+            // admission record proves this session and tool_use_id; anything
+            // else keeps the unbound ids for a later stop resolution.
+            const admission = readHookState(true).skill_dispatches?.[windowKey];
+            if (admission?.session_id === receiptSession && toolUseId !== null && admission.tool_use_id === toolUseId) {
+              bind = bindDispatchAgent(windowKey, {
+                agent_id: forkedReceipt.agentId,
+                task_id: receiptTaskId(forkedReceipt),
+                session_id: receiptSession,
+                skill: skillName,
+                tool_use_id: toolUseId,
+                expected_pin: getSkillEffortPin(skillName) ?? undefined
+              });
+            }
+            if (bind === null || bind.status !== 'bound') {
+              emit('INFO', 'session-lease-refused', 'Skipping forked-receipt bind: session does not hold the lease', {
+                session_id: receiptSession,
+                reason: leaseResult.reason
+              });
+              stampDispatchForked(windowKey, true, { agent_id: forkedReceipt.agentId, task_id: receiptTaskId(forkedReceipt) });
+            }
           }
         } else {
           stampDispatchForked(windowKey, true, { agent_id: forkedReceipt.agentId, task_id: receiptTaskId(forkedReceipt) });
