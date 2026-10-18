@@ -260,6 +260,21 @@ describe('landing copy-verify input', () => {
     expect(JSON.stringify(findings)).toMatch(/Problem/);
   });
 
+  test('landing sections out of the census sequence order fail with a page and section finding', () => {
+    const fx: LandingFixture = landingFixture();
+    editFile(fx.pageFile, (page) => page.replace(
+      /(## Problem Section\n[\s\S]*?)(## Solution Section\n[\s\S]*?)(?=## Benefits Section)/,
+      '$2$1',
+    ));
+    expect(checkWritingPages(fx.input)).toContainEqual(expect.objectContaining({
+      page: 'landing-page.md',
+      section: 'Solution',
+      producer: 'write-draft-landing-copy',
+      check: 'structure',
+      kind: 'violations',
+    }));
+  });
+
   test('a missing required legal page is a finding naming the file', () => {
     const fx: LandingFixture = landingFixture();
     fs.rmSync(path.join(fx.copyDir, 'disclaimer.md'));
