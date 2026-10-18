@@ -348,6 +348,106 @@ function stagePersonasFor(versionDir: string, ctx: RunRoot): Map<string, string>
 	return originals;
 }
 
+interface ContactVocabulary {
+	fieldProfiles: string[];
+	layouts: string[];
+}
+
+/** Top-level object literals of the bundled array literal opened at <open>. */
+function arrayEntries(src: string, open: number): string[] {
+	const entries: string[] = [];
+	let depth = 0;
+	let entryStart = -1;
+	for (let i = open; i < src.length; i++) {
+		const ch = src[i];
+		if (ch === "[" || ch === "{") {
+			depth++;
+			if (depth === 2 && ch === "{") entryStart = i;
+			continue;
+		}
+		if (ch === "]" || ch === "}") {
+			if (depth === 2 && ch === "}" && entryStart >= 0) {
+				entries.push(src.slice(entryStart, i + 1));
+				entryStart = -1;
+			}
+			depth--;
+			if (depth === 0) break;
+		}
+	}
+	return entries;
+}
+
+/** Contact vocabulary the frozen bundle can render, or null when it has none. */
+function contactVocabulary(rendererPath: string): ContactVocabulary | null {
+	const src = readFileSync(rendererPath, "utf8");
+	const profilesAt = src.indexOf("CONTACT_FIELD_PROFILES = [");
+	if (profilesAt < 0) return null;
+	const fieldProfiles = arrayEntries(
+		src,
+		src.indexOf("[", profilesAt),
+	).map((entry) => {
+		const id = entry.match(/id:\s*"([^"]+)"/)?.[1];
+		if (id === undefined)
+			throw new Error(`unparsed contact profile in ${rendererPath}`);
+		return id;
+	});
+	const layoutsLiteral =
+		src.match(/CONTACT_LAYOUTS = \[([^\]]*)\]/)?.[1] ?? "";
+	const layouts = [...layoutsLiteral.matchAll(/"([^"]+)"/g)].map(
+		(match) => match[1] as string,
+	);
+	return { fieldProfiles, layouts };
+}
+
+/** Old frozen bundles know only the contact profiles and layouts their own
+ * vocabulary snapshot shipped; the live generator draws from a wider pool.
+ * Substitute a pair the bundle can render and restore the original brief bytes
+ * after: slug, page_kind and every other brief field survive unchanged. */
+function stageContactPairsFor(
+	versionDir: string,
+	ctx: RunRoot,
+): Map<string, string> {
+	const originals = new Map<string, string>();
+	const vocabulary = contactVocabulary(join(versionDir, "render.js"));
+	if (vocabulary === null) return originals;
+	for (const siteId of SITE_IDS) {
+		const siteRoot = siteRootOf(ctx, siteId);
+		const sitemap = readJson<{
+			pages: Array<{ slug: string; page_kind: string }>;
+		}>(join(siteRoot, "03-ia", "sitemap.json"));
+		for (const page of sitemap.pages) {
+			if (page.page_kind !== "contact") continue;
+			const briefPath = join(
+				siteRoot,
+				"04-content",
+				"briefs",
+				`${page.slug}.json`,
+			);
+			originals.set(briefPath, readFileSync(briefPath, "utf8"));
+			const brief = readJson<{
+				contact_pair?: { field_profile: string; layout: string };
+			}>(briefPath);
+			const pair = brief.contact_pair;
+			if (pair === undefined) continue;
+			const fieldProfile = vocabulary.fieldProfiles.includes(
+				pair.field_profile,
+			)
+				? pair.field_profile
+				: "minimal";
+			const layout = vocabulary.layouts.includes(pair.layout)
+				? pair.layout
+				: (vocabulary.layouts[0] as string);
+			if (fieldProfile === pair.field_profile && layout === pair.layout)
+				continue;
+			writeJson(briefPath, {
+				...brief,
+				contact_pair: { field_profile: fieldProfile, layout },
+			});
+		}
+	}
+	return originals;
+}
+
 async function verifyVersion(versionDir: string, ctx: RunRoot): Promise<void> {
 	closureCheck(versionDir);
 	importCheck(versionDir);
@@ -362,12 +462,16 @@ async function verifyVersion(versionDir: string, ctx: RunRoot): Promise<void> {
 		),
 	);
 	const personaOriginals = stagePersonasFor(versionDir, ctx);
+	const contactPairOriginals = stageContactPairsFor(versionDir, ctx);
 	let produced: Record<string, SiteExpectation>;
 	try {
 		produced = await renderAllAndHash(versionDir, ctx);
 	} finally {
 		for (const [personaPath, raw] of personaOriginals) {
 			writeFileSync(personaPath, raw);
+		}
+		for (const [briefPath, raw] of contactPairOriginals) {
+			writeFileSync(briefPath, raw);
 		}
 	}
 	for (const siteId of SITE_IDS) {
@@ -621,12 +725,16 @@ async function recordExpectations(
 	// Same persona staging as verifyVersion: old frozen bundles validate
 	// against their own schema while the live generator emits newer versions.
 	const personaOriginals = stagePersonasFor(versionDir, ctx);
+	const contactPairOriginals = stageContactPairsFor(versionDir, ctx);
 	let produced: Record<string, SiteExpectation>;
 	try {
 		produced = await renderAllAndHash(versionDir, ctx);
 	} finally {
 		for (const [personaPath, raw] of personaOriginals) {
 			writeFileSync(personaPath, raw);
+		}
+		for (const [briefPath, raw] of contactPairOriginals) {
+			writeFileSync(briefPath, raw);
 		}
 	}
 	const expectations: ExpectationsFile = {
