@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import Ajv from 'ajv';
+import type { ValidateFunction } from 'ajv';
 import * as yaml from 'js-yaml';
 import type { IntegrationCommandResult, IntegrationContext } from '../_internal/types';
 import { createClient, FormsparkApiError } from './client';
@@ -30,9 +32,48 @@ export interface UpdateIntent {
   workspace_id: string;
   name: string;
   prior: ReceiptApplied;
-  change: Partial<ReceiptApplied>;
+  change: Partial<Omit<ReceiptApplied, 'custom_honeypot'>>;
   created_at: string;
 }
+
+const APPLIED_PROPERTIES = {
+  notification_emails: { type: 'array', minItems: 1, maxItems: 100, items: { type: 'string', minLength: 1 } },
+  custom_spam_words_sha256: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+  automatic_spam_filter: { type: 'boolean' },
+  custom_honeypot: { type: 'null' },
+  email_threading: { type: 'boolean' }
+} as const;
+const intentValidator: Ajv = new Ajv();
+const validateIntent: ValidateFunction<UpdateIntent> = intentValidator.compile<UpdateIntent>({
+  type: 'object',
+  additionalProperties: false,
+  required: ['schema', 'key', 'form_id', 'workspace_id', 'name', 'prior', 'change', 'created_at'],
+  properties: {
+    schema: { const: 'formspark-update-intent-v1' },
+    key: { type: 'string', minLength: 1 },
+    form_id: { type: 'string', minLength: 1 },
+    workspace_id: { type: 'string', minLength: 1 },
+    name: { type: 'string', minLength: 1 },
+    created_at: { type: 'string', minLength: 1 },
+    prior: {
+      type: 'object',
+      additionalProperties: false,
+      required: Object.keys(APPLIED_PROPERTIES),
+      properties: APPLIED_PROPERTIES
+    },
+    change: {
+      type: 'object',
+      additionalProperties: false,
+      minProperties: 1,
+      properties: {
+        notification_emails: APPLIED_PROPERTIES.notification_emails,
+        custom_spam_words_sha256: APPLIED_PROPERTIES.custom_spam_words_sha256,
+        automatic_spam_filter: APPLIED_PROPERTIES.automatic_spam_filter,
+        email_threading: APPLIED_PROPERTIES.email_threading
+      }
+    }
+  }
+});
 
 export function intentDir(repoRoot: string): string {
   return path.join(repoRoot, '.spec', 'shared', 'business', 'integrations', 'formspark-update-intents');
@@ -45,15 +86,14 @@ export function intentPath(repoRoot: string, key: string): string {
 export function loadUpdateIntent(repoRoot: string, key: string): UpdateIntent | null {
   const file = intentPath(repoRoot, key);
   if (!fs.existsSync(file)) return null;
-  const parsed = yaml.load(fs.readFileSync(file, 'utf8')) as unknown;
-  if (!parsed || typeof parsed !== 'object' || (parsed as Record<string, unknown>).schema !== 'formspark-update-intent-v1') {
-    throw new Error(`formspark update intent at ${file} has an unexpected schema`);
+  const parsed: unknown = yaml.load(fs.readFileSync(file, 'utf8'));
+  if (!validateIntent(parsed)) {
+    throw new TypeError(`formspark invalid update intent at ${file}: ${intentValidator.errorsText(validateIntent.errors)}`);
   }
-  const intent = parsed as Record<string, unknown>;
-  if (intent.key !== key) {
-    throw new Error(`formspark update intent at ${file} binds key ${JSON.stringify(intent.key)}, not ${JSON.stringify(key)}`);
+  if (parsed.key !== key) {
+    throw new Error(`formspark update intent at ${file} binds key ${JSON.stringify(parsed.key)}, not ${JSON.stringify(key)}`);
   }
-  return parsed as UpdateIntent;
+  return parsed;
 }
 
 function saveIntent(repoRoot: string, intent: UpdateIntent): void {
@@ -287,7 +327,13 @@ export async function runUpdate(repoRoot: string, ctx: IntegrationContext): Prom
         if (reconcile !== null) {
           // Interrupted run. The receipt and remote must hold only states the
           // intent itself records; anything else stops with a diagnostic.
-          if (!appliedMatches(entry.applied, reconcile.prior) && !appliedMatches(entry.applied, reconcile.change)) {
+          if (reconcile.form_id !== entry.form_id || reconcile.workspace_id !== entry.workspace_id || reconcile.name !== entry.name) {
+            problems.push({
+              type: 'intent-identity-mismatch',
+              key,
+              detail: 'receipt identity does not match the pending update intent; intent and receipt left unchanged'
+            });
+          } else if (!appliedMatches(entry.applied, reconcile.prior) && !appliedMatches(entry.applied, { ...reconcile.prior, ...reconcile.change })) {
             problems.push({
               type: 'unexpected-receipt-state',
               key,
