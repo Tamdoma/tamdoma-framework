@@ -45,7 +45,11 @@ await mkdir(siteDir, { recursive: true });
 await mkdir(stageDir, { recursive: true });
 
 const redact = (text: string): string => text.replaceAll(accountId, "<account>");
-const log = (entry: Record<string, unknown>): void => console.log(JSON.stringify(entry));
+const logEntries: Array<Record<string, unknown>> = [];
+const log = (entry: Record<string, unknown>): void => {
+  logEntries.push(entry);
+  console.log(JSON.stringify(entry));
+};
 
 const wrangler = (args: string[]): { code: number; out: string } => {
   const result = spawnSync(process.execPath, ["x", `wrangler@${wranglerVersion}`, ...args], {
@@ -64,8 +68,11 @@ const wrangler = (args: string[]): { code: number; out: string } => {
 };
 
 // External fetches retry transient socket failures with a warning, then
-// surface the last error. HTTP statuses are never retried.
-const withRetry = async <T>(label: string, fn: () => Promise<T>, attempts = 3): Promise<T> => {
+// surface the last error. HTTP statuses are never retried. The response body
+// is fully buffered inside the retry scope so a socket reset during body
+// consumption (arrayBuffer/text by any caller, including checkMediaRange's
+// internal reads) is retried too.
+const withRetry = async <T>(label: string, fn: () => Promise<T>, attempts = 4): Promise<T> => {
   let last: unknown;
   for (let i = 0; i < attempts; i++) {
     try {
@@ -79,7 +86,11 @@ const withRetry = async <T>(label: string, fn: () => Promise<T>, attempts = 3): 
   throw last;
 };
 const liveFetch = (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]): Promise<Response> =>
-  withRetry(`fetch ${String(input)}`, () => fetch(input, init));
+  withRetry(`fetch ${String(input)}`, async () => {
+    const res = await fetch(input, init);
+    const body = await res.arrayBuffer();
+    return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+  });
 
 const scriptStatus = async (scriptName: string): Promise<{ status: number; codes: number[] }> => {
   const res = await liveFetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}/workers/scripts/${scriptName}`, {
@@ -451,6 +462,7 @@ const writeReport = async (): Promise<void> => {
     versions,
     configs: configReports,
     fatal,
+    log: logEntries,
     checker: {
       assets_only: configReports["assets-only"]?.checker?.outcome ?? "not-run",
       review_off: configReports["review-off"]?.checker?.outcome ?? "not-run",
