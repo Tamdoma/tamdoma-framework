@@ -1041,11 +1041,8 @@ export async function recoverGateClose(input: RecoverGateCloseInput, deps: Recov
   if (typeof record.closed_at === "string" && record.closed_at !== "") return { closed: false, recovered: false };
   const client: CfRestClient = await deps.createCfRestClient();
 
-  // A paths-kind gate has no worker-side state to prove: the legacy close is
-  // still correct. A worker-kind record runs the full proof chain no matter
-  // what launch.json recorded, because a crash could leave deployed state
-  // before any record landed.
-  if (record.plan.kind !== "worker") {
+  // Verified imports and paths-kind gates retain the close-only recovery path.
+  if (record.plan.kind !== "worker" || launchData.import?.verification === "verified") {
     const closure = await deps.closeGate(client, record, recordPath);
     await deleteGateCredentials(recordPath);
     const json: LaunchJson = await readLaunchJson(launchJsonPath);
