@@ -87,7 +87,13 @@ const withRetry = async <T>(label: string, fn: () => Promise<T>, attempts = 4): 
 };
 const liveFetch = (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]): Promise<Response> =>
   withRetry(`fetch ${String(input)}`, async () => {
-    const res = await fetch(input, init);
+    // Connection: close gives every request a fresh socket: a pooled
+    // keep-alive connection can be half-dead across rapid requests to the
+    // same hostname (observed as ECONNRESET during body reads) and a retry on
+    // the same pooled socket would repeat it.
+    const headers = new Headers(init?.headers);
+    headers.set("connection", "close");
+    const res = await fetch(input, { ...init, headers });
     const body = await res.arrayBuffer();
     return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
   });
@@ -285,7 +291,12 @@ const waitLive = async (url: string, config: string): Promise<void> => {
   for (let i = 0; i < 24; i++) {
     const res = await liveFetch(`${url}/sentinel-${config}.txt`, { redirect: "manual" });
     if (res.status === 200 && (await res.text()).trim() === want) {
+      // One colo serving the new sentinel does not prove every colo switched
+      // versions: observed marker-less 200s on later requests raced rollout.
+      // Wait for propagation before touching case paths.
       log({ step: "ready", config, tries: i + 1 });
+      await Bun.sleep(20000);
+      log({ step: "settled", config });
       return;
     }
     await Bun.sleep(5000);
