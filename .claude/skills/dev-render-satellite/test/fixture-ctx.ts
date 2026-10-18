@@ -230,6 +230,7 @@ interface SitemapPageEntry {
 	slug: string;
 	page_kind: string;
 	display_title: string;
+	contact_pair?: { field_profile: string; layout: string };
 }
 
 interface LinkPlanPageEntry {
@@ -378,6 +379,25 @@ function reconcileSiteContent(ctx: RunRoot, siteIds: string[]): void {
 		for (const page of sitemap.pages) {
 			const link = plannedBody.get(page.slug);
 			const name = kept.get(page.url_path);
+			if (page.page_kind === "contact") {
+				const briefsDir = join(siteRoot, "04-content", "briefs");
+				const briefPath = join(briefsDir, `${page.slug}.json`);
+				if (!existsSync(briefPath)) {
+					mkdirSync(briefsDir, { recursive: true });
+					writeFileSync(
+						briefPath,
+						JSON.stringify(
+							{
+								slug: page.slug,
+								page_kind: "contact",
+								contact_pair: page.contact_pair ?? { field_profile: "minimal", layout: "stacked" },
+							},
+							null,
+							2,
+						) + "\n",
+					);
+				}
+			}
 			if (name === undefined) {
 				writeFileSync(
 					join(pagesDir, `${page.slug}.md`),
@@ -435,7 +455,6 @@ export async function buildFixtureSites(
 	await upstream.execPoolBuild(runCtx);
 	await upstream.execNetworkPlan(runCtx);
 	await upstream.execWeaveCopy(runCtx);
-	reconcileSiteContent(ctx, siteIds);
 	const config = readJson<Record<string, unknown>>(
 		join(ctx.controlRoot, "satellite-network-config.json"),
 	);
@@ -449,6 +468,9 @@ export async function buildFixtureSites(
 				existsSync(join(ctx.artifactRoot, name, "03-ia", "sitemap.json")),
 		)
 		.sort();
+	// Fresh sitemaps re-seed with the frozen hosting labels, so reconcile the
+	// copied weave bodies against every built sitemap, not just affected sites.
+	reconcileSiteContent(ctx, builtSites);
 	canChrome(ctx, builtSites);
 	canChromePlan(ctx, builtSites);
 }

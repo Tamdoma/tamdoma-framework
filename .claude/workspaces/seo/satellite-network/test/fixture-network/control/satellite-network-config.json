@@ -84,7 +84,34 @@
   "infrastructure": {
     "registrar": "cloudflare",
     "hosting": "cloudflare_workers",
-    "rotation_strategy": "balanced"
+    "rotation_strategy": "balanced",
+    "cf_hosting_pool": [
+      { "cf_hosting_label": "cf-fixture-01", "account_id": "00000000000000000000000000000001", "account_id_env": "CF_FIXTURE_01_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_01_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-02", "account_id": "00000000000000000000000000000002", "account_id_env": "CF_FIXTURE_02_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_02_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-03", "account_id": "00000000000000000000000000000003", "account_id_env": "CF_FIXTURE_03_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_03_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-04", "account_id": "00000000000000000000000000000004", "account_id_env": "CF_FIXTURE_04_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_04_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-05", "account_id": "00000000000000000000000000000005", "account_id_env": "CF_FIXTURE_05_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_05_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-06", "account_id": "00000000000000000000000000000006", "account_id_env": "CF_FIXTURE_06_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_06_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-07", "account_id": "00000000000000000000000000000007", "account_id_env": "CF_FIXTURE_07_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_07_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-08", "account_id": "00000000000000000000000000000008", "account_id_env": "CF_FIXTURE_08_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_08_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-09", "account_id": "00000000000000000000000000000009", "account_id_env": "CF_FIXTURE_09_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_09_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-10", "account_id": "00000000000000000000000000000010", "account_id_env": "CF_FIXTURE_10_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_10_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-11", "account_id": "00000000000000000000000000000011", "account_id_env": "CF_FIXTURE_11_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_11_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-12", "account_id": "00000000000000000000000000000012", "account_id_env": "CF_FIXTURE_12_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_12_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-13", "account_id": "00000000000000000000000000000013", "account_id_env": "CF_FIXTURE_13_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_13_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-14", "account_id": "00000000000000000000000000000014", "account_id_env": "CF_FIXTURE_14_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_14_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-15", "account_id": "00000000000000000000000000000015", "account_id_env": "CF_FIXTURE_15_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_15_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-16", "account_id": "00000000000000000000000000000016", "account_id_env": "CF_FIXTURE_16_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_16_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-17", "account_id": "00000000000000000000000000000017", "account_id_env": "CF_FIXTURE_17_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_17_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-18", "account_id": "00000000000000000000000000000018", "account_id_env": "CF_FIXTURE_18_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_18_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-19", "account_id": "00000000000000000000000000000019", "account_id_env": "CF_FIXTURE_19_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_19_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-20", "account_id": "00000000000000000000000000000020", "account_id_env": "CF_FIXTURE_20_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_20_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-21", "account_id": "00000000000000000000000000000021", "account_id_env": "CF_FIXTURE_21_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_21_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-22", "account_id": "00000000000000000000000000000022", "account_id_env": "CF_FIXTURE_22_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_22_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-23", "account_id": "00000000000000000000000000000023", "account_id_env": "CF_FIXTURE_23_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_23_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-24", "account_id": "00000000000000000000000000000024", "account_id_env": "CF_FIXTURE_24_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_24_API_TOKEN" },
+      { "cf_hosting_label": "cf-fixture-25", "account_id": "00000000000000000000000000000025", "account_id_env": "CF_FIXTURE_25_ACCOUNT_ID", "api_token_env": "CF_FIXTURE_25_API_TOKEN" }
+    ]
   },
   "content": {
     "language": "en",

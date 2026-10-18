@@ -218,7 +218,12 @@ export async function buildNetworkInputs(net: RunNet): Promise<void> {
     'Elderberry', 'Fescue', 'Goldenrod', 'Henbane', 'Ivy',
     'Joepye', 'Kinnikinnick', 'Lupine', 'Milkweed', 'Nannyberry', 'Osier', 'Pawpaw', 'Quaking',
     'Redbud', 'Sedge', 'Tupelo', 'Umbel', 'Vervain', 'Waxmyrtle', 'Yerba', 'Zelkova', 'Ajuga', 'Burnet',
-    'Cinquefoil', 'Daphne', 'Ephedra', 'Foxglove', 'Gallium', 'Horehound', 'Ipecac', 'Jacobinia', 'Kudzu'
+    'Cinquefoil', 'Daphne', 'Ephedra', 'Foxglove', 'Gallium', 'Horehound', 'Ipecac', 'Jacobinia', 'Kudzu',
+    'Lavatera', 'Mallow', 'Nerine', 'Oxeye', 'Pimpernel', 'Quamash', 'Rampion', 'Sainfoin', 'Teasel',
+    'Unicorn', 'Viscaria', 'Wallflower', 'Xeranthemum', 'Yarrow', 'Zauschneria', 'Achillea', 'Baptisia',
+    'Coreopsis', 'Digitalis', 'Echinacea', 'Forsythia', 'Geranium', 'Hydrangea', 'Impatiens', 'Jasmine',
+    'Kalmia', 'Lilac', 'Magnolia', 'Nasturtium', 'Oleander', 'Petunia', 'Quince', 'Rhodora', 'Spiraea',
+    'Trumpet', 'Umbelwort', 'Verbena', 'Windflower', 'Yucca', 'Zephyranthes', 'Aster', 'Bergamot'
   ];
   const baseRecords = [...(fixtureObs.page_records as Record<string, unknown>[])];
   const records = fixtureObs.page_records as Record<string, unknown>[];
