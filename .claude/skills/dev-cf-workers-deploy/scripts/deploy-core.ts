@@ -2595,6 +2595,7 @@ const expectedReviewCommit = async ({
   if (projectHasUploads(config)) {
     await assertUploadKitHeadBytes(handoff.inputs.project_root, "validation/upload-kit");
   }
+  await assertMediaKitHeadBytes(handoff.inputs.project_root, "validation/media-kit");
   await (dependencies.pushProductionBranch ?? pushProductionBranch)({
     project_root: handoff.inputs.project_root,
     production_branch: config.worker.production_branch,
@@ -3123,6 +3124,9 @@ export const runBringUp = async (
     if (projectHasUploads(config)) {
       await assertUploadKitWorkingBytes(handoff.inputs.project_root, "validation/upload-kit");
       await assertUploadKitHeadBytes(handoff.inputs.project_root, "validation/upload-kit");
+    } else {
+      await assertMediaKitWorkingBytes(handoff.inputs.project_root, "validation/media-kit");
+      await assertMediaKitHeadBytes(handoff.inputs.project_root, "validation/media-kit");
     }
     const sourceProof: BringUpSourceProof | null = dryRun
       ? null
@@ -3796,6 +3800,9 @@ export const runGoLive = async (
     }
     if (projectHasUploads(config)) {
       await assertUploadKitWorkingBytes(handoff.inputs.project_root, "validation/upload-kit");
+    }
+    if ((config.worker.runtime ?? "static") === "static" && config.go_live.durability_model === "config_declared") {
+      await assertMediaKitWorkingBytes(handoff.inputs.project_root, "validation/media-kit");
     }
     const reviewOff = await turnReviewModeOff({ runId, handoff, config, account, client, evidenceDir, dependencies });
     config = reviewOff.config;
