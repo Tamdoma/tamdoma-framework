@@ -694,13 +694,58 @@ export async function runBatchChunk(
       if (chunkError !== null) break;
     }
     const settled = await Promise.allSettled(pending);
-    if (chunkError !== null) throw chunkError;
+    if (chunkError !== null) {
+      // Carry the settled records so runBatchPhase's recovery pass can read
+      // which handoffs already produced a passed dispatch.
+      (chunkError as { records?: SessionRecord[] }).records = settled
+        .flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []));
+      throw chunkError;
+    }
     for (const result of settled) {
-      if (result.status === 'rejected') throw result.reason;
+      if (result.status === 'rejected') {
+        (result.reason as { records?: SessionRecord[] }).records = settled
+          .flatMap((s) => (s.status === 'fulfilled' ? [s.value] : []));
+        throw result.reason;
+      }
       records.push(result.value);
     }
   }
   return records;
+}
+
+// A dispatch record the phase can close on: completed with outcome passed.
+// Anything else (blocked verdicts, unlaunched handoffs with no record at all)
+// is retryable once so the lane supersedes its record before advance.
+function dispatchOutcome(hookStateFile: string, handoffRel: string): { done: boolean; passed: boolean } {
+  if (!fs.existsSync(hookStateFile)) {
+    return { done: false, passed: false };
+  }
+  const state = JSON.parse(fs.readFileSync(hookStateFile, 'utf8')) as {
+    skill_dispatches?: Record<string, { completed_at?: unknown; completion_outcome?: unknown }>;
+  };
+  const record = state.skill_dispatches?.[handoffRel];
+  if (record === undefined || record.completed_at === undefined) {
+    return { done: false, passed: false };
+  }
+  return { done: true, passed: record.completion_outcome === 'passed' };
+}
+
+// One recovery pass per batch phase: handoffs without a passed dispatch
+// relaunch on the same lanes. A slot-rendered rerun passes the
+// verification-gate checker-complaint block through the handoff's declared
+// skill (the lane's own re-run path); a rerun that still fails surfaces
+// through advanceChecked's manifest refusal, not here.
+async function runBatchRecovery(
+  consumer: ReplayConsumer,
+  paths: ConsumerPaths,
+  phaseName: string,
+  jobs: BatchChunkJob[],
+): Promise<SessionRecord[]> {
+  const retryJobs = jobs.filter((job) => !dispatchOutcome(paths.hookStateFile, job.handoff_rel).passed);
+  if (retryJobs.length === 0) {
+    return [];
+  }
+  return runBatchChunk(consumer, paths, phaseName, retryJobs);
 }
 
 // Slot sessions: meta-batch-slot-N renders the worker named in the batch
@@ -741,13 +786,30 @@ async function runBatchPhase(
       launch: { consumer: consumer.root, prompt: skillPrompt(slot, handoffRel), model: pin.model, effort: pin.effort },
     };
   });
-  const records = await runBatchChunk(consumer, paths, phaseName, jobs);
+  const records: SessionRecord[] = [];
+  let firstError: { records?: SessionRecord[] } | null = null;
+  try {
+    records.push(...(await runBatchChunk(consumer, paths, phaseName, jobs)));
+  } catch (error) {
+    firstError = error as { records?: SessionRecord[] };
+    records.push(...(firstError.records ?? []));
+  }
+  // Recovery pass: any handoff that did not close with a passed dispatch
+  // (blocked verdicts, launches denied before dispatch, chunks aborted by a
+  // sibling error) re-runs once on the same slot lanes. A pretool-blocked
+  // launch leaves no record, so needsRecovery also covers never-dispatched
+  // handoffs; the one-pass cap keeps a genuinely uncompletable phase loud
+  // through advanceChecked instead of retrying forever.
+  records.push(...(await runBatchRecovery(consumer, paths, phaseName, jobs)));
+  if (firstError !== null) {
+    throw firstError;
+  }
   sessions.push(...records);
-  records.forEach((record, i) => {
-    const slot = members[i % members.length]; // same cycle as the launch loop above
-    const dispatch = record.dispatches.find((d) => d.skill === slot);
+  const slotFor = new Map(jobs.map((job) => [job.handoff_rel, job.slot]));
+  records.forEach((record) => {
+    const dispatch = record.dispatches.find((d) => slotFor.has(d.handoff_path));
     if (!dispatch) {
-      throw new Error(phaseName + ': session ' + record.session_id + ' captured no ' + slot + ' dispatch');
+      throw new Error(phaseName + ': session ' + record.session_id + ' captured no batch dispatch');
     }
     events.push({ phase: phaseName, event: 'dispatched', at: dispatch.dispatched_at, tool_use_id: dispatch.tool_use_id });
   });
