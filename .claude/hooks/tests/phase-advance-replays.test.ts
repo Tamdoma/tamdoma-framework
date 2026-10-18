@@ -32,6 +32,8 @@ const POST_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/posttool/posttool-skill.
 const STOP_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/posttool/subagentstop-skill.ts');
 const PROMPT_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/userprompt/userprompt-controls.ts');
 const RECONCILE = path.join(SOURCE_ROOT, '.claude/hooks/scripts/effort-evidence-reconcile.ts');
+const RECHECK = path.join(SOURCE_ROOT, '.claude/hooks/scripts/recheck-completion.ts');
+const FTS_FIXTURES = path.join(SOURCE_ROOT, '.claude/hooks/tests/fixtures/fork-terminal-stop');
 const ADVANCE_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/advance-phase.ts');
 const ACCEPT_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/record-residue-acceptance.ts');
 const ENTER_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/enter-blueprint.ts');
@@ -123,6 +125,7 @@ beforeAll(() => {
 
   skillMd('test-pa-worker', 'model: claude-opus-5-5\neffort: medium\ncontext: fork\n');
   skillMd('test-pa-pinned', 'model: sonnet\neffort: high\ncontext: fork\n');
+  skillMd('test-pa-haiku', 'model: claude-haiku-5-5\neffort: medium\ncontext: fork\n');
 
   writeBlueprint('test-adv-basic.md', [
     'blueprint: test-adv-basic',
@@ -172,6 +175,21 @@ beforeAll(() => {
     '    skill: test-pa-pinned',
     '    parallelizable: true',
     '  - name: p2',
+    '    skill: test-pa-worker',
+    ''
+  ].join('\n'));
+
+  writeBlueprint('test-adv-haiku.md', [
+    'blueprint: test-adv-haiku',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: hp1',
+    '    skill: test-pa-haiku',
+    '    parallelizable: true',
+    '  - name: hp2',
     '    skill: test-pa-worker',
     ''
   ].join('\n'));
@@ -854,4 +872,674 @@ test('effort: forked pinned dispatch defers progression until evidence verifies,
   const st = readState();
   expect(st.phase).toBe('p2');
   expect(st.currentPhaseIndex).toBe(1);
+}, 90000);
+
+// ============================================================================
+// completion-replay: exact-attempt selector and replay kinds (completion-replay)
+//
+// The replay acts on one attempt named by --session/--window/--opened_at.
+// Deferred records re-verify effort through the shared completer's own drain;
+// suspended records re-judge the retained stop against the lifecycle ledger
+// (a child's later terminal stop and the worker's own resume never complete
+// it); killed-run records re-complete through completeDispatch with rebuilt
+// fork evidence. Recorded probe transcripts under fixtures/fork-terminal-stop
+// keep their recorded session/agent ids on the seeded records.
+// ============================================================================
+
+const P6_SESSION = 'f86e6ffc-1ae7-4475-a6a6-e68926e31580';
+const P6_CHILD_AGENT = 'af02e50a9522ab60d';
+const P6_FORK_AGENT = 'a4d074602992e0d9f';
+const P10_SESSION = '032b954c-d99d-4317-aee3-d4bfdbeeb404';
+const P10_FORK_AGENT = 'a9d813455d4e72a30';
+const HAIKU_PIN = { model: 'claude-haiku-5-5', effort: 'medium' };
+
+// Copies a recorded transcript into the temp root so replay reads it like a
+// live worker transcript (recorded absolute paths are dead).
+function fixtureTranscript(name: string): string {
+  const abs = path.join(TEMP_ROOT, '.temp', nextId('transcript') + '.jsonl');
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.copyFileSync(path.join(FTS_FIXTURES, name + '.jsonl'), abs);
+  return abs;
+}
+
+function runRecheck(args: string[]) {
+  return runScript(RECHECK, args);
+}
+
+function selectorArgs(step: string, record: { session_id: string; window_key: string; opened_at: number }): string[] {
+  return ['--step', step, '--session', record.session_id, '--window', record.window_key, '--opened_at', String(record.opened_at)];
+}
+
+// Declared outputs a real worker would have created at admission: the
+// deliverable dir is verified non-empty at completion.
+function materializeOutputs(handoff: Record<string, any>): void {
+  const dir = handoff.outputs?.deliverable_dir;
+  if (typeof dir !== 'string') return;
+  const abs = specRel(dir);
+  fs.mkdirSync(abs, { recursive: true });
+  fs.writeFileSync(path.join(abs, 'deliverable.md'), 'delivered\n');
+}
+
+// A completed claimed record holding a deferred progression plus the effort
+// evidence line the replay rebuilds from.
+function seedDeferredRecord(skill: string, phase: string, blueprintName: string, worker: { session_id: string; agent_id: string; transcript_path: string }, opts: { manifestPath?: string; units?: string[] } = {}) {
+  const h = phaseHandoff(skill, phase, blueprintName, opts);
+  writeHandoff(h.abs, h.handoff);
+  materializeOutputs(h.handoff);
+  const key = dispatchKey(h.abs);
+  const opened = readState().phaseEnteredAt + 1;
+  const toolUseId = nextId('tu');
+  setHookField((s: any) => {
+    s.skill_dispatches = s.skill_dispatches || {};
+    s.skill_dispatches[key] = {
+      session_id: worker.session_id, skill,
+      agent_id: worker.agent_id,
+      tool_use_id: toolUseId,
+      handoff_path: handoffArg(h.abs), log_path: h.handoff.outputs.log_path,
+      window_key: key, opened_at: opened,
+      claimed_at: opened + 1, completed_at: opened + 2,
+      completion_outcome: 'blocked',
+      expected_pin: HAIKU_PIN
+    };
+    s.deferred_progressions = s.deferred_progressions || {};
+    s.deferred_progressions[worker.session_id + ':' + toolUseId] = {
+      skillName: skill, logPath: h.handoff.outputs.log_path,
+      handoff_path: handoffArg(h.abs), opened_at: opened
+    };
+  });
+  const evidence = {
+    schema: 'effort-evidence/v1',
+    record_id: 'ev-' + toolUseId,
+    dispatch_id: worker.session_id + ':' + toolUseId,
+    session_id: worker.session_id,
+    dispatch_kind: 'fork',
+    skill,
+    worker: null,
+    handoff_path: handoffArg(h.abs),
+    tool_use_id: toolUseId,
+    agent_id: worker.agent_id,
+    transcript_path: worker.transcript_path,
+    interval: null,
+    expected: HAIKU_PIN,
+    observed: { models: [], efforts: [], hook_effort_level: null, host_versions: [], assistant_messages: 0 },
+    status: 'unverified',
+    reason: 'incomplete-transcript',
+    source: 'subagentstop',
+    supersedes: null,
+    recorded_at: new Date().toISOString()
+  };
+  const evPath = path.join(TEST_SPEC_ROOT, 'orchestrator', 'effort-evidence.jsonl');
+  fs.mkdirSync(path.dirname(evPath), { recursive: true });
+  fs.appendFileSync(evPath, JSON.stringify(evidence) + '\n');
+  return { abs: h.abs, handoff: h.handoff, key, opened, toolUseId };
+}
+
+// Synthetic pinned fork transcript: fingerprinted first prompt (so the
+// delivery check passes), matching model/effort, handback tail. Labelled
+// synthetic; the recorded p6/p10 transcripts above are used unmodified.
+function synthPinnedTranscript(agentId: string, sessionId: string, opts: { model?: string; handbackMessage?: string } = {}): string {
+  const abs = path.join(TEMP_ROOT, '.temp', nextId('synth-transcript') + '.jsonl');
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  const pin = { model: opts.model ?? HAIKU_PIN.model, effort: HAIKU_PIN.effort };
+  const handbackId = nextId('toolu-handback');
+  fs.writeFileSync(abs, [
+    JSON.stringify(forkPromptEntry(agentId, sessionId)),
+    JSON.stringify({
+      type: 'assistant', agentId, sessionId, version: '2.1.280', effort: pin.effort,
+      message: { role: 'assistant', model: pin.model, stop_reason: 'tool_use', content: [{ type: 'tool_use', id: handbackId, name: 'SubagentHandback', input: { message: opts.handbackMessage ?? 'done' } }] }
+    }),
+    JSON.stringify({
+      type: 'user', agentId, sessionId,
+      toolUseResult: { success: true, message: 'Report delivered to your caller.' },
+      toolEndsTurn: true,
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: handbackId, content: 'Report delivered to your caller.' }] }
+    })
+  ].join('\n') + '\n');
+  return abs;
+}
+
+function seedSuspendedRecord(skill: string, phase: string, blueprintName: string, worker: { session_id: string; agent_id: string; transcript_path?: string }, stop: Record<string, unknown>, ledger?: (entry: Record<string, any>) => void) {
+  const h = phaseHandoff(skill, phase, blueprintName);
+  writeHandoff(h.abs, h.handoff);
+  materializeOutputs(h.handoff);
+  const key = dispatchKey(h.abs);
+  const opened = readState().phaseEnteredAt + 1;
+  const entry: Record<string, any> = {
+    session_id: worker.session_id,
+    agent_id: worker.agent_id,
+    launched_agents: [],
+    launched_shells: [],
+    events: [],
+    updated_at: opened
+  };
+  if (ledger) ledger(entry);
+  setHookField((s: any) => {
+    s.skill_dispatches = s.skill_dispatches || {};
+    s.skill_dispatches[key] = {
+      session_id: worker.session_id, skill,
+      agent_id: worker.agent_id,
+      handoff_path: handoffArg(h.abs), log_path: h.handoff.outputs.log_path,
+      window_key: key, opened_at: opened,
+      suspended_stop: {
+        at: opened + 10,
+        permission_mode: 'bypassPermissions',
+        agent_transcript_path: worker.transcript_path,
+        last_assistant_message: 'done',
+        ...stop
+      }
+    };
+    s.agent_lifecycle = s.agent_lifecycle || {};
+    s.agent_lifecycle[worker.session_id + ':' + worker.agent_id] = entry;
+  });
+  return { abs: h.abs, handoff: h.handoff, key, opened };
+}
+
+// A completed killed-run record: log never landed at terminal return. The
+// retained suspended_stop carries the worker transcript path, as it does
+// on a real record when the last suspension preceded the kill.
+function seedKilledRecord(skill: string, phase: string, blueprintName: string, worker: { session_id: string; agent_id: string; transcript_path?: string }, opts: { writeLog?: boolean } = {}) {
+  const h = phaseHandoff(skill, phase, blueprintName);
+  writeHandoff(h.abs, h.handoff);
+  materializeOutputs(h.handoff);
+  if (opts.writeLog !== false) writeLogFor(h.handoff);
+  const key = dispatchKey(h.abs);
+  const opened = readState().phaseEnteredAt + 1;
+  setHookField((s: any) => {
+    s.skill_dispatches = s.skill_dispatches || {};
+    s.skill_dispatches[key] = {
+      session_id: worker.session_id, skill,
+      agent_id: worker.agent_id,
+      handoff_path: handoffArg(h.abs), log_path: h.handoff.outputs.log_path,
+      window_key: key, opened_at: opened,
+      claimed_at: opened + 1, completed_at: opened + 2,
+      completion_outcome: 'blocked',
+      failure_evidence: 'killed run: no log on disk (resolved ' + h.handoff.outputs.log_path + ', declared ' + h.handoff.outputs.log_path + ')',
+      expected_pin: HAIKU_PIN
+    };
+    if (worker.transcript_path !== undefined) {
+      s.skill_dispatches[key].suspended_stop = {
+        at: opened + 1, permission_mode: 'bypassPermissions',
+        agent_transcript_path: worker.transcript_path, last_assistant_message: 'done'
+      };
+    }
+  });
+  return { abs: h.abs, handoff: h.handoff, key, opened };
+}
+
+test('replay: selector arguments are a usage error without all three flags', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const bare = runRecheck(['--step', 'a1', '--session', 's']);
+  expect(bare.status).toBe(2);
+  expect(bare.stderr).toContain('usage');
+});
+
+test('replay: deferred record verified through the replay, deferral cleared, close passes', () => {
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  const m = writeManifest('m-replay-def.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  // Synthetic paged transcript: the completer's delivery check requires the
+  // paged-context fingerprints the recorded transcripts predate (design
+  // interpretation corrected under the H1 exception).
+  const transcript = synthPinnedTranscript(P6_CHILD_AGENT, P6_SESSION);
+  const rec = seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: P6_SESSION, agent_id: P6_CHILD_AGENT, transcript_path: transcript },
+    { manifestPath: specRef(m), units: ['u1'] });
+  writeFactsLog(rec.handoff, [{ unit_id: 'u1', result: 'done' }]);
+
+  const record = dispatches()[rec.key];
+  const r = runRecheck(selectorArgs('hp1', record));
+  expect(r.status).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+  expect(Object.keys(hookState().deferred_progressions ?? {}).length).toBe(0);
+  const appended = fs.readFileSync(path.join(TEST_SPEC_ROOT, 'orchestrator', 'effort-evidence.jsonl'), 'utf8')
+    .split('\n').filter((line) => line.trim() !== '').map((line) => JSON.parse(line));
+  expect(appended.some((e) => e.status === 'verified' && e.source === 'cli-replay')).toBe(true);
+
+  const close = advance(['--from', 'hp1', '--manifest', specRef(m)]);
+  expect(close.status).toBe(0);
+  expect(close.stdout).toContain('hp1 -> hp2');
+}, 90000);
+
+test('replay: deferred record with a model mismatch keeps the deferral and reports it', () => {
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  const transcript = synthPinnedTranscript(P6_CHILD_AGENT, P6_SESSION, { model: 'claude-opus-5-5' });
+  const rec = seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: P6_SESSION, agent_id: P6_CHILD_AGENT, transcript_path: transcript });
+  writeFactsLog(rec.handoff);
+
+  const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
+  expect(r.status).toBe(1);
+  expect(r.stdout + r.stderr).toContain('mismatch');
+  expect(Object.keys(hookState().deferred_progressions ?? {}).length).toBe(1);
+  expect(Object.keys(hookState().effort_failures ?? {}).length).toBe(1);
+}, 90000);
+
+test('replay: deferred record whose transcript records a launch reports unresolved naming it', () => {
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  const p6 = fixtureTranscript('transcript-p6-fork');
+  const rec6 = seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: P6_SESSION, agent_id: P6_FORK_AGENT, transcript_path: p6 });
+  writeFactsLog(rec6.handoff);
+  const r6 = runRecheck(selectorArgs('hp1', dispatches()[rec6.key]));
+  expect(r6.status).toBe(1);
+  expect(r6.stdout + r6.stderr).toContain('unresolved');
+  expect(r6.stdout + r6.stderr).toMatch(/Agent|async/i);
+  expect(Object.keys(hookState().deferred_progressions ?? {}).length).toBe(1);
+
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  const p10 = fixtureTranscript('transcript-p10-fork');
+  const rec10 = seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: P10_SESSION, agent_id: P10_FORK_AGENT, transcript_path: p10 });
+  writeFactsLog(rec10.handoff);
+  const r10 = runRecheck(selectorArgs('hp1', dispatches()[rec10.key]));
+  expect(r10.status).toBe(1);
+  expect(r10.stdout + r10.stderr).toContain('unresolved');
+  expect(r10.stdout + r10.stderr).toMatch(/Bash|shell/i);
+}, 90000);
+
+test('replay: report separates verified-but-waiting from failed verification', () => {
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  const transcript = synthPinnedTranscript(P6_CHILD_AGENT, P6_SESSION);
+  const rec = seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: P6_SESSION, agent_id: P6_CHILD_AGENT, transcript_path: transcript });
+  writeLogFor(rec.handoff);
+  // A second unfinished dispatch for the same phase keeps the close waiting:
+  // an unfinished record is not superseded by the verified rerun (an effort
+  // failure for the phase would be, so it cannot serve as the waiter).
+  const other = seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: 'sess-two', agent_id: 'agent-two', transcript_path: transcript });
+  setHookField((s: any) => {
+    delete s.deferred_progressions['sess-two:' + other.toolUseId];
+    delete s.skill_dispatches[other.key].completed_at;
+  });
+
+  const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
+  expect(r.status).toBe(1);
+  const out = r.stdout + r.stderr;
+  expect(out).toContain('verified');
+  expect(out).toContain('still waits');
+  expect(out).not.toContain('unresolved');
+  expect(Object.keys(hookState().deferred_progressions ?? {}).length).toBe(0);
+}, 90000);
+
+test('replay: suspended record completes when the retained stop passes the rule', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const transcript = synthPinnedTranscript('agent-replay-s', 'sess-replay');
+  const rec = seedSuspendedRecord('test-pa-worker', 'a1', 'test-adv-basic',
+    { session_id: 'sess-replay', agent_id: 'agent-replay-s', transcript_path: transcript },
+    {}, (entry) => {
+      entry.handback = { tool_use_id: 'tu-hb', message: 'done report', at: 0 };
+      entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' });
+    });
+  // Align the ledger stop with the retained suspended_stop.at.
+  setHookField((s: any) => {
+    const record = s.skill_dispatches[rec.key];
+    const entry = s.agent_lifecycle['sess-replay:agent-replay-s'];
+    entry.events[0].at = record.suspended_stop.at;
+    entry.events[0].outcome = 'suspended';
+  });
+  writeLogFor(rec.handoff);
+
+  const r = runRecheck(selectorArgs('a1', dispatches()[rec.key]));
+  expect(r.status).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+  expect(readState().phase).toBe('a2');
+}, 90000);
+
+test('replay: suspended record stays unresolved when the child stopped only after it', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const transcript = synthPinnedTranscript('agent-replay-c', 'sess-replay');
+  const rec = seedSuspendedRecord('test-pa-worker', 'a1', 'test-adv-basic',
+    { session_id: 'sess-replay', agent_id: 'agent-replay-c', transcript_path: transcript },
+    {}, (entry) => {
+      entry.launched_agents.push('child-1');
+      entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' });
+    });
+  const stopAt = dispatches()[rec.key].suspended_stop.at;
+  setHookField((s: any) => {
+    const entry = s.agent_lifecycle['sess-replay:agent-replay-c'];
+    entry.events[0].at = stopAt;
+    // The child's terminal stop lands after the worker's stop: it never
+    // makes that stop terminal.
+    s.agent_lifecycle['sess-replay:child-1'] = {
+      session_id: 'sess-replay', agent_id: 'child-1',
+      launched_agents: [], launched_shells: [],
+      events: [{ kind: 'stop', at: stopAt + 50, outcome: 'terminal' }],
+      updated_at: stopAt + 50
+    };
+  });
+  writeLogFor(rec.handoff);
+
+  const r = runRecheck(selectorArgs('a1', dispatches()[rec.key]));
+  expect(r.status).toBe(1);
+  expect(r.stdout + r.stderr).toContain('unresolved');
+  expect(r.stdout + r.stderr).toContain('child-1');
+  expect(dispatches()[rec.key].completed_at).toBeUndefined();
+}, 90000);
+
+test('replay: suspended record stays unresolved when the worker resumed', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const transcript = synthPinnedTranscript('agent-replay-r', 'sess-replay');
+  const rec = seedSuspendedRecord('test-pa-worker', 'a1', 'test-adv-basic',
+    { session_id: 'sess-replay', agent_id: 'agent-replay-r', transcript_path: transcript },
+    {}, (entry) => {
+      entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' }, { kind: 'start', at: 1 });
+    });
+  setHookField((s: any) => {
+    const record = s.skill_dispatches[rec.key];
+    const entry = s.agent_lifecycle['sess-replay:agent-replay-r'];
+    entry.events[0].at = record.suspended_stop.at;
+    entry.events[1].at = record.suspended_stop.at + 5;
+  });
+  writeLogFor(rec.handoff);
+
+  const r = runRecheck(selectorArgs('a1', dispatches()[rec.key]));
+  expect(r.status).toBe(1);
+  const out = r.stdout + r.stderr;
+  expect(out).toContain('unresolved');
+  expect(out).toContain('agent-replay-r');
+  expect(out).toMatch(/still running/i);
+}, 90000);
+
+test('replay: suspended auto-mode record reports the missing handback with its flag', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const transcript = synthPinnedTranscript('agent-replay-h', 'sess-replay');
+  const rec = seedSuspendedRecord('test-pa-worker', 'a1', 'test-adv-basic',
+    { session_id: 'sess-replay', agent_id: 'agent-replay-h', transcript_path: transcript },
+    { permission_mode: 'auto' }, (entry) => {
+      entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' });
+    });
+  setHookField((s: any) => {
+    const record = s.skill_dispatches[rec.key];
+    s.agent_lifecycle['sess-replay:agent-replay-h'].events[0].at = record.suspended_stop.at;
+  });
+  writeLogFor(rec.handoff);
+
+  const r = runRecheck(selectorArgs('a1', dispatches()[rec.key]));
+  expect(r.status).toBe(1);
+  const out = r.stdout + r.stderr;
+  expect(out).toContain('unresolved');
+  expect(out).toContain('CLAUDE_CODE_SENDMESSAGE_HANDBACK');
+}, 90000);
+
+test('replay: suspended record on a running shell stays unresolved naming it', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const transcript = synthPinnedTranscript('agent-replay-sh', 'sess-replay');
+  const rec = seedSuspendedRecord('test-pa-worker', 'a1', 'test-adv-basic',
+    { session_id: 'sess-replay', agent_id: 'agent-replay-sh', transcript_path: transcript },
+    { background_tasks: [{ id: 'shell-9', type: 'shell', status: 'running' }] }, (entry) => {
+      entry.launched_shells.push('shell-9');
+      entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' });
+    });
+  setHookField((s: any) => {
+    const record = s.skill_dispatches[rec.key];
+    s.agent_lifecycle['sess-replay:agent-replay-sh'].events[0].at = record.suspended_stop.at;
+  });
+  writeLogFor(rec.handoff);
+
+  const r = runRecheck(selectorArgs('a1', dispatches()[rec.key]));
+  expect(r.status).toBe(1);
+  expect(r.stdout + r.stderr).toContain('unresolved');
+  expect(r.stdout + r.stderr).toContain('shell-9');
+}, 90000);
+
+test('replay: saved selector never acts on a replaced attempt; archived attempt refused', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const rec = seedSuspendedRecord('test-pa-worker', 'a1', 'test-adv-basic',
+    { session_id: 'sess-replay', agent_id: 'agent-replay-x', transcript_path: synthPinnedTranscript('agent-replay-x', 'sess-replay') },
+    {}, (entry) => { entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' }); });
+  writeLogFor(rec.handoff);
+  const record = dispatches()[rec.key];
+
+  // A saved selector naming an older admission never replays the newer one.
+  const stale = runRecheck(['--step', 'a1', '--session', 'sess-replay', '--window', rec.key, '--opened_at', String(record.opened_at - 50)]);
+  expect(stale.status).toBe(1);
+  expect(stale.stdout + stale.stderr).toContain('refused');
+  expect(dispatches()[rec.key].completed_at).toBeUndefined();
+
+  // An attempt that only survives in attempt_records has no replay inputs.
+  setHookField((s: any) => {
+    delete s.skill_dispatches[rec.key];
+    s.attempt_records = s.attempt_records || {};
+    s.attempt_records[rec.key + ':' + record.opened_at] = {
+      dispatch_id: rec.key,
+      handoff_path: record.handoff_path,
+      units: [],
+      opened_at: record.opened_at,
+      completed_at: record.opened_at + 5,
+      termination: null,
+      preserved_at: record.opened_at + 6
+    };
+  });
+  const archived = runRecheck(['--step', 'a1', '--session', 'sess-replay', '--window', rec.key, '--opened_at', String(record.opened_at)]);
+  expect(archived.status).toBe(1);
+  expect(archived.stdout + archived.stderr).toContain('refused');
+  expect(archived.stdout + archived.stderr).toMatch(/archiv|lacks/i);
+}, 90000);
+
+test('replay: --step alone with several attempts acts on none and lists candidates', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const a = seedSuspendedRecord('test-pa-worker', 'a1', 'test-adv-basic',
+    { session_id: 'sess-replay', agent_id: 'agent-a', transcript_path: synthPinnedTranscript('agent-a', 'sess-replay') },
+    {}, (entry) => { entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' }); });
+  const b = seedSuspendedRecord('test-pa-worker', 'a1', 'test-adv-basic',
+    { session_id: 'sess-replay', agent_id: 'agent-b', transcript_path: synthPinnedTranscript('agent-b', 'sess-replay') },
+    {}, (entry) => { entry.events.push({ kind: 'stop', at: 0, outcome: 'suspended' }); });
+  setHookField((s: any) => {
+    s.skill_dispatches[a.key].claimed_at = dispatches()[a.key].opened_at + 1;
+    s.skill_dispatches[b.key].claimed_at = dispatches()[b.key].opened_at + 1;
+  });
+
+  const r = runRecheck(['--step', 'a1']);
+  expect(r.status).toBe(1);
+  const out = r.stdout + r.stderr;
+  expect(out).toContain('candidate');
+  expect(out).toContain('--session sess-replay');
+  expect(out).toContain('--opened_at ' + dispatches()[a.key].opened_at);
+  expect(out).toContain('--opened_at ' + dispatches()[b.key].opened_at);
+}, 90000);
+
+test('replay: killed-run record completes again from the landed log and transcript', () => {
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  const transcript = synthPinnedTranscript('agent-killed', 'sess-killed');
+  const rec = seedKilledRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: 'sess-killed', agent_id: 'agent-killed', transcript_path: transcript });
+  setHookField((s: any) => {
+    s.agent_lifecycle = s.agent_lifecycle || {};
+    s.agent_lifecycle['sess-killed:agent-killed'] = {
+      session_id: 'sess-killed', agent_id: 'agent-killed',
+      launched_agents: [], launched_shells: [],
+      handback: { tool_use_id: 'tu-hb', message: 'done report', at: rec.opened + 10 },
+      events: [{ kind: 'stop', at: rec.opened + 11, outcome: 'terminal' }],
+      updated_at: rec.opened + 11
+    };
+  });
+
+  const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
+  expect(r.status).toBe(0);
+  expect(r.stdout + r.stderr).toContain('completed');
+  expect(dispatches()[rec.key].completion_outcome).toBe('passed');
+  const appended = fs.existsSync(path.join(TEST_SPEC_ROOT, 'orchestrator', 'effort-evidence.jsonl'))
+    ? fs.readFileSync(path.join(TEST_SPEC_ROOT, 'orchestrator', 'effort-evidence.jsonl'), 'utf8').split('\n').filter((l) => l.trim() !== '').map((l) => JSON.parse(l))
+    : [];
+  expect(appended.some((e) => e.status === 'verified' && e.source === 'cli-replay')).toBe(true);
+}, 90000);
+
+test('replay: killed-run record with a HALT handback report still blocks with its reason', () => {
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  const transcript = synthPinnedTranscript('agent-halt', 'sess-killed', { handbackMessage: 'HALT: MISSING_INPUT units' });
+  const rec = seedKilledRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: 'sess-killed', agent_id: 'agent-halt', transcript_path: transcript });
+  setHookField((s: any) => {
+    s.agent_lifecycle = s.agent_lifecycle || {};
+    s.agent_lifecycle['sess-killed:agent-halt'] = {
+      session_id: 'sess-killed', agent_id: 'agent-halt',
+      launched_agents: [], launched_shells: [],
+      handback: { tool_use_id: 'tu-hb', message: 'HALT: MISSING_INPUT units', at: rec.opened + 10 },
+      events: [{ kind: 'stop', at: rec.opened + 11, outcome: 'terminal' }],
+      updated_at: rec.opened + 11
+    };
+  });
+
+  const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
+  expect(r.status).toBe(1);
+  expect(r.stdout + r.stderr).toContain('HALT');
+  expect(dispatches()[rec.key].completion_outcome).toBe('blocked');
+}, 90000);
+
+test('replay: killed-run record without terminal evidence reports unresolved', () => {
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  const rec = seedKilledRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: 'sess-killed', agent_id: 'agent-none' }, { writeLog: true });
+  const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
+  expect(r.status).toBe(1);
+  expect(r.stdout + r.stderr).toContain('unresolved');
+  expect(dispatches()[rec.key].completion_outcome).toBe('blocked');
+}, 90000);
+
+test('replay: rerun on a declared DONE log is still refused by the collision guard', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-replay-done.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const done = completeDispatch('test-pa-worker', 'units', 'test-adv-par',
+    { manifestPath: specRef(m), units: ['u1'], facts: [{ unit_id: 'u1', result: 'done' }] });
+  // A rerun declaring the same log path collides with the finished run's
+  // DONE log; the refusal names the replay command with the owner's selector.
+  const retry = pretool('test-pa-worker', done.abs, nextId('tu'));
+  expect(retry.status).not.toBe(0);
+  const diag = retry.stdout + retry.stderr;
+  expect(diag).toContain('log-collision');
+  expect(diag).toContain('recheck-completion.ts');
+  expect(diag).toContain('--opened_at');
+}, 90000);
+
+// Synthetic state follows recorded worker resume/wait sequences (p11/p12).
+test('repair F1: deferred and killed replays require the latest worker stop to remain terminal', () => {
+  const results: number[][] = [];
+  {
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  const rec = seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: P6_SESSION, agent_id: P6_CHILD_AGENT, transcript_path: fixtureTranscript('transcript-p6-child') });
+  writeLogFor(rec.handoff);
+  setHookField((s: any) => {
+    s.agent_lifecycle = { [P6_SESSION + ':' + P6_CHILD_AGENT]: {
+      session_id: P6_SESSION, agent_id: P6_CHILD_AGENT, launched_agents: [], launched_shells: [],
+      events: [{ kind: 'stop', at: rec.opened + 10, outcome: 'terminal' }, { kind: 'start', at: rec.opened + 20 }],
+      updated_at: rec.opened + 20
+    } };
+  });
+  const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
+  results.push([r.status, Object.keys(hookState().deferred_progressions ?? {}).length]);
+  }
+  {
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  const rec = seedKilledRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: 'sess-killed', agent_id: 'agent-killed', transcript_path: synthPinnedTranscript('agent-killed', 'sess-killed') });
+  setHookField((s: any) => {
+    s.agent_lifecycle = { 'sess-killed:agent-killed': {
+      session_id: 'sess-killed', agent_id: 'agent-killed', launched_agents: ['child-live'], launched_shells: [],
+      handback: { tool_use_id: 'tu-hb', message: 'done report', at: rec.opened + 10 },
+      events: [{ kind: 'stop', at: rec.opened + 11, outcome: 'terminal' }, { kind: 'start', at: rec.opened + 12 }, { kind: 'stop', at: rec.opened + 13, outcome: 'suspended' }],
+      updated_at: rec.opened + 13
+    } };
+  });
+  const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
+  results.push([r.status, dispatches()[rec.key].completion_outcome === 'blocked' ? 1 : 0]);
+  }
+  expect(results).toEqual([[1, 1], [1, 1]]);
+}, 90000);
+
+// Synthetic complete transcript carries the worker's failed handback report.
+test('repair F2: deferred replay preserves the successful handback report veto', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+  const rec = seedDeferredRecord('test-pa-worker', 'a1', 'test-adv-basic',
+    { session_id: 'sess-halt', agent_id: 'agent-halt', transcript_path: synthPinnedTranscript('agent-halt', 'sess-halt', { handbackMessage: 'HALT: MISSING_INPUT units' }) });
+  writeLogFor(rec.handoff);
+  setHookField((s: any) => { s.skill_dispatches[rec.key].failure_evidence = 'HALT: MISSING_INPUT units'; });
+  const r = runRecheck(selectorArgs('a1', dispatches()[rec.key]));
+  expect(readState().phase).toBe('a1');
+}, 90000);
+
+
+test('repair F3: deferred replay reports the selected attempt verification failure', () => {
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  const rec = seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: P6_SESSION, agent_id: P6_CHILD_AGENT, transcript_path: fixtureTranscript('transcript-p6-child') });
+  writeLogFor(rec.handoff);
+  rec.handoff.outputs.deliverable_dir = '/.temp/missing-output';
+  writeHandoff(rec.abs, rec.handoff);
+  const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
+  expect(r.status).toBe(1);
+}, 90000);
+
+
+// Synthetic handback veto plus a second real same-phase dispatch record.
+test('repair A-F2: a blocked attempt stays failed when another dispatch waits', () => {
+  resetAll();
+  blueprintState('test-adv-haiku', 'hp1', 0);
+  const rec = seedKilledRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: 'sess-halt', agent_id: 'agent-halt', transcript_path: synthPinnedTranscript('agent-halt', 'sess-halt', { handbackMessage: 'HALT: MISSING_INPUT units' }) });
+  seedSuspendedRecord('test-pa-haiku', 'hp1', 'test-adv-haiku',
+    { session_id: 'sess-other', agent_id: 'agent-other' }, {});
+  const r = runRecheck(selectorArgs('hp1', dispatches()[rec.key]));
+  expect(r.status).toBe(1);
+  expect(dispatches()[rec.key].completion_outcome).toBe('blocked');
+  expect(r.stdout).not.toContain('verified;');
+  expect(r.stdout).toContain('HALT');
+}, 90000);
+
+
+// Synthetic replay states use the recorded worker handback/context contracts.
+test('repair F2 retry: every fork replay keeps its worker checks after refusal', () => {
+  const observations: Array<{ kind: string; mode: string; statuses: number[]; checked: boolean[]; outcome: string }> = [];
+  for (const kind of ['deferred', 'killed', 'suspended']) {
+    for (const mode of ['context', 'handback']) {
+      resetAll();
+      blueprintState('test-adv-haiku', 'hp1', 0);
+      const message = mode === 'handback' ? 'HALT: MISSING_INPUT scope' : 'done';
+      const transcript = mode === 'context'
+        ? fixtureTranscript('transcript-p6-child')
+        : synthPinnedTranscript(P6_CHILD_AGENT, P6_SESSION, { handbackMessage: message });
+      const worker = { session_id: P6_SESSION, agent_id: P6_CHILD_AGENT, transcript_path: transcript };
+      const rec = kind === 'deferred'
+        ? seedDeferredRecord('test-pa-haiku', 'hp1', 'test-adv-haiku', worker)
+        : kind === 'killed'
+          ? seedKilledRecord('test-pa-haiku', 'hp1', 'test-adv-haiku', worker)
+          : seedSuspendedRecord('test-pa-haiku', 'hp1', 'test-adv-haiku', worker, {}, (entry) => {
+              entry.events.push({ kind: 'stop', at: 0, outcome: 'terminal' });
+              entry.handback = { tool_use_id: 'tu-retry-handback', message, at: 0 };
+            });
+      writeLogFor(rec.handoff);
+      const selector = selectorArgs('hp1', dispatches()[rec.key]);
+      const runs = [runRecheck(selector), runRecheck(selector), runRecheck(selector)];
+      const code = mode === 'context' ? 'CONTEXT_DELIVERY_FAILED' : 'HALT';
+      observations.push({
+        kind, mode,
+        statuses: runs.map((run) => run.status),
+        checked: runs.map((run) => run.stdout.includes(code)),
+        outcome: dispatches()[rec.key].completion_outcome
+      });
+    }
+  }
+  expect(observations).toEqual(['deferred', 'killed', 'suspended'].flatMap((kind) =>
+    ['context', 'handback'].map((mode) => ({ kind, mode, statuses: [1, 1, 1], checked: [true, true, true], outcome: 'blocked' }))));
 }, 90000);

@@ -2300,3 +2300,84 @@ test('retirement never touches another session\'s record or a later attempt of t
   expect(attempts.find((a) => a.dispatch_id === denied.key)?.not_started, 'only the denied attempt retired').toBe('denied');
   expect(attempts.some((a) => a.dispatch_id === foreign.key || a.dispatch_id === later.key), 'no other record preserved').toBe(false);
 });
+
+// ============================================================================
+// completion-replay: close refusals name the replay command (completion-replay)
+//
+// Every phase-close refusal on a failed, deferred or suspended record names
+// recheck-completion.ts with that attempt's exact selector; a suspended
+// record also names its worker as still running.
+// ============================================================================
+
+test('replay: decide names the replay command with the selector on an unfinished record', () => {
+  resetAll();
+  blueprintState('test-adv-plain', 'p1', 0);
+  seedRecord('test-pa-worker', 'p1', 'test-adv-plain');
+  const unfinished = seedRecord('test-pa-worker', 'p1', 'test-adv-plain',
+    { record: { completed_at: undefined, tool_use_id: 'tu-replay-1' } });
+  const record = dispatches()[unfinished.key];
+
+  const outcome = runDecide({ from: 'p1' });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('recheck-completion.ts');
+  expect(outcome.message).toContain('--session session-adv');
+  expect(outcome.message).toContain('--window ' + unfinished.key);
+  expect(outcome.message).toContain('--opened_at ' + record.opened_at);
+});
+
+test('replay: decide names the replay command on a failed record', () => {
+  resetAll();
+  blueprintState('test-adv-plain', 'p1', 0);
+  seedRecord('test-pa-worker', 'p1', 'test-adv-plain');
+  const failed = seedRecord('test-pa-worker', 'p1', 'test-adv-plain',
+    { record: { failure_evidence: 'worker signal: HALT: MISSING_INPUT', tool_use_id: 'tu-replay-2' } });
+  const record = dispatches()[failed.key];
+
+  const outcome = runDecide({ from: 'p1' });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('failed record');
+  expect(outcome.message).toContain('recheck-completion.ts');
+  expect(outcome.message).toContain('--opened_at ' + record.opened_at);
+});
+
+test('replay: decide names the worker as still running on a suspended record', () => {
+  resetAll();
+  blueprintState('test-adv-plain', 'p1', 0);
+  seedRecord('test-pa-worker', 'p1', 'test-adv-plain');
+  const suspended = seedRecord('test-pa-worker', 'p1', 'test-adv-plain',
+    { record: { completed_at: undefined, agent_id: 'agent-susp', suspended_stop: { at: Date.now(), conditions: [] } } });
+
+  const outcome = runDecide({ from: 'p1' });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('agent-susp');
+  expect(outcome.message).toContain('still running');
+  expect(outcome.message).toContain('recheck-completion.ts');
+});
+
+test('replay: decide names the replay command on deferred progression and effort failure refusals', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-replay-signals.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const seeded = seedRecord('test-pa-worker', 'units', 'test-adv-par',
+    { manifestPath: specRef(m), units: ['u1'], record: { tool_use_id: 'tu-replay-3', completed_at: undefined } });
+  const record = dispatches()[seeded.key];
+  setHookField((s: any) => {
+    s.deferred_progressions = s.deferred_progressions || {};
+    s.deferred_progressions['session-adv:tu-replay-3'] = {
+      skillName: 'test-pa-worker', logPath: record.log_path,
+      handoff_path: record.handoff_path, opened_at: record.opened_at
+    };
+    s.effort_failures = s.effort_failures || {};
+    s.effort_failures['session-adv:tu-replay-3'] = {
+      skill: 'test-pa-worker', phase: 'units', handoff_path: record.handoff_path,
+      status: 'mismatch', record_id: 'ev-r3'
+    };
+  });
+
+  const outcome = runDecide({ from: 'units', manifest: specRef(m) });
+  expect(outcome.status).toBe('refused');
+  expect(outcome.message).toContain('effort_failures');
+  expect(outcome.message).toContain('deferred_progressions');
+  expect(outcome.message).toContain('recheck-completion.ts');
+  expect(outcome.message).toContain('--opened_at ' + record.opened_at);
+});

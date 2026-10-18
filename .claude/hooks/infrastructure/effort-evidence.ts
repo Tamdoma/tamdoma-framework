@@ -52,7 +52,8 @@ export type EvidenceSource =
   | 'early-stop'
   | 'taskstop'
   | 'inline-reconcile'
-  | 'cli-reconcile';
+  | 'cli-reconcile'
+  | 'cli-replay';
 
 export interface EvidenceMeta {
   session_id: string;
@@ -333,6 +334,52 @@ function lastEntryClosesRun(
   }
   return lastAssistantMessage !== null && lastAssistantMessage !== ''
     && assistantText(last.entry) === lastAssistantMessage;
+}
+
+// One scan of a worker's attributed transcript entries for the legacy
+// terminal evidence a pre-ledger replay needs: every async Agent launch and
+// background Bash launch it recorded (reported by name), plus the first
+// successful SubagentHandback message. A transcript ending on the handback
+// result with no launches is terminal evidence for a pre-ledger record.
+export function inspectWorkerTranscript(
+  transcriptPath: string,
+  agentId: string,
+  sessionId: string,
+): { launches: string[]; handbackMessage: string | null } {
+  const entries = readTranscriptEntries(transcriptPath) ?? [];
+  const launches: string[] = [];
+  let handbackMessage: string | null = null;
+  for (const entry of entries) {
+    if (entry.agentId !== agentId || entry.sessionId !== sessionId) continue;
+    for (const block of contentBlocks(entry)) {
+      if (block.type !== 'tool_use') continue;
+      const input = block.input;
+      const background = input !== null && typeof input === 'object' && !Array.isArray(input)
+        && Boolean((input as Record<string, unknown>).run_in_background);
+      if (block.name === 'Agent' && background) {
+        launches.push(`Agent child ${typeof block.id === 'string' ? block.id : 'unknown'}`);
+      }
+      if (block.name === 'Bash' && background) {
+        const taskId = typeof (input as Record<string, unknown>).taskId === 'string'
+          ? (input as Record<string, unknown>).taskId
+          : typeof block.id === 'string' ? block.id : 'unknown';
+        launches.push(`Bash background task ${taskId}`);
+      }
+      if (block.name === 'SubagentHandback' && typeof block.id === 'string') {
+        for (const result of entries) {
+          if (result.agentId !== agentId || result.sessionId !== sessionId) continue;
+          if (result.type !== 'user' || toolResultToolUseId(result) !== block.id) continue;
+          const succeeded = typeof result.toolUseResult === 'object' && result.toolUseResult !== null && !Array.isArray(result.toolUseResult)
+            && (result.toolUseResult as Record<string, unknown>).success === true;
+          if (succeeded && result.toolEndsTurn === true && handbackMessage === null) {
+            const message = (input as Record<string, unknown>)?.message;
+            handbackMessage = typeof message === 'string' ? message : '';
+          }
+        }
+      }
+    }
+  }
+  return { launches, handbackMessage };
 }
 
 export function buildForkEvidence(

@@ -1155,8 +1155,11 @@ export interface AgentStopVerdict {
 // consumed identically by the stop handler, the held-stop drain and
 // completion-replay. Only auto mode requires a handback (H5); own shells
 // must not be listed running; every launched child must hold a terminal
-// latest stop with no later SubagentStart.
-export function evaluateAgentStop(state: HookStateData, sessionId: string, agentId: string, stop: AgentStopInput): AgentStopVerdict {
+// latest stop with no later SubagentStart. `evaluateAgentStopBefore`
+// re-judges a stop recorded at `beforeAt`: only child ledger events written
+// before that instant count, so a child's later terminal stop never makes an
+// earlier worker stop terminal.
+export function evaluateAgentStopBefore(state: HookStateData, sessionId: string, agentId: string, stop: AgentStopInput, beforeAt: number): AgentStopVerdict {
   const entry = state.agent_lifecycle?.[lifecycleKey(sessionId, agentId)];
   const conditions: StopCondition[] = [];
   if (stop.permission_mode === 'auto' && entry?.handback === undefined) {
@@ -1171,12 +1174,27 @@ export function evaluateAgentStop(state: HookStateData, sessionId: string, agent
   }
   for (const child of entry?.launched_agents ?? []) {
     const childEntry = state.agent_lifecycle?.[lifecycleKey(sessionId, child)];
-    const latest = childEntry?.events[childEntry.events.length - 1];
+    const events = childEntry?.events ?? [];
+    const before = events.filter((event) => event.at < beforeAt);
+    const latest = before[before.length - 1];
     if (latest === undefined || latest.kind !== 'stop' || latest.outcome !== 'terminal') {
       conditions.push({ kind: 'child-not-terminal', id: child, detail: `background child ${child} not yet terminal` });
     }
   }
   return { outcome: conditions.length === 0 ? 'terminal' : 'suspended', conditions };
+}
+
+export function evaluateAgentStop(state: HookStateData, sessionId: string, agentId: string, stop: AgentStopInput): AgentStopVerdict {
+  return evaluateAgentStopBefore(state, sessionId, agentId, stop, Number.POSITIVE_INFINITY);
+}
+
+// The canonical replay command naming one exact attempt. Every refusal that
+// can resolve a record prints this string so the parent agent or the
+// operator replays that attempt, never a later one in the same session.
+export function replayCommand(record: SkillDispatch): string {
+  const handoff = parseHandoffFile(record.handoff_path)?.handoff ?? null;
+  const step = typeof handoff?.phase === 'string' && handoff.phase !== '' ? handoff.phase : record.skill;
+  return `bun .claude/hooks/scripts/recheck-completion.ts --step ${step} --session ${record.session_id} --window ${record.window_key} --opened_at ${record.opened_at}`;
 }
 
 export interface RecordedStop extends AgentStopVerdict {

@@ -26,6 +26,7 @@ import {
   readHookState,
   reconcileDeniedDispatches,
   releaseSlotDispatch,
+  replayCommand,
   resolveDispatchByWindowKey,
   resolveDispatchIdentity,
   setEffortFailure,
@@ -370,7 +371,23 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
       // Accepts a declared log path that holds a log with any other result,
       // such as a failed run being retried.
       if (done) {
-        emit('BLOCK', 'log-collision', 'Declared log path already holds a DONE log', {
+        // The finished run the declared log belongs to: replay that exact
+        // attempt, never a rerun that overwrites its DONE log. Advanced
+        // phases delete their records, so the retired notice carries the
+        // selector fields when the live record is gone.
+        const state = readHookState(true);
+        const owner = Object.values(state.skill_dispatches ?? {}).find((record) =>
+          record.log_path === declaredLogPath && record.completed_at !== undefined);
+        const replayHint = owner !== undefined
+          ? ` recheck with ${replayCommand(owner)}`
+          : (() => {
+              const notice = Object.values(state.retired_completion_notices ?? {}).find((record) =>
+                record.log_path === declaredLogPath);
+              return notice === undefined
+                ? ''
+                : ` recheck with bun .claude/hooks/scripts/recheck-completion.ts --session ${notice.session_id} --window ${notice.window_key} --opened_at ${notice.opened_at}`;
+            })();
+        emit('BLOCK', 'log-collision', 'Declared log path already holds a DONE log' + replayHint, {
           script: 'pretool-skill.ts',
           path: declaredLogPath
         });
@@ -380,7 +397,7 @@ async function runAdmission(input: AdmissionInput, held: HeldLease | null): Prom
           rule: 'log-collision',
           code: 'log-collision',
           file: declaredLogPath,
-          diagnostic: 'pretool-skill.ts runAdmission log-collision: declared log path already holds a DONE log path=' + declaredLogPath
+          diagnostic: 'pretool-skill.ts runAdmission log-collision: declared log path already holds a DONE log path=' + declaredLogPath + replayHint
         };
       }
     }
