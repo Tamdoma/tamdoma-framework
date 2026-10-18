@@ -73,6 +73,17 @@ describe('tag scan ignores script bodies', () => {
 });
 
 describe('tag scan still reports markup', () => {
+  test('a commented script opener does not consume later markup', () => {
+    const body = [
+      '<!-- Old integration: <script src="/old.js"> -->',
+      '<p>Real page content</p>',
+      '<script>const enabled = true;</script>',
+      '<StatusPanel data={data} />',
+    ].join('\n');
+    expect(findFirstDisallowedHtmlTag(body)).toEqual({ tag: 'p', line: 2 });
+    expect(countAllDisallowedTags(body)).toEqual(['p']);
+  });
+
   test('the same denied tag in markup is reported with its line', () => {
     const body = [
       '<main>',
