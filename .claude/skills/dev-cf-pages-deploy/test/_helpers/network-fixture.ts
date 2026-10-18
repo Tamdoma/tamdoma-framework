@@ -335,12 +335,11 @@ export type RunResult = { exitCode: number; stdout: string; stderr: string };
 
 export const runNetworkDeploy = async (fixture: NetFixture): Promise<RunResult> => {
   const proc = Bun.spawn({
-    cmd: ["bun", RUN_NETWORK_SCRIPT, fixture.handoffPath],
+    cmd: ["bun", "--preload", fixture.offline.preload_path, RUN_NETWORK_SCRIPT, fixture.handoffPath],
     cwd: REPO_ROOT,
     env: {
       ...process.env,
       PATH: fixture.offline.bin_dir + ":" + (process.env.PATH ?? ""),
-      BUN_OPTIONS: "--preload " + fixture.offline.preload_path,
       TAMDOMA_TEST_SPEC_ROOT: fixture.specRoot,
       CLAUDE_PROJECT_DIR: REPO_ROOT,
       CF_TEST_ACCOUNT_ID: "acc-1",

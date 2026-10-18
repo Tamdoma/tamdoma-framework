@@ -12,7 +12,7 @@
 //   calls.jsonl       - every wrangler argv, fetch request and dns call
 //
 // Consumers put bin_dir first on PATH (wrangler-runner spawns bare "wrangler")
-// and pass BUN_OPTIONS=--preload <preload_path> to spawned bun processes.
+// and pass --preload <preload_path> as argv to spawned bun processes.
 // There is no env flag in production code: with no preload, cloudflareTransport()
 // is the real transport.
 
