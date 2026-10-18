@@ -2,17 +2,17 @@ import fs from "node:fs";
 import path from "node:path";
 import Ajv from "ajv";
 import addFormats from "ajv-formats";
-import { getSeoSiteArtifactRoot, siteSlugFromUrl } from "../../../../integrations/seo-spider/shared";
+import * as yaml from "js-yaml";
+import { getSeoSiteArtifactRoot, getSeoSpiderSettings, getSeoWorkspaceArtifactRoot, repoRoot, siteSlugFromUrl } from "../../../../integrations/seo-spider/shared";
 import { parseCsv } from "./lib/parse-csv";
 
-interface LatestPointer {
-  path: string;
-}
-
 interface CrawlManifest {
+  run_id?: string;
   site: string;
   crawl_end: string;
   status: string;
+  config_profile?: string | null;
+  config_sha256?: string | null;
   files: Array<{ name: string }>;
 }
 
@@ -54,16 +54,31 @@ export interface InventoryReport {
   summary: InventorySummary;
 }
 
+export interface PullCrawlRef {
+  runId: string;
+  crawlPath: string;
+}
+
 export interface RedirectInventoryDependencies {
-  runCrawl: (targetUrl: string) => Promise<void>;
-  resolveSiteRoot: (targetUrl: string) => string;
+  runCrawl?: (targetUrl: string, profile: string) => Promise<PullCrawlRef>;
+  resolveRunDir?: (runId: string, crawlPath?: string) => string;
+  env?: NodeJS.ProcessEnv;
 }
 
 export interface RedirectInventoryOptions {
   targetUrl: string;
   outputPath: string;
   schemaPath: string;
+  runId?: string;
+  profile?: string;
   crawlRoot?: string;
+}
+
+interface RunBinding {
+  runId: string;
+  targetUrl: string;
+  configProfile: string;
+  approvedProfiles: Record<string, string>;
 }
 
 const parseArgs = (argv: string[]): Map<string, string> => {
@@ -249,16 +264,6 @@ interface CrawlArtifacts {
   internalPath: string;
 }
 
-const resolveLatestCrawlRoot = (siteRoot: string): string => {
-  const latestPath = path.join(siteRoot, "latest.json");
-  if (!fs.existsSync(latestPath)) throw new Error(`Latest crawl pointer is missing: ${JSON.stringify({ latestPath })}`);
-  const latest = readObject<LatestPointer>(latestPath);
-  if (typeof latest.path !== "string" || latest.path.trim() === "") throw new Error(`Latest crawl pointer is invalid: ${JSON.stringify({ latestPath })}`);
-  const crawlRoot = path.resolve(siteRoot, latest.path);
-  if (!crawlRoot.startsWith(`${path.resolve(siteRoot)}${path.sep}`)) throw new Error(`Latest crawl pointer escapes site root: ${JSON.stringify({ siteRoot, pointer: latest.path })}`);
-  return crawlRoot;
-};
-
 const readCrawlManifest = (crawlRoot: string): CrawlManifest => {
   const manifestPath = path.join(crawlRoot, "manifest.json");
   if (!fs.existsSync(manifestPath)) throw new Error(`Crawl manifest is missing: ${JSON.stringify({ manifestPath })}`);
@@ -279,12 +284,32 @@ const resolveInternalExport = (crawlRoot: string, manifest: CrawlManifest): stri
   return internalPath;
 };
 
-const readCrawlArtifacts = (crawlRoot: string): CrawlArtifacts => {
+const readCrawlArtifacts = (crawlRoot: string, binding: RunBinding): CrawlArtifacts => {
+  if (!fs.existsSync(crawlRoot)) throw new Error(`Crawl run folder is missing: ${JSON.stringify({ crawlRoot })}`);
   const manifest = readCrawlManifest(crawlRoot);
+  if (manifest.run_id !== binding.runId) {
+    throw new Error(`Crawl run manifest field 'run_id' mismatch: ${JSON.stringify({ runDir: crawlRoot, expected: binding.runId, found: manifest.run_id ?? null })}`);
+  }
+  const targetOrigin = new URL(binding.targetUrl).origin;
+  let manifestOrigin: string | null = null;
+  try {
+    manifestOrigin = new URL(manifest.site).origin;
+  } catch {
+    manifestOrigin = null;
+  }
+  if (manifestOrigin !== targetOrigin) {
+    throw new Error(`Crawl run manifest field 'site' mismatch: ${JSON.stringify({ runDir: crawlRoot, expected: binding.targetUrl, found: manifest.site })}`);
+  }
+  if (manifest.config_profile !== binding.configProfile) {
+    throw new Error(`Crawl run manifest field 'config_profile' mismatch: ${JSON.stringify({ runDir: crawlRoot, expected: binding.configProfile, found: manifest.config_profile ?? null })}`);
+  }
+  const expectedDigest = binding.approvedProfiles[binding.configProfile];
+  const foundDigest = (manifest.config_sha256 ?? "").toLowerCase();
+  if (foundDigest !== expectedDigest) {
+    throw new Error(`Crawl run manifest field 'config_sha256' mismatch: ${JSON.stringify({ runDir: crawlRoot, expected: expectedDigest, found: manifest.config_sha256 ?? null })}`);
+  }
   return { manifest, internalPath: resolveInternalExport(crawlRoot, manifest) };
 };
-
-const resolveCrawlArtifacts = (siteRoot: string): CrawlArtifacts => readCrawlArtifacts(resolveLatestCrawlRoot(siteRoot));
 
 const buildReport = (artifacts: CrawlArtifacts, schemaPath: string): InventoryReport => {
   const origin = new URL(artifacts.manifest.site).origin;
@@ -298,50 +323,105 @@ const buildReport = (artifacts: CrawlArtifacts, schemaPath: string): InventoryRe
   return { inventory, summary: projection.summary };
 };
 
-export const buildInventoryReport = (siteRoot: string, schemaPath: string): InventoryReport =>
-  buildReport(resolveCrawlArtifacts(siteRoot), schemaPath);
+export const buildInventoryReport = (runDir: string, schemaPath: string, binding: RunBinding): InventoryReport =>
+  buildReport(readCrawlArtifacts(runDir, binding), schemaPath);
 
-export const buildInventory = (siteRoot: string, schemaPath: string): Inventory =>
-  buildInventoryReport(siteRoot, schemaPath).inventory;
+export const buildInventory = (runDir: string, schemaPath: string, binding: RunBinding): Inventory =>
+  buildInventoryReport(runDir, schemaPath, binding).inventory;
 
-const runSeoSpiderCrawl = async (targetUrl: string): Promise<void> => {
-  const command = ["bun", "run", "integration", "seo-spider", "pull", "--url", targetUrl];
-  const process = Bun.spawn(command, {
+export const runSeoSpiderCrawl = async (
+  targetUrl: string,
+  profile: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<PullCrawlRef> => {
+  const command = ["bun", "run", "integration", "seo-spider", "pull", "--url", targetUrl, "--config", profile];
+  const proc = Bun.spawn(command, {
     cwd: path.resolve(import.meta.dir, "../../../.."),
+    env,
     stdout: "pipe",
     stderr: "pipe",
   });
   const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(process.stdout).text(),
-    new Response(process.stderr).text(),
-    process.exited,
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+    proc.exited,
   ]);
-  if (exitCode !== 0) {
-    throw new Error(`SEO Spider crawl failed: ${JSON.stringify({ targetUrl, command, exitCode, stdout, stderr })}`);
+  const failure = (reason: string): Error =>
+    new Error(`SEO Spider pull output has no usable crawl binding (${reason}): ${JSON.stringify({ targetUrl, command, exitCode, stdout, stderr })}`);
+  if (exitCode !== 0) throw failure(`exit ${exitCode}`);
+  let result: unknown;
+  try {
+    result = JSON.parse(stdout);
+  } catch {
+    throw failure("stdout is not valid JSON");
   }
+  const binding = (typeof result === "object" && result !== null ? result : {}) as Record<string, unknown>;
+  const crawl = (typeof binding.crawl === "object" && binding.crawl !== null ? binding.crawl : {}) as Record<string, unknown>;
+  const { runId, path: crawlPath } = crawl;
+  if (typeof runId !== "string" || runId.trim() === "" || typeof crawlPath !== "string" || crawlPath.trim() === "") {
+    throw failure("result JSON lacks nonempty crawl.runId and crawl.path");
+  }
+  return { runId, crawlPath };
 };
 
 export const resolveCrawlSiteRoot = (targetUrl: string): string => getSeoSiteArtifactRoot(siteSlugFromUrl(targetUrl));
 
-const defaultDependencies: RedirectInventoryDependencies = {
-  runCrawl: runSeoSpiderCrawl,
-  resolveSiteRoot: resolveCrawlSiteRoot,
+const defaultResolveRunDir = (crawlPath: string): string => {
+  const resolved = path.resolve(repoRoot(), crawlPath);
+  const workspaceRoot = path.resolve(getSeoWorkspaceArtifactRoot());
+  if (resolved !== workspaceRoot && !resolved.startsWith(`${workspaceRoot}${path.sep}`)) {
+    throw new Error(`Pull result crawl.path escapes the seo workspace root: ${JSON.stringify({ crawlPath, workspaceRoot })}`);
+  }
+  return resolved;
 };
 
 const resolveArtifacts = async (
   options: RedirectInventoryOptions,
+  profile: string,
+  approvedProfiles: Record<string, string>,
   dependencies: RedirectInventoryDependencies,
-): Promise<CrawlArtifacts> => {
-  if (options.crawlRoot !== undefined) return readCrawlArtifacts(options.crawlRoot);
-  await dependencies.runCrawl(options.targetUrl);
-  return resolveCrawlArtifacts(dependencies.resolveSiteRoot(options.targetUrl));
+): Promise<{ artifacts: CrawlArtifacts; binding: RunBinding }> => {
+  const bindingFor = (runId: string): RunBinding => ({
+    runId,
+    targetUrl: options.targetUrl,
+    configProfile: profile,
+    approvedProfiles,
+  });
+  const resolve = dependencies.resolveRunDir ?? ((_runId, crawlPath) => defaultResolveRunDir(crawlPath!));
+  if (options.crawlRoot !== undefined && options.runId !== undefined) {
+    const runId = options.runId;
+    return { artifacts: readCrawlArtifacts(options.crawlRoot, bindingFor(runId)), binding: bindingFor(runId) };
+  }
+  if (options.runId !== undefined) {
+    const runId = options.runId;
+    const runDir = resolve(runId, path.join("seo", siteSlugFromUrl(options.targetUrl), "crawls", runId));
+    return { artifacts: readCrawlArtifacts(runDir, bindingFor(runId)), binding: bindingFor(runId) };
+  }
+  const ref = await (dependencies.runCrawl ?? ((url, prof) => runSeoSpiderCrawl(url, prof, dependencies.env)))(options.targetUrl, profile);
+  const runDir = resolve(ref.runId, ref.crawlPath);
+  return { artifacts: readCrawlArtifacts(runDir, bindingFor(ref.runId)), binding: bindingFor(ref.runId) };
+};
+
+const loadApprovedProfiles = (): Record<string, string> => {
+  const configPath = path.resolve(import.meta.dir, "../../../../integrations/seo-spider/config.yaml");
+  const parsed = yaml.load(fs.readFileSync(configPath, "utf8")) as { settings?: Record<string, unknown> };
+  return getSeoSpiderSettings(parsed.settings ?? {}).approvedProfiles;
 };
 
 export const createRedirectInventory = async (
   options: RedirectInventoryOptions,
-  dependencies: RedirectInventoryDependencies = defaultDependencies,
+  dependencies: RedirectInventoryDependencies = {},
 ): Promise<InventoryReport> => {
-  const report = buildReport(await resolveArtifacts(options, dependencies), options.schemaPath);
+  const profile = options.profile ?? "technical-audit-v1";
+  const approvedProfiles = loadApprovedProfiles();
+  if (!Object.hasOwn(approvedProfiles, profile)) {
+    throw new Error(`Refusing seo-spider crawl profile: ${JSON.stringify({ profile, approved: Object.keys(approvedProfiles) })}`);
+  }
+  if (options.crawlRoot !== undefined && options.runId === undefined) {
+    throw new Error(`--crawl-root requires --run-id: it names the local run folder to bind, not a crawl to run: ${JSON.stringify({ crawlRoot: options.crawlRoot })}`);
+  }
+  const { artifacts } = await resolveArtifacts(options, profile, approvedProfiles, dependencies);
+  const report = buildReport(artifacts, options.schemaPath);
   fs.mkdirSync(path.dirname(options.outputPath), { recursive: true });
   fs.writeFileSync(options.outputPath, `${JSON.stringify(report.inventory, null, 2)}\n`, "utf8");
   return report;
@@ -354,6 +434,8 @@ if (import.meta.main) {
     targetUrl: requireArg(args, "target-url"),
     outputPath,
     schemaPath: path.resolve(import.meta.dir, "../schemas/existing-url-inventory.schema.json"),
+    runId: args.get("run-id"),
+    profile: args.get("profile"),
     crawlRoot: args.get("crawl-root"),
   });
   console.log(JSON.stringify({ outputPath, summary: report.summary }));

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { TransportError, type SshExecOutcome } from '../_internal/ssh';
+import { sshExec, TransportError, type SshExecOutcome } from '../_internal/ssh';
 import type { IntegrationContext } from '../_internal/types';
 import seoSpider from '../seo-spider/index';
 import doctor from '../seo-spider/commands/doctor';
@@ -1272,5 +1272,59 @@ describe('seo-spider pull and resolve', () => {
     expect(manifest.files.map((file) => file.name)).toEqual(
       expect.arrayContaining(['internal_all.csv', 'url_all.csv', 'hreflang_all.csv', 'structured_data_all.csv'])
     );
+  });
+});
+
+describe('sshExec streaming', () => {
+  test('stream mode routes remote stdout and stderr to the parent stderr and keeps the buffers', async () => {
+    const stderrChunks: string[] = [];
+    const originalWrite = process.stderr.write.bind(process.stderr);
+    const spawned: Array<{ stdout: unknown; stderr: unknown }> = [];
+    const spawn = (args: string[], options: { cwd: string; stdout: string; stderr: string }) => {
+      spawned.push({ stdout: options.stdout, stderr: options.stderr });
+      return {
+        stdout: new ReadableStream<Uint8Array>({
+          start: (controller) => {
+            controller.enqueue(new TextEncoder().encode('remote progress line\n'));
+            controller.close();
+          }
+        }),
+        stderr: new ReadableStream<Uint8Array>({
+          start: (controller) => {
+            controller.enqueue(new TextEncoder().encode('remote warning line\n'));
+            controller.close();
+          }
+        }),
+        exited: Promise.resolve(0),
+        kill: () => {}
+      };
+    };
+    process.stderr.write = ((chunk: unknown, ...rest: unknown[]) => {
+      stderrChunks.push(String(chunk));
+      return true;
+    }) as typeof process.stderr.write;
+    try {
+      const outcome = await sshExec(
+        {
+          host: 'seo-vps',
+          user: 'crawlbot',
+          keyPath: 'C:/keys/id_ed25519',
+          command: 'echo hi',
+          stream: true
+        },
+        { spawn }
+      );
+      expect(outcome).toEqual({
+        kind: 'remote-exit',
+        stdout: 'remote progress line\n',
+        stderr: 'remote warning line\n',
+        exitCode: 0
+      });
+    } finally {
+      process.stderr.write = originalWrite;
+    }
+    expect(spawned).toEqual([{ stdout: 'pipe', stderr: 'pipe' }]);
+    expect(stderrChunks.join('')).toContain('remote progress line');
+    expect(stderrChunks.join('')).toContain('remote warning line');
   });
 });

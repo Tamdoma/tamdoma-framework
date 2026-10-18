@@ -105,6 +105,26 @@ export async function readProcessOutput(stream: ReadableStream<Uint8Array> | nul
   return await new Response(stream).text();
 }
 
+async function streamToStderr(stream: ReadableStream<Uint8Array> | null | undefined): Promise<string> {
+  if (!stream) {
+    return '';
+  }
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let captured = '';
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    const text = decoder.decode(value, { stream: true });
+    captured += text;
+    process.stderr.write(text);
+  }
+  captured += decoder.decode();
+  return captured;
+}
+
 function matchRetryable(stderr: string): SshTransportFailureReason | null {
   const normalized = stderr.toLowerCase();
   for (const signature of RETRYABLE_SIGNATURES) {
@@ -141,8 +161,8 @@ async function runAttempt(
   let timedOut = false;
   const proc = spawn(args, {
     cwd,
-    stdout: options.stream ? 'inherit' : 'pipe',
-    stderr: options.stream ? 'inherit' : 'pipe'
+    stdout: 'pipe',
+    stderr: 'pipe'
   });
 
   const timer = setTimeout(() => {
@@ -152,13 +172,13 @@ async function runAttempt(
 
   try {
     const [stdout, stderr, exitCode] = await Promise.all([
-      options.stream ? Promise.resolve('') : readProcessOutput(proc.stdout),
-      options.stream ? Promise.resolve('') : readProcessOutput(proc.stderr),
+      options.stream ? streamToStderr(proc.stdout) : readProcessOutput(proc.stdout),
+      options.stream ? streamToStderr(proc.stderr) : readProcessOutput(proc.stderr),
       proc.exited
     ]);
 
     if (options.stream) {
-      return { kind: 'remote-exit', stdout: '', stderr: '', exitCode };
+      return { kind: 'remote-exit', stdout, stderr, exitCode };
     }
     if (timedOut) {
       return { kind: 'timeout', stdout, stderr, exitCode, elapsedMs: Date.now() - start };
