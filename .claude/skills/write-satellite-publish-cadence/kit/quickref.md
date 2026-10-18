@@ -1,39 +1,50 @@
 # Write satellite network Drip Cadence Quickref
 
-This skill emits per-site maintenance idea bundles for satellite-network sites. It is an ideation engine only: it does not draft articles or execute links. The engine writes suggestion artifacts and an audit log; on a 0.4.0 ledger `--apply` commits one update cycle atomically, and on a 0.3.0 ledger it applies only the drip patch.
+This skill produces one network-level drip proposal for satellite-network sites. It is an ideation step only: it does not draft articles, execute links, run the cadence engine, or write the ledger.
 
-Primary output paths:
+Output path, resolved through `networkProposalPath(network_id)`:
 
-- `seo/satellite-network/<network_id>/<site_id>/09-maintenance/drip-suggestions.json`
-- `.spec/workspaces/seo/satellite-network/<network_id>/drip-cadence.log.jsonl`
+- `.spec/workspaces/seo/satellite-network/<network_id>/drip-proposal.json`
+
+Inputs:
+
+- `bun .claude/skills/write-satellite-publish-cadence/scripts/proposal-context.ts --network-id <network_id>` prints the run binding (`config_hash`, `ledger_updated_at`), each site's `full` or `typed_empty` classification, the per-class recency keys, the citation URLs from `00-network/citations.json`, and the banned and sibling domain sets. The producer uses that output verbatim.
+- `drip_cadence` in `.spec/workspaces/seo/satellite-network/<network_id>/satellite-network-config.json` supplies per-class caps, recency windows, and the `banned_outbound_domains` policy; defaults are documented in `data/cadence-defaults.json`. The min side of a configured range is guidance, not a validation boundary; the engine enforces only the max side.
+- Site pages come from `03-ia/sitemap.json` entries intersected with `04-content/weave-manifest.json` slugs, ordered as the sitemap lists them; each page body hashes from `04-content/pages/<slug>.md`.
+
+Proposal shape:
+
+- Run header: `network_id`, `generated_at`, `producer{skill, skill_version, model_used}`, and `input_binding{config_hash, ledger_updated_at}`.
+- `sites[]` covers every engine-processed site exactly once with `site_id`, `output_mode` (`full` or `typed_empty`), `persona_id`, and `persona_schema_version`. `typed_empty` entries carry `paused_reason` or `halt_evidence` and empty class arrays.
+- `new_article.dilutor_fit` and `dilutor_refresh.candidates` each carry at least one entry.
+- Every URL-bearing entry carries `source_url` and `rationale` or `authority_rationale`.
+
+The five suggestion classes are new articles, refresh-without-rewrite, within-site internal linking, outbound authority linking, and dilutor refresh. Satellite-network sites are never linked to each other. Authority and dilutor targets are citation URLs, minus banned and sibling domains.
+
+Curation:
+
+- New-article ideas carry `subject`, `title`, `slug`, and `group`; the slug is authored, never derived from the title. `group` comes from the same-site `03-ia/sitemap.json` `topic_hub` groups, sitemap order: `article` requires a nonempty group, `blog_post` (parent `/`) requires `group: null`.
+- Titles and slugs must not collide with any readable sitemap in ledger order; a collision is refused, never dropped silently.
+- The proposal is bound to the run's `config_hash` and `ledger_updated_at`, so a config edit or a ledger write invalidates it and the run refuses.
 
 Operator wrapper contract:
 
-- Run: `bun .claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts --network-id <network_id>`.
-- Dry run: add `--dry-run`; proposed bundles and the log entry print to stdout and no files are written. On a 0.4.0 ledger it still checks deployed-snapshot baseline agreement for cycle members.
-- `--force` bypasses quarterly cadence detection and records `trigger_reason: force_flag`.
-- `--apply` is required before `drip_state` or `drip_last_run_ts` are written to the ledger. On a 0.4.0 ledger it commits one update cycle plus the drip patch under the ledger lock before bundle bytes are written, and the run exits `UPDATE_CYCLE_OPEN` when a cycle is already open. An all-zero 0.4.0 run commits nothing.
-- A persona content hash change triggers a fresh run even when `drip_last_run_ts` is inside the current quarter and records `trigger_reason: persona_content_changed`.
-
-The five suggestion classes are new articles, refresh-without-rewrite, within-site internal linking, outbound authority linking, and dilutor refresh. All suggestions preserve `model_used`, `prompt_template_version`, `persona_id`, and `persona_schema_version`.
-
-Configuration and curation:
-
-- Per-class caps live in `.spec/workspaces/seo/satellite-network/<network_id>/satellite-network-config.json` under `drip_cadence`; defaults are documented in `data/cadence-defaults.json`.
-- Site pages come from `03-ia/sitemap.json` entries intersected with `04-content/weave-manifest.json` slugs, ordered as the sitemap lists them; each page body is hashed from `04-content/pages/<slug>.md` and feeds `source_body_sha256` on cycle ideas.
-- New-article drafts carry `subject`, `title`, `slug`, and `group`; the slug is authored on the suggestion, never derived from the title. `group` comes from the same-site `03-ia/sitemap.json` `topic_hub` groups, sitemap order: `article` requires nonempty `group`, `blog_post` (parent `/`) requires `group` null.
-- New-article drafts are pre-filtered on folded title plus exact slug seeded from every readable sitemap in ledger order; a duplicate drops and counts in `titles_dropped_duplicate` on the run log.
-- Approved authority pools must include `source_url`, `topic_category`, `authority_rationale`, and `last_curated_at` for every entry.
-- Review approved authority and dilutor pools quarterly, or immediately after a site is added to the network.
-- Banned outbound domains come from the `drip_cadence.banned_outbound_domains` policy in the control config; sibling domains derive from the network ledger's sites. Sibling network domains are never valid authority targets.
+- `/satellite-publish-cadence` dispatches this skill, then runs the engine once: `bun .claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts --network-id <network_id> --apply`.
+- The engine consumes `drip-proposal.json`, validates it, and commits one update cycle plus the drip patch under the ledger lock; the proposal file stays in place after commit.
+- The engine refuses to run while an update cycle is open (`UPDATE_CYCLE_OPEN`), and this skill refuses to overwrite a proposal in that state.
+- `--dry-run` on the engine reads and reports without committing. A dry run of this skill prints the proposal without writing it.
 
 Common failures:
 
-- `MISSING_INPUT`: required network config, ledger, persona, sitemap, weave manifest, page file, approved pool, or the `drip_cadence.banned_outbound_domains` policy key is absent.
-- `UPDATE_CYCLE_OPEN`: a 0.4.0 ledger already has an open update cycle; close it before rerunning.
-- `UPDATE_BASELINE_MISSING`: a cycle-member site has no deployed snapshot; publish the deploy snapshot first.
-- `UPDATE_BASELINE_MISMATCH`: the deployed snapshot disagrees with the last completed `09-deploy` output hash or the live `07-build/dist` tree hash; redeploy or republish the snapshot.
-- `SATELLITE_SIBLING_TARGET`: remove the sibling domain from the authority pool.
-- `BANNED_DOMAIN_TARGET`: remove the banned target from approved pools or the generated candidate set.
-- `AUTHORITY_POOL_EVIDENCE_MISSING`: fill the required evidence fields before rerunning.
-- `CAP_OVERFLOW`: lower generated suggestions or raise the configured per-quarter cap.
+- `MISSING_INPUT`: the ledger, persona, sitemap, weave manifest, page file, `drip_cadence.banned_outbound_domains` array, `config_hash`, or `ledger_updated_at` is absent, or `drip-proposal.json` is missing when the engine runs.
+- `UPDATE_CYCLE_OPEN`: the ledger already has an open update cycle; close it before rerunning.
+- `UPDATE_BASELINE_MISSING` / `UPDATE_BASELINE_MISMATCH`: a cycle-member site lacks a deployed snapshot, or that snapshot disagrees with the recorded build; redeploy or republish before rerunning.
+- `PROPOSAL_INVALID`: the proposal fails `data/drip-proposal.schema.json`.
+- `PROPOSAL_BINDING_MISMATCH`: `input_binding` disagrees with the ledger's `config_hash` or `ledger_updated_at`; rerun the producer.
+- `PROPOSAL_SITE_MISMATCH` / `PROPOSAL_PERSONA_MISMATCH` / `PROPOSAL_PAGE_UNKNOWN`: the site set, a persona id or schema version, or a page id disagrees with disk.
+- `UNKNOWN_CANDIDATE`: a proposed URL is not a citation URL for that network.
+- `SATELLITE_SIBLING_TARGET` / `BANNED_DOMAIN_TARGET`: the target domain is a sibling site or on the banned list.
+- `SELF_TARGET_INTERNAL_LINK` / `SELF_REPLACEMENT_DILUTOR`: the idea points a page or a dilutor at itself.
+- `RECENCY_VIOLATION` / `CAP_OVERFLOW` / `TITLE_COLLISION`: the idea repeats a recently suggested key, exceeds a configured maximum, or reuses a title or slug.
+
+A refusal leaves every file byte-unchanged.

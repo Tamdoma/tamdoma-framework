@@ -12,5 +12,6 @@ inputs:
 
 # Load Persona State
 
-Load each eligible site's persona artifact. Return persona content, `persona_id`, `persona_schema_version`, and a content hash for audit logging and wrapper persona-change detection.
+Load each processed site's `01-persona/persona.json`. Record `persona_id`, `persona_schema_version`, and a content hash.
 
+The engine refuses `PROPOSAL_PERSONA_MISMATCH` when a site entry disagrees with disk, so read the persona before writing the entry. The hash is for the run summary.

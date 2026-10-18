@@ -12,5 +12,8 @@ inputs:
 
 # Per Site
 
-Produce one site's drip suggestion bundle from resolved config, ledger classification, persona state, site pages, drip history, and approved pools. Full-output sites receive all five suggestion classes. Typed-empty sites receive schema-shaped artifacts with halt or pause evidence.
+Produce one `sites` entry. Take `site_id`, `output_mode`, `persona_id`, and `persona_schema_version` from the loaded context and persona state; they are read, never invented.
 
+`full` sites get all five classes: `new_articles`, `refresh_without_rewrite`, `internal_links`, `outbound_authority_links`, `dilutor_refreshes`. A class with nothing eligible is an empty array; that is valid.
+
+`typed_empty` sites get empty class arrays plus `paused_reason` or `halt_evidence` copied from the classification. They emit no ideas.

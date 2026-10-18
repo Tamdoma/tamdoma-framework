@@ -12,5 +12,6 @@ inputs:
 
 # Load Network Config
 
-Read the foundation network config and skill-local cadence defaults, then merge only declared per-network drip overrides. Record each override in run evidence. Do not invent a local schema-version regime; consume Leaf 1's declared schema version when available.
+Read the control-root `satellite-network-config.json` and the skill-local `data/cadence-defaults.json`, then apply only the per-network `drip_cadence` overrides that are declared. Consume the config's declared schema version; do not invent a local one.
 
+Per-class caps and configured ranges are guidance for how much to propose. The engine enforces the max side (`CAP_OVERFLOW`) and treats the min side as producer guidance, so under-production is valid. Banned outbound domains and sibling domains come from `prep/load-proposal-context`; do not read them twice from the config.

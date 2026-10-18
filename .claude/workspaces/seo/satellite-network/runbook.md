@@ -46,7 +46,7 @@ Alias-smoke-check status: the integration runner verifies that `getSkillByName('
 
 ## Publish Cadence
 
-`/satellite-publish-cadence` runs `write-satellite-publish-cadence/scripts/run-drip-cadence.ts` with `--network-id <network_id>`. The engine resolves every input through `lib/network-paths.ts`: the control-root `.spec/workspaces/seo/satellite-network/<network_id>/satellite-network-config.json`, the sibling `ledger.json`, and each cycle member's deployed snapshot set under `deployed/<site_id>/` in that same control root. Cadence caps, approved-pool paths, and the `drip_cadence.banned_outbound_domains` policy come from that config. Sibling exclusion derives from the ledger's site domains.
+`/satellite-publish-cadence` dispatches `write-satellite-publish-cadence` for the active network, then runs `write-satellite-publish-cadence/scripts/run-drip-cadence.ts` with `--network-id <network_id> --apply`. The producer writes `<networkControlRoot>/drip-proposal.json` bound to the run's `config_hash` and `ledger_updated_at`; the engine consumes that file and validates it before anything else. The engine resolves every input through `lib/network-paths.ts`: the control-root `.spec/workspaces/seo/satellite-network/<network_id>/satellite-network-config.json`, the sibling `ledger.json`, and each cycle member's deployed snapshot set under `deployed/<site_id>/` in that same control root. `drip_cadence` supplies cadence caps, recency windows, and the `banned_outbound_domains` policy; authority and dilutor candidates come from that network's `00-network/citations.json`. Sibling exclusion derives from the ledger's site domains. A missing proposal, a stale binding, or an open cycle refuses the run with a named code and no fallback.
 
 ## Resume
 
