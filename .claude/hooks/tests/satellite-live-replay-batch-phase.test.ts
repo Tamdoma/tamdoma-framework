@@ -57,9 +57,9 @@ function makeJobs(n: number): BatchChunkJob[] {
   }));
 }
 
-// --- AC1: chunked launches, max concurrency 4 then remainder ----------------
+// --- AC1: serial launches, one slot session at a time ----------------------
 
-test('six handoffs launch in chunks with at most 4 in flight', async () => {
+test('six handoffs launch one at a time', async () => {
   const consumer = { root: tempDir('batch-ac1-') };
   const paths = consumerPaths(consumer.root, 'net-ac1');
   const inFlightAtLaunch: number[] = [];
@@ -85,7 +85,7 @@ test('six handoffs launch in chunks with at most 4 in flight', async () => {
     },
   };
   const records = await runBatchChunk(consumer, paths, 'content-writing', makeJobs(6), seams);
-  expect(inFlightAtLaunch).toEqual([1, 2, 3, 4, 1, 2]);
+  expect(inFlightAtLaunch).toEqual([1, 1, 1, 1, 1, 1]);
   expect(released.length).toBe(6);
   expect(records.map((r) => r.session_id)).toEqual(['s1', 's2', 's3', 's4', 's5', 's6']);
 });
@@ -132,8 +132,8 @@ test('a settled-failed launcher throws after the chunk joins, chunk 2 never laun
     release: () => {},
   };
   await expect(runBatchChunk(consumer, paths, 'content-writing', makeJobs(6), seams)).rejects.toThrow('boom-slot-2');
-  expect(launched).toEqual([0, 1, 2, 3]); // chunk 2 (jobs 4-5) never started
-  expect(settled.slice(0, 4)).toEqual([true, true, true, true]); // all four joined
+  expect(launched).toEqual([0, 1]); // launches after the failed job never started
+  expect(settled.slice(0, 2)).toEqual([true, true]); // launched dones were joined
 });
 
 test('a later chunk failure retains every fulfilled session exactly once', async () => {
