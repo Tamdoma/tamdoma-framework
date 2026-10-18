@@ -11,7 +11,7 @@
       "order": 1,
       "component": "comp-hero-home",
       "variant": "base",
-      "rationale": "Awareness opener. The hero source carries headline, subheadline, button and click trigger. Base variant because no photo is supplied in batch mode and the image variant requires one. The button targets the form section fragment on the same page.",
+      "rationale": "Hero headline and subheadline lead, with the button and its click trigger directly beneath per the writer's designer notes. Base variant: no mockup or media is bound in batch mode, so no photo is assigned. The CTA scrolls to the on-page form, which is the page's only action.",
       "content_source": "hero",
       "shape": "hero",
       "binding": {
@@ -22,9 +22,10 @@
           "heading": { "ref": "hero" },
           "body": { "ref": "hero" },
           "ctaText": { "ref": "hero" },
-          "ctaHref": { "literal": "#form-section" }
+          "ctaHref": { "literal": "#form-section" },
+          "ctaNote": { "ref": "hero" }
         },
-        "shown": ["heading", "body", "ctaText", "ctaHref"]
+        "shown": ["heading", "body", "ctaText", "ctaHref", "ctaNote"]
       },
       "background": "",
       "decorations": [],
@@ -34,7 +35,7 @@
       "order": 2,
       "component": "comp-section-content",
       "variant": "base",
-      "rationale": "Problem statement is narrative prose, which is the prose path of comp-section-content.",
+      "rationale": "Problem statement is short narrative prose, so it takes the prose path of comp-section-content on the inherited canvas surface.",
       "content_source": "problem",
       "shape": "body-prose",
       "binding": {
@@ -42,7 +43,7 @@
         "sources": ["problem"],
         "component": "comp-section-content",
         "props": {
-          "body": { "ref": "problem" }
+          "body": { "ref": "problem#problem-statement" }
         },
         "shown": ["body"]
       },
@@ -54,7 +55,7 @@
       "order": 3,
       "component": "comp-section-content",
       "variant": "base",
-      "rationale": "Solution is a headline plus two paragraphs of prose. Paper surface separates the answer from the problem above it.",
+      "rationale": "Solution is a headline plus two prose paragraphs. comp-section-content carries it on the warm paper surface to separate the answer from the problem above.",
       "content_source": "solution",
       "shape": "body-prose",
       "binding": {
@@ -75,7 +76,7 @@
       "order": 4,
       "component": "comp-section-content",
       "variant": "base",
-      "rationale": "Three benefits would suit a feature grid, but the component map has no features component. Rendered as prose through comp-section-content. Missing component: comp-section-features with comp-block-feature-item.",
+      "rationale": "Three benefit headline-plus-copy items. The component map has no feature-list component, so comp-section-content renders the three benefits as prose items in writer order. Missing component: a feature-item block would fit this content better.",
       "content_source": "benefits",
       "shape": "body-prose",
       "binding": {
@@ -83,9 +84,9 @@
         "sources": ["benefits"],
         "component": "comp-section-content",
         "props": {
-          "body": { "ref": "benefits" }
+          "items": { "ref": ["benefits#primary-benefit", "benefits#benefit-2", "benefits#benefit-3"] }
         },
-        "shown": ["body"]
+        "shown": ["items"]
       },
       "background": "",
       "decorations": [],
@@ -95,7 +96,7 @@
       "order": 5,
       "component": "comp-section-content",
       "variant": "base",
-      "rationale": "Three numbered steps would suit a steps component, but the component map has none. Rendered as prose; the markdown numbered list keeps step order. Missing component: comp-steps-*.",
+      "rationale": "Three numbered steps under a headline. The component map has no process-steps component, so comp-section-content renders the ordered list through its prose path. Missing component: a steps component would fit this content better.",
       "content_source": "mechanism",
       "shape": "body-prose",
       "binding": {
@@ -116,25 +117,21 @@
       "order": 6,
       "component": "comp-section-content",
       "variant": "base",
-      "consumer": "proof",
-      "rationale": "Proof narrative: founder story as the largest proof element, the service line under its own label, then the two testimonials with their attributions, per the writer's designer notes. The stats slice of the same source renders in the next section. The map has no testimonial component, so testimonials stay in prose.",
+      "rationale": "Proof narrative: the founder About paragraph is the largest proof element with Priya Raman's name and role, the service line sits under its own label so it does not read as the free review's deliverable, and the two testimonials render smaller with their role-and-place attributions as written. The stats slice of the same source renders in the banded stats section that follows.",
       "content_source": "proof",
+      "consumer": "proof-story",
       "shape": "body-prose",
       "binding": {
-        "consumer_id": "proof",
+        "consumer_id": "proof-story",
         "sources": ["proof"],
         "component": "comp-section-content",
         "props": {
           "heading": { "ref": "proof#headline" },
-          "body": {
-            "ref": [
-              "proof#founder-story",
-              "proof#what-ledgerline-does-for-its-clients",
-              "proof#what-clients-say-about-working-with-ledgerline"
-            ]
-          }
+          "body": { "ref": "proof#founder-story" },
+          "serviceLine": { "ref": "proof#what-ledgerline-does-for-its-clients" },
+          "testimonials": { "ref": "proof#what-clients-say-about-working-with-ledgerline" }
         },
-        "shown": ["heading", "body"],
+        "shown": ["heading", "body", "serviceLine", "testimonials"],
         "shared_with": ["proof-stats"]
       },
       "background": "",
@@ -145,9 +142,9 @@
       "order": 7,
       "component": "comp-section-stats",
       "variant": "base",
-      "consumer": "proof-stats",
-      "rationale": "The proof source's two stat lines (client count and restaurants-only focus) render as stat callouts. The banded variant paints its own gradient surface.",
+      "rationale": "The proof stats (client count across 22 states, restaurants-only since 2019) are stat callouts, so comp-section-stats in its banded treatment renders them with comp-block-stat per item. The component paints its own gradient surface.",
       "content_source": "proof",
+      "consumer": "proof-stats",
       "shape": "stats",
       "binding": {
         "consumer_id": "proof-stats",
@@ -157,28 +154,23 @@
           "stats": { "ref": "proof#stats" }
         },
         "shown": ["stats"],
-        "shared_with": ["proof"]
+        "shared_with": ["proof-story"]
       },
-      "background": {
-        "component_owned": {
-          "component": "comp-section-stats",
-          "variant": "banded"
-        }
-      },
+      "background": { "component_owned": { "component": "comp-section-stats", "variant": "banded" } },
       "decorations": [],
-      "wrapper": null
+      "wrapper": "grid-3col"
     },
     {
       "order": 8,
-      "component": "comp-section-form",
+      "component": "comp-section-cta",
       "variant": "base",
-      "rationale": "The single conversion action: four fields (name, restaurant, POS system, email) and the submit label. Placed after proof and before the FAQ per the writer notes. The copy gives no delivery endpoint, so the action is a self-post to the offer route and delivery is UNVERIFIED. Hero and final CTA buttons target this section's fragment #form-section.",
+      "rationale": "The four-field form is the page's single action, placed after proof and before the FAQ per the writer's notes. The map has no form component, so comp-section-cta (needs-creation) carries the form; this composition defines its form props. The copy gives no delivery endpoint, so the form self-posts to the offer route and delivery stays UNVERIFIED.",
       "content_source": "form",
       "shape": "cta",
       "binding": {
         "consumer_id": "form",
         "sources": ["form"],
-        "component": "comp-section-form",
+        "component": "comp-section-cta",
         "props": {
           "heading": { "ref": "form#form-headline" },
           "body": { "ref": "form#lead-in" },
@@ -196,7 +188,7 @@
       "order": 9,
       "component": "comp-section-content",
       "variant": "base",
-      "rationale": "Five question-and-answer pairs would suit an FAQ accordion, but the component map has no FAQ component. Rendered as prose through comp-section-content. Missing component: comp-section-faq with comp-block-faq-item.",
+      "rationale": "Five objection questions with short answers. The component map has no FAQ component, so comp-section-content renders the question-and-answer pairs in writer order through its prose path. Missing component: an FAQ accordion or list would fit this content better.",
       "content_source": "faq",
       "shape": "body-prose",
       "binding": {
@@ -204,9 +196,17 @@
         "sources": ["faq"],
         "component": "comp-section-content",
         "props": {
-          "body": { "ref": "faq" }
+          "items": {
+            "ref": [
+              "faq#is-it-really-free",
+              "faq#what-do-i-get-back",
+              "faq#how-much-of-my-books-does-the-review-cover",
+              "faq#my-bookkeeper-already-does-my-books",
+              "faq#which-pos-systems-do-you-work-with"
+            ]
+          }
         },
-        "shown": ["body"]
+        "shown": ["items"]
       },
       "background": "",
       "decorations": [],
@@ -216,7 +216,7 @@
       "order": 10,
       "component": "comp-section-cta",
       "variant": "base",
-      "rationale": "The writer's own final CTA section: headline plus the same button label as the hero and form, targeting the form section fragment. Not an added CTA. Ink surface gives the closing band contrast.",
+      "rationale": "Writer-supplied final CTA, not an invented closing CTA. It uses the same button label as the hero and form and scrolls back to the on-page form. The ink surface sets it apart as the closing action.",
       "content_source": "final-cta",
       "shape": "cta",
       "binding": {

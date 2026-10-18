@@ -26,17 +26,20 @@
       "pages": ["landing-page"],
       "source": "wireframe"
     },
-    "proof": {
-      "canonicalDataKey": "proof",
+    "proof-story": {
+      "canonicalDataKey": "proof-story",
       "pages": ["landing-page"],
-      "source": "wireframe",
-      "consumerCountByPage": { "landing-page": 2 }
+      "source": "wireframe"
     },
     "proof-stats": {
       "canonicalDataKey": "proof-stats",
       "pages": ["landing-page"],
+      "source": "wireframe"
+    },
+    "proof": {
+      "pages": ["landing-page"],
       "source": "wireframe",
-      "sources": ["proof"]
+      "consumerCountByPage": { "landing-page": 2 }
     },
     "form": {
       "canonicalDataKey": "form",

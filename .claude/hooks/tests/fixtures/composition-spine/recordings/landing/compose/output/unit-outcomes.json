@@ -8,52 +8,40 @@
         "landing-page": {
           "unit_id": "landing-page",
           "kind": "ordinary",
-          "disposition": "complete",
+          "disposition": "unresolved",
           "request_id": "sha256:4b1948cf2278af593b54d01dc5e8b1842f5a07dc1c15c220616634a25fe4d914",
           "attempt_id": "landing-compositions-r1-b1",
           "artifact_revision": {
-            "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/custom/landing-page.json": "05631323df05ea0e8aaf7dbad058bc983d206da34a2c4bfe7cb47a69411c1b29"
+            "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/custom/landing-page.json": "b0d7a1521092db6f799702b9d485429740cbd86ae00c48ee284898ed33b767d6"
           },
           "input_revision": "sha256:7dffd830d2af7e14839a0ccb28014a59257ce5018bf6fb0690401f770a745196",
           "evidence": {
-            "log_path": "/.spec/workspaces/landing-pages/logs/design/design-compose-batch/2026-10-18-landing-compositions-r1-b1.md",
-            "result": "done",
-            "outputs": [
-              "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/custom/landing-page.json"
-            ],
+            "log_path": null,
+            "result": null,
+            "outputs": [],
             "findings": [
-              "No FAQ, features, or steps component in the component map; faq, benefits and mechanism render through comp-section-content as prose.",
-              "No form delivery endpoint in the copy; comp-section-form action is a self-post to /offer-a and delivery is UNVERIFIED.",
-              "Hero and final CTA target the same-page fragment #form-section (writer heading slug of the form section).",
-              "No wireframe or mockup; section order follows the unit's content_sources list. binding.shown is content-derived.",
-              "The proof source feeds two consumers: proof (comp-section-content) and proof-stats (comp-section-stats banded), split by H3 slices."
+              "log missing"
             ]
           },
-          "recorded_at": "2026-10-18T04:38:37.037Z",
+          "recorded_at": "2026-10-18T04:49:00.830Z",
           "attempts": [
             {
               "kind": "ordinary",
-              "disposition": "complete",
+              "disposition": "unresolved",
               "attempt_id": "landing-compositions-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/custom/landing-page.json": "05631323df05ea0e8aaf7dbad058bc983d206da34a2c4bfe7cb47a69411c1b29"
+                "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/custom/landing-page.json": "b0d7a1521092db6f799702b9d485429740cbd86ae00c48ee284898ed33b767d6"
               },
               "input_revision": "sha256:7dffd830d2af7e14839a0ccb28014a59257ce5018bf6fb0690401f770a745196",
               "evidence": {
-                "log_path": "/.spec/workspaces/landing-pages/logs/design/design-compose-batch/2026-10-18-landing-compositions-r1-b1.md",
-                "result": "done",
-                "outputs": [
-                  "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/custom/landing-page.json"
-                ],
+                "log_path": null,
+                "result": null,
+                "outputs": [],
                 "findings": [
-                  "No FAQ, features, or steps component in the component map; faq, benefits and mechanism render through comp-section-content as prose.",
-                  "No form delivery endpoint in the copy; comp-section-form action is a self-post to /offer-a and delivery is UNVERIFIED.",
-                  "Hero and final CTA target the same-page fragment #form-section (writer heading slug of the form section).",
-                  "No wireframe or mockup; section order follows the unit's content_sources list. binding.shown is content-derived.",
-                  "The proof source feeds two consumers: proof (comp-section-content) and proof-stats (comp-section-stats banded), split by H3 slices."
+                  "log missing"
                 ]
               },
-              "recorded_at": "2026-10-18T04:38:37.037Z"
+              "recorded_at": "2026-10-18T04:49:00.830Z"
             }
           ]
         }

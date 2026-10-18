@@ -1,91 +1,81 @@
 # Composition Validation Report
 
-Blueprint `advertising-landing-page`, offer `offer-a`. One composition checked: `custom/landing-page.json` (route `/offer-a`, 10 sections).
+Blueprint: advertising-landing-page. Offer: offer-a. Composition checked: `custom/landing-page.json` (route `/offer-a`).
 
 ## Coverage
-- CUSTOM pages: 1/1 covered (`landing-page` -> `custom/landing-page.json`)
+- CUSTOM pages: 1/1 covered (landing-page)
 - Template types: 0/0 covered
-- SECONDARY pages: 2 excluded (prose wrapper): `disclaimer`, `privacy-policy`
+- SECONDARY pages: 2 excluded (prose wrapper): disclaimer, privacy-policy
 
 ## Component References
 - All references valid: YES
 - Invalid references: none
-- Components used: `comp-hero-home`, `comp-section-content`, `comp-section-stats`, `comp-section-form`, `comp-section-cta`. All match the `comp-*` regex. No section uses `variant: image`.
+- Components used: comp-hero-home, comp-section-content, comp-section-stats, comp-section-cta. All are `needs-creation` in the component map.
 
 ## Path Safety
 - All paths safe: YES
-- Unsafe paths: none (the composition carries no `media_path`, `image`, `images[]` or `mediaSource`)
+- Unsafe paths: none. The composition carries no `media_path`, `images[]`, or `mediaSource` values.
 
 ## Structural Validation
 - All compositions well-formed: YES
 - Issues: none
-- `$schema` is `composition-v1`. Orders run 1 to 10 with no gaps. Every section has `component` and exactly one authority (`content_source`, single writer ID). No `props`, `images`, `videos` or `mediaSource` fields.
-- Backgrounds: `bodyBackground: canvas`, section backgrounds `paper` and `ink` all resolve to declared tokens.yaml backgrounds (`canvas`, `paper`, `ink`, `hero`). The stats section uses `component_owned` (`comp-section-stats` / `banded`). Empty strings inherit.
+- `$schema` composition-v1, 10 sections, order 1-10 with no gaps, one `content_source` authority per section, no `props`/`images`/`videos` fields.
+- Backgrounds: `bodyBackground: canvas` and section backgrounds `paper`, `ink` resolve to declared surfaces in tokens.yaml. Section 7 uses `component_owned` (comp-section-stats, banded).
 
 ## Atom Validation
-- Templates with atom decomposition: 0/0 (no template compositions)
+- Templates with atom decomposition: 0/0 (no templates)
 - All-content-body anti-pattern: none
 - Invalid atom references: none
 - Unregistered roles: none
 
 ## Section Shape Declaration
-- Legacy non-atom sections: 10/10 declare `shape`
-- Roles used: `hero`, `body-prose`, `stats`, `cta`. All resolve in `section-shape-contract.ts`.
-- The form section declares `shape: cta`, so the map's `consumes_shape: [form]` (not a public role) does not trigger `SECTION_SHAPE_UNDECLARED`.
+- Roles declared: hero, body-prose, stats, cta. All resolve in section-shape-contract.ts.
 
 ## Navigation Spec
-- Navigation spec present: NO (no IA `navigation.md` on this blueprint; gate skipped)
+- Navigation spec present: NO (no navigation.md on this blueprint, gate skipped)
 - All hrefs valid: N/A
 - All dropdown/mega-menu groups non-empty: N/A
 
 ## Family Assignment
 - Assignment check passed: YES (`family-membership.ts check --landing-census ... --offer-slug offer-a`, exit 0)
-- Result: families `{}`, custom `[landing-page]`, secondary `[disclaimer, privacy-policy]`
+- Result: custom [landing-page], secondary [disclaimer, privacy-policy], families {}
 - Errors: none
 
 ## Canonical Source Coherence
 - dataSource sections checked: 0
+- All canonical projections valid: YES (none present)
 - Props-only sections checked: 0
-- All canonical projections valid: YES (none declared)
 - Invalid canonical sources: none
 
 ## Canonical Section Coherence
 - canonical local-business sections checked: 0
-- All canonical section data valid: YES (no client-gallery, service-area-grid or `propsSource`)
+- All canonical section data valid: YES (none present)
 - Invalid canonical sections: none
 
 ## Composition Structure
 - Compositions checked: 1
-- All pages declare at most one geo surface: YES (0 geo surfaces)
+- All pages declare at most one geo surface: YES (zero geo surfaces)
 - Violations: none
 
 ## Orphan Section Coverage
-- Written pages checked: 1 (`landing-page.md`)
+- Written pages checked: 1 (landing-page.md, via the landing census)
 - All written sections referenced by a composition: YES
+- Census sections: Hero, Problem, Solution, Benefits, Mechanism, Proof, Form (CTA), FAQ (objections), Final CTA. Each maps to one declared source (hero, problem, solution, benefits, mechanism, proof, form, faq, final-cta). `proof` feeds two consumers: proof-story and proof-stats.
 - Orphan sections: none
-- The landing copy carries no `<!-- section: id -->` markers. The census (`read-landing-census.ts`, exit 0) is the section authority: its 9 sections (Hero, Problem, Solution, Benefits, Mechanism, Proof, Form (CTA), FAQ (objections), Final CTA) map 1:1 to the 9 declared sources `hero, problem, solution, benefits, mechanism, proof, form, faq, final-cta`. No declared source lacks a census section.
 
 ## Candidate Bindings
-- Pages checked: 1 (`landing-page` on `/offer-a`)
-- All candidate bindings pass: YES (`check-candidate-bindings.js ... - --landing-census ... --offer-slug offer-a`, exit 0)
+- Pages checked: 1 (landing-page)
+- All candidate bindings pass: YES (`check-candidate-bindings.js` exit 0, no finding lines)
 - Findings: none
-- No `--component-root` passed: every map entry is `needs-creation`, so no `astroComponent` is read.
 
 ## Action Function
 - Pages checked: 1 (same as Gate 12)
-- All action checks pass: YES (exit 0)
+- All action checks pass: YES
 - Findings: none
+- Contact checks skipped: no business profile under `/.spec/shared/business/`, so no `--phone`/`--email` values exist.
+- Forms provenance: no `forms.yaml` ledger exists, so `--forms-config` was not passed.
 - Delivery unverified: `UNVERIFIED offer-a form delivery-unverified /offer-a`
-- Contact checks skipped: no business profile exists under `/.spec/shared/business/`, so no `--phone`/`--email` was passed.
-- Form provenance skipped: no `forms.yaml` exists, so no `--forms-config`/`--intake-root` was passed. The form action is a self-post to `/offer-a` with delivery unproven.
-- No mockup was bound (`mockup_path: null` in manifest.yaml).
-
-## Vocabulary Manifest
-- Written: `_vocabulary-manifest.json` (version 2, 10 consumer rows)
-- The `proof` source feeds two consumers (`proof`, `proof-stats`). The source-keyed shadow row and the `proof` consumer row share the key `proof`, so the row carries both `canonicalDataKey: proof` and `consumerCountByPage: {landing-page: 2}`.
 
 ## Consistency Warnings
-- WARN: manifest key collision on `proof` (consumer ID equals its shared source ID). Merged into one row as described above. Non-blocking.
-- WARN: form delivery is UNVERIFIED and no business contact source exists to check phone/email.
-- WARN: the component map has no FAQ, features, steps or testimonial components. `faq`, `benefits`, `mechanism` and the proof testimonials render as prose through `comp-section-content`.
-- No chrome consistency check applies (no templates). No image assignments to check.
+- No template chrome to compare and no image assignments, so Gate 6 has nothing to flag.
+- Composer-recorded gaps (from section rationales, non-blocking): the component map has no feature-list, process-steps, FAQ, or form component. Benefits, mechanism, and FAQ render through comp-section-content, and the form renders through comp-section-cta.

@@ -2,14 +2,14 @@
   "case": "landing",
   "consumed_copy_recording": "client-voice-spine/landing/happy",
   "capture_command": "bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture-landing-composition.ts",
-  "source_revision": "a9185480a8ba216fe9f5e580168281c327693706",
-  "recorded_at": "2026-10-18T04:41:05.470Z",
+  "source_revision": "71320ad3a16ab1439f8953bfdaec493f6c011cf4",
+  "recorded_at": "2026-10-18T04:51:09.267Z",
   "claude_version": "2.1.302 (Claude Code)",
   "blueprint": "landing-pages/advertising-landing-page",
   "workspace": "landing-pages",
   "project": "offer-a",
   "artifact_root": ".spec/workspaces/landing-pages/deliverables/design/compositions/offer-a",
-  "case_wall_ms": 280031,
+  "case_wall_ms": 257984,
   "sessions": [
     {
       "label": "prep",
@@ -17,9 +17,9 @@
       "phase": "composition-maps-prep",
       "handoff_rel": ".spec/workspaces/landing-pages/orchestrator/handoffs/landing-compositions-prep.json",
       "operator_values": "prep/operator-values.json",
-      "session_id": "e2ce387a-b381-41c0-9454-dffe4bfcc01a",
-      "wall_ms": 51052,
-      "total_cost_usd": 0.46617060000000005,
+      "session_id": "fa4c7651-95b2-4e5f-8d1d-703050edeb07",
+      "wall_ms": 53056,
+      "total_cost_usd": 0.43705379999999994,
       "expected_child": {
         "model": "claude-opus-5-5",
         "effort": "medium"
@@ -31,9 +31,9 @@
       "phase": "composition-maps",
       "handoff_rel": ".spec/workspaces/landing-pages/orchestrator/handoffs/landing-compositions-r1-b1.json",
       "operator_values": null,
-      "session_id": "56e2ccb3-d1a0-4c56-a30c-17fb5a0970f5",
-      "wall_ms": 83083,
-      "total_cost_usd": 0.4752016,
+      "session_id": "e8efe55f-1b0f-4eb1-8d00-e8bf35c3fc11",
+      "wall_ms": 80078,
+      "total_cost_usd": 0.5100532,
       "expected_child": {
         "model": "claude-opus-5-5",
         "effort": "medium"
@@ -45,9 +45,9 @@
       "phase": "composition-maps-finalize",
       "handoff_rel": ".spec/workspaces/landing-pages/orchestrator/handoffs/landing-compositions-finalize.json",
       "operator_values": "finalize/operator-values.json",
-      "session_id": "85f17193-0c17-4795-962c-8323423e1233",
-      "wall_ms": 145144,
-      "total_cost_usd": 0.9139218000000001,
+      "session_id": "828fc925-a9dc-453e-8dfd-7f9d909aea1e",
+      "wall_ms": 124126,
+      "total_cost_usd": 0.8365082000000001,
       "expected_child": {
         "model": "claude-opus-5-5",
         "effort": "medium"
