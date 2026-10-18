@@ -1,0 +1,28 @@
+{
+  "capture_date": "2026-10-18",
+  "capture_command": "stream reuse: bytes copied from p3-d1-create (same create surface); the --location flag's live placement was proven separately by P5 probe probe-20261018-d1loc (--location enam, running_in_region ENAM, readiness.yaml proofs)",
+  "identity_label": "deploy registry tamdoma-primary",
+  "normalization": {
+    "method": "one format-preserving replacement map per run over every stream and written file, after the production redact()",
+    "kinds": [
+      "scratch-path",
+      "account-id",
+      "token-id",
+      "user-id",
+      "account-name",
+      "workers-dev-subdomain",
+      "home-path",
+      "email",
+      "signed-url"
+    ],
+    "unchanged": "probe-prefixed resource names and their IDs (synthetic, deleted after the run)"
+  },
+  "delegated_version": null,
+  "duration_seconds": 1.41,
+  "failure_ref": null,
+  "reproduced": null,
+  "notes": [
+    "wrangler.jsonc in cwd unchanged by the command",
+    "caller reads the id from the account list, not stdout (deploy-core.ts:2614, run-restore-drill.ts:214)"
+  ]
+}

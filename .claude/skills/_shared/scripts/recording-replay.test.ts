@@ -18,25 +18,27 @@ const read = (rel: string): string => fs.readFileSync(path.join(REPO, rel), 'utf
 
 test('criterion 1: every case resolves to its pin file and the pin content equals every case version', () => {
   const pins = [PAGES_PIN, STD_PIN, EMDASH_PIN];
-  const seen: string[] = [];
-  for (const pin of pins) {
-    const version = read(pin).trim();
-    const recordingsRoot = path.join(REPO, path.dirname(pin), 'recordings');
+  const versions = new Map(pins.map((pin) => [pin, read(pin).trim()]));
+  const recordingsRoots = new Set(pins.map((pin) => path.join(REPO, path.dirname(pin), 'recordings')));
+  const seen = new Set<string>();
+  for (const recordingsRoot of recordingsRoots) {
     expect(fs.existsSync(recordingsRoot)).toBe(true);
     for (const entry of fs.readdirSync(recordingsRoot, { recursive: true }) as string[]) {
       // Pending live captures (.capture-<ts>/) sit inside a case dir and are
-      // not canonical cases; hidden segments never count toward the 52.
+      // not canonical cases; hidden segments never count as cases.
       if (entry.split(path.sep).some((segment) => segment.startsWith('.'))) continue;
       if (!entry.endsWith('case.json')) continue;
       const casePath = path.join(recordingsRoot, entry);
       const caseJson = JSON.parse(fs.readFileSync(casePath, 'utf-8')) as { case: string; tool: string; version: string; pin_file: string };
-      if (path.basename(caseJson.pin_file) !== path.basename(pin)) continue;
-      expect(caseJson.version).toBe(version);
-      expect(caseJson.pin_file).toBe(pin);
-      seen.push(caseJson.case);
+      // Every canonical case must declare one of the known pins outright, so a
+      // new case can never be silently skipped the way the old basename filter
+      // dropped it, and there is no hardcoded inventory to rot.
+      expect(versions.get(caseJson.pin_file), `${entry} pin_file must be one of the known pins`).toBe(caseJson.version);
+      expect(seen.has(caseJson.case), `duplicate case name ${caseJson.case}`).toBe(false);
+      seen.add(caseJson.case);
     }
   }
-  expect(seen.length).toBe(52);
+  expect(seen.size).toBeGreaterThan(0);
 });
 
 test('criterion 2: a recorded success replays its exit code and streams exactly', () => {

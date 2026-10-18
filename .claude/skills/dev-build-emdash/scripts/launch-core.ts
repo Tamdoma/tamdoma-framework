@@ -33,10 +33,12 @@ import path from "node:path";
 import { load as loadYaml } from "js-yaml";
 import { readSecret } from "../../_shared/libraries/secret-env";
 import { collectConvertFitFindings } from "./lib/convert-fit";
+import { EMDASH_LOCATION_HINTS } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
 import type {
   DeployAccountsRegistry,
   ProjectDeployConfig,
 } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
+import type { BringUpDependencies } from "../../dev-cf-workers-deploy/scripts/deploy-core";
 
 export class CodedError extends Error {
   readonly code: string;
@@ -119,6 +121,19 @@ const validateDeployConfig = (raw: unknown): ProjectDeployConfig => {
   }
   if (worker["runtime"] !== undefined && worker["runtime"] !== "static" && worker["runtime"] !== "emdash") {
     throw new CodedError("LAUNCH_PREFLIGHT_FAILED", "deploy config worker.runtime must be static or emdash");
+  }
+  const emdash = worker["emdash"];
+  if (emdash !== undefined) {
+    if (!isRecord(emdash)) {
+      throw new CodedError("LAUNCH_PREFLIGHT_FAILED", "deploy config worker.emdash must be an object");
+    }
+    const location = emdash["location"];
+    if (location !== undefined && !EMDASH_LOCATION_HINTS.some((hint) => hint === location)) {
+      throw new CodedError(
+        "LAUNCH_PREFLIGHT_FAILED",
+        "deploy config worker.emdash.location must be one of " + EMDASH_LOCATION_HINTS.join(", "),
+      );
+    }
   }
   const review = raw["review"];
   if (review !== undefined) {
@@ -333,6 +348,7 @@ export interface LaunchDeps {
   closeGate: (client: CfRestClient, record: GateRecord, recordPath: string) => Promise<{ app_ids_absent: string[]; token_absent: boolean; closed_at: string }>;
   runPrep: (handoffPath: string) => Promise<unknown>;
   runBringUp: (handoffPath: string, deps?: { accessHeaders?: Record<string, string> }) => Promise<unknown>;
+  bringUpDeps?: BringUpDependencies;
   runSiteImport: (input: RunSiteImportInput) => Promise<ImportReceipt>;
   claimSetup: (siteUrl: string, headers: Record<string, string>, opts: ClaimSetupOpts) => Promise<ClaimSetupResult>;
   createCfRestClient: (account: ResolvedCloudflareAccount, dryRun: boolean) => CfRestClient;
@@ -560,6 +576,7 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
       runtime: "emdash",
       emdash_placement: { mode: "smart" },
       emdash_alert_inbox: adminEmail,
+      ...(config.worker.emdash?.location === undefined ? {} : { emdash_location: config.worker.emdash.location }),
       ...(config.worker.liveness_routes === undefined ? {} : { liveness_routes: config.worker.liveness_routes }),
       ...(config.worker.build_poll_budget_seconds === undefined ? {} : { build_poll_budget_seconds: config.worker.build_poll_budget_seconds }),
     },
@@ -651,7 +668,7 @@ export async function runLaunch(input: RunLaunchInput, deps: LaunchDeps): Promis
   const bringupStarted: LaunchJson = await readLaunchJson(launchJsonPath);
   bringupStarted.bringup = { startedAt: new Date().toISOString() };
   await writeLaunchJson(launchJsonPath, bringupStarted);
-  await deps.runBringUp(toRepoRelativePath(bringUpHandoffPath), { accessHeaders: bringUpHeaders });
+  await deps.runBringUp(toRepoRelativePath(bringUpHandoffPath), { accessHeaders: bringUpHeaders, ...(deps.bringUpDeps ?? {}) });
   const bringupJson: LaunchJson = await readLaunchJson(launchJsonPath);
   bringupJson.bringup = { startedAt: bringupStarted.bringup?.startedAt, commit, workerTag, at: new Date().toISOString() };
   await writeLaunchJson(launchJsonPath, bringupJson);

@@ -96,6 +96,7 @@
                 "additionalProperties": false
               },
               "emdash_alert_inbox": { "type": "string" },
+              "emdash_location": { "enum": ["wnam", "enam", "weur", "eeur", "apac", "oc"] },
               "offer_slug": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9-]+$" },
               "dry_run": { "type": "boolean" }
             },

@@ -5,6 +5,7 @@
   "cases": [
     { "name": "p3-version", "argv": ["--version"], "runnable": false },
     { "name": "p3-d1-create", "argv": ["d1", "create", "{db}"], "runnable": false, "resources": [{ "slot": "db", "kind": "d1-database", "name": "probe-20261016-c1-db" }] },
+    { "name": "p3-d1-create-location", "argv": ["d1", "create", "{db}", "--location", "{hint}"], "runnable": false, "resources": [{ "slot": "db", "kind": "d1-database", "name": "probe-20261018-d1loc" }] },
     { "name": "p3-d1-delete", "argv": ["d1", "delete", "{db}", "-y"], "runnable": false, "resources": [{ "slot": "db", "kind": "d1-database", "name": "probe-20261016-c1-db" }] },
     { "name": "p3-d1-execute-ordered", "argv": ["d1", "execute", "{db}", "--remote", "--file", "{sql}", "--yes"], "runnable": false, "resources": [{ "slot": "db", "kind": "d1-database", "name": "probe-20261016-c1-db" }] },
     { "name": "p3-d1-execute-fk-order", "argv": ["d1", "execute", "{db}", "--remote", "--file", "{sql}", "--yes"], "runnable": false, "resources": [{ "slot": "db", "kind": "d1-database", "name": "probe-20261016-c1-db-fk" }] },

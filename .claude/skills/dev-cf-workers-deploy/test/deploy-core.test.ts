@@ -1301,6 +1301,12 @@ test("owned-region manifest matches lifecycle ownership and resolves every schem
       owner: "bring_up",
       writers: ["bring_up"],
     },
+    emdash_location: {
+      path: ["worker", "emdash", "location"],
+      presence: "optional",
+      owner: "prep",
+      writers: ["prep"],
+    },
     uploads: {
       path: ["worker", "uploads"],
       presence: "optional",
@@ -5860,6 +5866,7 @@ const writeEmdashPrepHandoff = async (fixture: Fixture): Promise<void> => {
   handoff.inputs.runtime = "emdash";
   handoff.inputs.emdash_placement = { mode: "smart" };
   handoff.inputs.emdash_alert_inbox = "alerts@example.test";
+  handoff.inputs.emdash_location = "wnam";
   await writeJson(fixture.prepHandoffPath, handoff);
 };
 
@@ -6002,7 +6009,7 @@ const installEmdashSpawnStub = async (
     onCall?.(call);
     const isWrangler = (cmd[0] ?? "").endsWith("wrangler");
     const args = isWrangler ? cmd.slice(1).join(" ") : "";
-    if (isWrangler && args === "d1 create fixture-site-emdash") state.d1Created = true;
+    if (isWrangler && args === "d1 create fixture-site-emdash --location wnam") state.d1Created = true;
     if (isWrangler && args === "kv namespace create fixture-site-emdash-session") state.kvCreated = true;
     if (isWrangler && args === "r2 bucket create fixture-site-emdash-media") state.r2Created = true;
     if (isWrangler) {
@@ -6252,7 +6259,7 @@ describe("emdash bring_up", () => {
     expect(dryRunCall).toBeDefined();
     expect(calls.map((call) => call.cmd.slice(1).join(" "))).toEqual([
       "--version",
-      "d1 create fixture-site-emdash",
+      "d1 create fixture-site-emdash --location wnam",
       "kv namespace create fixture-site-emdash-session",
       "r2 bucket create fixture-site-emdash-media",
       "run build",
@@ -6471,6 +6478,147 @@ describe("emdash bring_up", () => {
     const argvSeen = calls.map((call) => call.cmd.slice(1).join(" "));
     expect(argvSeen[argvSeen.length - 1]).toBe("deploy");
     expect(argvSeen.filter((argv) => argv.startsWith("secret put"))).toEqual([]);
+  });
+});
+
+describe("d1-location", () => {
+  const locationBringUpDeps = (client: CfRestClient): Parameters<typeof runBringUp>[1] => ({
+    createCfRestClient: () => client,
+    resolveTransportRemote: async () => ({ mode: "configured", name: "origin" }),
+    commitExactFiles: async () => "commit-sha-1",
+    pushProductionBranch: async () => true,
+    verifyRemoteProductionCommit: async () => true,
+  });
+
+  const writeEmdashPrepHandoffWithoutLocation = async (fixture: Fixture): Promise<void> => {
+    const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as {
+      inputs: Record<string, unknown>;
+    };
+    handoff.inputs.runtime = "emdash";
+    handoff.inputs.emdash_placement = { mode: "smart" };
+    handoff.inputs.emdash_alert_inbox = "alerts@example.test";
+    await writeJson(fixture.prepHandoffPath, handoff);
+  };
+
+  test("criterion 1: allocation passes --location wnam on the d1 create and a listed D1 needs no location", async () => {
+    const fixture = await createFixture("d1-location-create");
+    await prepareEmdashBringUpFixture(fixture);
+    setEmdashEnv();
+    const state: EmdashFakeState = { d1Created: false, kvCreated: false, r2Created: false };
+    const calls: EmdashSpawnCall[] = [];
+    const client = emdashBringUpClient(state, []);
+    await installEmdashSpawnStub(state, calls);
+    installEmdashFetchStub();
+    Bun.sleep = (async () => {}) as typeof Bun.sleep;
+
+    const evidence = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), locationBringUpDeps(client));
+
+    expect(calls.map((call) => call.cmd.slice(1).join(" "))).toContain("d1 create fixture-site-emdash --location wnam");
+    expect(evidence.emdash_d1_location).toBe("wnam");
+    expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+
+    const reuseFixture = await createFixture("d1-location-reuse");
+    await writeEmdashPrepHandoffWithoutLocation(reuseFixture);
+    await writeEmdashWorkerEntry(reuseFixture.projectRoot);
+    await runPrep(repoRelativePath(reuseFixture.prepHandoffPath));
+    await writeEmdashDeployedReceipt(reuseFixture.projectRoot);
+    await writeEmdashRegistry(reuseFixture);
+    const reuseConfig = load(await readFile(reuseFixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    reuseConfig.worker.emdash = {
+      ...(reuseConfig.worker.emdash as EmdashConfig),
+      resources: {
+        d1_database_id: "listed-d1-uuid",
+        session_kv_id: "listed-kv-id",
+        worker_tag: "worker-tag-1",
+      },
+    };
+    reuseConfig.builds = { ...reuseConfig.builds, repo_connection_uuid: "repo-connection-1", production_trigger_uuid: "production-trigger-1", preview_trigger_uuid: "preview-trigger-1" };
+    await writeYaml(reuseFixture.projectConfigPath, reuseConfig);
+    const reuseBringUpHandoff = JSON.parse(await readFile(reuseFixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+    delete reuseBringUpHandoff.inputs.dry_run;
+    await writeJson(reuseFixture.bringUpHandoffPath, reuseBringUpHandoff);
+    setEmdashEnv();
+    const reuseState: EmdashFakeState = { d1Created: true, kvCreated: true, r2Created: true };
+    const reuseCalls: EmdashSpawnCall[] = [];
+    const reuseClient = emdashBringUpClient(reuseState, []);
+    reuseClient.listD1Databases = async () => [{ uuid: "listed-d1-uuid", name: "fixture-site-emdash" }];
+    reuseClient.listKvNamespaces = async () => [{ id: "listed-kv-id", title: "fixture-site-emdash-session" }];
+    await installEmdashSpawnStub(reuseState, reuseCalls);
+    installEmdashFetchStub();
+
+    await runBringUp(repoRelativePath(reuseFixture.bringUpHandoffPath), locationBringUpDeps(reuseClient));
+
+    expect(reuseCalls.map((call) => call.cmd.slice(1).join(" ")).some((argv) => argv.startsWith("d1 create"))).toBe(false);
+  });
+
+  test("criterion 2: no stored location and no existing D1 halts INVALID_CONFIG naming worker.emdash.location before any create", async () => {
+    const fixture = await createFixture("d1-location-refusal");
+    await writeEmdashPrepHandoffWithoutLocation(fixture);
+    await writeEmdashWorkerEntry(fixture.projectRoot);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    await writeEmdashDeployedReceipt(fixture.projectRoot);
+    await writeEmdashRegistry(fixture);
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    config.builds = { ...config.builds, repo_connection_uuid: "repo-connection-1", production_trigger_uuid: "production-trigger-1", preview_trigger_uuid: "preview-trigger-1" };
+    await writeYaml(fixture.projectConfigPath, config);
+    const bringUpHandoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+    delete bringUpHandoff.inputs.dry_run;
+    await writeJson(fixture.bringUpHandoffPath, bringUpHandoff);
+    const configBefore = await readFile(fixture.projectConfigPath, "utf8");
+    setEmdashEnv();
+    const state: EmdashFakeState = { d1Created: false, kvCreated: false, r2Created: false };
+    const calls: EmdashSpawnCall[] = [];
+    await installEmdashSpawnStub(state, calls);
+    installEmdashFetchStub();
+
+    const error = await runBringUp(repoRelativePath(fixture.bringUpHandoffPath), locationBringUpDeps(emdashBringUpClient(state, []))).then(
+      () => { throw new Error("expected INVALID_CONFIG location refusal"); },
+      (reason) => reason as DeployHalt,
+    );
+
+    expect(error).toBeInstanceOf(DeployHalt);
+    expect(error.code).toBe("INVALID_CONFIG");
+    expect(JSON.stringify({ ...error.context, message: error.message })).toContain("worker.emdash.location");
+    const argvSeen = calls.map((call) => call.cmd.slice(1).join(" "));
+    expect(argvSeen.filter((argv) => argv.includes(" create") || argv.startsWith("d1 create") || argv.startsWith("kv namespace create") || argv.startsWith("r2 bucket create"))).toEqual([]);
+    expect(await readFile(fixture.projectConfigPath, "utf8")).toBe(configBefore);
+  });
+
+  test("criterion 4: the schema accepts each hint and an absent field, and refuses other values", async () => {
+    const fixture = await createFixture("d1-location-schema");
+    await writeEmdashPrepHandoffWithoutLocation(fixture);
+    await writeEmdashWorkerEntry(fixture.projectRoot);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    const emdash = config.worker.emdash as EmdashConfig;
+    expect(emdash.location).toBeUndefined();
+    expect(validateWithSchema(projectDeploySchema, config)).toBe(true);
+    for (const hint of ["wnam", "enam", "weur", "eeur", "apac", "oc"] as const) {
+      const candidate: ProjectDeployConfig = { ...config, worker: { ...config.worker, emdash: { ...emdash, location: hint } } };
+      expect(validateWithSchema(projectDeploySchema, candidate)).toBe(true);
+    }
+    for (const bad of ["moon", "EU", "enam-weur", 42, null]) {
+      const candidate = { ...config, worker: { ...config.worker, emdash: { ...emdash, location: bad } } };
+      expect(validateWithSchema(projectDeploySchema, candidate)).toBe(false);
+    }
+  });
+
+  test("criterion 5: a prep rerun keeps the stored location over a different handoff hint", async () => {
+    const fixture = await createFixture("d1-location-prep-rerun");
+    await writeEmdashPrepHandoff(fixture);
+    await writeEmdashWorkerEntry(fixture.projectRoot);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+    const firstConfig = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    expect(firstConfig.worker.emdash?.location).toBe("wnam");
+
+    const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: Record<string, unknown> };
+    handoff.inputs.emdash_location = "eeur";
+    await writeJson(fixture.prepHandoffPath, handoff);
+    await runPrep(repoRelativePath(fixture.prepHandoffPath));
+
+    const secondConfig = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+    expect(secondConfig.worker.emdash?.location).toBe("wnam");
+    expect(validateWithSchema(projectDeploySchema, secondConfig)).toBe(true);
   });
 });
 

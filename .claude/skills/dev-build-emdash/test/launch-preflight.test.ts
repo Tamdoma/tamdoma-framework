@@ -321,6 +321,26 @@ test("fit check: findings refuse once, deploy config and evidence byte-unchanged
   expect((await readdir(fix.evidenceDir)).sort()).toEqual(evidenceBefore);
 });
 
+test("d1-location: an intake worker.emdash.location outside the six hints is refused at the launch boundary", async () => {
+  const fix = await setupCompleteFixture();
+  // The copied fixture's [slug].astro imports comp-hero-location, which the composition
+  // map's declared comp-hero replacement drops: the launch fit gate refuses it (red at
+  // base). Dropping it keeps this refusal at the location boundary.
+  const slugPath = path.join(fix.projectRoot, "src", "pages", "locations", "[slug].astro");
+  const slugSource = await readFile(slugPath, "utf8");
+  await writeFile(slugPath, slugSource.replace(/import CompHeroLocation[^\n]*\n/, "").replace(/<CompHeroLocation[^/]*\/>\n/, ""));
+  const deployRaw = loadYaml(await readFile(fix.deployConfigPath, "utf8")) as Record<string, unknown>;
+  (deployRaw["worker"] as Record<string, unknown>)["emdash"] = { location: "moon" };
+  await writeFile(fix.deployConfigPath, dumpYaml(deployRaw, { lineWidth: 120, noRefs: true }));
+  const configBefore = await readFile(fix.deployConfigPath, "utf8");
+
+  const error = await captureCoded(() => runLaunchPreflight(fix));
+
+  expect(error.code).toBe("LAUNCH_PREFLIGHT_FAILED");
+  expect(error.message).toContain("worker.emdash.location");
+  expect(await readFile(fix.deployConfigPath, "utf8")).toBe(configBefore);
+});
+
 test("AC4 pin: exact equal passes, range or unequal halts EMDASH_PIN_INVALID", async () => {
   const writePkg = async (deps: Record<string, string>): Promise<string> => {
     const root = await mkdtemp(path.join(os.tmpdir(), "pin-"));

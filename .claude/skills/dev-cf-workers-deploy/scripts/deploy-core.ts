@@ -38,6 +38,7 @@ import {
   DnsRecord,
   EmdashConfig,
   EmdashEntryProof,
+  EmdashLocationHint,
   EmdashPreflightEvidence,
   EmdashResources,
   GoLiveEvidence,
@@ -464,6 +465,9 @@ const projectConfigFromPrep = async (
         "validation/preflight",
         { member: "emdash_alert_inbox" },
       ),
+      ...(preserved.emdash_location === undefined && handoff.inputs.emdash_location === undefined
+        ? {}
+        : { location: preserved.emdash_location ?? handoff.inputs.emdash_location }),
       ...(preserved.emdash_resources === undefined ? {} : { resources: preserved.emdash_resources }),
     }
     : undefined;
@@ -2770,8 +2774,9 @@ const allocateEmdashResources = async (
   wrangler: WranglerRunner,
   emdash: EmdashConfig,
   dryRun: boolean,
-): Promise<EmdashResources> => {
+): Promise<{ resources: EmdashResources; d1_location: EmdashLocationHint | null }> => {
   const persisted = emdash.resources ?? {};
+  let d1Location: EmdashLocationHint | null = null;
 
   const listedD1 = await client.listD1Databases();
   const persistedD1 = persisted.d1_database_id;
@@ -2783,7 +2788,14 @@ const allocateEmdashResources = async (
       d1DatabaseId = persistedD1;
     } else {
       if (!listedD1.some((entry) => entry.name === emdash.d1_database_name)) {
-        await runAllocationCommand(wrangler, ["d1", "create", emdash.d1_database_name], "d1");
+        const location = emdash.location ?? halt(
+          "INVALID_CONFIG",
+          "creating a new emdash d1 database requires a location hint",
+          "bring_up/allocation",
+          { config_path_hint: "worker.emdash.location" },
+        );
+        d1Location = location;
+        await runAllocationCommand(wrangler, ["d1", "create", emdash.d1_database_name, "--location", location], "d1");
       }
       d1DatabaseId = (await client.listD1Databases())
         .find((entry) => entry.name === emdash.d1_database_name)?.uuid
@@ -2824,7 +2836,7 @@ const allocateEmdashResources = async (
     halt("EMDASH_RESOURCE_CREATE_FAILED", "r2 bucket was not found after create", "bring_up/allocation", { surface: "r2" });
   }
 
-  return { d1_database_id: d1DatabaseId, session_kv_id: sessionKvId };
+  return { resources: { d1_database_id: d1DatabaseId, session_kv_id: sessionKvId }, d1_location: d1Location };
 };
 
 const persistEmdashResources = async (
@@ -2964,7 +2976,8 @@ const runEmdashBringUp = async (context: EmdashBringUpContext): Promise<BringUpE
   const workerTag = dryRun ? "dry-run-worker-tag" : workerTagFor(await client.listWorkerScripts(), config.worker.name);
   recovery.worker_tag = workerTag;
   const wrangler = createWranglerRunner(account, dryRun, projectRoot);
-  const resources = await allocateEmdashResources(client, wrangler, emdash, dryRun);
+  const allocation = await allocateEmdashResources(client, wrangler, emdash, dryRun);
+  const { resources } = allocation;
   config = await persistEmdashResources(handoff.inputs.project_config_path, config, emdash, { ...resources, worker_tag: workerTag });
   const wranglerConfig = renderEmdashWranglerConfig({
     name: config.worker.name,
@@ -3081,6 +3094,7 @@ const runEmdashBringUp = async (context: EmdashBringUpContext): Promise<BringUpE
     emdash_resources: { d1_database_id: resources.d1_database_id, session_kv_id: resources.session_kv_id },
     ...(emdashAccount === null ? {} : { emdash_secret_names: emdashAccount.workerSecretEnvs }),
     emdash_bun_version: emdash.bun_version,
+    emdash_d1_location: allocation.d1_location,
     ...(productionTriggerUuid === null ? {} : { preview_trigger_removed: previewTriggerRemoved }),
     ...(livenessCheck.skipped ? {} : { first_response_seconds: livenessCheck.duration_seconds }),
     ...(entryProof === null ? {} : { emdash_entry_proof: entryProof }),

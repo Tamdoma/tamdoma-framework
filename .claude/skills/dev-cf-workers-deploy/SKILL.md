@@ -143,6 +143,10 @@ inputs:
     - key: emdash_alert_inbox
       type: string
       description: "Prep-only per-project alert inbox. Required when `runtime: emdash`."
+    - key: emdash_location
+      type: enum
+      values: [wnam, enam, weur, eeur, apac, oc]
+      description: "Prep-only D1 location hint recorded as `worker.emdash.location`. Required when bring-up must create the D1 database; reuse needs none."
     - key: offer_slug
       type: string
       description: "Bound offer slug on prep, bring_up or go_live. Runs join mode on the recorded hub; absent runs today's create flow."

@@ -42,6 +42,17 @@ inputs:
   - key: emdash_alert_inbox
     type: string
     description: "Prep-only per-project alert inbox. Required when `runtime: emdash`."
+  - key: emdash_location
+    type: enum
+    values:
+    - wnam
+    - enam
+    - weur
+    - eeur
+    - apac
+    - oc
+    description: "Prep-only D1 location hint recorded as `worker.emdash.location`. Required
+      when bring-up must create the D1 database; reuse needs none."
   variants:
   - when:
       deploy_action: prep

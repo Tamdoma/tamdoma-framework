@@ -134,6 +134,7 @@
         },
         "emdash_secret_names": { "type": "array", "items": { "type": "string" } },
         "emdash_bun_version": { "type": "string" },
+        "emdash_d1_location": { "type": ["string", "null"] },
         "preview_trigger_removed": { "type": "boolean" },
         "first_response_seconds": { "type": "number" },
         "emdash_entry_proof": {

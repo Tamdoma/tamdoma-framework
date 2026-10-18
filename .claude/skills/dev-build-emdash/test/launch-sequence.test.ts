@@ -1,11 +1,14 @@
 import { afterEach, expect, test } from "bun:test";
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile, readdir } from "node:fs/promises";
+import { chmod, cp, mkdir, mkdtemp, readFile, rm, writeFile, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { dump as dumpYaml, load as loadYaml } from "js-yaml";
-import { CodedError, recoverGateClose, runLaunch, toRepoRelativePath } from "../scripts/launch-core";
+import { CodedError, recoverGateClose, runLaunch, runLaunchPreflight, toRepoRelativePath } from "../scripts/launch-core";
 import type { LaunchDeps, LaunchJson } from "../scripts/launch-core";
+import { runBringUp as runBringUpReal, runPrep as runPrepReal } from "../../dev-cf-workers-deploy/scripts/deploy-core";
+import type { BringUpDependencies, ProjectDeployConfig } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
+import { wranglerAnswer, wranglerProc } from "../../dev-cf-workers-deploy/test/wrangler-replay";
 import { accessHeaders, emdashHeadersValue } from "../../dev-cf-workers-deploy/scripts/libraries/access-gate";
 import type { AccessCredentials, GatePlan, GateProof, GateRecord } from "../../dev-cf-workers-deploy/scripts/libraries/access-gate";
 import type { CfRestClient } from "../../dev-cf-workers-deploy/scripts/libraries/cf-rest";
@@ -861,4 +864,187 @@ test("recovery closes when launch records claim", async () => {
   const result = await recoverGateClose({ evidenceDir: fixture.evidenceDir, recordPath }, { closeGate: closeGate as unknown as LaunchDeps["closeGate"], createCfRestClient });
   expect(result.closed).toBe(true);
   expect(closeCalls).toBe(1);
+});
+test("d1-location criterion 6: a location-only intake reaches allocation as --location wnam and a rerun keeps the stored location", async () => {
+  const fixture = await setupFixture();
+  // The copied fixture's [slug].astro imports comp-hero-location, which the composition
+  // map's declared comp-hero replacement drops: the launch fit gate refuses it (red at
+  // base). Dropping it makes the intake launch-fit without touching this leaf's surface.
+  const slugPath = path.join(fixture.projectRoot, "src", "pages", "locations", "[slug].astro");
+  const slugSource = await readFile(slugPath, "utf8");
+  await writeFile(slugPath, slugSource.replace(/import CompHeroLocation[^\n]*\n/, "").replace(/<CompHeroLocation[^/]*\/>\n/, ""));
+  const registryJson = JSON.parse(await readFile(fixture.registryPath, "utf8")) as { accounts: Array<Record<string, unknown>> };
+  const registryEmdash = registryJson.accounts[0]!["emdash"] as Record<string, unknown>;
+  registryEmdash["footer_label_env"] = "TEST_U4_FOOTER_LABEL";
+  registryEmdash["worker_secret_envs"] = [];
+  await writeFile(fixture.registryPath, JSON.stringify(registryJson, null, 2) + String.fromCharCode(10));
+  process.env["TEST_U4_FOOTER_LABEL"] = "U4 Footer";
+  process.env["TEST_U4_BUILD_TOKEN_UUID"] = "u4-build-token-uuid";
+  process.env["TEST_U4_GITHUB_REPO_TOKEN"] = "u4-github-token";
+  // runPrep ignores registry_path and reads the spec-layout deploy-accounts registry at
+  // dirname^4(project_config_path)/shared/infrastructure/deploy-accounts.yaml, so the
+  // launch config must sit four directories under the repo-override scratch root and the
+  // registry must exist at the sibling spec path, mirroring .spec/workspaces/<w>/infrastructure.
+  const specConfigPath = path.join(fixture.repoRoot, "spec", "workspaces", "website", "infrastructure", "deploy.yaml");
+  const specAccountsPath = path.join(fixture.repoRoot, "spec", "shared", "infrastructure", "deploy-accounts.yaml");
+  await mkdir(path.dirname(specConfigPath), { recursive: true });
+  await mkdir(path.dirname(specAccountsPath), { recursive: true });
+  await writeFile(specAccountsPath, dumpYaml({
+    _schema_version: "1.0.0",
+    accounts: [{
+      label: "tamdoma-primary",
+      cf_account_id_env: CF_ACCOUNT_ENV,
+      cf_api_token_env: CF_TOKEN_ENV,
+      github_owner: "fixture-owner",
+      github_provider_account_id: "12345",
+      workers_dev_subdomain: "fixture-subdomain",
+      build_token_uuid_env: "TEST_U4_BUILD_TOKEN_UUID",
+      github_token_env: "TEST_U4_GITHUB_REPO_TOKEN",
+      emdash: {
+        email_sender_domain_env: SENDER_ENV,
+        admin_email_env: ADMIN_ENV,
+        footer_label_env: "TEST_U4_FOOTER_LABEL",
+        worker_secret_envs: [],
+      },
+    }],
+  }, { lineWidth: 120, noRefs: true }));
+  const deployYaml = loadYaml(await readFile(fixture.deployConfigPath, "utf8")) as Record<string, unknown>;
+  (deployYaml["worker"] as Record<string, unknown>)["emdash"] = { location: "wnam" };
+  await writeFile(specConfigPath, dumpYaml(deployYaml, { lineWidth: 120, noRefs: true }));
+  await mkdir(path.join(fixture.projectRoot, "src"), { recursive: true });
+  await writeFile(path.join(fixture.projectRoot, "src", "worker.ts"), "export default { fetch: () => new Response('ok') };\n");
+  const wranglerShimPath = path.join(fixture.projectRoot, "node_modules", ".bin", "wrangler");
+  await mkdir(path.dirname(wranglerShimPath), { recursive: true });
+  await writeFile(wranglerShimPath, "#!/bin/sh\nexit 0\n");
+  await chmod(wranglerShimPath, 0o755);
+  await mkdir(path.join(fixture.projectRoot, ".wrangler", "deploy"), { recursive: true });
+  await writeFile(
+    path.join(fixture.projectRoot, ".wrangler", "deploy", "config.json"),
+    JSON.stringify({ configPath: "../../dist/server/wrangler.json" }),
+  );
+  await mkdir(path.join(fixture.projectRoot, "dist", "server"), { recursive: true });
+  await writeFile(path.join(fixture.projectRoot, "dist", "server", "wrangler.json"), JSON.stringify({
+    main: "entry.mjs",
+    d1_databases: [{ binding: "DB", database_id: "launch-d1-id" }],
+    kv_namespaces: [{ binding: "SESSION", id: "launch-kv-id" }],
+    r2_buckets: [{ binding: "MEDIA", bucket_name: `${fixture.workerName}-emdash-media` }],
+    images: { binding: "IMAGES" },
+    send_email: [{ name: "EMAIL" }],
+  }));
+  await writeFile(path.join(fixture.projectRoot, "dist", "server", "entry.mjs"), "export default {};\n");
+  const bringUpState = { d1: false, kv: false, r2: false };
+  const wranglerCalls: string[][] = [];
+  const wranglerPin = ".claude/skills/dev-cf-workers-deploy/data/wrangler-emdash-version.txt";
+  const pinVersion = (await readFile(wranglerPin, "utf8")).trim();
+  Bun.spawn = ((input: Parameters<typeof Bun.spawn>[0]): ReturnType<typeof Bun.spawn> => {
+    const cmd = Array.isArray(input) ? [...input] : [...input.cmd];
+    const isWrangler = (cmd[0] ?? "").endsWith("wrangler");
+    const args = isWrangler ? cmd.slice(1).map(String) : [];
+    if (isWrangler) wranglerCalls.push(args);
+    if (isWrangler && args.join(" ") === `d1 create ${fixture.workerName}-emdash --location wnam`) bringUpState.d1 = true;
+    if (isWrangler && args.join(" ") === `kv namespace create ${fixture.workerName}-emdash-session`) bringUpState.kv = true;
+    if (isWrangler && args.join(" ") === `r2 bucket create ${fixture.workerName}-emdash-media`) bringUpState.r2 = true;
+    if (isWrangler) {
+      return wranglerProc(wranglerAnswer({ cmd }, wranglerPin, { default: "p3-kv-create", byPattern: { deploy: "p3-deploy" } }));
+    }
+    return {
+      stdout: new Blob([cmd.includes("--version") ? `${pinVersion}\n` : "{}"]).stream(),
+      stderr: new Blob([""]).stream(),
+      exited: Promise.resolve(0),
+    } as ReturnType<typeof Bun.spawn>;
+  }) as typeof Bun.spawn;
+  Bun.sleep = (async () => {}) as typeof Bun.sleep;
+  globalThis.fetch = (async (input: unknown): Promise<Response> => {
+    const url = String(input);
+    if (url === `${fixture.baseUrl}/` || url === `${fixture.baseUrl}/_emdash/admin/setup`) {
+      return new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } });
+    }
+    throw new Error("unexpected fetch " + url);
+  }) as typeof fetch;
+  const bringUpClient = {
+    accountSubscriptions: async () => [
+      { rate_plan: { id: "workers_paid" }, product: { name: "prod_workers" }, state: "Paid" },
+      { rate_plan: { id: "images_paid" }, product: { name: "prod_stream" }, state: "Paid" },
+    ],
+    listWorkerScripts: async () => [{ id: fixture.workerName, tag: TEST_WORKER_TAG }],
+    listD1Databases: async () => (bringUpState.d1 ? [{ uuid: "launch-d1-id", name: `${fixture.workerName}-emdash` }] : []),
+    listKvNamespaces: async () => (bringUpState.kv ? [{ id: "launch-kv-id", title: `${fixture.workerName}-emdash-session` }] : []),
+    listR2Buckets: async () => (bringUpState.r2 ? [{ name: `${fixture.workerName}-emdash-media` }] : []),
+    listAccessApps: async () => [],
+    listAccessServiceTokens: async () => [],
+    zoneByName: async () => "zone-1",
+    listEmailSendingSubdomains: async () => [{ name: SENDER_DOMAIN, enabled: true }],
+    deleteBuildTrigger: async () => {},
+    setTriggerBuildVariables: async (_uuid: string, vars: Record<string, string>) => Object.fromEntries(Object.entries(vars).map(([key, value]) => [key, { value }])),
+    workerSettings: async () => ({ vars: {}, bindings: [{ type: "send_email", name: "EMAIL" }] }),
+    triggerBuild: async () => "build-1",
+    buildStatus: async () => "success",
+    buildCommit: async () => TEST_COMMIT,
+    getAccessApp: async (id: string) => ({
+      id,
+      destinations: [{ type: "worker", worker_id: TEST_WORKER_TAG }],
+      policies: [
+        { name: "gate-admin", decision: "allow", include: [{ email: { email: ADMIN_EMAIL } }] },
+        { name: "gate-service-token", decision: "non_identity", include: [{ service_token: { token_id: "token-1" } }] },
+      ],
+    }),
+  } as unknown as CfRestClient;
+  const bringUpDeps = {
+    createCfRestClient: () => bringUpClient,
+    resolveTransportRemote: async () => ({ mode: "configured", name: "origin" }),
+    commitExactFiles: async () => TEST_COMMIT,
+    pushProductionBranch: async () => true,
+    verifyRemoteProductionCommit: async () => true,
+  } as BringUpDependencies;
+
+  const preflight = await runLaunchPreflight({
+    projectRoot: fixture.projectRoot,
+    registryPath: fixture.registryPath,
+    deployConfigPath: specConfigPath,
+    evidenceDir: fixture.evidenceDir,
+    compositionMapsDir: path.join(fixture.projectRoot, "inputs", "composition-maps"),
+  });
+  expect(preflight.deployConfigPath).toBe(specConfigPath);
+  // Preflight is read-only on the intake config: the location intake survives the
+  // boundary unchanged, and worker.runtime is written later by the real prep.
+  const preflightConfig = loadYaml(await readFile(specConfigPath, "utf8")) as { worker: { runtime?: string; emdash?: { location?: string } } };
+  expect(preflightConfig.worker.runtime).toBeUndefined();
+  expect(preflightConfig.worker.emdash?.location).toBe("wnam");
+
+  const calls = newCalls();
+  const deps = stubDepsFor(fixture, calls, stubClientFor(fixture, calls), stubFetchFor(fixture, calls));
+  deps.runPrep = async (handoffPath: string) => {
+    calls.order.push("runPrep");
+    calls.runPrepPath = handoffPath;
+    return runPrepReal(handoffPath);
+  };
+  deps.runBringUp = (handoffPath: string, bringDeps?: { accessHeaders?: Record<string, string> }) =>
+    runBringUpReal(handoffPath, { ...(bringDeps ?? {}), ...bringUpDeps });
+  await expect(runLaunch(
+    { projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: specConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath },
+    deps,
+  )).rejects.toMatchObject({ code: "INVALID_CONFIG" });
+
+  const prepHandoff = JSON.parse(await readFile(path.resolve(fixture.repoRoot, calls.runPrepPath), "utf8")) as { inputs: Record<string, unknown> };
+  expect(prepHandoff.inputs["emdash_location"]).toBe("wnam");
+  const writtenConfig = loadYaml(await readFile(specConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(writtenConfig.worker.runtime).toBe("emdash");
+  expect(writtenConfig.worker.emdash?.location).toBe("wnam");
+  expect(wranglerCalls).toContainEqual(["d1", "create", `${fixture.workerName}-emdash`, "--location", "wnam"]);
+
+  // Launch intake and stored config are the same file, so a rerun cannot carry a handoff
+  // hint different from the stored value; the stored-beats-handoff variant is proven by
+  // the deploy-core d1-location prep-rerun case. This rerun keeps the stored wnam intact
+  // and reuses the listed database without a create.
+  wranglerCalls.length = 0;
+  await expect(runLaunch(
+    { projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: specConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath },
+    deps,
+  )).rejects.toMatchObject({ code: "INVALID_CONFIG" });
+
+  const rerunHandoff = JSON.parse(await readFile(path.resolve(fixture.repoRoot, calls.runPrepPath), "utf8")) as { inputs: Record<string, unknown> };
+  expect(rerunHandoff.inputs["emdash_location"]).toBe("wnam");
+  const rerunWritten = loadYaml(await readFile(specConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(rerunWritten.worker.emdash?.location).toBe("wnam");
+  expect(wranglerCalls.some((args) => args[0] === "d1" && args[1] === "create")).toBe(false);
 });
