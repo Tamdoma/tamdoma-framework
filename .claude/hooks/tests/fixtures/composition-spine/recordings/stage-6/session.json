@@ -12,18 +12,18 @@
     "--allowedTools",
     "Skill"
   ],
-  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-u4",
-  "session_id": "98b68608-60b4-45d4-90b5-80173add10ac",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-action",
+  "session_id": "5dd38c02-1300-4739-8f9d-b5e18efd2fd4",
   "dispatches": [
     {
-      "session_id": "98b68608-60b4-45d4-90b5-80173add10ac",
+      "session_id": "5dd38c02-1300-4739-8f9d-b5e18efd2fd4",
       "skill": "dev-extract-batch",
       "handoff_path": ".temp/proof-34b/spine/handoffs/extract.json",
-      "tool_use_id": "toolu_01CR9SjMamqBzcnGkAL5SJJA",
-      "agent_id": "a426e5b0f5fe099ba",
-      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-u4/98b68608-60b4-45d4-90b5-80173add10ac/subagents/agent-a426e5b0f5fe099ba.jsonl",
-      "dispatched_at": "2026-10-08T18:22:22.009Z",
-      "stopped_at": "2026-10-08T18:22:52.488Z"
+      "tool_use_id": "toolu_01G4boDCmFhD8iPYZeaYm6RK",
+      "agent_id": "a8b1cc2cbfb0e3ddb",
+      "child_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-action/5dd38c02-1300-4739-8f9d-b5e18efd2fd4/subagents/agent-a8b1cc2cbfb0e3ddb.jsonl",
+      "dispatched_at": "2026-10-18T05:55:45.943Z",
+      "stopped_at": "2026-10-18T05:56:15.565Z"
     }
   ]
 }

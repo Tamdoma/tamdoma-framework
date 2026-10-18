@@ -9,37 +9,32 @@ units:
     outputs:
       - .temp/proof-34b/spine/site/src/pages/services/[...slug].astro
     findings:
-      - "service-extras images[] carry no width/height; route renders <img> without dimensions (Prohibition 0) until the data supplies them or an OptimizedImage wrapper exists"
-      - "image src '/public/heater.png' rendered as stored; '/public/' prefix will not resolve in Astro output"
-      - "site/ was empty at assembly time; imports assume BaseLayout, Header, Footer, sections/SectionContent|SectionStats|SectionCta, utils/section-content, utils/markdown, utils/inner-content-styles, and data mirror src/data/_approved/services/<slug>.json"
+      - "Gallery image has no stored dimensions; img carries width=800 height=600 to satisfy Prohibition 0 (CLS). Replace with real dimensions when the image pipeline supplies them."
+      - "Component file paths (src/components/sections/SectionContent|SectionStats|SectionCta.astro) and BaseLayout title/description props are assumed from comp-section-content / comp-section-stats / comp-section-cta; components are used as wrapper shells with a default slot."
 inventory:
   - .temp/proof-34b/spine/site/src/pages/services/[...slug].astro
-local_plans:
-  - phases/page-assembly
+local_plans: []
 ---
 
 # dev-assemble-batch b1
 
-Turns: 2
+Turns: 2 (no lookup rounds).
 
 ## service-template
 
-Route `src/pages/services/[...slug].astro` for the SERVICE family. Members `plumbing` and `drain-cleaning` are inlined inside `getStaticPaths` (no module-level constants). Data loads per member through `import.meta.glob` (eager) inside `getStaticPaths` and throws when a member has no data file.
+Route `src/pages/services/[...slug].astro` for the SERVICE family. `getStaticPaths` inlines the resolved members `['plumbing', 'drain-cleaning']` and loads `src/data/_approved/services/<slug>.json` via `import.meta.glob` inside the function, so no module-level constants exist and the route survives code-splitting. A missing member data file throws.
 
-Section joins by consumer ID on `data[consumerId]`, in composition order:
+Composition sections, in order, joined by consumer ID on `data[consumerId]`:
 
-1. `service-body` (comp-section-content, bg-surface-base): blocks via `sectionParts` (heading + `md(content)`), `items` service/price pairs, `rows` cells.
-2. `trust-stats` (comp-section-stats, bg-surface-card): blocks via `sectionParts`, `stats` value/label pairs from the stored entry.
-3. `service-extras` (comp-section-content, bg-surface-base, conditional): gated on `data['service-extras']` presence. Absent for drain-cleaning. Blocks via `sectionParts`, `images` src/alt/caption.
-4. `cta` (comp-section-cta, bg-surface-elevated): blocks via `sectionParts`, `headline`, `md(body)`, `ctaText`, `ctaHref`.
+1. `service-body` (comp-section-content, bg base): blocks heading + content (md), rows cells (table), items service/price pairs.
+2. `trust-stats` (comp-section-stats, bg card): blocks (empty in both members), stored stats value/label pairs. Rendered from the stored entry, not composition props.
+3. `service-extras` (comp-section-content, bg base, conditional present_in_content): gated on `data['service-extras']` presence. Blocks heading + content, images src/alt with captions. drain-cleaning has no entry and skips the section.
+4. `cta` (comp-section-cta, bg elevated): blocks heading + content, headline, body (md), ctaText, ctaHref.
 
-Stored fields render directly. No derived helper replaces a stored field. Metadata keys `sectionId`, `parseStatus`, `component` are not render-eligible.
-
-Unrendered keys: none.
-Orphan keys: none.
+Block access goes through `sectionParts` only. Metadata keys excluded: sectionId, parseStatus, component.
 
 Bindings:
-- route /services/plumbing/, data_file src/data/_approved/services/plumbing.json, template src/layouts/BaseLayout.astro
-- route /services/drain-cleaning/, data_file src/data/_approved/services/drain-cleaning.json, template src/layouts/BaseLayout.astro
+- route `/services/plumbing/`, data_file `src/data/_approved/services/plumbing.json`, template `src/layouts/BaseLayout.astro`
+- route `/services/drain-cleaning/`, data_file `src/data/_approved/services/drain-cleaning.json`, template `src/layouts/BaseLayout.astro`
 
-Lookups: none.
+Unrendered keys: none.

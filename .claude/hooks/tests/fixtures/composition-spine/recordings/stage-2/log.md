@@ -16,35 +16,30 @@ local_plans:
 
 ## Summary
 
-Wrote the SERVICE template composition for pages plumbing and drain-cleaning and validated it.
+Wrote the SERVICE template composition for plumbing and drain-cleaning and validated it.
 
 ```yaml
 execution_log_entry:
   chosen_plan: ["build/template-composition", "finalize/composition-validator"]
-  rationale: "Objective names one template unit with fixed sections. No planner batch needed in direct mode."
+  rationale: "Objective names one template unit with fixed sections. Direct mode needs no planner batch."
 ```
 
 ## Deliverables Created
 
-- templates/service.json (4 sections: service-body, trust-stats, service-extras, cta)
+- templates/service.json (service-body, trust-stats, service-extras, cta)
 - _composition-notes.md
 - _vocabulary-manifest.json
 - _secondary-units.txt (Gate 0 input: contact)
 
 ## Decisions
 
-- Section order follows the approved evidence order given in the objective: service-body, trust-stats, service-extras, cta.
-- trust-stats carries literal stats restating writer facts (licensed plumbers, same-week visits, written parts list).
-- Backgrounds use declared design-system names (base, card, elevated), not legacy bg-surface-* strings.
-- binding.props keys are only real props: blocks, stats, headline/body/ctaText/ctaHref.
-
-## Validation
-
-- family-membership check: exit 0
-- check-candidate-bindings (Gates 12/13): exit 0, no findings, both pages
-- propsOnlyFieldErrors on trust-stats: none
+- Order follows the approved evidence named in the objective: service-body, trust-stats, service-extras, cta.
+- trust-stats carries literal stats that restate writer facts (licensed plumbers, same-week visits, written parts list).
+- binding.props uses only real component props: blocks, stats, headline/body/ctaText/ctaHref.
+- Backgrounds use declared names base, card, elevated.
 
 ## Handoff Notes
 
-- Contact checks (--phone/--email) and form provenance were not run. The handoff has no business profile or forms.yaml.
-- home (CUSTOM) has no writer unit and was outside the objective.
+- Gate 0 family-membership check: exit 0.
+- Gate 12/13 check-candidate-bindings: exit 0, no findings on either page.
+- Props-only stats check (propsOnlyFieldErrors): no errors.

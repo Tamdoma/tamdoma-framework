@@ -1,0 +1,25 @@
+{
+  "session_id": "5dd38c02-1300-4739-8f9d-b5e18efd2fd4",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-action/5dd38c02-1300-4739-8f9d-b5e18efd2fd4.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-action",
+  "prompt_id": "e326d579-6349-402a-8605-5db834f3e4af",
+  "permission_mode": "auto",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "dev-extract-batch",
+    "args": ".temp/proof-34b/spine/handoffs/extract.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "dev-extract-batch",
+    "status": "forked",
+    "agentId": "a8b1cc2cbfb0e3ddb",
+    "result": "DONE\nLog: .temp/proof-34b/spine/logs/dev-extract-batch-b1.log.md"
+  },
+  "tool_use_id": "toolu_01G4boDCmFhD8iPYZeaYm6RK",
+  "duration_ms": 29545
+}

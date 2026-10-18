@@ -21,7 +21,7 @@
         "content_mapping": ["intro", "detail"],
         "consumer": "service-body",
         "shape": "body-prose",
-        "rationale": "Intro and detail are consecutive prose with tables on both sample pages (plumbing, drain-cleaning). One content block renders them in list order as the service body.",
+        "rationale": "Samples plumbing and drain-cleaning both carry intro then detail as prose plus a table. One content block renders both sources in list order as the service body.",
         "binding": {
           "consumer_id": "service-body",
           "sources": ["intro", "detail"],
@@ -43,7 +43,7 @@
         "content_mapping": "props",
         "consumer": "trust-stats",
         "shape": "stats",
-        "rationale": "Props-only trust band placed after the service body, as the approved evidence orders it. Stat values restate writer facts: licensed plumbers, same-week visits, and a written parts list every visit.",
+        "rationale": "Props-only trust band after the service body, as the approved evidence orders it. Stat values restate writer facts: licensed plumbers, same-week visits, and a written parts list on every visit.",
         "props": {
           "stats": [
             { "value": "Licensed", "label": "Harrison plumbers" },
@@ -78,7 +78,7 @@
         "content_mapping": ["extras", "promise"],
         "consumer": "service-extras",
         "shape": "body-prose",
-        "rationale": "Extras and promise appear on plumbing but not on drain-cleaning. They join as one conditional prose block rendered only when present.",
+        "rationale": "Extras and promise appear on plumbing and are absent on drain-cleaning. They join as one conditional prose block that renders only when present.",
         "binding": {
           "consumer_id": "service-extras",
           "sources": ["extras", "promise"],
@@ -100,7 +100,7 @@
         "variant": "base",
         "content_mapping": "cta",
         "shape": "cta",
-        "rationale": "The approved evidence places the booking CTA after service-extras. Headline, body, link label and link target all come from the writer cta section on every member page.",
+        "rationale": "The approved evidence places the booking CTA after service-extras. Headline, body, link label and link target come from the writer cta section on every member page.",
         "binding": {
           "consumer_id": "cta",
           "sources": ["cta"],

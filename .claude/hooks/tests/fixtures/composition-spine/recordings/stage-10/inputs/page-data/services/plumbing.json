@@ -13,13 +13,13 @@
         "content": "Leak tracing, pipe repair and fixture replacement by licensed plumbers."
       }
     ],
-    "items": [
-      { "service": "Leak tracing", "price": "$50" },
-      { "service": "Pipe replacement", "price": "$120" }
-    ],
     "rows": [
       ["Drain", "2 inch"],
       ["Vent", "Through roof"]
+    ],
+    "items": [
+      { "service": "Leak tracing", "price": "$50" },
+      { "service": "Pipe replacement", "price": "$120" }
     ]
   },
   "trust-stats": {
@@ -67,9 +67,14 @@
     "sectionId": "cta",
     "parseStatus": "structured",
     "component": "comp-section-cta",
-    "blocks": [],
+    "blocks": [
+      {
+        "heading": "Schedule Plumbing Service",
+        "content": "Call today for same-week plumbing appointments in Harrison."
+      }
+    ],
     "headline": "Ready When You Are",
-    "body": "### Schedule Plumbing Service\n\nCall today for same-week plumbing appointments in Harrison.",
+    "body": "Call today for same-week plumbing appointments in Harrison.",
     "ctaText": "Book a plumber",
     "ctaHref": "/contact/"
   }

@@ -13,13 +13,13 @@
         "content": "Camera inspection finds the blockage before any cutting or jetting."
       }
     ],
-    "items": [
-      { "service": "Camera inspection", "price": "$80" },
-      { "service": "Hydro-jetting", "price": "$150" }
-    ],
     "rows": [
       ["Line", "4 inch"],
       ["Method", "Hydro-jet"]
+    ],
+    "items": [
+      { "service": "Camera inspection", "price": "$80" },
+      { "service": "Hydro-jetting", "price": "$150" }
     ]
   },
   "trust-stats": {
@@ -37,9 +37,14 @@
     "sectionId": "cta",
     "parseStatus": "structured",
     "component": "comp-section-cta",
-    "blocks": [],
+    "blocks": [
+      {
+        "heading": "Schedule Drain Cleaning",
+        "content": "Same-week drain cleaning slots open every weekday in Harrison."
+      }
+    ],
     "headline": "Ready When You Are",
-    "body": "### Schedule Drain Cleaning\n\nSame-week drain cleaning slots open every weekday in Harrison.",
+    "body": "Same-week drain cleaning slots open every weekday in Harrison.",
     "ctaText": "Clear my drain",
     "ctaHref": "/contact/"
   }
