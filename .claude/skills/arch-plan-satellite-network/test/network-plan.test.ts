@@ -561,6 +561,9 @@ test('two affected sites draw disjoint record_ids, exclude the peer, and rerun b
     }
   }
   writeJson(poolPath, recordPool);
+  // The pool mutation changes the drawn pages, so the eligibility artifact
+  // seeded by setupNetwork is stale: re-seed bound to the mutated inputs.
+  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const recordIds = (bytes: Buffer): Set<string> =>
     new Set(

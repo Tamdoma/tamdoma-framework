@@ -246,14 +246,21 @@ test('criterion 5a: a snapshotted fitted network keeps every drawn page dilutor 
   }
   const swapTarget = before.pages[0];
   const swapUrl = citations().find((citation) => !swapTarget.dilutors.some((entry) => entry.url === citation.url))!.url;
-  await pushCycle([{
-    site_id: siteId,
-    ideas: [{
-      idea: { kind: 'dilutor_refresh', idea_id: 'idea-swap', replace_url: swapTarget.dilutors[0].url, candidate_urls: [swapUrl] },
-      outcome: { status: 'applied', slugs: [swapTarget.slug], dilutor_url: swapUrl },
-      planned_slug: null
-    }]
-  }]);
+  // Every site cycles so assignSiteAnchors sees the same affected set as the
+  // first run and the recorded anchor types stay stable through the update.
+  await pushCycle([
+    {
+      site_id: siteId,
+      ideas: [{
+        idea: { kind: 'dilutor_refresh', idea_id: 'idea-swap', replace_url: swapTarget.dilutors[0].url, candidate_urls: [swapUrl] },
+        outcome: { status: 'applied', slugs: [swapTarget.slug], dilutor_url: swapUrl },
+        planned_slug: null
+      }]
+    },
+    { site_id: 'site-2', ideas: [] },
+    { site_id: 'site-3', ideas: [] },
+    { site_id: 'site-4', ideas: [] }
+  ]);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_UPDATE });
   const after = siteDilutors(siteId);
   expect(after.pages.map((page) => page.slug)).toEqual(before.pages.map((page) => page.slug));
@@ -291,9 +298,12 @@ test('criterion 5b: a legacy network update keeps its append and swap results wi
   }
   const swapTarget = before.pages[0];
   const swapUrl = citations().find((citation) => !before.pages.some((page) => page.dilutors.some((entry) => entry.url === citation.url)))!.url;
-  await pushCycle([{
-    site_id: siteId,
-    ideas: [
+  // Every site cycles so assignSiteAnchors sees the same affected set as the
+  // first run and the recorded anchor types stay stable through the update.
+  await pushCycle([
+    {
+      site_id: siteId,
+      ideas: [
       {
         idea: { kind: 'dilutor_refresh', idea_id: 'idea-swap', replace_url: swapTarget.dilutors[0].url, candidate_urls: [swapUrl] },
         outcome: { status: 'applied', slugs: [swapTarget.slug], dilutor_url: swapUrl },
@@ -305,7 +315,11 @@ test('criterion 5b: a legacy network update keeps its append and swap results wi
         planned_slug: null
       }
     ]
-  }]);
+    },
+    { site_id: 'site-2', ideas: [] },
+    { site_id: 'site-3', ideas: [] },
+    { site_id: 'site-4', ideas: [] }
+  ]);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_UPDATE });
   const after = siteDilutors(siteId);
   for (const page of after.pages.filter((entry) => entry.slug !== 'appended-fixture-note')) {
