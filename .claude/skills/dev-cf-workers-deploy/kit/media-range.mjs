@@ -172,7 +172,9 @@ export const serveMediaRange = async (request, env) => {
   headers.set("content-range", `bytes ${range.start}-${range.end}/${length}`);
   headers.set("content-length", String(range.end - range.start + 1));
   headers.set("accept-ranges", "bytes");
-  return new Response(windowStream(window.body, range.start, range.end), { status: 206, headers });
+  const body = windowStream(window.body, range.start, range.end)
+    .pipeThrough(new FixedLengthStream(range.end - range.start + 1));
+  return new Response(body, { status: 206, headers });
 };
 
 export default {
