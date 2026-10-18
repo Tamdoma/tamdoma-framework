@@ -1,5 +1,5 @@
 {
-  "objective": "Verify the written landing page copy covers every section of the prepared section sequence.",
+  "objective": "Verify the written landing page copy covers every section of the prepared section sequence, running both writing checks: verify/content-writing-coverage and verify/proper-noun-consistency.",
   "route": "writing",
   "inputs": {
     "phase_handoff_path": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-execution-001.json",

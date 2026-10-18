@@ -1946,6 +1946,14 @@ describe('landing verify (replayed)', () => {
     expect(rec.returnText.trimStart()).toMatch(/^PASS\b/);
     const report: DraftReport = draftReportOf('verify', '01-copy-verify');
     expect(report.status).toBe('RESOLVED');
+    // The writing route dispatches both checks; the recorded verification log
+    // names each executed subroutine (review-B F1: a coverage-only PASS is not proof).
+    const logDir: string = path.join(verifyCase, 'artifacts', 'workspaces', 'landing-pages', 'logs', 'testing', 'test-verify');
+    const logs: string[] = fs.readdirSync(logDir).filter((name) => name.endsWith('-copy-verify.md'));
+    expect(logs.length).toBe(1);
+    const verifyLog: string = readText(logDir, logs[0]);
+    expect(verifyLog).toContain('verify/content-writing-coverage');
+    expect(verifyLog).toContain('verify/proper-noun-consistency');
   });
 
   test('the recording names the copy recording it consumed', () => {

@@ -52,7 +52,13 @@ type LandingFile = { file: string; path: string; sections: LandingSection[] };
 const MANIFEST_UNIT_FIELDS = ['unit_id', 'path', 'spec_path', 'route'] as const;
 const LANDING_PRODUCER = 'write-draft-landing-copy';
 const LANDING_EVIDENCE_KEYS = ['campaign_brief_path', 'testimonials_path', 'voc_research_path', 'approved_copy_path', 'voice_path'] as const;
-const LANDING_SHARED_TESTIMONIALS = '/.spec/shared/business/customers/testimonials.md';
+// Shared-file evidence the writer reads "when present in the handoff or prep context"
+// (write-draft-landing-copy SKILL.md Step 1.5), same mechanism as testimonials.
+const LANDING_SHARED_EVIDENCE = [
+  '/.spec/shared/business/customers/testimonials.md',
+  '/.spec/shared/business/brand/approved-copy.md',
+  '/.spec/shared/business/brand/voice.md'
+] as const;
 const LANDING_FILES = [
   { file: 'landing-page.md', role: 'base page' },
   { file: 'disclaimer.md', role: 'legal page' },
@@ -87,12 +93,12 @@ function landingInput(gate: GateHandoff, write: WriteHandoff, writePath: string)
     const value = write.inputs?.[key];
     return nonEmpty(value) ? [resolveRepoPathField(value)] : [];
   });
-  const sharedTestimonials: string = resolveRepoPathField(LANDING_SHARED_TESTIMONIALS);
+  const sharedEvidence: string[] = LANDING_SHARED_EVIDENCE.map(resolveRepoPathField).filter(existsSync);
   const gateEvidence: string[] = nonEmpty(gate.inputs?.proper_noun_evidence_path) ? [resolveRepoPathField(gate.inputs.proper_noun_evidence_path)] : [];
   return {
     deliverableDir,
     producer: LANDING_PRODUCER,
-    evidencePaths: [...writerEvidence, ...(existsSync(sharedTestimonials) ? [sharedTestimonials] : []), ...gateEvidence]
+    evidencePaths: [...writerEvidence, ...sharedEvidence, ...gateEvidence]
   };
 }
 
