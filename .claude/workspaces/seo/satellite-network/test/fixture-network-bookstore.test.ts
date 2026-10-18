@@ -126,7 +126,10 @@ describe('fixture-network-bookstore', () => {
       operatorRanking: operatorRanking as never
     });
     expect(providers.geographies).toHaveLength(1);
-    const outputDir = mkdtempSync(join(tmpdir(), 'bookstore-pools-'));
+    // --output-dir is the network's 00-network dir: expectedFiles resolves
+    // required pools from dirname(outputDir)/00-network/pools, matching the
+    // real consumer's <artifactRoot>/00-network call.
+    const outputDir = join(mkdtempSync(join(tmpdir(), 'bookstore-pools-')), '00-network');
     try {
       const code = poolsMain(
         [
