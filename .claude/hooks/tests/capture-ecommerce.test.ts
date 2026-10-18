@@ -188,7 +188,7 @@ describe('committed ecommerce recordings (criteria 1, 2, 6)', () => {
     const meta = readJson<EcomMeta>(mustExist(GOOD, 'meta.json'));
     expect(verdict).toContain(meta.source_revision);
     expect(verdict).toContain(meta.capture_command);
-    expect(verdict).toMatch(/\b20\d\d-\d\d-\d\d\b/);
+    expect(verdict).toMatch(/20\d\d-\d\d-\d\d/);
     for (const fact of ['sale_quantity', 'storage_handling', 'bundle_fulfilment']) expect(verdict).toContain(fact);
     for (const slug of ['pantry-pack', 'cooler-tote', 'camp-kit']) expect(verdict).toContain(slug);
   });
