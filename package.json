@@ -102,7 +102,7 @@
     "test:sb-arch-markdown-fields": "node .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js --self-test-markdown-fields",
     "test:sb-arch-head-slot": "node .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js --self-test-layout-head-slot",
     "test:sb-arch-motion-mount": "node .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js --self-test-motion-mount",
-    "test:sb-scan-helpers": "bun test ./.claude/skills/dev-build-astro/test/scan-helpers-check5.test.js",
+    "test:sb-scan-helpers": "bun test ./.claude/skills/dev-build-astro/test/scan-helpers-check5.test.js ./.claude/skills/dev-build-astro/test/scan-helpers-check2.test.js",
     "test:sb-arch-selftests": "bun run --sequential --no-exit-on-error test:sb-arch-markdown-fields test:sb-arch-head-slot test:sb-arch-motion-mount test:sb-scan-helpers",
     "test:sb-forms-declaration": "bun test ./.claude/skills/dev-build-astro/test/forms-declaration/",
     "test:sb-offer-forms": "bun .claude/skills/dev-build-astro/test/offer-forms/run-fixtures.ts",

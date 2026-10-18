@@ -83,6 +83,34 @@ test('finalize gate evidence reads the status column in the recorded form-case l
   }
 });
 
+test('finalize gate evidence ignores a recovered-failure narrative in a passing log', () => {
+  // F3: fix-bf2-live-rerun7's finalize recovered a first-build
+  // PAGE_MAP_SHAPE_MISMATCH and logged the retry prose in the same log that
+  // recorded PASS on every gate. The pre-2242b1089 parser counted any
+  // non-table line containing "fail" as a gate failure, rejecting the real
+  // proof; the result-shaped bullet rule must admit it.
+  const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'capture-recovered-'));
+  const bc: BlueprintConsumer = testConsumer(root);
+  const logDir: string = path.join(root, '.spec/development/logs/dev-build-astro');
+  const log: string = path.join(logDir, '2026-10-18-real-site-first-form-status-finalize.md');
+  try {
+    fs.mkdirSync(logDir, { recursive: true });
+    fs.writeFileSync(log, [
+      '---', 'result: done', '---',
+      '11. .page-bindings.json: 5 bindings (/, /contact/, /404, /thank-you/, /form-error/). Paths are project-relative. The batch returned workspace-relative paths, which made page-map fail with PAGE_MAP_SHAPE_MISMATCH on the first build. Normalized and rebuilt.',
+      '| gate | exit | result |', '|---|---|---|',
+      '| default-404 | 0 | PASS |',
+      '| page-map | 0 | PASS |',
+      '| nav-closure | 0 | PASS |',
+      '',
+      'Final Status: PASS',
+    ].join('\n'));
+    expect(runner.finalizeGateFailures(bc, 'real-site-first-form-status')).toEqual([]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('finalize gate evidence rejects the real three-column failure table and missing evidence', () => {
   const root: string = fs.mkdtempSync(path.join(os.tmpdir(), 'capture-gates-'));
   const bc: BlueprintConsumer = testConsumer(root);

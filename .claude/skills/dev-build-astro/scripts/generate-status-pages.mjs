@@ -11,8 +11,15 @@
  * lead key is the entry's form_key verbatim (slashes survive because
  * status-lead.js URL-decodes params.get('form')); when form_key is absent the
  * key falls back to name slugified. Empty or absent file emits
- * nothing. Prints {written, preserved, skipped, findings, ...} JSON on stdout.
+ * nothing. Prints {written, written_data, components_written, preserved,
+ * skipped, findings, ...} JSON on stdout.
  * Exits non-zero only on invocation errors (missing flags, unreadable forms file).
+ *
+ * Page data lives at src/data/pages/<route path>.json, mirroring the page
+ * under src/pages/, so two routes sharing a filename stem keep separate copy.
+ * Missing data files and a missing src/components/StatusPanel.astro are
+ * produced; project-authored files are never rewritten. Generated page bodies
+ * hold components only.
  *
  * ponytail: the layout Props surface is read by regex on `interface Props` plus
  * the `= Astro.props` destructure (non-optional keys without a destructure
@@ -23,20 +30,42 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_STATUS_LEAD = path.resolve(HERE, '..', 'kit', 'status-lead.js');
 
-const INLINE_SECTION = [
-  '  <section class="bg-surface-base text-role-body mx-auto flex min-h-[60vh] max-w-3xl flex-col justify-center px-6 py-24 text-center">',
-  '    <p class="text-role-muted text-sm font-semibold uppercase tracking-wide">{data.hero?.eyebrow}</p>',
-  '    <h1 class="text-role-heading mt-4 text-4xl font-bold tracking-tight sm:text-5xl">{data.hero?.title}</h1>',
-  '    <p class="text-role-muted mt-6 text-lg">{data.hero?.lead}</p>',
-  '    <h2 class="text-role-heading mt-10 text-2xl font-semibold">{data.block?.heading}</h2>',
-  '    <p class="text-role-muted mt-4 text-base">{data.block?.body}</p>',
-  "    <a class=\"bg-surface-elevated text-role-link mt-8 inline-flex items-center justify-center self-center rounded-md px-5 py-3 font-semibold hover:underline\" href=\"/\">{data.home ?? 'Return Home'}</a>",
-  '  </section>'
-].join('\n');
+// Produced when the project ships no src/components/StatusPanel.astro.
+const STATUS_PANEL_SOURCE = `---
+const { data } = Astro.props;
+---
+
+<section class="bg-surface-base text-role-body mx-auto flex min-h-[60vh] max-w-3xl flex-col justify-center px-6 py-24 text-center">
+  <p class="text-role-muted text-sm font-semibold uppercase tracking-wide">{data.hero?.eyebrow}</p>
+  <h1 class="text-role-heading mt-4 text-4xl font-bold tracking-tight sm:text-5xl">{data.hero?.title}</h1>
+  <p class="text-role-muted mt-6 text-lg">{data.hero?.lead}</p>
+  <h2 class="text-role-heading mt-10 text-2xl font-semibold">{data.block?.heading}</h2>
+  <p class="text-role-muted mt-4 text-base">{data.block?.body}</p>
+  <a class="bg-surface-elevated text-role-link mt-8 inline-flex items-center justify-center self-center rounded-md px-5 py-3 font-semibold hover:underline" href="/">{data.home ?? 'Return Home'}</a>
+</section>
+`;
+
+const STATUS_COPY = {
+  'thank-you': {
+    title: 'Thank you',
+    description: 'Submission received.',
+    hero: { eyebrow: 'Submission received', title: 'Thank you', lead: 'Your submission reached us.' },
+    block: { heading: 'What happens next', body: 'A team member will follow up shortly.' },
+    home: 'Return Home'
+  },
+  'form-error': {
+    title: 'Something went wrong',
+    description: 'The submission could not be sent.',
+    hero: { eyebrow: 'Submission failed', title: 'Something went wrong', lead: 'The submission could not be sent.' },
+    block: { heading: 'What to do', body: 'Try again, or reach us another way.' },
+    home: 'Return Home'
+  }
+};
 
 function relPosix(project, abs) {
   return path.relative(project, abs).split(path.sep).join('/');
@@ -176,12 +205,22 @@ function resolveTransport(project) {
 }
 
 /**
+ * Page data file for an emission target, keyed by full route: the same path
+ * under src/data/pages/ as the page holds under src/pages/.
+ */
+function dataRelOf(targetRel) {
+  return targetRel.replace(/^src\/pages\//, 'src/data/pages/').replace(/\.astro$/, '.json');
+}
+
+/**
  * @param {{project: string, entries: object[], statusLeadPath?: string}} input
- * @returns {{written: string[], preserved: object[], skipped: object[], findings: string[]}}
+ * @returns {{written: string[], written_data: string[], components_written: string[], preserved: object[], skipped: object[], findings: string[]}}
  */
 function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS_LEAD }) {
   const report = {
     written: [],
+    written_data: [],
+    components_written: [],
     preserved: [],
     skipped: [],
     findings: [],
@@ -208,7 +247,6 @@ function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS
 
   const layoutName = layoutPath ? componentName(path.basename(layoutPath, '.astro')) : 'Layout';
   const statusPanelPath = path.join(project, 'src', 'components', 'StatusPanel.astro');
-  const hasStatusPanel = fs.existsSync(statusPanelPath);
   const bindings = loadBindings(project);
   const forms = [];
   const seenKeys = new Set();
@@ -265,17 +303,45 @@ function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS
 
     if (layoutPath === null) continue; // STATUS_LAYOUT_MISSING already reported
 
-    const stem = path.basename(target.rel, '.astro');
-    const dataPath = path.join(project, 'src', 'data', 'pages', stem + '.json');
-    const data = readJson(dataPath);
+    const dataRel = dataRelOf(target.rel);
+    const dataPath = path.join(project, dataRel);
+    let data = readJson(dataPath);
 
     const wanted = ['title', 'description', ...props.filter((p) => !['title', 'description', 'noIndex'].includes(p))];
-    const exprs = {};
-    const unsatisfied = [];
+    let exprs = {};
+    let unsatisfied = [];
     for (const prop of wanted) {
       const expr = propExpr(data, prop);
       if (expr === null) unsatisfied.push(prop);
       else exprs[prop] = expr;
+    }
+    if (unsatisfied.length > 0 && !fs.existsSync(dataPath)) {
+      // No project data at the route-mirrored path: produce it. meta.title /
+      // meta.description cover the first two wanted props; every remaining
+      // required layout prop gets a TODO slot and a seeded finding.
+      const copy = STATUS_COPY[target.kind];
+      const seeded = {
+        meta: { title: copy.title, description: copy.description },
+        hero: copy.hero,
+        block: copy.block,
+        home: copy.home
+      };
+      const seededProps = wanted.slice(2);
+      for (const prop of seededProps) seeded[prop] = 'TODO';
+      fs.mkdirSync(path.dirname(dataPath), { recursive: true });
+      fs.writeFileSync(dataPath, JSON.stringify(seeded, null, 2) + '\n');
+      data = seeded;
+      report.written_data.push(dataRel);
+      report.findings.push(seededProps.length > 0
+        ? 'STATUS_DATA_SEEDED:' + dataRel + ':' + seededProps.join(',')
+        : 'STATUS_DATA_SEEDED:' + dataRel);
+      exprs = {};
+      unsatisfied = [];
+      for (const prop of wanted) {
+        const expr = propExpr(data, prop);
+        if (expr === null) unsatisfied.push(prop);
+        else exprs[prop] = expr;
+      }
     }
     if (unsatisfied.length > 0) {
       const reasons = unsatisfied.map((prop) => 'STATUS_PROP_UNSATISFIED:' + prop);
@@ -304,6 +370,14 @@ function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS
       leadSrc = lead.src;
     }
 
+    // The project ships no status component: produce it once, before the
+    // first page that renders it. A project-authored panel is never touched.
+    if (!fs.existsSync(statusPanelPath)) {
+      fs.mkdirSync(path.dirname(statusPanelPath), { recursive: true });
+      fs.writeFileSync(statusPanelPath, STATUS_PANEL_SOURCE);
+      report.components_written.push('src/components/StatusPanel.astro');
+    }
+
     const attrs = [
       'title={' + exprs.title + '}',
       'description={' + exprs.description + '}',
@@ -314,7 +388,7 @@ function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS
     const frontmatter = [
       '---',
       "import " + layoutName + " from '" + relImport(abs, layoutPath) + "';",
-      hasStatusPanel ? "import StatusPanel from '" + relImport(abs, statusPanelPath) + "';" : null,
+      "import StatusPanel from '" + relImport(abs, statusPanelPath) + "';",
       "import data from '" + relImport(abs, dataPath) + "';",
       '---',
       ''
@@ -327,7 +401,7 @@ function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS
       children.push('initStatusLead(' + JSON.stringify({ transport: report.transport, forms }) + ');');
       children.push('  </script>');
     }
-    children.push(hasStatusPanel ? '  <StatusPanel data={data} />' : INLINE_SECTION);
+    children.push('  <StatusPanel data={data} />');
 
     const page = [
       ...frontmatter,
@@ -385,7 +459,7 @@ function buildFixture(root, { statusPanel = false } = {}) {
   write(root, 'src/layouts/BaseLayout.astro', FIXTURE_LAYOUT);
   write(root, 'src/data/analytics.public.json', JSON.stringify({ gtm_container_id: 'GTM-TEST' }));
   write(root, 'src/data/pages/thank-you.json', PAGE_DATA);
-  write(root, 'src/data/pages/thanks.json', PAGE_DATA);
+  write(root, 'src/data/pages/offers/x/thanks.json', PAGE_DATA);
   write(root, 'src/data/pages/form-error.json', PAGE_DATA);
   if (statusPanel) {
     write(root, 'src/components/StatusPanel.astro', '---\nconst { data } = Astro.props;\n---\n<section>{data.hero.title}</section>\n');
@@ -412,13 +486,18 @@ function selfTest() {
   const owned = "---\nimport BaseLayout from '../layouts/BaseLayout.astro';\n---\n<BaseLayout title=\"Mine\" theme=\"dark\"><p>mine</p></BaseLayout>\n";
   write(a, 'src/pages/form-error.astro', owned);
 
+  // Authored-but-incomplete data stays authored: /zzz/nodata has a partial
+  // data file, so its page is still skipped with STATUS_PROP_UNSATISFIED.
+  write(a, 'src/data/pages/zzz/nodata.json', JSON.stringify({ meta: { title: 'Partial' } }));
+  // /offers/b/thanks has no data file and no StatusPanel exists: both are produced.
   const reportA = generateStatusPages({
     project: a,
     entries: [
       { name: 'Quote Form', thank_you_path: '/offers/x/thanks/' },
       { name: 'Contact Form' },
       { name: 'Offer B Lead', form_key: 'offer/offer-b/lead' },
-      { name: 'No Data Form', thank_you_path: '/zzz/nodata/' }
+      { name: 'No Data Form', thank_you_path: '/zzz/nodata/' },
+      { name: 'Fresh Offer', thank_you_path: '/offers/b/thanks/' }
     ],
     statusLeadPath: lead
   });
@@ -427,28 +506,62 @@ function selfTest() {
   check('A: main landmark id', reportA.main_landmark === 'content', String(reportA.main_landmark));
   check('A: transport gtm', reportA.transport === 'gtm', reportA.transport);
   check('A: written pages', JSON.stringify([...reportA.written].sort()) === JSON.stringify([
-    'src/pages/offers/x/thanks.astro', 'src/pages/thank-you.astro'
+    'src/pages/offers/x/thanks.astro', 'src/pages/offers/b/thanks.astro', 'src/pages/thank-you.astro'
   ].sort()), JSON.stringify(reportA.written));
+  check('A: missing data produced', JSON.stringify(reportA.written_data ?? []) === JSON.stringify([
+    'src/data/pages/offers/b/thanks.json'
+  ]), JSON.stringify(reportA.written_data));
+  check('A: missing component produced', JSON.stringify(reportA.components_written ?? []) === JSON.stringify([
+    'src/components/StatusPanel.astro'
+  ]), JSON.stringify(reportA.components_written));
 
   const ty = fs.readFileSync(path.join(a, 'src/pages/thank-you.astro'), 'utf8');
   check('A: layout import', ty.includes("import BaseLayout from '../layouts/BaseLayout.astro';"));
   check('A: data import', ty.includes("import data from '../data/pages/thank-you.json';"));
   check('A: props passed', ty.includes('title={data.meta.title}') && ty.includes('description={data.meta.description}') && ty.includes('noIndex={true}') && ty.includes('theme={data.theme}'));
   check('A: lead inlined + init call', ty.includes('window.initStatusLead') && ty.includes('<script is:inline slot="head">'));
-  check('A: init args', ty.includes('initStatusLead({"transport":"gtm","forms":[{"key":"quote-form","name":"Quote Form"},{"key":"contact-form","name":"Contact Form"},{"key":"offer/offer-b/lead","name":"Offer B Lead"},{"key":"no-data-form","name":"No Data Form"}]})'));
+  check('A: init args', ty.includes('initStatusLead({"transport":"gtm","forms":[{"key":"quote-form","name":"Quote Form"},{"key":"contact-form","name":"Contact Form"},{"key":"offer/offer-b/lead","name":"Offer B Lead"},{"key":"no-data-form","name":"No Data Form"},{"key":"fresh-offer","name":"Fresh Offer"}]})'));
   check('A: form_key verbatim (slashes)', ty.includes('"key":"offer/offer-b/lead"'));
   check('A: no DOM sniff', !ty.includes('gtm.js'));
-  check('A: inline section copy', ty.includes('{data.hero?.title}') && ty.includes("{data.home ?? 'Return Home'}"));
+  check('A: StatusPanel used', ty.includes("import StatusPanel from '../components/StatusPanel.astro';") && ty.includes('<StatusPanel data={data} />'));
 
-  const nested = fs.readFileSync(path.join(a, 'src/pages/offers/x/thanks.astro'), 'utf8');
-  check('A: nested imports', nested.includes("from '../../../layouts/BaseLayout.astro'") && nested.includes("from '../../../data/pages/thanks.json'"));
+  const nestedPath = path.join(a, 'src/pages/offers/x/thanks.astro');
+  const nested = fs.existsSync(nestedPath) ? fs.readFileSync(nestedPath, 'utf8') : '';
+  check('A: nested imports', nested.includes("from '../../../layouts/BaseLayout.astro'") && nested.includes("from '../../../data/pages/offers/x/thanks.json'"));
+
+  const seededPagePath = path.join(a, 'src/pages/offers/b/thanks.astro');
+  const seededDataPath = path.join(a, 'src/data/pages/offers/b/thanks.json');
+  const seededPage = fs.existsSync(seededPagePath) ? fs.readFileSync(seededPagePath, 'utf8') : '';
+  const seededData = fs.existsSync(seededDataPath) ? JSON.parse(fs.readFileSync(seededDataPath, 'utf8')) : {};
+  check('A: seeded data import', seededPage.includes("from '../../../data/pages/offers/b/thanks.json'"));
+  check('A: seeded data satisfies required props', typeof seededData.theme === 'string'
+    && seededData.meta !== undefined && typeof seededData.meta.title === 'string' && typeof seededData.meta.description === 'string'
+    && seededData.hero !== undefined && seededData.block !== undefined, JSON.stringify(seededData));
+  check('A: seeded props passed', seededPage.includes('title={data.meta.title}') && seededPage.includes('theme={data.theme}'));
+  check('A: seeded finding', (reportA.findings ?? []).some((f) => f.startsWith('STATUS_DATA_SEEDED:src/data/pages/offers/b/thanks.json')), JSON.stringify(reportA.findings));
+
+  const require = createRequire(import.meta.url);
+  const { findFirstDisallowedHtmlTag, splitFrontmatter } = require('./lib/architecture/scan-helpers.js');
+  for (const rel of ['src/pages/thank-you.astro', 'src/pages/offers/x/thanks.astro', 'src/pages/offers/b/thanks.astro']) {
+    if (!fs.existsSync(path.join(a, rel))) {
+      check('A: Check 2 admits ' + rel, false, 'page not written');
+      continue;
+    }
+    const { body } = splitFrontmatter(fs.readFileSync(path.join(a, rel), 'utf8'));
+    const found = findFirstDisallowedHtmlTag(body);
+    check('A: Check 2 admits ' + rel, found === null, found === null ? '' : 'denied <' + found.tag + '> line ' + String(found.line));
+  }
+  const panelPath = path.join(a, 'src/components/StatusPanel.astro');
+  const panel = fs.existsSync(panelPath) ? fs.readFileSync(panelPath, 'utf8') : '';
+  check('A: produced panel renders data', panel.includes('{data.hero?.title}') && panel.includes('{data.block?.body}'));
 
   check('A: preserved target', reportA.preserved.length === 1 && reportA.preserved[0].path === 'src/pages/form-error.astro', JSON.stringify(reportA.preserved));
   check('A: owner from binding', reportA.preserved[0].owner === 'batch-unit-3', reportA.preserved[0].owner);
   check('A: repair finding', reportA.findings.includes('STATUS_PAGE_REPAIR:src/pages/form-error.astro:noIndex:batch-unit-3'), JSON.stringify(reportA.findings));
   check('A: owned file untouched', fs.readFileSync(path.join(a, 'src/pages/form-error.astro'), 'utf8') === owned);
-  check('A: unsatisfied prop finding', reportA.findings.includes('STATUS_PROP_UNSATISFIED:title:src/pages/zzz/nodata.astro'), JSON.stringify(reportA.findings));
+  check('A: authored-incomplete data keeps skip', reportA.findings.includes('STATUS_PROP_UNSATISFIED:description:src/pages/zzz/nodata.astro'), JSON.stringify(reportA.findings));
   check('A: skipped page not written', !fs.existsSync(path.join(a, 'src/pages/zzz/nodata.astro')));
+  check('A: authored partial data untouched', JSON.parse(fs.readFileSync(path.join(a, 'src/data/pages/zzz/nodata.json'), 'utf8')).meta.title === 'Partial');
 
   // --- fixture B: StatusPanel component branch ---
   const b = path.join(tmp, 'b');
@@ -459,6 +572,66 @@ function selfTest() {
   check('B: StatusPanel used', tyb.includes("import StatusPanel from '../components/StatusPanel.astro';") && tyb.includes('<StatusPanel data={data} />'));
   check('B: form-error written', reportB.written.includes('src/pages/form-error.astro'));
   check('B: form-error no lead script', !feb.includes('initStatusLead') && !feb.includes('slot="head"'));
+  check('B: authored component kept', (reportB.components_written ?? []).length === 0
+    && fs.readFileSync(path.join(b, 'src/components/StatusPanel.astro'), 'utf8').includes('<section>{data.hero.title}</section>'));
+  check('B: authored data kept', (reportB.written_data ?? []).length === 0);
+
+  // --- fixture G: two offers, same stem different routes get own data ---
+  const g = path.join(tmp, 'g');
+  buildFixture(g);
+  const reportG = generateStatusPages({
+    project: g,
+    entries: [
+      { name: 'Offer A Lead', thank_you_path: '/offers/a/thanks/' },
+      { name: 'Offer B Lead', thank_you_path: '/offers/b/thanks/' }
+    ],
+    statusLeadPath: lead
+  });
+  check('G: both routes emitted', JSON.stringify([...reportG.written].sort()) === JSON.stringify([
+    'src/pages/offers/a/thanks.astro', 'src/pages/offers/b/thanks.astro', 'src/pages/form-error.astro'
+  ].sort()), JSON.stringify(reportG.written));
+  check('G: own data per route', JSON.stringify([...(reportG.written_data ?? [])].sort()) === JSON.stringify([
+    'src/data/pages/offers/a/thanks.json', 'src/data/pages/offers/b/thanks.json'
+  ].sort()), JSON.stringify(reportG.written_data));
+  const gaPath = path.join(g, 'src/pages/offers/a/thanks.astro');
+  const gbPath = path.join(g, 'src/pages/offers/b/thanks.astro');
+  const ga = fs.existsSync(gaPath) ? fs.readFileSync(gaPath, 'utf8') : '';
+  const gb = fs.existsSync(gbPath) ? fs.readFileSync(gbPath, 'utf8') : '';
+  check('G: route imports own data', ga.includes("from '../../../data/pages/offers/a/thanks.json'")
+    && gb.includes("from '../../../data/pages/offers/b/thanks.json'"));
+
+  // --- fixture H: project-authored data at the mirrored route is preserved ---
+  const h = path.join(tmp, 'h');
+  buildFixture(h);
+  const authoredData = '{\n  "meta": { "title": "Keep me", "description": "Authored copy." },\n  "theme": "brand",\n  "hero": { "eyebrow": "e", "title": "h", "lead": "l" },\n  "block": { "heading": "b", "body": "c" }\n}\n';
+  write(h, 'src/data/pages/offers/x/thanks.json', authoredData);
+  const reportH = generateStatusPages({
+    project: h,
+    entries: [{ name: 'Quote Form', thank_you_path: '/offers/x/thanks/' }],
+    statusLeadPath: lead
+  });
+  const hDataPath = path.join(h, 'src/data/pages/offers/x/thanks.json');
+  const hPagePath = path.join(h, 'src/pages/offers/x/thanks.astro');
+  check('H: authored data preserved', !(reportH.written_data ?? []).includes('src/data/pages/offers/x/thanks.json')
+    && fs.existsSync(hDataPath) && fs.readFileSync(hDataPath, 'utf8') === authoredData);
+  check('H: page uses authored data', reportH.written.includes('src/pages/offers/x/thanks.astro')
+    && fs.existsSync(hPagePath) && fs.readFileSync(hPagePath, 'utf8').includes("from '../../../data/pages/offers/x/thanks.json'"));
+
+  // --- fixture I: malformed authored data is never replaced with seed copy ---
+  const i = path.join(tmp, 'i');
+  buildFixture(i);
+  const malformedData = '{ "meta": { "title": "Authored title", } }\n';
+  write(i, 'src/data/pages/thank-you.json', malformedData);
+  const reportI = generateStatusPages({
+    project: i,
+    entries: [{ name: 'Contact Form' }],
+    statusLeadPath: lead
+  });
+  check('I: malformed authored data preserved and page skipped',
+    fs.readFileSync(path.join(i, 'src/data/pages/thank-you.json'), 'utf8') === malformedData
+      && !reportI.written_data.includes('src/data/pages/thank-you.json')
+      && reportI.skipped.some((page) => page.path === 'src/pages/thank-you.astro')
+      && !fs.existsSync(path.join(i, 'src/pages/thank-you.astro')));
 
   // --- fixture C: no layout ---
   const c = path.join(tmp, 'c');

@@ -1,17 +1,8 @@
 {
   "meta": {
-    "title": "Merci pour votre message",
-    "description": "Page de remerciement du formulaire de contact.",
+    "title": "Contact",
+    "description": "Page de contact du fixture.",
     "orgName": "Fixture SARL"
-  },
-  "hero": {
-    "eyebrow": "Message reçu",
-    "title": "Merci pour votre message",
-    "lead": "Nous avons bien reçu votre demande de contact."
-  },
-  "block": {
-    "heading": "Et ensuite",
-    "body": "Un membre de l'équipe vous répondra rapidement."
   },
   "form": { "title": "Contact", "description": "Contactez le fixture." }
 }

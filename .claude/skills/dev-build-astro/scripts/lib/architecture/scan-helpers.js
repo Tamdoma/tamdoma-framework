@@ -61,18 +61,30 @@ function findJsonImportsInFrontmatter(projectPath, pageFile, frontmatter) {
   return imports;
 }
 
+// Remove text that is not page markup: self-closing script/style elements,
+// bodied script/style elements, and HTML comments. Replaced spans become
+// same-length whitespace (non-newline chars only) so reported line numbers
+// keep pointing at the real line.
+function stripNonMarkupText(body) {
+  return body.replace(
+    /<!--[\s\S]*?-->|<(script|style)\b[^>]*?(?:\/>|>[\s\S]*?<\/\1>)/g,
+    (text) => text.replace(/[^\n]/g, ' ')
+  );
+}
+
 function findFirstDisallowedHtmlTag(body) {
   const allowSet = new Set(ALLOWED_TAGS.map(t => t.toLowerCase()));
   const denySet = new Set(DENIED_TAGS.map(t => t.toLowerCase()));
 
+  const scan = stripNonMarkupText(body);
   // Match opening HTML tags (lowercase only - Astro components are PascalCase)
   const re = /<\s*([a-z][a-z0-9:-]*)\b/g;
   let m;
-  while ((m = re.exec(body))) {
+  while ((m = re.exec(scan))) {
     const tag = m[1].toLowerCase();
     if (allowSet.has(tag)) continue;
     if (denySet.has(tag)) {
-      const before = body.slice(0, m.index);
+      const before = scan.slice(0, m.index);
       const line = before.split(/\r?\n/).length;
       return { tag, line };
     }
@@ -82,10 +94,11 @@ function findFirstDisallowedHtmlTag(body) {
 
 function countAllDisallowedTags(body) {
   const denySet = new Set(DENIED_TAGS.map(t => t.toLowerCase()));
+  const scan = stripNonMarkupText(body);
   const re = /<\s*([a-z][a-z0-9:-]*)\b/g;
   const found = [];
   let m;
-  while ((m = re.exec(body))) {
+  while ((m = re.exec(scan))) {
     const tag = m[1].toLowerCase();
     if (denySet.has(tag)) {
       found.push(tag);
@@ -100,16 +113,17 @@ function findSuspiciousTags(body) {
   const denySet = new Set(DENIED_TAGS.map(t => t.toLowerCase()));
   const suspiciousSet = new Set(SUSPICIOUS_TAGS.map(t => t.toLowerCase()));
 
+  const scan = stripNonMarkupText(body);
   const re = /<\s*([a-z][a-z0-9:-]*)\b/g;
   const found = [];
   let m;
-  while ((m = re.exec(body))) {
+  while ((m = re.exec(scan))) {
     const tag = m[1].toLowerCase();
     // Skip allowed and denied tags
     if (allowSet.has(tag) || denySet.has(tag)) continue;
     // Flag suspicious or unknown lowercase tags
     if (suspiciousSet.has(tag) || !tag.includes('-')) {
-      const before = body.slice(0, m.index);
+      const before = scan.slice(0, m.index);
       const line = before.split(/\r?\n/).length;
       found.push({ tag, line });
     }
@@ -119,15 +133,8 @@ function findSuspiciousTags(body) {
 
 // Check for significant text content in page body (outside components)
 function findLiteralTextContent(body) {
-  // Remove self-closing script/style elements first so their /> cannot act as
-  // an opener that swallows later text via the body-strip patterns below
-  let stripped = body.replace(/<(script|style)\b[^>]*\/>/g, '');
-  // Remove script and style elements with bodies (not page copy)
-  stripped = stripped.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
-  stripped = stripped.replace(/<style\b[^>]*>[\s\S]*?<\/style>/g, '');
-  // Remove HTML comments (after script/style so a comment inside a body dies
-  // with its element and a comment containing "<script>" orphans no closer)
-  stripped = stripped.replace(/<!--[\s\S]*?-->/g, '');
+  // Script/style bodies and comments are not page copy
+  let stripped = stripNonMarkupText(body);
   // Remove Astro components (PascalCase tags like <Layout>, <HeroSection />)
   stripped = stripped.replace(/<[A-Z][A-Za-z0-9]*[^>]*\/?>/g, '');
   // Remove closing Astro component tags
@@ -163,6 +170,7 @@ module.exports = {
   escapeRegExp,
   resolveImport,
   findJsonImportsInFrontmatter,
+  stripNonMarkupText,
   findFirstDisallowedHtmlTag,
   countAllDisallowedTags,
   findSuspiciousTags,

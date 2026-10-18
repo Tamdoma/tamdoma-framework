@@ -1,17 +1,8 @@
 {
   "meta": {
-    "title": "Merci pour votre demande de devis",
-    "description": "Page de remerciement du formulaire de devis.",
+    "title": "Devis",
+    "description": "Page de demande de devis du fixture.",
     "orgName": "Fixture SARL"
-  },
-  "hero": {
-    "eyebrow": "Demande reçue",
-    "title": "Merci pour votre demande de devis",
-    "lead": "Votre demande de devis a bien été envoyée."
-  },
-  "block": {
-    "heading": "Prochaine étape",
-    "body": "Nous préparons votre devis."
   },
   "form": { "title": "Devis", "description": "Demandez un devis." }
 }

@@ -1081,15 +1081,20 @@ async function runAstroPhase(bc: BlueprintConsumer, spec: {
   // A complaint may land after the previous dispatch returned — accept before
   // spawning so this pretool sees the accepted state, not the stale block.
   acceptOpenCheckerProblems(bc);
-  try {
-    record = await dispatchSkill(bc, 'dev-build-astro', rel, {
-      SITE: REAL_SITE_URL,
-      ...(spec.readOnly === true ? { CALL_LOG_READ_ONLY: '1' } : {}),
-    });
-  } catch (error) {
-    launchError = (error as Error).message;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      record = await dispatchSkill(bc, 'dev-build-astro', rel, {
+        SITE: REAL_SITE_URL,
+        ...(spec.readOnly === true ? { CALL_LOG_READ_ONLY: '1' } : {}),
+      });
+    } catch (error) {
+      launchError = (error as Error).message;
+    }
+    acceptOpenCheckerProblems(bc);
+    if (record === null || await waitForConsumerFile(bc, logRel, 15)) break;
+    // No run log landed: the session's Skill call was blocked by a late
+    // checker complaint accepted above. Retry the dispatch once.
   }
-  acceptOpenCheckerProblems(bc);
   const transcript = record === null
     ? ''
     : sessionTranscriptText(bc.consumer.root, record.session_id) + '\n' + dispatchTranscriptText(record);
@@ -1218,6 +1223,10 @@ async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
         reevaluateBatchOutcome(bc, run.handoffRel, logRel);
       }
       syncBatchManifest(bc, manifestRel);
+      // A checker complaint raised inside the batch re-eval window lands
+      // after the last acceptOpenCheckerProblems and would block the
+      // finalize dispatch; clear it before the finalize launch.
+      acceptOpenCheckerProblems(bc);
     }
 
     if (opts.runAssemble !== false) {
@@ -1254,13 +1263,13 @@ async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
 }
 
 // Static file server for the built dist, on a per-case port, with the
-// build.format:'file' shape (route -> <route>.html).
+// build.format:'directory' shape (route -> <route>/index.html).
 async function serveDist(distAbs: string, port: number): Promise<() => void> {
   const { createServer } = await import('node:http');
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
     const pathname = decodeURIComponent(url.pathname);
-    const rel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '').replace(/\/$/, '') + '.html';
+    const rel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '').replace(/\/$/, '') + '/index.html';
     const file = path.join(distAbs, rel);
     if (!file.startsWith(distAbs) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
       res.writeHead(404).end('nf');
@@ -1454,7 +1463,7 @@ const FORMS_YAML_REL = (workspace: string) => '.spec/workspaces/' + workspace + 
 
 const SITE_PAGES: FixturePage[] = [
   {
-    unit_id: 'home', route: '/', title: 'Fixture Home',
+    unit_id: 'homepage', route: '/', title: 'Fixture Home',
     sections: [
       { id: 'hero', component: 'comp-hero' },
       { id: 'body', component: 'comp-body' },
@@ -1586,7 +1595,7 @@ realCase('site-form', async (root) => {
 
     check(assertions, 'finalize-clean', leg.finalize !== null && leg.finalize.launchError === null);
     const distAbs = distAbsOf(bc, spec.siteRel);
-    const distPage = path.join(distAbs, 'contact.html');
+    const distPage = path.join(distAbs, 'contact/index.html');
     check(assertions, 'built-page', fs.existsSync(distPage)
       && fs.readFileSync(distPage, 'utf8').includes('submit-form.com/' + RETAINED_FORMS['site/contact'].form_id));
 
@@ -1736,7 +1745,7 @@ realCase('landing-noform', async (root) => {
     const callLog = classifyCallLog(consumerExists(bc, '.temp/formspark-proof/call-log.jsonl')
       ? consumerRead(bc, '.temp/formspark-proof/call-log.jsonl') : '');
     const outcome = noFormOutcome(prepLog, leg.finalize !== null && leg.finalize.launchError === null,
-      path.join(distAbsOf(bc, spec.siteRel), 'offer-z.html'), callLog);
+      path.join(distAbsOf(bc, spec.siteRel), 'offer-z/index.html'), callLog);
     check(assertions, 'build-succeeded', outcome.built);
     check(assertions, 'zero-requests', outcome.zeroRequests, 'requests: ' + String(callLog.total));
     return { assertions, dispatchSkills: dispatchSkills(leg) , blueprint: bc.blueprint, framework_revision: bc.consumer.revision };
@@ -2338,11 +2347,11 @@ realCase('validation-refusals', async (root) => {
     consumerWrite(bc, spec.siteRel + '/src/pages/contact.astro', [
       '---',
       'import BaseLayout from "../layouts/BaseLayout.astro";',
-      'import CompSectionForm from "../components/CompSectionForm.astro";',
+      'import SectionForm from "../components/SectionForm.astro";',
       'import data from "../data/pages/contact.json";',
       '---',
       '<BaseLayout title={data.meta.title} description={data.meta.description}>',
-      '  <CompSectionForm heading="Contact">',
+      '  <SectionForm heading="Contact">',
       '    <form action="https://submit-form.com/' + RETAINED_FORMS['site/contact'].form_id + '" method="POST" data-botpoison-public-key="' + RETAINED_FORMS['site/contact'].botpoison_public_key + '">',
       '      <input type="hidden" name="_redirect" value="' + REAL_SITE_URL + '/thank-you/?form=site%2Fcontact">',
       '      <input type="hidden" name="_error" value="' + REAL_SITE_URL + '/form-error/">',
@@ -2352,7 +2361,7 @@ realCase('validation-refusals', async (root) => {
       '      <label>Message <textarea name="message"></textarea></label>',
       '      <button type="submit">Send</button>',
       '    </form>',
-      '  </CompSectionForm>',
+      '  </SectionForm>',
       '</BaseLayout>',
       '',
     ].join('\n'));
@@ -2555,7 +2564,10 @@ export function finalizeGateFailures(bc: BlueprintConsumer, caseName: string): s
     const cells: string[] = line.split('|').slice(1, -1).map((cell: string): string => cell.trim());
     const statusColumn: number = cells.findIndex((cell: string, index: number): boolean => index > 0 && /^(?:PASS|FAIL)\b/i.test(cell));
     if (statusColumn === -1) {
-      if (/\bFAIL\b/i.test(line)) failures.push(line.trim().replace(/^[-*]\s+/, ''));
+      // Only a result-shaped bullet counts: `- <gate>: <status>` narrative
+      // (numbered items, prose) mentioning "fail" is not gate evidence.
+      const bullet = /^\s*[-*]\s+(.+?:\s*)(FAIL\b.*)$/i.exec(line);
+      if (bullet !== null) failures.push(bullet[1] + bullet[2]);
       continue;
     }
     const failedExit: boolean = cells.slice(1, statusColumn)
@@ -2665,8 +2677,8 @@ realCase('site-repeat-empty', async (root) => {
     check(assertions, 'prep-clean', leg.prep.launchError === null, leg.prep.launchError ?? undefined);
     check(assertions, 'build-succeeded',
       leg.finalize !== null && leg.finalize.launchError === null
-        && fs.existsSync(path.join(distAbsOf(bc, spec.siteRel), 'about.html')),
-      leg.finalize?.launchError ?? (!fs.existsSync(path.join(distAbsOf(bc, spec.siteRel), 'about.html')) ? 'about.html missing' : undefined));
+        && fs.existsSync(path.join(distAbsOf(bc, spec.siteRel), 'about/index.html')),
+      leg.finalize?.launchError ?? (!fs.existsSync(path.join(distAbsOf(bc, spec.siteRel), 'about/index.html')) ? 'about/index.html missing' : undefined));
     check(assertions, 'prior-forms-yaml-preserved',
       hasBuiltFormDeclaration(bc.consumer.root, bc.workspace, 'site/contact', RETAINED_FORMS['site/contact'].form_id));
     check(assertions, 'no-offers-yaml',
@@ -2742,8 +2754,8 @@ realCase('site-first-form-status', async (root) => {
       ? consumerRead(bc, spec.siteRel + '/src/pages/contact.astro') : '';
     check(assertions, 'page-wired', pageText.includes('submit-form.com') && pageText.includes(RETAINED_FORMS['site/contact'].form_id));
     const distAbs = distAbsOf(bc, spec.siteRel);
-    check(assertions, 'built-page', fs.existsSync(path.join(distAbs, 'contact.html'))
-      && fs.readFileSync(path.join(distAbs, 'contact.html'), 'utf8').includes('submit-form.com/' + RETAINED_FORMS['site/contact'].form_id));
+    check(assertions, 'built-page', fs.existsSync(path.join(distAbs, 'contact/index.html'))
+      && fs.readFileSync(path.join(distAbs, 'contact/index.html'), 'utf8').includes('submit-form.com/' + RETAINED_FORMS['site/contact'].form_id));
     check(assertions, 'forms-yaml-entry',
       hasBuiltFormDeclaration(bc.consumer.root, bc.workspace, 'site/contact', RETAINED_FORMS['site/contact'].form_id));
     check(assertions, 'status-pages-emitted',
@@ -2853,8 +2865,8 @@ realCase('site-form-marker', async (root) => {
     check(assertions, 'page-wired', pageText.includes('submit-form.com/' + RETAINED_FORMS['site/contact'].form_id),
       pageText === '' ? 'contact.astro absent' : pageText.slice(0, 200));
     const distAbs = distAbsOf(bc, spec.siteRel);
-    check(assertions, 'built-page', fs.existsSync(path.join(distAbs, 'contact.html'))
-      && fs.readFileSync(path.join(distAbs, 'contact.html'), 'utf8').includes('submit-form.com/' + RETAINED_FORMS['site/contact'].form_id));
+    check(assertions, 'built-page', fs.existsSync(path.join(distAbs, 'contact/index.html'))
+      && fs.readFileSync(path.join(distAbs, 'contact/index.html'), 'utf8').includes('submit-form.com/' + RETAINED_FORMS['site/contact'].form_id));
     check(assertions, 'forms-yaml-entry',
       hasBuiltFormDeclaration(bc.consumer.root, bc.workspace, 'site/contact', RETAINED_FORMS['site/contact'].form_id));
     const markerGateFailures = finalizeGateFailures(bc, 'real-site-form-marker');
