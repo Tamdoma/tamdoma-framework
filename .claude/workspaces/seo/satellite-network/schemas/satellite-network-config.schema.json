@@ -328,7 +328,7 @@
       "minLength": 1
     },
     "drip_cadence": {
-      "description": "Post-launch drip cadence caps and the inline banned-outbound-domain policy the drip engine reads.",
+      "description": "Post-launch drip cadence caps and the inline banned-outbound-domain policy the drip engine reads. The two approved-*_pool_path keys are retired and optional; the engine ignores them.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -377,6 +377,16 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "approved_authority_pool_path": {
+          "type": "string",
+          "deprecated": true,
+          "description": "Retired by cadence-ideation; ignored."
+        },
+        "approved_dilutor_pool_path": {
+          "type": "string",
+          "deprecated": true,
+          "description": "Retired by cadence-ideation; ignored."
         }
       }
     },
@@ -988,7 +998,10 @@
       "properties": {
         "address_mode": {
           "type": "string",
-          "enum": ["street", "service_area_only"],
+          "enum": [
+            "street",
+            "service_area_only"
+          ],
           "default": "street"
         },
         "streetAddress": {
@@ -1016,7 +1029,10 @@
         "geo": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["latitude", "longitude"],
+          "required": [
+            "latitude",
+            "longitude"
+          ],
           "properties": {
             "latitude": {
               "type": "number"
