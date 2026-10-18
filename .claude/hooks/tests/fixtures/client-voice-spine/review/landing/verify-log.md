@@ -1,85 +1,97 @@
 ---
 skill: test-verify
-result: DONE
-status: success
-coverage: complete
+result: PARTIAL
+status: partial
+coverage:
+  residue:
+    - "verify/content-writing-coverage: check-writing-pages.ts census (exit 2, inputs.output_path missing on the copy-execution handoff)"
 local_plans:
   - verify/content-writing-coverage
   - verify/proper-noun-consistency
+inventory: []
 ---
 
-# Test Verify: month-end close review copy after review (copy-verify)
+# test-verify: copy-verify after copy review (month-end close review)
 
-## Summary
-
-Gate handoff `review-landing-verify-001` carries route `writing` with no entries, so the run local-planned from the objective (section coverage plus proper nouns kept to business records):
+Gate handoff `/.spec/workspaces/landing-pages/orchestrator/handoffs/review-landing-verify-001.json` (id `review-landing-verify-001`, schema `handoff-v1`). The route carries no entries, so the plan was chosen from the objective.
 
 ```yaml
 execution_log_entry:
   chosen_plan: ["verify/content-writing-coverage", "verify/proper-noun-consistency"]
-  rationale: "Objective names required-section coverage and proper nouns against business records; these two advertised subroutines cover exactly that."
+  rationale: "Objective names two checks: every required section is covered, and proper nouns stay within the business records."
 ```
 
-Both ran in order. No findings. Phase `copy-verify` is not a key in `ROUTE_KINDS` (`.claude/skills/_shared/scripts/gate-repairs.ts:20-29`), so no findings.json or repairs.json was written.
+## Summary
+
+The manual section cross-reference passes: all 9 sections in the prepared sequence are in the reviewed landing page with real copy. The proper-noun cross-reference passes. The required script `check-writing-pages.ts` exited 2, so `verify/content-writing-coverage` ends as a HALT and the run is partial.
 
 ## Deliverables Reviewed
 
-- `/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-execution-001.json` (verified phase, write-draft-landing-copy execution)
-- `/.spec/workspaces/landing-pages/orchestrator/handoffs/review-landing-001.json` (previous phase, write-review-copy, edits in place)
-- `/.spec/workspaces/landing-pages/logs/writing/write-review-copy/2026-10-18-month-end-close-review-copy-review.md` (review edit table: before/after text per edit)
-- `/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/month-end-close-review/prep/section-sequence.md` (required sections, lines 5-13)
+- `/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-execution-001.json` (verified phase, write-draft-landing-copy)
+- `/.spec/workspaces/landing-pages/orchestrator/handoffs/review-landing-001.json` (previous phase, write-review-copy)
+- `/.spec/workspaces/landing-pages/logs/writing/write-review-copy/2026-10-18-month-end-close-review-copy-review.md` (review edits, before and after text)
+- `/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/month-end-close-review/prep/section-sequence.md` (required sections)
 - `/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/month-end-close-review/landing-page.md` (reviewed copy)
-- `/.spec/shared/business/business/info.md` (proper-noun evidence), plus cited records `brand/approved-copy.md`, `customers/testimonials.md`
+- `/.spec/shared/business/business/info.md` (proper-noun evidence), `/.spec/shared/business/brand/approved-copy.md`, `/.spec/shared/business/customers/testimonials.md`, `/.spec/shared/business/campaigns/brief.md`
 
 ## Coverage Findings
 
 ### verify/content-writing-coverage
 
-`bun .claude/skills/test-verify/scripts/check-writing-pages.ts /.spec/workspaces/landing-pages/orchestrator/handoffs/review-landing-verify-001.json` printed `{"findings":[]}`, exit 0.
+Script run:
 
-Manual cross-reference, sequence entry to page section (all carry real copy, none placeholder):
+```text
+bun .claude/skills/test-verify/scripts/check-writing-pages.ts "/.spec/workspaces/landing-pages/orchestrator/handoffs/review-landing-verify-001.json"
+check-writing-pages: inputs.output_path: missing field: .../.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-execution-001.json
+exit=2
+```
 
-1. Hero (section-sequence.md:5) -> `## Hero Section` landing-page.md:5-17
-2. Problem (:6) -> `## Problem Section` landing-page.md:19-34
-3. Solution (:7) -> `## Solution Section` landing-page.md:36-49
-4. Benefits (:8) -> `## Benefits Section` landing-page.md:51-63
-5. Mechanism (:9) -> `## Mechanism Section` landing-page.md:65-73
-6. Proof (:10) -> `## Proof Section` landing-page.md:75-88
-7. CTA (form) (:11) -> `## Form Section` landing-page.md:90-111 (4 fields at :99-102: name, restaurant, POS system, email)
-8. FAQ (:12) -> `## FAQ Section` landing-page.md:113-131
-9. Final CTA (:13) -> `## Final CTA Section` landing-page.md:133-142
+Cause: the script reads `inputs.output_path` and a `manifest.yaml` (write-content batch shape). The copy-execution handoff is a `write-draft-landing-copy` handoff. It declares `outputs.deliverable_dir` and no `inputs.output_path` or `inputs.manifest_path`, and the deliverable dir has no `manifest.yaml`. Per the subroutine, exit 2 is a HALT outcome.
 
-The review removed one subsection (Mechanism "Under the steps") and kept all nine `##` headings; no required section was emptied.
+Manual cross-reference (section-sequence.md vs reviewed landing-page.md):
+
+| # | Required section | Written section | Real copy |
+|---|---|---|---|
+| 1 | Hero (title, headline, subheadline, CTA, text under button) | `## Hero Section` (landing-page.md:7) | yes, all five parts |
+| 2 | Problem | `## Problem Section` | yes |
+| 3 | Solution | `## Solution Section` | yes, headline and copy (landing-page.md:41) remain after the review removed one repeated sentence |
+| 4 | Benefits | `## Benefits Section` | yes, 3 benefits |
+| 5 | Mechanism | `## Mechanism Section` | yes, 3 steps |
+| 6 | Proof | `## Social Proof Section` | yes, About paragraph, stats, 2 testimonials |
+| 7 | Form (CTA) | `## Form Section` | yes, 4 fields (name, restaurant, POS system, email per brief.md:6), button |
+| 8 | FAQ (objections) | `## Objection Handling / FAQ` | yes, 5 answers |
+| 9 | Final CTA | `## Final CTA Section` | yes |
+
+No section is missing, empty, or placeholder. Order matches the sequence.
 
 ### verify/proper-noun-consistency
 
-Compared the execution-phase text (review log "before" column) with the reviewed text. Source-record keys:
+The verified (execution) and previous (review) phases share one deliverable, edited in place. The execution-phase surfaces were taken from the review log's "before" column, the review-phase surfaces from the current landing-page.md.
 
-- Priya Raman, founder, former restaurant controller, founded 2019: `business/info.md:7`. Reviewed: landing-page.md:42, :45. The pre-review sentence "founded it nine years ago after years as a restaurant controller" (review log line 19) mismatched info.md:7. The review corrected it, so the reviewed copy now resolves.
-- "nine years running numbers for a restaurant group": `brand/approved-copy.md:11` (approved exact wording). Reviewed: landing-page.md:44, :128.
-- Ledgerline (business name): `business/info.md:5`. Throughout.
-- Toast, Square, Clover: `business/info.md:10`. Reviewed: landing-page.md:63, :101.
-- "Owner, taqueria, Austin TX": `customers/testimonials.md:5`. Reviewed: landing-page.md:82 (duplicate removed in review).
-- "Owner, two-location cafe, Portland OR": `customers/testimonials.md:6`. Reviewed: landing-page.md:85.
-- "Restaurant owner, in a restaurant owner forum": anonymous market attribution, no named person. landing-page.md:30.
+| Surface | Execution phase (before review) | Review phase (current) | Evidence |
+|---|---|---|---|
+| Ledgerline | throughout | throughout | info.md:5 |
+| Priya Raman, founder, former restaurant controller | Stats line ("Founded nine years ago by Priya Raman, a former restaurant controller") and Form lead-in | Form lead-in, landing-page.md:106 | info.md:7 |
+| Priya Raman, owner | landing-page.md Proof attribution | landing-page.md:81 | approved-copy.md:3 |
+| Toast, Square, Clover | Solution, Mechanism, Form, FAQ | landing-page.md:41, :111, :135 | info.md:10 |
+| Testimonial attributions (owner, taqueria, Austin TX; owner, two-location cafe, Portland OR) | Proof (taqueria shown twice) | Proof (each shown once) | testimonials.md:5-6 |
 
-Key set is the same on both phases. Every surface on the reviewed copy resolves to a record. No unresolved surface, credential mismatch, or affiliation mismatch.
+Both phases resolve to the same source-record keys. The review removed one copy of the founder line and one duplicate testimonial, but each key is still present on the reviewed page. No unresolved name, credential mismatch, or affiliation mismatch. The founding year now reads 2019 (landing-page.md:85), matching info.md:7.
 
-### Out-of-scope note (not a finding)
-
-landing-page.md:17 "about 200 independent restaurants" (approved exact wording, `brand/approved-copy.md:14`) conflicts with `business/info.md:8` and landing-page.md:88 "about 140". This is a client count, not a person, credential, or affiliation surface, so neither subroutine gates on it. The review already flagged it as an approved-text conflict that needs the owner to confirm the count.
+Observation, not a proper-noun finding: landing-page.md:84 states "about 200 independent restaurants" (approved exact wording, approved-copy.md:14), while landing-page.md:17 and :146 state "about 140" (info.md:8). This is a client count, not a person, credential, or affiliation surface. The review log already lists it as an open approved-text conflict for the client.
 
 ### Sanctions
 
-No findings, so the sanctions resolver was not invoked.
+No findings were collected, so the sanctions resolver was not run.
+
+### Repairs epilogue
+
+Not applicable. Phase `copy-verify` is not a key in `ROUTE_KINDS` (`.claude/skills/_shared/scripts/gate-repairs.ts:20`). No findings.json or repairs.json written.
 
 ## Final Verdict
 
-PASS
-- [landing-page.md:5-142] all 9 required sections from section-sequence.md:5-13 present in order with real copy
-- [check-writing-pages.ts] `{"findings":[]}`, exit 0
-- [business/info.md:5,7,10, brand/approved-copy.md:11, customers/testimonials.md:5-6] every person, credential, and affiliation surface resolves and the key set matches across execution and review phases
+HALT: check-writing-pages.ts exit 2 (inputs.output_path missing on `/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-execution-001.json`). Manual section coverage: 9/9 present with real copy. Proper-noun consistency: PASS.
 
 ## Coverage Basis
 
-coverage_basis: scope=census; surface=every required section in section-sequence.md plus landing-page.md checked by check-writing-pages.ts, and every person/credential/affiliation surface on the execution (pre-review) and reviewed copy; renditions=written content deliverable (landing-page.md), review edit log, evidence records
+coverage_basis: scope=census; surface=every section in prep/section-sequence.md (9) and every person/credential/affiliation surface on the execution (pre-review) and review (current) versions of landing-page.md; renditions=landing-page.md markdown, review log before/after text, evidence records in info.md, approved-copy.md, testimonials.md

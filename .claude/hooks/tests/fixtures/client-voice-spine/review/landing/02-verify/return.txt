@@ -1,8 +1,11 @@
-PASS
-coverage_basis: scope=census; surface=every required section in section-sequence.md plus landing-page.md checked by check-writing-pages.ts, and every person/credential/affiliation surface on the execution (pre-review) and reviewed copy; renditions=written content deliverable (landing-page.md), review edit log, evidence records
-- [landing-page.md:5-142] All 9 required sections from section-sequence.md:5-13 are present, in order, with real copy. The review removed only the hype subsection "Under the steps" and left the Mechanism section intact.
-- [check-writing-pages.ts] Printed `{"findings":[]}` and exited 0.
-- [business/info.md:5,7,10, brand/approved-copy.md:11, customers/testimonials.md:5-6] Every person, credential and affiliation on the page traces to a record, and both phases use the same set of names. The review fixed one mismatch: "founded it nine years ago" became "founded it in 2019", which matches info.md:7.
-- Not a finding, and nothing failed on it: landing-page.md:17 says "about 200 independent restaurants" (approved exact wording, approved-copy.md:14). info.md:8 and landing-page.md:88 say "about 140". This is a client count, not a person, credential or affiliation, so neither check covers it. The review already flagged it, and the owner still has to confirm the count.
+HALT
+coverage_basis: scope=census; surface=every section in prep/section-sequence.md (9) and every person/credential/affiliation surface on the execution (pre-review) and review (current) versions of landing-page.md; renditions=landing-page.md markdown, review log before/after text, evidence records in info.md, approved-copy.md, testimonials.md
+- [check-writing-pages.ts exit 2] The required script stopped with `inputs.output_path: missing field` on `/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-execution-001.json`. The script only reads the write-content batch layout (`output_path` plus `manifest.yaml`). The landing copy handoff has neither. The subroutine treats exit 2 as HALT, so the log records `result: PARTIAL` with this check as residue.
+- [section-sequence.md vs landing-page.md] I checked the sections by hand. All 9 required sections are present, in order, with real copy. None is a placeholder.
+- [proper nouns] PASS. Ledgerline, Priya Raman (founder, former restaurant controller, owner), Toast/Square/Clover and both testimonial attributions match the records on both the pre-review and reviewed page (info.md:5,7,10, approved-copy.md:3, testimonials.md:5-6).
+- [landing-page.md:84 vs :17, :146] Not a proper-noun finding, but still open. The approved coverage line says "about 200" restaurants (approved-copy.md:14). The hero and final CTA say "about 140" (info.md:8). The client must pick one before publishing.
+- [sanctions, repairs] I did not run the sanctions check because there were no findings. No repairs files were written because `copy-verify` is not in `ROUTE_KINDS` (gate-repairs.ts:20).
 
-The log is at `<consumer>/.spec/workspaces/landing-pages/logs/testing/test-verify/2026-10-18-month-end-close-review-copy-verify-reviewed.md`. Its frontmatter has `result: DONE`, `coverage: complete`, and both checks listed under `local_plans`. No findings.json or repairs.json was written, because the step `copy-verify` is not a repairs step in `ROUTE_KINDS`.
+The skill's return format only allows PASS or FAIL. I returned HALT because the subroutine defines exit 2 as HALT, and the earlier copy-verify log did the same. To clear the HALT, either `check-writing-pages.ts` needs to support the landing-copy handoff, or the handoff needs an `output_path` and a manifest.
+
+Log: `<consumer>/.spec/workspaces/landing-pages/logs/testing/test-verify/2026-10-18-month-end-close-review-copy-verify-reviewed.md`
