@@ -1,0 +1,29 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "medium",
+    "Invoke the Skill tool with skill \"test-audit-technical-seo\" and args \".temp/modernmedicalfl-g2b-full-missing-dimensions/handoff.json\". Then stop.",
+    "--allowedTools",
+    "Skill"
+  ],
+  "cwd": "<consumer>",
+  "session_id": "a50abde6-17f1-492c-8d95-921dfec35453",
+  "dispatches": [
+    {
+      "session_id": "a50abde6-17f1-492c-8d95-921dfec35453",
+      "skill": "test-audit-technical-seo",
+      "handoff_path": ".temp/modernmedicalfl-g2b-full-missing-dimensions/handoff.json",
+      "tool_use_id": "toolu_017Wi8yEpzE3b1hvRXKcrDXA",
+      "agent_id": "a033d77fb7b7f3246",
+      "child_transcript_path": "transcript-child.jsonl",
+      "dispatched_at": "2026-10-18T11:58:04.657Z",
+      "stopped_at": "2026-10-18T11:58:53.482Z"
+    }
+  ]
+}
