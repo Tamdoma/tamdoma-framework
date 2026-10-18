@@ -141,6 +141,10 @@ const pools = await import(join(REPO, ".claude", "skills", "arch-discover-provid
 }
 
 const plan = await import(join(REPO, ".claude", "skills", "arch-plan-satellite-network", "scripts", "network-plan.ts"));
+// Fresh plans run fitted: seed the eligibility artifact bound to the staged
+// inputs so the first plan draw succeeds.
+const { writeAllEligible } = await import(join(REPO, ".claude", "skills", "arch-discover-providers", "test", "fit-helpers.ts"));
+await writeAllEligible(join(ctx.controlRoot, "satellite-network-config.json"), join(ctx.artifactRoot, "00-network"), join(ctx.controlRoot, "ledger.json"), FROZEN);
 const runPlan = () => plan.runPlan({
   config: join(ctx.controlRoot, "satellite-network-config.json"),
   controlRoot: ctx.controlRoot,

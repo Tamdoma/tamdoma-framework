@@ -213,8 +213,50 @@ export const execNetworkInit = async (ctx: RunCtx): Promise<string> => {
   return 'ledger ' + ledger._schema_version + ', ' + ledger.sites.length + ' sites planned';
 };
 
+export const execDilutorFit = async (ctx: RunCtx): Promise<string> => {
+  const net00 = join(ctx.artifactRoot, '00-network');
+  const eligibilityPath: string = join(net00, 'dilutor-eligibility.json');
+  if (existsSync(eligibilityPath)) return 'recorded eligibility: ' + eligibilityPath;
+  const { boundFitInput, writeJsonFile } = await import(join(REPO, '.claude', 'skills', 'arch-discover-providers', 'scripts', 'dilutor-fit.ts'));
+  const { buildEligibilityFile } = await import(join(REPO, '.claude', 'skills', 'arch-plan-satellite-network', 'scripts', 'dilutor-contract.ts'));
+  const bound = await boundFitInput(join(ctx.controlRoot, 'satellite-network-config.json'), net00, join(ctx.controlRoot, 'ledger.json'));
+  const eligible = bound.input.citations.map((citation) => citation.url);
+  const file = buildEligibilityFile(
+    { pages: bound.input.pages.map((page) => ({ site_id: page.site_id, slug: page.slug, eligible })) },
+    bound.input, FROZEN, bound.networkId
+  );
+  writeJsonFile(eligibilityPath, file);
+  return 'eligible pages: ' + file.pages.length;
+};
+
+export const execDilutorFitAssert = async (ctx: RunCtx): Promise<string> => {
+  const mod = await import(join(REPO, '.claude', 'skills', 'arch-plan-satellite-network', 'scripts', 'dilutor-contract.ts'));
+  const file = join(ctx.artifactRoot, '00-network', 'dilutor-eligibility.json');
+  if (!existsSync(file)) throw new Error('ELIGIBILITY_MISSING: ' + file);
+  const doc = mod.loadDilutorEligibility(file);
+  const { boundFitInput } = await import(join(REPO, '.claude', 'skills', 'arch-discover-providers', 'scripts', 'dilutor-fit.ts'));
+  const bound = await boundFitInput(join(ctx.controlRoot, 'satellite-network-config.json'), join(ctx.artifactRoot, '00-network'), join(ctx.controlRoot, 'ledger.json'));
+  mod.assertFitCurrent(doc, {
+    configHash: bound.input.binding.config_sha256,
+    pagesHash: bound.input.binding.pages_sha256,
+    citationsSha256: bound.input.binding.citations_sha256
+  });
+  const eligible: Map<string, Set<string>> = mod.eligibleBySlug(doc);
+  for (const site of SITES) {
+    const dilutors = readJson<import('../../../../skills/arch-plan-satellite-network/scripts/link-allocator').DilutorsFile>(join(siteRoot(ctx, site), '04-content', 'dilutors.json'));
+    for (const page of dilutors.pages) {
+      const key: string = site.site_id + '/' + page.slug;
+      for (const entry of page.dilutors) {
+        if (!eligible.get(key)?.has(entry.url)) throw new Error('DILUTOR_FIT_INELIGIBLE: ' + key + ': ' + entry.url);
+      }
+    }
+  }
+  return 'eligibility ' + doc.pages.length + ' pages, binding ' + doc.binding.config_sha256.slice(0, 12);
+};
+
 export const execNetworkPlan = async (ctx: RunCtx): Promise<string> => {
   const mod = await import(join(REPO, '.claude', 'skills', 'arch-plan-satellite-network', 'scripts', 'network-plan.ts'));
+  await execDilutorFit(ctx);
   const ledgerPath = await mod.runPlan({
     config: join(ctx.controlRoot, 'satellite-network-config.json'),
     controlRoot: ctx.controlRoot,
@@ -645,8 +687,13 @@ const steps: StepSpec[] = [
     writes: [
       ...siteDirs('01-persona/'), ...siteDirs('03-ia/sitemap.json'), ...siteDirs('02-schema/schema.json'),
       ...siteDirs('04-content/link-plan.json'), ...siteDirs('04-content/dilutors.json'), ...siteDirs('06-images/slot-plan.json'),
-      CTL + '/ledger.json'
+      NET + '/00-network/dilutor-eligibility.json', CTL + '/ledger.json'
     ]
+  },
+  {
+    name: 'dilutor-fit-assert', kind: 'script', run: { mode: 'real' }, exec: execDilutorFitAssert,
+    reads: [NET + '/00-network/dilutor-eligibility.json'],
+    writes: []
   },
   {
     name: 'per-site-persona', kind: 'script', run: { mode: 'real' }, exec: execPersonas,

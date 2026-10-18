@@ -1,7 +1,7 @@
 # page-kind-topic_cluster
 
 Write in the voice and from the facts the quickref's writing brief names.
-dilutor_link_count: 2-4
+dilutor_link_count: the length of the brief's `dilutors[]` array
 Do not emit `[[BODY_LINK_HOST]]` for this page kind.
 
 - topic-intro

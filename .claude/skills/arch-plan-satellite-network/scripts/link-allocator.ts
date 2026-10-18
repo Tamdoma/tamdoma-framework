@@ -39,6 +39,9 @@ export interface AllocateSiteLinksArgs {
   rankSlug?: string;
   homeSlug?: string;
   now?: string;
+  // Fitted networks inject the drawn dilutors; absent means the shared-pool
+  // draw below.
+  dilutors?: DilutorsFile;
 }
 
 // Dilutors keep the legacy write-network-link-plan schema; the link plan moved
@@ -215,6 +218,54 @@ export function allocateDilutors(
   return dilutors;
 }
 
+// Fitted draw: each page takes the first count URLs of its own eligible set in
+// hashOrder(eligible, '', seed) order, count as allocateDilutors computes it.
+// Eligibility is judged per site, so two pages may draw the same URL; a page
+// never repeats one because its eligible set carries no duplicates. A page short
+// of its count refuses naming page, subject, need and candidates.
+export function allocateEligibleDilutors(
+  pages: SitemapPage[],
+  siteId: string,
+  citations: FrozenCitation[],
+  dilutorRange: { min: number; max: number },
+  seed: string,
+  now: string,
+  eligibleBySlug: Map<string, string[]>
+): DilutorsFile {
+  const perPageCounts = pages.map((page) => digestMod(page.slug + '|' + seed, dilutorRange.max - dilutorRange.min + 1) + dilutorRange.min);
+  const draws = pages.map((page, index) => {
+    const eligible = eligibleBySlug.get(page.slug) ?? [];
+    if (eligible.length < perPageCounts[index]) {
+      refuse('INSUFFICIENT_AUTHORITIES', {
+        site_id: siteId,
+        page: page.slug,
+        subject: page.subject ?? page.display_title,
+        need: perPageCounts[index],
+        candidates: eligible.length
+      });
+    }
+    return hashOrder(eligible, '', seed).slice(0, perPageCounts[index]);
+  });
+  const dilutors: DilutorsFile = {
+    schema_version: '0.1.0',
+    site_id: siteId,
+    mode: 'production',
+    generated_at: now,
+    dilutor_count_range: { min: dilutorRange.min, max: dilutorRange.max },
+    pages: pages.map((page, index) => ({
+      slug: page.slug,
+      dilutors: draws[index].map((url) => {
+        const citation = citations.find((entry) => entry.url === url) as FrozenCitation;
+        return { url: citation.url, title: citation.title, source: 'fresh' as const, verified_at: now };
+      })
+    }))
+  };
+  if (!validateDilutors(dilutors)) {
+    refuse('SCHEMA_INVALID', { artifact: 'dilutors', errors: JSON.stringify(validateDilutors.errors ?? []) });
+  }
+  return dilutors;
+}
+
 export function allocateSiteLinks(args: AllocateSiteLinksArgs): { linkPlan: LinkPlanFile; dilutors: DilutorsFile } {
   const sitemap = args.sitemap;
   const now = args.now ?? new Date().toISOString();
@@ -231,7 +282,10 @@ export function allocateSiteLinks(args: AllocateSiteLinksArgs): { linkPlan: Link
     refuse('MISSING_REQUIRED_INPUT', { input: 'home_slug' });
   }
 
-  const dilutors = allocateDilutors(pages, args.siteId, args.citations, args.dilutorRange, args.seed, now);
+  const dilutors = args.dilutors ?? allocateDilutors(pages, args.siteId, args.citations, args.dilutorRange, args.seed, now);
+  if (!validateDilutors(dilutors)) {
+    refuse('SCHEMA_INVALID', { artifact: 'dilutors', errors: JSON.stringify(validateDilutors.errors ?? []) });
+  }
 
   const linkPlanPages: LinkPlanPage[] = pages.map((page) => {
     const linked =

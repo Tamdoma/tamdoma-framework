@@ -13,6 +13,7 @@ import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/sat
 import { closeCycleSite, openUpdateCycle, setIdeaOutcome, type CycleIdea, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { loadPoolSmellBans, smellPoolValues } from '../../_shared/scripts/pool-smell';
 import { publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
+import { writeAllEligible } from '../../arch-discover-providers/test/fit-helpers';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
 import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-config-fixture';
 import { generatePersona, type BlacklistCell, type Persona } from '../../arch-define-entity/scripts/generate-persona';
@@ -324,6 +325,9 @@ async function setupNetwork(config: FullConfig): Promise<string> {
   writeProviders(config);
   writeCitations();
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  // Every fresh plan in this suite runs fitted: seed the eligibility artifact
+  // binding the just-staged config/pages/citations through the producer helper.
+  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   return configPath;
 }
 
@@ -557,6 +561,9 @@ test('two affected sites draw disjoint record_ids, exclude the peer, and rerun b
     }
   }
   writeJson(poolPath, recordPool);
+  // The pool mutation changes the drawn pages, so the eligibility artifact
+  // seeded by setupNetwork is stale: re-seed bound to the mutated inputs.
+  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const recordIds = (bytes: Buffer): Set<string> =>
     new Set(

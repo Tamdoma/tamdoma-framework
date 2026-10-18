@@ -197,6 +197,10 @@ export async function buildNetworkInputs(net: RunNet): Promise<void> {
   };
   invoke(['--network-config', net.configPath, '--observations', obsPath, '--output-dir', join(net.artifactRoot, '00-network')], []);
   invoke(['--network-config', net.configPath, '--output-dir', join(net.artifactRoot, '00-network'), '--check'], []);
+  // Fresh plans run fitted: seed the eligibility artifact bound to these
+  // inputs so runPlan draws eligible sets.
+  const { writeAllEligible } = await import(join(WORKTREE, '.claude/skills/arch-discover-providers/test/fit-helpers.ts'));
+  await writeAllEligible(net.configPath, join(net.artifactRoot, '00-network'), join(net.controlRoot, 'ledger.json'), FROZEN);
 }
 
 export function contentDir(net: RunNet, siteId: string): string {

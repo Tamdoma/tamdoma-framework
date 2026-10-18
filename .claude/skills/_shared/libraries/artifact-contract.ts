@@ -5,7 +5,7 @@
 import * as fs from 'node:fs';
 import type { ErrorObject, ValidateFunction } from 'ajv';
 
-export type ArtifactPrefix = 'SITEMAP' | 'PERSONA' | 'LINK_PLAN' | 'DILUTORS';
+export type ArtifactPrefix = 'SITEMAP' | 'PERSONA' | 'LINK_PLAN' | 'DILUTORS' | 'ELIGIBILITY';
 
 export class ArtifactLoadStop extends Error {
   readonly code: string;

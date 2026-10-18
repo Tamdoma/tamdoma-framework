@@ -16,6 +16,7 @@ import { updateNetworkLedger, type NetworkLedger } from '../../../workspaces/seo
 import { openUpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import type { PageRecord } from '../../../workspaces/seo/satellite-network/lib/page-records';
 import { runPlan } from '../scripts/network-plan';
+import { writeAllEligible } from '../../arch-discover-providers/test/fit-helpers';
 import {
   previewSiteDraws,
   type DrawPreview,
@@ -100,8 +101,15 @@ function written<T>(siteId: string, rel: string): T {
   return JSON.parse(readFileSync(join(artifactRoot, siteId, rel), 'utf8')) as T;
 }
 
-test('criterion 1: plumbing fixture outputs stay byte-identical to the recorded baseline', async () => {
+// stageFitted restages the snapshot and seeds the eligibility artifact fresh
+// plans require; updates skip the artifact, so seeding covers every run.
+async function stageFitted(): Promise<void> {
   stage();
+  await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
+}
+
+test('criterion 1: plumbing fixture outputs stay byte-identical to the recorded baseline', async () => {
+  await stageFitted();
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const baseline = JSON.parse(readFileSync(BASELINE_PATH, 'utf8')) as { hashes: Record<string, string> };
   const actual = artifactHashes(artifactRoot);
@@ -122,7 +130,7 @@ test('criterion 1: plumbing fixture outputs stay byte-identical to the recorded 
 });
 
 test('criterion 2: preview draws equal the draws written by network-plan for the same inputs', async () => {
-  stage();
+  await stageFitted();
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const result = await preview(null);
   expect(result.status).toBe('certified');
@@ -219,7 +227,7 @@ test('criterion 4: the preview writes no file', async () => {
 });
 
 test('criterion 5: an update without its state inputs returns uncertified naming the missing input', async () => {
-  stage();
+  await stageFitted();
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   await updateNetworkLedger(ledgerPath, (ledger) => openUpdateCycle(ledger, {
     cycle_id: 'cycle-1',

@@ -368,6 +368,18 @@ const buildConsumer = async (): Promise<string> => {
     copyFileSync(join(templatesDir, file), join(templateDest, file));
   }
   patchConfig(consumer);
+  // Fresh plans run fitted: seed the eligibility artifact bound to the
+  // restored inputs so the planner gate passes. specBaseDir reads
+  // TAMDOMA_TEST_SPEC_ROOT live, so scope it to this seeding call.
+  const savedSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
+  process.env.TAMDOMA_TEST_SPEC_ROOT = join(consumer, ".spec");
+  try {
+    const { writeAllEligible } = await import(join(worktreeRoot, ".claude/skills/arch-discover-providers/test/fit-helpers.ts"));
+    await writeAllEligible(configPathOf(consumer), join(artifactRootOf(consumer), "00-network"), ledgerPathOf(consumer), FIXED_NOW);
+  } finally {
+    if (savedSpecRoot === undefined) delete process.env.TAMDOMA_TEST_SPEC_ROOT;
+    else process.env.TAMDOMA_TEST_SPEC_ROOT = savedSpecRoot;
+  }
   runScript(consumer, planScript, [
     "--config", configPathOf(consumer),
     "--control-root", controlRootOf(consumer),

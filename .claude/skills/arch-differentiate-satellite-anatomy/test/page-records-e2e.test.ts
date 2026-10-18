@@ -26,6 +26,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { main as buildPoolsMain } from '../../arch-discover-providers/scripts/build-pools';
+import { writeAllEligible } from '../../arch-discover-providers/test/fit-helpers';
 import { runInit } from '../../arch-plan-satellite-network/scripts/init';
 import { runPlan } from '../../arch-plan-satellite-network/scripts/network-plan';
 import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
@@ -163,6 +164,7 @@ describe('page-records end-to-end (plan C9)', () => {
       expect(poolCode, 'build-pools exit ' + poolCode + ': ' + poolStderr).toBe(0);
 
       const ledgerPath = await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+      await writeAllEligible(configPath, join(artifactRoot, '00-network'), ledgerPath, NOW);
       await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
 
       // prepare-briefs as the real spawned script; its batch-lane resolves REPO

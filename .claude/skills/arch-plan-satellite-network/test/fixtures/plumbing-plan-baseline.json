@@ -1,5 +1,5 @@
 {
-  "_note": "Normalized sha256 of every file under the artifact root after one network-plan run on fixture-network-2026-q1 (pilot-trials snapshot revision fcdfb5ae, real research pools). Recorded at framework revision fabb2d1b with --now 2026-10-17T00:00:00.000Z. The artifact/control root path is normalized to ROOT before hashing because persona-log.json embeds absolute paths; ledger.json is excluded because its output_hash digests the unnormalized root and its own test asserts the completed entry instead. Capture: stage snapshot, runPlan, sha256 each artifact file.",
+  "_note": "Normalized sha256 of every file under the artifact root after one fitted network-plan run on fixture-network-2026-q1 (pilot-trials snapshot revision fcdfb5ae, real research pools, dilutor-eligibility.json seeded via writeAllEligible). Recorded at framework revision 866b94008 with --now 2026-10-17T00:00:00.000Z. The artifact/control root path is normalized to ROOT before hashing because persona-log.json embeds absolute paths; ledger.json is excluded because its output_hash digests the unnormalized root and its own test asserts the completed entry instead. Capture: stage snapshot, seed eligibility, runPlan, sha256 each artifact file.",
   "hashes": {
     "00-network/citations.json": "aa1c98d4ca4b14a22cc93ab6f2e177ab3b7ffb643ddd15575f959a1f95ffe4f7",
     "00-network/persona-seeds.json": "35bf2b27c8f0daf13b76eabd97cba891bf2a84c27641287bba98ae120fe64c32",
@@ -103,13 +103,14 @@
     "00-network/pools/slug-pools/topn_list/pragmatic.json": "ddab5fff0502be9e12a1b9d96eeabb56b0d2da2b6459ca1c89b8b79e8319b609",
     "00-network/provider-observations.json": "3ad5ef205fe5fc45739dda6752b325da31ceec90f9f0d8f68f0ad092211d6496",
     "00-network/providers.json": "1b6a934c93ea4ec4256843daf1ee23f0366e5c06b2b824f0b0dd7ec1a8d65fd5",
+    "00-network/dilutor-eligibility.json": "22f443cab5082589b3d44944813b10189e2dbd746eb228bbb01049e1852aed2e",
     "site-1/01-persona/persona.json": "6e63765dfe13f8ccba903e9a3fc81997fb39737dd2926e5ffc78017a2100caf9",
     "site-1/01-persona/persona-log.json": "3673ee07dffb9218db2b21b47b749856458208ed69ba10ee7c96bbc41f16dd14",
     "site-1/03-ia/sitemap.json": "73b87cb41352fb493999ddc923cca3db290bb096124ecea985338dfe69ce1382",
     "site-1/03-ia/chrome-plan.json": "12ec82bcc3a3f476ea05a8e350f713492bb3d1d7de1bc56f869ad3f3efc4f2e3",
     "site-1/02-schema/schema.json": "a4b360591128ea78ef9d0bfcd1bd2a61660b3b82eb4a77359cb8652c4b82c6ac",
     "site-1/04-content/link-plan.json": "0c30a5d07ae5271a94d8a82363b1804e7a8623907f72195bb46a8fccf0faf5e0",
-    "site-1/04-content/dilutors.json": "4f908ab6effffab16276265ebd666cbd9163365f7193d28aec1821d8aec1c38b",
+    "site-1/04-content/dilutors.json": "ec7107006fb7c52f0b04ef7590fe1f41e5751a6154c7ab891569059302da3a69",
     "site-1/06-images/slot-plan.json": "ef3594d445210d0227d95e48d71d5b8bba99547e8d17aaba38b806c02d90e08d",
     "site-2/01-persona/persona.json": "01fb94eb089db92de200f562892535b0c0d25d0f7c081627cca021bc64f3f429",
     "site-2/01-persona/persona-log.json": "874f58d34076475af8241b4e98f59e79862d9bb8365ffa5952ee71f25b3b581b",
@@ -117,7 +118,7 @@
     "site-2/03-ia/chrome-plan.json": "1ee6de1aaa9c4c2e626b169d6d057ad621ba7d08b52e1890037f64f725f79df3",
     "site-2/02-schema/schema.json": "16f60fbddddd77a41de1cf353ab1dc94409b501f910989107652755da673b6aa",
     "site-2/04-content/link-plan.json": "f6bc1da2bb3186ee005b7244b48a23267fdc4476689f91f18e357490596d0b0b",
-    "site-2/04-content/dilutors.json": "7fc0e68f241540d0062f63707c4c5545f1847b340c298315963aa6ba6b6cd8a6",
+    "site-2/04-content/dilutors.json": "4d126be06533b8d58c82a4c0fff6cdb9912a9ede45f2136d24a604f3030136ba",
     "site-2/06-images/slot-plan.json": "80bb45b42e214a4d0324a37182faf39575b19ba18660013a436d124231624c34",
     "site-3/01-persona/persona.json": "ee983a2fd7ff92bcbab8470c39390c6cbcd04cc39fbe820c3a953cc0d5b31740",
     "site-3/01-persona/persona-log.json": "892853217b0a6b392c765392a355d5434fe186579e38633e346f66ecf1712581",
@@ -125,7 +126,7 @@
     "site-3/03-ia/chrome-plan.json": "83fb76a4cf6d76def2b171cbc52811a29567f76db0bed335ea7b062444685a9e",
     "site-3/02-schema/schema.json": "7c195a389e9e6b422e4d611cdb17911737798b5468e279c16b17c054ed958bf8",
     "site-3/04-content/link-plan.json": "1888fffa1c2e2321775f83bbb482b0dad9f94257d31481d288ba02b8ceecffac",
-    "site-3/04-content/dilutors.json": "1880a26e1517af891cdb68934cf2d275d5fda85d87e26a7e6f6e596ced7a0ebf",
+    "site-3/04-content/dilutors.json": "042ea483f45f9d5a6eb385c89d6afef0da288958531dadd46709f17cc7a859f7",
     "site-3/06-images/slot-plan.json": "d84236111c8dda6e50dfb9c8649684bd141758d333631f02b4d282c77398eba2",
     "site-4/01-persona/persona.json": "b81fd7ead9f7abc37514350f41ff256e8959c2b86dc5d6bdc99b36c7906a59c2",
     "site-4/01-persona/persona-log.json": "aee3c3cd5cb1730c36242282581b708c9f4e4a11c4da1a0cd9a41bec28f359c5",
@@ -133,7 +134,7 @@
     "site-4/03-ia/chrome-plan.json": "a1a346eb72f9e8ebd9ba3f9e912dae90f4a9c0088a7873d8b718fe79fb763e94",
     "site-4/02-schema/schema.json": "fb956bdc67b023ad1c9b628792b8d60990bf1084f944bffae459d9d1357c8c69",
     "site-4/04-content/link-plan.json": "213c4e73bfa87b571320f9a63898dd364d7ea3ca81e3ae94056db9ada2f4fa51",
-    "site-4/04-content/dilutors.json": "5c56d00cb8356d8a43697932642d83c04fc284afaa29178139ab95f9e46ad95d",
+    "site-4/04-content/dilutors.json": "9cb6d06934bf76396a680177870ade5769cc552b55d80b68d51f98996d87e2ba",
     "site-4/06-images/slot-plan.json": "d9f18ffddcf87e77911f06e1fa24fffa703303b7879e9d0f89c0b6d0bb6ce4af"
   }
 }

@@ -1309,6 +1309,11 @@ function affectedIds(ctx: ReplayCtx): string[] {
   return config.sites.map((site) => site.site_id).filter((id) => openIds.has(id));
 }
 
+export async function planFirstBuild(ctx: ReplayCtx): Promise<void> {
+  const paths: ConsumerPaths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  runScript(ctx, PLAN_SCRIPT, ['--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot], 'network-plan');
+}
+
 // First build: satellite-network-v2 entry to live for every site. Same
 // drive as live-replay (sessions via launchSkillSession, scripts via the
 // BUN_OPTIONS runner, entry via enter-blueprint.ts) minus the planted
@@ -1342,7 +1347,7 @@ async function stageFirstBuild(ctx: ReplayCtx): Promise<void> {
     nextPhase: 'network-plan',
   });
 
-  runScript(ctx, PLAN_SCRIPT, ['--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot], 'network-plan');
+  await planFirstBuild(ctx);
   advanceOrdinary(ctx, 'network-plan', 'content-prep');
 
   const prepProvidersRel = repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '00-network', 'providers.json'));

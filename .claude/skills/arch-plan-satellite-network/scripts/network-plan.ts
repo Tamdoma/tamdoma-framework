@@ -50,7 +50,15 @@ import {
 } from '../../_shared/scripts/site-draws';
 import { loadSitemap, parseSitemap } from '../../arch-differentiate-satellite-anatomy/scripts/sitemap-contract';
 import { loadPersona, parsePersona } from '../../arch-define-entity/scripts/persona-contract';
-import { loadLinkPlan, parseDilutors, parseLinkPlan } from './link-plan-contract';
+import { loadDilutors, loadLinkPlan, parseDilutors, parseLinkPlan } from './link-plan-contract';
+import {
+  assertFitCurrent,
+  eligibleBySlug,
+  loadDilutorEligibility,
+  pagesHash,
+  type EligibilityFile
+} from './dilutor-contract';
+import { ArtifactLoadStop } from '../../_shared/libraries/artifact-contract';
 import {
   renderSiteSchema,
   type EntityIntake,
@@ -59,6 +67,7 @@ import {
 import {
   ANCHOR_ORDER,
   allocateDilutors,
+  allocateEligibleDilutors,
   allocateSiteLinks,
   applyDilutorSwaps,
   hashOrder,
@@ -357,6 +366,30 @@ function checkDrift(
   }
 }
 
+// The fit artifact keyed by site, then by that site's slug; array order is the
+// judged order. A fresh plan allocates each affected site from its own entry.
+function eligibilityForSites(file: EligibilityFile, siteIds: string[]): Map<string, Map<string, string[]>> {
+  const byKey = eligibleBySlug(file);
+  return new Map(siteIds.map((siteId) => [
+    siteId,
+    new Map([...byKey.entries()]
+      .filter(([key]) => key.startsWith(siteId + '/'))
+      .map(([key, urls]) => [key.slice(siteId.length + 1), [...urls]]))
+  ]));
+}
+
+// Update runs keep the live file verbatim: every drawn page retains the
+// dilutors its first plan recorded. Absent or invalid halts with the stop code.
+function preservedDilutors(root: string, siteId: string): DilutorsFile {
+  const path = join(root, '04-content', 'dilutors.json');
+  try {
+    return loadDilutors(path);
+  } catch (error) {
+    if (!(error instanceof ArtifactLoadStop)) throw error;
+    halt(error.code, siteId + ': ' + error.message);
+  }
+}
+
 async function appendPlanEntry(ledgerPath: string, entry: PhaseLogEntry): Promise<void> {
   await updateNetworkLedger(ledgerPath, (ledger) => ({ ...ledger, phase_log: [...ledger.phase_log, entry] }));
 }
@@ -510,12 +543,16 @@ export async function runPlan(cli: PlanCli): Promise<string> {
   // input and is excluded.
   const ideasInput: Record<string, CycleIdea[]> = {};
   for (const siteId of affected) ideasInput[siteId] = effectiveIdeas(ledger, siteId);
+  const fitPath: string = join(cli.artifactRoot, '00-network', 'dilutor-eligibility.json');
   const inputHash = sha256(stableJsonForHash({
     config: configRaw,
     pools,
     citations,
     providers,
-    ideas: ideasInput
+    ideas: ideasInput,
+    ...((ledger.update_cycles ?? []).length === 0 ? {
+      dilutor_eligibility_sha256: existsSync(fitPath) ? sha256(readFileSync(fitPath)) : null
+    } : {})
   } as never));
 
   const entryFor = (status: 'completed' | 'failed', outputHash: string, deliverables: string[], error: string | null, siteId: string | null): PhaseLogEntry => ({
@@ -678,6 +715,40 @@ async function planSites(
   if (preview.run_failures.length > 0) throw preview.run_failures[0].error;
   const draws = new Map<string, SiteDrawResult>(preview.sites.map((entry) => [entry.site_id, entry]));
 
+  // A failed draw names the pool or record set this run cannot satisfy, so it
+  // precedes the fit gate below; the per-site check in pass 1 re-raises it.
+  const failedDraw = preview.sites.find((entry) => entry.status === 'failed');
+  if (failedDraw !== undefined) {
+    const error = failedDraw.failure?.error ?? new Error('HALT: DRAW_FAILED: ' + failedDraw.site_id);
+    (error as { planSiteId?: string }).planSiteId = failedDraw.site_id;
+    throw error;
+  }
+
+  // D5/D7: a fresh plan allocates dilutors only from the fit evidence, and only
+  // while that evidence still binds this config, these citations and these
+  // drawn pages. An update run never reads it: its drawn pages keep the file.
+  const updateRun = (initialLedger.update_cycles ?? []).length > 0;
+  let eligibility: Map<string, Map<string, string[]>> = new Map();
+  if (!updateRun) {
+    const fitPath = join(cli.artifactRoot, '00-network', 'dilutor-eligibility.json');
+    if (!existsSync(fitPath)) {
+      halt('PLAN_FIT_MISSING', fitPath + ': dilutor eligibility evidence is missing; run finalize/dilutor-fit');
+    }
+    let fitFile: EligibilityFile;
+    try {
+      fitFile = loadDilutorEligibility(fitPath);
+    } catch (error) {
+      if (!(error instanceof ArtifactLoadStop)) throw error;
+      halt('PLAN_FIT_INVALID', fitPath + ': ' + error.message);
+    }
+    assertFitCurrent(fitFile, {
+      configHash,
+      citationsSha256: sha256(readFileSync(join(cli.artifactRoot, '00-network', 'citations.json'))),
+      pagesHash: pagesHash(preview.sites)
+    });
+    eligibility = eligibilityForSites(fitFile, affected);
+  }
+
   // Fed in config order like the persona blacklist so each site redraws under
   // the blacklist state its original draw saw; reservedIdentityIds still guards
   // picks against trailing peers through the retry below.
@@ -816,6 +887,12 @@ async function planSites(
       });
 
       const placement = placements.get(siteId)!;
+      // Fresh: each drawn page draws from its judged eligible set. Update: the
+      // live dilutors file is the only source, kept verbatim.
+      const fitted = eligibility.get(siteId);
+      const siteDilutors = fitted === undefined
+        ? preservedDilutors(root, siteId)
+        : allocateEligibleDilutors(state.drawnSitemap.pages, site.site_id, citations, config.dilutor_count_range, seed, now, fitted);
       const drawnLinks = allocateSiteLinks({
         sitemap: state.drawnSitemap,
         siteId: site.site_id,
@@ -828,6 +905,7 @@ async function planSites(
         anchorType: anchorTypes.get(siteId)!,
         rankSlug: placement.rankSlug,
         homeSlug: placement.homeSlug,
+        dilutors: siteDilutors,
         now
       });
       let linkPlan = drawnLinks.linkPlan;
@@ -837,13 +915,18 @@ async function planSites(
       if (emittedPages.length > 0) {
         // Appended pages get dilutors only: no client link, no anchor quota.
         const usedUrls = new Set(dilutors.pages.flatMap((page) => page.dilutors.map((entry) => entry.url)));
-        const appendedDilutors = allocateDilutors(emittedPages, site.site_id, citations, config.dilutor_count_range, seed, now, usedUrls);
+        // A page the dilutors file already records keeps its entries verbatim;
+        // only pages it does not hold yet draw.
+        const unrecorded = emittedPages.filter((page) => !dilutors.pages.some((entry) => entry.slug === page.slug));
         linkPlan = {
           ...linkPlan,
           total_pages: state.sitemap.pages.length,
           pages: [...linkPlan.pages, ...emittedPages.map((page) => ({ slug: page.slug, page_kind: page.page_kind, cross_links: [] as never[] }))]
         };
-        dilutors = { ...dilutors, pages: [...dilutors.pages, ...appendedDilutors.pages] };
+        if (unrecorded.length > 0) {
+          const appendedDilutors = allocateDilutors(unrecorded, site.site_id, citations, config.dilutor_count_range, seed, now, usedUrls);
+          dilutors = { ...dilutors, pages: [...dilutors.pages, ...appendedDilutors.pages] };
+        }
       }
       if (state.swaps.length > 0) {
         const swapped = applyDilutorSwaps(linkPlan, dilutors, state.swaps);
