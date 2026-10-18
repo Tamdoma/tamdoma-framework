@@ -12,17 +12,17 @@
     "--dangerously-skip-permissions"
   ],
   "cwd": "<consumer>",
-  "session_id": "1cbe88d1-2e15-4bb2-96a1-742e1743faaa",
+  "session_id": "fbf49573-50ee-41c7-9932-212619a08dc3",
   "dispatches": [
     {
-      "session_id": "1cbe88d1-2e15-4bb2-96a1-742e1743faaa",
+      "session_id": "fbf49573-50ee-41c7-9932-212619a08dc3",
       "skill": "write-research-voc",
       "handoff_path": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-info-gathering-research-001.json",
-      "tool_use_id": "toolu_01DfKC4b5LDuoXrdtrHogPax",
-      "agent_id": "a4b78cdd19f20830e",
+      "tool_use_id": "toolu_01Dz7pc87DYUmm7t77tmVcqm",
+      "agent_id": "a0e8eb3b2423c91c9",
       "child_transcript_path": "transcript-child.jsonl",
-      "dispatched_at": "2026-10-18T00:54:12.975Z",
-      "stopped_at": "2026-10-18T01:02:29.849Z"
+      "dispatched_at": "2026-10-18T01:19:31.642Z",
+      "stopped_at": "2026-10-18T01:23:55.747Z"
     }
   ]
 }

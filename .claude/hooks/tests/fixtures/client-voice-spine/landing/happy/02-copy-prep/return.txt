@@ -1,13 +1,13 @@
 DONE
 Log: /.spec/workspaces/landing-pages/logs/writing/write-draft-landing-copy/2026-10-18-month-end-close-review-happy-prep.md
 
-I wrote the four prep files under `/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/month-end-close-review/prep/`: `voc-synthesis.md`, `awareness-and-offer-mode.md`, `section-sequence.md` and `trust-signal-plan.md`.
+I wrote the four prep files (VOC synthesis, awareness and offer mode, section sequence, trust-signal plan) and the log. They are in `.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/month-end-close-review/prep/`. I wrote no page copy.
 
-- **Mode:** Pain Aware, Low commitment, Long copy. It is Long because the owner has to trust a stranger with a month of books before the form.
-- **Sequence:** hero, problem, solution, benefits, mechanism, proof, form, FAQ, final CTA. There is no price section because the offer is free.
-- **Customer words:** the VOC check printed `usable`, but all 36 quotes are market or competitor voice and none are from Ledgerline clients. They are language guides only, not proof.
-- **Approved lines:** the approved hero line ("closed by the 10th") and both testimonials describe the ongoing service. The prep files tell the drafter not to present them as what the free review delivers.
+The page is Pain Aware, Low commitment, Long mode. It has nine sections: hero, problem, solution, benefits, mechanism, proof, form, FAQ, final CTA. It has no price section.
 
-**Gaps:** no record covers what the owner sends, how the books are handled, turnaround, or what happens after the list is sent. Drafting must leave these out or get them from the owner.
-
-**Fixture marker:** `testimonials.md` and `business/info.md` carry a "FIXTURE ... Never publish" marker. Confirm whether `testimonials.md` can go on a live page.
+Flags for whoever drafts the page:
+- **VOC:** All 17 research quotes are market quotes from other restaurants' owners and one general bookkeeper. They can shape wording but must not appear as proof.
+- **Hero line:** "Your books, closed by the 10th. Every month." describes the ongoing service. It must not be written as what the free review delivers.
+- **Testimonials:** Both describe working with Ledgerline in general, not the review. `testimonials.md` and `info.md` carry "FIXTURE ... Never publish" markers, so confirm they are cleared before the page ships.
+- **Claims with no record:** Do not claim data handling or confidentiality, how books are handed over, turnaround, whether a sales follow-up happens, Ledgerline's food cost definition, or any savings figure.
+- **Objections:** The VOC file has no objection entries. The objections come from the conversion and audience files and are labeled that way.

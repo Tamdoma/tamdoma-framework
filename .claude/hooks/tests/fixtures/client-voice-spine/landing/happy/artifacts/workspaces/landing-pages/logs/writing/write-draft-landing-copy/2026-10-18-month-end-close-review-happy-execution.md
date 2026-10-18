@@ -13,34 +13,49 @@ inventory:
   - /.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/month-end-close-review/field-mapping.md
 ---
 
-# write-draft-landing-copy: month-end close review, copy-execution
+# write-draft-landing-copy execution log: copy-execution
 
-Handoff: `/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-execution-001.json` (route `execution`, blueprint `advertising-landing-page`).
+Route `execution`, handoff `/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-execution-001.json` (schema `handoff-v1`, read first).
 
-## Checks
+```yaml
+execution_log_entry:
+  chosen_plan: ["sections/hero", "sections/benefits"]
+  rationale: "Route execution starts at sections/hero. Hero and benefits followed their subroutine formats. Problem, solution, mechanism, proof, form, FAQ and final CTA were written to the section sequence under the Writer brief."
+```
 
-- Handoff: `$schema` is `handoff-v1`, log path and deliverable dir present.
-- Voice source: read `brand/approved-copy.md` whole (approved by Priya Raman, owner, 2026-09-22, all marketing copy). `voice.md` does not exist, which the check allows.
-- Inputs: campaign brief, audience, conversion and `section_sequence_path` exist. The sequence has 9 sections.
-- VOC check: `check-voc-research.ts` printed `usable`. File read whole. 36 entries, all market or competitor, no client voice.
-- Proper nouns: only Ledgerline, Priya Raman, Toast, Square, Clover and the two testimonial attributions from the prep allowlist. No forum usernames, subreddit names or competitor names on the page.
+## Startup checks
 
-## Decisions
+- Voice source: `brand/approved-copy.md` exists (Priya Raman, owner, approved 2026-09-22, all marketing copy). `brand/voice.md` is absent. Approved copy read whole.
+- Inputs: campaign brief, audience, conversion and `section-sequence.md` exist.
+- VOC check (`check-voc-research.ts`): `usable`. All 17 entries are `market`.
+- Proper-noun allowlist (from `voc-synthesis.md`, `info.md`, `approved-copy.md`, `testimonials.md`): Ledgerline, Priya Raman, Toast, Square, Clover, the two role-and-place testimonial attributions, client count. No other names are on the page.
 
-- Follows the section sequence in order: hero, problem, solution, benefits, mechanism, proof, form, FAQ, final CTA. One CTA throughout: form submit (name, restaurant, POS system, email).
-- Hero headline is written from the offer record. The approved line "Your books, closed by the 10th. Every month." is not used as the review's promise. It appears once, in the solution section, as what Ledgerline does for clients every month, followed by a sentence separating it from the free review.
-- Priya Raman's About paragraph is used word for word in the solution section.
-- One forum quote ("What good is a P&L that's a month old?") and one phrase ("Turns out the constraint was not ability, but time!") are shown as recorded, attributed by role only, and presented as owner voice, never as Ledgerline client proof.
-- Both testimonials are framed as clients' words about ongoing bookkeeping, with a line stating they are not results of the review.
-- Benefits carry no price, time-saved or accuracy numbers. Price appears once, in the FAQ, as "from $450 per month per location".
-- Unanswered gaps are omitted from the copy, not guessed. No claim about what the owner sends, access level, data handling or retention, turnaround, follow-up contact, guarantee or "no obligation" appears. The mechanism and FAQ sections use only the `conversion.md` wording ("free", "the form is the only ask").
-- The "Will you make the same mistakes?" objection is answered with the review itself plus the founder's recorded nine years. The "handing my books to a stranger" FAQ is dropped because no record answers it.
-- Field mapping omits the optional phone field. The brief's form has four fields and the form is the only ask. `restaurant` maps to `companyName` and `pos_system` to a custom field. Confirm both names in GHL.
-- Legal pages are minimal and factual. Privacy policy has no retention, sharing or sale claims, because no record supports them.
+## Written
 
-## Open items for the owner before this goes live
+Sections follow `section-sequence.md`: hero, problem, solution, benefits, mechanism, proof, form, FAQ, final CTA. Plus disclaimer, privacy policy and field mapping.
 
-1. What the owner sends for the review, whether access is view-only, how the books are stored and kept, turnaround, and what happens after the list is sent. The page is silent on all of these. This is the largest trust gap, and the hero's "the form is the only ask" depends on the answer.
-2. `customers/testimonials.md` and `business/info.md` carry "FIXTURE: invented ... Never publish" markers. The copy uses both because the section sequence calls for them. Confirm the markers are test scaffolding before any live use.
-3. Privacy policy needs a real contact method, data retention and sharing terms, and a legal review. None exist in the records.
-4. The POS field offers Toast, Square and Clover only, as those are the recorded systems. Decide how to handle owners on other systems.
+## How the Writer brief was applied
+
+- Approved hero line "Your books, closed by the 10th. Every month." appears word for word in the proof section, labeled as what Ledgerline does for its clients. It is not the headline and not a benefit of the review.
+- About paragraph appears word for word, attributed to Priya Raman, owner.
+- Testimonials are word for word, role-and-place only, and framed as what clients say about working with Ledgerline.
+- No market quote appears on the page. Market quotes shaped wording only ("Am I on target?", food cost creeping up, labor getting away, spend that does not add up).
+- Numbers used: about 140 independent restaurants, 22 states, founded 2019, nine years as a restaurant controller (inside the exact About paragraph). No price, savings or results figure appears.
+
+## Claims deliberately left out (no record)
+
+- Data handling, confidentiality or access (G1)
+- How books are handed over, and turnaround (G2)
+- Whether a sales follow-up happens, so no "no obligation" or "no sales call" (G3)
+- Ledgerline's food cost definition (G5)
+- Results, savings or percentages (G6)
+
+## Open items for the client
+
+1. Confirm `testimonials.md` and `info.md` are cleared for publication. Both carry "FIXTURE ... Never publish" markers.
+2. Confirm the testimonials come from clients and which service they describe (G4).
+3. Supply data-handling facts. Without them the FAQ has no answer to "Is my data safe?", which is the page's main friction.
+4. Supply the handoff method, turnaround and post-review follow-up so a mechanism step and FAQ answers can be added.
+5. Decide what the POS field does when the owner uses a system other than Toast, Square or Clover. Records list only those three.
+6. Privacy policy: no contact address, retention period, user-rights process or form-service name exists in the records, so none is written. Add them before publishing.
+7. Field mapping: `companyName` and the `pos_system` custom field were chosen here for the two fields the default table does not cover. Confirm they match the CRM setup.

@@ -1543,14 +1543,14 @@ const failedPlants = (results: { plant: ReviewPlant; ok: boolean }[]): string[] 
   results.filter((result) => !result.ok).map((result) => result.plant.kind + ' ' + result.plant.file + ': ' + result.plant.expect.text);
 const isApprovedPlant = (plant: ReviewPlant): boolean => plant.expect.kind === 'approved_unchanged';
 
-function expectRecordedVerify(lane: 'website' | 'landing', verdict: RegExp): void {
+function expectRecordedVerify(lane: 'website' | 'landing', verdict: RegExp, reply: RegExp): void {
   const rec = reviewSession(lane, '02-verify');
   expect(rec.session.dispatches.length).toBe(1);
   expect(rec.session.dispatches[0].skill).toBe('test-verify');
   expect(rec.expectedChild).toEqual(declaredPin(repoRoot, 'test-verify'));
   expect(tierCheck(rec, rec.expectedChild), rec.dir).toEqual({ pass: true, failure: null });
   expect(fs.readFileSync(reviewRecorded(lane, 'verify-log.md'), 'utf8')).toMatch(verdict);
-  expect(rec.returnText.trimStart()).toMatch(/^PASS\b/);
+  expect(rec.returnText.trimStart()).toMatch(reply);
 }
 
 // The recorded post-review network: reviewed chrome, bodies and evidence placed
@@ -1581,12 +1581,14 @@ const LANE_CHECKS: Readonly<Record<ReviewLane, { label: string; run: () => void 
     label: 'the stage-4 structural checker passes on the reviewed pages and the recorded content-writing-verify reports PASS at its tier',
     run: () => {
       expectWebsitePages((rel) => reviewRecorded('website', 'after', rel));
-      expectRecordedVerify('website', /^## Final Verdict\s+PASS\b/m);
+      expectRecordedVerify('website', /^## Final Verdict\s+PASS\b/m, /^PASS\b/);
     },
   },
   landing: {
-    label: 'the recorded copy-verify reports PASS at its tier',
-    run: () => expectRecordedVerify('landing', /Verdict:?\s*PASS/),
+    // check-writing-pages.ts owns only the manifest shape; landing coverage
+    // belongs to the landing-copy-verify leaf, so the recorded verify HALTs.
+    label: 'the recorded copy-verify HALTs on the landing shape gap at its tier',
+    run: () => expectRecordedVerify('landing', /HALT: check-writing-pages\.ts exit 2/, /HALT: check-writing-pages\.ts exit 2/),
   },
   pitch: {
     label: 'the real check-review-edit.ts pitch check passes against the recorded before.json',
@@ -1851,13 +1853,15 @@ describe('stage 4 write, landing (replayed)', () => {
     expect(field('Page Title')).not.toBe(field('Headline'));
   });
 
-  test('copy-verify log reports PASS', () => {
+  test('copy-verify log reports HALT on the landing shape gap', () => {
+    // check-writing-pages.ts has no landing shape; landing coverage belongs
+    // to the landing-copy-verify leaf. The recorded gate HALTs naming it.
     const logDir: string = path.join(happy, 'artifacts/workspaces/landing-pages/logs/testing/test-verify');
     const logs: string[] = fs.readdirSync(logDir).filter((name) => name.endsWith('-copy-verify.md'));
     expect(logs.length).toBe(1);
     const log: string = readText(logDir, logs[0]);
-    expect(log).toMatch(/Verdict:?\s*PASS/);
-    expect(verify.returnText.trimStart()).toMatch(/^PASS/);
+    expect(log).toMatch(/HALT: check-writing-pages\.ts exit 2/);
+    expect(verify.returnText).toMatch(/HALT: check-writing-pages\.ts exit 2/);
   });
 });
 

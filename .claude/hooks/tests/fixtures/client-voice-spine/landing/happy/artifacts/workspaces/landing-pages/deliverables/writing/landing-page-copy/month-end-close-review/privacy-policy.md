@@ -1,30 +1,20 @@
 # Privacy Policy
 
-This policy covers the information you give Ledgerline when you submit the free month-end close review form.
+## What we collect
 
-## What the form collects
+When you submit the form on the free month-end close review page, we collect:
 
 - Your name
 - Your restaurant's name
-- Your POS system (Toast, Square or Clover)
+- Your POS system
 - Your email address
 
-## What is recorded with your submission
+We also record details about how you reached the form: the page you sent it from, the first page of your visit, and the campaign tags in the page address (utm_source, utm_medium, utm_campaign, utm_term, utm_content). We do this to know which ads bring inquiries.
 
-So Ledgerline knows which ads bring inquiries, each form submission also records:
+## How we use it
 
-- the page it was sent from
-- the first page of your visit
-- the campaign tags in the page address (utm_source, utm_medium, utm_campaign, utm_term, utm_content)
+We use your form details to respond to your request for the free review. We use the visit and campaign details to measure which ads bring inquiries.
 
-## Why Ledgerline uses it
+## Who handles it
 
-Ledgerline uses this information to respond to your request for a free month-end close review and to measure which ads bring inquiries.
-
-## How the form is handled
-
-The form is processed by a form service, and submissions are stored in the contact system Ledgerline uses to handle inquiries.
-
-## Questions
-
-To ask about your information, contact Ledgerline using the form on the landing page.
+The form is run through a form and contact-management service. That service receives and stores your submission on our behalf.

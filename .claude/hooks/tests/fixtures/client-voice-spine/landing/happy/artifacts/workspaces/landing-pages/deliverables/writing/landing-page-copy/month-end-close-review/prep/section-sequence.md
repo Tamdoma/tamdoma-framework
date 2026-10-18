@@ -1,24 +1,41 @@
 # Section sequence: Ledgerline free month-end close review
 
-Copy mode: `Long` (from `awareness-and-offer-mode.md`: Pain Aware, Low commitment). Default Long order: hero, problem, solution, benefits, mechanism, proof, CTA, FAQ. One closing CTA is added at the end, because the writer's section list includes a final CTA.
+Copy mode: **Long** (from `awareness-and-offer-mode.md`: Pain Aware, Low commitment).
+Default Long sequence: hero, problem, solution, benefits, mechanism, proof, CTA, FAQ.
+One offer, one audience, one CTA: free month-end close review, owner-operators of one or two independent restaurants, form submit (name, restaurant, POS system, email).
 
-1. **Hero.** Page title, headline, subheadline, CTA button and text under the button. States the one offer (free month-end close review) to the one audience (owner-operator of one or two independent restaurants) and points the button at the form. Stays within what the review delivers. Approved homepage hero line is about the ongoing service and is not this offer's promise.
-2. **Problem.** Names the April pain in the owner's words: numbers that arrive too late, books done on Sunday nights, a general bookkeeper who does not know food and labor cost. Comes right after the hero so a Pain Aware reader sees their own situation before any solution.
-3. **Solution.** Introduces the review as the way to see one real month. Uses Priya Raman's exact-wording About paragraph as the founder's story. It speaks to knowing food cost on Tuesday, not in April, and says what Ledgerline does. It does not say what the free review gives.
-4. **Benefits.** What the owner gets from the review, most important first, from the offer record only: a one-page list of what was wrong in one past month and what it cost. No price, time-saved or accuracy numbers, because no record supports them.
-5. **Mechanism.** How the review works: Ledgerline reconciles one past month of the restaurant's books and sends back the one-page list. Carries the safety answer ahead of the form. Records support only: one past month, restaurant-only, Toast, Square and Clover POS data. The gaps (what the owner sends, how it is handled, turnaround) must be filled from the owner before drafting or left out.
-6. **Proof.** Anchors trust with what the records allow: the two anonymous testimonials (labeled by role and place), about 140 independent restaurants in 22 states, Priya Raman's background. Testimonials describe ongoing service, so they are labeled as clients' words about Ledgerline, not as results of the review.
-7. **CTA (form).** The 4-field form (name, restaurant, POS system, email) with text that says it is the only ask. Placed after mechanism and proof, so the safety answers come before the owner hands anything over.
-8. **FAQ.** Objections in ranked order from `voc-synthesis.md`: handing over books, past bookkeeper mistakes, what comes after the free review (and cost, only with record wording), fit for one or two locations. Every answer must come from records. Questions with no record answer are dropped, not guessed.
-9. **Final CTA.** One repeat of the button or form anchor under the FAQ so a reader who needed the answers has an action at the point of decision.
+1. **Hero** (page title, headline, subheadline, CTA button, text under the button)
+   - Why here: first screen must name the offer and the one action. The text under the button carries the low-risk facts the records support: free, form is the only ask.
+   - Note: the approved homepage hero ("Your books, closed by the 10th. Every month.") is exact wording for the ongoing service. It is not the headline for this offer. If used, it describes what Ledgerline does, never what the free review gives.
 
-## Applied adaptations
+2. **Problem**
+   - Why here: Pain Aware readers must see their own situation first: food cost and labor unknown until April, Sunday-night books, bookkeeper who does not know restaurants. Language comes from `voc-synthesis.md` pains.
+   - Adaptation: none. Ledgerline has no brand-recognition record, so the problem section is not shortened.
 
-| Condition | Applied? | Note |
-|---|---|---|
-| Heavy proof available | No | Proof is thin (two anonymous lines, a client count). Proof stays at position 6, after the mechanism. |
-| Strong brand recognition | No | No record of recognition. The problem section stays full length. |
-| Technical product | n/a | Mode is Long, so mechanism is already in the default sequence. |
-| High objection count | n/a | Mode is Long, so FAQ is already in the default sequence. |
-| Free or low-commitment offer | Yes | No pricing or plan-comparison section. Price appears at most as one FAQ line, using the record wording "from $450 per month per location". |
-| Trust friction before the form (`conversion.md`) | Yes | Mechanism and proof come before the form. The FAQ follows the form, so each safety point it repeats must also be stated in the mechanism section. |
+3. **Solution**
+   - Why here: introduces the free review as the way out. States what it is in the brief's terms: one past month reconciled, one-page list of what was wrong and what it cost.
+
+4. **Benefits**
+   - Why here: turns the review into what the owner gets: knowing what was wrong, what it cost, and whether they are on target. Only outcomes the review delivers. No ongoing-service outcomes.
+
+5. **Mechanism**
+   - Why here: the friction is handing books to a stranger, so the reader needs to see what happens. Limited to record facts: one past month, reconciled from POS data (Toast, Square, Clover), returned as one page.
+   - Adaptation: kept short. Records do not describe the handoff, who sees the books or turnaround. Those stay unwritten until the client supplies them (see `trust-signal-plan.md` gaps).
+
+6. **Proof**
+   - Why here: placed before the form so the review feels safe first (per `conversion.md`). Holds the exact About paragraph, the client count, and the two testimonials, framed as what clients say about Ledgerline.
+   - Adaptation: proof is not moved earlier. Proof is thin (no case study, no statistic about results, no guarantee), so it cannot lead the page.
+
+7. **Form (CTA)**
+   - Why here: the single conversion point. Fields: name, restaurant, POS system, email. Text lead-in uses the "Am I on target?" idea.
+   - Adaptation: free offer, so no price section anywhere on the page.
+
+8. **FAQ (objections)**
+   - Why here: answers what is left after the form is in view: safety of the books, existing bookkeeper, what happens after, POS data, food cost definition.
+   - Adaptation: Long mode already includes FAQ. Only answers backed by records are written. Questions with no record answer stay as open items for the client.
+
+9. **Final CTA**
+   - Why here: catches the reader who needed the FAQ before deciding. Repeats the one action, with the form or an anchor to it.
+   - Adaptation: added after the default Long order, because the section list for this skill ends with a final CTA.
+
+Out of sequence (separate files at execution): disclaimer page, privacy policy page, field mapping.

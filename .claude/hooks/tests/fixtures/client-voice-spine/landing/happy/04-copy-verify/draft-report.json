@@ -2,7 +2,7 @@
   "status": "RESOLVED",
   "draft_handoff": {
     "$schema": "handoff-v1",
-    "id": "cd9cc944-5ad6-48d5-94eb-c4d21f2fa2e4",
+    "id": "c66a2ab0-7e9d-433d-88e4-80e2e33c3017",
     "mode": "blueprint",
     "skill": "test-verify",
     "inputs": {

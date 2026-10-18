@@ -15,29 +15,31 @@ inventory:
   - /.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/month-end-close-review/prep/trust-signal-plan.md
 ---
 
-# write-draft-landing-copy: month-end close review, copy-prep
+# write-draft-landing-copy execution log: copy-prep
 
-Handoff: `/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-prep-001.json` (route `prep`, blueprint `advertising-landing-page`).
+Route `prep`, handoff `/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-prep-001.json` (schema `handoff-v1`, read first). Prep only. No page copy, legal pages or field mapping were written.
 
-## Checks
+## Startup checks
 
-- Voice source: `/.spec/shared/business/brand/approved-copy.md` exists (approved by Priya Raman, owner, 2026-09-22, all marketing copy). `voice.md` does not exist, which the check allows.
+- Voice source: `brand/approved-copy.md` exists (Priya Raman, owner, approved 2026-09-22, all marketing copy). `brand/voice.md` is absent. Check passed.
 - Inputs: campaign brief, audience and conversion files exist.
-- VOC check: `check-voc-research.ts` printed `usable`. File read whole. 36 entries: 31 market, 5 competitor, 0 client. No `no_customer_words_approval` was needed.
-- Proper-noun evidence: the allowlist is in `voc-synthesis.md` (Ledgerline, Priya Raman, Toast, Square, Clover, two role-and-place testimonial attributions). The prep route calls for no named proof beyond these, so `MISSING_LANDING_PROPER_NOUN_EVIDENCE` did not apply.
+- VOC check (`check-voc-research.ts`): `usable`. Research file read whole.
+- Proper-noun evidence: allowlist built from `info.md`, `approved-copy.md`, `testimonials.md`. No named proof was required that the sources lack.
 
-## Decisions
+## Inputs read
 
-- Stage Pain Aware, offer commitment Low, copy mode Long. Long because of the trust friction on handing over books. Low commitment is kept light through a 4-field form and tight sections.
-- Sequence: hero, problem, solution, benefits, mechanism, proof, CTA form, FAQ, final CTA. No price section (free offer). Mechanism and proof sit before the form to answer the trust friction.
-- Approved hero line ("Your books, closed by the 10th. Every month.") and both testimonials describe the ongoing service. The prep files tell the drafter not to present them as what the free review delivers.
+`campaigns/brief.md`, `goals/audience.md`, `goals/conversion.md`, `voc/research.md`, `brand/approved-copy.md`, `business/info.md`, `customers/testimonials.md`, and the four prep subroutine files.
 
-## Open items for the owner before drafting
+## Results
 
-1. What the owner sends and whether access is view-only.
-2. How the books are handled and kept.
-3. Turnaround for the one-page list.
-4. What happens after the list is sent.
-5. Whether `testimonials.md` ("FIXTURE ... Never publish") may be used on a live page. `business/info.md` carries the same marker.
+- Stage: Pain Aware. Commitment: Low. Copy mode: Long.
+- Sequence: hero, problem, solution, benefits, mechanism, proof, form, FAQ, final CTA. No price section.
+- All 17 VOC entries are `market`. No client or competitor quotes exist. Market quotes shape language only and never appear as proof.
 
-Unanswered items are omitted from the copy, never guessed.
+## Flags for the next phase
+
+1. The approved homepage hero is about the ongoing service. It must not be written as what the free review delivers.
+2. The two testimonials describe working with Ledgerline in general, not the review. Frame them that way.
+3. `testimonials.md` and `info.md` carry "FIXTURE ... Never publish" markers. Confirm clearance before the page ships.
+4. Record gaps, so the page must not claim them: data handling or confidentiality, how books are handed over, turnaround, whether a sales follow-up happens, Ledgerline's food cost definition, any results or savings figure.
+5. The VOC file has no objection or trigger entries. Objections in `voc-synthesis.md` come from `conversion.md`, `audience.md` and `info.md` and are labeled as such.

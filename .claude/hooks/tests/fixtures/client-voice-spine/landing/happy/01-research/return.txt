@@ -1,22 +1,21 @@
-I built the customer research file for Ledgerline's month-end close review and saved it. The check script passed (`usable`, exit 0) on both the draft and the saved file, and the two files are identical.
+I created the customer quotes file from scratch, since none existed. It passed the check (`usable`) but has no Ledgerline or competitor quotes. Every quote comes from other restaurant owners and bookkeepers, so none can describe Ledgerline's own results.
 
-**Decision:** `build`, because no `voc/research.md` existed yet. The market is national, so I skipped local-only sources.
+**What's in it:** 17 quotes. I matched each one word for word against the page I downloaded.
+- 15 quotes from restaurant owners in a Cookshack forum thread about food and labor cost.
+- 2 quotes from a bookkeeper on the QuickBooks forum who couldn't make a restaurant's Toast sales match its delivery-app sales.
+- By type: 13 pains, 2 desired outcomes, 2 things tried before, 0 triggers, 0 objections.
 
-**Result:** 36 quotes, each matched word for word against the page text I captured.
-- **Whose customers:** 31 `market` and 5 `competitor` (Restaurant365, MarginEdge, RASI). There are 0 `client` quotes because Ledgerline has no public reviews.
-- **Buckets:** 15 pains, 8 tried_before, 5 desired_outcomes, 4 triggers, 4 objections.
+**What came up empty:**
+- **Ledgerline reviews:** none exist anywhere.
+- **Competitor reviews:** the review pages I found had no reviews. Capterra's Restaurant365 page was blocked by a bot check, so I saved nothing from it.
+- **Reddit:** blocked. Searches returned 403 errors and the browser was sent to a login page.
+- **Other forums, Quora, Stack Exchange and provider pages:** no usable customer words.
 
-**Sources:**
-- **Found:** Reddit (r/restaurateur, r/restaurantowners, r/KitchenConfidential) and one QuickBooks Community thread. I read Reddit through the framework browser and closed the tab afterwards.
-- **Blocked (403):** Capterra, G2, GetApp and Toast Community.
-- **Nothing usable:** Trustpilot (Restaurant365, MarginEdge, bookkeep.com, Bench), Q&A and People-Also-Ask web searches, and Clutch listings.
+**Gap for the landing page:** the page's main worry is that owners won't want to hand a month of books to a stranger. No quote backs that up, so writers have no real customer words for it. More sources would only come from Reddit with a login, or from the client's own reviews if they have any.
 
-**Limits for whoever writes the copy:**
-1. No quote can describe Ledgerline's own results, since none come from its customers.
-2. No source used the brief's "accountant calls in April" or "Sunday nights" wording. The closest real quotes are about the accountant's monthly P&L arriving weeks late and owners doing their own books.
-3. Every quote is an outside view. Among them, some quotes come from a bookkeeper and a restaurant consultant, not owners, and the context field says so for each one.
+I closed the browser tabs I opened and deleted the temporary downloads.
 
 Files are in `<consumer>/.spec/`:
-- `shared/business/voc/research.md`
+- `shared/business/voc/research.md` (saved file, same as the draft)
 - `workspaces/landing-pages/user/research/month-end-close-review/voc-research-draft.md`
-- `workspaces/landing-pages/logs/writing/write-research-voc/2026-10-18-month-end-close-review-happy-research.md`
+- `workspaces/landing-pages/logs/writing/write-research-voc/2026-10-18-month-end-close-review-happy-research.md` (log)
