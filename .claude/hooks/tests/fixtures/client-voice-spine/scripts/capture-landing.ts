@@ -13,31 +13,30 @@
  *
  *   research   info-gathering-research (write-research-voc): the known-good
  *              resolver-draft capture of a real session
- *   prep-missing
- *              copy-prep with the recorded operator values but no
- *              wireframe_path: the resolver reports it MISSING and the case
- *              records the stop with no session (the durable copy-prep draft
- *              gap, also on main before landing-copy-sequence lands)
- *   prep-omitted-value
- *              copy-prep whose recorded operator values omit the required
- *              ask-user cta_goal: the resolver reports cta_goal MISSING and
- *              the case records the stop with no session
+ *   execution-missing
+ *              copy-execution drafted with the business folder present but no
+ *              prep packet: the resolver reports section_sequence_path
+ *              MISSING and the case records the stop with no session
+ *   wireframe  a direct wireframe-mode call: a mode:direct handoff-resolver
+ *              draft on the recorded operator values, then a real session
+ *              drafting from the committed scripts/fixtures/wireframe.md
  *   happy      research, copy-prep, copy-execution, copy-verify in order;
- *              copy-prep stops MISSING on a base without a wireframe_path
- *              producer until the walk fixes the phase inputs
+ *              copy-execution resolves section_sequence_path from the
+ *              write-draft-landing-copy producer declaration
  *   stop       copy-prep without any voice source (expects MISSING_VOICE_SOURCE)
  *   neutral    copy-prep without a voice source, with neutral_draft_approval
  *   no-voc     copy-prep with an empty voc/research.md (expects NO_CUSTOMER_WORDS)
  *   no-voc-approved
  *              copy-prep with an empty voc/research.md, with no_customer_words_approval
  *
- * stop, neutral, prep-missing and prep-omitted-value stage voc/research.md
- * from the committed
+ * stop, neutral and execution-missing stage voc/research.md from the committed
  * landing/happy/01-research/research-after.md before the draft.
  * no-voc cases stage the committed research/empty/01-research/research-after.md.
+ * stop and neutral also remove the fixture's brand/approved-copy.md so the
+ * voice-source gate still refuses.
  *
  * Usage:
- *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts --case <research|prep-missing|prep-omitted-value|happy|stop|neutral|no-voc|no-voc-approved>[+<case>...]
+ *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts --case <research|execution-missing|wireframe|happy|stop|neutral|no-voc|no-voc-approved>[+<case>...]
  *     [--evidence-root <dir>]   default: a fresh mkdtemp under os.tmpdir() (the grant marker)
  *
  * Cases joined with + run in order in one consumer. Each case reseeds the
@@ -58,24 +57,37 @@ import {
   applySessionEnv,
   argValue,
   captureStage,
+  claudeResultFor,
+  CONSUMER_TOKEN,
+  copyReplacing,
+  declaredPin,
   fail,
+  frontmatterFile,
   LANDING_FIXTURE_SOURCE as FIXTURE_SOURCE,
   loadOperatorValues,
   log,
   mergeAvailableModels,
   operatorValuesPath,
+  PARENT,
   record,
   recordSession,
+  releaseSessionLease,
+  seedHookState,
+  spawnBun,
   today,
+  validateHandoff,
   writeJson,
   writeSpecRoots,
   writeText,
   type CaptureStageResult,
+  type JsonObject,
   type SessionOutcome,
   type StageSpec,
   type UserOverlay,
 } from './capture-shared';
 import { createReplayConsumer, type ReplayConsumer } from '../../../../../workflow/scripts/lib/satellite-replay-consumer';
+import { checkChildTier, launchSkillSession } from '../../../../../workflow/scripts/lib/session-trace';
+import { readTranscript } from '../../../../../workflow/scripts/lib/phase-capture';
 import type { ResolverReport } from '../../../../../hooks/types/contracts';
 
 const ROOT: string = path.resolve(import.meta.dir, '..', '..', '..', '..', '..', '..');
@@ -88,14 +100,14 @@ const RECORDING_ROOT: string = path.join(ROOT, '.claude/hooks/tests/fixtures/cli
 const RESEARCH_SOURCE: string = path.join(RECORDING_ROOT, 'happy', '01-research', 'research-after.md');
 const EMPTY_RESEARCH_SOURCE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/research/empty/01-research/research-after.md');
 
-const CASES = ['research', 'prep-missing', 'prep-omitted-value', 'happy', 'stop', 'neutral', 'no-voc', 'no-voc-approved'] as const;
+const CASES = ['research', 'execution-missing', 'wireframe', 'happy', 'stop', 'neutral', 'no-voc', 'no-voc-approved'] as const;
 type CaseName = (typeof CASES)[number];
 
 // Evidence folder pin per case: the pin of the case's first dispatched skill.
 const CASE_PIN: Record<CaseName, string> = {
   research: 'opus-5-5-medium',
-  'prep-missing': 'sonnet-5-5-high',
-  'prep-omitted-value': 'sonnet-5-5-high',
+  'execution-missing': 'sonnet-5-5-high',
+  wireframe: 'sonnet-5-5-high',
   happy: 'opus-5-5-medium',
   stop: 'sonnet-5-5-high',
   neutral: 'sonnet-5-5-high',
@@ -113,6 +125,11 @@ const HANDOFF_DIR_REL = WS_REL + '/orchestrator/handoffs';
 const COPY_DIR_REL = WS_REL + '/deliverables/writing/landing-page-copy/' + PROJECT;
 const BUSINESS_REL = '.spec/shared/business';
 const CAMPAIGN_BRIEF_REL = BUSINESS_REL + '/campaigns/brief.md';
+const APPROVED_COPY_REL = BUSINESS_REL + '/brand/approved-copy.md';
+const CONVERSION_REL = BUSINESS_REL + '/goals/conversion.md';
+const WIREFRAME_SOURCE: string = path.join(import.meta.dir, 'fixtures', 'wireframe.md');
+const WIREFRAME_REL = WS_REL + '/user/' + PROJECT + '/wireframe.md';
+const CONVERSION_MD = `# Conversion goal\n\n- cta_goal: form submit (name, restaurant, POS system, email).\n- commitment: Low. The review is free and the form is the only ask.\n- friction: the owner hands over one month of books to a stranger; the page must make the free review feel safe before the form.\n`;
 const RESEARCH_REL = BUSINESS_REL + '/voc/research.md';
 const RESEARCH_SKILL = 'write-research-voc';
 const REPLAY_TEST_RELS: readonly string[] = [
@@ -125,8 +142,6 @@ const REPLAY_TEST_RELS: readonly string[] = [
   '.claude/hooks/tests/landing-writer-context.test.ts',
   '.claude/hooks/tests/fixtures/client-voice-spine',
 ];
-
-type JsonObject = { [key: string]: unknown };
 
 interface SessionStageOutcome {
   kind: 'session';
@@ -190,9 +205,9 @@ function stageSpec(caseName: CaseName, label: string, skill: string, phase: stri
 
 function copyPrepSpec(caseName: CaseName): StageSpec {
   const spec = stageSpec(caseName, 'copy-prep', 'write-draft-landing-copy', 'copy-prep');
-  // stop/neutral and the durable prep-missing record stage a recorded research
-  // file; the no-voc cases stage the committed empty research.
-  if (caseName === 'stop' || caseName === 'neutral' || caseName === 'prep-missing' || caseName === 'prep-omitted-value') {
+  // stop/neutral stage a recorded research file; the no-voc cases stage the
+  // committed empty research.
+  if (caseName === 'stop' || caseName === 'neutral') {
     if (!fs.existsSync(RESEARCH_SOURCE)) fail('missing ' + path.relative(ROOT, RESEARCH_SOURCE) + '; capture happy first');
     spec.stageArtifacts = [{ from: RESEARCH_SOURCE, to: RESEARCH_REL }];
   }
@@ -210,9 +225,14 @@ function stageSpecs(caseName: CaseName): StageSpec[] {
   switch (caseName) {
     case 'research':
       return [research()];
-    case 'prep-missing':
-    case 'prep-omitted-value':
-      return [copyPrepSpec(caseName)];
+    case 'execution-missing': {
+      // The business folder has the research; nothing wrote the prep packet,
+      // so section_sequence_path reports MISSING and no session launches.
+      const spec = execution();
+      if (!fs.existsSync(RESEARCH_SOURCE)) fail('missing ' + path.relative(ROOT, RESEARCH_SOURCE) + '; capture happy first');
+      spec.stageArtifacts = [{ from: RESEARCH_SOURCE, to: RESEARCH_REL }];
+      return [spec];
+    }
     case 'happy':
       return [research(), copyPrepSpec(caseName), execution(), verify()];
     default:
@@ -235,19 +255,114 @@ function resetCase(consumer: string, caseName: CaseName): void {
   fs.rmSync(path.join(consumer, BUSINESS_REL), { recursive: true, force: true });
   fs.cpSync(path.join(FIXTURE_SOURCE, 'business'), path.join(consumer, BUSINESS_REL), { recursive: true });
   writeText(path.join(consumer, CAMPAIGN_BRIEF_REL), fs.readFileSync(path.join(FIXTURE_SOURCE, 'campaign.md'), 'utf8'));
+  if (caseName === 'stop' || caseName === 'neutral') fs.rmSync(path.join(consumer, APPROVED_COPY_REL));
   for (const part of WORKSPACE_PARTS) fs.rmSync(path.join(consumer, WS_REL, part), { recursive: true, force: true });
   // A copy stage's output_path overlay value must exist on disk for the
   // resolver's overlay path check; the writer's deliverable dir is operator
-  // territory, so the case seeds it like the business folder.
-  if (caseName !== 'research') fs.mkdirSync(path.join(consumer, COPY_DIR_REL), { recursive: true });
+  // territory, so the case seeds it like the business folder. The blueprint
+  // binds goals/conversion.md, which the fixture tree lacks, so the case
+  // writes it like the campaign brief.
+  if (caseName !== 'research') {
+    fs.mkdirSync(path.join(consumer, COPY_DIR_REL), { recursive: true });
+    writeText(path.join(consumer, CONVERSION_REL), CONVERSION_MD);
+  }
 }
 
 // ---------------------------------------------------------------------------
 // Sessions
 // ---------------------------------------------------------------------------
 
+function wireframeSpecRoots(consumer: string): void {
+  const head = { _schema_version: '"1.0.0"', _created_with: '"phase-capture"', last_updated: '"' + new Date().toISOString() + '"' };
+  writeText(path.join(consumer, '.spec/config.md'), frontmatterFile({ ...head, mode: 'direct' }, 'Project Config'));
+  writeText(path.join(consumer, '.spec/orchestrator/state.md'), frontmatterFile({ ...head, workspace: WORKSPACE }, 'Orchestrator State'));
+  writeText(path.join(consumer, WS_REL, 'orchestrator/state.md'), frontmatterFile({ ...head, workflow_state: 'ready', mode: 'direct' }, 'Workspace State - ' + WORKSPACE));
+}
+
+// A mode:direct stage: same draft-gate-launch order as captureStage, but the
+// resolver runs without blueprint/phase context so the handoff is a real
+// direct call.
+async function runDirectStage(run: CaseRun, spec: StageSpec): Promise<StageOutcome> {
+  wireframeSpecRoots(run.consumer.root);
+  for (const artifact of spec.stageArtifacts) copyReplacing(artifact.from, path.join(run.consumer.root, artifact.to), CONSUMER_TOKEN, run.consumer.root);
+  const overlayRel = '.temp/phase-capture/' + spec.label + '-overlay.json';
+  writeJson(path.join(run.consumer.root, overlayRel), spec.operatorValues);
+  const argv = [
+    '.claude/hooks/infrastructure/handoff-resolver.ts',
+    'draft',
+    spec.skill,
+    '--mode', 'direct',
+    '--workspace', TARGET.workspace,
+    '--project', spec.project ?? PROJECT,
+    '--overlay', overlayRel,
+  ];
+  const draft = spawnBun(run.consumer, argv);
+  if (draft.status !== 0) fail('handoff-resolver draft ' + spec.label + ' exited ' + draft.status + ': ' + draft.stdout + draft.stderr);
+  const report = JSON.parse(draft.stdout) as ResolverReport;
+  if (report.status !== 'RESOLVED') {
+    log(spec.label + ': draft ' + report.status + ' - direct stage stopped, case ends');
+    return {
+      kind: 'stopped',
+      label: spec.label,
+      skill: spec.skill,
+      phase: 'direct',
+      handoff_rel: spec.handoffRel,
+      report,
+      operatorValues: spec.operatorValues,
+    };
+  }
+  writeJson(path.join(run.consumer.root, spec.handoffRel), report.draft_handoff);
+  validateHandoff(run.consumer, spec.skill, spec.handoffRel);
+  seedHookState(run.consumer.root, TARGET);
+  releaseSessionLease(run.consumer);
+
+  const prompt = 'Invoke the Skill tool with skill "' + spec.skill + '" and args "/' + spec.handoffRel + '". Then stop.';
+  const started = Date.now();
+  const session = await launchSkillSession({ consumer: run.consumer.root, prompt, model: PARENT.model, effort: PARENT.effort });
+  const wallMs = Date.now() - started;
+  const claudeResult = fs.existsSync(path.join(run.consumer.root, '.temp', 'hook-capture', 'result-' + session.session_id + '.json'))
+    ? claudeResultFor(run.consumer.root, session.session_id)
+    : '{}';
+  const parsed = JSON.parse(claudeResult) as { total_cost_usd?: number; modelUsage?: JsonObject };
+  if (session.dispatches.length !== 1 || session.dispatches[0].skill !== spec.skill) {
+    fail(spec.label + ': expected exactly one ' + spec.skill + ' dispatch, got ' + JSON.stringify(session.dispatches.map((d) => d.skill)));
+  }
+  const dispatch = session.dispatches[0];
+  const expected = declaredPin(run.consumer.root, spec.skill);
+  const tier = checkChildTier(dispatch, { path: dispatch.child_transcript_path, entries: readTranscript(dispatch.child_transcript_path) }, expected);
+  if (!tier.pass) fail(spec.label + ': checkChildTier failed: ' + tier.failure + ' (transcript ' + dispatch.child_transcript_path + ')');
+
+  return {
+    kind: 'session',
+    label: spec.label,
+    skill: spec.skill,
+    phase: 'direct',
+    handoff_rel: spec.handoffRel,
+    expected_child: expected,
+    wall_ms: wallMs,
+    total_cost_usd: parsed.total_cost_usd ?? null,
+    model_usage: parsed.modelUsage ?? null,
+    claude_result: claudeResult,
+    record: session,
+    report,
+    operatorValues: spec.operatorValues,
+    research_after: null,
+  };
+}
+
 async function runCase(run: CaseRun, caseName: CaseName): Promise<void> {
   resetCase(run.consumer.root, caseName);
+  if (caseName === 'wireframe') {
+    const spec = stageSpec(caseName, 'wireframe', 'write-draft-landing-copy', 'wireframe');
+    if (!fs.existsSync(WIREFRAME_SOURCE)) fail('missing ' + path.relative(ROOT, WIREFRAME_SOURCE));
+    if (!fs.existsSync(RESEARCH_SOURCE)) fail('missing ' + path.relative(ROOT, RESEARCH_SOURCE) + '; capture happy first');
+    spec.stageArtifacts = [
+      { from: WIREFRAME_SOURCE, to: WIREFRAME_REL },
+      { from: RESEARCH_SOURCE, to: RESEARCH_REL },
+    ];
+    run.outcomes.push(await runDirectStage(run, spec));
+    return;
+  }
   for (const spec of stageSpecs(caseName)) {
     const result: CaptureStageResult = await captureStage(run.consumer, TARGET, spec);
     if (result.status === 'stopped') {
