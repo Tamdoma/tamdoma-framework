@@ -78,7 +78,7 @@ async function fetchImageBytes(href: string): Promise<ArrayBuffer | null> {
 
 async function decodesAsImage(bytes: ArrayBuffer): Promise<boolean> {
   try {
-    await sharp(Buffer.from(bytes)).metadata();
+    await sharp(Buffer.from(bytes)).raw().toBuffer();
     return true;
   } catch {
     return false;
