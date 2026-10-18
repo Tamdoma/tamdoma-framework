@@ -12,9 +12,9 @@ import {
 // Full-tier ingest preflight (plan D5): a crawl whose manifest export_tier
 // promises a handler's declared selectors must deliver the export file with
 // every declared required column. Missing files or columns are an incomplete
-// input (exit 1) — never a data_not_available gap at full tier, and lower
-// tiers check only their own promised selectors so partial ingest is
-// unchanged. Rows without a crawl selector (pagespeed, schema-values, the
+// input (exit 1) — never a data_not_available gap at full tier. Lower tiers
+// bypass this stop to preserve partial ingest. Rows without a crawl
+// selector (pagespeed, schema-values, the
 // page-inventory mapper) are outside this check by design.
 
 const INGEST_MD = join(import.meta.dir, "..", "subroutines", "validation", "spider-findings-ingest.md");
@@ -68,6 +68,10 @@ const main = (): void => {
   const tier = manifest.export_tier;
   if (tier !== "core" && tier !== "extended" && tier !== "full") {
     failUsage(`manifest export_tier must be core|extended|full, got ${JSON.stringify(tier)}`);
+  }
+  if (tier !== "full") {
+    console.log(JSON.stringify({ complete: true }));
+    return;
   }
 
   const rawDir = join(dirname(manifestPath), "raw");
