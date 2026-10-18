@@ -13,7 +13,7 @@
 import { afterAll, expect, test } from 'bun:test';
 import { cpSync, existsSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
+import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
 import { resetRepoRootCache } from '../../_shared/libraries/repo-paths';
 import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
@@ -28,7 +28,8 @@ import {
   type FitJudgments
 } from '../../arch-discover-providers/test/fit-helpers';
 import { loadDilutorEligibility } from '../scripts/dilutor-contract';
-import { runInit } from '../scripts/init';
+import { runInit, siteSeed } from '../scripts/init';
+import { allocateDilutors } from '../scripts/link-allocator';
 import { runPlan } from '../scripts/network-plan';
 import { readPlanCitations } from '../../_shared/scripts/site-draws';
 import { planFirstBuild, type ReplayCtx } from '../../../workflow/scripts/run-satellite-update-replay';
@@ -280,14 +281,23 @@ test('criterion 5a: a snapshotted fitted network keeps every drawn page dilutor 
 test('criterion 5b: a legacy network update keeps its append and swap results with no artifact', async () => {
   stage();
   buildInputs();
-  // A pre-fit network is a fresh plan followed by the artifact being absent:
-  // the fit gate guards only fresh plans, so removing the written artifact
-  // before the cycle leaves byte-identical outputs under the legacy path.
+  // A pre-fit network is a fresh plan followed by the artifact being absent.
+  // The dilutors the update must preserve are the pre-fit allocator's output:
+  // rewrite every site's dilutors.json with what allocateDilutors produced at
+  // base (same function, same inputs), so the preserved set is genuinely
+  // site-wide unique with the old exclusion rule, not the fitted draw.
   await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
   await writeEligibility(configPath, net00, ledgerPath, await allEligibleJudgments(), NOW);
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   rmSync(eligibilityPath);
   expect(existsSync(eligibilityPath), 'the legacy path carries no eligibility artifact').toBe(false);
+  const configRaw = JSON.parse(readFileSync(configPath, 'utf8')) as { dilutor_count_range: { min: number; max: number } };
+  const netSeed = sha256(stableJsonForHash(configRaw as never));
+  for (const sid of ['site-1', 'site-2', 'site-3', 'site-4']) {
+    const sitemap = JSON.parse(readFileSync(join(artifactRoot, sid, '03-ia', 'sitemap.json'), 'utf8')) as { pages: Array<{ slug: string }> };
+    const legacy = allocateDilutors(sitemap.pages as never, sid, citations(), configRaw.dilutor_count_range, siteSeed(netSeed, sid), NOW);
+    writeFileSync(join(artifactRoot, sid, '04-content', 'dilutors.json'), stableJsonForHash(legacy as never));
+  }
   const siteId = 'site-1';
   const before = siteDilutors(siteId);
   for (const sid of ['site-1', 'site-2', 'site-3', 'site-4']) {
