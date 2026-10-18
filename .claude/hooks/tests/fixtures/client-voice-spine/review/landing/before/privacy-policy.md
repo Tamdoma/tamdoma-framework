@@ -1,38 +1,30 @@
 # Privacy Policy
 
-Last updated: October 18, 2026
+This policy covers the information you give Ledgerline when you submit the free month-end close review form.
 
-This policy covers the information collected through the free month-end close review page.
-
-## What we collect
-
-When you submit the form, you give us:
+## What the form collects
 
 - Your name
-- Your restaurant
-- Your POS system
-- Your email
+- Your restaurant's name
+- Your POS system (Toast, Square or Clover)
+- Your email address
 
-The form also records, without you typing anything:
+## What is recorded with your submission
 
-- The page the form was sent from
-- The first page of your visit
-- The campaign tags in the address you arrived from (source, medium, campaign, term and content)
+So Ledgerline knows which ads bring inquiries, each form submission also records:
 
-## Why we collect it
+- the page it was sent from
+- the first page of your visit
+- the campaign tags in the page address (utm_source, utm_medium, utm_campaign, utm_term, utm_content)
 
-We use your name, restaurant, POS system and email to prepare and send your free month-end close review and to reply to you.
+## Why Ledgerline uses it
 
-We record the page, first visit page and campaign tags to know which ads bring requests.
+Ledgerline uses this information to respond to your request for a free month-end close review and to measure which ads bring inquiries.
 
-## Form service
+## How the form is handled
 
-Form submissions are received and stored by a third-party form and contact service that Ledgerline uses. Your information is held there after you submit the form.
+The form is processed by a form service, and submissions are stored in the contact system Ledgerline uses to handle inquiries.
 
-## Your choices
+## Questions
 
-You can ask what information we hold about you, and ask us to correct or delete it. To ask, reply to any message Ledgerline sends you.
-
-## Changes
-
-If this policy changes, the new version is posted on this page with a new date.
+To ask about your information, contact Ledgerline using the form on the landing page.

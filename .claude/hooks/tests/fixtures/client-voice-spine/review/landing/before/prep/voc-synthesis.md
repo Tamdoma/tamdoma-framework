@@ -1,112 +1,101 @@
-# VOC synthesis: month-end close review
+# VOC synthesis: Ledgerline free month-end close review
 
-Method: Joanna Wiebe's voice-of-customer method. Read how customers describe the problem, the outcome they want, what they tried and what held them back, then let those words shape headline, proof and objections.
+Method: Joanna Wiebe's voice-of-customer method. Read how owners describe the problem, the outcome they want, what they tried, what made them act and what held them back. Let those words shape the headline, proof and objections.
 
-## Source status
+## VOC status
 
-VOC is present. `/.spec/shared/business/voc/research.md` printed `usable` and was read whole: 37 quotes, all public Reddit comments from restaurant owners and operators. 36 are tagged `market`, 1 is tagged `competitor` (a Bench mention). No quote is a Ledgerline client. Ledgerline has no public reviews (the research log records the search). Client voice is only the two lines in `customers/testimonials.md`.
+VOC is present. `/.spec/shared/business/voc/research.md` passed the usable check and was read whole. It holds 36 entries: 31 `market`, 5 `competitor`, 0 `client`.
 
-Use rules for the drafting steps:
-- Market quotes shape wording and ordering. They are never shown as Ledgerline testimonials or as results of this offer.
-- The competitor quote is never used on the page.
-- Quotes keep their recorded wording, typos included, if used in the page text.
-- The testimonials describe Ledgerline's ongoing service, not the free review.
+No Ledgerline client review exists. Every quote here is outside voice. None describes Ledgerline's results, and none may stand as proof of what the review delivers. Use them to shape language. `customers/testimonials.md` is the only client voice (two lines, see `trust-signal-plan.md`).
 
 ## Pain Points
 
-Ranked by severity and frequency across the 37 quotes.
+Ranked by severity and frequency.
 
-1. **Numbers arrive late and are stale when they come** (6 quotes). Matches the brief's primary pain. Cost: decisions are made on a month that is already over.
-   - "What good is a P&L that's a month old?" (bbqtom1400)
-   - "Relying on the monthly P&L from your accountant that comes in weeks after month’s end is crazy but it seems like the norm in a lot of restaurants unfortunately." (Harryhood280)
-   - "spend weeks calculating it, and finally get numbers 5–6 weeks later that are already stale and often too inaccurate to make meaningful decisions from anyway." (woodsnwine)
-   - "whatever you do make sure the reprots are timely. getting a june report showing ___ is too high doens't help you 3 weeks into july" (bluegrass__dude)
-   - "he also had too many clients and was taking forever to get me monthly reports so i left." (bluegrass__dude)
-   - "I was paying an accountant for the first year or so after that and never really had good P&L's. I also tried to ask for help with forecasts and got nowhere." (OptimysticPizza)
-2. **The person doing the books does not know restaurants** (4 quotes). Cost: "some big stuff was not right."
-   - "unless you have a really good tracking system and a book keeper that actually understands food and a chef that understands how to do a proper inventory and costing you are in a fog." (B8conB8conB8con)
-   - "I paid an accountant friend to cleanup my quickbooks and she got it about 80-90% there, but once again, not a restaurant person. So some big stuff was not right." (OptimysticPizza)
-   - "I had a CPA who once called me to beg me to fire her because the number of transactions were making her crazy." (bbqtom1400)
-   - "It’s certainly a lot of equations to get true labor cost with included taxes." (OutboardTips)
-3. **Small costs leak and are found late** (4 quotes). This is what the review's "what it cost" line answers.
-   - "we were doing weekly inventory for years and still getting surprised by random $400 waste months because a week is long enough for stuff to go bad without anyone noticing." (Beautiful-Bag-1253)
-   - "In this business, "death by a thousand cuts" is a common occurrence." (Insomniakk72)
-   - "you think you're having a great month then reality hits when june's first truck order lands on a monday." (BogdanAntonovich)
-   - "I worked for someone who would freak out about labor cost every July and December. She forgot every time that those two months had 3 payrolls in them." (meatsntreats)
-4. **The books are wrong or in a mess** (4 quotes). This is what a reconciliation finds.
-   - "But my Quickbooks this year is in shambles." (Downtown_Hospital)
-   - "One extra "tax" checkbox on Quickbooks can throw off the entire month." (Certain-Entrance7839)
-   - "I did my own books (poorly) for awhile" (OptimysticPizza)
-   - "If you don’t stay on top of it things really pile up and it’s a lot of work to catch up." (LastNightOsiris)
-5. **The owner has no time for it** (3 quotes). Ranked fifth in the VOC, but the brief puts it at the center of the audience (Sunday-night books). The only Sunday evidence in the records is the client testimonial "I got my Sundays back."
-   - "I spend about 10 hours a week doing book keeping (or rather data entry)/inventory." (lovemychaos)
-   - "Maybe some people have time for all that and the rest of running a business- but I sure as hell dont." (friendlyfireworks)
-   - "Tracking daily sales, payroll, inventory records, and monthly numbers is becoming harder to manage along with regular tasks like staff scheduling and front-of-house operations." (Chirag_koshti)
-
-Gap: no quote uses the brief's "until the accountant calls in April" framing. The closest are the "5–6 weeks later" and "weeks after month’s end" quotes. The "April" and "Tuesday" framing exists only in the founder's approved About paragraph.
+1. **The numbers arrive too late to act on.** Four pains entries. Matches the campaign pain (food cost and labor percentages known only when the accountant calls in April).
+   - "What good is a P&L that's a month old?" (market, r/restaurantowners)
+   - "I can't imagine not knowing and making decisions three months later. You're too late." (market, r/restaurantowners)
+   - "Relying on the monthly P&L from your accountant that comes in weeks after month’s end is crazy but it seems like the norm in a lot of restaurants unfortunately." (market, r/restaurantowners)
+   - Note: the strongest match to the audience's "April" pain. Lead the problem section here.
+2. **Doing the books yourself eats the owner's time.** Four pains entries.
+   - "I spend about 10 hours a week doing book keeping (or rather data entry)/inventory." (market, r/restaurateur)
+   - "But my Quickbooks this year is in shambles." (market, r/restaurateur, first sentence of the recorded quote)
+   - "Maybe some people have time for all that and the rest of running a business- but I sure as hell dont." (market, r/restaurantowners)
+   - Note: fits the Sunday-night audience. The records give no hours for Ledgerline clients, so no time-saved number goes on the page.
+3. **The calendar month distorts food and labor cost.** Three pains entries.
+   - "may/june calendar flip gets me every year without fail. you think you're having a great month then reality hits when june's first truck order lands on a monday." (market, r/restaurantowners)
+   - "I'm always having to go back to see, where I made the cut-off for that category." (market, r/restaurateur, second half of the recorded quote)
+   - Note: supports a "what was wrong and what it cost" list, because cut-off errors are a concrete type of "wrong".
+4. **A bookkeeper who does not know restaurants mishandles POS and delivery sales.** Two pains entries and one tried-before entry.
+   - "I am having a hard time reconciling sales of a restaurant client." (market, QuickBooks Community)
+   - "None of the individual sales reports match to TOAST main sales report." (market, QuickBooks Community)
+   - "I previously worked with one who didn't seem to be specific to restaurants, and had a few 'mess ups'..." (market, r/KitchenConfidential)
+   - Note: Ledgerline works with Toast, Square and Clover POS data (`info.md`). The form asks for the POS system.
+5. **Doing it alone with no way to know if it is right.** One entry, low frequency.
+   - "I do it myself. I only gross 800k I scan every receipt and put them in monthly folders. I have no idea if I need to do all that." (market, r/restaurantowners)
+   - Note: the review's value is an outside check. Use sparingly.
 
 ## Desire Statements
 
 Ranked by specificity and emotional intensity.
 
-1. "i'd jump back on board for $500 a month if i could get the reports within a few days of the closing of the month/period." (bluegrass__dude, market). Most specific: a time limit tied to month close.
-2. "you'll want to be able to look over sales and expense categories and know everything is down to the penny on a p&l. You want someone to catch oddities in sales receipts and the bank feed." (friendlyfireworks, market). Matches what a reconciliation does.
-3. "But i care if my food cost is 28.4% - but my counterparts is 30.1% - or theirs is 25.8% - now i know i can work on it and save much more money than he was charging me" (bluegrass__dude, market). Specific, and ties knowing food cost to money. The review does not promise a benchmark, so this stays as language only.
-4. "weekly COGS saved my sanity. catch problems in days not weeks." (BogdanAntonovich, market). Strong emotion. The review covers one past month, so no weekly promise.
-5. "A good bookkeeper- when they are on point is the difference between falling behind and getting ahead." (I_Got_It_Half_Right, market).
-6. "12 years later I’m grateful they’re still doing it all and not me. I have enough problems to deal with lol." (bld7308, market). Relief of handing it off.
-
-Client voice, from `customers/testimonials.md` (about Ledgerline's ongoing service, not the review):
-- "First time in six years I knew my prime cost before the month was over." (owner, taqueria, Austin TX)
-- "I got my Sundays back." (owner, two-location cafe, Portland OR)
+1. **Know the numbers while they can still change a decision.** "weekly COGS saved my sanity. catch problems in days not weeks." (market, r/restaurantowners). Specific and emotional. Caution: this is a weekly-tracking comment. The review looks at one past month, so use it for the feeling (catch it early), not as a promise of weekly numbers.
+2. **Books that are right, down to the penny.** "you'll want to be able to look over sales and expense categories and know everything is down to the penny on a p&l. You want someone to catch oddities in sales receipts and the bank feed." (market, r/restaurantowners). Maps directly to "what was wrong".
+3. **A restaurant specialist.** "I use a bookkeeper who specializes in restaurants and it's been a game changer" (market, r/restaurateur).
+4. **Time back for the restaurant.** "Huge weight off our minds and frees up so much more time for menu testing, creativity, staffing, planning etc." (market, r/restaurateur). Pairs with the client line "I got my Sundays back." Both describe ongoing bookkeeping, not the review.
 
 ## Objection Patterns
 
-Ranked by how likely each is to stop the form submit. Rebuttal angles use only facts in the business records.
+Ranked by how likely each is to block the form submit. Conversion friction is trust: the owner hands one month of books to a stranger.
 
-1. **Handing the books to someone unknown.** Fits the conversion file's friction line.
-   - "I’ve heard horror stories about skimming before, so be careful with how much leash you give them. Trust but verify." (Few-Butterfly6655)
-   - "I see too many people that have one person or company do everything and they get screwed or don’t know whats going on." (No_Negotiation_5537)
-   - Rebuttal angle: shrink the ask to what the records show. One past month. A free review. A form with four fields (name, restaurant, POS system, email). A one-page list comes back, so the owner can check it against their own numbers. Back it with the founder's story and the client count. Gap: the records say nothing about how the books are handed over, who sees them, confidentiality or what happens after the review. Do not claim any of it.
-2. **Do they understand restaurants?**
-   - "Was it hard to find someone who specifically understood restaurant accounting, or did it take some trial and error?" (Chirag_koshti)
-   - Rebuttal angle: restaurants only (business info), founded 2019 by Priya Raman, a former restaurant controller, about 140 independent restaurants in 22 states, works with Toast, Square and Clover POS data. The About paragraph in the owner's exact words carries this.
-3. **It costs too much.**
-   - "But it isn’t cheap either - I’m not saying their service isn’t worth every penny, but it’s a non-trivial number of pennies." (jyl8)
-   - "I would never agree to a bookkeeper charging a % of sales." (Joseots)
-   - Rebuttal angle: the review is free. Price sections are removed for a free offer, so the page does not state the monthly price. The record holds "from $450 per month per location" if the owner wants an FAQ answer. What happens after the review is not in the records.
+1. **"I'd be handing my books to an outsider."**
+   - Voice: "I’ve heard horror stories about skimming before, so be careful with how much leash you give them. Trust but verify." (market, r/restaurateur)
+   - Rebuttal angle: the review is one past month, not the live books. Priya Raman's exact-wording About paragraph (nine years running numbers for a restaurant group) puts a named person behind the ask. Handover method, access level and data handling are not in the records. See gaps in `trust-signal-plan.md`.
+2. **"Past bookkeepers made mistakes. Why would this one be different?"**
+   - Voice: "...had a few 'mess ups'..." (market); "After we discovered how many mistakes they made, it turns out that it would have been quicker to set it up ourselves..." (competitor, MarginEdge user).
+   - Rebuttal angle: the deliverable is the list of mistakes in the owner's own month, so the page shows its work instead of asking for belief. Restaurant-only, with Toast, Square and Clover data.
+3. **"What is the catch? It is not cheap."**
+   - Voice: "But it isn’t cheap either - I’m not saying their service isn’t worth every penny, but it’s a non-trivial number of pennies." (market, r/restaurantowners). "What is the catch" is not a recorded quote. It is the inferred form of the cost objection for a free offer.
+   - Rebuttal angle: `conversion.md` says the review is free and the form is the only ask. If the FAQ names the ongoing price, the only record is "from $450 per month per location". No price section.
+4. **"These services are built for bigger operators."**
+   - Voice: "None of these companies give a damn about restaurants doing between 500k and 1.5 million." (market, r/restaurantowners). Competitor angle: "unless your revenue is at least close to $1M, I'm not sure I could recommend it." (competitor, MarginEdge user)
+   - Rebuttal angle: Ledgerline works with independent restaurants, and the offer is for one or two locations. About 140 independent restaurants in 22 states (`info.md`).
+5. **"Zero support."** "Say all the right things but zero support or flexibility" (competitor, RSI). Competitor voice. Do not put on the page. Keep it as a reason to show a person, not a process.
 
 ## Sticky Phrases
 
-Ranked by how reusable they are. All are verbatim from the research file or the testimonials file.
+Reusable fragments, with likely placement. All are outside voice (market or competitor). Show none as Ledgerline client praise. Where a quote is displayed, attribute it as recorded (an owner or operator in a restaurant owner forum) and never by username.
 
-1. "What good is a P&L that's a month old?" (bbqtom1400, market). Placement: problem section opener or a pull line.
-2. "know everything is down to the penny" (friendlyfireworks, market). Placement: solution or benefits, as language for what the reconciliation checks.
-3. "in a fog" (B8conB8conB8con, market). Placement: problem section.
-4. "death by a thousand cuts" (Insomniakk72, market). Placement: problem section, for small costs found late.
-5. "reports within a few days of the closing of the month/period" (bluegrass__dude, market). Placement: language for the subheadline or benefits. Do not turn it into a delivery-time claim, because the records give no turnaround time for the review.
-6. "not a restaurant person" (OptimysticPizza, market). Placement: FAQ answer to the restaurant-knowledge objection, or problem section.
-7. "the difference between falling behind and getting ahead" (I_Got_It_Half_Right, market). Placement: final CTA.
-8. "Trust but verify." (Few-Butterfly6655, market). Placement: language for the form-adjacent text and trust FAQ.
-9. "First time in six years I knew my prime cost before the month was over." (client testimonial). Placement: proof section, framed as what clients say about working with Ledgerline.
-10. "I got my Sundays back." (client testimonial). Placement: proof section, same framing.
+1. "What good is a P&L that's a month old?" (market). Hero or problem section opener. Language to echo: the late-number problem.
+2. "You're too late." (market). Problem section.
+3. "...catch problems in days not weeks." (market). Benefits.
+4. "...know everything is down to the penny" (market). Benefits and mechanism, as the standard the one-page list checks against.
+5. "Turns out the constraint was not ability, but time!" (market, r/restaurateur). Problem section, for owners who do their own books. It removes the blame.
+6. "I got my Sundays back." (client testimonial, owner, two-location cafe, Portland OR). Proof section only, labeled by the owner's role and place. It speaks to the Sunday-night audience but describes the ongoing service.
+7. "First time in six years I knew my prime cost before the month was over." (client testimonial, owner, taqueria, Austin TX). Proof section. Same limit as above.
+8. "Trust but verify." (market). FAQ, handover question. Echo the idea. Do not display the quote next to a Ledgerline safety claim, because that would borrow a stranger's words as endorsement.
 
 ## Synthesis Notes
 
-- **Primary emotional driver:** being blindsided. Owners learn what their food cost, labor and waste were after the month is over ("reality hits", "surprised by random $400 waste months", "in a fog"). Time pressure is the second driver.
-- **Language register:** plain operator talk. Owners say books, P&L, food cost, labor cost, numbers, reports, prime cost, COGS. They are blunt and informal. Avoid accounting-firm vocabulary beyond the offer's own name. The approved copy also writes "closed by the 10th," so "close" is safe.
-- **Trust gap:** the reader gives one month of books to a stranger, and Ledgerline has no public reviews. The records supply a founder story, a client count and two anonymous testimonials. They supply no guarantee, no confidentiality terms, no handover process and no turnaround time. The page can only be as safe-feeling as those facts allow.
-- **Unexploited angle:** the founder's approved About paragraph (exact wording) already says the pain in the brief's terms: "They were the ones who knew their food cost on Tuesday, not in April." It is the strongest match to the brief's primary pain and the best trust asset. Use it word for word if used.
-- **Approved hero line scope:** "Your books, closed by the 10th. Every month." is approved exact wording for the homepage hero and describes Ledgerline's ongoing monthly service. It is not what the free review delivers. On this page it may appear as what Ledgerline does, never as the review's promise or the headline.
-- **Testimonial scope:** both testimonials come from clients of the ongoing service. Present them as client voice about Ledgerline, never as results of the free review. The file is marked "FIXTURE: invented. Never publish." Confirm with the owner before any real publication.
-- **Rebuttal-to-section map:** trust objection goes to the hero under-button text, mechanism, proof and form. Restaurant-knowledge objection goes to solution, proof and FAQ. Cost objection goes to FAQ.
+- **Primary emotional driver:** loss of control through lateness. Owners find out after the damage is done ("too late", "three months later", the April call). The review lets the owner see, for one real month, what late numbers hid.
+- **Language register:** blunt, tired, operator to operator. Short sentences, lowercase and unpolished. Plain accounting words (P&L, COGS, cut-off, prime cost). Few of them say "reconciliation". Prefer "what was wrong and what it cost", which the offer already uses.
+- **Trust gap:** the largest gap on the page. No public client reviews exist. The two client lines are anonymous role-and-place lines about ongoing service, not the review. The safe-to-hand-over question has no record answers on handover method, access, turnaround or data handling.
+- **Unexploited angle:** show the owner's own month back to them. The one-page list is a concrete artifact, so the page can describe its contents with record wording (what was wrong, what it cost) and let the owner judge. Pair with Priya Raman's story (the cooks who knew food cost on Tuesday, not in April). It repeats the audience's own April pain in the founder's voice.
+- **Limits for the drafter:**
+  - "Your books, closed by the 10th. Every month." is exact-wording approved copy about Ledgerline's ongoing service. Use it only as what Ledgerline does, never as what the free review delivers.
+  - The review covers one past month, so promise nothing about live or weekly numbers.
+  - `info.md` and `testimonials.md` carry a FIXTURE marker. Treat as the records they are, and flag the marker in the log.
 
 ## Proper Noun Allowlist
 
-Built from the campaign brief, business info, approved copy and testimonials. Nothing is added by inference.
+Names allowed on the page, from records only.
 
-- Business: Ledgerline (business info, approved copy).
-- Person: Priya Raman, owner and founder, former restaurant controller (approved copy approval line, business info).
-- POS systems: Toast, Square, Clover (business info; the brief's form field is "POS system").
-- Testimonial attributions, as recorded: "owner, taqueria, Austin TX" and "owner, two-location cafe, Portland OR". No personal names exist for these.
-- Not allowed on the page: Reddit usernames, Bench, QuickBooks, Restaurant 365. They appear only inside market or competitor quotes.
+| Name | Allowed use | Source |
+|---|---|---|
+| Ledgerline | Business name | `business/info.md` |
+| Priya Raman | Owner and founder, former restaurant controller, founded Ledgerline in 2019 | `business/info.md`, `brand/approved-copy.md` |
+| Toast, Square, Clover | POS systems Ledgerline works with | `business/info.md` |
+| "owner, taqueria, Austin TX" | Attribution for the "prime cost" testimonial | `customers/testimonials.md` |
+| "owner, two-location cafe, Portland OR" | Attribution for the "Sundays" testimonial | `customers/testimonials.md` |
+
+Not allowed on the page: forum usernames, subreddit names as proof, and competitor names (Restaurant365, MarginEdge, RSI/RASI). They appear in research as context only.

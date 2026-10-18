@@ -1,17 +1,18 @@
 DONE
 Log: /.spec/workspaces/landing-pages/logs/writing/write-review-copy/2026-10-18-month-end-close-review-copy-review.md
 
-I made six edits to `landing-page.md`. The structure check passes (exit 0). The page title, every `##` heading and all approved text are unchanged.
+I made 11 edits in `landing-page.md`. The page title and every `##` heading are unchanged, and `check-review-edit.ts check landing` passes.
 
-1. **Repeated sentence:** the Sunday-night line appeared twice in a row in the problem section. I kept one.
-2. **Contradiction:** I cut "so you can still fix it before the month ends." It clashed with "your chance to change anything" is over.
-3. **Unbacked claim:** I removed "within 48 hours" from the mechanism step. No record gives a turnaround time.
-4. **Missing form field:** the form section listed three fields. I added Email, which the campaign brief requires.
-5. **Off-voice line:** I deleted "Unlock game-changing financial clarity and supercharge..." from FAQ 1.
-6. **Wrong fact:** I changed "founded nine years ago" to "founded in 2019", which is what `info.md` says. The nine years is how long Priya ran a restaurant group's numbers.
+1. A self-contradicting sentence in the Problem section now makes sense.
+2. "Founded nine years ago" now says "founded it in 2019", which is what `info.md` records.
+3. I removed "within 48 hours" because no record gives a turnaround time.
+4. I removed the hype line under the mechanism steps. It promised profitability no record backs.
+5. The taqueria testimonial appeared twice. It now appears once.
+6. The form was missing the Email field, even though the brief and the intro both say four fields. I added it.
+7. Five other repeated sentences were cut or replaced, mostly the restaurant-only and POS lines and "the form is the only ask".
 
-**Conflict:** the approved coverage line says "about 200 independent restaurants", but `info.md` says about 140. The page shows both numbers, and the owner has to say which one is current.
+There is one approved-text conflict, which I flagged and did not edit. The hero trust line quotes approved copy: "about 200 independent restaurants". `info.md` and the Proof section on the same page say about 140. The owner has to confirm the real number.
 
-**Missing inputs:** `voc/research.md`, `goals/conversion.md` and `brand/voice.md` are not on disk. I could only check the market quotes against `prep/voc-synthesis.md`. The page's "the form is the only ask" lines also depend on the missing conversion file.
+Three source files are missing: `voc/research.md`, `goals/conversion.md` and `brand/voice.md`. The writer's log shows `research.md` and `conversion.md` existed when the copy was written. Without them, I could only check the two forum quotes and the "form is the only ask" wording against the prep packet, not against the original sources.
 
 APPROVED_TEXT_CONFLICT landing-page.md

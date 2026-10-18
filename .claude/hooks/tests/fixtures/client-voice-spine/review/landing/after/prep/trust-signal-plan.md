@@ -1,51 +1,54 @@
-# Trust signal plan: month-end close review
+# Trust-signal plan: Ledgerline free month-end close review
 
-Follows `section-sequence.md` (9 sections, Long mode). The conversion friction is the owner handing one month of books to a stranger, so most trust work sits in the mechanism, proof, form and FAQ.
+Follows `section-sequence.md` (Long mode, 9 sections). Main hesitation, from `conversion.md`: the owner hands one month of books to a stranger.
 
 ## Inventory
 
-| Category | Available | Notes |
+| Category | Available | Source and limits |
 |---|---|---|
-| Testimonials | 2 | "First time in six years I knew my prime cost before the month was over." (owner, taqueria, Austin TX). "I got my Sundays back." (owner, two-location cafe, Portland OR). Both anonymous and both about the ongoing service. The file is marked "FIXTURE: invented. Never publish." |
-| Guarantees | Empty | No guarantee, refund or promise appears in any record. |
-| Certifications | Empty | None in the records. |
-| Partner logos | Empty | `/.spec/shared/business/brand/assets/` does not exist. Toast, Square and Clover are named as POS systems Ledgerline works with. There are no logo assets or partnership statements, so state them as text, not as partner marks. |
-| Case studies | Empty | None in the records. |
-| Statistics | 3 facts | About 140 independent restaurants in 22 states. Founded 2019. Restaurants only. |
-| Founder credential | 1 | Approved About paragraph, exact wording: Priya Raman ran the numbers for a restaurant group for nine years. Business info calls her a former restaurant controller. |
+| Testimonials | 2 anonymous lines | `customers/testimonials.md`. "First time in six years I knew my prime cost before the month was over." (owner, taqueria, Austin TX). "I got my Sundays back." (owner, two-location cafe, Portland OR). Both describe the ongoing service, not the free review. The file carries a FIXTURE marker. |
+| Guarantees | Empty | No record of a guarantee, refund, confidentiality promise or no-obligation terms beyond "The review is free and the form is the only ask" (`conversion.md`). |
+| Certifications | Empty | No credential, certification or membership in the records. |
+| Partner logos | Empty | No logo in the records. No `brand/assets/` folder exists. Toast, Square and Clover are POS systems Ledgerline works with, not partners. Do not show their logos as endorsement. |
+| Case studies | Empty | None. |
+| Statistics | 1 client count | "About 140 independent restaurants in 22 states" (`business/info.md`). No result, saving or error-rate statistics. |
+| Founder story | Available | Priya Raman, former restaurant controller, founded 2019. About paragraph in `brand/approved-copy.md` is exact wording: use word for word if used. Approved by Priya Raman (owner) on 2026-09-22. |
+| Outside voice (VOC) | 36 market and competitor quotes | Language guide only. No Ledgerline client voice. Never proof of Ledgerline's results. |
 
 ## Placement map
 
-| # | Section | Hesitation | Trust asset | Why it works here |
+| # | Section | Hesitation | Trust asset | Why here |
 |---|---|---|---|---|
-| 1 | Hero | Is this a trap? | Text under the button states exactly what the form asks for (name, restaurant, POS system, email) and that the review is free. | The reader sees the size of the ask before scrolling. |
-| 2 | Problem | Do they get my situation? | None. Customer wording only (see `voc-synthesis.md`). | Recognition is the job here. Proof would slow it. |
-| 3 | Solution | Do they know restaurants? | Restaurants only. Works with Toast, Square and Clover POS data. | The audience's main doubt is a bookkeeper who is "not a restaurant person." |
-| 4 | Benefits | Is this worth my time? | None. Benefits state what comes back: a one-page list of what was wrong and what it cost. | Keeps promises to what this offer delivers. |
-| 5 | Mechanism | What happens to my books? | Three recorded steps: submit the form, Ledgerline reconciles one past month, the one-page list comes back. | A clear, short process lowers fear of the unknown. Gap list below limits what can be added. |
-| 6 | Proof | Is this real? Can I trust these people? | Founder paragraph (exact wording), then the two testimonials, then the line "about 140 independent restaurants in 22 states" and "since 2019". | The founder's Tuesday-versus-April line matches the pain, then client voice and numbers back it. Testimonials are framed as what clients say about Ledgerline, not as results of the review. |
-| 7 | CTA (form) | Can I trust these people with this? | Link to the privacy policy under the form. Reminder that the form is the only ask (conversion file). | The disclosure of what the form records and where data goes sits next to the point of hesitation. |
-| 8 | FAQ | Remaining objections | Answers from the records only. See answerable list below. | Objections that survive the proof get a direct answer. |
-| 9 | Final CTA | I'm nearly ready. | Same under-button text as the hero. | Repeats the small-ask message at the last decision point. |
+| 1 | Hero | "Is this real?" | Business name, "independent restaurants only" and the client count from `info.md` as a small line under the button | Answers the first doubt without the claim becoming the headline. The count has to stay exactly as recorded ("about 140", "22 states"). |
+| 2 | Problem | "Do they get my situation?" | Market language from `voc-synthesis.md`, written as the audience's own words, not displayed as client quotes | Shows the page understands the April pain. No named trust asset exists for this step. |
+| 3 | Solution | "Can I trust these people?" | Priya Raman's exact-wording About paragraph, with her name and role | A named restaurant controller's story (nine years running numbers for a restaurant group) is the strongest human proof on file and is approved word for word. It describes why Ledgerline exists, not what the review delivers. |
+| 4 | Benefits | "Does this work?" | None to add | Benefits stay within the one-page list. No outcome numbers exist, so none are shown. |
+| 5 | Mechanism | "What am I handing over, and what happens to it?" | Restaurant-only focus, Toast, Square and Clover data, one past month, the one-page list, and the line that the form is the only ask | This is the main safety answer before the form. Records are thin: see the gaps below. |
+| 6 | Proof | "Do others like me trust them?" | Both testimonials, labeled "owner, taqueria, Austin TX" and "owner, two-location cafe, Portland OR". Client count repeated only if not already shown in the hero. | Placed right before the form. Frame them as clients' words about working with Ledgerline, so the page never says the free review produced those results. |
+| 7 | CTA (form) | "Can I trust these people with my email and books?" | Text under the form: free review, the form is the only ask | Uses only the `conversion.md` wording. Do not add privacy, confidentiality or no-obligation terms that are not on file. |
+| 8 | FAQ | "What is the catch?", "Will they make the same mistakes my last bookkeeper did?" | Record answers only (see below) | Handles the ranked objections after the form for readers who need more. |
+| 9 | Final CTA | Last doubt before acting | Reuse one short line from the form text | Gives a decision point without adding new claims. |
 
-The hesitation "is this worth the money" is not mapped. The offer is free and price sections are removed.
+## FAQ answers the records can support
 
-## FAQ: answerable now and not answerable
+- Cost after the review: "from $450 per month per location" (`info.md`). Include only if the FAQ names price at all. The review itself is free.
+- Who it fits: independent restaurants, one or two locations (audience). Restaurants only (`info.md`).
+- POS systems: Toast, Square and Clover (`info.md`).
+- What you get: a one-page list of what was wrong and what it cost, for one past month (`brief.md`).
 
-Answerable from the records:
-- Is it free? (Yes, per the campaign brief and conversion file.)
-- What do I get back? (A one-page list of what was wrong and what it cost, for one past month.)
-- Do you know restaurants? (Restaurants only, founder background, about 140 restaurants in 22 states.)
-- Which POS systems do you work with? (Toast, Square and Clover.)
-- What does the form ask for? (Name, restaurant, POS system, email.)
+## Gaps to close before drafting
 
-Not answerable. The records are silent, so the page must leave these out or the owner must supply facts:
-- How the books and POS data are handed over, and what access Ledgerline gets.
-- Who sees the books and any confidentiality terms.
-- How long the review takes to come back.
-- What happens after the review, including any sales contact or the monthly price.
-- Which past month to choose.
+No record answers these. The drafter must omit them or get them from the owner, and must not guess.
 
-## Missing-category summary
+1. What the owner sends (POS exports, bank access, QuickBooks access) and whether access is view-only.
+2. How the owner's books are stored, who sees them and whether they are kept or deleted after the review.
+3. Turnaround time for the one-page list.
+4. What happens after the list is sent (any follow-up, any sales contact).
+5. Whether the two testimonials may be published. `testimonials.md` is marked FIXTURE and "Never publish". Confirm the marker is test scaffolding and not a real restriction before the lines go on a live page.
 
-Guarantees, certifications, partner logos and case studies are empty. Testimonials are anonymous. Do not invent substitutes. The page's safety message rests on the small ask, the founder's own words, the client count and the privacy policy link.
+## Limits for the drafter
+
+- "Your books, closed by the 10th. Every month." (exact wording) is a promise of the ongoing service. Do not use it as what the free review gives.
+- Both testimonials are about the ongoing service. Do not frame either as an outcome of the free review.
+- Forum quotes in the VOC file are outside voice. Do not show them as client proof or attribute them to forum usernames.
+- Competitor names and logos stay off the page.

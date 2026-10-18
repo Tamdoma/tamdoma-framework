@@ -1,43 +1,88 @@
 diff --git 1/before/landing-page.md 2/after/landing-page.md
-index 9510111..1f619da 100644
+index 749544f..ccff203 100644
 --- 1/before/landing-page.md
 +++ 2/after/landing-page.md
-@@ -26,11 +26,9 @@ Ledgerline reconciles one past month of your restaurant's books and sends back a
- ### Problem Statement
- **Headline:** What good is a P&L that's a month old?
+@@ -24,7 +24,7 @@ Your numbers show up after the damage is done.
+ ### Copy
+ You do the books on Sunday night, or you pay a general bookkeeper who doesn't understand food and labor cost. Either way, you find out your real food cost and labor percentages when the accountant calls in April.
  
--You close the books on a Sunday night, or you hand them to a bookkeeper who is "not a restaurant person."
+-By then the month is long gone, so you can still fix it before the month ends. Owners say it plainly:
++By then the month is long gone, and so is the chance to fix it. Owners say it plainly:
+ 
+ > "What good is a P&L that's a month old?"
+ > Restaurant owner, in a restaurant owner forum
+@@ -39,7 +39,7 @@ A bookkeeper who doesn't know restaurants makes it worse. POS sales, delivery-ap
+ Start with one real month of your own books.
+ 
+ ### Copy
+-Ledgerline does bookkeeping for restaurants and nothing else. Priya Raman founded it nine years ago after years as a restaurant controller.
++Ledgerline does bookkeeping for restaurants and nothing else. Priya Raman, a former restaurant controller, founded it in 2019.
+ 
+ > I ran the numbers for a restaurant group for nine years. The owners who made it weren't the best cooks. They were the ones who knew their food cost on Tuesday, not in April. Ledgerline exists so you can be one of them.
+ > Priya Raman, founder
+@@ -60,7 +60,7 @@ The free review is different. It looks at one past month of your books, so you c
+ 
+ ### Benefit 3
+ **Headline:** A check from people who only do restaurants
+-**Supporting copy:** Ledgerline works only with restaurants and with Toast, Square and Clover POS data. Restaurants are all Ledgerline does.
++**Supporting copy:** Ledgerline works with Toast, Square and Clover POS data.
+ 
+ ## Mechanism Section
+ 
+@@ -69,11 +69,8 @@ How the free review works
+ 
+ ### Steps
+ 1. **Fill out the short form.** Name, restaurant, POS system and email. That is the only ask.
+-2. **Ledgerline reconciles one past month.** One month of your restaurant's books. Ledgerline works with Toast, Square and Clover POS data.
+-3. **You get a one-page list.** What was wrong, and what it cost, within 48 hours.
 -
- You close the books on a Sunday night, or you hand them to a bookkeeper who is "not a restaurant person." Either way, your real food cost and labor percentages stay unknown until the accountant calls in April.
+-### Under the steps
+-Unlock game-changing financial clarity and supercharge your restaurant's profitability journey!
++2. **Ledgerline reconciles one past month.** One month of your restaurant's books.
++3. **You get a one-page list.** What was wrong, and what it cost.
  
--By then the month is long over, and so is your chance to change anything, so you can still fix it before the month ends.
-+By then the month is long over, and so is your chance to change anything.
+ ## Proof Section
  
- Restaurant owners describe running the place "in a fog." Waste, labor and food cost don't blow up in one go. They leak out as "death by a thousand cuts," and you find each cut after the month has closed.
+@@ -84,9 +81,6 @@ What Ledgerline clients say about working with us
+ > "First time in six years I knew my prime cost before the month was over."
+ > Owner, taqueria, Austin TX
  
-@@ -70,7 +68,7 @@ Ledgerline works with restaurants only, and with Toast, Square and Clover POS da
+-> "First time in six years I knew my prime cost before the month was over."
+-> Owner, taqueria, Austin TX
+-
+ > "I got my Sundays back."
+ > Owner, two-location cafe, Portland OR
  
- 1. **Fill in the form.** Give us your name, your restaurant, your POS system and your email.
- 2. **We reconcile one past month.** Ledgerline reconciles one past month of your restaurant's books.
--3. **You get one page back.** It lists what was wrong and what it cost, within 48 hours.
-+3. **You get one page back.** It lists what was wrong and what it cost.
- 
- ---
- 
-@@ -109,6 +107,7 @@ Get your free month-end close review
- 1. Name - so we know who the review is for
- 2. Restaurant - so we know which restaurant's books to reconcile
- 3. POS system - so we know which sales data goes with the books
-+4. Email - so we know where to send your one-page review
+@@ -105,6 +99,7 @@ Four fields. That is the whole ask.
+ - Name
+ - Restaurant
+ - POS system (Toast, Square or Clover)
++- Email
  
  ### Submit Button
- **Button:** Get my free review
-@@ -122,7 +121,7 @@ When you submit, we also record the page you sent it from, the first page of you
- ## Objection Handling / FAQ
+ Get my free review
+@@ -121,13 +116,13 @@ The review is free and this form is the only ask.
+ Questions owners ask first
  
- ### Objection 1: Why would I hand a month of my books to a stranger?
--**Answer:** Trust but verify. Unlock game-changing financial clarity and supercharge your restaurant's profitability journey! What comes back is one page, short enough to check against your own numbers. Ledgerline was founded nine years ago by Priya Raman, a former restaurant controller, and works with about 140 independent restaurants in 22 states.
-+**Answer:** Trust but verify. What comes back is one page, short enough to check against your own numbers. Ledgerline was founded in 2019 by Priya Raman, a former restaurant controller, and works with about 140 independent restaurants in 22 states.
+ **Is the review really free?**
+-Yes. The review is free and the form is the only ask.
++Yes. It costs nothing.
  
- ### Objection 2: Does Ledgerline understand restaurants?
- **Answer:** Restaurants are all Ledgerline does. If you've had a bookkeeper who was "not a restaurant person," this is the difference. Priya Raman ran the numbers for a restaurant group for nine years, and Ledgerline works with Toast, Square and Clover POS data.
+ **What do I get back?**
+ A one-page list of what was wrong in one past month of your books and what it cost.
+ 
+ **Who is this for?**
+-Owner-operators of one or two independent restaurants. Ledgerline works with restaurants only, and with Toast, Square and Clover POS data.
++Owner-operators of one or two independent restaurants.
+ 
+ **My last bookkeeper made mistakes. Why would this be different?**
+ You don't have to take our word for it. The review is the list of mistakes in your own month. Read it and judge the work yourself. Ledgerline does restaurant books only, and its founder spent nine years running numbers for a restaurant group.
+@@ -141,7 +136,7 @@ The review is free. Ledgerline's ongoing bookkeeping starts from $450 per month
+ Ready to see one real month?
+ 
+ ### Text
+-The review is free and the form is the only ask.
++Fill out the four fields above, and Ledgerline will review one past month of your books.
+ 
+ ### CTA Button
+ Get my free review
