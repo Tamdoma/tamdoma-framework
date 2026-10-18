@@ -3,24 +3,24 @@
   "site_id": "site-1",
   "shape": "roundel",
   "accent": "ring",
-  "letter": "T",
-  "mark_id": "roundel:ring:T",
+  "letter": "L",
+  "mark_id": "roundel:ring:L",
   "recipe": {
     "catalog_version": "1.0.0",
     "library_version": "1.0.0",
     "size": 96,
     "colors": {
-      "bg": "#f7f6f6",
-      "ink": "#364331",
-      "accent": "#102deb"
+      "bg": "#f5f7f7",
+      "ink": "#2f434c",
+      "accent": "#9f2f19"
     },
     "font_file": ".claude/shared/favicon-marks/fonts/LiberationSans-Bold.ttf",
     "font_sha256": "ba0e0dc3f7aca5b0afbc31e800531ee43be3aa79ae35b2ef1f6470a9547765c4",
     "sharp_version": "0.35.4",
     "libvips_version": "8.18.6"
   },
-  "svg_sha256": "85be799cbff5f317ce7451be8e3917a0aa477d518fb8afd1e4631a0be91b108f",
+  "svg_sha256": "e32dd705281b41a4e3ddf74fcc5f74a669de704ee817f0a97ea6d1da38e35be0",
   "png_href": "/favicon.png",
-  "png_sha256": "62e0e6318544f703f9a6d5020845360e333201316d4f7dec2bc1e282f7408f48",
+  "png_sha256": "25d88fdff6ec048e90182d3d041024c98223838b16ed98e4e0d282bb28f7671b",
   "png_size": 96
 }

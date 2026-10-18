@@ -8,7 +8,7 @@ meta_description: "Thank You."
 schema_payload_path: 02-schema/schema.json
 slug: thank-you
 title: "Thank You"
-url_path: /special-offers/thank-you
+url_path: /24-7-services/thank-you
 ---
 
 Fixture copy for Thank You.

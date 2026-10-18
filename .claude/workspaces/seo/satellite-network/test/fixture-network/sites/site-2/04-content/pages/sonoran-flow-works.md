@@ -8,7 +8,7 @@ meta_description: "Sonoran Flow Works."
 schema_payload_path: 02-schema/schema.json
 slug: sonoran-flow-works
 title: "Sonoran Flow Works"
-url_path: /leak-detection-services/sonoran-flow-works
+url_path: /water-heater-installers/sonoran-flow-works
 ---
 
 Fixture copy for Sonoran Flow Works.

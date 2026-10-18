@@ -5,9 +5,9 @@
   "source": "seed",
   "slots": {
     "header_nav": "brand-center",
-    "hero": "hero-split",
-    "hierarchy": "deep-nav",
-    "columns": "two-col",
+    "hero": "hero-plain",
+    "hierarchy": "standard",
+    "columns": "single",
     "footer": "grid"
   }
 }

@@ -8,7 +8,7 @@ meta_description: "Copper State Rooter."
 schema_payload_path: 02-schema/schema.json
 slug: copper-state-rooter
 title: "Copper State Rooter"
-url_path: /drain-specialists/copper-state-rooter
+url_path: /leak-detection-services/copper-state-rooter
 ---
 
 Fixture copy for Copper State Rooter.

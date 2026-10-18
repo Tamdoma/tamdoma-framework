@@ -22,6 +22,3 @@ See [Purchasing Energy-Efficient Residential Water Heaters | Department of Energ
 
 See [Guidelines for Testing Well Water | Drinking Water | CDC](https://www.cdc.gov/drinking-water/safety/guidelines-for-testing-well-water.html) for guidance 2.
 
-## ranked-list
-
-1. [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/)
