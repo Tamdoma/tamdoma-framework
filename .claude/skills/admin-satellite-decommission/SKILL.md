@@ -36,7 +36,7 @@ The command receives `network_id` and `--confirm` as `$ARGUMENTS`.
 1. Require the network ledger state to be `live`.
 2. Write `current_state: tearing_down`.
 3. Invoke `admin-satellite-network-decommission` with action `stage_1`. Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and invoke through the `Skill` tool with the handoff path as the argument.
-4. Regenerate STATUS.html after the stage transition.
+4. Regenerate STATUS.html after the teardown result. Draft that refresh handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` using `--mode direct` and invoke through the `Skill` tool with the handoff path as the argument. A refresh failure is its own failure: report it with the reported code, keep the recorded teardown outcome, and never repeat teardown for a refresh-only failure.
 
 ## Must Not
 
