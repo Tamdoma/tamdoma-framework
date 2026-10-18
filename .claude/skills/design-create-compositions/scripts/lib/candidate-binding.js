@@ -899,8 +899,12 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
     }
   }
   const isForm = Object.keys(props).some((name) => ACTION_PROP.test(name) || SUBMIT_PROP.test(name));
-  const submitBound = Object.keys(props).some((name) =>
-    SUBMIT_PROP.test(name) && propBound[name] && !valueBlank(propValues[name]));
+  // The deferred-marker shape is binding-side: a bound action plus a bound,
+  // non-blank submit prop marks a form CTA. Component Props stay out of the
+  // test — pre-provision maps may carry unmatched entries (no readable Props),
+  // the contract point in #248.
+  const submitBound = Object.keys(propBound).some((name) =>
+    SUBMIT_PROP.test(name) && !valueBlank(propValues[name]));
   for (const [prop, bound] of Object.entries(propBound)) {
     if (bound.kind !== 'literal') continue;
     const media = MEDIA_PROP.test(prop);
@@ -909,7 +913,7 @@ function checkBinding(binding, inventory, componentProps, page, producer) {
     const always = media || HREF_PROP.test(prop) || ACTION_PROP.test(prop);
     const checkValue = (value) => {
       if (typeof value !== 'string') return;
-      if (ACTION_PROP.test(prop) && isForm && submitBound && PROVIDER_MARKERS.has(value)) return;
+      if (ACTION_PROP.test(prop) && submitBound && PROVIDER_MARKERS.has(value)) return;
       if (!always && !looksLikeRef(value)) return;
       if (media) {
         if (!refValueResolves(value, media, routes, assetExists)) {
