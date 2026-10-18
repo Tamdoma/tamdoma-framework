@@ -6,6 +6,7 @@ import {
   buildInventory,
   createRedirectInventory,
   resolveCrawlSiteRoot,
+  runSeoSpiderCrawl,
 } from "../../test-audit-technical-seo/scripts/build-redirect-inventory";
 import { parseCsv } from "../../test-audit-technical-seo/scripts/lib/parse-csv";
 import { renderRedirects } from "../../dev-build-redirects/scripts/emit-map";
@@ -748,9 +749,20 @@ testAsync("pull result binds the inventory to its own run while remote progress 
     assert(boundManifest.run_id === boundRunId && boundManifest.crawl_end === "2026-10-19T00-05-00Z", "the bound run manifest should carry the recorded crawl_end");
     const decoyDir = path.join(siteRoot, "crawls", "decoy-run");
     writeRun(decoyDir, minimalCsvFor(TEST_ORIGIN), TEST_ORIGIN, { runId: "decoy-run", crawlEnd: "1999-01-01T00-00-00Z" });
-    writeJson(path.join(siteRoot, "latest.json"), { path: "crawls/decoy-run", timestamp: "1999-01-01T00-00-00Z" });
+    const latestPath = path.join(siteRoot, "latest.json");
     const outputPath = path.join(root, "out", "inventory.json");
-    const report = await createRedirectInventory({ targetUrl: TEST_ORIGIN, outputPath, schemaPath: inventorySchema }, { env: pullEnv });
+    const report = await createRedirectInventory({ targetUrl: TEST_ORIGIN, outputPath, schemaPath: inventorySchema }, {
+      env: pullEnv,
+      runCrawl: async (targetUrl, profile) => {
+        const ref = await runSeoSpiderCrawl(targetUrl, profile, pullEnv);
+        // The pull's own writeLatestPointer has landed by now; point latest.json
+        // at the decoy so a latest-reader regression binds the wrong run.
+        writeJson(latestPath, { path: "crawls/decoy-run", timestamp: "1999-01-01T00-00-00Z" });
+        return ref;
+      },
+    });
+    const latest = JSON.parse(fs.readFileSync(latestPath, "utf8")) as { path: string };
+    assert(latest.path === "crawls/decoy-run", `latest.json should still point at the decoy when the inventory read artifacts, got ${JSON.stringify(latest)}`);
     assert(report.inventory.crawl_timestamp === "2026-10-19T00-05-00Z", `inventory should read the run pull returned, not the latest.json decoy; got ${report.inventory.crawl_timestamp}`);
     assert(report.inventory.origin === TEST_ORIGIN.replace(/\/$/, ""), "inventory should carry the crawled origin");
     assert(report.summary.raw_rows === 2 && report.summary.emitted_entries === 1, "stubbed crawl CSV should project one 200 HTML entry");
