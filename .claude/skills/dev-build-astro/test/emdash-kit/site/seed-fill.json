@@ -90,7 +90,8 @@
               "body_prose",
               "cta",
               "faq",
-              "client_gallery"
+              "client_gallery",
+              "plain_image"
             ]
           }
         }
@@ -125,7 +126,8 @@
               "body_prose",
               "cta",
               "faq",
-              "client_gallery"
+              "client_gallery",
+              "plain_image"
             ]
           }
         }
@@ -456,6 +458,38 @@
           ]
         }
       ]
+    },
+    {
+      "slug": "plain_image",
+      "label": "Plain image",
+      "currentVersion": 1,
+      "versions": [
+        {
+          "version": 1,
+          "fields": [
+            {
+              "slug": "media_path",
+              "label": "Image",
+              "type": "image"
+            },
+            {
+              "slug": "media_path_alt",
+              "label": "Image alt text",
+              "type": "string"
+            },
+            {
+              "slug": "probe_path",
+              "label": "Probe image path",
+              "type": "string"
+            },
+            {
+              "slug": "probe_path_alt",
+              "label": "Probe image alt",
+              "type": "string"
+            }
+          ]
+        }
+      ]
     }
   ],
   "menus": [
@@ -617,6 +651,20 @@
                 }
               ],
               "disclaimer": "Fixture disclaimer."
+            },
+            {
+              "_type": "plain_image",
+              "_key": "pi-home-1",
+              "media_path": {
+                "$media": {
+                  "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Nazar%C3%A9_February_2013-1.jpg/3840px-Nazar%C3%A9_February_2013-1.jpg",
+                  "alt": "Fixture wide source",
+                  "filename": "wide-source.jpg"
+                }
+              },
+              "media_path_alt": "Fixture wide source",
+              "probe_path": "/_emdash/api/media/file/probe-string.png",
+              "probe_path_alt": "Fixture probe string"
             }
           ]
         }

@@ -175,6 +175,51 @@ function assertCrawlOutput(projectDir: string, site: string): void {
   // Parity is the assertion target: the rendered EmDash site must carry no
   // route/aspect mismatches against the static build (U11).
   expect(report.issues).toEqual([]);
+
+  // The adapter serves images through /_image: the crawled EmDash page must
+  // embed the delivery URL, while the approved static page keeps its literal
+  // file URL. Byte-parity between them is proven by the report above through
+  // the original behind href, not by equal served bytes.
+  const emdashHtml = readFileSync(path.join(outDir, "index.html"), "utf8");
+  expect(emdashHtml).toContain("/_image?");
+  expect(emdashHtml).toContain("href=%2F_emdash%2Fapi%2Fmedia%2Ffile%2F");
+  const staticHtml = readFileSync(path.join(projectDir, "dist-static", "index.html"), "utf8");
+  expect(staticHtml).toContain('src="/images/gallery-1.jpg"');
+}
+
+/**
+ * Swap the media_path URL strings of the home gallery's first two images in
+ * the regenerated fill seed (.emdash/seed.json) after build-seed, so the PUT
+ * phase assigns the uploaded media ids to the opposite slots.
+ */
+async function swapGalleryImages(projectDir: string): Promise<void> {
+  const seedPath = path.join(projectDir, ".emdash", "seed.json");
+  const fill = JSON.parse(readFileSync(seedPath, "utf8")) as {
+    content: Record<string, Array<{ slug?: string; data: Record<string, unknown> }>>;
+  };
+  const pages = fill.content["pages"];
+  const home = pages?.find((entry) => entry.slug === "home");
+  expect(home, "home entry missing from fill seed").toBeTruthy();
+  const swaps = { "/images/gallery-1.jpg": "/images/gallery-2.jpg", "/images/gallery-2.jpg": "/images/gallery-1.jpg" } as const;
+  let swapped = 0;
+  const walk = (node: unknown): void => {
+    if (Array.isArray(node)) {
+      node.forEach(walk);
+      return;
+    }
+    if (node === null || typeof node !== "object") return;
+    for (const [key, value] of Object.entries(node)) {
+      if (key === "media_path" && typeof value === "string" && value in swaps) {
+        (node as Record<string, unknown>)[key] = swaps[value as keyof typeof swaps];
+        swapped++;
+      } else {
+        walk(value);
+      }
+    }
+  };
+  walk((home as { data: Record<string, unknown> }).data);
+  expect(swapped).toBe(2);
+  await writeFile(seedPath, JSON.stringify(fill, null, 2) + "\n");
 }
 
 function assertExitNamesFirstIssue(out: string, code: "COMPARE_MISMATCH" | "TEXT_NOT_ON_STATIC", projectDir: string): void {
@@ -206,6 +251,33 @@ test("crawl-compare crawls local and --base-url on a filled project", async () =
   } finally {
     await server.stop();
   }
+}, 300000);
+
+test("two same-sized images swapped fails image-digest", async () => {
+  const projectDir = trackScratch(await copyFixture("fixture", os.tmpdir()));
+  const profile = run(WRITE_PROFILE, [
+    "--project", projectDir,
+    "--deploy-config", path.join(projectDir, "inputs", "deploy.yaml"),
+    "--analytics-config", path.join(projectDir, "inputs", "analytics-config.yaml"),
+    "--registry", path.join(projectDir, "inputs", "deploy-registry.json"),
+    "--composition-maps", path.join(projectDir, "inputs", "composition-maps"),
+  ]);
+  expect(profile.exitCode).toBe(0);
+  const seed = run(BUILD_SEED, [
+    "--project", projectDir,
+    "--composition-maps", path.join(projectDir, "inputs", "composition-maps"),
+    "--redirect-map", path.join(projectDir, "inputs", "approved-redirect-map.json"),
+  ]);
+  expect(seed.exitCode).toBe(0);
+  await swapGalleryImages(projectDir);
+  const fill = run(FILL_LOCAL, ["--project", projectDir]);
+  expect(fill.exitCode).toBe(0);
+
+  const result = run(CRAWL_COMPARE, ["--project", projectDir]);
+  expect(result.exitCode).toBe(1);
+  assertExitNamesFirstIssue(result.out, "COMPARE_MISMATCH", projectDir);
+  const report = JSON.parse(readFileSync(path.join(projectDir, "dist-emdash", ".compare-report.json"), "utf8")) as { issues: Array<{ aspect: string }> };
+  expect(report.issues.map((i) => i.aspect)).toContain("image-digest");
 }, 300000);
 
 test("crawl-compare exits TEXT_NOT_ON_STATIC with priority and still writes files", async () => {

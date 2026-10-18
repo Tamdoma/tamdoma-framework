@@ -9,6 +9,7 @@ import ClientGallery from '../components/blocks/ClientGallery.astro';
 import Cta from '../components/blocks/Cta.astro';
 import Faq from '../components/blocks/Faq.astro';
 import Hero from '../components/blocks/Hero.astro';
+import PlainImage from '../components/blocks/PlainImage.astro';
 
 export default {
   body_prose: BodyProse,
@@ -16,4 +17,5 @@ export default {
   cta: Cta,
   faq: Faq,
   hero: Hero,
+  plain_image: PlainImage,
 } satisfies Record<string, Component>;

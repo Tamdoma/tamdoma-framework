@@ -1,0 +1,48 @@
+---
+/**
+ * Fixture plain-image renderer (block-map fields: media_path image,
+ * media_path_alt alt, probe_path string, probe_path_alt alt). The adapter
+ * folds each _alt sibling and emits mediaPath/probePath; mediaPath renders
+ * both the raw <img> a converted comp-* emits and the wrapper probes.
+ */
+
+import type { ImageValue } from "emdash";
+import EmDashImage from "../EmDashImage.astro";
+
+interface PlainValue {
+  src?: string;
+  alt?: string;
+  id?: string;
+  meta?: { storageKey?: string };
+}
+
+interface Props {
+  mediaPath?: ImageValue | PlainValue | string | null;
+  probePath?: PlainValue | null;
+  [key: string]: unknown;
+}
+
+const { mediaPath, probePath } = Astro.props;
+
+const srcOf = (value: Props["mediaPath"] | Props["probePath"]): string => {
+  if (typeof value === "string") return value;
+  if (value !== null && typeof value === "object" && typeof value.src === "string") return value.src;
+  return "";
+};
+const altOf = (value: Props["mediaPath"] | Props["probePath"]): string => {
+  if (value !== null && typeof value === "object" && typeof value.alt === "string") return value.alt;
+  return "";
+};
+---
+
+<section class="plain-image py-8 px-4" data-animate>
+  {mediaPath && <img src={srcOf(mediaPath)} alt={altOf(mediaPath)} />}
+  {mediaPath && <EmDashImage image={mediaPath as ImageValue} alt="Keyed record probe" />}
+  {probePath && <EmDashImage image={probePath as ImageValue} alt="String probe" size={{ width: 640, height: 360 }} />}
+  <EmDashImage image={{ id: "probe-explicit", src: "/images/probe.png", alt: "Explicit probe" }} alt="Explicit probe" size={{ width: 640, height: 360 }} />
+  <EmDashImage
+    image={{ src: "/_image?href=%2F_emdash%2Fapi%2Fmedia%2Ffile%2Fprobe-transformed.png&w=1920&f=webp", alt: "Transformed probe" }}
+    alt="Transformed probe"
+    size={{ width: 640, height: 360 }}
+  />
+</section>
