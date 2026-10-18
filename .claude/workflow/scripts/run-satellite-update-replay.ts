@@ -1309,28 +1309,8 @@ function affectedIds(ctx: ReplayCtx): string[] {
   return config.sites.map((site) => site.site_id).filter((id) => openIds.has(id));
 }
 
-// A fresh plan reads 00-network/dilutor-eligibility.json. An offline replay
-// carries no recorded judgment, so every planned page accepts every frozen
-// citation, written through the real producer pieces. Absent-only: a judgment
-// the research session recorded stays untouched.
-async function seedEligibilityWhenAbsent(paths: ConsumerPaths): Promise<void> {
-  const net00 = path.join(paths.artifactRoot, '00-network');
-  const eligibilityPath = path.join(net00, 'dilutor-eligibility.json');
-  if (fs.existsSync(eligibilityPath)) return;
-  const { boundFitInput, writeJsonFile } = await import('../../skills/arch-discover-providers/scripts/dilutor-fit');
-  const { buildEligibilityFile } = await import('../../skills/arch-plan-satellite-network/scripts/dilutor-contract');
-  const bound = await boundFitInput(paths.configPath, net00, paths.ledgerPath);
-  const eligible = bound.input.citations.map((citation) => citation.url);
-  const file = buildEligibilityFile(
-    { pages: bound.input.pages.map((page) => ({ site_id: page.site_id, slug: page.slug, eligible })) },
-    bound.input, new Date().toISOString(), bound.networkId
-  );
-  writeJsonFile(eligibilityPath, file);
-}
-
 export async function planFirstBuild(ctx: ReplayCtx): Promise<void> {
   const paths: ConsumerPaths = consumerPaths(ctx.consumer.root, ctx.networkId);
-  await seedEligibilityWhenAbsent(paths);
   runScript(ctx, PLAN_SCRIPT, ['--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot], 'network-plan');
 }
 
