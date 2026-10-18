@@ -2,6 +2,7 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as yaml from "js-yaml";
+import MarkdownIt, { type MarkdownIt as MarkdownItInstance, type StateInline, type Token } from "markdown-it";
 
 export const BODY_LINK_SENTINEL = "[[BODY_LINK_HOST]]";
 export const CANONICAL_PAGE_KINDS = [
@@ -651,19 +652,138 @@ function urlHost(url: string): string | null {
 }
 
 type PageLink = { anchor: string; target: string; proseStart: number; line: string; image: boolean };
+type LinkSpan = { start: number; end: number; anchor: string; target: string; image: boolean };
+
+// Page links are read by the repo's Markdown parser, not a regex: `[^)]*`
+// stops a destination at its first ')' and truncates URLs with balanced
+// parentheses (#289). Inline tokens carry no source map, so the parser's
+// link and image rules are wrapped to record each accepted span against the
+// inline content string it was parsed from; `state.src` is the same string
+// instance as the owning inline token's `content`.
+const FOOTER_LINK_PATTERN = /<footer><a href="([^"]*)">([^<]*)<\/a><\/footer>/g;
+const LINK_SPANS_KEY = "pageLinkSpans";
+type CapturedSpan = { src: string; start: number; end: number };
+type InlineRule = (state: StateInline, silent: boolean) => boolean;
+type RulerInternals = { __rules__: Array<{ name: string; fn: InlineRule }> };
+
+function createLinkParser(): MarkdownItInstance {
+  const md = new MarkdownIt({ html: true, linkify: false });
+  // autolink stays off so `<https://u>` remains plain text and keeps the
+  // existing RAW_URL_IN_TEXT behavior; bare URLs are text with linkify off.
+  md.disable("autolink");
+  const rules = (md.inline.ruler as unknown as RulerInternals).__rules__;
+  for (const name of ["link", "image"]) {
+    const rule = rules.find((entry) => entry.name === name) as { name: string; fn: InlineRule };
+    const original = rule.fn;
+    rule.fn = (state: StateInline, silent: boolean): boolean => {
+      const start = state.pos;
+      const accepted = original(state, silent);
+      if (accepted && !silent) {
+        (state.env[LINK_SPANS_KEY] as CapturedSpan[] | undefined)?.push({ src: state.src, start, end: state.pos });
+      }
+      return accepted;
+    };
+  }
+  return md;
+}
+
+const LINK_PARSER = createLinkParser();
+
+// A content offset maps back to a body offset through its content line: a
+// content line is always a verbatim substring of its raw line (block prefixes
+// are stripped, inner text is not), so the body column is where that line
+// first appears at or after the raw line's start.
+function contentOffsetToBody(body: string, lineStarts: number[], token: Token, contentOffset: number): number {
+  const contentLines = token.content.split("\n");
+  let remaining = contentOffset;
+  let line = 0;
+  while (line < contentLines.length - 1 && remaining > contentLines[line].length) {
+    remaining -= contentLines[line].length + 1;
+    line += 1;
+  }
+  const lineStart = lineStarts[(token.map?.[0] ?? 0) + line] ?? body.length;
+  const column = body.indexOf(contentLines[line], lineStart);
+  return (column === -1 ? lineStart : column) + remaining;
+}
+
+// Spans for one inline token: captured link/image spans plus the inline
+// `<footer><a href>` form, merged by content offset. The anchor is the
+// concatenated child content, the rendered text a reader sees.
+function inlineLinkSpans(token: Token, captured: CapturedSpan[], body: string, lineStarts: number[]): LinkSpan[] {
+  const events: LinkSpan[] = [];
+  const children = token.children ?? [];
+  let linkIndex = 0;
+  for (let index = 0; index < children.length; index += 1) {
+    const child = children[index];
+    if (child.type !== "link_open" && child.type !== "image") continue;
+    const span = captured[linkIndex];
+    linkIndex += 1;
+    if (span === undefined) continue;
+    let anchor = child.content;
+    if (child.type === "link_open") {
+      anchor = "";
+      for (let inner = index + 1; inner < children.length && children[inner].type !== "link_close"; inner += 1) {
+        anchor += children[inner].type === "softbreak" || children[inner].type === "hardbreak" ? "\n" : children[inner].content;
+      }
+    }
+    events.push({
+      start: contentOffsetToBody(body, lineStarts, token, span.start),
+      end: contentOffsetToBody(body, lineStarts, token, span.end),
+      anchor,
+      target: String(child.attrGet(child.type === "link_open" ? "href" : "src") ?? ""),
+      image: child.type === "image"
+    });
+  }
+  for (const match of token.content.matchAll(FOOTER_LINK_PATTERN)) {
+    events.push({
+      start: contentOffsetToBody(body, lineStarts, token, match.index),
+      end: contentOffsetToBody(body, lineStarts, token, match.index + match[0].length),
+      anchor: unescapeHtml(match[2]),
+      target: unescapeHtml(match[1]),
+      image: false
+    });
+  }
+  return events;
+}
+
+// Every link span in document order: markdown links from the parser, the
+// footer form from its html_block or inline html token. Nothing else inside
+// raw HTML or fenced code is a link.
+function pageLinkSpans(body: string): LinkSpan[] {
+  const env: Record<string, unknown> = { [LINK_SPANS_KEY]: [] };
+  const tokens = LINK_PARSER.parse(body, env);
+  const captured = env[LINK_SPANS_KEY] as CapturedSpan[];
+  const lineStarts: number[] = [];
+  let offset = 0;
+  for (const line of body.split("\n")) {
+    lineStarts.push(offset);
+    offset += line.length + 1;
+  }
+  const spans: LinkSpan[] = [];
+  for (const token of tokens) {
+    if (token.type === "inline") {
+      spans.push(...inlineLinkSpans(token, captured.filter((span) => span.src === token.content), body, lineStarts));
+    } else if (token.type === "html_block") {
+      for (const match of token.content.matchAll(FOOTER_LINK_PATTERN)) {
+        spans.push({
+          start: contentOffsetToBody(body, lineStarts, token, match.index),
+          end: contentOffsetToBody(body, lineStarts, token, match.index + match[0].length),
+          anchor: unescapeHtml(match[2]),
+          target: unescapeHtml(match[1]),
+          image: false
+        });
+      }
+    }
+  }
+  spans.sort((left, right) => left.start - right.start);
+  return spans;
+}
 
 // Reader view: every link span collapses to its anchor text, so printed numbers
 // and URL scans see exactly what a reader sees. Link targets are checked
 // separately against the plan and dossier; nothing strips links before checking.
 function scanPageLinks(body: string): { links: PageLink[]; prose: string; linkStripped: string } {
-  const spans: Array<{ start: number; end: number; anchor: string; target: string; image: boolean }> = [];
-  for (const match of body.matchAll(/<footer><a href="([^"]*)">([^<]*)<\/a><\/footer>/g)) {
-    spans.push({ start: match.index, end: match.index + match[0].length, anchor: unescapeHtml(match[2]), target: unescapeHtml(match[1]), image: false });
-  }
-  for (const match of body.matchAll(/(!)?\[([^\]]*)\]\(([^)]*)\)/g)) {
-    spans.push({ start: match.index, end: match.index + match[0].length, anchor: match[2], target: match[3], image: match[1] === "!" });
-  }
-  spans.sort((left, right) => left.start - right.start);
+  const spans = pageLinkSpans(body);
   const links: PageLink[] = [];
   let cursor = 0;
   let prose = "";
@@ -980,18 +1100,9 @@ function unescapeHtml(value: string): string {
 }
 
 export function bodyLinks(body: string): BodyLink[] {
-  return [
-    ...[...body.matchAll(/<footer><a href="([^"]*)">([^<]*)<\/a><\/footer>/g)].map((match) => ({
-      index: match.index,
-      link: { anchor_text: unescapeHtml(match[2]), target_url: unescapeHtml(match[1]) }
-    })),
-    ...[...body.matchAll(/(?<!!)\[([^\]]*)\]\(([^)]*)\)/g)].map((match) => ({
-      index: match.index,
-      link: { anchor_text: match[1], target_url: match[2] }
-    }))
-  ]
-    .sort((left, right) => left.index - right.index)
-    .map((entry) => entry.link);
+  return pageLinkSpans(body)
+    .filter((span) => !span.image)
+    .map((span) => ({ anchor_text: span.anchor, target_url: span.target }));
 }
 
 export function validateAnchorJudgments(body: string, judgedHash: string, judgments: AnchorJudgment[]): void {
