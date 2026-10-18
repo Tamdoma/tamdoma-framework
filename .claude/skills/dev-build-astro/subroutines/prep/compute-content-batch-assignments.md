@@ -26,7 +26,7 @@ inputs:
   variants:
     - when:
         blueprint:
-          - advertising-landing-page
+          - landing-pages/advertising-landing-page
       required:
         - key: landing_copy_path
           type: path
@@ -36,16 +36,13 @@ inputs:
           description: "Bound offer slug (join mode), resolved from blueprint_bindings on the landing blueprint. Batch outputs and reads scope to src/offers/<slug>/data/ and each batch carries output_dir."
     - when:
         blueprint:
-          - local-business-website
-          - ecommerce-website
-          - national-brand-website
+          - website/local-business-website
+          - website/ecommerce-website
+          - website/national-brand-website
       required:
         - key: writer_content_path
           type: path
           description: "Path to writer deliverables folder"
-        - key: writer_manifest_path
-          type: path
-          description: "Path to the writer manifest.yaml the family census resolves against"
         - key: ia_path
           type: path
           description: "Path to the IA deliverable (page list, pageType classifications)"
@@ -78,8 +75,7 @@ This subroutine consumes prepass outputs; it does not gate on them. `src/data/sh
 | `mockup_path` | path | No | Pass-through for the extraction batch; not read here |
 | `landing_copy_path` | path | Landing blueprint | Landing copy deliverable directory; the census every landing unit resolves against |
 | `offer_slug` | string | Landing blueprint | Bound offer slug (join mode); scopes every offer batch output and read under `src/offers/<slug>/data/` |
-| `writer_content_path` | path | Website blueprints | Path to writer deliverables folder |
-| `writer_manifest_path` | path | Website blueprints | Path to the writer manifest.yaml the census resolves against |
+| `writer_content_path` | path | Website blueprints | Path to writer deliverables folder; `manifest.yaml` inside it is the writer census |
 | `ia_path` | path | Website blueprints | Path to the IA deliverable |
 | `composition_maps_path` | path | Website blueprints | Path to composition maps directory |
 
@@ -134,7 +130,7 @@ When `composition_maps_path` is provided, run:
 ```
 bun .claude/skills/_shared/scripts/family-membership.ts check \
   --compositions <composition_maps_path> \
-  --writer-manifest <writer_manifest_path> \
+  --writer-manifest <writer_content_path>/manifest.yaml \
   --secondary <unit-id list file>
 ```
 
