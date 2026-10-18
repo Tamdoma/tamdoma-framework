@@ -1,22 +1,25 @@
-# Section Sequence
+# Section sequence: month-end close review
 
-Copy mode: Long (from `awareness-and-offer-mode.md`). Default Long order: hero, problem, solution, benefits, mechanism, proof, CTA, FAQ. The wireframe section list in the skill (hero, benefits, social proof, form, objections or FAQ, final CTA) is mapped onto it.
+Copy mode from `awareness-and-offer-mode.md`: Long (Pain Aware, Low commitment).
+Default Long sequence: hero, problem, solution, benefits, mechanism, proof, CTA, FAQ.
 
-1. **Hero.** Page title, headline, subheadline, CTA button and text under the button. Names the one offer and the one action first. The headline draws on the reader's pain ("too late") and the offer.
-2. **Problem.** Names the pain in the owner's words (reports arriving weeks late, books done by a non-restaurant person, Sunday-night books). Placed before the solution because a Solution Aware reader needs to see their own situation before a new fix is credible.
-3. **Solution.** States the free month-end close review in one plain description from the brief: Ledgerline reconciles one past month and sends back a one-page list of what was wrong and what it cost.
-4. **Benefits.** What the owner gets from the review, from the offer description and VOC desires. Only what this offer delivers. The ongoing-service line from approved copy is not a benefit of the review.
-5. **Mechanism.** How the review works, from records only (one past month, reconciled, one-page list; works with Toast, Square and Clover POS data). Placed after benefits so the reader asks "how" after wanting the result.
-6. **Social proof.** Two Ledgerline testimonials plus founder background from approved copy. Placed before the ask because Ledgerline has no public reviews and the reader needs a reason to trust.
-7. **Form (CTA).** Four fields: name, restaurant, POS system, email. One action.
-8. **FAQ.** Answers the objections in `voc-synthesis.md`. Sits after the form so a doubtful reader can still decide before leaving.
-9. **Final CTA.** Repeats the one action with a button back to the form.
+1. **Hero** (page title, headline, subheadline, CTA button, text under the button). Leads with the one offer and one action. The button scrolls to the form. The text under the button says what the form asks for, because the friction is handing books to a stranger.
+2. **Problem.** The reader is Pain Aware, so the page names the pain in the owner's words before describing the review: numbers that arrive late, food cost and labor percentages unknown until the accountant calls.
+3. **Solution.** Introduces the free month-end close review: one past month reconciled, one page back listing what was wrong and what it cost.
+4. **Benefits.** What the reader gets from this offer only: what was wrong in one month of their books and what it cost, on one page. No benefit of the ongoing bookkeeping service is promised here.
+5. **Mechanism.** How the review works, in steps the records support: submit the form, Ledgerline reconciles one past month, the one-page list comes back. Reduces fear of the unknown handover. Details the records do not hold (see `trust-signal-plan.md`, gap list) stay off the page until the owner supplies them.
+6. **Proof.** Founder paragraph (approved exact wording), the two testimonials as client voice about Ledgerline's work, and the client-count line. Placed after the mechanism so it answers "does this work and can I trust these people" right before the ask.
+7. **CTA (form).** Name, restaurant, POS system, email. Placed after proof and before FAQ so the reader who is ready does not need to read objections.
+8. **FAQ.** Answers the objections that remain after the form (trust, restaurant knowledge, cost of the review) using only facts in the records.
+9. **Final CTA.** Repeats the one action after the FAQ for the reader who needed the objections answered first.
 
-Adaptations applied:
-- Heavy proof available: no. Proof is thin (two testimonials), so proof stays late.
-- Strong brand recognition: no. The problem section stays full length.
-- Technical product: mechanism is already in the Long order.
-- High objection count: FAQ is already in the Long order. Objections are listed in `voc-synthesis.md`.
-- Free or low-commitment offer: no pricing section. The $450 monthly price is not on this page.
+Footer: links to the disclaimer and privacy policy pages (written at execution).
 
-Legal pages (disclaimer, privacy policy) are linked from the footer and drafted in the execution step, not in this sequence.
+## Adaptation notes
+
+- Free offer: no pricing section. The record's price (from $450 per month per location) is not used on the page by default.
+- Heavy proof available: no. Proof stays at position 6.
+- Strong brand recognition: no. Ledgerline has no public reviews, so the problem section is not shortened.
+- Technical product / high objection count: already covered by the Long sequence (mechanism and FAQ).
+- Added item 9 (final CTA) to the default sequence because the writer step lists form and final CTA as separate sections and the FAQ ends with an unanswered next step otherwise.
+- The approved hero line "Your books, closed by the 10th. Every month." belongs to Ledgerline's ongoing service, not to this offer. It must not be the headline promise of the free review (see `voc-synthesis.md`, Synthesis Notes).

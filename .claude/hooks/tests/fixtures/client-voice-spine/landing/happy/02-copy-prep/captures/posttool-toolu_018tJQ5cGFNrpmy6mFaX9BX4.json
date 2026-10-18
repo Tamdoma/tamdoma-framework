@@ -1,0 +1,25 @@
+{
+  "session_id": "8f57c111-96f4-4183-8def-7870e4521809",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-aed064f7-run-jqqi5d-landing-writing-brief-WweaU1-happy-opus-5-5-medium-consumer/8f57c111-96f4-4183-8def-7870e4521809.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "1b5735a9-7a0b-4a53-a532-cdaa61e05c15",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-draft-landing-copy",
+    "args": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-prep-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-draft-landing-copy",
+    "status": "forked",
+    "agentId": "a80802333b5490c59",
+    "result": "DONE\nLog: /.spec/workspaces/landing-pages/logs/writing/write-draft-landing-copy/2026-10-18-month-end-close-review-happy-prep.md\n\nI wrote the four prep files to `/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/month-end-close-review/prep/`: `voc-synthesis.md`, `awareness-and-offer-mode.md`, `section-sequence.md` and `trust-signal-plan.md`. I checked every quoted customer line in the VOC synthesis against the source files. Customer words and facts come only from those records. These flags matter for the drafting step:\n- **Hero line:** \"Your books, closed by the 10th. Every month.\" describes the ongoing service. It must not be the free review's headline promise.\n- **Testimonials:** both describe the ongoing service, not the review.\n- **Fixture markers:** the testimonials file and business info are both marked \"FIXTURE: invented. Never publish,\" so anything built from them is draft-only.\n- **Missing facts:** the records are silent on how the books are handed over, confidentiality, review turnaround, what happens after the review, and which past month to use. The page must not claim any of these.\n- **Empty trust categories:** guarantees, certifications, partner logos and case studies.\n- **Market quotes:** all 36 market quotes, plus the one competitor quote, are wording sources only. They are never shown as Ledgerline testimonials.\n\nThe copy mode is Long (Pain Aware audience, Low-commitment offer), and the nine-section sequence has no pricing section because the offer is free."
+  },
+  "tool_use_id": "toolu_018tJQ5cGFNrpmy6mFaX9BX4",
+  "duration_ms": 147698
+}

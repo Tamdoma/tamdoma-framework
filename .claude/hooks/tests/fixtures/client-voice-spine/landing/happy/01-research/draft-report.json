@@ -1,0 +1,43 @@
+{
+  "status": "RESOLVED",
+  "draft_handoff": {
+    "$schema": "handoff-v1",
+    "id": "72c80044-bfc9-4d62-a24b-291753371c5e",
+    "mode": "blueprint",
+    "skill": "write-research-voc",
+    "inputs": {
+      "business_data_path": "/.spec/shared/business/"
+    },
+    "outputs": {
+      "log_path": "/.spec/workspaces/landing-pages/logs/writing/write-research-voc/2026-10-18-month-end-close-review-happy-research.md",
+      "deliverable_dir": "/.spec/workspaces/landing-pages/user/research/month-end-close-review/",
+      "business_paths": [
+        "/.spec/shared/business/voc/research.md"
+      ]
+    },
+    "blueprint": "advertising-landing-page",
+    "phase": "info-gathering-research",
+    "objective": "Find verbatim customer words for this business's offer, audience and market, and keep /.spec/shared/business/voc/research.md current.",
+    "route": "default"
+  },
+  "resolved_fields": [
+    {
+      "key": "business_data_path",
+      "status": "RESOLVED",
+      "source": "shared_business",
+      "verification_required": true,
+      "value": "/.spec/shared/business/"
+    }
+  ],
+  "ambiguous_fields": [],
+  "missing_fields": [],
+  "verification_actions": [
+    {
+      "key": "business_data_path",
+      "action": "glob",
+      "target": "/.spec/shared/business/",
+      "reason": "canonical path-backed input must be verified before spawn"
+    }
+  ],
+  "orchestrator_next_steps": []
+}

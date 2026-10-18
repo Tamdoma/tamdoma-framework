@@ -1,30 +1,23 @@
-The research file is built and passed the check (`usable`). It has 27 exact customer quotes: 23 from restaurant owners on forums (tagged market) and 4 from rival firms' testimonials (tagged competitor). None are from Ledgerline's own customers, because Ledgerline has no public reviews.
+I built the customer-words file. The check script printed `usable` on the draft and on the saved file, and the two files are identical.
 
-The decision was `build`, since no `voc/research.md` existed yet. The market is national, so local-only sources were skipped. Ledgerline's own testimonials file was read for context only and is not in the research.
+**Decision:** `build`, because `voc/research.md` did not exist yet.
 
-**Quotes by type:**
-
-| Type | Count |
-|---|---|
-| Pains | 8 |
-| Desired outcomes | 7 |
-| Tried before | 5 |
-| Objections | 4 |
-| Triggers | 3 |
+**What's in it:** 37 quotes from real restaurant owners. A script confirmed each one appears word for word in the page text I saved.
+- By whose customers spoke: 36 `market`, 1 `competitor`, 0 `client`. The competitor quote is an owner saying Bench was "not good for restaurants".
+- By bucket: 16 pains, 6 desired outcomes, 7 tried before, 3 triggers, 5 objections.
 
 **Sources:**
-- **Found:** three r/restaurantowners threads, a Cookshack forum thread on food and labor cost (posts from 2004), and testimonials on the Restaurant Accounting Services and Bistro Accounting websites.
-- **Blocked:** G2 (Restaurant365) and RemoteBooksOnline both returned HTTP 403.
-- **Nothing usable:** a Ledgerline review search, Trustpilot pages for restaurant bookkeepers, Quora and People-Also-Ask, market listings, and a Reddit thread that only listed prices.
-- **Reddit access:** the web fetch tool can't reach Reddit, so I read those threads in the framework browser. I closed the tab I opened afterwards.
+- **Found quotes:** Reddit r/restaurantowners and r/restaurateur.
+- **Blocked:** Trustpilot (Bench and The Food Bookkeeper) showed a bot-check page. Reddit's data API returned 403 and old.reddit needs a login, so I read the normal Reddit pages in the browser instead.
+- **Nothing usable:** a search for Ledgerline reviews found none. Other restaurant bookkeepers have 0 to 3 reviews. The Cookshack forum quotes came back only through a summarizing tool, so I couldn't confirm them word for word. Search results showed no People-Also-Ask box, and vendor guides had no customer language.
 
-**Main themes for the landing copy:**
-- Owners are tired of general accountants who are "not a restaurant person".
-- Reports arrive too late to act on: "getting a june report showing ___ is too high doens't help you 3 weeks into july".
-- Food cost slowly creeps up without the owner noticing.
-- Price is the main objection, including refusing fees charged as a % of sales.
+**Notes for the writers:**
+- There are no `client` quotes, because Ledgerline has no public reviews. Copy about Ledgerline's own results has to come from `customers/testimonials.md`.
+- The theme that best fits the offer is month-end numbers arriving too late to use, for example "What good is a P&L that's a month old?". The other is bookkeepers who don't understand food cost.
 
-Files:
-- `<consumer>/.spec/shared/business/voc/research.md` (saved file, identical to the draft)
-- `.../consumer/.spec/workspaces/landing-pages/user/research/month-end-close-review/voc-research-draft.md` (draft)
-- `.../consumer/.spec/workspaces/landing-pages/logs/writing/write-research-voc/2026-10-09-month-end-close-review-happy-research.md` (run log)
+I closed the browser tab I opened and deleted my temp files. The log records the decision, reason, sources tried and check result.
+
+Files are in <consumer>:
+- .spec/shared/business/voc/research.md
+- .spec/workspaces/landing-pages/user/research/month-end-close-review/voc-research-draft.md
+- .spec/workspaces/landing-pages/logs/writing/write-research-voc/2026-10-18-month-end-close-review-happy-research.md

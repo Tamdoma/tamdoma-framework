@@ -1,2 +1,12 @@
 DONE
-Log: /.spec/workspaces/landing-pages/logs/writing/write-draft-landing-copy/2026-10-09-month-end-close-review-prep.md
+Log: /.spec/workspaces/landing-pages/logs/writing/write-draft-landing-copy/2026-10-18-month-end-close-review-happy-prep.md
+
+I wrote the four prep files to `/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/month-end-close-review/prep/`: `voc-synthesis.md`, `awareness-and-offer-mode.md`, `section-sequence.md` and `trust-signal-plan.md`. I checked every quoted customer line in the VOC synthesis against the source files. Customer words and facts come only from those records. These flags matter for the drafting step:
+- **Hero line:** "Your books, closed by the 10th. Every month." describes the ongoing service. It must not be the free review's headline promise.
+- **Testimonials:** both describe the ongoing service, not the review.
+- **Fixture markers:** the testimonials file and business info are both marked "FIXTURE: invented. Never publish," so anything built from them is draft-only.
+- **Missing facts:** the records are silent on how the books are handed over, confidentiality, review turnaround, what happens after the review, and which past month to use. The page must not claim any of these.
+- **Empty trust categories:** guarantees, certifications, partner logos and case studies.
+- **Market quotes:** all 36 market quotes, plus the one competitor quote, are wording sources only. They are never shown as Ledgerline testimonials.
+
+The copy mode is Long (Pain Aware audience, Low-commitment offer), and the nine-section sequence has no pricing section because the offer is free.

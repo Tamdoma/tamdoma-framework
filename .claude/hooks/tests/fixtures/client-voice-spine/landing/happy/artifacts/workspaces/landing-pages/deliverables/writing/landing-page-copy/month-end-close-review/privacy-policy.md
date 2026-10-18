@@ -1,32 +1,38 @@
 # Privacy Policy
 
-Last updated: 2026-10-09
+Last updated: October 18, 2026
 
-This policy explains what Ledgerline collects when you request a free month-end close review on this page, and how it is used.
+This policy covers the information collected through the free month-end close review page.
 
 ## What we collect
 
-When you submit the form, we collect:
+When you submit the form, you give us:
 
-- your name
-- your restaurant's name
-- your POS system
-- your email address
+- Your name
+- Your restaurant
+- Your POS system
+- Your email
 
-If you share your restaurant's books or POS data so Ledgerline can prepare the review, we collect that too.
+The form also records, without you typing anything:
 
-## How we use it
+- The page the form was sent from
+- The first page of your visit
+- The campaign tags in the address you arrived from (source, medium, campaign, term and content)
 
-We use this information to prepare and send your free month-end close review and to contact you about it.
+## Why we collect it
+
+We use your name, restaurant, POS system and email to prepare and send your free month-end close review and to reply to you.
+
+We record the page, first visit page and campaign tags to know which ads bring requests.
 
 ## Form service
 
-Form submissions are received and stored by the form and contact-management service we use to run this page. Your four form answers are saved there as a contact record.
+Form submissions are received and stored by a third-party form and contact service that Ledgerline uses. Your information is held there after you submit the form.
 
-## Questions about your information
+## Your choices
 
-To ask about the information you submitted, reply to any email you receive from Ledgerline.
+You can ask what information we hold about you, and ask us to correct or delete it. To ask, reply to any message Ledgerline sends you.
 
 ## Changes
 
-If this policy changes, the date above changes with it.
+If this policy changes, the new version is posted on this page with a new date.
