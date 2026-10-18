@@ -77,10 +77,9 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('.site-header.brand-center > .container { flex-direction: column; align-items: center; gap: 0.75rem; }');
   lines.push('.site-header.nav-minimal { padding: 0.375rem 0; }');
   lines.push('.site-header nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 1rem; flex-wrap: nowrap; white-space: nowrap; }');
-  lines.push('.site-header nav li, .site-topbar nav li { flex-shrink: 0; }');
-  lines.push('.site-header > .container > a, .site-topbar > .container > a { white-space: nowrap; flex-shrink: 0; }');
-  // The strapline is free text with no length cap; nowrap clips it under the
-  // viewport, so it wraps instead (brand-center centers the wrapped lines).
+  lines.push('.site-header nav li, .site-topbar nav li { flex-shrink: 1; min-width: 0; }');
+  lines.push('.site-header nav li > a, .site-topbar nav li > a { display: block; overflow: hidden; text-overflow: ellipsis; }');
+  lines.push('.site-header > .container > a, .site-topbar > .container > a { white-space: nowrap; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }');
   lines.push('.site-header .brand-strapline, .site-topbar .brand-strapline { flex-shrink: 1; min-width: 0; }');
   lines.push('.site-header.brand-center .brand-strapline, .site-topbar.brand-center .brand-strapline { text-align: center; }');
   lines.push('.site-header.brand-center nav ul { justify-content: center; }');
