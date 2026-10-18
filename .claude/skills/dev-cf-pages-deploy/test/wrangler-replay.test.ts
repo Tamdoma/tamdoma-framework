@@ -7,7 +7,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, existsSync } from "fs";
-import { writeFile, mkdir } from "fs/promises";
+import { writeFile, mkdir, rm } from "fs/promises";
 import { join } from "path";
 import { tmpdir } from "os";
 import { fileURLToPath } from "url";
@@ -271,6 +271,40 @@ describe("criterion 2: fakes answer no argv without a production caller", () => 
 });
 
 describe("criterion 5: every answer starts from a recording; faults derive in-test", () => {
+  test("failed mutating answers leave the offline world unchanged", async () => {
+    const installed: OfflineCloudflare = await install("failed-mutations");
+    const root: string = join(installed.bin_dir, "..");
+    try {
+      const configPath: string = await writeConfig(installed);
+      const upload = await wrangler(installed, [
+        "versions", "upload", "--config", configPath, "--tag", "attempt", "--message", "attempt",
+      ]);
+      expect(upload.exitCode).toBe(0);
+      const versionId: string = (upload.stdout.match(/Worker Version ID: (\S+)/) as RegExpMatchArray)[1];
+      const before: string = readFileSync(installed.state_path, "utf8");
+      const commands: string[][] = [
+        ["deploy", "--config", configPath],
+        ["versions", "upload", "--config", configPath, "--tag", "attempt", "--message", "attempt"],
+        ["versions", "deploy", versionId + "@100%", "--name", "net-worker-1", "--yes", "--message", "attempt"],
+      ];
+      for (const args of commands) {
+        await setOfflineControls(installed, {
+          ...noKill,
+          wrangler_answers: [{ argv: args, set: { exit_code: 1 } }],
+        });
+        const denied = await wrangler(installed, args);
+        expect(denied.exitCode).toBe(1);
+        expect(readFileSync(installed.state_path, "utf8")).toBe(before);
+      }
+      await setOfflineControls(installed, noKill);
+      const denied = await wrangler(installed, commands[0], { WRANGLER_DEPLOY_FAIL_ALWAYS: "1" });
+      expect(denied.exitCode).toBe(1);
+      expect(readFileSync(installed.state_path, "utf8")).toBe(before);
+    } finally {
+      await rm(root, { recursive: true });
+    }
+  });
+
   test("recorded literals reach the caller through both binaries", async () => {
     const installed = await install("literals");
     const version = await wrangler(installed, ["--version"]);
