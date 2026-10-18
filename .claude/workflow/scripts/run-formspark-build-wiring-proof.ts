@@ -2303,20 +2303,26 @@ function phaseLogResult(bc: BlueprintConsumer, contains: string): string | null 
   return match === null ? null : match[1].toLowerCase();
 }
 
-// Gate rows from a finalize log's post-build-gate table: rows reading FAIL.
-// Returns the failing gate names; empty when no FAIL rows; null when the
-// log or its table is absent.
-export function finalizeGateFailures(bc: BlueprintConsumer, caseName: string): string[] | null {
+// Gate results and the finalize result must both prove completion.
+export function finalizeGateFailures(bc: BlueprintConsumer, caseName: string): string[] {
   const dir = consumerPath(bc, '/.spec/development/logs/dev-build-astro');
-  if (!fs.existsSync(dir)) return null;
+  if (!fs.existsSync(dir)) return ['finalize log missing'];
   const file = fs.readdirSync(dir).find((f) => f.endsWith(caseName + '-finalize.md'));
-  if (file === undefined) return null;
+  if (file === undefined) return ['finalize log missing'];
   const text = fs.readFileSync(path.join(dir, file), 'utf8');
   const failures: string[] = [];
+  let gateCount: number = 0;
   for (const line of text.split('\n')) {
-    const m = /^\|\s*([^|]+?)\s*\|\s*(FAIL[^|]*)\|\s*$/.exec(line);
-    if (m !== null) failures.push(m[1].trim() + ': ' + m[2].trim());
+    const m: RegExpExecArray | null = /^\|\s*([^|]+?)\s*\|\s*(-?\d+)\s*\|\s*((?:PASS|FAIL)[^|]*)\|\s*$/.exec(line);
+    if (m === null) continue;
+    gateCount += 1;
+    if (Number(m[2]) !== 0 || m[3].trim().startsWith('FAIL')) {
+      failures.push(m[1].trim() + ': ' + m[3].trim());
+    }
   }
+  if (gateCount === 0) failures.push('post-build gate table missing');
+  const result: string | null = phaseLogResult(bc, caseName + '-finalize');
+  if (result !== 'done') failures.push('finalize result: ' + String(result));
   return failures;
 }
 
@@ -2499,10 +2505,7 @@ realCase('site-first-form-status', async (root) => {
         && consumerExists(bc, spec.siteRel + '/src/pages/form-error.astro'),
       'thank-you.astro=' + String(consumerExists(bc, spec.siteRel + '/src/pages/thank-you.astro'))
         + ' form-error.astro=' + String(consumerExists(bc, spec.siteRel + '/src/pages/form-error.astro')));
-    // Subject-scoped: only gate rows about status pages/form actions are this
-    // case's concern; unrelated gate rows are fixture-fidelity noise.
-    const statusGateFailures = (finalizeGateFailures(bc, 'real-site-first-form-status') ?? ['finalize log missing'])
-      .filter((f) => /status|archetype|thank-you|form-error|formspark|section_field_empty|composition-coverage/i.test(f));
+    const statusGateFailures = finalizeGateFailures(bc, 'real-site-first-form-status');
     check(assertions, 'post-build-gate-clean',
       leg.finalize !== null && leg.finalize.launchError === null && statusGateFailures.length === 0,
       statusGateFailures.length > 0 ? statusGateFailures.join('; ') : leg.finalize?.launchError ?? undefined);
@@ -2608,8 +2611,7 @@ realCase('site-form-marker', async (root) => {
       && fs.readFileSync(path.join(distAbs, 'contact.html'), 'utf8').includes('submit-form.com/' + RETAINED_FORMS['site/contact'].form_id));
     check(assertions, 'forms-yaml-entry',
       hasBuiltFormDeclaration(bc.consumer.root, bc.workspace, 'site/contact', RETAINED_FORMS['site/contact'].form_id));
-    const markerGateFailures = (finalizeGateFailures(bc, 'real-site-form-marker') ?? ['finalize log missing'])
-      .filter((f) => /formspark|unresolved-ref|binding|composition-coverage/i.test(f));
+    const markerGateFailures = finalizeGateFailures(bc, 'real-site-form-marker');
     check(assertions, 'post-build-gate-clean',
       leg.finalize !== null && leg.finalize.launchError === null && markerGateFailures.length === 0,
       markerGateFailures.length > 0 ? markerGateFailures.join('; ') : leg.finalize?.launchError ?? undefined);
