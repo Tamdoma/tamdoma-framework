@@ -1,23 +1,25 @@
 # Disclaimer
 
-Last updated: 2026-10-09
+Last updated: October 18, 2026
 
-## The free month-end close review
+## What the free month-end close review is
 
-The free month-end close review is a one-time review of one past month of a restaurant's books. Ledgerline reconciles that month and sends back a one-page list of what was wrong and what it cost.
+The free month-end close review is a look at one past month of your restaurant's books. Ledgerline reconciles that month and sends back a one-page list of what was wrong and what it cost. It covers the records for that one month only.
 
 ## No promised results
 
-What the review finds depends on the books and information for the month you choose. Ledgerline does not promise any particular finding, cost, saving or business result.
+Ledgerline does not promise any savings, profit, sales or other result from the review or from acting on it. What the review finds depends on the month and the records reviewed. Two restaurants can get very different pages.
+
+The review is not tax, legal or investment advice.
 
 ## Testimonials
 
-Testimonials on this page are individual owners' own words about their experience with Ledgerline. They describe those owners' results. Your results may differ.
+Testimonials on this page are statements from clients of Ledgerline's monthly bookkeeping service. They describe those clients' own experience. They are not results of the free review and do not predict yours.
 
-## Ledgerline's other services
+## Client numbers
 
-Statements on this page about Ledgerline's monthly bookkeeping describe what Ledgerline does for its clients. They do not describe what the free review delivers.
+The client count on this page is Ledgerline's own figure, "about 140 independent restaurants in 22 states."
 
-## Numbers on this page
+## Other companies' names
 
-Client counts and state counts are approximate.
+Toast, Square and Clover are names of other companies. Ledgerline uses them only to say which POS systems it works with.

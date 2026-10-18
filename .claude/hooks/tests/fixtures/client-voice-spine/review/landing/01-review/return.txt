@@ -1,25 +1,17 @@
 DONE
-Log: /.spec/workspaces/landing-pages/logs/writing/write-review-copy/2026-10-09-month-end-close-review-copy-review.md
+Log: /.spec/workspaces/landing-pages/logs/writing/write-review-copy/2026-10-18-month-end-close-review-copy-review.md
 
-I reviewed `landing-page.md` and made 14 edits in place. The structure check (`check-review-edit.ts check landing`) passed. The page title, the `##` headings and the approved lines are unchanged.
+I made six edits to `landing-page.md`. The structure check passes (exit 0). The page title, every `##` heading and all approved text are unchanged.
 
-1. **Broken sentence.** The problem section said "too late to do anything about them, so you can still fix them before they happen." I cut the second half because it contradicted the first.
-2. **Claims with no record.** The "within 48 hours" turnaround is gone. Benefit 2 said the company started "nine years ago", but it was founded in 2019. I changed it to "founded it in 2019".
-3. **Off-voice line.** Benefit 3 was hype ("Unlock game-changing financial clarity..."). It now says what the offer gives.
-4. **Missing field.** The form list showed 3 fields, but the brief and the rest of the page say 4. I added Email.
-5. **Repeats.** I removed passages that appeared twice on the page:
-   - a duplicated Benefit 1 paragraph
-   - the testimonial pull quotes in Benefits and Final CTA, which now appear only in Social Proof
-   - a solution paragraph and an FAQ sentence that repeated the subheadline
-   - the "restaurants only" and POS lines repeated in the FAQ
-   - the final CTA's microcopy, which repeated the hero's
-   - the designer note about the removed pull quotes, which no longer applied
+1. **Repeated sentence:** the Sunday-night line appeared twice in a row in the problem section. I kept one.
+2. **Contradiction:** I cut "so you can still fix it before the month ends." It clashed with "your chance to change anything" is over.
+3. **Unbacked claim:** I removed "within 48 hours" from the mechanism step. No record gives a turnaround time.
+4. **Missing form field:** the form section listed three fields. I added Email, which the campaign brief requires.
+5. **Off-voice line:** I deleted "Unlock game-changing financial clarity and supercharge..." from FAQ 1.
+6. **Wrong fact:** I changed "founded nine years ago" to "founded in 2019", which is what `info.md` says. The nine years is how long Priya ran a restaurant group's numbers.
 
-Open items:
-- `/.spec/shared/business/voc/research.md` does not exist, though the writer handoff cites it. I could not check the problem lines that the writer based on it. No market quote appears on the page.
-- `brand/voice.md`, which the brief names, also does not exist.
-- All business records are marked FIXTURE.
+**Conflict:** the approved coverage line says "about 200 independent restaurants", but `info.md` says about 140. The page shows both numbers, and the owner has to say which one is current.
 
-**Conflict:** the approved line "Ledgerline keeps the books for about 200 independent restaurants." clashes with `info.md:8`, which says about 140. The hero uses 140, so the page now shows both numbers. The client has to decide which is right.
+**Missing inputs:** `voc/research.md`, `goals/conversion.md` and `brand/voice.md` are not on disk. I could only check the market quotes against `prep/voc-synthesis.md`. The page's "the form is the only ask" lines also depend on the missing conversion file.
 
 APPROVED_TEXT_CONFLICT landing-page.md

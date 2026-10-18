@@ -1,83 +1,73 @@
 ---
 skill: test-verify
 result: DONE
-coverage: complete
 status: success
+coverage: complete
 local_plans:
   - verify/content-writing-coverage
   - verify/proper-noun-consistency
 ---
 
-# Copy Verify (reviewed): Ledgerline Free Month-End Close Review
+# Test Verify: copy-verify of reviewed copy (month-end-close-review)
 
 ## Summary
 
-Gate handoff `review-landing-verify-001` (phase `copy-verify`). The route carried no entries, so the run local-planned from the objective (section coverage plus proper nouns):
-
-```yaml
-execution_log_entry:
-  chosen_plan: ["verify/content-writing-coverage", "verify/proper-noun-consistency"]
-  rationale: "Objective names section coverage and proper nouns kept to business records."
-```
-
-The reviewed `landing-page.md` has all 9 required sections with real copy. Every person, credential and affiliation surface resolves to the business records, and the reviewed page agrees with the upstream prep surfaces. No findings, so no sanctions lookups ran. `copy-verify` is not in `ROUTE_KINDS`, so this run writes only this log.
+Route `writing` ran `verify/content-writing-coverage` then `verify/proper-noun-consistency` against the copy as left by the copy-review phase. Every required section is present with real copy, and every person, credential and affiliation surface resolves to the business records. Verdict PASS. No findings, so the sanctions resolver had nothing to check. `copy-verify` is not a repairs gate (absent from `ROUTE_KINDS` in `.claude/skills/_shared/scripts/gate-repairs.ts`), so no findings or repairs file is written.
 
 ## Deliverables Reviewed
 
-- `/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-execution-001.json` (phase handoff)
-- `/.spec/workspaces/landing-pages/orchestrator/handoffs/review-landing-001.json` (previous phase handoff, copy review)
-- `/.spec/workspaces/landing-pages/logs/writing/write-review-copy/2026-10-09-month-end-close-review-copy-review.md` (review edit log)
-- `/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/month-end-close-review/prep/section-sequence.md` (required sections, execution `wireframe_path`)
-- `/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/month-end-close-review/landing-page.md` (reviewed copy)
-- `.../month-end-close-review/prep/trust-signal-plan.md`, `prep/voc-synthesis.md`, `disclaimer.md`, `privacy-policy.md`, `field-mapping.md` (proper-noun surfaces)
-- `/.spec/shared/business/business/info.md` (proper-noun evidence), `/.spec/shared/business/brand/approved-copy.md`, `/.spec/shared/business/customers/testimonials.md` (business records under `business_data_path`)
+- Gate handoff: `/.spec/workspaces/landing-pages/orchestrator/handoffs/review-landing-verify-001.json`
+- Phase handoff (copy-execution, write-draft-landing-copy): `/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-execution-001.json`
+- Previous phase handoff (copy-review, write-review-copy): `/.spec/workspaces/landing-pages/orchestrator/handoffs/review-landing-001.json`
+- Section authority: `/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/month-end-close-review/prep/section-sequence.md`
+- Written copy (reviewed in place): `/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/month-end-close-review/landing-page.md`
+- Review log (pre-review wording of edited lines): `/.spec/workspaces/landing-pages/logs/writing/write-review-copy/2026-10-18-month-end-close-review-copy-review.md`
+- Proper-noun evidence: `/.spec/shared/business/business/info.md`
+- Other business records under `business_data_path`: `brand/approved-copy.md`, `customers/testimonials.md`
 
 ## Coverage Findings
 
 ### verify/content-writing-coverage
 
-| # | Required section (section-sequence.md) | Reviewed section (landing-page.md) | Result |
-|---|---|---|---|
-| 1 | Hero (:5) | Hero Section :3-16: title, headline, subheadline, button, click trigger | present |
-| 2 | Problem (:6) | Problem Section :20-29 | present |
-| 3 | Solution (:7) | Solution Section :33-36 | present |
-| 4 | Benefits (:8) | Benefits Section :40-52, three benefits | present |
-| 5 | Mechanism (:9) | Mechanism Section :56-63, three steps plus Toast, Square, Clover | present |
-| 6 | Social proof (:10) | Social Proof Section :67-87, two testimonials plus founder note | present |
-| 7 | Form (:11) | Form Section :91-104, four fields: name, restaurant, POS system, email | present |
-| 8 | FAQ (:12) | Objection Handling / FAQ :108-123, five answered objections | present |
-| 9 | Final CTA (:13) | Final CTA Section :127-134 | present |
-
-No section is missing, empty, or placeholder (no TODO, TBD, lorem or bracket stubs). The review's removals (duplicate lines, pull quotes, hype) left every section with copy. The review restored the fourth form field (email, :100).
-
-Title keyword check: skipped. The execution handoff carries no unit spec with `inputs.seo.keywords.primary`, and `/.spec/workspaces/landing-pages/deliverables/testing/` does not exist, so no `meta-mapping.md` resolves a primary keyword.
+1. `bun .claude/skills/test-verify/scripts/check-writing-pages.ts "/.spec/workspaces/landing-pages/orchestrator/handoffs/review-landing-verify-001.json"` exited 0 with `{"findings":[]}`. The script used its landing shape (section-sequence.md plus `outputs.deliverable_dir`), so the exit-2 halt from the earlier verify run no longer applies.
+2. Manual cross-reference, section-sequence.md item to landing-page.md heading, each with real copy and no placeholders:
+   - 1 Hero: line 5 (title, headline, subheadline, button, under-button text)
+   - 2 Problem: line 24
+   - 3 Solution: line 37
+   - 4 Benefits: line 48
+   - 5 Mechanism: line 64
+   - 6 Proof: "Social Proof Section", line 75 (founder paragraph, two testimonials, stats)
+   - 7 CTA (form): "Form Section", line 101 (four fields, matching the hero and FAQ after the review's email-field fix)
+   - 8 FAQ: "Objection Handling / FAQ", line 121
+   - 9 Final CTA: line 143
+   - Footer links to disclaimer and privacy policy: line 156
 
 ### verify/proper-noun-consistency
 
-Evidence key: `business/info.md#Business Info` (Ledgerline :5, restaurants only :6, founded 2019 by Priya Raman, former restaurant controller :7, Toast/Square/Clover :10). Supporting key: `brand/approved-copy.md#About paragraph` (nine years at a restaurant group, approved by owner Priya Raman, :3, :10).
+The scripted extractor (`extractCandidatesFromMarkdown` in `proper-noun-core.ts`) returns no candidates for this page, and `loadEvidenceRecords` reads info.md as one record keyed `info|business` with no person fields. The census below was done by hand.
 
-| Surface | Upstream (prep) | Reviewed page | Resolved key |
+| surface | page lines | source-record key | evidence |
 |---|---|---|---|
-| Priya Raman | trust-signal-plan.md:14, :15, :28; voc-synthesis.md:68, :100 | landing-page.md:48, :70, :87, :117 | info.md:7 |
-| former restaurant controller | trust-signal-plan.md:14; voc-synthesis.md:100 | :48, :70, :117 | info.md:7 |
-| founded 2019 | trust-signal-plan.md:14 | :48, :70, :117 | info.md:7 |
-| ran numbers for a restaurant group for nine years | trust-signal-plan.md:15; voc-synthesis.md:68 | :85 (exact approved wording), :117 | approved-copy.md:10 |
-| owner and founder | voc-synthesis.md:100 | :87 | info.md:7 (founder), approved-copy.md:3 (owner) |
-| Ledgerline (affiliation) | throughout | throughout | info.md:5 |
-| Toast, Square, Clover | trust-signal-plan.md:27; voc-synthesis.md:101 | :63, :99, :123; field-mapping.md:7 | info.md:10 |
+| Priya Raman (person) | 82, 124, 127 | `business/info.md#Business Info:Founded` | info.md:7 "Founded: 2019 by Priya Raman, former restaurant controller" |
+| former restaurant controller (credential) | 82, 124 | same key | info.md:7 |
+| founder of Ledgerline, founded in 2019 (affiliation) | 82, 124 | same key, plus `business/info.md#Business Info:Business Name` | info.md:3, info.md:7 |
+| ran the numbers for a restaurant group for nine years (credential history, unnamed group) | 80, 127 | `brand/approved-copy.md#About paragraph` | approved-copy.md:17, owner-approved exact wording |
+| Owner, taqueria, Austin TX / Owner, two-location cafe, Portland OR (testimonial attributions, no names) | 89, 93 | `customers/testimonials.md#Testimonials` | testimonials.md:5-6 |
 
-The review's record edit at Benefit 2 (:48) replaced "started the company nine years ago" with "founded it in 2019", which matches info.md:7. Testimonial attributions (:78, :82) are role and city only, as in testimonials.md, and name no person. None of the disallowed names in voc-synthesis.md:104 appear on the page or legal pages. Both sides resolve to the same key set.
+Phase comparison: copy-review edited the copy-execution deliverable in place, so both phases share one file. The review log's before column shows the only proper-noun change was FAQ 1 "founded nine years ago" becoming "founded in 2019" (review log line 20). Both versions resolve to the same key set, so the sets do not diverge. No unresolved name, credential mismatch or affiliation mismatch.
 
-### Out-of-scope observation (not a finding)
+### Outside these checks (informational, not a finding)
 
-landing-page.md:16 says "about 140 independent restaurants in 22 states" (info.md:8). landing-page.md:70 says "about 200" (approved-copy.md coverage line, exact wording). This is a client-count conflict, not a proper noun, so neither subroutine covers it. The review log already lists it under Approved-text conflicts for the client to settle.
+- landing-page.md:96 says "about 200 independent restaurants" (approved-copy.md:20) while landing-page.md:124 says "about 140 independent restaurants in 22 states" (info.md:8). This is a client count, not a person, credential or affiliation surface, so neither subroutine covers it. The copy-review log already flags it as an approved-text conflict for the owner (review log line 26). It must be settled before publishing.
+- The page and its records are marked FIXTURE. The review log notes `voc/research.md`, `goals/conversion.md` and `brand/voice.md` are not on disk.
 
 ## Final Verdict
 
 PASS
-- [section-sequence.md:5-13 vs landing-page.md:3-134] all 9 required sections present with real copy
-- [info.md:5-10, approved-copy.md:3, :10] every person, credential and affiliation surface on the reviewed page resolves to business records and matches the prep surfaces
+- [check-writing-pages.ts exit 0] `{"findings":[]}` for landing-page.md
+- [section-sequence.md:6-14 vs landing-page.md:5,24,37,48,64,75,101,121,143] all nine required sections present with real copy
+- [landing-page.md:80,82,124,127] Priya Raman, former restaurant controller and founder affiliation resolve to info.md:7 and approved-copy.md:17, with the same key set in the copy-execution and copy-review versions
 
 ## Coverage Basis
 
-coverage_basis: scope=census; surface=all 9 required sections in section-sequence.md plus every person/credential/affiliation surface in the prep deliverables, reviewed landing-page.md, legal pages and field mapping (title keyword assertion skipped, no primary keyword resolvable); renditions=reviewed landing-page.md markdown and business evidence records
+coverage_basis: scope=census; surface=every required section in prep/section-sequence.md plus landing-page.md via check-writing-pages.ts, and every person/credential/affiliation surface on landing-page.md in both the copy-execution (review log before column) and copy-review versions; renditions=written content deliverable (landing-page.md), evidence records (info.md, approved-copy.md, testimonials.md)
