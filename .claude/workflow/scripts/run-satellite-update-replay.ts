@@ -1328,6 +1328,12 @@ async function seedEligibilityWhenAbsent(paths: ConsumerPaths): Promise<void> {
   writeJsonFile(eligibilityPath, file);
 }
 
+export async function planFirstBuild(ctx: ReplayCtx): Promise<void> {
+  const paths: ConsumerPaths = consumerPaths(ctx.consumer.root, ctx.networkId);
+  await seedEligibilityWhenAbsent(paths);
+  runScript(ctx, PLAN_SCRIPT, ['--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot], 'network-plan');
+}
+
 // First build: satellite-network-v2 entry to live for every site. Same
 // drive as live-replay (sessions via launchSkillSession, scripts via the
 // BUN_OPTIONS runner, entry via enter-blueprint.ts) minus the planted
@@ -1361,8 +1367,7 @@ async function stageFirstBuild(ctx: ReplayCtx): Promise<void> {
     nextPhase: 'network-plan',
   });
 
-  await seedEligibilityWhenAbsent(paths);
-  runScript(ctx, PLAN_SCRIPT, ['--config', paths.configPath, '--control-root', paths.controlRoot, '--artifact-root', paths.artifactRoot], 'network-plan');
+  await planFirstBuild(ctx);
   advanceOrdinary(ctx, 'network-plan', 'content-prep');
 
   const prepProvidersRel = repoRel(ctx.consumer.root, path.join(paths.artifactRoot, '00-network', 'providers.json'));

@@ -11,7 +11,7 @@
 // eligibility absent never pass as fitted (6, loader half).
 
 import { afterAll, expect, test } from 'bun:test';
-import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
@@ -31,6 +31,7 @@ import { loadDilutorEligibility } from '../scripts/dilutor-contract';
 import { runInit } from '../scripts/init';
 import { runPlan } from '../scripts/network-plan';
 import { readPlanCitations } from '../../_shared/scripts/site-draws';
+import { planFirstBuild, type ReplayCtx } from '../../../workflow/scripts/run-satellite-update-replay';
 
 const NETWORK_ID = 'dilutor-fit-2026-q1';
 const NOW = '2026-10-18T00:00:00.000Z';
@@ -368,6 +369,31 @@ test('a repeated finalize judgment changes the recorded fresh-plan input identit
   await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
   const second: NetworkLedger = JSON.parse(readFileSync(ledgerPath, 'utf8')) as NetworkLedger;
   expect(second.phase_log.at(-1)!.input_hash).not.toBe(first.phase_log.at(-1)!.input_hash);
+});
+
+test('update replay first-build planning refuses a missing research judgment without synthesizing one', async () => {
+  stage();
+  buildInputs();
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  symlinkSync(join(import.meta.dir, '../../..'), join(project.root, '.claude'), 'dir');
+  const preloadPath: string = join(project.root, 'empty-preload.ts');
+  writeFileSync(preloadPath, 'export {};\n');
+  const ctx: ReplayCtx = {
+    consumer: {
+      root: project.root, revision: 'synthetic-missing-judgment', env: {},
+      trap_log_path: join(project.root, 'trap.jsonl'), trap_preload_flag: '--preload=' + preloadPath, tracked_bytes: []
+    },
+    seam: {
+      bin_dir: project.root, preload_path: preloadPath, calls_path: join(project.root, 'calls.jsonl'),
+      state_path: join(project.root, 'state.json'), controls_path: join(project.root, 'controls.json')
+    },
+    evidenceDir: project.root,
+    receipt: { gate_authorization: { kind: 'operator_launched_test_run', started_at: NOW, revision: 'synthetic-missing-judgment' }, criteria: [] },
+    networkId: NETWORK_ID, configPath, hosting: { config: null, label: null, hostname: null },
+    sessions: [], gates: [], scriptEnv: 'offline'
+  };
+  await expect(planFirstBuild(ctx)).rejects.toThrow('PLAN_FIT_MISSING');
+  expect(existsSync(eligibilityPath)).toBe(false);
 });
 
 afterAll(() => {
