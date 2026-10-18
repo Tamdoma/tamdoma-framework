@@ -85,18 +85,20 @@ async function decodesAsImage(bytes: ArrayBuffer): Promise<boolean> {
   }
 }
 
-function transformOriginal(served: URL, page: URL): URL | null {
+type TransformOriginal = { kind: "invalid" } | { kind: "ordinary" } | { kind: "media"; url: URL };
+
+function transformOriginal(served: URL, page: URL): TransformOriginal {
   const href = served.searchParams.get("href");
-  if (href === null) return null;
+  if (href === null || href === "") return { kind: "invalid" };
   let target: URL;
   try {
     target = new URL(href, page.href);
   } catch {
-    return null;
+    return { kind: "invalid" };
   }
-  if (target.origin !== page.origin) return null;
-  if (!target.pathname.startsWith(MEDIA_FILE_PREFIX)) return null;
-  return target;
+  return target.origin === page.origin && target.pathname.startsWith(MEDIA_FILE_PREFIX)
+    ? { kind: "media", url: target }
+    : { kind: "ordinary" };
 }
 
 function attr(node: HTMLElement, name: string): string | null {
@@ -160,16 +162,18 @@ export async function capturePage(url: URL): Promise<CapturedPage> {
         const bytes = await fetchImageBytes(resolved.href);
         deliveryFailed = bytes === null ? true : !(await decodesAsImage(bytes));
         if (bytes !== null) size = bytes.byteLength;
+        let identityBytes: ArrayBuffer | null = bytes;
         if (resolved.origin === url.origin && resolved.pathname === TRANSFORM_PATHNAME) {
           const target = transformOriginal(resolved, url);
-          original = target === null ? null : target.pathname;
-          const originalBytes = target === null ? null : await fetchImageBytes(target.href);
-          fetchFailed = originalBytes === null;
-          sha1 = originalBytes === null ? null : sha1Hex(originalBytes);
-        } else {
-          fetchFailed = bytes === null;
-          sha1 = bytes === null ? null : sha1Hex(bytes);
+          if (target.kind === "invalid") {
+            identityBytes = null;
+          } else if (target.kind === "media") {
+            original = target.url.pathname;
+            identityBytes = await fetchImageBytes(target.url.href);
+          }
         }
+        fetchFailed = identityBytes === null;
+        sha1 = identityBytes === null ? null : sha1Hex(identityBytes);
       }
     }
     images.push({ src: src, alt: alt, width: width, height: height, style: style, sha1: sha1, size: size, original: original, fetchFailed: fetchFailed, deliveryFailed: deliveryFailed });
