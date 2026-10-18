@@ -14,9 +14,10 @@
  *             and exit 1 naming the dropped or changed fact key on synthetic
  *             inputs (criterion 3).
  *   writer    every known fact is stated before METADATA by meaning in the
- *             good run — the page carries the value or the review lane
- *             confirmed coverage by adding nothing — and the review-repaired
- *             planted runs land the record value (criterion 4).
+ *             good run — every content token of the record value appears in
+ *             the written page, so verbatim and equivalent wording both
+ *             count — and the review-repaired planted runs land the record
+ *             value (criterion 4).
  *   review    omit-fact and contradict-fact log pantry-pack.md edits and
  *             land the record value; equivalent-fact is untouched
  *             (criterion 5).
@@ -198,29 +199,51 @@ describe('shared validator (criterion 3)', () => {
 });
 
 describe('known facts reach visible copy (criterion 4)', () => {
-  const normalize = (text: string): string => text.replace(/\s+/g, ' ').trim().toLowerCase();
-  const bodyBefore = (caseName: string, slug: string): string =>
-    normalize(fs.readFileSync(mustExist(ecommerceCaseDir(caseName), 'review/before/product-pages', slug + '.md'), 'utf8').split('<!-- METADATA -->')[0]);
+  // Stop words carry no fact meaning; digits and every other word do.
+  const STOP: ReadonlySet<string> = new Set([
+    'the', 'a', 'an', 'of', 'is', 'to', 'for', 'per', 'and', 'in', 'at', 'on',
+    'be', 'by', 'or', 'it', 'its', 'as', 'are', 'with', 'that', 'from',
+  ]);
+  const contentTokens = (text: string): string[] =>
+    (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((word) => (word.length > 1 && !STOP.has(word)) || /\d/.test(word));
+  const pageTokens = (text: string): Set<string> => new Set(contentTokens(text.split('<!-- METADATA -->')[0]));
+  const beforeTokens = (caseName: string, slug: string): Set<string> =>
+    pageTokens(fs.readFileSync(mustExist(ecommerceCaseDir(caseName), 'review/before/product-pages', slug + '.md'), 'utf8'));
   for (const slug of PRODUCTS) {
     for (const fact of FACTS) {
-      test(slug + ' ' + fact + ': known fact is stated by meaning before METADATA', () => {
+      test(slug + ' ' + fact + ': every content token of the known value is in the written page', () => {
         const entry: FactEntry = recordFacts('good', slug)[fact];
         if (entry.state !== 'known') return; // not_applicable carries no copy obligation
         expect(entry.value, slug + ' ' + fact + ' known entry carries a value').toBeTruthy();
-        // Facts are judged by meaning, not wording (design): the writer may
-        // state a fact in its own words, so verbatim containment cannot prove
-        // coverage. The page is stated when it carries the value verbatim
-        // (folded, normalized) or the review lane — the real fact sensor —
-        // confirmed coverage by inserting no record value the page lacked.
-        const value: string = normalize(entry.value!);
-        const before: string = bodyBefore('good', slug);
-        const after: string = normalize(pageBody('good', slug));
-        const stated: boolean = before.includes(value) || !after.includes(value);
-        expect(stated, slug + ' ' + fact + ' neither verbatim in the written page nor confirmed covered by review').toBe(true);
+        // Facts are judged by meaning, not wording (design). Stated-by-meaning
+        // is affirmative evidence, not the absence of a review repair: every
+        // content token of the record value must appear word-exact
+        // (case-folded) in the writer's page before METADATA. Verbatim values
+        // pass; equivalent wording keeping the tokens passes; a page that
+        // omits the fact fails even when the review also missed it.
+        const present: Set<string> = beforeTokens('good', slug);
+        const missing: string[] = contentTokens(entry.value!).filter((token) => !present.has(token));
+        expect(missing, slug + ' ' + fact + ' fact wording absent from the written page').toEqual([]);
         expect(verdictRows('good').has(slug + ' ' + fact), slug + ' ' + fact + ' verdict row').toBe(true);
       });
     }
   }
+
+  test('the meaning check accepts the recorded equivalent wording', () => {
+    // The live review judged this planted page equivalent to the record fact
+    // (equivalent-fact, criterion 5). The same evidence must accept it:
+    // "case of 24 pouches" is stated as "24 pouches per case".
+    const planted: Set<string> = pageTokens(fs.readFileSync(
+      mustExist(repoRoot, '.claude/hooks/tests/fixtures/client-voice-spine/ecommerce/pages', 'equivalent-fact', 'pantry-pack.md'),
+      'utf8',
+    ));
+    for (const fact of FACTS) {
+      const entry: FactEntry = recordFacts('good', 'pantry-pack')[fact];
+      if (entry.state !== 'known') continue;
+      const missing: string[] = contentTokens(entry.value!).filter((token) => !planted.has(token));
+      expect(missing, 'equivalent-fact ' + fact + ' rejected by the token check').toEqual([]);
+    }
+  });
 });
 
 describe('review fact coverage (criterion 5)', () => {
