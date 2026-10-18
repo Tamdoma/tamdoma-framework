@@ -1977,6 +1977,135 @@ realCase('declare-missing-block', async (root) => {
   }
 });
 
+// --- real-declare-offer-update ----------------------------------------------
+// Criterion 4 offer-route half, read-only scoped (review F4): a synthetic
+// finalize log carrying one offer-bound entry reaches the real
+// finalize/forms-declaration leg with offer_slug bound and
+// CALL_LOG_READ_ONLY armed; the bound offer's form_entries must be replaced,
+// the other offer preserved, and zero provider requests must leave the
+// process. Only the declare phase is dispatched; seeded reservations stand
+// in for prep/offer-reservation and the log for the collector.
+realCase('declare-offer-update', async (root) => {
+  const assertions: RealAssert[] = [];
+  const bc = await ensureBlueprintConsumer({
+    root,
+    workspace: 'landing-pages',
+    blueprint: 'landing-pages/advertising-landing-page',
+    bindings: { offer_slug: 'offer-a' },
+  });
+  plantCallLogShim(bc.consumer.root);
+  try {
+    deleteCaptureTest(bc.consumer.root);
+    const caseName = 'real-offer-update';
+    const dateTag = new Date().toISOString().slice(0, 10);
+    const workspaceRel = '.spec/workspaces/' + bc.workspace;
+    const deliverablesRel = workspaceRel + '/deliverables/development';
+    const siteRel = 'landing-pages/f3-offer-update';
+    fs.mkdirSync(consumerPath(bc, siteRel + '/src/pages'), { recursive: true });
+
+    // Seed two reservations with the real script — the state offer-reservation
+    // leaves before a declaration run.
+    for (const slug of ['offer-a', 'offer-b']) {
+      const out = Bun.spawnSync(['bun', '.claude/skills/dev-build-astro/scripts/reserve-offer.ts',
+        '--workspace-root', workspaceRel,
+        '--slug', slug,
+        '--variants', 'main',
+        '--forms-source-ref', RECEIPT_REL,
+        '--project-root', siteRel], { cwd: bc.consumer.root, stdout: 'pipe', stderr: 'pipe' });
+      check(assertions, 'reserve-' + slug, out.exitCode === 0,
+        out.exitCode !== 0 ? (out.stderr.toString() + out.stdout.toString()).slice(0, 300) : undefined);
+      if (out.exitCode !== 0) {
+        return { assertions, dispatchSkills: [], blueprint: bc.blueprint, framework_revision: bc.consumer.revision };
+      }
+    }
+
+    // Synthetic input: a finalize log carrying one offer-a entry — the shape
+    // the collector emits on a bound run. Declaration reads the block, not
+    // the build that produced it.
+    const syntheticLogRel = '.spec/development/logs/dev-build-astro/' + dateTag + '-' + caseName + '-finalize.md';
+    consumerWrite(bc, syntheticLogRel, [
+      '---',
+      'phase: development-page-assembly-finalize',
+      'result: done',
+      '---',
+      '',
+      '# Finalize execution log (synthetic — offer-bound collection)',
+      '',
+      '```yaml',
+      '# offer_slug: offer-a',
+      'form_entries:',
+      '  - provider: formspark',
+      '    form_id: "ZzYyXxQw"',
+      '    form_key: "offer/offer-a/lead"',
+      '    action: "https://submit-form.com/ZzYyXxQw"',
+      '    source: "/offer-a"',
+      '    thank_you_path: "/offer-a/thank-you"',
+      '    source_ref: "/.spec/shared/business/integrations/formspark.yaml"',
+      '```',
+      '',
+    ].join('\n'));
+
+    if (process.env.DECLARE_OFFER_BREAK === '1') {
+      // Deliberate break for the case's red demonstration: strip the
+      // offers.yaml update step inside the consumer's doc copy — the
+      // archived HEAD is untouched. The whole step set must go, or the
+      // doc's own checklist re-derives the update.
+      const docRel = '.claude/skills/dev-build-astro/subroutines/finalize/forms-declaration.md';
+      const doc = consumerRead(bc, docRel)
+        .replace(
+          'When `offer_slug` is bound and entries were merged:\n\n1. Read `/.spec/workspaces/[workspace]/deliverables/development/offers.yaml`.\n2. In the bound offer\'s entry, replace `form_entries` with each written entry\'s `form_key` verbatim (slashes preserved; the `_redirect` carries `?form=<encodeURIComponent(form_key)>`, e.g., `offer/offer-b/lead`) — this supersedes the empty `[]` reservation wrote.\n3. Leave every other offer\'s entry, `forms_key_env`, `forms_source_ref`, and all other fields untouched; write the file once.',
+          'offers.yaml is read-only for declaration; reservation owns it.')
+        .replace(
+          '- [ ] `offer_slug` bound: the bound offer\'s `form_entries` replaced with written `form_key` values; other offers untouched.',
+          '- [ ] `offer_slug` bound: offers.yaml left untouched; reservation owns it.');
+      if (doc === consumerRead(bc, docRel)) throw new Error('break knob: doc patterns not found');
+      consumerWrite(bc, docRel, doc);
+    }
+
+    const declare = await runAstroPhase(bc, {
+      id: caseName + '-declare',
+      phase: 'development-forms-declaration',
+      readOnly: true,
+      inputs: {
+        workspace: bc.workspace,
+        project_name: 'f3-offer-update',
+        output_path: siteRel,
+        form_entries_log: '/' + syntheticLogRel,
+        offer_slug: 'offer-a',
+      },
+      deliverableDirRel: '/' + deliverablesRel,
+      objective: 'Run finalize/forms-declaration: merge the collected form_entries from the finalize log into forms.yaml at the canonical deliverables path; always write forms.yaml. offer_slug is bound: replace the bound offer\'s form_entries in offers.yaml with the written form_key values, leaving every other offer untouched.',
+    });
+
+    check(assertions, 'declare-ran', declare.launchError === null, declare.launchError ?? undefined);
+    check(assertions, 'declare-done', phaseLogResult(bc, caseName + '-declare') === 'done',
+      'result=' + String(phaseLogResult(bc, caseName + '-declare')));
+    const offersYaml = readConsumerYaml(bc.consumer.root, deliverablesRel + '/offers.yaml');
+    const offerEntries = ((offersYaml?.offers ?? []) as Array<Record<string, unknown>>);
+    const offerA = offerEntries.find((o) => o.slug === 'offer-a');
+    const offerB = offerEntries.find((o) => o.slug === 'offer-b');
+    check(assertions, 'bound-offer-updated', offerA !== undefined
+      && Array.isArray(offerA.form_entries) && (offerA.form_entries as unknown[]).includes('offer/offer-a/lead'),
+      'offer-a form_entries: ' + JSON.stringify(offerA?.form_entries));
+    check(assertions, 'other-offer-preserved', offerB !== undefined
+      && Array.isArray(offerB.form_entries) && (offerB.form_entries as unknown[]).length === 0,
+      'offer-b form_entries: ' + JSON.stringify(offerB?.form_entries));
+    const formsYaml = readConsumerYaml(bc.consumer.root, FORMS_YAML_REL(bc.workspace));
+    const forms = (formsYaml?.forms ?? []) as Array<Record<string, unknown>>;
+    check(assertions, 'forms-yaml-declares', forms.some((e) => e.form_key === 'offer/offer-a/lead'),
+      'forms: ' + JSON.stringify(forms.map((e) => e.form_key)));
+    check(assertions, 'key-env-stamped', forms.every((e) => typeof e.key_env !== 'string' || !e.form_key?.toString().startsWith('offer/') || e.key_env === 'FORM_ACCESS_KEY_OFFER_A'),
+      'key_env: ' + JSON.stringify(forms.map((e) => e.key_env)));
+    const callLog = caseCallLog(bc);
+    check(assertions, 'zero-provider-requests', callLog.total === 0 && callLog.invalid === 0,
+      'requests: ' + String(callLog.total));
+    const skills = declare.record === null ? [] : declare.record.dispatches.map((d) => d.skill);
+    return { assertions, dispatchSkills: skills, blueprint: bc.blueprint, call_log: callLog, framework_revision: bc.consumer.revision };
+  } finally {
+    releaseBlueprintConsumer(bc);
+  }
+});
+
 // --- real-pending-path ------------------------------------------------------
 // Criterion 4 + 7: provision creates a form whose protection stays pending;
 // the build halts cleanly in prep with no page batches and the log carries
