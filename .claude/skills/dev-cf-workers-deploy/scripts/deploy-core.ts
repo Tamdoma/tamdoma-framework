@@ -3885,7 +3885,7 @@ export const runGoLive = async (
         : await (dependencies.checkMediaRange ?? checkMediaRange)(
           handoff.inputs.project_root,
           liveCommitSha,
-          config.worker.workers_dev_url,
+          `https://${config.worker.canonical_host}`,
           "validation/media-range",
           fetch,
         );
