@@ -6,6 +6,7 @@ const {
   parseRef,
   propBinding,
   resolvePropValues,
+  resolveRefTargets,
   valueBlank
 } = require('../../../../_shared/libraries/binding-resolution/index.js');
 const { slugifyN1Heading } = require('./n1-source.js');
@@ -242,6 +243,7 @@ function propTargetedProps(binding, inventory) {
       ref: bound.refs.map((ref) => {
         const { source, frag } = parseRef(ref);
         const fieldId = source + '#field-' + prop;
+        if (frag !== null && resolveRefTargets(ref, inventory).units.length === 0 && fieldIds.has(fieldId)) return fieldId;
         return frag === null && (fieldIds.has(fieldId) || !blockSources.has(source)) ? fieldId : ref;
       })
     };
