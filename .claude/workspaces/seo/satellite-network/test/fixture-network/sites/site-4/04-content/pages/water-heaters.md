@@ -1,27 +1,29 @@
 ---
 _schema_version: 2.0.0
-_weave_run_id: fixture-weave-site-4
+_weave_run_id: content-batch-site-4
 _weaver_seed: 6ef5c2f0b398e0f6
 _weaver_skill_version: 1.0.0
 kind: topic_cluster
-meta_description: "Practical plumbing notes for Albuquerque homes: Water Heaters."
+meta_description: 'How to read a water heater quote: the questions that separate a bid from an estimate and what to ask before you accept a price.'
 schema_payload_path: 02-schema/schema.json
 slug: water-heaters
-title: Water Heaters - Albuquerque Plumbing Answers
+title: Water Heaters
 url_path: /water-heaters
 ---
-Technicians check the anode rod during every standard heater visit.
 
-A slow drain under a bathroom sink usually traces to a simple trap clog.
+# Water Heaters
 
-Hard desert water leaves mineral scale inside heater tanks over time.
+## What this page covers
 
-A pressure test at the hose bib tells a homeowner plenty about the main.
+This page looks at water heater pricing the way this site looks at everything: before a real quote is on the table. We survey published rate guides and cost databases, then explain the spread, with a focus on pricing mechanics, negotiation levers, and the difference between a bid and an estimate.
 
-See [NSF/ANSI/CAN 61 Certification for Your Drinking Water Components | NSF](https://www.nsf.org/knowledge-library/nsf-ansi-61-certification-for-your-drinking-water-components) for guidance 1.
+## Questions to ask before you accept a water heater quote
 
-See [Inspections - Commercial — City of Albuquerque](https://www.cabq.gov/planning/building-safety-division/inspections-commercial) for guidance 2.
+- Is the number a bid or an estimate, and what would change it?
+- What does the number include, and what is listed as a separate line?
+- Can the quote be itemized so you can see which parts of the job drive the total?
+- Do you have a second quote to read it against?
 
-See [Building Safety Resource Page — City of Albuquerque](https://www.cabq.gov/planning/building-safety-division/building-safety-forms-reports-permit-searches) for guidance 3.
+## Expert guidance and related reading
 
-See [Which type of water heater is right for you? - Consumer Reports](https://www.consumerreports.org/youtest/what-type-of-water-heater-is-right-for-you) for guidance 4.
+Put these questions to whoever is quoting the job, and write the answers down next to the number. Two public references cover other parts of household water: the [University of Arizona Cooperative Extension explainer on household septic systems](https://extension.arizona.edu/publication/understanding-your-household-septic-system) and the [EPA's basic information about lead in drinking water](https://www.epa.gov/ground-water-and-drinking-water/basic-information-about-lead-drinking-water). Neither is a pricing guide, so treat them as background you can check against anything a quote says.
