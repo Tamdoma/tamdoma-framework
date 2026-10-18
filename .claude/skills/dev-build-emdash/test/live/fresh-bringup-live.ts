@@ -24,9 +24,11 @@
  */
 
 import { existsSync } from "node:fs";
+import net from "node:net";
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { readSecret, redact, registerSecret } from "../../../_shared/libraries/secret-env";
+import { startLocalEmDash } from "../../../dev-build-astro/kit/emdash/local-dev";
 import { cliMain } from "../../scripts/launch-core";
 
 const HERE: string = import.meta.dir;
@@ -42,6 +44,8 @@ const COMPATIBILITY_DATE: string = "2026-09-01";
 const INERT_MAIN: string = "src/inert.ts";
 // One project per pass: bump this after a failed run, before the single rerun.
 const PROBE_INDEX: number = 1;
+const LOCAL_ID: string = "emdash-src";
+const LOCAL_POLL_MS: number = 180_000;
 const BUILD_POLL_INTERVAL_MS: number = 15_000;
 const BUILD_POLL_BOUND_MS: number = 600_000;
 const TERMINAL_BUILD_OUTCOMES: ReadonlySet<string> = new Set(["success", "fail", "skipped", "cancelled", "terminated"]);
@@ -120,6 +124,18 @@ const asRecord = (value: unknown): JsonRecord | null =>
   typeof value === "object" && value !== null && !Array.isArray(value) ? (value as JsonRecord) : null;
 
 const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+
+const freePort = async (): Promise<number> =>
+  new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      server.close();
+      if (typeof address === "object" && address !== null) resolve(address.port);
+      else reject(new Error("freePort: no listen address"));
+    });
+  });
 
 const asString = (value: unknown): string | null => (typeof value === "string" && value !== "" ? value : null);
 
@@ -327,6 +343,14 @@ const createThrowawayRepo = async (ctx: Context): Promise<void> => {
 
 const bootstrapWorker = async (ctx: Context): Promise<void> => {
   await cp(KIT_SITE, ctx.projectDir, { recursive: true });
+  // The kit seed ships a redirect; emdash setup applies the declared seed
+  // before import, and the import TARGET_NOT_EMPTY guard refuses a target
+  // that already holds one. A fresh consumer site does not seed redirects.
+  const seedPath: string = path.join(ctx.projectDir, "seed", "seed.json");
+  const seedDoc: JsonRecord | null = asRecord(parseJson(await readFile(seedPath, "utf8")));
+  if (seedDoc === null) throw new Error("kit seed.json is not a JSON object");
+  delete seedDoc["redirects"];
+  await writeFile(seedPath, JSON.stringify(seedDoc, null, 2) + "\n");
   const install = await runCommand(["bun", "install"], ctx.projectDir);
   if (install.exitCode !== 0) {
     throw new Error("bun install in the scratch fixture exited " + String(install.exitCode) + ": " + install.stderr.slice(0, 400));
@@ -371,35 +395,92 @@ const initAndPush = async (ctx: Context): Promise<void> => {
 };
 
 const writeInputs = async (ctx: Context): Promise<void> => {
-  await mkdir(path.join(ctx.projectDir, "inputs"), { recursive: true });
+  await mkdir(path.dirname(ctx.deployConfigPath), { recursive: true });
+  await mkdir(path.dirname(ctx.registryPath), { recursive: true });
   const registryDoc: JsonRecord = { _schema_version: "1.0.0", accounts: [ctx.registryAccount] };
   await writeFile(ctx.registryPath, Bun.YAML.stringify(registryDoc, null, 2));
   const host: string = ctx.worker + "." + ctx.subdomain + ".workers.dev";
-  const deployConfig: JsonRecord = {
-    _schema_version: "4.0.0",
-    account_label: ACCOUNT_LABEL,
-    repo: { owner: GITHUB_OWNER, name: ctx.inventory.repo_name, id: ctx.inventory.repo_id },
-    worker: {
-      name: ctx.worker,
-      production_branch: "main",
-      compatibility_date: COMPATIBILITY_DATE,
-      build_command: "bun run build",
-      output_dir: "dist",
-      repo_subdirectory: ".",
-      artifact_authority: { mode: "canonical_build_closure" },
-      workers_dev_url: "https://" + host,
-      zone_id: "00000000000000000000000000000000",
-      custom_domains: [],
-      canonical_host: host,
-      workers_dev_post_go_live: "keep_enabled",
-      emdash: { location: "enam" },
-      liveness_routes: ["/"],
-    },
-    builds: {},
-    go_live: { durability_model: "api_preserved" },
-  };
-  await writeFile(ctx.deployConfigPath, Bun.YAML.stringify(deployConfig, null, 2));
+  // Literal template: compatibility_date must stay a quoted YYYY-MM-DD string.
+  // A YAML dump writes it bare, js-yaml re-reads it as a Date, and the persisted
+  // config then carries an ISO datetime wrangler rejects.
+  const deployConfig: string = [
+    '_schema_version: "4.0.0"',
+    "account_label: " + ACCOUNT_LABEL,
+    "repo:",
+    "  owner: " + GITHUB_OWNER,
+    "  name: " + ctx.inventory.repo_name,
+    "  id: \"" + String(ctx.inventory.repo_id) + "\"",
+    "worker:",
+    "  name: " + ctx.worker,
+    "  production_branch: main",
+    '  compatibility_date: "' + COMPATIBILITY_DATE + '"',
+    "  build_command: bun run build",
+    "  output_dir: dist",
+    "  repo_subdirectory: .",
+    "  artifact_authority:",
+    "    mode: canonical_build_closure",
+    "  workers_dev_url: https://" + host,
+    '  zone_id: "00000000000000000000000000000000"',
+    "  custom_domains: []",
+    "  canonical_host: " + host,
+    "  workers_dev_post_go_live: keep_enabled",
+    "  emdash:",
+    "    location: enam",
+    "  liveness_routes: [\"/\"]",
+    "builds: {}",
+    "go_live:",
+    "  durability_model: api_preserved",
+    "",
+  ].join("\n");
+  await writeFile(ctx.deployConfigPath, deployConfig);
   log("inputs.written", { deploy_config: ctx.deployConfigPath, registry: ctx.registryPath, workers_dev_url: "https://" + host });
+};
+
+const fillLocal = async (ctx: Context): Promise<void> => {
+  // Real consumer projects carry committed entry ids recorded during the local
+  // fill; the kit fixture ships placeholders. Record the ids the way the
+  // consumer fill does: seed once through dev-bypass on the same localId
+  // export.ts uses, then persist what the API reports.
+  const server = await startLocalEmDash({ projectPath: ctx.projectDir, port: await freePort(), localId: LOCAL_ID });
+  try {
+    const deadline: number = Date.now() + LOCAL_POLL_MS;
+    let up: boolean = false;
+    while (Date.now() < deadline) {
+      try {
+        const res = await fetch(server.origin + "/");
+        await res.text();
+        up = true;
+        break;
+      } catch {
+        await Bun.sleep(2000);
+      }
+    }
+    if (!up) throw new Error("local EmDash server never answered at " + server.origin);
+    const bypass = await fetch(server.origin + "/_emdash/api/setup/dev-bypass?token=1");
+    const bypassBody = asRecord(asRecord(parseJson(await bypass.text()))?.["data"]);
+    const token = asString(bypassBody?.["token"]);
+    if (bypass.status !== 200 || token === null) {
+      throw new Error("dev-bypass fill failed: HTTP " + String(bypass.status));
+    }
+    const authHeaders: Record<string, string> = { Authorization: "Bearer " + token, "X-EmDash-Request": crypto.randomUUID() };
+    const contentGet = async (collection: string, id: string): Promise<string> => {
+      const res = await fetch(server.origin + "/_emdash/api/content/" + collection + "/" + id, { headers: authHeaders });
+      const data = asRecord(asRecord(parseJson(await res.text()))?.["data"]);
+      const itemId = asString(asRecord(data?.["item"])?.["id"]);
+      if (res.status !== 200 || itemId === null) throw new Error(`GET ${collection}/${id} -> ${res.status}`);
+      return itemId;
+    };
+    const [homeId, offerId, siteId] = await Promise.all([
+      contentGet("pages", "home"),
+      contentGet("spring_sale", "spring-sale"),
+      contentGet("site", "site:main"),
+    ]);
+    const entryIds: JsonRecord = { home: homeId, site: siteId, offers: { spring_sale: offerId } };
+    await writeFile(path.join(ctx.projectDir, "src", "emdash", "entry-ids.json"), JSON.stringify(entryIds, null, 2) + "\n");
+    log("fill.record", { home: homeId, site: siteId, offers: { spring_sale: offerId } });
+  } finally {
+    await server.stop();
+  }
 };
 
 const producePackage = async (ctx: Context): Promise<void> => {
@@ -816,10 +897,13 @@ const main = async (): Promise<number> => {
     evidenceDir,
     handoffsDir,
     subdomain,
-    deployConfigPath: path.join(projectDir, "inputs", "deploy.yaml"),
-    registryPath: path.join(projectDir, "inputs", "deploy-registry.yaml"),
+    // runPrep derives the registry four levels up from the deploy config
+    // (specRootForConfig): <root>/spec/workspaces/<w>/infrastructure/deploy.yaml
+    // pairs with <root>/spec/shared/infrastructure/deploy-accounts.yaml.
+    deployConfigPath: path.join(projectDir, "spec", "workspaces", "website", "infrastructure", "deploy.yaml"),
+    registryPath: path.join(projectDir, "spec", "shared", "infrastructure", "deploy-accounts.yaml"),
     receiptPath: path.join(evidenceDir, "conversion-receipt.json"),
-    gateRecordPath: path.join(projectDir, "inputs", "access-gate.json"),
+    gateRecordPath: path.join(projectDir, "spec", "workspaces", "website", "infrastructure", "access-gate.json"),
     registryAccount,
     inventory: {
       worker_name: worker,
@@ -849,6 +933,7 @@ const main = async (): Promise<number> => {
     await bootstrapWorker(ctx);
     await initAndPush(ctx);
     await writeInputs(ctx);
+    await fillLocal(ctx);
     await producePackage(ctx);
     await launch(ctx);
     await assertLaunchEvidence(ctx);
