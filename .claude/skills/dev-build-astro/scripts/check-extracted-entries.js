@@ -82,7 +82,9 @@ const SECTION_START = new RegExp(MARKERS.pattern_regex);
 const SECTION_END = /^<!-- \/section -->$/;
 const MD_INLINE = /!\[([^\]]*)\]\(([^)]+)\)|\[([^\]]*)\]\(([^)]+)\)/g;
 const STRUCTURAL_SKIP = new Set(['sectionId', 'parseStatus', 'component']);
-const EXTERNAL_SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
+// A scheme URI is a single token: prose like 'Essential: $9/mo' carries a
+// colon after a word but is never a scheme (URIs hold no raw spaces).
+const EXTERNAL_SCHEME_RE = /^[a-z][a-z0-9+.-]*:\S/i;
 const PLACEHOLDER_TOKENS = new Set([
   'todo', 'tbd', 'xxx', 'placeholder', 'lorem', 'lorem-ipsum', 'changeme',
   'change-me', 'your-link-here', 'link-here', 'insert-link-here',
