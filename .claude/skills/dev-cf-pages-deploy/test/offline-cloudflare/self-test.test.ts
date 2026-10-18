@@ -252,8 +252,8 @@ describe("offline cloudflare seam", () => {
       "};",
       'const up = await run(["versions", "upload", "--config", "' + configPath + '", "--tag", "killed-attempt", "--message", "killed-attempt"]);',
       'console.log("upload", up.code, up.stdout.includes("Worker Version ID: "));',
-      'const id = up.stdout.match(/Worker Version ID: ([0-9a-f-]+)/)[1];',
-      'const dep = await run(["versions", "deploy", id + "@100%", "--name", "net-worker-1", "--yes"]);',
+      'const id = up.stdout.match(/Worker Version ID: (\\S+)/)[1];',
+      'const dep = await run(["versions", "deploy", id + "@100%", "--name", "net-worker-1", "--yes", "--message", "killed-attempt"]);',
       'console.log("helper-survived-deploy", dep.code);',
     ].join("\n"));
     const proc = Bun.spawn({ cmd: ["bun", helperPath], env: envFor(installed), stdout: "pipe", stderr: "pipe" });
@@ -262,5 +262,9 @@ describe("offline cloudflare seam", () => {
     expect(stdout).toContain("upload 0");
     expect(stdout).not.toContain("helper-survived-deploy");
     expect(exitCode).not.toBe(0);
+    // The kill happened at versions deploy: the call reached the stub, then
+    // the helper died. An earlier helper crash records no deploy call.
+    const calls = await readOfflineCalls(installed);
+    expect(calls.filter((call) => call.detail.startsWith("versions deploy "))).toHaveLength(1);
   });
 });
