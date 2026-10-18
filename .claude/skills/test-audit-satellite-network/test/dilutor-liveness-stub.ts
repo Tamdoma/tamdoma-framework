@@ -10,30 +10,22 @@
  * serves; the manifest URLs, rendered pages, evidence `url` fields and the
  * network config (configHash-seeded draws included) keep producer values.
  *
- * The port is fixed so a rerunning fixture always lands on the same answers.
- * When another process already owns the port (e.g. a parallel test file or a
- * still-running --prepare-seed seed) this helper still sets the env and
- * returns without serving: any stub on the port answers every path 200, so
- * the second caller inherits the same answers.
+ * Each process owns one server on an assigned loopback port. Repeated calls
+ * inside that process keep the same origin for deterministic fixture runs.
+ * Process exit closes the server without affecting parallel fixture runners.
  */
 
-export const DILUTOR_LIVENESS_ORIGIN = 'http://127.0.0.1:18177';
+const server: Bun.Server<undefined> = Bun.serve({
+  hostname: '127.0.0.1',
+  port: 0,
+  idleTimeout: 60,
+  fetch: () => new Response('dilutor liveness stub', { status: 200 })
+});
+server.unref();
+process.once('exit', () => server.stop(true));
 
-export const DILUTOR_LIVENESS_PORT = 18177;
+export const DILUTOR_LIVENESS_ORIGIN: string = server.url.origin;
 
 export function ensureDilutorLivenessStub(): void {
   process.env.AUDIT_SATELLITE_DILUTOR_LIVENESS_ORIGIN = DILUTOR_LIVENESS_ORIGIN;
-  try {
-    // unref: fixtures serve for the process lifetime; the server must not keep
-    // a runner whose steps all passed from exiting.
-    Bun.serve({
-      port: DILUTOR_LIVENESS_PORT,
-      idleTimeout: 60,
-      fetch: () => new Response('dilutor liveness stub', { status: 200 })
-    }).unref();
-  } catch (error) {
-    const message = (error as Error).message;
-    if (message.includes('in use') || message.includes('EADDRINUSE')) return;
-    throw error;
-  }
 }
