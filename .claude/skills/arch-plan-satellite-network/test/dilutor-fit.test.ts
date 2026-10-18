@@ -355,6 +355,21 @@ test('criterion 6: pools frozen with eligibility absent never pass as fitted, th
   expect(doc.pages.length, 'the resumed path should write page dilutors').toBeGreaterThan(0);
 });
 
+test('a repeated finalize judgment changes the recorded fresh-plan input identity', async () => {
+  stage();
+  buildInputs();
+  await seedFitted();
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const first: NetworkLedger = JSON.parse(readFileSync(ledgerPath, 'utf8')) as NetworkLedger;
+  const judgments: FitJudgments = await allEligibleJudgments();
+  await writeEligibility(configPath, net00, ledgerPath, {
+    pages: judgments.pages.map((page) => ({ ...page, eligible: page.eligible.slice(0, 10) }))
+  }, NOW);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const second: NetworkLedger = JSON.parse(readFileSync(ledgerPath, 'utf8')) as NetworkLedger;
+  expect(second.phase_log.at(-1)!.input_hash).not.toBe(first.phase_log.at(-1)!.input_hash);
+});
+
 afterAll(() => {
   rmSync(controlRoot, { recursive: true, force: true });
   rmSync(artifactRoot, { recursive: true, force: true });
