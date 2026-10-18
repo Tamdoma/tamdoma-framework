@@ -1,97 +1,114 @@
 ---
-import { md, mdInline } from '../../utils/markdown';
-import { contentAreaClasses } from '../../utils/inner-content-styles';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SectionContent from '../../components/sections/SectionContent.astro';
+import SectionStats from '../../components/sections/SectionStats.astro';
+import SectionCta from '../../components/sections/SectionCta.astro';
 import { sectionParts } from '../../utils/section-content';
-import plumbing from '../../data/_approved/services/plumbing.json';
-import drainCleaning from '../../data/_approved/services/drain-cleaning.json';
 
-interface ContentBlock { heading?: string; content?: string }
-interface ServiceBody { blocks: ContentBlock[]; items: { service: string; price: string }[]; rows: string[][] }
-interface TrustStats { blocks: ContentBlock[]; stats: { value: string; label: string }[] }
-interface ServiceExtras { blocks: ContentBlock[]; images: { slot: string; src: string; alt: string; caption: string }[] }
-interface Cta { headline: string; body: string; ctaText: string; ctaHref: string; blocks: ContentBlock[] }
+interface PriceItem {
+  service: string;
+  price: string;
+}
+
+interface GalleryImage {
+  slot: string;
+  src: string;
+  alt: string;
+  source: string;
+  caption: string;
+}
+
+interface Stat {
+  value: string;
+  label: string;
+}
+
+interface ContentEntry {
+  sectionId: string;
+  parseStatus: string;
+  component: string;
+  blocks: { heading: string; content: string }[];
+  items?: PriceItem[];
+  rows?: string[][];
+  images?: GalleryImage[];
+}
+
+interface StatsEntry {
+  sectionId: string;
+  parseStatus: string;
+  component: string;
+  blocks: { heading: string; content: string }[];
+  stats: Stat[];
+}
+
+interface CtaEntry {
+  sectionId: string;
+  parseStatus: string;
+  component: string;
+  headline: string;
+  body: string;
+  ctaText: string;
+  ctaHref: string;
+  blocks: { heading: string; content: string }[];
+}
+
 interface ServicePageData {
-  'service-body': ServiceBody;
-  'trust-stats': TrustStats;
-  'service-extras'?: ServiceExtras;
-  cta: Cta;
+  'service-body': ContentEntry;
+  'trust-stats': StatsEntry;
+  'service-extras'?: ContentEntry;
+  cta: CtaEntry;
+}
+
+interface Props {
+  data: ServicePageData;
 }
 
 export async function getStaticPaths() {
-  // Resolved SERVICE members from the template composition pages[]; inlined so code-splitting keeps them.
-  return [
-    { slug: 'plumbing', data: plumbing },
-    { slug: 'drain-cleaning', data: drainCleaning },
-  ].map(({ slug, data }) => ({ params: { slug }, props: { data } }));
+  const members: string[] = ['plumbing', 'drain-cleaning'];
+  const modules: Record<string, { default: ServicePageData }> = import.meta.glob<{ default: ServicePageData }>(
+    '../../data/_approved/services/*.json',
+    { eager: true },
+  );
+  return members.map((slug: string) => {
+    const key: string = `../../data/_approved/services/${slug}.json`;
+    const mod: { default: ServicePageData } | undefined = modules[key];
+    if (!mod) {
+      throw new Error(`SERVICE member "${slug}" has no approved data file at ${key}`);
+    }
+    return { params: { slug }, props: { data: mod.default } };
+  });
 }
 
-const { data } = Astro.props as { data: ServicePageData };
-const serviceBody = data['service-body'];
-const trustStats = data['trust-stats'];
-const serviceExtras = data['service-extras'];
-const cta = data.cta;
+const { data } = Astro.props as Props;
+const body: ContentEntry = data['service-body'];
+const stats: StatsEntry = data['trust-stats'];
+const extras: ContentEntry | undefined = data['service-extras'];
+const cta: CtaEntry = data.cta;
 ---
-<main>
-  <div data-section="service-body" data-component="comp-section-content" class="bg-surface-base text-role-body">
-    {sectionParts(serviceBody).map((block: ContentBlock) => (
-      <div>
-        {block.heading && <h2 class="text-role-heading">{block.heading}</h2>}
-        {block.content && <div class={contentAreaClasses} set:html={md(block.content)} />}
-      </div>
-    ))}
-    <ul>
-      {serviceBody.items.map((item) => (
-        <li><span>{item.service}</span> <span>{item.price}</span></li>
-      ))}
-    </ul>
-    <table>
-      <tbody>
-        {serviceBody.rows.map((row) => (
-          <tr>{row.map((cell) => <td>{cell}</td>)}</tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-
-  <div data-section="trust-stats" data-component="comp-section-stats" class="bg-surface-card text-role-body">
-    <dl>
-      {trustStats.stats.map((stat) => (
-        <div>
-          <dt>{stat.value}</dt>
-          <dd>{stat.label}</dd>
-        </div>
-      ))}
-    </dl>
-  </div>
-
-  {serviceExtras && (
-    <div data-section="service-extras" data-component="comp-section-content" class="bg-surface-base text-role-body">
-      {sectionParts(serviceExtras).map((block: ContentBlock) => (
-        <div>
-          {block.heading && <h2 class="text-role-heading">{block.heading}</h2>}
-          {block.content && <div class={contentAreaClasses} set:html={md(block.content)} />}
-        </div>
-      ))}
-      <div>
-        {serviceExtras.images.map((image) => (
-          <figure data-slot={image.slot}>
-            <img src={image.src} alt={image.alt} loading="lazy" decoding="async" />
-            <figcaption>{image.caption}</figcaption>
-          </figure>
-        ))}
-      </div>
-    </div>
+<BaseLayout>
+  <SectionContent
+    background="base"
+    blocks={sectionParts(body)}
+    items={body.items}
+    rows={body.rows}
+    images={body.images}
+  />
+  <SectionStats background="card" stats={stats.stats} />
+  {extras && (
+    <SectionContent
+      background="base"
+      blocks={sectionParts(extras)}
+      items={extras.items}
+      rows={extras.rows}
+      images={extras.images}
+    />
   )}
-
-  <div data-section="cta" data-component="comp-section-cta" class="bg-surface-elevated text-role-body">
-    <h2 class="text-role-heading">{cta.headline}</h2>
-    <p set:html={mdInline(cta.body)} />
-    {sectionParts(cta).map((block: ContentBlock) => (
-      <div>
-        {block.heading && <h3 class="text-role-heading">{block.heading}</h3>}
-        {block.content && <div class={contentAreaClasses} set:html={md(block.content)} />}
-      </div>
-    ))}
-    <a href={cta.ctaHref}>{cta.ctaText}</a>
-  </div>
-</main>
+  <SectionCta
+    background="elevated"
+    headline={cta.headline}
+    body={cta.body}
+    ctaText={cta.ctaText}
+    ctaHref={cta.ctaHref}
+    blocks={sectionParts(cta)}
+  />
+</BaseLayout>

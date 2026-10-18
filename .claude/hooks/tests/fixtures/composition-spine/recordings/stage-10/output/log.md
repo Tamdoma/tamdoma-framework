@@ -1,36 +1,43 @@
 ---
 skill: dev-assemble-batch
-result: PARTIAL
-coverage:
-  residue:
-    - "chrome zones comp-header-main and comp-footer-main not rendered: no component map or layout path bound in the handoff"
-    - "section components comp-section-content, comp-section-stats, comp-section-cta rendered as inline markup in the route: no component file paths bound in the handoff"
-    - "gallery img tags lack width/height: service-extras images carry no dimensions"
+result: DONE
+status: success
+coverage: complete
 units:
   - unit_id: service-template
     result: done
     outputs:
-      - ".temp/proof-34b/spine/site/src/pages/services/[...slug].astro"
+      - .temp/proof-34b/spine/site/src/pages/services/[...slug].astro
+    findings:
+      - "BaseLayout receives no title/description: page data carries no meta entry"
+      - "Component prop contracts (SectionContent, SectionStats, SectionCta, sectionParts) were not readable in this batch; route passes the stored fields by name"
 inventory:
-  - ".temp/proof-34b/spine/site/src/pages/services/[...slug].astro"
+  - .temp/proof-34b/spine/site/src/pages/services/[...slug].astro
 local_plans:
   - phases/page-assembly
 ---
 
 # dev-assemble-batch b1
 
-Turns: 2 (no lookup rounds).
+Turns: 2 (no lookup rounds)
 
-Unit `service-template` (SERVICE family) written to `src/pages/services/[...slug].astro`.
+## service-template
 
-- getStaticPaths inlines the resolved members `plumbing` and `drain-cleaning` from composition `pages[]`. No module-level constants. Data imports point at `src/data/_approved/services/<slug>.json`.
-- Joins by consumer ID: `data['service-body']`, `data['trust-stats']`, `data['service-extras']`, `data.cta`, in composition order 1-4.
-- `service-extras` is gated by presence. drain-cleaning has no entry and renders no extras region.
-- Fields rendered: service-body blocks (via `sectionParts`), items service/price, rows cells. trust-stats value/label. service-extras blocks, images src/alt/caption (slot as `data-slot`). cta headline, body (stored field, `mdInline`), ctaText, ctaHref, plus cta blocks.
-- Backgrounds: base, card, base, elevated as `bg-surface-<name>`.
+Route: `src/pages/services/[...slug].astro`, SERVICE family, members `plumbing`, `drain-cleaning` inlined inside `getStaticPaths`. Data loads from `src/data/_approved/services/<slug>.json` through an eager `import.meta.glob` scoped inside `getStaticPaths`. A member without a data file throws.
 
-Bindings:
-- `{route: /services/plumbing/, data_file: src/data/_approved/services/plumbing.json, template: null, sources: [src/data/_approved/services/plumbing.json, src/pages/services/[...slug].astro]}`
-- `{route: /services/drain-cleaning/, data_file: src/data/_approved/services/drain-cleaning.json, template: null, sources: [src/data/_approved/services/drain-cleaning.json, src/pages/services/[...slug].astro]}`
+Sections in composition order, joined on `data[consumerId]`:
 
-Unrendered keys: none. Metadata keys `sectionId`, `parseStatus`, `component` are not render-eligible.
+1. `service-body` -> SectionContent (background base): `blocks` via `sectionParts`, `items`, `rows`, `images`.
+2. `trust-stats` -> SectionStats (background card): stored `stats` value/label pairs. Entry `blocks` is empty.
+3. `service-extras` -> SectionContent (background base), gated on presence. Absent on drain-cleaning. Plumbing renders `blocks` and `images` (with captions).
+4. `cta` -> SectionCta (background elevated): `headline`, `body`, `ctaText`, `ctaHref`, plus `blocks` via `sectionParts`.
+
+Metadata keys not rendered: `sectionId`, `parseStatus`, `component`.
+
+## Unrendered keys
+
+None in the route. Rendering of `items`, `rows`, `images[].caption` and `cta.blocks` depends on SectionContent / SectionCta accepting those props.
+
+## Not verified
+
+No astro build or typecheck ran. The site tree held no layout, components, or utils at write time.
