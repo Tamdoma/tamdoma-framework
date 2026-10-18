@@ -176,19 +176,18 @@ function remoteMismatches(intent: Partial<ReceiptApplied>, form: Record<string, 
   return misses;
 }
 
-function patchBody(change: UpdateChange, misses: string[]): Record<string, unknown> {
-  const missed = new Set(misses);
-  const body: Record<string, unknown> = {};
-  if (change.notificationEmails !== undefined && missed.has('notificationEmails')) {
+function updateDelta(applied: ReceiptApplied, change: UpdateChange): UpdateChange {
+  const body: UpdateChange = {};
+  if (change.notificationEmails !== undefined && !sameStrings(change.notificationEmails, applied.notification_emails)) {
     body.notificationEmails = [...change.notificationEmails];
   }
-  if (change.customSpamWords !== undefined && missed.has('customSpamWords')) {
+  if (change.customSpamWords !== undefined && sha256Hex(change.customSpamWords) !== applied.custom_spam_words_sha256) {
     body.customSpamWords = change.customSpamWords;
   }
-  if (change.automaticSpamFilter !== undefined && missed.has('automaticSpamFilter')) {
+  if (change.automaticSpamFilter !== undefined && change.automaticSpamFilter !== applied.automatic_spam_filter) {
     body.automaticSpamFilter = change.automaticSpamFilter;
   }
-  if (change.emailThreading !== undefined && missed.has('emailThreading')) {
+  if (change.emailThreading !== undefined && change.emailThreading !== applied.email_threading) {
     body.emailThreading = change.emailThreading;
   }
   return body;
@@ -323,7 +322,8 @@ export async function runUpdate(repoRoot: string, ctx: IntegrationContext): Prom
       }
 
       if (problems.length === 0 && form !== null && parsed.change !== null) {
-        const intentChange = toIntentChange(parsed.change);
+        const delta: UpdateChange = updateDelta(reconcile === null ? entry.applied : reconcile.prior, parsed.change);
+        const intentChange: Partial<ReceiptApplied> = toIntentChange(delta);
         if (reconcile !== null) {
           // Interrupted run. The receipt and remote must hold only states the
           // intent itself records; anything else stops with a diagnostic.
@@ -364,9 +364,8 @@ export async function runUpdate(repoRoot: string, ctx: IntegrationContext): Prom
             }
           }
         } else {
-          const misses = remoteMismatches(intentChange, form);
-          info.push(...unrelatedDrift(entry, parsed.change, form));
-          if (misses.length > 0) {
+          info.push(...unrelatedDrift(entry, delta, form));
+          if (Object.keys(delta).length > 0) {
             const intent: UpdateIntent = {
               schema: 'formspark-update-intent-v1',
               key,
@@ -374,12 +373,11 @@ export async function runUpdate(repoRoot: string, ctx: IntegrationContext): Prom
               workspace_id: entry.workspace_id,
               name: entry.name,
               prior: { ...entry.applied, notification_emails: [...entry.applied.notification_emails] },
-              change: intentChange,
+              change: toIntentChange(parsed.change),
               created_at: new Date().toISOString()
             };
             saveIntent(repoRoot, intent);
-            const body = patchBody(parsed.change, misses);
-            await client.patch(`/forms/${entry.form_id}`, body);
+            await client.patch(`/forms/${entry.form_id}`, { ...delta });
             const readBack = record(await client.get(`/forms/${entry.form_id}`));
             const readBackMisses = remoteMismatches(intentChange, readBack);
             if (readBackMisses.length === 0) {
@@ -394,12 +392,7 @@ export async function runUpdate(repoRoot: string, ctx: IntegrationContext): Prom
               });
             }
           } else {
-            if (!appliedMatches(entry.applied, intentChange)) {
-              // Remote already holds the change; the receipt is what lags.
-              Object.assign(entry.applied, intentChange);
-              saveReceipt(repoRoot, receipt);
-            }
-            info.push({ type: 'already-applied', key, detail: 'remote already held the requested values; no PATCH sent' });
+            info.push({ type: 'already-applied', key, detail: 'receipt already held the requested values; no PATCH sent' });
           }
         }
       }
