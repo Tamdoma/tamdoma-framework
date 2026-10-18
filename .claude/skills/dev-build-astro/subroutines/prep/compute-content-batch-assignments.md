@@ -27,6 +27,7 @@ inputs:
     - when:
         blueprint:
           - advertising-landing-page
+          - landing-pages/advertising-landing-page
       required:
         - key: landing_copy_path
           type: path
@@ -39,6 +40,9 @@ inputs:
           - local-business-website
           - ecommerce-website
           - national-brand-website
+          - website/local-business-website
+          - website/ecommerce-website
+          - website/national-brand-website
       required:
         - key: writer_content_path
           type: path

@@ -1137,6 +1137,7 @@ describe('input-manifest-vocabulary', () => {
     'dev-build-astro/phases/component-build:design_system_path',
     'dev-build-astro/phases/page-assembly:design_system_path',
     'dev-build-astro/phases/whole-skill-default:site_url',
+    'dev-build-astro/prep/compute-content-batch-assignments:ia_path',
     'dev-build-emdash/add-offer/add-offer-check:offer_slug',
     'dev-build-emdash/add-offer/add-offer-publish:offer_slug',
     'dev-build-emdash/add-offer/add-offer-routes:offer_slug',
