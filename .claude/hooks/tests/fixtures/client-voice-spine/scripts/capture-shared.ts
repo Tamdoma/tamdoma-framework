@@ -68,6 +68,7 @@ export const REPLAY_TEST_RELS: readonly string[] = [
   '.claude/hooks/tests/landing-writer-voice.test.ts',
   '.claude/hooks/tests/landing-writer-context.test.ts',
   '.claude/hooks/tests/capture-ecommerce.test.ts',
+  '.claude/hooks/tests/capture-purchase-facts.test.ts',
   '.claude/hooks/tests/fixtures/client-voice-spine',
 ];
 

@@ -2,7 +2,7 @@
 
 FIXTURE data for the ecommerce capture case. Granite Run Supply is an invented online camp-kitchen gear store. Never publish it.
 
-- `business/` is the store's business data in the ecommerce blueprint layout: identity, brand voice, `voc/research.md`, and the product tree (`products/catalog-overview.md` plus `products/sample-products/<slug>.md`). Each product record carries a `purchase_facts` frontmatter block with `sale_quantity`, `storage_handling` and `bundle_fulfilment`; one is `known` with a value and source, the other two are `not_applicable` with a reason. `pantry-pack` proves the sale-quantity shape, `cooler-tote` the storage shape, `camp-kit` the bundle shape.
+- `business/` is the store's business data in the ecommerce blueprint layout: identity, brand voice, `voc/research.md`, and the product tree (`products/catalog-overview.md` plus `products/sample-products/<slug>.md`). Each product record carries a `purchase_facts` frontmatter block with `sale_quantity`, `storage_handling` and `bundle_fulfilment`; `known` entries carry a value and source, `not_applicable` entries a reason. `pantry-pack` proves the sale-quantity shape as a case count, `cooler-tote` and `camp-kit` prove the single-item quantity of one and carry the storage and bundle shapes.
 - `inputs/` holds the FIXTURE IA (one CATEGORY page and three PRODUCT pages), the meta mapping, the batch objective and the two wireframes.
 - `records/missing-record/` and `records/missing-fact/` are complete `products/` trees the driver copies wholesale: `missing-record` lists all three products but ships only the cooler-tote and camp-kit records, `missing-fact` ships all three with `pantry-pack` missing its `sale_quantity` entry.
 - `pages/omit-fact/pantry-pack.md` is a written product page with the sale quantity omitted. `--page-variant omit-fact` overwrites the written page with it before the review record.
@@ -18,6 +18,8 @@ bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts -
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ecommerce --records missing-record --prep-only
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ecommerce --records missing-fact --prep-only
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ecommerce --page-variant omit-fact
+bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ecommerce --page-variant contradict-fact
+bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ecommerce --page-variant equivalent-fact
 bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ecommerce --fixture broken
 ```
 
