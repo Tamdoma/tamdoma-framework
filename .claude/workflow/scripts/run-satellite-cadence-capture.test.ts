@@ -126,3 +126,36 @@ test('buildVerdict carries revision, date, command, engine and outcome', () => {
 	expect(verdict.engine_invocation).toContain('run-drip-cadence');
 	expect(verdict.cadence_outcome.kind).toBe('refused');
 });
+
+test('final refuses success after cadence refusal leaves update at foundation-init', () => {
+	const evidenceDir: string = fs.mkdtempSync(path.join(os.tmpdir(), 'cadence-final-'));
+	const consumerRoot: string = path.join(evidenceDir, 'consumer');
+	const workspaceState: string = path.join(consumerRoot, '.spec/workspaces/seo/orchestrator/state.md');
+	try {
+		fs.mkdirSync(path.dirname(workspaceState), { recursive: true });
+		fs.writeFileSync(workspaceState, '---\nphase: foundation-init\nphase_entered_at: 1\n---\n');
+		fs.mkdirSync(path.join(evidenceDir, 'cycle'));
+		fs.writeFileSync(path.join(evidenceDir, 'cycle/cadence-outcome.json'), JSON.stringify({
+			outcome: { kind: 'refused', detail: 'MISSING_INPUT: site-2: no topic_hub group in sitemap' },
+		}));
+		fs.writeFileSync(path.join(evidenceDir, 'run-state.json'), JSON.stringify({
+			consumer: { root: consumerRoot, revision: 'a4b880c4f', env: {}, trap_log_path: path.join(evidenceDir, 'trap.log'), trap_preload_flag: '', tracked_bytes: [] },
+			network_id: 'fixture-network-2026-q1',
+			stages: { materialize: 'completed', 'content-build': 'completed', 'live-equivalent': 'completed', cadence: 'completed', 'update-run': 'completed' },
+			sessions: [],
+			boundary_at_update: 'review-prep',
+		}));
+		const run: ReturnType<typeof Bun.spawnSync> = Bun.spawnSync([
+			process.execPath, path.join(import.meta.dir, 'run-satellite-cadence-capture.ts'),
+			'--evidence-dir', evidenceDir, '--from-stage', 'final',
+		], { cwd: REPO, stdout: 'pipe', stderr: 'pipe' });
+		expect(run.exitCode).toBe(1);
+		const verdict: { boundary: string; cadence_outcome: { kind: string } } = JSON.parse(fs.readFileSync(path.join(evidenceDir, 'verdict.json'), 'utf8'));
+		expect(verdict.boundary).toBe('foundation-init');
+		expect(verdict.cadence_outcome.kind).toBe('refused');
+		const receipt: { stage_error: string } = JSON.parse(fs.readFileSync(path.join(evidenceDir, 'run-receipt.json'), 'utf8'));
+		expect(receipt.stage_error).toContain(LOCAL_BOUNDARY);
+	} finally {
+		fs.rmSync(evidenceDir, { recursive: true, force: true });
+	}
+});
