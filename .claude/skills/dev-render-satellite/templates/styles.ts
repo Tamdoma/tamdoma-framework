@@ -72,10 +72,14 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('.container { max-width: 68rem; margin: 0 auto; padding: 0 1rem; }');
   lines.push('.layout-two-col { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2rem; }');
   lines.push('.site-header { padding: 1rem 0; }');
-  // The row wraps: brand + menu fill line 1 and the strapline drops to its
-  // own line instead of shrinking into a sliver beside them (the squeeze
+  lines.push('.site-header > .container { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }');
+  // Row headers wrap: brand + menu fill line 1 and the strapline drops to
+  // its own line instead of shrinking into a sliver beside them (the squeeze
   // clipped long words at 360 and overlapped the nav, live replay run 19).
-  lines.push('.site-header > .container { display: flex; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; flex-wrap: wrap; }');
+  // Scoped off brand-center: its column layout already gives the nav its own
+  // row, and wrap-mode would start-align an overwide nav instead of the
+  // centered overflow sites were tuned to (site-nav e2e site-4).
+  lines.push('.site-header:not(.brand-center) > .container { flex-wrap: wrap; row-gap: 0.25rem; }');
   lines.push('.site-header.brand-center { padding: 1.75rem 0; }');
   lines.push('.site-header.brand-center > .container { flex-direction: column; align-items: center; gap: 0.75rem; }');
   lines.push('.site-header.nav-minimal { padding: 0.375rem 0; }');
@@ -93,7 +97,7 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('.site-menu > summary { list-style: none; cursor: pointer; }');
   lines.push('.site-menu > summary::-webkit-details-marker { display: none; }');
   lines.push('.site-menu > nav ul { list-style: none; margin: 0; padding: 0; display: block; }');
-  lines.push('.site-topbar > .container { display: flex; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; flex-wrap: wrap; padding-top: 0.5rem; padding-bottom: 0.5rem; }');
+  lines.push('.site-topbar > .container { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; row-gap: 0.25rem; padding-top: 0.5rem; padding-bottom: 0.5rem; }');
   lines.push('header.site-header[data-behaviour="pinned"], .site-topbar { position: sticky; top: 0; z-index: 50; }');
   lines.push('body[data-behaviour="static"] { --pinned-offset: 0; }');
   // Pinned offsets cover the tallest measured sticky chrome per variant plus
