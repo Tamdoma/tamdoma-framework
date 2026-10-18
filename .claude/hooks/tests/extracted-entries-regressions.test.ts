@@ -77,6 +77,18 @@ test('array URL fields resolve page routes rather than media files', () => {
   });
 });
 
+test('secondary pages require the metadata consumed by their prose layout', () => {
+  withLandingFixture((root: string): void => {
+    const file: string = join(root, 'data/privacy-policy.json');
+    const page: { content: string } = JSON.parse(readFileSync(file, 'utf8'));
+    writeFileSync(file, JSON.stringify({ content: page.content }));
+    const result: SpawnSyncReturns<string> = checkLanding(root);
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('privacy-policy  props-misfit meta.title');
+  });
+});
+
 test('source-backed blocks must fit the actual array Props', () => {
   const root: string = mkdtempSync(join(tmpdir(), 'extracted-props-'));
   try {
