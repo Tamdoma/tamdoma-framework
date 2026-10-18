@@ -1081,15 +1081,20 @@ async function runAstroPhase(bc: BlueprintConsumer, spec: {
   // A complaint may land after the previous dispatch returned — accept before
   // spawning so this pretool sees the accepted state, not the stale block.
   acceptOpenCheckerProblems(bc);
-  try {
-    record = await dispatchSkill(bc, 'dev-build-astro', rel, {
-      SITE: REAL_SITE_URL,
-      ...(spec.readOnly === true ? { CALL_LOG_READ_ONLY: '1' } : {}),
-    });
-  } catch (error) {
-    launchError = (error as Error).message;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      record = await dispatchSkill(bc, 'dev-build-astro', rel, {
+        SITE: REAL_SITE_URL,
+        ...(spec.readOnly === true ? { CALL_LOG_READ_ONLY: '1' } : {}),
+      });
+    } catch (error) {
+      launchError = (error as Error).message;
+    }
+    acceptOpenCheckerProblems(bc);
+    if (record === null || await waitForConsumerFile(bc, spec.logRel.startsWith('/') ? spec.logRel : '/' + spec.logRel, 15)) break;
+    // No run log landed: the session's Skill call was blocked by a late
+    // checker complaint accepted above. Retry the dispatch once.
   }
-  acceptOpenCheckerProblems(bc);
   const transcript = record === null
     ? ''
     : sessionTranscriptText(bc.consumer.root, record.session_id) + '\n' + dispatchTranscriptText(record);
@@ -1218,6 +1223,10 @@ async function runBlueprintBuildLeg(bc: BlueprintConsumer, opts: {
         reevaluateBatchOutcome(bc, run.handoffRel, logRel);
       }
       syncBatchManifest(bc, manifestRel);
+      // A checker complaint raised inside the batch re-eval window lands
+      // after the last acceptOpenCheckerProblems and would block the
+      // finalize dispatch; clear it before the finalize launch.
+      acceptOpenCheckerProblems(bc);
     }
 
     if (opts.runAssemble !== false) {
