@@ -77,6 +77,40 @@ async function main(): Promise<number> {
 		);
 		return 1;
 	}
+	// Check output paths before publishing files that would freeze this version.
+	const versionGitPrefix = path.join("renderers", RENDERER_VERSION);
+	const ignored = spawnSync(
+		"git",
+		[
+			"check-ignore",
+			...["render.js", "modules.json", ...ASSET_FILES.map((rel) => path.join("assets", rel))]
+				.map((rel) => path.join(versionGitPrefix, rel)),
+		],
+		{ encoding: "utf8", cwd: SKILL_DIR },
+	);
+	if (ignored.status !== 0 && ignored.status !== 1) {
+		console.error(
+			`HALT: FREEZE_IGNORED_FILES: git check-ignore failed: ${ignored.stderr.trim() || ignored.error}`,
+		);
+		return 1;
+	}
+	const tracked = spawnSync(
+		"git",
+		["ls-files", versionGitPrefix],
+		{ encoding: "utf8", cwd: SKILL_DIR },
+	);
+	const trackedSet = new Set(tracked.stdout.trim().split("\n"));
+	const masked = ignored.stdout
+		.trim()
+		.split("\n")
+		.filter((name) => name !== "" && !trackedSet.has(name));
+	if (masked.length > 0) {
+		console.error(
+			`HALT: FREEZE_IGNORED_FILES: gitignore masks frozen files; fix the rule and rerun:\n${masked.join("\n")}`,
+		);
+		return 1;
+	}
+
 	const build = await Bun.build({
 		entrypoints: [path.join(SKILL_DIR, "scripts", "render-bundle-entry.ts")],
 		outdir: versionDir,
@@ -120,42 +154,6 @@ async function main(): Promise<number> {
 		path.join(versionDir, "runtimes.json"),
 		`${JSON.stringify({ bun: [Bun.version] }, null, 2)}\n`,
 	);
-
-	// Closure files must be committable: an ignore rule masking a frozen file
-	// drops it from every clone while the closure hash still lists it, so the
-	// bundle crashes resolving assets/.claude/... after its chdir. A masked
-	// path stays masked after git add -f (check-ignore answers the rule, not
-	// the index), so the failure set is ignored AND not yet tracked; once the
-	// operator force-adds it, the re-run passes.
-	const versionGitPrefix = path.join("renderers", RENDERER_VERSION);
-	const ignored = spawnSync(
-		"git",
-		["check-ignore", ...Object.keys(closure).map((rel) => path.join(versionGitPrefix, rel))],
-		{ encoding: "utf8", cwd: SKILL_DIR },
-	);
-	if (ignored.status !== 0 && ignored.status !== 1) {
-		console.error(
-			`HALT: FREEZE_IGNORED_FILES: git check-ignore failed: ${ignored.stderr.trim() || ignored.error}`,
-		);
-		return 1;
-	}
-	const tracked = spawnSync(
-		"git",
-		["ls-files", versionGitPrefix],
-		{ encoding: "utf8", cwd: SKILL_DIR },
-	);
-	const trackedSet = new Set(tracked.stdout.trim().split("\n"));
-	const masked = ignored.stdout
-		.trim()
-		.split("\n")
-		.filter((name) => name !== "" && !trackedSet.has(name));
-	if (masked.length > 0) {
-		console.error(
-			`HALT: FREEZE_IGNORED_FILES: gitignore masks frozen files; git add -f them or fix the rule:\n${masked.join("\n")}`,
-		);
-		return 1;
-	}
-
 	if (!existsSync(expectationsPath)) {
 		const rec = spawnSync(
 			"bun",
