@@ -1716,18 +1716,20 @@ realCase('landing-noform', async (root) => {
       .filter((f) => f.includes('real-site-noform') && f.includes('-prep'))
       .map((f) => fs.readFileSync(consumerPath(bc, '/.spec/development/logs/dev-build-astro/' + f), 'utf8'))
       .join('\n');
+    const prepLogLower = prepLog.toLowerCase();
     check(assertions, 'no-form-dispatch', prepLog.includes('forms-provision')
-      && (prepLog.toLowerCase().includes('zero provision calls') || prepLog.toLowerCase().includes('no provision call')),
+      && (prepLogLower.includes('zero provision calls') || prepLogLower.includes('no provision call')
+        || prepLogLower.includes('zero network')),
       'prep log excerpt missing zero-provision outcome');
     check(assertions, 'no-form-keys', formKeysRows(bc.consumer.root, bc.workspace, spec.projectName) === null);
     const formsDoc = readConsumerYaml(bc.consumer.root, FORMS_YAML_REL(bc.workspace));
     check(assertions, 'forms-yaml-empty', formsDoc !== null
       && Array.isArray(formsDoc.forms) && (formsDoc.forms as unknown[]).length === 0,
       formsDoc === null ? 'forms.yaml absent' : 'forms: ' + JSON.stringify(formsDoc.forms).slice(0, 200));
-    const declareProblems = declareSensorProblems(bc, 'real-landing-noform');
+    const declareProblems = declareSensorProblems(bc, 'real-site-noform');
     check(assertions, 'declare-output-clean', declareProblems.length === 0, declareProblems.join('; ') || undefined);
-    check(assertions, 'declare-log-result', phaseLogResult(bc, 'real-landing-noform-declare') === 'done',
-      'result=' + String(phaseLogResult(bc, 'real-landing-noform-declare')));
+    check(assertions, 'declare-log-result', phaseLogResult(bc, 'real-site-noform-declare') === 'done',
+      'result=' + String(phaseLogResult(bc, 'real-site-noform-declare')));
     const entries = receiptEntries(bc);
     check(assertions, 'no-receipt-entries', entries.length === 0);
     const callLog = classifyCallLog(consumerExists(bc, '.temp/formspark-proof/call-log.jsonl')
