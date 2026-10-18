@@ -38,7 +38,7 @@
    "markdownFields": [
     "body"
    ],
-   "notes": "Variant data-section=\"cta\". Writer content adds the H3 subheading and the /contact/ link, both rendered. The link uses text-role-link with border-current so it stays within the closed role vocabulary on any declared surface. Not image-eligible: action block, a photo would not change the layout."
+   "notes": "Variant data-section=\"cta\". Writer content adds the H3 subheading and the /contact/ link, both rendered. The link uses text-role-link with border-current so it stays within the closed role vocabulary on any declared surface. Not image-eligible: action block, a photo would not change the layout. Carries an action prop (ctaHref: a real route or same-page fragment) the composition binds; the markdown body prop is not the whole contract."
   },
   "comp-hero-home": {
    "astroComponent": "",
@@ -114,7 +114,7 @@
    "markdownFields": [
     "body"
    ],
-   "notes": "Landing offer form: fields (name, restaurant, POS system, email), submit label and delivery action; carries the cta action contract a form section needs."
+   "notes": "Landing offer form: fields (name, restaurant, POS system, email), submit label and delivery action; carries the cta action contract a form section needs. Action props: action (delivery endpoint or fragment) and submitLabel, bound by the composition."
   }
  },
  "pageComposition": {
