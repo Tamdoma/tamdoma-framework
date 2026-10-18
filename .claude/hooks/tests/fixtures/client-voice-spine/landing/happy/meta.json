@@ -1,14 +1,14 @@
 {
   "case": "happy",
   "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts --case happy",
-  "source_revision": "38817c1626923ef1044b6085956690df84190f7e",
-  "recorded_at": "2026-10-18T00:32:05.476Z",
+  "source_revision": "d9e163443222bd2d7be789a99baa80fb58cbdc3a",
+  "recorded_at": "2026-10-18T01:08:04.603Z",
   "claude_version": "2.1.302 (Claude Code)",
   "blueprint": "advertising-landing-page",
   "artifact_root": ".spec (recorded under artifacts/)",
   "workspace": "landing-pages",
   "project": "month-end-close-review",
-  "case_wall_ms": 698573,
+  "case_wall_ms": 835707,
   "sessions": [
     {
       "label": "research",
@@ -16,9 +16,9 @@
       "phase": "info-gathering-research",
       "handoff_rel": ".spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-info-gathering-research-001.json",
       "operator_values": "01-research/operator-values.json",
-      "session_id": "ca9f49a4-7a97-4dbe-a1e4-08bacd3d5351",
-      "wall_ms": 351351,
-      "total_cost_usd": 1.9658504,
+      "session_id": "1cbe88d1-2e15-4bb2-96a1-742e1743faaa",
+      "wall_ms": 505497,
+      "total_cost_usd": 2.4461916999999995,
       "expected_child": {
         "model": "claude-opus-5-5",
         "effort": "medium"
@@ -30,9 +30,9 @@
       "phase": "copy-prep",
       "handoff_rel": ".spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-prep-001.json",
       "operator_values": "02-copy-prep/operator-values.json",
-      "session_id": "8f57c111-96f4-4183-8def-7870e4521809",
-      "wall_ms": 155151,
-      "total_cost_usd": 0.5702567000000001,
+      "session_id": "306e1d27-90c1-4ca9-8cdd-ef10ddb20a2f",
+      "wall_ms": 134133,
+      "total_cost_usd": 0.5360424,
       "expected_child": {
         "model": "claude-sonnet-5-5",
         "effort": "high"
@@ -44,9 +44,9 @@
       "phase": "copy-execution",
       "handoff_rel": ".spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-execution-001.json",
       "operator_values": "03-copy-execution/operator-values.json",
-      "session_id": "a0fc3a8d-ebd0-412e-94fb-867b16570a70",
-      "wall_ms": 119120,
-      "total_cost_usd": 0.4988928000000001,
+      "session_id": "0378ce0c-8caf-4c84-9689-0c3d68cd65e4",
+      "wall_ms": 99097,
+      "total_cost_usd": 0.43533050000000006,
       "expected_child": {
         "model": "claude-sonnet-5-5",
         "effort": "high"
@@ -58,9 +58,9 @@
       "phase": "copy-verify",
       "handoff_rel": ".spec/workspaces/landing-pages/orchestrator/handoffs/landing-happy-copy-verify-001.json",
       "operator_values": "04-copy-verify/operator-values.json",
-      "session_id": "152bd76e-7b66-49ff-9a00-1c0c4c093974",
-      "wall_ms": 72069,
-      "total_cost_usd": 0.6184451,
+      "session_id": "673875d2-1c8c-4a4e-92c8-9a62bddb8db6",
+      "wall_ms": 96102,
+      "total_cost_usd": 0.6516162999999999,
       "expected_child": {
         "model": "claude-opus-5-5",
         "effort": "medium"

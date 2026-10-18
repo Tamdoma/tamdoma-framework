@@ -1,14 +1,2 @@
 DONE
 Log: /.spec/workspaces/landing-pages/logs/writing/write-draft-landing-copy/2026-10-18-month-end-close-review-happy-execution.md
-
-The deliverables are in `/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/month-end-close-review/`:
-- `landing-page.md`
-- `disclaimer.md`
-- `privacy-policy.md`
-- `field-mapping.md`
-
-Flags for the owner:
-- **Fixture data:** The testimonials and business info are marked "FIXTURE: invented. Never publish." The copy is draft only until the owner confirms the testimonials, client count and founding year.
-- **Silent records:** The records say nothing about how books are handed over, access, confidentiality, turnaround time, what happens after the review, or which month to choose. The page makes no claim on any of them.
-- **Contact and vendor:** No contact channel is recorded, so the privacy policy says to reply to any message Ledgerline sends. It also names no form vendor. Both legal pages need owner review.
-- **Field mapping:** I dropped the template's phone row because the brief's form has no phone field. I added `restaurant` and `pos_system` rows instead.
