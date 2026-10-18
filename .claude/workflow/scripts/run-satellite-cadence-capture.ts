@@ -423,11 +423,41 @@ async function runSessionPhase(
   return record;
 }
 
-// The outcome store records attempts idempotently per attempt_id (the
-// handoff id): a re-dispatch under the same handoff file is ignored, and
-// the stale attempt-1 artifact_revision keeps failing coverage on hash
-// drift. Before re-dispatching a handoff, drop its recorded unit records
-// so the retry's artifacts record fresh.
+// The outcome store never deletes records: a unit whose recorded
+// artifact_revision drifts from the bytes on disk (a sibling worker's
+// shared-file rewrite, or a retry under the same attempt_id that the
+// store dedups away) stays stale forever and fails manifest coverage on
+// every resume. A batch drive first drops every record whose recorded
+// hashes no longer match the files, so coverage names exactly the
+// genuinely redeliverable units — the same verdict the evaluator reaches,
+// made durable. Then, for each pending handoff about to re-dispatch, its
+// own attempt records are dropped too: the store's per-attempt_id
+// idempotence would otherwise ignore the retry and keep the pre-retry
+// hashes.
+function dropStaleOutcomeRecords(consumerRoot: string, manifestRel: string): void {
+  const manifestAbs = path.join(consumerRoot, manifestRel.replace(/^\/+/, ''));
+  const storeAbs = path.join(path.dirname(manifestAbs), 'unit-outcomes.json');
+  if (!fs.existsSync(storeAbs)) return;
+  const store = JSON.parse(fs.readFileSync(storeAbs, 'utf8')) as {
+    requests?: Record<string, { units?: Record<string, { attempt_id?: string; attempts?: { attempt_id?: string }[]; artifact_revision?: Record<string, string> }> }>;
+  };
+  const fresh = (record: { artifact_revision?: Record<string, string> }): boolean =>
+    Object.entries(record.artifact_revision ?? {}).every(([declared, hash]) => {
+      const file = path.join(consumerRoot, declared.replace(/^\/+/, ''));
+      return fs.existsSync(file) && sha256File(file) === hash;
+    });
+  let changed = false;
+  for (const request of Object.values(store.requests ?? {})) {
+    for (const [unitId, record] of Object.entries(request.units ?? {})) {
+      if (!fresh(record)) {
+        delete request.units![unitId];
+        changed = true;
+      }
+    }
+  }
+  if (changed) fs.writeFileSync(storeAbs, JSON.stringify(store, null, 2) + '\n');
+}
+
 function dropStaleUnitRecords(consumerRoot: string, handoffDirAbs: string, handoffFile: string): void {
   const handoff = JSON.parse(fs.readFileSync(path.join(handoffDirAbs, handoffFile), 'utf8')) as {
     id?: unknown;
@@ -472,9 +502,32 @@ async function runBatchPhase(
   if (handoffFiles.length === 0) {
     throw new Error(phaseName + ': no batch handoffs under ' + handoffDirAbs);
   }
+  dropStaleOutcomeRecords(ctx.consumer.root, manifestRel);
   // Handoffs that finished an earlier attempt hold a DONE log at their
   // declared log_path; the log-collision gate refuses a re-dispatch, so a
-  // resumed batch phase re-dispatches only unfinished work.
+  // resumed batch phase re-dispatches only unfinished work — a handoff
+  // whose DONE log survived while one of its units was dropped must lose
+  // the log too, or the gate keeps its stale units undispatchable.
+  const outcomeStoreAbs = path.join(path.dirname(path.join(ctx.consumer.root, manifestRel)), 'unit-outcomes.json');
+  const outcomeUnits = fs.existsSync(outcomeStoreAbs)
+    ? (JSON.parse(fs.readFileSync(outcomeStoreAbs, 'utf8')) as {
+        requests?: Record<string, { units?: Record<string, unknown> }>;
+      }).requests ?? {}
+    : {};
+  const recordedUnits = new Set(Object.values(outcomeUnits).flatMap((r) => Object.keys(r.units ?? {})));
+  for (const file of handoffFiles) {
+    const handoff = JSON.parse(fs.readFileSync(path.join(handoffDirAbs, file), 'utf8')) as {
+      work?: { items?: { unit_id?: unknown }[] };
+      outputs?: { log_path?: unknown };
+    };
+    const declared = handoff.outputs?.log_path;
+    if (typeof declared !== 'string') continue;
+    const logAbs = path.join(ctx.consumer.root, declared.replace(/^\/+/, ''));
+    const done = fs.existsSync(logAbs) && /^result:[ \t]*DONE/m.test(fs.readFileSync(logAbs, 'utf8'));
+    const ownsUnrecorded = (handoff.work?.items ?? []).some((item) =>
+      typeof item.unit_id === 'string' && !recordedUnits.has(item.unit_id));
+    if (done && ownsUnrecorded) fs.rmSync(logAbs);
+  }
   const pendingFiles = handoffFiles.filter((file) => {
     const handoff = JSON.parse(fs.readFileSync(path.join(handoffDirAbs, file), 'utf8')) as {
       outputs?: { log_path?: unknown };
