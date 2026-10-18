@@ -213,11 +213,10 @@ export const execNetworkInit = async (ctx: RunCtx): Promise<string> => {
   return 'ledger ' + ledger._schema_version + ', ' + ledger.sites.length + ' sites planned';
 };
 
-// A fresh plan reads 00-network/dilutor-eligibility.json and the sandbox has
-// no recorded judgment, so every planned page accepts every frozen citation,
-// written through the real producer pieces.
 export const execDilutorFit = async (ctx: RunCtx): Promise<string> => {
   const net00 = join(ctx.artifactRoot, '00-network');
+  const eligibilityPath: string = join(net00, 'dilutor-eligibility.json');
+  if (existsSync(eligibilityPath)) return 'recorded eligibility: ' + eligibilityPath;
   const { boundFitInput, writeJsonFile } = await import(join(REPO, '.claude', 'skills', 'arch-discover-providers', 'scripts', 'dilutor-fit.ts'));
   const { buildEligibilityFile } = await import(join(REPO, '.claude', 'skills', 'arch-plan-satellite-network', 'scripts', 'dilutor-contract.ts'));
   const bound = await boundFitInput(join(ctx.controlRoot, 'satellite-network-config.json'), net00, join(ctx.controlRoot, 'ledger.json'));
@@ -226,7 +225,7 @@ export const execDilutorFit = async (ctx: RunCtx): Promise<string> => {
     { pages: bound.input.pages.map((page) => ({ site_id: page.site_id, slug: page.slug, eligible })) },
     bound.input, FROZEN, bound.networkId
   );
-  writeJsonFile(join(net00, 'dilutor-eligibility.json'), file);
+  writeJsonFile(eligibilityPath, file);
   return 'eligible pages: ' + file.pages.length;
 };
 
@@ -235,6 +234,23 @@ export const execDilutorFitAssert = async (ctx: RunCtx): Promise<string> => {
   const file = join(ctx.artifactRoot, '00-network', 'dilutor-eligibility.json');
   if (!existsSync(file)) throw new Error('ELIGIBILITY_MISSING: ' + file);
   const doc = mod.loadDilutorEligibility(file);
+  const { boundFitInput } = await import(join(REPO, '.claude', 'skills', 'arch-discover-providers', 'scripts', 'dilutor-fit.ts'));
+  const bound = await boundFitInput(join(ctx.controlRoot, 'satellite-network-config.json'), join(ctx.artifactRoot, '00-network'), join(ctx.controlRoot, 'ledger.json'));
+  mod.assertFitCurrent(doc, {
+    configHash: bound.input.binding.config_sha256,
+    pagesHash: bound.input.binding.pages_sha256,
+    citationsSha256: bound.input.binding.citations_sha256
+  });
+  const eligible: Map<string, Set<string>> = mod.eligibleBySlug(doc);
+  for (const site of SITES) {
+    const dilutors = readJson<import('../../../../skills/arch-plan-satellite-network/scripts/link-allocator').DilutorsFile>(join(siteRoot(ctx, site), '04-content', 'dilutors.json'));
+    for (const page of dilutors.pages) {
+      const key: string = site.site_id + '/' + page.slug;
+      for (const entry of page.dilutors) {
+        if (!eligible.get(key)?.has(entry.url)) throw new Error('DILUTOR_FIT_INELIGIBLE: ' + key + ': ' + entry.url);
+      }
+    }
+  }
   return 'eligibility ' + doc.pages.length + ' pages, binding ' + doc.binding.config_sha256.slice(0, 12);
 };
 
