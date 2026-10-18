@@ -18,8 +18,8 @@
           "sources": ["hero"],
           "component": "comp-hero",
           "props": {
-            "eyebrow": { "ref": "hero#plumbing-repair" },
-            "heading": { "ref": "hero#paragraph-1" }
+            "eyebrow": { "ref": "hero" },
+            "heading": { "ref": "hero" }
           },
           "shown": ["eyebrow", "heading"]
         }
