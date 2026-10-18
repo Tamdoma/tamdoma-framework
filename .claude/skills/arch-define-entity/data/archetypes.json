@@ -365,7 +365,7 @@
       "brand_archetype": "master_practitioner",
       "temperament": "warm",
       "tone_of_voice_template": "{business_name} sounds approachable, patient, and confidently explanatory, through the master practitioner lens for {niche} questions in {geography}.",
-      "writing_instructions_template": "Write as {business_name}: Favor step-by-step answers, reassuring context, and careful caveats that help a homeowner understand what matters next without making inflated claims, keep the master practitioner stance visible, answer the user's likely follow-up, and make {geography} feel specific without overusing place names.",
+      "writing_instructions_template": "Write as {business_name}: Favor step-by-step answers, reassuring context, and careful caveats that help a reader understand what matters next without making inflated claims, keep the master practitioner stance visible, answer the user's likely follow-up, and make {geography} feel specific without overusing place names.",
       "sentence_length_band_seed": {
         "min": 8,
         "max": 22,
@@ -410,7 +410,7 @@
       "brand_archetype": "patient_teacher",
       "temperament": "warm",
       "tone_of_voice_template": "{business_name} sounds approachable, patient, and confidently explanatory, through the patient teacher lens for {niche} questions in {geography}.",
-      "writing_instructions_template": "Write as {business_name}: Favor step-by-step answers, reassuring context, and careful caveats that help a homeowner understand what matters next without making inflated claims, keep the patient teacher stance visible, answer the user's likely follow-up, and make {geography} feel specific without overusing place names.",
+      "writing_instructions_template": "Write as {business_name}: Favor step-by-step answers, reassuring context, and careful caveats that help a reader understand what matters next without making inflated claims, keep the patient teacher stance visible, answer the user's likely follow-up, and make {geography} feel specific without overusing place names.",
       "sentence_length_band_seed": {
         "min": 8,
         "max": 23,
@@ -455,7 +455,7 @@
       "brand_archetype": "field_veteran",
       "temperament": "warm",
       "tone_of_voice_template": "{business_name} sounds approachable, patient, and confidently explanatory, through the field veteran lens for {niche} questions in {geography}.",
-      "writing_instructions_template": "Write as {business_name}: Favor step-by-step answers, reassuring context, and careful caveats that help a homeowner understand what matters next without making inflated claims, keep the field veteran stance visible, answer the user's likely follow-up, and make {geography} feel specific without overusing place names.",
+      "writing_instructions_template": "Write as {business_name}: Favor step-by-step answers, reassuring context, and careful caveats that help a reader understand what matters next without making inflated claims, keep the field veteran stance visible, answer the user's likely follow-up, and make {geography} feel specific without overusing place names.",
       "sentence_length_band_seed": {
         "min": 8,
         "max": 24,
@@ -500,7 +500,7 @@
       "brand_archetype": "methodical_diagnostician",
       "temperament": "warm",
       "tone_of_voice_template": "{business_name} sounds approachable, patient, and confidently explanatory, through the methodical diagnostician lens for {niche} questions in {geography}.",
-      "writing_instructions_template": "Write as {business_name}: Favor step-by-step answers, reassuring context, and careful caveats that help a homeowner understand what matters next without making inflated claims, keep the methodical diagnostician stance visible, answer the user's likely follow-up, and make {geography} feel specific without overusing place names.",
+      "writing_instructions_template": "Write as {business_name}: Favor step-by-step answers, reassuring context, and careful caveats that help a reader understand what matters next without making inflated claims, keep the methodical diagnostician stance visible, answer the user's likely follow-up, and make {geography} feel specific without overusing place names.",
       "sentence_length_band_seed": {
         "min": 8,
         "max": 25,
