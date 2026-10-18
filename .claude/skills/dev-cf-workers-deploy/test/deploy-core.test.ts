@@ -868,6 +868,9 @@ const prepareReviewDeployFixture = async (fixture: Fixture): Promise<void> => {
     ...config,
     builds: { ...config.builds, production_trigger_uuid: "production-trigger-1" },
   });
+  // The post-commit media-kit HEAD assert reads the committed tree: fixtures
+  // need a real HEAD carrying the kit files that prep installed.
+  await commitFixtureProject(fixture, "site");
 };
 
 const reviewBuildClient = (status: "success" | "failed" = "success", events: string[] = []): CfRestClient => {
@@ -9729,9 +9732,6 @@ describe("uploads record and kit", () => {
   test("review_deploy commit list carries both kit files and halts on committed drift before the push", async () => {
     const fixture = await createFixture("upload-review-commit-list");
     await prepareUploadReviewFixture(fixture);
-    await initProjectGit(fixture);
-    await gitInProject(fixture.projectRoot, ["add", "-A"]);
-    await gitInProject(fixture.projectRoot, ["commit", "-qm", "site"]);
     await writeFile(path.join(fixture.projectRoot, "upload-settings.json"), "{}\n");
     await gitInProject(fixture.projectRoot, ["add", "upload-settings.json"]);
     await gitInProject(fixture.projectRoot, ["commit", "-qm", "drifted kit"]);
@@ -11227,7 +11227,6 @@ test.each(["bring_up", "bring_up_head", "review_deploy", "go_live"] as const)("%
     await expect(runBringUp(repoRelativePath(fixture.bringUpHandoffPath))).rejects.toMatchObject({ code: "MEDIA_KIT_MISMATCH" });
   } else if (phase === "review_deploy") {
     await prepareReviewDeployFixture(fixture);
-    await commitFixtureProject(fixture, "site");
     await expect(runReviewDeploy(repoRelativePath(fixture.reviewDeployHandoffPath), {
       ...successfulReviewDependencies(),
       commitExactFiles: async (input) => {

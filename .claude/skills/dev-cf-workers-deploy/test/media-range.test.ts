@@ -1,12 +1,11 @@
 import { afterAll, expect, test } from "bun:test";
+import { createServer } from "node:http";
 import { cp, mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import os from "node:os";
 // @ts-expect-error untyped .mjs shared library, loadable by Node and Bun without a build step
 import { createFixtureRoot } from "../../_shared/libraries/fixture-install/index.mjs";
-// @ts-expect-error untyped kit module under test, loadable without a build step
-import { serveMediaRange } from "../kit/media-range.mjs";
 import uploadKitSettings from "../kit/upload-settings.json";
 
 // The routing contract the renderers must emit: the literal expected list, so a
@@ -194,41 +193,78 @@ test("media entry routing keeps non-media paths assets-first", async () => {
 });
 
 test("serveMediaRange streams the window and cancels the source before it ends", async () => {
-  const file = await clipBytes();
+  // FixedLengthStream exists only inside workerd, so this proof runs the media
+  // entry through Miniflare with ASSETS bound to an external HTTP service. A
+  // function binding buffers its response body across the bridge, which would
+  // hide streaming and cancellation; a real socket preserves backpressure, so
+  // a server writing 4MB in chunks stops early only if the reader stops.
+  const file = Buffer.alloc(4 * 1024 * 1024, (index) => index % 251);
   const chunks = 64;
-  const chunkSize = Math.ceil(file.length / chunks);
-  const perFetch: { pulls: number; cancelled: boolean }[] = [];
-  const stub = {
-    ASSETS: {
-      async fetch(_request: Request): Promise<Response> {
-        const state = { pulls: 0, cancelled: false };
-        perFetch.push(state);
-        return new Response(
-          new ReadableStream<Uint8Array>({
-            pull(controller) {
-              state.pulls += 1;
-              const start = (state.pulls - 1) * chunkSize;
-              if (start >= file.length) {
-                controller.close();
-                return;
-              }
-              controller.enqueue(file.slice(start, start + chunkSize));
-            },
-            cancel() { state.cancelled = true; },
-          }),
-          { status: 200, headers: { "content-type": "video/mp4", "content-length": String(file.length), etag: '"clip-1"' } },
-        );
-      },
-    },
-  };
-  const response = await serveMediaRange(new Request(`https://site.example${MEDIA_PATH}`, { headers: { Range: "bytes=0-1023" } }), stub);
-  expect(response.status).toBe(206);
-  expect(new Uint8Array(await response.arrayBuffer())).toEqual(file.slice(0, 1024));
-  const windowFetch = perFetch.at(-1)!;
-  expect(windowFetch.cancelled).toBe(true);
-  // A buffering implementation pulls all 64 chunks of its window fetch before
-  // the body resolves; streaming stops at the window (9 chunks of 129 bytes).
-  expect(windowFetch.pulls).toBeLessThan(chunks);
+  const chunkSize = file.length / chunks;
+  const perFetch: { sent: number; cancelled: boolean }[] = [];
+  const server = createServer((request, response) => {
+    const state = { sent: 0, cancelled: false };
+    perFetch.push(state);
+    request.on("aborted", () => { state.cancelled = true; });
+    response.writeHead(200, {
+      "content-type": "video/mp4",
+      "content-length": String(file.length),
+      etag: '"clip-1"',
+    });
+    const write = async (): Promise<void> => {
+      while (state.sent < chunks && !response.destroyed) {
+        const start = state.sent * chunkSize;
+        if (!response.write(file.subarray(start, start + chunkSize))) {
+          await new Promise((resolve) => response.once("drain", resolve));
+        }
+        state.sent += 1;
+      }
+      if (!response.destroyed) response.end();
+    };
+    void write();
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const workerDir = await mkdtemp(path.join(os.tmpdir(), "media-range-worker-"));
+  for (const name of ["media-range.mjs", "media-worker.mjs"]) {
+    await cp(path.join(KIT_DIR, name), path.join(workerDir, name));
+  }
+  await writeFile(path.join(workerDir, "entry.mjs"), 'export { default } from "./media-worker.mjs";\n');
+  const bundle = await Bun.build({
+    entrypoints: [path.join(workerDir, "entry.mjs")],
+    target: "browser",
+    format: "esm",
+  });
+  if (!bundle.success) {
+    throw new Error(`worker bundle failed: ${bundle.logs.join("\n")}`);
+  }
+  const script = await bundle.outputs[0].text();
+  const address = server.address() as { port: number };
+  const mf = new Miniflare(
+    convertV4MiniflareOptions({
+      script,
+      modules: true,
+      compatibilityDate: "2026-09-01",
+      serviceBindings: { ASSETS: { external: { address: `127.0.0.1:${address.port}`, http: {} } } },
+    }),
+  );
+  try {
+    const origin = await mf.ready;
+    const response = await fetch(new URL(MEDIA_PATH, origin), { headers: { Range: "bytes=0-1023" } });
+    expect(response.status).toBe(206);
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(file.subarray(0, 1024));
+    // The abort lands on the origin socket asynchronously after the window
+    // closes; give workerd a beat before asserting.
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    const windowFetch = perFetch.at(-1)!;
+    expect(windowFetch.cancelled).toBe(true);
+    // A buffering implementation drains all 64 chunks before the body
+    // resolves; streaming stops after the 1024-byte window is emitted.
+    expect(windowFetch.sent).toBeLessThan(chunks);
+  } finally {
+    await mf.dispose();
+    server.close();
+    await rm(workerDir, { recursive: true, force: true });
+  }
 });
 
 test("ranged GET preserves the window Content-Length through workerd", async () => {
