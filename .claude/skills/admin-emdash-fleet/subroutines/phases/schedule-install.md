@@ -31,12 +31,13 @@ bun .claude/skills/admin-emdash-fleet/scripts/run-schedule-install.ts --fleet <a
 
 The script, in order:
 
-1. Reads `loginctl show-user <user> -p Linger` and halts unless it is exactly `Linger=yes`. No file is written before this passes.
-2. Writes the `emdash-fleet-backup` and `emdash-fleet-health` service and timer units under `~/.config/systemd/user/`. The backup timer fires daily at `03:00:00 UTC` and the health timer fires hourly; both are UTC with `Persistent=true`.
+1. Refuses a repo or fleet path containing a backslash, naming the path. Refuses a captured PATH on which `bun`, `node`, `python3` or `git` does not resolve, naming the tool. Reads `loginctl show-user <user> -p Linger` and halts unless it is exactly `Linger=yes`. No file is written before these pass.
+2. Writes the `emdash-fleet-backup` and `emdash-fleet-health` service and timer units under `~/.config/systemd/user/`. Each service quotes every ExecStart argument, doubles `%` in WorkingDirectory and carries `Environment="PATH=..."` captured at install with Bun's directory first. The backup timer fires daily at `03:00:00 UTC` and the health timer fires hourly; both are UTC with `Persistent=true`.
 3. Runs `systemctl --user daemon-reload`.
-4. For each unit pair: runs `systemctl --user enable --now <timer>`, reads `systemctl --user list-timers <timer>` and requires the timer with a next run, starts the service once (blocking), then reads `systemctl --user show <service> -p Result -p ExecMainStatus` requiring `Result=success` and `ExecMainStatus=0`. The health service's first run is a real hourly health check.
+4. Starts each service once (blocking) and reads `systemctl --user show <service> -p Result -p ExecMainStatus` requiring `Result=success` and `ExecMainStatus=0`. The health service's first run is a real hourly health check.
+5. Only after both service checks pass: for each unit pair, runs `systemctl --user enable --now <timer>`, reads `systemctl --user list-timers <timer>` and requires the timer with a next run. A failed check enables no timer and never disables one that was already enabled.
 
-The unit carries no credentials. Each site's backup loads its own client repo `.env`, and the runner passes only ordinary variables (`PATH`, `HOME` and similar) to it. The unit paths point at the checkout that runs this script, so run it from the checkout that will stay, not from a worktree.
+The unit carries no credentials beyond the captured PATH. Each site's backup loads its own client repo `.env`, and the runner passes only ordinary variables (`PATH`, `HOME` and similar) to it. The unit paths point at the checkout that runs this script, so run it from the checkout that will stay, not from a worktree. When the checkout moves, re-run this script from the new location before removing the old one. When Bun or another runtime moves, re-run this script with the new runtime on PATH before removing the old runtime.
 
 ## Outputs
 
