@@ -754,13 +754,17 @@ function drawReport(preview: DrawPreview): string[] {
 }
 
 // A bound artifact gates page by page like allocateEligibleDilutors; without
-// one (build mode before the fit step) the only evaluable bound is the
-// preview's per-site citation supply.
-function shortageLines(preview: DrawPreview, verdict: EvidenceVerdict): string[] {
+// one (build mode before the fit step) the only evaluable bound is per-page
+// need against the whole citation supply — aggregate supply is not a bound
+// because eligible URLs are reused across pages.
+function shortageLines(preview: DrawPreview, verdict: EvidenceVerdict, citationCount: number): string[] {
   if (verdict.kind !== 'bound') {
-    return preview.sites.flatMap((site) => site.dilutor_shortage === undefined
-      ? []
-      : [`${site.site_id}: need ${site.dilutor_shortage.needed} candidates ${site.dilutor_shortage.available}`]);
+    return preview.sites.flatMap((site) => (site.sitemap?.pages ?? []).flatMap((page) => {
+      const need = site.dilutor_counts?.[page.slug] ?? 0;
+      return need > citationCount
+        ? [`${site.site_id}/${page.slug}: subject ${page.subject ?? page.display_title} need ${need} candidates ${citationCount}`]
+        : [];
+    }));
   }
   const eligible = eligibleBySlug(verdict.file);
   return preview.sites.flatMap((site) => (site.sitemap?.pages ?? []).flatMap((page) => {
@@ -805,10 +809,11 @@ async function parityGate(args: ParityGateArgs): Promise<number> {
   const cycles = (ledger?.update_cycles as unknown[] | undefined) ?? [];
   if (cycles.length > 0) return 0;
 
+  const citationsBytes = readFileSync(join(args.artifactRoot, '00-network', 'citations.json'));
   const verdict = evidenceVerdict(join(args.outputDir, 'dilutor-eligibility.json'), {
     configHash: configHashValue,
     pagesHash: pagesHash(preview.sites),
-    citationsSha256: sha256(readFileSync(join(args.artifactRoot, '00-network', 'citations.json')))
+    citationsSha256: sha256(citationsBytes)
   });
   if (verdict.kind !== 'bound' && args.mode === 'check') {
     args.stdout(verdict.kind === 'missing'
@@ -816,7 +821,8 @@ async function parityGate(args: ParityGateArgs): Promise<number> {
       : verdict.kind === 'invalid' ? `INVALID ${verdict.message}\n` : `STALE ${verdict.axis}\n`);
     return 4;
   }
-  const shortages = shortageLines(preview, verdict);
+  const citationCount = (JSON.parse(citationsBytes.toString('utf8')) as { citations?: unknown[] }).citations?.length ?? 0;
+  const shortages = shortageLines(preview, verdict, citationCount);
   if (shortages.length > 0) throw new HaltError('POOL_FIT_SHORTAGE', shortages.join('\n'));
   return 0;
 }
