@@ -106,9 +106,20 @@ test("the smoke fetches every emitted page URL exactly once", async () => {
   expect(seen).toHaveLength(routes.length);
 });
 
+// One emitted indexable page route, proven by its self-canonical link so the
+// negative cases below can never silently target a route the fixture dropped.
+const selfCanonicalPage = async (dist: string): Promise<string> => {
+  for (const route of await expectedRoutes(dist)) {
+    const file = path.join(dist, route === "/" ? "index.html" : `${route.slice(1)}/index.html`);
+    const html = await readFile(file, "utf8");
+    if (html.includes(`rel="canonical" href="${ORIGIN}${route === "/" ? "/" : route}"`)) return route;
+  }
+  throw new Error("fixture dist has no self-canonical page");
+};
+
 test("a redirecting emitted URL halts the smoke naming the URL and status", async () => {
   const dist = await makeDist("redirect");
-  const broken = "/custom-shower-systems-and-body-sprays/pie-allen";
+  const broken = await selfCanonicalPage(dist);
   const { fetch } = serveDist(dist, {
     [broken]: { status: 307, location: `${ORIGIN}${broken}` },
   });
@@ -123,12 +134,14 @@ test("a redirecting emitted URL halts the smoke naming the URL and status", asyn
 
 test("a page whose canonical is not itself halts the smoke", async () => {
   const dist = await makeDist("canonical");
-  const page = "/products-we-use";
-  const file = path.join(dist, "products-we-use", "index.html");
-  const doctored = (await readFile(file, "utf8")).replace(
+  const page = await selfCanonicalPage(dist);
+  const file = path.join(dist, page === "/" ? "index.html" : `${page.slice(1)}/index.html`);
+  const original = await readFile(file, "utf8");
+  const doctored = original.replace(
     `<link rel="canonical" href="${ORIGIN}${page}">`,
     `<link rel="canonical" href="${ORIGIN}/other-page">`,
   );
+  expect(doctored).not.toBe(original);
   const { fetch } = serveDist(dist, { [page]: { status: 200, html: doctored } });
   const error = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config }, { fetch }).then(
     () => { throw new Error("expected the smoke to halt"); },
