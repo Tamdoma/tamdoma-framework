@@ -542,6 +542,29 @@ test('two labels on one account halt with no writes', async () => {
   expect(existsSync(seedsPath), 'the halt must not write the seeds').toBe(false);
 });
 
+test('repeated pool labels resolving to one account halt with no writes', async () => {
+  resetRoots();
+  const config: SatelliteNetworkConfig = testConfig({
+    sites: [
+      schemaSite('site-1', { mode: 'new', preferred_name: 'one.example' }),
+      schemaSite('site-2', { mode: 'new', preferred_name: 'two.example' }),
+      schemaSite('site-3', { mode: 'new', preferred_name: 'three.example' })
+    ]
+  });
+  const pool: SatelliteHostingPoolEntry[] = poolEntries(4);
+  pool[1].cf_hosting_label = pool[0].cf_hosting_label;
+  config.infrastructure = { ...config.infrastructure, cf_hosting_pool: pool };
+  const configPath: string = writeConfig(config);
+  const inputBytes: Buffer = readFileSync(configPath);
+  const message: string = await haltMessage(configPath);
+  expect(message.includes('INIT_HOSTING_ACCOUNT_COLLISION'), 'the written labels must resolve to distinct accounts, got: ' + message).toBe(true);
+  expect(message.includes('site-1') && message.includes('site-2'), 'the halt should name the colliding sites, got: ' + message).toBe(true);
+  expect(message.includes('acct-a') && message.includes('account-a'), 'the halt should name the resolved label and account, got: ' + message).toBe(true);
+  expect(readFileSync(configPath).equals(inputBytes), 'the halt must leave the config byte-identical').toBe(true);
+  expect(existsSync(ledgerPath), 'the halt must not create the ledger').toBe(false);
+  expect(existsSync(seedsPath), 'the halt must not write the seeds').toBe(false);
+});
+
 test('an override naming a label absent from the pool halts with no writes', async () => {
   resetRoots();
   const config = testConfig({
