@@ -23,6 +23,10 @@ export type DeployAccount = {
 
 export type EmdashPlacement = { mode: "smart" };
 
+export const EMDASH_LOCATION_HINTS = ["wnam", "enam", "weur", "eeur", "apac", "oc"] as const;
+
+export type EmdashLocationHint = (typeof EMDASH_LOCATION_HINTS)[number];
+
 export type EmdashResources = {
   d1_database_id?: string;
   session_kv_id?: string;
@@ -37,6 +41,7 @@ export type EmdashConfig = {
   site_url: string;
   bun_version: string;
   alert_inbox: string;
+  location?: EmdashLocationHint;
   resources?: EmdashResources;
 };
 
@@ -188,6 +193,12 @@ export const PROJECT_DEPLOY_OWNED_REGIONS = {
     owner: "bring_up",
     writers: ["bring_up"],
   },
+  emdash_location: {
+    path: ["worker", "emdash", "location"],
+    presence: "optional",
+    owner: "prep",
+    writers: ["prep"],
+  },
   uploads: {
     path: ["worker", "uploads"],
     presence: "optional",
@@ -281,6 +292,7 @@ export type PrepHandoff = BaseHandoff & {
     runtime?: "static" | "emdash";
     emdash_placement?: EmdashPlacement;
     emdash_alert_inbox?: string;
+    emdash_location?: EmdashLocationHint;
     dry_run?: boolean;
   };
 };
@@ -511,6 +523,7 @@ export type BringUpEvidence = {
   };
   emdash_secret_names?: string[];
   emdash_bun_version?: string;
+  emdash_d1_location?: string | null;
   preview_trigger_removed?: boolean;
   first_response_seconds?: number;
   emdash_entry_proof?: EmdashEntryProof;

@@ -69,6 +69,7 @@
             "site_url": { "type": "string" },
             "bun_version": { "type": "string" },
             "alert_inbox": { "type": "string" },
+            "location": { "enum": ["wnam", "enam", "weur", "eeur", "apac", "oc"] },
             "resources": {
               "type": "object",
               "properties": {
