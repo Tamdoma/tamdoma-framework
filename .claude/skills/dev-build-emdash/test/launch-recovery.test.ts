@@ -260,6 +260,31 @@ test("recovery deploys placeholder, proves inert routes, quiesces builds and clo
   expect(existsSync(fixture.credsPath)).toBe(false);
 });
 
+test("recovery preserves a verified import when launch stopped before gate close", async () => {
+  const fixture: RecoveryFixture = await setupRecoveryFixture();
+  await writeOpenRecord(fixture);
+  const launchData: LaunchJson = {
+    version: 1,
+    import: { verification: "verified", receiptDigestValid: true, packageDigest: "verified-package", at: new Date().toISOString() },
+  };
+  await writeLaunchJson(fixture, launchData);
+  const configBefore: string = await readFile(fixture.deployConfigPath, "utf8");
+  const stub: RecoveryStub = newRecoveryStub();
+  const { deps }: ReturnType<typeof recoveryDeps> = recoveryDeps(stub);
+  const result = await recoverGateClose(
+    { evidenceDir: fixture.evidenceDir, recordPath: fixture.recordPath, deployConfigPath: fixture.deployConfigPath, projectRoot: fixture.projectRoot },
+    deps,
+  );
+  expect(result).toEqual({ closed: true, recovered: false });
+  expect(stub.order).toEqual(["closeGate"]);
+  expect(stub.fetches).toEqual([]);
+  expect(await readFile(fixture.deployConfigPath, "utf8")).toBe(configBefore);
+  expect(existsSync(fixture.credsPath)).toBe(false);
+  const recovered: LaunchJson = JSON.parse(await readFile(fixture.launchJsonPath, "utf8")) as LaunchJson;
+  expect(recovered.import).toEqual(launchData.import);
+  expect(recovered.gateClose?.closedAt).toBeDefined();
+});
+
 test("recovery with no bringup still proves and closes", async () => {
   const fixture = await setupRecoveryFixture();
   await writeOpenRecord(fixture);
