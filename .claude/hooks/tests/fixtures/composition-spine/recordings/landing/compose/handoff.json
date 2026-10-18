@@ -1,0 +1,58 @@
+{
+  "$schema": "handoff-v1",
+  "id": "landing-compositions-r1-b1",
+  "mode": "blueprint",
+  "skill": "design-compose-batch",
+  "objective": "# Objective\n\nWrite the composition JSON for every unit the batch handoff carries.\n",
+  "blueprint": "advertising-landing-page",
+  "phase": "composition-maps",
+  "inputs": {
+    "batch_id": 1,
+    "manifest_path": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/manifest.yaml",
+    "batch_assignments_path": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/_batch-assignments.yaml",
+    "output_path": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/"
+  },
+  "verified_inputs": [
+    "manifest_path",
+    "batch_assignments_path",
+    "output_path"
+  ],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/",
+    "log_path": "/.spec/workspaces/landing-pages/logs/design/design-compose-batch/2026-10-18-landing-compositions-r1-b1.md"
+  },
+  "work": {
+    "batchId": "b1",
+    "parallel_max": 5,
+    "items": [
+      {
+        "unit_id": "landing-page",
+        "unit_type": "custom",
+        "path": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/custom/landing-page.json",
+        "route": "/offer-a",
+        "content_sources": [
+          "hero",
+          "problem",
+          "solution",
+          "benefits",
+          "mechanism",
+          "proof",
+          "form",
+          "faq",
+          "final-cta"
+        ],
+        "content_files": [
+          "/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/offer-a/landing-page.md"
+        ],
+        "members": null,
+        "component_map_path": "/.spec/workspaces/landing-pages/deliverables/design/components/offer-a/_component-map.json",
+        "tokens_path": "/.spec/workspaces/landing-pages/deliverables/design/systems/offer-a/tokens.yaml",
+        "wireframe_path": null,
+        "mockup_path": null,
+        "design_evidence_path": null,
+        "assignment_manifest_path": null,
+        "output_path": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/custom/landing-page.json"
+      }
+    ]
+  }
+}

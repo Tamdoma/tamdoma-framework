@@ -1,0 +1,113 @@
+{
+  "duration_api_ms": 49556,
+  "stop_reason": "end_turn",
+  "session_id": "fa4c7651-95b2-4e5f-8d1d-703050edeb07",
+  "total_cost_usd": 0.43705379999999994,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 656,
+    "cache_read_input_tokens": 66174,
+    "output_tokens": 510,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 656,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 398,
+        "cache_read_input_tokens": 33087,
+        "cache_creation_input_tokens": 656,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 656
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 4,
+      "outputTokens": 510,
+      "cacheReadInputTokens": 66174,
+      "cacheCreationInputTokens": 656,
+      "webSearchRequests": 0,
+      "costUSD": 0.014349399999999998,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-opus-5-5": {
+      "inputTokens": 16,
+      "outputTokens": 4166,
+      "cacheReadInputTokens": 396352,
+      "cacheCreationInputTokens": 52010,
+      "webSearchRequests": 0,
+      "costUSD": 0.4227044,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 309,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 2,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The prep route finished. Log: `/.spec/workspaces/landing-pages/logs/design/design-create-compositions/landing-compositions-prep.md`\n\nIt wrote three files under `/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/`:\n- `_composition-plan.yaml`: 1 custom page (`landing-page` on `/offer-a`), 2 secondary pages (`disclaimer`, `privacy-policy`), no template types, 8 components.\n- `manifest.yaml`: 1 custom unit with sections `hero, problem, solution, benefits, mechanism, proof, form, faq, final-cta`.\n- `_batch-assignments.yaml`: 1 batch holding `landing-page`. `batch-lane.ts fit` exited 0.\n\nFour manifest fields are null: `design_evidence_path`, `mockup_path`, `wireframe_path` and `assignment_manifest_path`. The component library file, the mockup and the wireframe don't exist for this blueprint, and the image-slot manifest comes from a later step.\n\nThe first `fit` call failed because `--objective` needs a file path. The rerun without the optional flags passed.",
+  "ttft_ms": 1872,
+  "type": "result",
+  "duration_ms": 50659,
+  "uuid": "98981149-81e4-4c17-a87c-d6e0501ff678",
+  "ttft_stream_ms": 1214,
+  "time_to_request_ms": 73,
+  "first_content_frame_ms": 1214,
+  "queued_turn_count": 0,
+  "result_index": 0
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "handoff-v1",
+  "id": "7d4976d0-914b-415f-b607-54392e7de21b",
+  "mode": "blueprint",
+  "skill": "design-create-compositions",
+  "inputs": {
+    "component_map": "/.spec/workspaces/landing-pages/deliverables/design/components/offer-a/_component-map.json",
+    "landing_copy_path": "/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/offer-a/",
+    "offer_slug": "offer-a",
+    "output_path": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/"
+  },
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/",
+    "log_path": "/.spec/workspaces/landing-pages/logs/design/design-create-compositions/landing-compositions-prep.md"
+  },
+  "blueprint": "advertising-landing-page",
+  "phase": "composition-maps-prep",
+  "objective": "Plan the composition for the offer-a landing page. Read the landing census under landing_copy_path, plan the base page landing-page on /offer-a as CUSTOM with the two legal pages SECONDARY and zero template types, and write _composition-plan.yaml, manifest.yaml and the published _batch-assignments.yaml under output_path.",
+  "route": "prep"
+}

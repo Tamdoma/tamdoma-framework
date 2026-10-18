@@ -58,7 +58,8 @@ const BLUEPRINT_PHASE_NAMES: Record<string, string[]> = {
     'mockups-prep',
     'mockups-finalize',
     'mockups-refine',
-    'composition-maps'
+    'composition-maps-prep',
+    'composition-maps-finalize'
   ]
 };
 

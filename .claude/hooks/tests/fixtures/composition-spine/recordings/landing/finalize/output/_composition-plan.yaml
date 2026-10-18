@@ -1,0 +1,20 @@
+plan:
+  custom_pages:
+    count: 1
+    pages:
+      - slug: landing-page
+        url: /offer-a
+        content_file: landing-page.md
+        content_sources: [hero, problem, solution, benefits, mechanism, proof, form, faq, final-cta]
+    batches:
+      - [landing-page]
+  template_types:
+    count: 0
+    types: []
+  secondary_pages:
+    count: 2
+    pages: [disclaimer, privacy-policy]
+  component_inventory:
+    total: 8
+    image_eligible: 1
+    categories: {content-blocks: 3, data-display: 1, heroes-banners: 2, navigation: 2}

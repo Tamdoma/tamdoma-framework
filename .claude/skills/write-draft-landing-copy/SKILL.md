@@ -72,6 +72,9 @@ routes:
   apply-change:
     - targeted/apply-change
 produces:
+  - key: landing_copy_path
+    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/"
+    format: directory
   - key: section_sequence_path
     output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/prep/section-sequence.md"
     format: markdown

@@ -153,6 +153,8 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 - `mockup_path`: Path to approved HTML mockup for extracting visual prop decisions on CUSTOM pages
 - `unit_specs_path`: Path to writer-copy unit specs consumed by the finalize validator to resolve `propsSource` bindings against `canonical_section_props`
 
+**Landing blueprint (`advertising-landing-page`):** `landing_copy_path` stands where `content_path` and `ia_path` stand on the website blueprints. The prep route consumes four census files under `landing_copy_path` — `landing-page.md`, `disclaimer.md`, `privacy-policy.md`, `prep/section-sequence.md` — and reads no writer manifest and no IA page list. `offer_slug` is a `blueprint_bindings` input on this blueprint and names the base page route `/<offer_slug>`. Composition batch units read `work.items`, whose `content_files` point into `<landing_copy_path>`: `landing-page.md` for the base unit, the legal files for the SECONDARY units.
+
 ## Subroutine Execution Contract
 
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
@@ -372,6 +374,7 @@ Log: [handoff.outputs.log_path]
 |   |-- home.json
 |   |-- about.json
 |   |-- pricing.json
+|   |-- landing-page.json      # landing blueprint: the only CUSTOM page
 |   `-- [page-slug].json
 |-- templates/
 |   |-- service.json
@@ -381,6 +384,8 @@ Log: [handoff.outputs.log_path]
 |-- _navigation-spec.json    # Navigation hierarchy (when IA navigation.md present)
 `-- _composition-notes.md
 ```
+
+On the landing blueprint the tree holds `custom/landing-page.json` plus `_composition-notes.md`; `disclaimer` and `privacy-policy` are SECONDARY prose wrappers with no composition.
 
 ## Validation Checklist
 

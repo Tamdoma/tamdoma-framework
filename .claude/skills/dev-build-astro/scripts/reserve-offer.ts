@@ -15,6 +15,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import yaml from 'js-yaml';
+import { offerRoutes } from '../../_shared/scripts/offer-routes';
 
 export interface ReserveOfferInput {
   /** Directory holding deliverables/development/offers.yaml (the resolved /.spec/workspaces/<workspace>/ root). */
@@ -71,14 +72,14 @@ function loadOffersFile(offersYamlPath: string): { offers: OfferEntry[] } {
 
 function buildEntry(input: ReserveOfferInput): OfferEntry {
   const slug = input.slug;
-  const variantRoutes = input.variants.map((variant) => `/${slug}/v/${variant}`);
+  const { routes, optional_routes, sitemap_urls } = offerRoutes(slug, input.variants);
   return {
     slug,
     reserved_at: input.reservedAt ?? new Date().toISOString(),
     folders: [`src/offers/${slug}/`, `public/offers/${slug}/`],
-    routes: [`/${slug}`, ...variantRoutes, `/${slug}/disclaimer`, `/${slug}/thank-you`],
-    optional_routes: [`/${slug}/privacy`],
-    sitemap_urls: [`/${slug}`, ...variantRoutes, `/${slug}/disclaimer`, `/${slug}/privacy`],
+    routes,
+    optional_routes,
+    sitemap_urls,
     form_entries: [],
     forms_key_env: formsKeyEnvFor(slug),
     forms_source_ref: input.formsSourceRef,

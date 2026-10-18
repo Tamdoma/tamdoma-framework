@@ -17,15 +17,42 @@ inputs:
       type: path
       description: "Path to _component-map.json (design-create-components or mockup-analysis)"
   optional:
-    - key: offer_slug
-      type: string
-      description: "Bound offer slug (join mode). Batch outputs and reads scope to src/offers/<slug>/data/ and each batch carries output_dir; when absent, paths are unchanged."
-    - key: composition_maps_path
+    - key: unit_specs_path
       type: path
-      description: "Path to composition maps directory"
-    - key: writer_content_path
+      description: "Path to writer-copy unit specs. Pass-through for the extraction batch; this subroutine does not read it."
+    - key: mockup_path
       type: path
-      description: "Path to writer deliverables folder"
+      description: "Path to the approved mockup. Pass-through for the extraction batch; this subroutine does not read it."
+  variants:
+    - when:
+        blueprint:
+          - advertising-landing-page
+          - landing-pages/advertising-landing-page
+      required:
+        - key: landing_copy_path
+          type: path
+          description: "Path to the landing copy deliverable directory (landing-page.md, disclaimer.md, privacy-policy.md, prep/section-sequence.md). The census every landing unit resolves against."
+        - key: offer_slug
+          type: string
+          description: "Bound offer slug (join mode), resolved from blueprint_bindings on the landing blueprint. Batch outputs and reads scope to src/offers/<slug>/data/ and each batch carries output_dir."
+    - when:
+        blueprint:
+          - local-business-website
+          - ecommerce-website
+          - national-brand-website
+          - website/local-business-website
+          - website/ecommerce-website
+          - website/national-brand-website
+      required:
+        - key: writer_content_path
+          type: path
+          description: "Path to writer deliverables folder"
+        - key: ia_path
+          type: path
+          description: "Path to the IA deliverable (page list, pageType classifications)"
+        - key: composition_maps_path
+          type: path
+          description: "Path to composition maps directory"
 outputs:
   - key: content_batch_assignments_path
     type: path
@@ -47,10 +74,16 @@ This subroutine consumes prepass outputs; it does not gate on them. `src/data/sh
 | Input | Type | Required | Description |
 |-------|------|----------|-------------|
 | `output_path` | path | Yes | Astro project root |
-| `offer_slug` | string | No | Bound offer slug (join mode); scopes every offer batch output and read under `src/offers/<slug>/data/` |
-| `composition_maps_path` | path | No | Path to composition maps directory |
-| `writer_content_path` | path | No | Path to writer deliverables folder |
 | `component_map` | path | Yes | Path to _component-map.json |
+| `unit_specs_path` | path | No | Pass-through for the extraction batch; not read here |
+| `mockup_path` | path | No | Pass-through for the extraction batch; not read here |
+| `landing_copy_path` | path | Landing blueprint | Landing copy deliverable directory; the census every landing unit resolves against |
+| `offer_slug` | string | Landing blueprint | Bound offer slug (join mode); scopes every offer batch output and read under `src/offers/<slug>/data/` |
+| `writer_content_path` | path | Website blueprints | Path to writer deliverables folder; `manifest.yaml` inside it is the writer census |
+| `ia_path` | path | Website blueprints | Path to the IA deliverable |
+| `composition_maps_path` | path | Website blueprints | Path to composition maps directory |
+
+"Landing blueprint" is `advertising-landing-page`; "Website blueprints" are `local-business-website`, `ecommerce-website`, `national-brand-website`. The resolver selects the set from the handoff `blueprint`.
 
 ## Process
 
@@ -77,7 +110,26 @@ When `offer_slug` is absent, `output_dir` is omitted, `manifest.yaml` writes to 
 
 ### Step 1: Resolve Family Membership
 
-Family membership is decided only by the family-membership resolver — never by writer `page_type`, IA `pageType`, folder names, or data files. When `composition_maps_path` is provided, run:
+Family membership is decided only by the family-membership resolver — never by writer `page_type`, IA `pageType`, folder names, or data files. The resolver runs in one shape, selected by the handoff `blueprint`.
+
+#### Landing shape (`advertising-landing-page`, `landing_copy_path` bound)
+
+```
+bun .claude/skills/_shared/scripts/family-membership.ts check \
+  --compositions <composition root or the deliverable compositions dir> \
+  --landing-census <landing_copy_path> \
+  --offer-slug <offer_slug>
+```
+
+- `--compositions`: the composition maps root carrying `custom/landing-page.json` — the composition root, or this project's deliverable compositions dir.
+- `--landing-census`: `landing_copy_path`. The census is built in-process from `landing-page.md`, `disclaimer.md`, `privacy-policy.md` and `prep/section-sequence.md`; routes come from `offerRoutes(<offer_slug>, [])`. No writer manifest and no IA page list are read.
+- `--offer-slug`: the bound offer slug.
+- Membership: the base page `landing-page` is the `PRIMARY` page and resolves through its `custom/landing-page.json` composition; the legal stems `disclaimer` and `privacy-policy` take `membership: SECONDARY` from the census legal page list. Every emitted page is a `page` unit.
+- A missing base page, legal page or section sequence halts naming the file (`LandingCensusError`), not a finding list.
+
+#### Website shape (`local-business-website`, `ecommerce-website`, `national-brand-website`, `writer_content_path` bound)
+
+When `composition_maps_path` is provided, run:
 
 ```
 bun .claude/skills/_shared/scripts/family-membership.ts check \
@@ -94,7 +146,7 @@ Exit 0: parse stdout `{families: {type: [unit_id...]}, custom: [...], secondary:
 
 When `writer_content_path` is provided, read `manifest.yaml` and join each `units[]` entry to the resolved sets by `unit_id` (slug) to carry `route`, `path`, and `status` onto the classified item. This join supplies attributes only; the resolver output is the sole membership source.
 
-Fallback: when `composition_maps_path` is absent, extract page routes from `component_map` and classify as `custom`.
+Website shape fallback: when `composition_maps_path` is absent, extract page routes from `component_map` and classify as `custom`.
 
 Collect into a list with `page_id` (slug), `page_class` (`custom`/`family`/`secondary`), and `family` (template type name, family pages only) per item.
 
@@ -201,7 +253,7 @@ units:
 
 `blueprint` is the top-level key `batch-lane.ts create` requires; copy it from the running handoff's `blueprint` field. `unit_type` is always `page` — `dev-extract-batch` maps no other type. Unit `status:` in the manifest is not file presence — `batch-lane.ts sync` and retry `create` read the recorded unit outcome in `unit-outcomes.json` beside the manifest, so a unit is re-dispatched until its worker's `units[]` result is `done`.
 
-Every unit carries `spec_path`, the repo-rooted path to the unit's spec file (same path convention as write-content unit specs). `check-batch-reads` batch preflight requires the key to name an existing file; resolve it per unit in this order, first existing file winning: (1) the unit's writer deliverable page under `writer_content_path` when provided — the extraction source; (2) the unit's composition map (`custom/[slug].json` for CUSTOM units, `templates/[family].json` for family members); (3) the `component_map` file itself, the only required path input, covering SECONDARY units with neither.
+Every unit carries `spec_path`, the repo-rooted path to the unit's spec file (same path convention as write-content unit specs). `check-batch-reads` batch preflight requires the key to name an existing file; resolve it per unit in this order, first existing file winning: (1) the unit's writer deliverable page under `writer_content_path` when provided — under `landing_copy_path` on the landing blueprint — the extraction source; (2) the unit's composition map (`custom/[slug].json` for CUSTOM units, `templates/[family].json` for family members); (3) the `component_map` file itself, the only required path input, covering SECONDARY units with neither.
 
 Every unit also carries `context_paths`, a list of repo-relative paths (same convention as `spec_path`) naming the extra reads a `dev-extract-batch` worker needs: the page's composition map, the page's component files (the Props source), and the shared meta lookup. The key is present on every unit even when empty (`context_paths: []`) because `check-batch-reads` fails a unit missing a declared key.
 

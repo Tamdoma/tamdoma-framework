@@ -48,6 +48,7 @@ import candidateBinding from '../../skills/design-create-compositions/scripts/li
 import actionCheck from '../../skills/design-create-compositions/scripts/lib/action-check.js';
 import distDir from '../../skills/dev-build-astro/scripts/lib/dist-dir.js';
 import { runCoverage } from '../../skills/_shared/libraries/render-paragraph-coverage/scripts/lib/coverage-core';
+import * as yaml from 'js-yaml';
 
 const { normalizeContentAuthority, consumerId } = contentAuthority as {
   normalizeContentAuthority: (section: Record<string, unknown>) => { kind: string; sources?: string[] };
@@ -1499,6 +1500,89 @@ describe('finalize recording: receiving-contract run', () => {
     expect(notes).toMatch(/All action checks pass: YES/);
     // A halted run never reaches Gate 7's vocabulary manifest.
     expect(fs.existsSync(path.join(recDir, 'output', '_vocabulary-manifest.json'))).toBe(true);
+  });
+});
+
+// Landing composition run (landing-composition leaf, done-criterion 2):
+// one real composition walk (prep → batch compose → finalize) captured
+// through phase-capture on the recorded landing copy. The recording names
+// the copy recording it consumed, plans the base page CUSTOM and the legal
+// pages SECONDARY on the offer routes, and Gates 0 + 12 pass on the output.
+describe('landing recording: composition walk on recorded copy', () => {
+  const recDir = path.join(FIXTURES, 'recordings', 'landing');
+
+  test('the recording names the copy recording it consumed', () => {
+    const meta = readJson(path.join(recDir, 'meta.json'));
+    expect(meta.consumed_copy_recording).toBe('client-voice-spine/landing/happy');
+    expect(meta.blueprint).toBe('landing-pages/advertising-landing-page');
+    expect(meta.workspace).toBe('landing-pages');
+  });
+
+  test('prep resolved and planned the base page CUSTOM on the offer route', () => {
+    const prepReport = readJson(path.join(recDir, 'prep', 'draft-report.json'));
+    expect(prepReport.status).toBe('RESOLVED');
+    const plan = fs.readFileSync(path.join(recDir, 'prep', 'output', '_composition-plan.yaml'), 'utf8');
+    const parsed = yaml.load(plan) as {
+      plan?: {
+        custom_pages?: { pages?: { slug: string; url: string }[] };
+        template_types?: { count?: number };
+        secondary_pages?: { pages?: string[] };
+      };
+    };
+    const body = parsed.plan ?? {};
+    const custom = body.custom_pages?.pages ?? [];
+    expect(custom).toEqual([{
+      slug: 'landing-page',
+      url: '/offer-a',
+      content_file: 'landing-page.md',
+      content_sources: ['hero', 'problem', 'solution', 'benefits', 'mechanism', 'proof', 'form', 'faq', 'final-cta'],
+    }]);
+    expect(body.template_types?.count ?? 0).toBe(0);
+    expect((body.secondary_pages?.pages ?? []).sort()).toEqual(['disclaimer', 'privacy-policy']);
+  });
+
+  test('the composed page is custom/landing-page.json on the offer route', () => {
+    const composition = readJson(path.join(recDir, 'compose', 'output', 'custom', 'landing-page.json'));
+    expect(composition.page).toBe('/offer-a');
+    expect(composition.$schema).toBe('composition-v1');
+    expect(Array.isArray(composition.sections) && composition.sections.length > 0).toBe(true);
+  });
+
+  test('landing components exist in the recorded producer map', () => {
+    const producerMap = readJson(path.join(FIXTURES, '..', 'declared-surfaces', 'recordings', 'components', 'output', '_component-map.json'));
+    const componentIds: Set<string> = new Set<string>(Object.keys(producerMap.components));
+    const composition: { sections: { component: string }[] } = readJson(path.join(recDir, 'compose', 'output', 'custom', 'landing-page.json'));
+    const missing: string[] = composition.sections.map((section) => section.component).filter((component) => !componentIds.has(component));
+    expect(missing).toEqual([]);
+  });
+
+  test('finalize resolved and Gates 0 + 12 passed on the composition', () => {
+    const report = readJson(path.join(recDir, 'finalize', 'draft-report.json'));
+    expect(report.status).toBe('RESOLVED');
+    expect(report.draft_handoff.inputs.landing_copy_path).toBeDefined();
+    expect(report.draft_handoff.inputs.ia_path, 'landing runs draft no IA path').toBeUndefined();
+    const notes = fs.readFileSync(path.join(recDir, 'finalize', 'output', '_composition-notes.md'), 'utf8');
+    expect(notes).toContain('Family Assignment');
+    expect(notes).toMatch(/Assignment check passed: YES/);
+    expect(notes).toContain('Candidate Bindings');
+    expect(notes).toMatch(/All candidate bindings pass: YES/);
+    expect(notes).toMatch(/All action checks pass: YES/);
+    expect(fs.existsSync(path.join(recDir, 'finalize', 'output', '_vocabulary-manifest.json'))).toBe(true);
+  });
+
+  test('each stage records one dispatch at the invoked skill pin', () => {
+    for (const [stage, skill] of [['prep', 'design-create-compositions'], ['compose', 'design-compose-batch'], ['finalize', 'design-create-compositions']] as const) {
+      const stageDir = path.join(recDir, stage);
+      const session = loadSession(stageDir);
+      expect(session.dispatches.length).toBe(1);
+      expect(session.dispatches[0].skill).toBe(skill);
+      const tier = checkChildTier(
+        session.dispatches[0],
+        { path: session.dispatches[0].child_transcript_path, entries: transcriptEntries(stageDir) },
+        skillPin(skill),
+      );
+      expect(tier.pass).toBe(true);
+    }
   });
 });
 
