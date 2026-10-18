@@ -309,6 +309,20 @@ describe('criterion 3: census-mode candidate bindings (synthetic)', () => {
     expect(result.code, result.stdout + result.stderr).toBe(1);
     expect(result.stdout).toMatch(/unresolved-ref/);
   });
+
+  test('trailing metadata ## blocks pair the census names with the leading sections', () => {
+    // Reproduces the recorded landing copy shape: the writer template appends
+    // `## VOC Sources Used` / `## Notes` H2s after the last census section, so
+    // blocks outnumber census names. Pairing the first N blocks keeps hero
+    // content bound; the tail keys under the file stem.
+    const copyDir = landingCopyDir();
+    fs.appendFileSync(path.join(copyDir, 'landing-page.md'),
+      '## VOC Sources Used\n\nVoice records.\n\n## Notes for Designer/Developer\n\nNotes.\n');
+    const compDir = fs.mkdtempSync(path.join(tempRoot, 'comp-tail-'));
+    const composition = writeComposition(compDir, 'Body copy.', '/offer-a/privacy');
+    const result = checker([composition, copyDir, writeComponentMap(compDir), tempRoot, '-', ...censusArgs(copyDir)]);
+    expect(result.code, result.stdout + result.stderr).toBe(0);
+  });
 });
 
 // ---------------------------------------------------------------------------
