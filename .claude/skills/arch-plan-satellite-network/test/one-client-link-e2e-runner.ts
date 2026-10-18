@@ -233,9 +233,16 @@ async function main(): Promise<void> {
   writeCitations();
   writeGenericPools();
 
+  // Stage 1: init freezes cf_hosting_label overrides into config.json, so the
+  // hash and every site seed must come from the written labeled bytes; the
+  // control-root copy stays byte-identical for runPlan's hash check.
+  await runInit({ config: join(RUN_ROOT, 'config.json'), controlRoot: CONTROL_ROOT, artifactRoot: ARTIFACT_ROOT, now: NOW });
+  const labeled = readJson<Json>(join(RUN_ROOT, 'config.json'));
+  writeJson(join(CONTROL_ROOT, 'satellite-network-config.json'), labeled);
+  const configHash = sha256(stableJsonForHash(labeled as never));
+
   // Probe personas (same invocation order as network-plan) so slug pools are
   // sized to the real draw, then write every needed slug pool.
-  const configHash = sha256(stableJsonForHash(cfg as never));
   const namePoolDir = join(WORKTREE, '.claude', 'skills', 'arch-define-entity', 'data', 'name-pools');
   const geoOf = (site: SiteSpec) => ({ city: site.city, region: REGION, country: 'US' });
   const blacklist: { brand_archetype: string; temperament: string }[] = [];
@@ -333,8 +340,7 @@ async function main(): Promise<void> {
 
   spawnSync('git', ['init', '-q'], { cwd: RUN_ROOT });
 
-  // Stage 1+2: init then network-plan with a frozen timestamp.
-  await runInit({ config: join(RUN_ROOT, 'config.json'), controlRoot: CONTROL_ROOT, artifactRoot: ARTIFACT_ROOT, now: NOW });
+  // Stage 2: network-plan with a frozen timestamp (init already ran above).
   // Fresh plans run fitted: seed the eligibility artifact bound to the staged
   // config/pools/citations before the first plan.
   const { writeAllEligible } = await import(join(WORKTREE, '.claude/skills/arch-discover-providers/test/fit-helpers.ts'));
