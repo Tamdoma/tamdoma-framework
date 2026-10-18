@@ -247,6 +247,15 @@ function writeJson(absPath: string, value: unknown): void {
   fs.writeFileSync(absPath, JSON.stringify(value, null, 2) + '\n');
 }
 
+export function captureNetworkFiles(
+  paths: Pick<ConsumerPaths, 'controlRoot' | 'artifactRoot'>,
+  outDir: string,
+): void {
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.cpSync(paths.controlRoot, path.join(outDir, 'control'), { recursive: true });
+  fs.cpSync(paths.artifactRoot, path.join(outDir, 'sites'), { recursive: true });
+}
+
 function sha256File(absPath: string): string {
   return crypto.createHash('sha256').update(fs.readFileSync(absPath)).digest('hex');
 }
@@ -1243,7 +1252,12 @@ async function main(): Promise<void> {
       state.stages[stage.name] = 'skipped';
       continue;
     }
+    const captureFiles: boolean = ctx.networkId !== '' && stage.name !== 'materialize' && stage.name !== 'final';
+    const filesDir: string = path.join(evidenceDir, 'files', 'attempt-' + ctx.attempt, stage.name);
     try {
+      if (captureFiles) {
+        captureNetworkFiles(consumerPaths(ctx.consumer.root, ctx.networkId), path.join(filesDir, 'before'));
+      }
       if (stage.guard && ctx.networkId !== '') {
         assertNoReplaySeams(consumerPaths(ctx.consumer.root, ctx.networkId).controlRoot);
       }
@@ -1285,6 +1299,10 @@ async function main(): Promise<void> {
       state.stage_error = stage.name + ': ' + (error instanceof Error ? error.message : String(error));
       writeState(evidenceDir, state);
       if (stage.name === 'final') throw error;
+    } finally {
+      if (captureFiles) {
+        captureNetworkFiles(consumerPaths(ctx.consumer.root, ctx.networkId), path.join(filesDir, 'after'));
+      }
     }
   }
 }
