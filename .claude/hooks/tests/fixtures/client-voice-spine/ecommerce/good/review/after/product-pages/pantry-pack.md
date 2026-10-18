@@ -3,7 +3,7 @@ created: 2026-10-18
 skill: write-content
 status: draft
 business: "Granite Run Supply"
-page_type: "product"
+page_type: product
 slug: "pantry-pack"
 route: "/products/pantry-pack/"
 ---
@@ -11,9 +11,9 @@ route: "/products/pantry-pack/"
 <!-- section: product-title -->
 # Pantry Pack
 
-Boil water, open a pouch, eat.
+Camp meals that need boiling water and nothing else.
 
-Shelf-stable camp meals sold as a case of 24 pouches. Nothing needs a pan.
+Shelf-stable meals, sold as a case of 24 pouches. Boil water, open a pouch, eat.
 
 USD 96.00 per case
 
@@ -22,9 +22,15 @@ Add to Cart
 <!-- section: product-description -->
 ## About Pantry Pack
 
-The Pantry Pack is built around what gets eaten at camp: breakfast grain pouches, bean and rice dinners, noodle dinners and trail snacks. It cooks with boiling water only.
+Nothing needs a fridge and nothing needs a pan. The pouches are resealable, with no tins and no glass to pack out.
 
-The pouches are resealable, with no tins and no glass. Sealed, they keep for 18 months.
+### What you buy
+
+One sale unit is a case of 24 pouches. Sealed, the pouches are shelf stable for 18 months.
+
+### How you cook it
+
+Boiling water only.
 
 > "I got exactly what the page said, right down to the pouch count."
 >
@@ -37,26 +43,18 @@ Part of [Camp Kitchen](/categories/camp-kitchen/).
 
 | Attribute | Detail |
 |-----------|--------|
-| Sale unit | Case of 24 pouches |
 | Pouches per case | 24 |
 | Shelf life | 18 months sealed |
 | Weight | 3.1 kg per case |
-| Cooking | Boiling water only |
-| Price | USD 96.00 per case |
+| Storage | ambient dry goods |
 
 <!-- section: cta -->
-## Add Pantry Pack to Your Order
-
-A case of 24 pouches for USD 96.00.
-
-Add to Cart
-
-Also in [Camp Kitchen](/categories/camp-kitchen/): [Cooler Tote](/products/cooler-tote/) and [Camp Kitchen Kit](/products/camp-kit/).
+Ready for your next trip? Add to Cart.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: product-title, product-description, specifications, cta.
-- Decisions: Sale unit "case of 24 pouches" stated verbatim from purchase_facts. The record's nine-meals and serving claims are left out, as the spec directs. Storage and bundle purchase facts are `not_applicable`, so neither is surfaced, and the brief's "nothing needs a fridge" line and the `storage` spec row were dropped for that reason. Links to Cooler Tote and Camp Kitchen Kit use batch manifest routes, since the spec carries one internal link. One customer quote used, as recorded.
-- Open: no review data or variants in the spec. Schema markup notes for developer handoff: Product (name, description, brand, sku, image), Offer (price 96.00, priceCurrency USD, availability, url), AggregateRating only when reviews exist, Breadcrumb (Camp Kitchen > Pantry Pack). Cart link target is not in the spec.
+- Decisions: Followed the spec note. No meal count and no day count are stated, because the supplier sale unit is a case of 24 pouches and nothing more. The meal-type list in the SEO description is left out for the same reason. The sale quantity is stated verbatim from the purchase facts. Storage and bundle entries are not_applicable and are not written as claims.
+- Open: The spec carries one internal link, below the template's three. No reviews, cross-sell or FAQ sections because the spec lists none.

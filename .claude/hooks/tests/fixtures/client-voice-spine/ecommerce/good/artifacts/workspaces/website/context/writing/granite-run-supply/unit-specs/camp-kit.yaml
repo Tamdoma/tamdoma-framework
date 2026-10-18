@@ -50,7 +50,7 @@ inputs:
 
   product_name: "Camp Kitchen Kit"
   product_category: "Camp Kitchen"
-  product_description_brief: "The whole camp kitchen in one order: a two-burner stove, a nesting cook set, a folding prep table, a utensil roll and a dish tub. The stove packs into the cook set and the table folds to the length of the crate. Utensils are steel, not coated, so nothing flakes into a pan."
+  product_description_brief: "The whole camp kitchen in one order: a two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub."
   product_features:
     - "Two-burner stove, 8,000 BTU per burner"
     - "Nesting cook set: 2 pots, 1 pan, 4 bowls, 4 cups"
@@ -58,10 +58,10 @@ inputs:
     - "Steel utensil roll and collapsible dish tub"
     - "Bundled order: frame ships in a second parcel"
   product_specifications:
-    stove_weight: "4.2 kg"
-    cook_set_material: "hard-anodised aluminium"
-    table_load: "15 kg"
-    bundle: "frame ships in a second parcel"
+    "Stove weight": "4.2 kg"
+    "Cook set material": "hard-anodised aluminium"
+    "Table load": "15 kg"
+    "Bundle": "frame ships in a second parcel"
   product_price: "USD 329.00"
 
   target_word_count: null
@@ -69,11 +69,11 @@ inputs:
 source:
   path: "/.temp/ecommerce-inputs/ia/ia.md"
   section: "Page Inventory: Camp Kitchen Kit | /products/camp-kit/ | PRODUCT"
-  notes: "The record also says the cook set is 'for four' and the kit is 'sized to fit one plastic crate' and 'the setup we cook on for a week'. Those claims are not in the supplier spec sheet, so they are left out of this spec. Record Price section says the table frame is the second parcel."
+  notes: null
+
+status: pending
+reason: null
 
 batch:
   batch_id: 1
   sequence: 3
-
-status: pending
-reason: null

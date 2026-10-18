@@ -3,7 +3,7 @@ created: 2026-10-18
 skill: write-content
 status: draft
 business: "Granite Run Supply"
-page_type: "product"
+page_type: product
 slug: "cooler-tote"
 route: "/products/cooler-tote/"
 ---
@@ -11,32 +11,26 @@ route: "/products/cooler-tote/"
 <!-- section: product-title -->
 # Cooler Tote
 
-A 28-litre soft cooler that carries like a duffel and opens flat.
+A 28-litre soft cooler that carries like a duffel.
 
-Ice keeps overnight in a car in summer. It is not a three-day cooler.
+It holds a day of chilled food and opens flat. One tote per order.
 
-USD 148.00, one tote per order
+USD 148.00
 
 Add to Cart
 
 <!-- section: product-description -->
 ## About Cooler Tote
 
-The Cooler Tote has a rigid base, so it stands when loaded. The lid opens flat, so there is no lid flop and you can reach the bottom without unpacking the whole bag. A welded liner keeps it leak-proof and drains at one corner. Carry it by the shoulder strap or either of the two grab handles.
+The liner is welded and leak-proof, and it drains at one corner. A rigid base lets the tote stand when loaded. The lid opens flat, so there is no lid flop. Carry it by the shoulder strap or one of the two grab handles.
 
-Ice keeps overnight in a car in summer. For a trip longer than that, this is the wrong cooler.
+### How long it keeps ice
 
-### Storage
+In a car in summer, ice keeps overnight. This is not a three-day cooler.
+
+### How to store it
 
 Store at 4-8 °C.
-
-A customer asked before buying:
-
-> "Does the tote have to go straight in a fridge, or can it sit in the car overnight?"
->
-> Customer support question
-
-The storage temperature is store at 4-8 °C. For the car, ice keeps overnight in summer.
 
 Part of [Camp Kitchen](/categories/camp-kitchen/).
 
@@ -45,30 +39,18 @@ Part of [Camp Kitchen](/categories/camp-kitchen/).
 
 | Attribute | Detail |
 |-----------|--------|
-| Sale unit | One tote per order |
 | Capacity | 28 litres |
 | Empty weight | 1.4 kg |
 | Outer | 600D recycled polyester |
-| Liner | Welded, leak-proof, drains at one corner |
-| Base | Rigid, stands when loaded |
-| Lid | Opens flat |
-| Carry | Shoulder strap and two grab handles |
-| Storage | Store at 4-8 °C |
-| Price | USD 148.00 |
+| Storage | store at 4-8 °C |
 
 <!-- section: cta -->
-## Add Cooler Tote to Your Order
-
-One tote per order for USD 148.00.
-
-Add to Cart
-
-Also in [Camp Kitchen](/categories/camp-kitchen/): [Pantry Pack](/products/pantry-pack/) and [Camp Kitchen Kit](/products/camp-kit/).
+Add the Cooler Tote to your cart before your next trip.
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: product-title, product-description, specifications, cta.
-- Decisions: Sale unit "one tote per order" and storage "store at 4-8 °C" stated verbatim from purchase_facts. The brief's "holds a day of chilled food" line and the record's fit claims are left out because the supplier spec sheet does not carry them. The pre-purchase question is quoted as recorded and answered only with spec facts. Links to Pantry Pack and Camp Kitchen Kit use batch manifest routes, since the spec carries one internal link.
-- Open: no review data or variants in the spec. Schema markup notes for developer handoff: Product (name, description, brand, sku, image), Offer (price 148.00, priceCurrency USD, availability, url), AggregateRating only when reviews exist, Breadcrumb (Camp Kitchen > Cooler Tote). Cart link target is not in the spec.
+- Decisions: Sale quantity and storage are stated verbatim from the purchase facts. The ice-overnight limit comes from the category points in the spec. The customer question about fridge versus car overnight is not quoted, because the spec gives no answer beyond the 4-8 °C storage fact.
+- Open: Confirm the ice-overnight line against the supplier spec sheet, since the purchase facts do not carry it. The spec carries one internal link, below the template's three. No reviews, cross-sell or FAQ sections because the spec lists none.

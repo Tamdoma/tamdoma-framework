@@ -1,15 +1,21 @@
+I reviewed all 4 pages and made 4 edits on 3 of them. The structure check passed (exit 0) after the edits.
+
+1. **Camp Kitchen category page**: "We sell the kit the owner cooks on" mixed "we" with "the owner". I replaced it with Priya's own words from `info.md`: "the kit we actually cook on". I also removed "One category, three products", because the hero already says "Three products".
+2. **Camp Kitchen Kit page**: "The frame ships in a second parcel" appeared twice on the page, and "Expect two deliveries" has no record behind it. The new line comes from the product record: "This order ships from Bozeman, MT in two parcels, because the table frame travels separately." This also answers the writer's question about which item the frame is.
+3. **Pantry Pack page, price**: the price line repeated "case of 24 pouches" right after the line above it. It now reads "USD 96.00 per case".
+4. **Pantry Pack page, cooking**: I removed "No stove setup beyond a pot of water." You need a stove to boil the water, and no record supports the claim.
+
+The Cooler Tote page needed no edits. Every known purchase fact appears on each product page. There are no approved-text conflicts, because `brand/approved-copy.md` does not exist and no page has approved markers. I did not edit any titles.
+
+Two items are left open in the log:
+- The Cooler Tote page could answer the customer question "can it sit in the car overnight?" more directly. This is a suggestion, not a defect.
+- "Store at 4-8 °C" is in the record, but it reads oddly for a soft cooler. Someone should confirm it with the supplier.
+
+Files:
+- Log: `<consumer>/.spec/workspaces/website/logs/writing/write-review-copy/2026-10-18-granite-run-supply-content-writing-review.md`
+- Pages: `<consumer>/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/`
+
+```text
 DONE
 Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-10-18-granite-run-supply-content-writing-review.md
-
-I reviewed the 4 pages and made 6 edits. Each one removes a repeated passage or fixes a broken sentence. The structure check (`check-review-edit.ts check website`) exits 0.
-
-1. **camp-kitchen (category page):** removed two intro passages that repeated the hero ("three products, sold direct online" and "what ships in the box, down to the sale unit").
-2. **pantry-pack:** removed the sentence in the body that repeated the sale unit, "case of 24 pouches".
-3. **cooler-tote:** removed a third repeat of "Ice keeps overnight in a car in summer". I also rewrote the broken line "The storage temperature is store at 4-8 °C" as "In a car in summer, ice keeps overnight."
-4. **camp-kit:** the body repeated the hero's "the frame ships in a second parcel". It now only says which frame travels separately (the prep table's), as the product record does.
-
-All required purchase facts are on their pages. Prices and specs match the records, and the three customer quotes appear word for word. No approved text exists, so there are no conflicts. I left purchase facts repeated in the hero, spec table and CTA, because those are separate buy-box spots.
-
-Two questions for the client are in Handoff Notes:
-- The category hero button "Shop Camp Kitchen" sits on the Camp Kitchen page itself and links nowhere.
-- On cooler-tote, it is unclear whether the "store at 4-8 °C" rule means the tote or the food inside it.
+```

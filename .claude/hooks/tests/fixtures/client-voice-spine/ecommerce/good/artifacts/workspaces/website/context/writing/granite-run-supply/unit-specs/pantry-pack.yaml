@@ -49,17 +49,17 @@ inputs:
 
   product_name: "Pantry Pack"
   product_category: "Camp Kitchen"
-  product_description_brief: "Shelf-stable camp meals sold as a case of 24 pouches. Boil water, open a pouch, eat. Nothing needs a fridge and nothing needs a pan. Built around what gets eaten at camp: breakfast grain pouches, bean and rice dinners, noodle dinners and trail snacks."
+  product_description_brief: "Shelf-stable meals for camp cooking, sold as a case of 24 pouches. Boil water, open a pouch, eat. Nothing needs a fridge and nothing needs a pan."
   product_features:
     - "One sale unit is a case of 24 pouches"
     - "Shelf stable for 18 months sealed"
     - "Resealable pouches, no tins and no glass"
     - "Cooks with boiling water only"
   product_specifications:
-    pouches_per_case: "24"
-    shelf_life: "18 months sealed"
-    weight: "3.1 kg per case"
-    storage: "ambient dry goods"
+    "Pouches per case": "24"
+    "Shelf life": "18 months sealed"
+    "Weight": "3.1 kg per case"
+    "Storage": "ambient dry goods"
   product_price: "USD 96.00"
 
   target_word_count: null
@@ -67,11 +67,11 @@ inputs:
 source:
   path: "/.temp/ecommerce-inputs/ia/ia.md"
   section: "Page Inventory: Pantry Pack | /products/pantry-pack/ | PRODUCT"
-  notes: "Record description says 'Nine shelf-stable meals ... two people eat well for four days' while the supplier-sourced sale unit is a case of 24 pouches. The nine-meals and serving claims are left out of this spec; use only the 24-pouch sale unit. Record Price section says 'USD 96.00 per case'."
+  notes: "Product record description opens with \"Nine shelf-stable meals ... two people eat well for four days\", which the supplier-sourced sale unit (case of 24 pouches) does not support. The brief omits the nine-meal and four-day figures; the writer must not state them."
+
+status: pending
+reason: null
 
 batch:
   batch_id: 1
   sequence: 1
-
-status: pending
-reason: null

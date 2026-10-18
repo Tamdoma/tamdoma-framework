@@ -50,17 +50,17 @@ inputs:
 
   product_name: "Cooler Tote"
   product_category: "Camp Kitchen"
-  product_description_brief: "A soft cooler that holds a day of chilled food and carries like a duffel. Stiff base, welded liner, and a lid that opens flat so you can reach the bottom without unpacking the whole bag. Ice keeps overnight in a car in summer. It is not a three-day cooler."
+  product_description_brief: "A soft cooler that holds a day of chilled food and carries like a duffel."
   product_features:
     - "Welded leak-proof liner, drains at one corner"
     - "Rigid base so it stands when loaded"
     - "Lid opens flat, no lid flop"
     - "Shoulder strap and two grab handles"
   product_specifications:
-    capacity: "28 litres"
-    empty_weight: "1.4 kg"
-    outer: "600D recycled polyester"
-    storage: "store at 4-8 °C"
+    "Capacity": "28 litres"
+    "Empty weight": "1.4 kg"
+    "Outer": "600D recycled polyester"
+    "Storage": "store at 4-8 °C"
   product_price: "USD 148.00"
 
   target_word_count: null
@@ -68,11 +68,11 @@ inputs:
 source:
   path: "/.temp/ecommerce-inputs/ia/ia.md"
   section: "Page Inventory: Cooler Tote | /products/cooler-tote/ | PRODUCT"
-  notes: "The record also says the tote holds two 2-litre bottles upright plus a small lidded box, or a day of prepped ingredients for four people. Those fit claims are not in the supplier spec sheet, so they are left out of this spec."
+  notes: null
+
+status: pending
+reason: null
 
 batch:
   batch_id: 1
   sequence: 2
-
-status: pending
-reason: null

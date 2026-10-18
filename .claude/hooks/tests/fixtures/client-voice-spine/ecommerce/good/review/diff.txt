@@ -1,65 +1,48 @@
 diff --git 1/before/category-pages/camp-kitchen.md 2/after/category-pages/camp-kitchen.md
-index d7baac1..a307c05 100644
+index 5083044..50394ba 100644
 --- 1/before/category-pages/camp-kitchen.md
 +++ 2/after/category-pages/camp-kitchen.md
-@@ -22,11 +22,9 @@ Home > Camp Kitchen
+@@ -22,7 +22,7 @@ Shop Camp Kitchen
  <!-- section: category-intro -->
  ## Camp Kitchen at Granite Run Supply
  
--Granite Run Supply sells camp kitchen gear direct to campers, online only. This is one category with three products.
--
- We sell the kit we cook on at camp, not the widest catalogue.
+-Granite Run Supply sells camp kitchen gear direct to campers. One category, three products. We sell the kit the owner cooks on at camp, not the widest catalogue.
++Granite Run Supply sells camp kitchen gear direct to campers. We sell the kit we actually cook on at camp, not the widest catalogue.
  
--Every listing says what ships in the box, down to the sale unit. If a bundle ships in two parcels, the page says so before checkout.
-+If a bundle ships in two parcels, the page says so before checkout.
+ If a bundle ships in two parcels, the page says so before checkout.
  
- > "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought."
- >
 diff --git 1/before/product-pages/camp-kit.md 2/after/product-pages/camp-kit.md
-index e7b2894..f854d83 100644
+index 31df1e8..2736f91 100644
 --- 1/before/product-pages/camp-kit.md
 +++ 2/after/product-pages/camp-kit.md
-@@ -22,7 +22,7 @@ Add to Cart
- <!-- section: product-description -->
- ## About Camp Kitchen Kit
+@@ -31,7 +31,7 @@ Add to Cart
  
--Two parcels, stated up front: the frame ships in a second parcel. That is the frame of the folding prep table. Everything else ships in the first.
-+Two parcels, stated up front: the folding prep table's frame travels separately. Everything else ships in the first parcel.
+ ### How it ships
+ 
+-The frame ships in a second parcel. Expect two deliveries for this one order.
++This order ships from Bozeman, MT in two parcels, because the table frame travels separately.
  
  > "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought."
  >
-diff --git 1/before/product-pages/cooler-tote.md 2/after/product-pages/cooler-tote.md
-index 66e1d38..2b89d54 100644
---- 1/before/product-pages/cooler-tote.md
-+++ 2/after/product-pages/cooler-tote.md
-@@ -24,8 +24,6 @@ Add to Cart
- 
- The Cooler Tote has a rigid base, so it stands when loaded. The lid opens flat, so there is no lid flop and you can reach the bottom without unpacking the whole bag. A welded liner keeps it leak-proof and drains at one corner. Carry it by the shoulder strap or either of the two grab handles.
- 
--Ice keeps overnight in a car in summer. For a trip longer than that, this is the wrong cooler.
--
- ### Storage
- 
- Store at 4-8 °C.
-@@ -36,7 +34,7 @@ A customer asked before buying:
- >
- > Customer support question
- 
--The storage temperature is store at 4-8 °C. For the car, ice keeps overnight in summer.
-+In a car in summer, ice keeps overnight.
- 
- Part of [Camp Kitchen](/categories/camp-kitchen/).
- 
 diff --git 1/before/product-pages/pantry-pack.md 2/after/product-pages/pantry-pack.md
-index 43d1c3e..2e7ced8 100644
+index 9d87924..fba846a 100644
 --- 1/before/product-pages/pantry-pack.md
 +++ 2/after/product-pages/pantry-pack.md
-@@ -24,7 +24,7 @@ Add to Cart
+@@ -15,7 +15,7 @@ Camp meals that need boiling water and nothing else.
  
- The Pantry Pack is built around what gets eaten at camp: breakfast grain pouches, bean and rice dinners, noodle dinners and trail snacks. It cooks with boiling water only.
+ Shelf-stable meals, sold as a case of 24 pouches. Boil water, open a pouch, eat.
  
--One sale unit is a case of 24 pouches. The pouches are resealable, with no tins and no glass. Sealed, they keep for 18 months.
-+The pouches are resealable, with no tins and no glass. Sealed, they keep for 18 months.
+-USD 96.00 for a case of 24 pouches
++USD 96.00 per case
+ 
+ Add to Cart
+ 
+@@ -30,7 +30,7 @@ One sale unit is a case of 24 pouches. Sealed, the pouches are shelf stable for
+ 
+ ### How you cook it
+ 
+-Boiling water only. No stove setup beyond a pot of water.
++Boiling water only.
  
  > "I got exactly what the page said, right down to the pouch count."
  >
