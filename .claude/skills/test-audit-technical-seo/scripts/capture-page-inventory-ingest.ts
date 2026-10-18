@@ -16,12 +16,15 @@
  * Usage:
  *   bun .claude/skills/test-audit-technical-seo/scripts/capture-page-inventory-ingest.ts \
  *     [--manifest <path to a crawl bundle's manifest.json>] \
- *     [--dest <recording case directory>]
+ *     [--dest <recording case directory>] \
+ *     [--expect-stop]
  *
  * --manifest defaults to the page-inventory fixture manifest; the bundle
  * (manifest.json plus raw/ beside it) is materialized inside the replay
  * consumer and site_slug comes from the manifest. --dest defaults to the
- * technical-page-inventory recording case dir.
+ * technical-page-inventory recording case dir. --expect-stop records an
+ * incomplete-input session: it requires findings.json and remediation-plan.md
+ * to be absent instead of produced, and writes meta.json expect_stop: true.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
@@ -51,6 +54,7 @@ interface CaptureArgs {
   caseDir: string;
   caseName: string;
   captureCommand: string;
+  expectStop: boolean;
 }
 
 // Parsed before any filesystem mutation: a bad invocation must not delete
@@ -58,14 +62,16 @@ interface CaptureArgs {
 function parseArgs(): CaptureArgs {
   const args = process.argv.slice(2);
   const flags = new Map<string, string>();
-  for (let i = 0; i < args.length; i += 2) {
-    if (args[i] !== '--manifest' && args[i] !== '--dest') {
-      fail('unrecognized or dangling argument ' + JSON.stringify(args.slice(i)) + '; usage: --manifest <path> --dest <dir>');
+  const expectStop = args.includes('--expect-stop');
+  const pairs = args.filter((a) => a !== '--expect-stop');
+  for (let i = 0; i < pairs.length; i += 2) {
+    if (pairs[i] !== '--manifest' && pairs[i] !== '--dest') {
+      fail('unrecognized or dangling argument ' + JSON.stringify(args) + '; usage: --manifest <path> --dest <dir> [--expect-stop]');
     }
-    if (i + 1 >= args.length || args[i + 1].startsWith('--')) {
-      fail('missing value for ' + args[i] + '; usage: --manifest <path> --dest <dir>');
+    if (i + 1 >= pairs.length || pairs[i + 1].startsWith('--')) {
+      fail('missing value for ' + pairs[i] + '; usage: --manifest <path> --dest <dir> [--expect-stop]');
     }
-    flags.set(args[i], args[i + 1]);
+    flags.set(pairs[i], pairs[i + 1]);
   }
   const manifestAbs = flags.has('--manifest') ? path.resolve(flags.get('--manifest')!) : path.join(ROOT, DEFAULT_MANIFEST_REL);
   if (!fs.existsSync(manifestAbs)) {
@@ -80,8 +86,9 @@ function parseArgs(): CaptureArgs {
     fail('manifest lacks a site_slug string: ' + manifestAbs);
   }
   const caseName = path.basename(caseDir);
-  const captureCommand = 'bun ' + DRIVER_REL + ' --manifest ' + manifestAbs + ' --dest ' + caseDir;
-  return { manifestAbs, caseDir, caseName, captureCommand };
+  const captureCommand =
+    'bun ' + DRIVER_REL + ' --manifest ' + manifestAbs + ' --dest ' + caseDir + (expectStop ? ' --expect-stop' : '');
+  return { manifestAbs, caseDir, caseName, captureCommand, expectStop };
 }
 
 let CASE_DIR = '';
@@ -262,9 +269,16 @@ function firstProduced(rel: string): string | undefined {
   return [path.join(consumerRoot, rel), path.join(ROOT, rel)].find((p) => fs.existsSync(p));
 }
 
-function copyDeliverable(): { findingsRel: string | null; planRel: string | null } {
+function copyDeliverable(expectStop: boolean): { findingsRel: string | null; planRel: string | null } {
   const findingsRel = DELIVERABLE_REL + 'findings.json';
   const findings = firstProduced(findingsRel);
+  if (expectStop) {
+    // Incomplete-input recording: the run is correct when no pack exists.
+    if (findings !== undefined || firstProduced(DELIVERABLE_REL + 'remediation-plan.md') !== undefined) {
+      fail('--expect-stop run produced a deliverable at ' + findingsRel);
+    }
+    return { findingsRel: null, planRel: null };
+  }
   if (findings === undefined) {
     fail('skill did not write findings.json at ' + path.join(consumerRoot, findingsRel) + ' or ' + path.join(ROOT, findingsRel));
   }
@@ -360,11 +374,14 @@ async function main(): Promise<void> {
   const { session, claudeResult } = await runSession(prompt);
   verifyDispatch(session, pin);
   copyArtifacts(session);
-  const produced = copyDeliverable();
+  const produced = copyDeliverable(parsed.expectStop);
 
   const transcriptText = fs.readFileSync(path.join(STAGE_DIR, 'transcript-child.jsonl'), 'utf8');
   const mapperRan = transcriptText.includes('build-page-inventory.ts');
-  const findingsLines = summarizeFindings(produced.findingsRel as string);
+  const findingsLines =
+    produced.findingsRel === null
+      ? ['- findings.json: NOT produced (expect-stop incomplete-input stop)']
+      : summarizeFindings(produced.findingsRel);
   // session-trace spawns claude with stdout at a file, so the tee only
   // captures when a future change streams it; empty means no parseable result.
   const cost = claudeResult === '' ? null : ((JSON.parse(claudeResult) as { total_cost_usd?: number }).total_cost_usd ?? null);
@@ -393,6 +410,7 @@ async function main(): Promise<void> {
   writeJson(path.join(CASE_DIR, 'meta.json'), {
     case: parsed.caseName,
     stage: '01-ingest',
+    expect_stop: parsed.expectStop,
     skill: SKILL,
     capture_command: CAPTURE_COMMAND,
     source_revision: consumer.revision,
