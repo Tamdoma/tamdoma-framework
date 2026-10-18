@@ -91,7 +91,6 @@ interface SiteInputs {
 	seed: string;
 	sitemapPages: SitemapPage[];
 	pagesDir: string;
-	briefsDir: string;
 	schemaPages: Record<string, { payload: unknown[] }>;
 	linkPlanClientLink: { url: string; text: string } | null;
 	siteType: SiteType;
@@ -342,7 +341,6 @@ function loadSiteInputs(
 		seed: seed ?? sitemapSeed ?? siteId,
 		sitemapPages,
 		pagesDir,
-		briefsDir: path.join(siteRoot, "04-content", "briefs"),
 		schemaPages: schemaPages as Record<string, { payload: unknown[] }>,
 		linkPlanClientLink: clientLink,
 		siteType: siteType as SiteType,
@@ -365,29 +363,6 @@ function escapeXml(value: string): string {
 		.replace(/&/g, "&amp;")
 		.replace(/</g, "&lt;")
 		.replace(/>/g, "&gt;");
-}
-
-/** Brief contact_pair joined by slug; absent or malformed brief yields null so
- * the contact page halts in renderPage naming its url_path. */
-function briefContactPair(
-	inputs: SiteInputs,
-	siteId: string,
-	slug: string,
-): ContactPair | null {
-	const briefPath = path.join(inputs.briefsDir, slug + ".json");
-	if (!existsSync(briefPath)) return null;
-	const brief = readJsonFile(briefPath, siteId, "INPUT_MISSING") as Record<
-		string,
-		unknown
-	>;
-	const pair = brief.contact_pair;
-	if (
-		!isRecord(pair) ||
-		typeof pair.field_profile !== "string" ||
-		typeof pair.layout !== "string"
-	)
-		return null;
-	return { field_profile: pair.field_profile, layout: pair.layout };
 }
 
 function collectSources(inputs: SiteInputs, siteId: string): PageSource[] {
@@ -429,10 +404,6 @@ function collectSources(inputs: SiteInputs, siteId: string): PageSource[] {
 			depth: route.depth,
 			parentUrlPath: route.parent_url_path,
 			noindex: route.noindex === true,
-			contactForm:
-				route.page_kind === "contact"
-					? briefContactPair(inputs, siteId, route.slug)
-					: null,
 			bodyMarkdown: page.body,
 			schemaGraph: schemaEntry.payload,
 		});

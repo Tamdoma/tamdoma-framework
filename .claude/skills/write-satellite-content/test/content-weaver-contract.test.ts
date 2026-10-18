@@ -149,6 +149,26 @@ test("all canonical page-kind subroutines preserve canonical fixture expectation
   }
 });
 
+test("contact and thank_you anatomies carry no form or receipt sections", () => {
+  const anatomy = readJson(".claude/skills/write-satellite-content/test/fixtures/page-kind-anatomies.example.json");
+  const contact = anatomy.page_kinds.contact;
+  const thankYou = anatomy.page_kinds.thank_you;
+  // Contact: no form instruction and no reply/receipt note survives the
+  // renderer removing the contact form; reach-note describes the honest
+  // no-delivery state instead.
+  assert.deepEqual(contact.required_sections, ["invitation", "reach-note"]);
+  assert.deepEqual(contact.optional_sections, ["nap-block", "hours", "map-placeholder", "service-area-note"]);
+  // Thank-you: confirmation names the dead-end page state and no privacy-note
+  // remains because nothing describes a submission anymore.
+  assert.deepEqual(thankYou.required_sections, ["confirmation", "next-steps"]);
+  assert.deepEqual(thankYou.optional_sections, []);
+  for (const [kind, sections] of [["contact", contact.required_sections], ["thank_you", [...thankYou.required_sections, ...thankYou.optional_sections]]] as const) {
+    for (const section of sections) {
+      assert.equal(section.includes("form"), false, `${kind}: ${section} must not name a form`);
+    }
+  }
+});
+
 function fixtureBodyForKind(kind: string, anatomy: any): string {
   const sections = anatomy.page_kinds[kind].required_sections;
   const bodySentinel = anatomy.page_kinds[kind].body_link_host === null ? "" : "\n[[BODY_LINK_HOST]]\n";

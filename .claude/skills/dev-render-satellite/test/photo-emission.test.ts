@@ -70,8 +70,7 @@ const source: PageSource = {
   parentUrlPath: '/',
   bodyMarkdown,
   schemaGraph: [],
-  noindex: false,
-  contactForm: null
+  noindex: false
 };
 
 // ---------- byte fixtures (headers only; pixel data is never parsed) ----------

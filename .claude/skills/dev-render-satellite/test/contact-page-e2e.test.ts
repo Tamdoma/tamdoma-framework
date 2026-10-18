@@ -309,9 +309,9 @@ describe('contact page end-to-end', () => {
       assertByteIdentical('site-5 under the bounded rerender', peerTreeBefore, siteTree(net, PEER));
     }
 
-    // Page-level assertions on the built dist: a rendered contact page with a
-    // nameless GET form aimed at the thank-you route, a noindex thank-you
-    // page absent from sitemap.xml, and a footer contact link on every page.
+    // Page-level assertions on the built dist: a rendered contact page with
+    // no form element, a noindex thank-you page absent from sitemap.xml, and a
+    // footer contact link on every page.
     for (const siteId of AFFECTED) {
       const contact = contactEntry(net, siteId);
       const thankYou = sitemapPages(net, siteId).find((page) => page.page_kind === 'thank_you');
@@ -321,12 +321,9 @@ describe('contact page end-to-end', () => {
       expect(briefAt(net, siteId, contact.slug).contact_pair).toEqual(contact.contact_pair);
 
       const html = readFileSync(distFile(net, siteId, contact.url_path), 'utf8');
-      const formOpen = '<form method="get" action="' + contact.url_path + '/thank-you">';
-      expect(html.includes(formOpen), siteId + ' contact page should carry a get form to ' + contact.url_path + '/thank-you').toBe(true);
-      const formSection = html.slice(html.indexOf(formOpen), html.indexOf('</form>') + '</form>'.length);
-      expect(/name=/.test(formSection), siteId + ' contact form must carry no named fields').toBe(false);
-      expect(formSection.includes('<script'), siteId + ' contact form must carry no script').toBe(false);
-      expect(formSection.includes('<input'), siteId + ' contact form should emit typed inputs').toBe(true);
+      expect(html.includes('<form'), siteId + ' contact page must emit no form').toBe(false);
+      expect(html.includes('<input'), siteId + ' contact page must emit no inputs').toBe(false);
+      expect(html.includes('<textarea'), siteId + ' contact page must emit no textarea').toBe(false);
 
       const thankYouHtml = readFileSync(distFile(net, siteId, thankYou!.url_path), 'utf8');
       expect(thankYouHtml.includes('<meta name="robots" content="noindex">'), siteId + ' thank-you page should be noindex').toBe(true);
@@ -342,6 +339,7 @@ describe('contact page end-to-end', () => {
       for (const file of htmlFiles) {
         const pageHtml = readFileSync(join(dist, file), 'utf8');
         expect(pageHtml.includes(footerLink), siteId + '/' + file + ' should carry the footer contact link').toBe(true);
+        expect(pageHtml.includes('<form'), siteId + '/' + file + ' must emit no form').toBe(false);
       }
     }
 

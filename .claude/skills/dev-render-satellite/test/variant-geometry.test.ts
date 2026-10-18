@@ -43,8 +43,7 @@ const SOURCE: PageSource = {
   parentUrlPath: '/services',
   bodyMarkdown: 'Body copy for the geometry fixture page.\n',
   schemaGraph: [],
-  noindex: false,
-  contactForm: null
+  noindex: false
 };
 
 const TITLE_BY_PATH = new Map<string, string>([

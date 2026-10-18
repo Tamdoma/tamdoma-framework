@@ -3,8 +3,7 @@
 import { describe, expect, test } from 'bun:test';
 import { generateSatelliteTokens } from '../../design-create-design-system/scripts/generate-satellite-tokens';
 import { assertNoRawHtml, markdownBodyToHtml, render404, renderPage, RenderPageHalt, type PageSource } from '../scripts/render-page';
-import { contrastRatio, parseTokensYaml } from '../scripts/tokens-css';
-import { CONTACT_FIELD_PROFILES } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { parseTokensYaml } from '../scripts/tokens-css';
 import type { PageContext } from '../templates/context';
 import { tokensToStylesheet } from '../templates/styles';
 
@@ -106,7 +105,6 @@ const sourceFor = (overrides: Partial<PageSource>): PageSource => ({
   bodyMarkdown: 'Body text.',
   schemaGraph: [],
   noindex: false,
-  contactForm: null,
   ...overrides
 });
 
@@ -232,73 +230,43 @@ describe('noindex plumbing', () => {
   });
 });
 
-describe('form button contrast and two-col stacking', () => {
+describe('contact page without a form', () => {
+  test('contact page emits no form element and no named inputs', () => {
+    const { page } = renderPage(
+      ctxA,
+      sourceFor({ urlPath: '/contact', pageKind: 'contact' }),
+      new Map()
+    );
+    expect(page.html).not.toContain('<form');
+    expect(page.html).not.toContain('<input');
+    expect(page.html).not.toContain('<textarea');
+    expect(page.html).not.toContain('contact-form');
+  });
+
+  test('no page kind emits a form element', () => {
+    for (const pageKind of ['home', 'service', 'service_city', 'about', 'contact', 'blog_post', 'topn_list', 'provider_review', 'comparison', 'article', 'topic_hub', 'question_detail', 'topic_cluster', 'geo_cluster', 'thank_you'] as const) {
+      const { page } = renderPage(
+        ctxA,
+        sourceFor({ urlPath: '/p-' + pageKind, pageKind: pageKind as PageSource['pageKind'] }),
+        new Map()
+      );
+      expect(page.html, pageKind).not.toContain('<form');
+    }
+  });
+});
+
+describe('two-col stacking', () => {
   // theme_mode 'both' for this persona id, so the stylesheet carries light and dark token blocks.
   const tokens = parseTokensYaml(
     generateSatelliteTokens({ persona_id: 'render-page-test', business_name: 'Button Contrast' } as never)
   );
   const stylesheet = tokensToStylesheet(tokens);
 
-  test('contact page submit button uses the proven onAccent/accent pair, AA in both schemes', () => {
-    const { page } = renderPage(
-      ctxA,
-      sourceFor({
-        urlPath: '/contact',
-        pageKind: 'contact',
-        contactForm: { field_profile: 'minimal', layout: 'stacked' }
-      }),
-      new Map()
-    );
-    expect(page.html).toContain('<button class="text-role-body" type="submit">Send</button>');
-    // SATELLITE_COLOUR_PAIRS row: { state: 'rest', use: 'button', foreground: 'brand.onAccent', background: 'brand.accent', min: 4.5 }.
-    // Scoped past .text-role-body (0,1,0): bare `button` loses the color cascade.
-    expect(stylesheet).toContain('button.text-role-body { background: var(--brand-light-accent); color: var(--brand-light-on-accent);');
-    expect(stylesheet).toContain('button.text-role-body:hover { background: var(--brand-light-accent-hover); }');
-    for (const scheme of ['light', 'dark'] as const) {
-      const palette = tokens.schemes[scheme];
-      const ratio = contrastRatio(palette.brand.onAccent, palette.brand.accent);
-      expect(ratio, scheme + ' onAccent/accent ratio').toBeGreaterThanOrEqual(4.5);
-    }
-  });
-
   test('.layout-two-col stacks to one column under the 48rem breakpoint', () => {
     expect(stylesheet).toContain('.layout-two-col { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2rem; }');
     const media = stylesheet.match(/@media \(max-width: 48rem\) \{[^}]*\.layout-two-col \{ grid-template-columns: minmax\(0, 1fr\); \} \}/);
     expect(media, 'layout-two-col stacking rule inside the 48rem media block').not.toBeNull();
   });
-});
-
-describe('contact field profiles', () => {
-  const newProfileIds = ['callback', 'compact', 'service', 'review', 'commercial'];
-  const newProfiles = newProfileIds.map((id) => {
-    const profile = CONTACT_FIELD_PROFILES.find((entry) => entry.id === id);
-    if (profile === undefined) throw new Error('missing contact field profile ' + id);
-    return profile;
-  });
-
-  test('the five new profiles declare pairwise different field-id sets', () => {
-    const fieldSets = newProfiles.map((profile) => profile.fields.map((field) => field.id).join(','));
-    expect(new Set(fieldSets).size).toBe(newProfiles.length);
-  });
-
-  for (const profile of newProfiles) {
-    for (const layout of ['stacked', 'two-column']) {
-      test(profile.id + '/' + layout + ' renders every declared field with its required flag', () => {
-        const { page } = renderPage(
-          ctxA,
-          sourceFor({ urlPath: '/contact', pageKind: 'contact', contactForm: { field_profile: profile.id, layout } }),
-          new Map()
-        );
-        for (const field of profile.fields) {
-          expect(page.html).toContain('id="contact-' + field.id + '"');
-          expect(page.html).toContain('for="contact-' + field.id + '"');
-          const control = page.html.match(new RegExp('<(?:input|textarea)[^>]*id="contact-' + field.id + '"[^>]*>'));
-          expect(control, profile.id + '/' + field.id + ' control tag').not.toBeNull();
-          expect((control?.[0] ?? '').includes(' required')).toBe(field.required);
-        }
-      });
-    }
-  }
 });
 
 describe('404 page', () => {

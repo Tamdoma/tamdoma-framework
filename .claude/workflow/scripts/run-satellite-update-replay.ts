@@ -602,6 +602,29 @@ export interface BatchChunkJob {
   launch: SkillLaunch;
 }
 
+// Open checker complaints for the batch lane, matching the shared
+// runBatchChunk repair seam in run-satellite-live-replay.ts: non-retired
+// checker problems for this phase and worker skill with no recorded
+// acceptance. Only a rerun of the named dispatch handoff clears them.
+function openCheckerDispatches(hookStateFile: string, phaseName: string, workerSkill: string): string[] {
+  const state = fs.existsSync(hookStateFile)
+    ? (JSON.parse(fs.readFileSync(hookStateFile, 'utf8')) as {
+        triage_problems?: Record<string, { kind?: string; retired_at?: number; phase?: string; skill?: string; dispatch?: string | null }>;
+        residue_acceptances?: Record<string, unknown>;
+      })
+    : {};
+  const accepted = new Set(Object.keys(state.residue_acceptances ?? {}));
+  const dispatches = new Set<string>();
+  for (const [id, problem] of Object.entries(state.triage_problems ?? {})) {
+    if (problem.kind !== 'checker' || problem.retired_at !== undefined || accepted.has(id)) continue;
+    if (problem.phase !== phaseName || problem.skill !== workerSkill || typeof problem.dispatch !== 'string') continue;
+    dispatches.add(problem.dispatch);
+  }
+  return [...dispatches].sort();
+}
+
+const MAX_VERIFICATION_REPAIR_ROUNDS = 3;
+
 async function runBatchPhase(
   ctx: ReplayCtx,
   paths: ConsumerPaths,
@@ -630,45 +653,80 @@ async function runBatchPhase(
       launch: { consumer: ctx.consumer.root, prompt: skillPrompt(slot, handoffRel), model: pin.model, effort: pin.effort },
     };
   });
+  let repairRounds = 0;
+  const repair = async (job: BatchChunkJob, error: unknown): Promise<boolean | null> => {
+    const message = error instanceof Error ? error.message : String(error);
+    if (!message.includes('no dispatch receipt')) return null;
+    if (repairRounds >= MAX_VERIFICATION_REPAIR_ROUNDS) return null;
+    const dispatches = openCheckerDispatches(paths.hookStateFile, phaseName, workerSkill);
+    if (dispatches.length === 0) return null;
+    repairRounds += 1;
+    for (const dispatchRel of dispatches) {
+      const pin = readPinnedTier(ctx.consumer.root, job.slot);
+      const record = await launchSkillSession({
+        consumer: ctx.consumer.root,
+        prompt: skillPrompt(job.slot, dispatchRel),
+        model: pin.model,
+        effort: pin.effort,
+      });
+      releaseLease(ctx);
+      ctx.sessions.push(record);
+      const dispatch = record.dispatches.find((d) => d.skill === job.slot);
+      if (!dispatch) {
+        throw new Error(phaseName + ' verification repair: no ' + job.slot + ' dispatch captured for ' + dispatchRel);
+      }
+    }
+    return true;
+  };
   const captureDir = path.join(ctx.consumer.root, CAPTURE_DIR_REL);
   const records: SessionRecord[] = [];
   for (let start = 0; start < jobs.length; start += BATCH_LAUNCH_CONCURRENCY) {
     const chunk = jobs.slice(start, start + BATCH_LAUNCH_CONCURRENCY);
     const pending: Promise<SessionRecord>[] = [];
+    // Every launched session is joined, even when its watch or repair fails:
+    // the session holds the lease and outlives the caller otherwise.
+    const joined: Promise<unknown>[] = [];
     let chunkError: unknown = null;
     for (const job of chunk) {
-      const watch: BatchDispatchWatch = {
-        slot: job.slot,
-        handoff_rel: job.handoff_rel,
-        captureDir,
-        knownPretools: pretoolSnapshot(captureDir),
-        hookStateFile: paths.hookStateFile,
-        phaseName,
-      };
-      try {
-        const done = launchCheckedAsync(job.launch);
-        pending.push(done);
-        const outcome: unknown = await Promise.race([
-          watchDispatchCapture(watch),
-          done.then((): string => 'ended', (error: unknown) => error),
-        ]);
-        if (outcome !== null) {
-          throw outcome instanceof Error
-            ? outcome
-            : new Error(phaseName + ' slot ' + job.slot + ': session ended before its Skill dispatch was captured');
+      for (let attempt = 0; ; attempt += 1) {
+        const watch: BatchDispatchWatch = {
+          slot: job.slot,
+          handoff_rel: job.handoff_rel,
+          captureDir,
+          knownPretools: pretoolSnapshot(captureDir),
+          hookStateFile: paths.hookStateFile,
+          phaseName,
+        };
+        try {
+          const done = launchCheckedAsync(job.launch);
+          joined.push(done);
+          const outcome: unknown = await Promise.race([
+            watchDispatchCapture(watch),
+            done.then((): string => 'ended', (error: unknown) => error),
+          ]);
+          if (outcome !== null) {
+            throw outcome instanceof Error
+              ? outcome
+              : new Error(phaseName + ' slot ' + job.slot + ': session ended before its Skill dispatch was captured');
+          }
+          pending.push(done);
+        } catch (error) {
+          releaseLease(ctx);
+          const recovered = repair !== undefined ? await repair(job, error) : null;
+          if (recovered === true) continue;
+          chunkError = error;
+        } finally {
+          releaseLease(ctx);
         }
-      } catch (error) {
-        chunkError = error;
-      } finally {
-        releaseLease(ctx);
+        break;
       }
       if (chunkError !== null) break;
     }
-    const settled = await Promise.allSettled(pending);
+    const settled = await Promise.allSettled([...pending, ...joined]);
     if (chunkError !== null) throw chunkError;
-    for (const result of settled) {
+    for (const result of settled.slice(0, pending.length)) {
       if (result.status === 'rejected') throw result.reason;
-      records.push(result.value);
+      records.push(result.value as SessionRecord);
     }
   }
   ctx.sessions.push(...records);

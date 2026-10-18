@@ -800,7 +800,6 @@ function sampleHtml(): string {
 		depth: 0,
 		parentUrlPath: null,
 		noindex: false,
-		contactForm: null,
 		bodyMarkdown: ["Body [link](/).", "> quote", fence, "code", fence].join(
 			"\n",
 		),

@@ -58,13 +58,6 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   }
   lines.push('.text-role-link { text-decoration: underline; }');
   lines.push('.text-role-link:hover { color: var(--brand-' + primary + '-accent-hover); }');
-  // Buttons carry the onAccent/accent pair rows of SATELLITE_COLOUR_PAIRS
-  // (rest 4.5, hover 4.5); UA defaults alone leave fg/bg unproven. Scoped to
-  // button.text-role-body (0,1,1) so color beats the .text-role-body rule
-  // (0,1,0) the markup also carries; bare `button` loses and renders
-  // body-fg on accent-bg (live-replay rehearsal R9).
-  lines.push('button.text-role-body { background: var(--brand-' + primary + '-accent); color: var(--brand-' + primary + '-on-accent); border: 0; border-radius: 0.375rem; padding: 0.5rem 1rem; cursor: pointer; }');
-  lines.push('button.text-role-body:hover { background: var(--brand-' + primary + '-accent-hover); }');
   lines.push('a:focus-visible, button:focus-visible { outline: 2px solid var(--focus-' + primary + '-ring); outline-offset: 2px; }');
   lines.push('hr { border: 0; border-top: 1px solid var(--border-' + primary + '-default); }');
   lines.push('.accent-block { border-left: 3px solid var(--brand-' + primary + '-accent); padding-left: 1rem; }');
@@ -84,16 +77,21 @@ export function tokensToStylesheet(tokens: ParsedTokens): string {
   lines.push('.site-header.brand-center > .container { flex-direction: column; align-items: center; gap: 0.75rem; }');
   lines.push('.site-header.nav-minimal { padding: 0.375rem 0; }');
   lines.push('.site-header nav ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 1rem; flex-wrap: nowrap; white-space: nowrap; }');
-  lines.push('.site-header nav li, .site-topbar nav li { flex-shrink: 0; }');
-  lines.push('.site-header > .container > a, .site-topbar > .container > a { white-space: nowrap; flex-shrink: 0; }');
-  // The strapline is free text with no length cap; nowrap clips it under the
-  // viewport, so it wraps instead (brand-center centers the wrapped lines).
+  lines.push('.site-header nav li, .site-topbar nav li { flex-shrink: 1; min-width: 0; }');
+  lines.push('.site-header nav li > a, .site-topbar nav li > a { display: block; overflow: hidden; text-overflow: ellipsis; }');
+  lines.push('.site-header > .container > a, .site-topbar > .container > a { white-space: nowrap; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }');
   lines.push('.site-header .brand-strapline, .site-topbar .brand-strapline { flex-shrink: 1; min-width: 0; }');
   lines.push('.site-header.brand-center .brand-strapline, .site-topbar.brand-center .brand-strapline { text-align: center; }');
   lines.push('.site-header.brand-center nav ul { justify-content: center; }');
   lines.push('.site-logo { height: 2rem; width: auto; vertical-align: middle; margin-right: 0.5rem; }');
   lines.push('.site-header.nav-minimal .site-logo, .site-topbar.nav-minimal .site-logo { height: 1.25rem; }');
-  lines.push('.site-menu { position: relative; }');
+  // brand-center sets align-items: center on the column container, which
+  // makes this details content-sized at the ul's natural width; nothing
+  // inside ever shrinks and the last link overflows the container (site-4
+  // fixture: 5px at 1440). max-width: 100% clamps the item to the container
+  // so the li shrink/ellipsis rules above can engage; min-width: 0 covers
+  // the row-direction case.
+  lines.push('.site-menu { position: relative; min-width: 0; max-width: 100%; }');
   lines.push('.site-menu > summary { list-style: none; cursor: pointer; }');
   lines.push('.site-menu > summary::-webkit-details-marker { display: none; }');
   lines.push('.site-menu > nav ul { list-style: none; margin: 0; padding: 0; display: block; }');

@@ -89,8 +89,7 @@
     "contact": {
       "required_sections": [
         "invitation",
-        "form-instruction",
-        "response-note"
+        "reach-note"
       ],
       "optional_sections": [
         "nap-block",
@@ -293,9 +292,7 @@
         "confirmation",
         "next-steps"
       ],
-      "optional_sections": [
-        "privacy-note"
-      ],
+      "optional_sections": [],
       "body_link_host": null,
       "dilutor_placeholder_count_range": {
         "min": 0,
