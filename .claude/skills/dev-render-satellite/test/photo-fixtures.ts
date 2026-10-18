@@ -181,8 +181,8 @@ export function suppliedPhotoSpec(sectionSlug: string, sectionId: string): Photo
 		sectionPage: { site_id: "site-3", slug: sectionSlug, heading: "Seasonal Maintenance Checklist" },
 		files: [
 			{ site_id: "site-1", page: "home", file: "shop-front.jpg", kind: "jpeg", width: 1600, height: 900 },
-			{ site_id: "site-2", page: "mission-vision-and-values", file: "team.webp", kind: "webp", width: 800, height: 600 },
-			{ site_id: "site-2", page: "mission-vision-and-values", file: "crew.jpg", kind: "jpeg", width: 1024, height: 768 },
+			{ site_id: "site-2", page: "approach-to-sustainability", file: "team.webp", kind: "webp", width: 800, height: 600 },
+			{ site_id: "site-2", page: "approach-to-sustainability", file: "crew.jpg", kind: "jpeg", width: 1024, height: 768 },
 			{ site_id: "site-3", page: sectionSlug, file: "tools.webp", kind: "webp", width: 1200, height: 800 },
 		],
 		placements: [
@@ -197,13 +197,13 @@ export function suppliedPhotoSpec(sectionSlug: string, sectionId: string): Photo
 				entries: [
 					{
 						file: "team.webp",
-						page: "mission-vision-and-values",
+						page: "approach-to-sustainability",
 						placement: "hero-image",
 						target: "hero",
 						decorative: false,
 						alt: "The founding crew in front of the first shop.",
 					},
-					{ file: "crew.jpg", page: "mission-vision-and-values", placement: "inline", target: "0:after", decorative: true },
+					{ file: "crew.jpg", page: "approach-to-sustainability", placement: "inline", target: "0:after", decorative: true },
 				],
 			},
 			{
@@ -222,7 +222,7 @@ export function sharedPhotoSpec(): PhotoSpec {
 		sites: ["site-1", "site-2", "site-3"],
 		files: [
 			{ site_id: "site-1", page: "home", file: "van.jpg", kind: "jpeg", width: 1200, height: 800, bytes_key: "shared-van" },
-			{ site_id: "site-2", page: "mission-vision-and-values", file: "van.jpg", kind: "jpeg", width: 1200, height: 800, bytes_key: "shared-van" },
+			{ site_id: "site-2", page: "approach-to-sustainability", file: "van.jpg", kind: "jpeg", width: 1200, height: 800, bytes_key: "shared-van" },
 		],
 		placements: [
 			{
@@ -234,7 +234,7 @@ export function sharedPhotoSpec(): PhotoSpec {
 			{
 				site_id: "site-2",
 				entries: [
-					{ file: "van.jpg", page: "mission-vision-and-values", placement: "hero-image", target: "hero", decorative: false, alt: "The service van." },
+					{ file: "van.jpg", page: "approach-to-sustainability", placement: "hero-image", target: "hero", decorative: false, alt: "The service van." },
 				],
 			},
 		],
@@ -246,7 +246,7 @@ export function badTargetSpec(): PhotoSpec {
 	return {
 		sites: ["site-1", "site-2", "site-3"],
 		files: [
-			{ site_id: "site-2", page: "mission-vision-and-values", file: "hall.jpg", kind: "jpeg", width: 800, height: 600 },
+			{ site_id: "site-2", page: "approach-to-sustainability", file: "hall.jpg", kind: "jpeg", width: 800, height: 600 },
 		],
 		placements: [
 			{
@@ -254,7 +254,7 @@ export function badTargetSpec(): PhotoSpec {
 				entries: [
 					{
 						file: "hall.jpg",
-						page: "mission-vision-and-values",
+						page: "approach-to-sustainability",
 						placement: "section-background",
 						target: "no-such-section",
 						decorative: false,
