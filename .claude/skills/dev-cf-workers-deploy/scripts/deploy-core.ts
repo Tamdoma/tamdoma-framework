@@ -2936,11 +2936,23 @@ const assertEmdashSetupReachable = async (
   fetchImpl: typeof globalThis.fetch,
 ): Promise<void> => {
   const url = new URL("/_emdash/admin/setup", siteUrl).toString();
-  let response: Response;
-  try {
-    response = await fetchImpl(url, { redirect: "manual", headers, signal: AbortSignal.timeout(30000) });
-  } catch (error) {
-    halt("EMDASH_ENTRY_PROOF_FAILED", `setup page request failed: ${error instanceof Error ? error.message : String(error)}`, "validation/emdash-entry-proof", { url });
+  let response: Response | null = null;
+  let lastError: string | null = null;
+  // A freshly deployed worker can outlast one request window; transport errors
+  // retry with the same wait as proveEmdashEmailBinding. A completed response is
+  // judged immediately so redirects and denials stay fail-closed.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      response = await fetchImpl(url, { redirect: "manual", headers, signal: AbortSignal.timeout(30000) });
+      lastError = null;
+      break;
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+      if (attempt < 2) await Bun.sleep(15000);
+    }
+  }
+  if (response === null) {
+    halt("EMDASH_ENTRY_PROOF_FAILED", `setup page request failed: ${lastError ?? "fetch rejected"}`, "validation/emdash-entry-proof", { url });
   }
   if (response.status !== 200) {
     halt("EMDASH_ENTRY_PROOF_FAILED", `setup page returned HTTP ${response.status}`, "validation/emdash-entry-proof", {
