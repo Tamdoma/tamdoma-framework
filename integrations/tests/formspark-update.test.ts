@@ -363,6 +363,26 @@ describe('identity check (criterion 3)', () => {
 });
 
 describe('unrelated drift (criteria 4 and 6)', () => {
+  test.each([false, true])('receipt-equal fields remain untouched when remote settings drift (other change: %j)', async (changeThreading: boolean) => {
+    const repo: string = makeRepo();
+    writeEntryYaml(repo, [receiptEntry()]);
+    const before: string = fs.readFileSync(receiptPath(repo), 'utf8');
+    const calls: ApiCall[] = stubApi({
+      forms: new Map([[FORM_ID, formBack(FORM_ID, WS_ID, { notificationEmails: ['dashboard@example.com'] })]])
+    });
+    const change: Record<string, string[] | boolean> = changeThreading
+      ? { notificationEmails: RECIPIENTS, emailThreading: false }
+      : { notificationEmails: RECIPIENTS };
+    const result: Record<string, unknown> = await run(repo, updateArgs(repo, change));
+
+    expect(result.ok).toBe(true);
+    expect(patchCalls(calls).map((call: ApiCall) => call.body)).toEqual(changeThreading ? [{ emailThreading: false }] : []);
+    expect((result.info as Problem[]).some((problem: Problem) => problem.type === 'settings-drift')).toBe(true);
+    expect(loadReceipt(repo).entries[0]!.applied.notification_emails).toEqual(RECIPIENTS);
+    if (!changeThreading) expect(fs.readFileSync(receiptPath(repo), 'utf8')).toBe(before);
+    expect(fs.existsSync(intentPath(repo, KEY))).toBe(false);
+  });
+
   test('a drifted unrelated field is reported, never adopted, never PATCHed', async () => {
     const repo = makeRepo();
     writeEntryYaml(repo, [receiptEntry()]);
