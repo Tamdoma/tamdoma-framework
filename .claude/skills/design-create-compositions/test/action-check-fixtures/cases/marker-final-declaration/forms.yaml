@@ -1,0 +1,11 @@
+$schema: forms-config-v1
+generated: "2026-10-08"
+forms:
+  - provider: formspark
+    form_id: "abc123"
+    form_key: site/quote
+    name: "Quote"
+    owner: "fixture-biz"
+    action: "https://submit-form.test/abc123"
+    source: "/quote/"
+    source_ref: "formspark.yaml"

@@ -28,11 +28,17 @@
  * is form-provenance. When the page carries no usable route, matching
  * falls back to action alone. No provider call is made here or by any
  * caller.
+ *
+ * A wired PROVIDER_MARKERS value (e.g. formspark) is a deferred marker: one
+ * entry must match on (provider, page route), resolve source_ref to a receipt
+ * under intakeRoot whose form_key entry is protection: ready, and the marker
+ * then reports that entry's action (the recorded endpoint) as unverified.
  */
 
 const fs = require('fs');
 const path = require('path');
-const { resolvePropValues, normalizeRouteValue } = require('./candidate-binding.js');
+const yaml = require('js-yaml');
+const { PROVIDER_MARKERS, resolvePropValues, normalizeRouteValue } = require('./candidate-binding.js');
 
 // Keep in sync with candidate-binding.js HREF_PROP / ACTION_PROP / SUBMIT_PROP;
 // the action fixture suite (link + form cases through the CLI) is the
@@ -93,11 +99,70 @@ function checkActionSection(args) {
     const value = values[prop];
     const text = typeof value === 'string' ? value.trim() : '';
     if (text.length === 0) continue;
+    const isMarker = PROVIDER_MARKERS.has(text);
     if (formsConfig === null) {
       unverified.push({ page: pageSlug, consumerId, action: text });
       continue;
     }
     const entries = Array.isArray(formsConfig.entries) ? formsConfig.entries : [];
+    if (isMarker) {
+      const markerMatches = entries.filter((entry) => {
+        if (!entry || typeof entry.provider !== 'string' || entry.provider.trim() !== text) return false;
+        if (pageRoute === null) return true;
+        return typeof entry.source === 'string' && entry.source.trim().length > 0 &&
+          normalizeRouteValue(entry.source) === pageRoute;
+      });
+      if (markerMatches.length === 0) {
+        findings.push({
+          page: pageSlug, consumerId,
+          target: 'action=' + text + ' (no forms.yaml entry)',
+          rule: 'form-provenance', producer: producerName,
+        });
+        continue;
+      }
+      if (markerMatches.length > 1) {
+        findings.push({
+          page: pageSlug, consumerId,
+          target: 'action=' + text + ' (' + markerMatches.length + ' forms.yaml entries)',
+          rule: 'form-provenance', producer: producerName,
+        });
+        continue;
+      }
+      const declared = markerMatches[0];
+      const intakeRoot = typeof formsConfig.intakeRoot === 'string' ? formsConfig.intakeRoot : null;
+      const sourceRef = declared.source_ref;
+      const receiptPath = intakeRoot !== null && typeof sourceRef === 'string' && sourceRef.length > 0
+        ? path.join(intakeRoot, sourceRef)
+        : null;
+      let receipt = null;
+      if (receiptPath !== null && fs.existsSync(receiptPath)) {
+        try {
+          receipt = yaml.load(fs.readFileSync(receiptPath, 'utf8'));
+        } catch {
+          receipt = null;
+        }
+      }
+      const receiptEntries = receipt && Array.isArray(receipt.entries) ? receipt.entries : [];
+      const receiptEntry = receiptEntries.find((entry) => entry && entry.key === declared.form_key);
+      if (!receiptEntry) {
+        findings.push({
+          page: pageSlug, consumerId,
+          target: 'action=' + text + ' (untraceable declaration)',
+          rule: 'form-provenance', producer: producerName,
+        });
+        continue;
+      }
+      if (receiptEntry.protection !== 'ready') {
+        findings.push({
+          page: pageSlug, consumerId,
+          target: 'action=' + text + ' (receipt ' + declared.form_key + ' ' + (receiptEntry.protection || 'missing') + ')',
+          rule: 'form-provenance', producer: producerName,
+        });
+        continue;
+      }
+      unverified.push({ page: pageSlug, consumerId, action: declared.action });
+      continue;
+    }
     const matches = entries.filter((entry) => {
       if (!entry || typeof entry.action !== 'string' || entry.action.trim() !== text) return false;
       if (pageRoute === null) return true;

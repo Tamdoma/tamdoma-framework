@@ -1,0 +1,8 @@
+{
+  "name": "marker-link-href",
+  "ia": null,
+  "flags": {},
+  "expectFindings": ["page1 cta unresolved-ref ctaHref=formspark design-create-compositions"],
+  "expectUnverified": [],
+  "expectExit": 1
+}

@@ -1,0 +1,13 @@
+{
+  "name": "marker-unready-receipt",
+  "ia": null,
+  "flags": {
+    "forms-config": "forms.yaml",
+    "intake-root": "intake"
+  },
+  "expectFindings": [
+    "page1 form form-provenance action=formspark (receipt site/quote pending) design-create-compositions"
+  ],
+  "expectUnverified": [],
+  "expectExit": 1
+}

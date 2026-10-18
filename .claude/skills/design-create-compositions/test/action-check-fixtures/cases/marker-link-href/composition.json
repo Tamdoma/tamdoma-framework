@@ -1,0 +1,12 @@
+{
+  "$schema": "composition-v1",
+  "page": "/page1/",
+  "pageType": "CUSTOM",
+  "title": "Page One",
+  "sections": [
+    { "order": 1, "component": "comp-section-cta", "shape": "cta", "content_source": "cta",
+      "binding": { "consumer_id": "cta", "sources": ["cta"], "component": "comp-section-cta",
+        "props": { "ctaText": { "ref": "cta" }, "ctaHref": { "literal": "formspark" } },
+        "shown": ["ctaText", "ctaHref"] } }
+  ]
+}
