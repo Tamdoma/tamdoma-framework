@@ -2,7 +2,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { createTempProjectRoot } from './harness/temp-project-root';
-import type { ConsumerRoutingInputs, ProducerDeliverableBinding } from '../validation/validate-producer-consumer-bindings';
+import type { ConsumerProducerWalkCheckInput, ConsumerRoutingInputs, ProducerDeliverableBinding } from '../validation/validate-producer-consumer-bindings';
 import type { InputManifest, ProducesConsumerBinding } from '../types/contracts';
 
 import { afterAll, test, expect } from 'bun:test';
@@ -26,7 +26,8 @@ const {
 const { parseBlueprintPhases } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
 const { getSkillByName, getSkillContract, invalidateCache } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
 const { listAvailableBlueprints } = require('../infrastructure/blueprint-resolution') as typeof import('../infrastructure/blueprint-resolution');
-const { ReceivingContractError, resolveSubroutinePath } = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
+const { ReceivingContractError, resolveReceivingManifest, resolveSubroutinePath } = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
+const { loadSkillDependencies } = require('../infrastructure/handoff-resolver') as typeof import('../infrastructure/handoff-resolver');
 
 const SYNTHETIC_WORKSPACE = '__workspace-producer-consumer__';
 const SYNTHETIC_BLUEPRINT = 'producer-consumer-bindings-fixture';
@@ -595,5 +596,43 @@ test('live: walk receiving contracts preserve absent manifests and reject missin
   } finally {
     fs.writeFileSync(receivingPath, contents, 'utf8');
   }
+});
+
+test('walk: landing execution needs an earlier prep occurrence of its producer skill', () => {
+  removeSyntheticFixture();
+  const phases: NonNullable<ReturnType<typeof parseBlueprintPhases>> = parseBlueprintPhases('landing-pages/advertising-landing-page')!;
+  const receivingManifest = (skill: string, route: string | null): InputManifest | null => {
+    const resolved: ReturnType<typeof resolveReceivingManifest> = resolveReceivingManifest(skill, route);
+    return resolved.kind === 'manifest' ? resolved.manifest : null;
+  };
+  const input: Omit<ConsumerProducerWalkCheckInput, 'phases'> = {
+    blueprint: 'landing-pages/advertising-landing-page',
+    dependencyRegistry: loadSkillDependencies(),
+    skillRoutes: {},
+    receivingManifest
+  };
+  const missingPrep: ReturnType<typeof checkConsumerProducerWalk> = checkConsumerProducerWalk({
+    ...input,
+    phases: phases.filter((phase) => phase.name !== 'copy-prep')
+  });
+  expect(missingPrep.walkFindings).toContainEqual(expect.objectContaining({
+    code: 'PRODUCER_PHASE_AFTER',
+    blueprint: input.blueprint,
+    phase: 'copy-execution',
+    route: 'execution',
+    key: 'section_sequence_path',
+    producer: 'write-draft-landing-copy',
+    edge: 'producer-only-later'
+  }));
+  const healthy: ReturnType<typeof checkConsumerProducerWalk> = checkConsumerProducerWalk({ ...input, phases });
+  expect(healthy.walkFindings.filter((finding) => finding.phase === 'copy-execution'
+    && finding.key === 'section_sequence_path')).toEqual([]);
+
+  const concurrent: NonNullable<ReturnType<typeof parseBlueprintPhases>> = phases.map((phase) =>
+    phase.name === 'copy-execution' ? { ...phase, parallel_with: 'copy-prep' } : phase);
+  const sameSlot: ReturnType<typeof checkConsumerProducerWalk> = checkConsumerProducerWalk({ ...input, phases: concurrent });
+  expect(sameSlot.walkFindings).toContainEqual(expect.objectContaining({
+    phase: 'copy-execution', key: 'section_sequence_path', code: 'PRODUCER_PHASE_AFTER'
+  }));
 });
 
