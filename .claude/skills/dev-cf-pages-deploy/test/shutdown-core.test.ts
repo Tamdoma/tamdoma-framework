@@ -1,0 +1,137 @@
+import { afterEach, beforeEach, expect, mock, test } from "bun:test";
+import { existsSync } from "fs";
+import { readdir, readFile } from "fs/promises";
+import path from "path";
+import { DeployHalt } from "../scripts/libraries/halt-codes";
+import { runShutdownDeploy } from "../scripts/shutdown-core";
+import { createShutdownFixture } from "./_helpers/site-fixture";
+
+let lookupImpl: (hostname: string, options?: unknown) => Promise<unknown[]> = async () => [{ address: "203.0.113.1", family: 4 }];
+mock.module("node:dns/promises", () => ({ lookup: (hostname: string, options?: unknown) => lookupImpl(hostname, options) }));
+
+const originalEnv = { ...process.env };
+const originalFetch = globalThis.fetch;
+
+// The access read is the only Cloudflare REST call a shutdown makes; counting
+// it separately from liveness fetches proves halt ordering.
+let scriptsFetchCount = 0;
+let scriptsAnswer: () => Response = () =>
+  new Response(JSON.stringify({ success: true, result: [], errors: [], messages: [] }), { status: 200 });
+
+const deployErrorAt = async (fixture: Awaited<ReturnType<typeof createShutdownFixture>>): Promise<{ error_code: string; wrangler_invocations: Array<{ args: string[] }> } | null> => {
+  const entries = await readdir(fixture.siteRoot);
+  for (const entry of entries) {
+    if (!entry.startsWith("09-deploy")) continue;
+    const candidate = path.join(fixture.siteRoot, entry, "deploy_error.json");
+    const text = await readFile(candidate, "utf8").catch(() => null);
+    if (text !== null) return JSON.parse(text) as { error_code: string; wrangler_invocations: Array<{ args: string[] }> };
+  }
+  return null;
+};
+
+beforeEach(() => {
+  lookupImpl = async () => [{ address: "203.0.113.1", family: 4 }];
+  scriptsFetchCount = 0;
+  scriptsAnswer = () => new Response(JSON.stringify({ success: true, result: [], errors: [], messages: [] }), { status: 200 });
+  process.env.CF_TEST_ACCOUNT_ID = "acc-1";
+  process.env.CF_TEST_API_TOKEN = "super-secret-token";
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("api.cloudflare.com") && url.includes("/workers/scripts")) {
+      scriptsFetchCount += 1;
+      return scriptsAnswer();
+    }
+    if (url.includes("api.cloudflare.com")) {
+      return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
+    }
+    return new Response("<!doctype html><title>site-1</title>", { status: 200, headers: { "content-type": "text/html" } });
+  }) as unknown as typeof fetch;
+});
+
+afterEach(() => {
+  process.env = { ...originalEnv };
+  globalThis.fetch = originalFetch;
+});
+
+test("shutdown preflight passes on an empty scripts list without whoami", async () => {
+  const fixture = await createShutdownFixture("access-empty-list");
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  const report = await runShutdownDeploy(fixture.handoffPath);
+  expect(report.link_removed).toBe(true);
+  expect(scriptsFetchCount).toBe(1);
+  const receipt = JSON.parse(await readFile(fixture.deployLogPath, "utf8")) as {
+    link_removed: boolean;
+    wrangler_invocations: Array<{ args: string[] }>;
+  };
+  expect(receipt.link_removed).toBe(true);
+  expect(receipt.wrangler_invocations.some((invocation) => invocation.args[0] === "whoami")).toBe(false);
+  expect(receipt.wrangler_invocations.some((invocation) => invocation.args[0] === "deploy")).toBe(true);
+});
+
+test("denied scripts list halts shutdown preflight before wrangler deploy", async () => {
+  const fixture = await createShutdownFixture("access-denied");
+  const token = process.env.CF_TEST_API_TOKEN ?? "";
+  scriptsAnswer = () =>
+    new Response(JSON.stringify({ success: false, result: null, errors: [{ code: 10000, message: `Authentication error for token ${token}` }], messages: [] }), { status: 401 });
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  const error = await runShutdownDeploy(fixture.handoffPath).then(
+    () => { throw new Error("expected shutdown to halt"); },
+    (thrown) => thrown,
+  );
+  expect(error).toBeInstanceOf(DeployHalt);
+  const halt = error as DeployHalt;
+  expect(halt.code).toBe("WRANGLER_PROJECT_FAILED");
+  expect(halt.context.status).toBe(401);
+  expect(halt.message).toContain("10000");
+  expect(halt.message).not.toContain(token);
+  expect(halt.message).toContain("<redacted>");
+  const deployError = await deployErrorAt(fixture);
+  expect(deployError?.error_code).toBe("WRANGLER_PROJECT_FAILED");
+  expect(deployError?.wrangler_invocations.some((invocation) => invocation.args[0] === "deploy")).toBe(false);
+});
+
+test("malformed scripts envelope halts shutdown preflight", async () => {
+  const fixture = await createShutdownFixture("access-malformed");
+  scriptsAnswer = () =>
+    new Response(JSON.stringify({ success: false, result: [{ id: "w-1" }], errors: [], messages: [] }), { status: 200 });
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  await expect(runShutdownDeploy(fixture.handoffPath)).rejects.toThrow("WRANGLER_PROJECT_FAILED");
+  const deployError = await deployErrorAt(fixture);
+  expect(deployError?.error_code).toBe("WRANGLER_PROJECT_FAILED");
+});
+
+test("scripts envelope missing success halts shutdown preflight", async () => {
+  const fixture = await createShutdownFixture("access-missing-success");
+  scriptsAnswer = () =>
+    new Response(JSON.stringify({ result: [], errors: [], messages: [] }), { status: 200 });
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  await expect(runShutdownDeploy(fixture.handoffPath)).rejects.toThrow("WRANGLER_PROJECT_FAILED");
+});
+
+test("non-array scripts result halts shutdown preflight", async () => {
+  const fixture = await createShutdownFixture("access-non-array-result");
+  scriptsAnswer = () =>
+    new Response(JSON.stringify({ success: true, result: { id: "w-1" }, errors: [], messages: [] }), { status: 200 });
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  await expect(runShutdownDeploy(fixture.handoffPath)).rejects.toThrow("WRANGLER_PROJECT_FAILED");
+});
+
+test("receipt account drift halts before access read and wrangler", async () => {
+  const fixture = await createShutdownFixture("receipt-drift", { receiptAccountId: "acc-9", logWranglerCalls: true });
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  await expect(runShutdownDeploy(fixture.handoffPath)).rejects.toThrow("CF_ACCOUNT_FINGERPRINT_MISMATCH");
+  expect(scriptsFetchCount).toBe(0);
+  // The wrapper logs every wrangler process spawn, including the direct
+  // `--version` call assertWranglerVersion makes outside the runner.
+  expect(existsSync(fixture.wranglerCallsPath)).toBe(false);
+  const deployError = await deployErrorAt(fixture);
+  expect(deployError?.error_code).toBe("CF_ACCOUNT_FINGERPRINT_MISMATCH");
+  expect(deployError?.wrangler_invocations).toEqual([]);
+});
+
+test("receipt account drift halts on dry run before any preflight", async () => {
+  const fixture = await createShutdownFixture("receipt-drift-dry", { receiptAccountId: "acc-9", dryRun: true });
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  await expect(runShutdownDeploy(fixture.handoffPath)).rejects.toThrow("CF_ACCOUNT_FINGERPRINT_MISMATCH");
+  expect(scriptsFetchCount).toBe(0);
+});

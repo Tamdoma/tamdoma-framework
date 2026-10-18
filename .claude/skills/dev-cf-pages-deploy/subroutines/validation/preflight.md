@@ -81,8 +81,8 @@ inputs:
 
 # Preflight
 
-Validate before mutation: required env vars, pinned Wrangler version, `wrangler whoami --json` account fingerprint, project-count forecast, current ledger state, build hash freshness against the ledger `phase_log` baseline, and Leaf 12 `08-domain/purchase_log.json` readiness.
+Validate before mutation: required env vars, pinned Wrangler version, the account-scoped Workers scripts list access read (`GET /accounts/<account_id>/workers/scripts`; an empty list passes, a denied or malformed envelope halts), project-count forecast on the same read, current ledger state, build hash freshness against the ledger `phase_log` baseline, and Leaf 12 `08-domain/purchase_log.json` readiness.
 
 Build freshness branches on the ledger's build contract: a frozen (0.3.0) ledger compares the build report's dist hash to the completed build-phase output hash recorded in `phase_log`; renderer (0.4.0) requires `07-build/build-record.json` and compares dist to the completed `site-render` receipt plus every recorded input hash, refusing changed inputs (including a moved ledger domain) by name.
 
-The shutdown branch resolves the account from the deploy receipt (`cf_hosting_label`, `cf_account_id`, `cf_account_id_env`, `cf_api_token_env`) instead of network config, checks the pinned Wrangler version and `wrangler whoami`, and skips both checks entirely when `dry_run` is set. It runs no quota, ledger, or build-freshness checks because shutdown reuses an existing project.
+The shutdown branch resolves the account from the deploy receipt (`cf_hosting_label`, `cf_account_id`, `cf_account_id_env`, `cf_api_token_env`) instead of network config, refuses a receipt `cf_account_id` differing from the resolved account, then checks the pinned Wrangler version and the same account-scoped scripts list access read. `dry_run` skips the Wrangler and API calls; the receipt comparison runs regardless. It runs no quota, ledger, or build-freshness checks because shutdown reuses an existing project; the scripts list response is consumed only for access.
