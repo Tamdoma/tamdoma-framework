@@ -1005,8 +1005,10 @@ test("d1-location criterion 6: a location-only intake reaches allocation as --lo
     compositionMapsDir: path.join(fixture.projectRoot, "inputs", "composition-maps"),
   });
   expect(preflight.deployConfigPath).toBe(specConfigPath);
+  // Preflight is read-only on the intake config: the location intake survives the
+  // boundary unchanged, and worker.runtime is written later by the real prep.
   const preflightConfig = loadYaml(await readFile(specConfigPath, "utf8")) as { worker: { runtime?: string; emdash?: { location?: string } } };
-  expect(preflightConfig.worker.runtime).toBe("emdash");
+  expect(preflightConfig.worker.runtime).toBeUndefined();
   expect(preflightConfig.worker.emdash?.location).toBe("wnam");
 
   const calls = newCalls();
@@ -1026,6 +1028,7 @@ test("d1-location criterion 6: a location-only intake reaches allocation as --lo
   const prepHandoff = JSON.parse(await readFile(path.resolve(fixture.repoRoot, calls.runPrepPath), "utf8")) as { inputs: Record<string, unknown> };
   expect(prepHandoff.inputs["emdash_location"]).toBe("wnam");
   const writtenConfig = loadYaml(await readFile(specConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(writtenConfig.worker.runtime).toBe("emdash");
   expect(writtenConfig.worker.emdash?.location).toBe("wnam");
   expect(wranglerCalls).toContainEqual(["d1", "create", `${fixture.workerName}-emdash`, "--location", "wnam"]);
 
