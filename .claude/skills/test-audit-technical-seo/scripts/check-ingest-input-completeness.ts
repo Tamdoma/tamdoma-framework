@@ -19,6 +19,14 @@ import {
 
 const INGEST_MD = join(import.meta.dir, "..", "subroutines", "validation", "spider-findings-ingest.md");
 
+const SECURITY_HEADER_FILES: Readonly<Record<string, string>> = {
+  "Security:Missing HSTS Header": "security_missing_hsts_header",
+  "Security:Missing X-Content-Type-Options Header": "security_missing_xcontenttypeoptions_header",
+  "Security:Missing X-Frame-Options Header": "security_missing_xframeoptions_header",
+  "Security:Missing Content-Security-Policy Header": "security_missing_contentsecuritypolicy_header",
+  "Security:Missing Secure Referrer-Policy Header": "security_missing_secure_referrerpolicy_header",
+};
+
 interface IncompleteEntry {
   handler: string;
   missing_files: string[];
@@ -70,16 +78,23 @@ const main = (): void => {
   const incomplete: IncompleteEntry[] = [];
 
   for (const row of parseIngestRegistry(INGEST_MD)) {
-    if (selectorsAtOrBelow(row, tier as ExportTier).length === 0) continue;
+    const selectors = selectorsAtOrBelow(row, tier as ExportTier);
+    if (selectors.length === 0) continue;
     if (row.patterns.length === 0) continue; // run-artifact rows name a File, not a pattern family
     const entry: IncompleteEntry = { handler: row.handler, missing_files: [], missing_columns: [] };
-    const hit = rawFiles.find((f) => row.patterns.some((pattern) => patternMatches(pattern, f.normalized)));
-    if (hit === undefined) {
-      entry.missing_files.push(...row.patterns.map((p) => `${p}.csv`));
-    } else {
-      const headers = new Set(csvHeaderColumns(join(rawDir, hit.name)));
-      const absent = row.requiredColumns.filter((col) => !headers.has(col));
-      if (absent.length > 0) entry.missing_columns.push({ file: hit.name, columns: absent });
+    const patternGroups: string[][] = row.handler === "security-missing-header"
+      ? selectors.map((selector) => [SECURITY_HEADER_FILES[selector.name]])
+      : [row.patterns];
+    for (const patterns of patternGroups) {
+      const hits = rawFiles.filter((f) => patterns.some((pattern) => patternMatches(pattern, f.normalized)));
+      if (hits.length === 0) {
+        entry.missing_files.push(...patterns.map((pattern) => `${pattern}.csv`));
+      }
+      for (const hit of hits) {
+        const headers = new Set(csvHeaderColumns(join(rawDir, hit.name)));
+        const absent = row.requiredColumns.filter((col) => !headers.has(col));
+        if (absent.length > 0) entry.missing_columns.push({ file: hit.name, columns: absent });
+      }
     }
     if (entry.missing_files.length > 0 || entry.missing_columns.length > 0) incomplete.push(entry);
   }
