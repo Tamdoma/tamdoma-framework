@@ -25,13 +25,27 @@
  *            sports-injury and summit through both lanes with sync --units, with
  *            sha256 snapshots before and after. Runs alone,
  *            under its own evidence root.
+ *   ecommerce
+ *            the ecommerce-website prep on the granite-run-supply product
+ *            records, the batch writer on the product pages, then a real
+ *            write-review-copy route website review. Keeps the product records
+ *            under artifacts/business/, the review under review/ and a
+ *            deterministic verdict.md of the three purchase facts per page.
+ *            Runs alone, under its own evidence root.
  *
  * happy, stop and neutral seed voc/research.md from the committed
  * research/build/01-research/research-after.md (capture-research.ts --case build).
  *
  * Usage:
- *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case <happy|stop|neutral|no-voc|no-voc-approved|refine|repair|rewrite>[+<case>...]
+ *   bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case <happy|stop|neutral|no-voc|no-voc-approved|refine|repair|rewrite|ecommerce>[+<case>...]
  *     [--evidence-root <dir>]   default: a fresh mkdtemp under os.tmpdir() (rewrite cases get their own prefix)
+ *
+ * The ecommerce case alone takes, in its own evidence root:
+ *     [--records <name>]        seed ecommerce/records/<name>/ as the consumer's products folder
+ *     [--prep-only]             end the run after prep (no batch-lane, no writer, no review)
+ *     [--page-variant <name>]   write ecommerce/pages/<name>/ over the written pages before the review
+ *     [--fixture <name>]        gate-check ecommerce/<name>/ instead of ecommerce/ itself
+ * The case dir is ecommerce/good/ for the bare run and ecommerce/<variant>/ for --records and --page-variant.
  *
  * Cases joined with + run in order in one consumer. The prep-only cases
  * (happy, stop, neutral, no-voc, no-voc-approved) reseed the business folder
@@ -67,6 +81,7 @@ import {
   ROOT,
   runBun,
   runSession as runTargetSession,
+  spawnBun,
   today,
   writeJson,
   writeSpecRoots,
@@ -78,6 +93,7 @@ import {
   type SessionSpec,
   type WorkspaceTarget,
 } from './capture-shared';
+import { reviewHandoff } from './capture-review';
 
 // Kept-evidence root: a fresh mkdtemp under os.tmpdir() resolved in main.
 // Failure evidence lands inside it, so the root survives as the failure holder.
@@ -89,7 +105,7 @@ const INPUTS: string = path.join(FIXTURE_ROOT, 'inputs');
 const RESEARCH_SOURCE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/research/build/01-research/research-after.md');
 const TOKENS_SOURCE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/composition-spine/live/design-system/tokens.yaml');
 
-const CASES = ['happy', 'stop', 'neutral', 'no-voc', 'no-voc-approved', 'refine', 'repair', 'rewrite'] as const;
+const CASES = ['happy', 'stop', 'neutral', 'no-voc', 'no-voc-approved', 'refine', 'repair', 'rewrite', 'ecommerce'] as const;
 type CaseName = (typeof CASES)[number];
 const PREP_ONLY_CASES = ['happy', 'stop', 'neutral', 'no-voc', 'no-voc-approved'] as const;
 type PrepCaseName = (typeof PREP_ONLY_CASES)[number];
@@ -105,6 +121,7 @@ const CASE_PIN: Record<CaseName, string> = {
   refine: 'opus-5-5-medium',
   repair: 'sonnet-5-5-high',
   rewrite: 'sonnet-5-5-high',
+  ecommerce: 'sonnet-5-5-high',
 };
 
 export const BLUEPRINT = 'local-business-website';
@@ -139,20 +156,124 @@ const REWRITE_ROUTES: readonly string[] = ['/services/sports-injury/', '/locatio
 
 export const TARGET: WorkspaceTarget = { workspace: WORKSPACE, blueprint: BLUEPRINT };
 
+// ---------------------------------------------------------------------------
+// Ecommerce case (ecommerce-website blueprint, granite-run-supply store)
+// ---------------------------------------------------------------------------
+
+export const ECOM_TARGET: WorkspaceTarget = { workspace: WORKSPACE, blueprint: 'ecommerce-website' };
+export const ECOM_PROJECT = 'granite-run-supply';
+export const ECOM_PRODUCTS_REL = BUSINESS_REL + '/products';
+export const ECOM_CONTENT_REL = WS_REL + '/deliverables/writing/pages/' + ECOM_PROJECT;
+export const ECOMMERCE_ROOT: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine/ecommerce');
+const ECOM_INPUTS_REL = '.temp/ecommerce-inputs';
+const ECOM_SPEC_DIR_REL = WS_REL + '/context/writing/' + ECOM_PROJECT + '/unit-specs';
+const ECOM_HANDOFF_DIR_REL = HANDOFF_DIR_REL;
+const ECOM_PREP_REL = ECOM_HANDOFF_DIR_REL + '/ecommerce-prep-001.json';
+const ECOM_REVIEW_REL = ECOM_HANDOFF_DIR_REL + '/review-website-001.json';
+const ECOM_PRODUCT_PAGES_REL = ECOM_CONTENT_REL + '/product-pages';
+const ECOM_BEFORE_RECORD_REL = '.temp/review-ecommerce.before.json';
+const ECOM_REVIEW_STAGE_REL = '.temp/review-ecommerce';
+const REVIEW_SKILL = 'write-review-copy';
+const CHECK_REVIEW_EDIT = '.claude/skills/write-review-copy/scripts/check-review-edit.ts';
+// The three purchase facts every product record carries (plan D2).
+const PURCHASE_FACTS: readonly string[] = ['sale_quantity', 'storage_handling', 'bundle_fulfilment'];
+const METADATA_MARKER = '<!-- METADATA -->';
+const ECOM_REQUIRED_FILES: readonly string[] = [
+  'business/products/catalog-overview.md',
+  'business/business/info.md',
+  'business/brand/voice.md',
+  'inputs/ia/ia.md',
+  'inputs/meta-mapping.md',
+  'inputs/writer-objective.md',
+];
+const ECOM_REQUIRED_DIRS: readonly string[] = ['inputs/wireframes'];
+
+/** The ecommerce case's product flags; every other case rejects them. */
+export interface EcomOptions {
+  records: string | null;
+  prepOnly: boolean;
+  pageVariant: string | null;
+  fixture: string | null;
+}
+
+const NO_ECOM_OPTIONS: EcomOptions = { records: null, prepOnly: false, pageVariant: null, fixture: null };
+
+interface EcomRecording {
+  command: string;
+  review?: { stageDir: string; planted: string[] };
+  verdict?: string;
+}
+
 interface CaseRun {
   consumer: ReplayConsumer;
   caseDir: string;
   outcomes: SessionOutcome[];
   scripts: ScriptStep[];
   snapshots: Record<string, Record<string, string>>;
+  command?: string;
+  ecommerce?: EcomRecording;
+}
+
+// ---------------------------------------------------------------------------
+// Ecommerce fixture gate, record and page variants
+// ---------------------------------------------------------------------------
+
+/** Fails naming every required fixture path the dir lacks; runs before any launch. */
+export function checkEcommerceFixture(dir: string): void {
+  const missing: string[] = [...ECOM_REQUIRED_FILES, ...ECOM_REQUIRED_DIRS].filter((rel) => !fs.existsSync(path.join(dir, rel)));
+  if (missing.length > 0) fail('ecommerce fixture ' + path.relative(ROOT, dir) + ' is missing ' + missing.join(', '));
+}
+
+/** Replaces the consumer's product records with a record variant's tree. */
+export function copyEcommerceRecords(consumerRoot: string, variantDir: string): void {
+  const overview = path.join(variantDir, 'catalog-overview.md');
+  if (!fs.existsSync(variantDir)) fail('no record variant at ' + path.relative(ROOT, variantDir));
+  if (!fs.existsSync(overview)) fail('record variant ' + path.relative(ROOT, variantDir) + ' has no catalog-overview.md');
+  fs.rmSync(path.join(consumerRoot, ECOM_PRODUCTS_REL), { recursive: true, force: true });
+  fs.cpSync(variantDir, path.join(consumerRoot, ECOM_PRODUCTS_REL), { recursive: true });
+}
+
+/** Writes each variant page over every written page of the same basename. */
+export function applyEcommercePageVariant(consumerRoot: string, variantDir: string): string[] {
+  const written: string[] = (fs.readdirSync(path.join(consumerRoot, ECOM_CONTENT_REL), { recursive: true }) as string[])
+    .map((name): string => ECOM_CONTENT_REL + '/' + name)
+    .filter((rel) => rel.endsWith('.md') && fs.statSync(path.join(consumerRoot, rel)).isFile());
+  const applied: string[] = [];
+  for (const name of (fs.readdirSync(variantDir) as string[]).filter((n) => n.endsWith('.md')).sort()) {
+    const targets: string[] = written.filter((rel) => path.basename(rel) === name);
+    if (targets.length === 0) fail('page variant ' + name + ' matches no written page under ' + ECOM_CONTENT_REL);
+    for (const target of targets) {
+      writeText(path.join(consumerRoot, target), fs.readFileSync(path.join(variantDir, name), 'utf8'));
+      applied.push(target);
+    }
+  }
+  return applied.sort();
 }
 
 // ---------------------------------------------------------------------------
 // Consumer: seeds and state
 // ---------------------------------------------------------------------------
 
-function seedConsumer(consumer: string, caseName: CaseName): void {
+function seedEcommerce(consumer: string, options: EcomOptions): void {
+  fs.cpSync(path.join(ECOMMERCE_ROOT, 'business'), path.join(consumer, BUSINESS_REL), { recursive: true });
+  if (options.records !== null) copyEcommerceRecords(consumer, path.join(ECOMMERCE_ROOT, 'records', options.records));
+  fs.cpSync(path.join(ECOMMERCE_ROOT, 'inputs'), path.join(consumer, ECOM_INPUTS_REL), { recursive: true });
+  writeSpecRoots(consumer, ECOM_TARGET);
+  fs.mkdirSync(path.join(consumer, ECOM_CONTENT_REL), { recursive: true });
+  // Route-required forward input: extract-unit-specs overwrites the stub.
+  writeText(path.join(consumer, ECOM_SPEC_DIR_REL, '_batch-assignments.candidate.yaml'), 'batches: []\n');
+  writeWorkspaceState(consumer, ECOM_TARGET, 'content-writing-prep');
+}
+
+function seedConsumer(consumer: string, caseName: CaseName, options: EcomOptions = NO_ECOM_OPTIONS): void {
   for (const rel of REPLAY_TEST_RELS) fs.rmSync(path.join(consumer, rel), { recursive: true, force: true });
+  if (caseName === 'ecommerce') {
+    if (options.pageVariant !== null && !fs.existsSync(path.join(ECOMMERCE_ROOT, 'pages', options.pageVariant))) {
+      fail('no page variant at ' + path.relative(ROOT, path.join(ECOMMERCE_ROOT, 'pages', options.pageVariant)));
+    }
+    seedEcommerce(consumer, options);
+    return;
+  }
   fs.cpSync(path.join(FIXTURE_ROOT, 'business'), path.join(consumer, BUSINESS_REL), { recursive: true });
   fs.cpSync(INPUTS, path.join(consumer, INPUTS_REL), { recursive: true });
   writeSpecRoots(consumer, TARGET);
@@ -257,6 +378,44 @@ export function prepHandoff(caseName: PrepCaseName | 'rewrite'): JsonObject {
     outputs: {
       deliverable_dir: abs(CONTENT_REL) + '/',
       log_path: abs(WS_REL) + '/logs/writing/write-content/' + today() + '-' + PROJECT + '-' + caseName + '-prep.md',
+    },
+  };
+}
+
+// The ecommerce prep: the product records the store fixture ships, the IA and
+// wireframes under the ecommerce inputs, and product-page specs under the store's
+// own spec folder. Voice exists, so brand_voice_path is a verified input.
+export function ecommercePrepHandoff(): JsonObject {
+  const inputs: JsonObject = {
+    output_path: abs(ECOM_CONTENT_REL) + '/',
+    ia_path: abs(ECOM_INPUTS_REL) + '/ia/ia.md',
+    wireframes_path: abs(ECOM_INPUTS_REL) + '/wireframes',
+    meta_mapping_path: abs(ECOM_INPUTS_REL) + '/meta-mapping.md',
+    spec_output_path: abs(ECOM_SPEC_DIR_REL) + '/',
+    spec_path: abs(ECOM_SPEC_DIR_REL) + '/',
+    batch_assignments_path: abs(ECOM_SPEC_DIR_REL) + '/_batch-assignments.candidate.yaml',
+    business_data_path: abs(BUSINESS_REL) + '/',
+    brand_voice_path: abs(VOICE_REL),
+    business_type: 'ECOMMERCE',
+    business_scope: 'ECOMMERCE',
+    has_ecommerce: true,
+    project: ECOM_PROJECT,
+  };
+  return {
+    $schema: 'handoff-v1',
+    id: 'ecommerce-prep-001',
+    mode: 'blueprint',
+    skill: 'write-content',
+    route: 'prep',
+    phase: 'content-writing-prep',
+    scope: 'prep',
+    blueprint: 'ecommerce-website',
+    objective: 'Run the prep route only: extract-unit-specs on the product records, then init-manifest. Publish _batch-assignments.yaml after batch-lane.ts fit passes.',
+    inputs,
+    verified_inputs: ['output_path', 'ia_path', 'wireframes_path', 'meta_mapping_path', 'spec_output_path', 'spec_path', 'batch_assignments_path', 'business_data_path', 'brand_voice_path'],
+    outputs: {
+      deliverable_dir: abs(ECOM_CONTENT_REL) + '/',
+      log_path: abs(WS_REL) + '/logs/writing/write-content/' + today() + '-' + ECOM_PROJECT + '-prep.md',
     },
   };
 }
@@ -380,7 +539,7 @@ function refineSyncHandoff(consumer: string): JsonObject {
 // Sessions
 // ---------------------------------------------------------------------------
 
-const runSession = (consumer: ReplayConsumer, spec: SessionSpec): Promise<SessionOutcome> => runTargetSession(consumer, TARGET, spec);
+const runSession = (consumer: ReplayConsumer, spec: SessionSpec, target: WorkspaceTarget = TARGET): Promise<SessionOutcome> => runTargetSession(consumer, target, spec);
 
 export function handoffFilesFrom(step: ScriptStep, root: string): string[] {
   const files = step.stdout
@@ -397,7 +556,7 @@ function slotSkill(index: number): string {
   return 'meta-batch-slot-' + String(6 + index);
 }
 
-export async function runSlots(run: CaseRun, label: string, handoffRels: string[], pinSkill: string, phase: string): Promise<void> {
+export async function runSlots(run: CaseRun, label: string, handoffRels: string[], pinSkill: string, phase: string, target: WorkspaceTarget = TARGET): Promise<void> {
   for (const [index, handoffRel] of handoffRels.entries()) {
     run.outcomes.push(
       await runSession(run.consumer, {
@@ -407,7 +566,7 @@ export async function runSlots(run: CaseRun, label: string, handoffRels: string[
         phase,
         handoffRel,
         handoff: null,
-      }),
+      }, target),
     );
   }
 }
@@ -653,6 +812,153 @@ async function runRewrite(run: CaseRun): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
+// Ecommerce: prep, product-page writer, website copy review, verdict
+// ---------------------------------------------------------------------------
+
+interface PurchaseFact { state?: string; value?: string; reason?: string }
+
+const normalize = (text: string): string => text.replace(/\s+/g, ' ').trim();
+
+// The record of one written product page: sample-products/<slug>.md under the
+// consumer's product records.
+function purchaseFacts(consumer: string, slug: string): Record<string, PurchaseFact | undefined> {
+  const rel: string = ECOM_PRODUCTS_REL + '/sample-products/' + slug + '.md';
+  const file: string = path.join(consumer, rel);
+  if (!fs.existsSync(file)) fail('no product record ' + rel + ' for written page ' + slug);
+  const front = yaml.load(fs.readFileSync(file, 'utf8').match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '') as { purchase_facts?: Record<string, PurchaseFact | undefined> };
+  if (front.purchase_facts === undefined) fail('product record ' + rel + ' has no purchase_facts block');
+  return front.purchase_facts;
+}
+
+function factVerdict(entry: PurchaseFact | undefined, body: string, where: string): { state: string; verdict: string } {
+  if (entry === undefined) fail('no purchase fact at ' + where);
+  if (entry.state === 'not_applicable') return { state: 'not_applicable', verdict: 'n/a' };
+  if (entry.state !== 'known') fail(where + ' has state ' + String(entry.state));
+  if (entry.value === undefined) fail(where + ' is known without a value');
+  return { state: 'known', verdict: body.includes(normalize(entry.value)) ? 'present' : 'absent' };
+}
+
+// Deterministic report: which of the three purchase facts each record carries
+// reaches its written page body before the METADATA marker.
+function verdictMarkdown(consumer: string, command: string, revision: string): string {
+  const dir: string = path.join(consumer, ECOM_PRODUCT_PAGES_REL);
+  const pages: string[] = (fs.readdirSync(dir) as string[]).filter((name) => name.endsWith('.md')).sort();
+  if (pages.length === 0) fail('no product pages under ' + ECOM_PRODUCT_PAGES_REL);
+  const rows: string[] = pages.flatMap((name): string[] => {
+    const slug: string = name.slice(0, -'.md'.length);
+    const body: string = normalize(fs.readFileSync(path.join(dir, name), 'utf8').split(METADATA_MARKER)[0]);
+    const facts = purchaseFacts(consumer, slug);
+    return PURCHASE_FACTS.map((fact): string => {
+      const judged = factVerdict(facts[fact], body, slug + ' purchase_facts.' + fact);
+      return '| ' + slug + ' | ' + fact + ' | ' + judged.state + ' | ' + judged.verdict + ' |';
+    });
+  });
+  return [
+    '# Ecommerce capture verdict',
+    '',
+    '- revision: ' + revision,
+    '- recorded_at: ' + new Date().toISOString(),
+    '- command: ' + command,
+    '',
+    'Purchase facts per written product page, read from the consumer product record',
+    'and matched against the page body before ' + METADATA_MARKER + '.',
+    '',
+    '| page | fact | state | verdict |',
+    '| --- | --- | --- | --- |',
+    ...rows,
+    '',
+  ].join('\n');
+}
+
+// capture-local S6 shape: before record, the real write-review-copy session,
+// after record, the review log, the check and the diff, all into a stage dir
+// that writeRecording copies into review/.
+async function reviewEcommerce(run: CaseRun, options: EcomOptions, writerHandoffRel: string): Promise<{ stageDir: string; planted: string[] }> {
+  const consumer = run.consumer;
+  const root: string = consumer.root;
+  const copyRoot: string = path.join(root, ECOM_CONTENT_REL);
+  const beforeRecord: string = path.join(root, ECOM_BEFORE_RECORD_REL);
+  const stageDir: string = path.join(root, ECOM_REVIEW_STAGE_REL);
+  fs.rmSync(stageDir, { recursive: true, force: true });
+
+  const planted: string[] = options.pageVariant === null ? [] : applyEcommercePageVariant(root, path.join(ECOMMERCE_ROOT, 'pages', options.pageVariant));
+
+  fs.mkdirSync(path.dirname(beforeRecord), { recursive: true });
+  run.scripts.push(runBun(consumer, 'check-review-edit record', [CHECK_REVIEW_EDIT, 'record', 'website', copyRoot, beforeRecord]));
+  record(root, beforeRecord, path.join(stageDir, 'before.json'));
+  record(root, copyRoot, path.join(stageDir, 'before'));
+  if (options.pageVariant !== null) writeJson(path.join(stageDir, 'planted-page.json'), { files: planted });
+
+  const lane = {
+    target: ECOM_TARGET,
+    phase: 'content-writing-review',
+    project: ECOM_PROJECT,
+    copyRootRel: ECOM_CONTENT_REL,
+    checkTargetRel: ECOM_CONTENT_REL,
+    writerHandoffRel,
+    extraInputs: { business_data_path: abs(BUSINESS_REL) + '/' },
+    place: (): void => {},
+  };
+  const handoff: JsonObject = reviewHandoff(lane, root, 'website', ECOM_REVIEW_REL);
+  run.outcomes.push(
+    await runSession(
+      consumer,
+      { label: 'review', skill: REVIEW_SKILL, pinSkill: REVIEW_SKILL, phase: 'content-writing-review', handoffRel: ECOM_REVIEW_REL, handoff },
+      ECOM_TARGET,
+    ),
+  );
+
+  record(root, copyRoot, path.join(stageDir, 'after'));
+  const logRel: string = (handoff as { outputs: { log_path: string } }).outputs.log_path.slice(1);
+  if (!fs.existsSync(path.join(root, logRel))) fail('review wrote no log at ' + logRel);
+  record(root, path.join(root, logRel), path.join(stageDir, 'log.md'));
+  // A review that found defects exits non-zero, so the check is recorded, not thrown on.
+  const checkArgv: string[] = [CHECK_REVIEW_EDIT, 'check', 'website', copyRoot, beforeRecord];
+  const check = spawnBun(consumer, checkArgv);
+  run.scripts.push({ label: 'check-review-edit check', argv: checkArgv, stdout: check.stdout });
+  writeJson(path.join(stageDir, 'check.json'), { status: check.status, stdout: check.stdout.split(root).join(CONSUMER_TOKEN), stderr: check.stderr.split(root).join(CONSUMER_TOKEN) });
+  const diff = spawnSync('git', ['diff', '--no-index', '--', 'before', 'after'], { cwd: stageDir, encoding: 'utf8' });
+  if (diff.status !== 0 && diff.status !== 1) fail('git diff --no-index exited ' + diff.status + ': ' + diff.stderr);
+  writeText(path.join(stageDir, 'diff.txt'), diff.stdout);
+  return { stageDir, planted };
+}
+
+export async function runEcommerce(run: CaseRun, options: EcomOptions): Promise<void> {
+  const root: string = run.consumer.root;
+  const command: string = run.command ?? fail('the ecommerce run needs its capture command');
+  run.outcomes.push(
+    await runSession(run.consumer, { label: 'prep', skill: 'write-content', pinSkill: 'write-content', phase: 'content-writing-prep', handoffRel: ECOM_PREP_REL, handoff: ecommercePrepHandoff() }, ECOM_TARGET),
+  );
+  if (options.prepOnly) {
+    run.ecommerce = { command };
+    return;
+  }
+  for (const rel of [ECOM_CONTENT_REL + '/manifest.yaml', ECOM_SPEC_DIR_REL + '/_batch-assignments.yaml']) {
+    if (!fs.existsSync(path.join(root, rel))) fail('prep did not publish ' + rel);
+  }
+
+  const create = runBun(run.consumer, 'batch-lane create', [
+    BATCH_LANE, 'create',
+    abs(ECOM_CONTENT_REL) + '/manifest.yaml',
+    abs(ECOM_SPEC_DIR_REL) + '/_batch-assignments.yaml',
+    abs(HANDOFF_DIR_REL),
+    'ecommerce-writing',
+    '1',
+    abs(ECOM_INPUTS_REL) + '/writer-objective.md',
+    abs(WRITE_BATCH_LOG_DIR_REL),
+    'content-writing',
+    'write-batch',
+  ]);
+  run.scripts.push(create);
+  const batchRels: string[] = handoffFilesFrom(create, root);
+  await runSlots(run, 'write', batchRels, 'write-batch', 'content-writing', ECOM_TARGET);
+  run.scripts.push(runBun(run.consumer, 'batch-lane sync', [BATCH_LANE, 'sync', abs(ECOM_CONTENT_REL) + '/manifest.yaml']));
+
+  const review = await reviewEcommerce(run, options, batchRels[0]);
+  run.ecommerce = { command, review, verdict: verdictMarkdown(root, command, run.consumer.revision) };
+}
+
+// ---------------------------------------------------------------------------
 // Recording
 // ---------------------------------------------------------------------------
 
@@ -681,16 +987,27 @@ function recordScripts(consumer: string, caseDir: string, scripts: ScriptStep[])
   );
 }
 
-function writeMeta(caseDir: string, caseName: CaseName, captureCases: string, run: CaseRun, caseWallMs: number): void {
+const shellQuote = (value: string): string => /^[\w./-]+$/.test(value) ? value : "'" + value.replace(/'/g, "'\\''") + "'";
+
+const captureCommand = (captureCases: string, options: EcomOptions): string =>
+  [
+    'bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ' + captureCases,
+    ...(options.records === null ? [] : ['--records', shellQuote(options.records)]),
+    ...(options.prepOnly ? ['--prep-only'] : []),
+    ...(options.pageVariant === null ? [] : ['--page-variant', shellQuote(options.pageVariant)]),
+    ...(options.fixture === null ? [] : ['--fixture', shellQuote(options.fixture)]),
+  ].join(' ');
+
+function writeMeta(caseDir: string, caseName: CaseName, run: CaseRun, caseWallMs: number): void {
   writeJson(path.join(caseDir, 'meta.json'), {
     case: caseName,
-    capture_command: 'bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ' + captureCases,
+    capture_command: run.command ?? fail('the capture needs its command'),
     source_revision: run.consumer.revision,
     recorded_at: new Date().toISOString(),
     claude_version: spawnSync('claude', ['--version'], { encoding: 'utf8' }).stdout.trim(),
     parent: PARENT,
     workspace: WORKSPACE,
-    project: PROJECT,
+    project: run.ecommerce === undefined ? PROJECT : ECOM_PROJECT,
     artifact_root: '.spec/workspaces/' + WORKSPACE + ' (recorded under artifacts/workspaces/)',
     case_wall_ms: caseWallMs,
     sessions: run.outcomes.map((o) => ({
@@ -700,6 +1017,8 @@ function writeMeta(caseDir: string, caseName: CaseName, captureCases: string, ru
       session_id: o.record.session_id,
       wall_ms: o.wall_ms,
       total_cost_usd: o.total_cost_usd,
+      model_usage: o.model_usage,
+      tier_check: o.tier,
       expected_child: o.expected_child,
     })),
   });
@@ -714,49 +1033,64 @@ function cleanup(evidenceRoot: string, evidenceDir: string, expectAbsent: boolea
 // Main
 // ---------------------------------------------------------------------------
 
-export function writeRecording(dir: string, run: CaseRun): void {
+export function writeRecording(dir: string, run: CaseRun, recordBusiness = false): void {
   fs.rmSync(dir, { recursive: true, force: true });
   for (const [index, outcome] of run.outcomes.entries()) recordSession(run.consumer.root, dir, index, outcome);
   recordArtifacts(run.consumer.root, dir);
   recordSite(run.consumer.root, dir);
+  // .spec is ignored by git, so the product records are recorded here too.
+  if (recordBusiness) record(run.consumer.root, path.join(run.consumer.root, BUSINESS_REL), path.join(dir, 'artifacts', 'business'));
   recordScripts(run.consumer.root, dir, run.scripts);
   for (const [name, hashes] of Object.entries(run.snapshots)) writeJson(path.join(dir, 'hashes-' + name + '.json'), hashes);
+  const ecom = run.ecommerce;
+  if (ecom?.review !== undefined) fs.cpSync(ecom.review.stageDir, path.join(dir, 'review'), { recursive: true });
+  if (ecom?.verdict !== undefined) writeText(path.join(dir, 'verdict.md'), ecom.verdict);
 }
 
-async function runCase(run: CaseRun, caseName: CaseName): Promise<void> {
+async function runCase(run: CaseRun, caseName: CaseName, options: EcomOptions = NO_ECOM_OPTIONS): Promise<void> {
   if (isPrepCase(caseName)) resetPrepCase(run.consumer.root, caseName);
-  if (caseName === 'happy') await runHappy(run);
+  if (caseName === 'ecommerce') await runEcommerce(run, options);
+  else if (caseName === 'happy') await runHappy(run);
   else if (isPrepCase(caseName)) await runPrepOnly(run, caseName);
   else if (caseName === 'refine') await runRefine(run);
   else if (caseName === 'rewrite') await runRewrite(run);
   else await runRepair(run);
 }
 
-async function capture(caseNames: CaseName[], evidenceRoot: string, evidenceDir: string): Promise<void> {
+async function capture(
+  caseNames: CaseName[],
+  evidenceRoot: string,
+  evidenceDir: string,
+  options: EcomOptions = NO_ECOM_OPTIONS,
+  caseDirName = '',
+): Promise<void> {
+  const ecommerce = caseNames[0] === 'ecommerce';
+  // The gate runs before the consumer exists, so a missing fixture never launches.
+  if (ecommerce) checkEcommerceFixture(options.fixture === null ? ECOMMERCE_ROOT : path.join(ECOMMERCE_ROOT, options.fixture));
   const consumer = await createReplayConsumer(evidenceDir);
   mergeAvailableModels(consumer.root);
   applySessionEnv(consumer);
-  seedConsumer(consumer.root, caseNames[0]);
+  seedConsumer(consumer.root, caseNames[0], options);
 
   for (const caseName of caseNames) {
     const started = Date.now();
-    const caseDir = path.join(FIXTURE_ROOT, caseName);
-    const run: CaseRun = { consumer, caseDir, outcomes: [], scripts: [], snapshots: {} };
+    const caseDir = ecommerce ? path.join(ECOMMERCE_ROOT, caseDirName) : path.join(FIXTURE_ROOT, caseName);
+    const run: CaseRun = { consumer, caseDir, outcomes: [], scripts: [], snapshots: {}, command: captureCommand(caseNames.join('+'), options) };
     try {
-      await runCase(run, caseName);
+      await runCase(run, caseName, options);
     } catch (error) {
       // Cleanup deletes the consumer: keep the partial run inside the
       // evidence root, outside the absence-checked case dir.
       const dest: string = failureDir(evidenceRoot, caseName);
-      writeRecording(path.join(dest, caseName), run);
+      writeRecording(path.join(dest, caseName), run, ecommerce);
       log('failure evidence kept at ' + path.join(dest, caseName));
       throw error;
     }
 
     fs.rmSync(caseDir, { recursive: true, force: true });
-    writeRecording(caseDir, run);
+    writeRecording(caseDir, run, ecommerce);
     const caseWallMs = Date.now() - started;
-    writeMeta(caseDir, caseName, caseNames.join('+'), run, caseWallMs);
+    writeMeta(caseDir, caseName, run, caseWallMs);
     for (const o of run.outcomes) log(o.label + ': wall_ms=' + o.wall_ms + ' total_cost_usd=' + o.total_cost_usd);
     log('recorded ' + path.relative(ROOT, caseDir) + ' case_wall_ms=' + caseWallMs);
   }
@@ -767,12 +1101,39 @@ async function main(): Promise<number> {
   const caseArg = argValue(args, '--case');
   const parts: string[] = caseArg === null ? [] : caseArg.split('+');
   if (parts.length === 0 || !parts.every((p) => (CASES as readonly string[]).includes(p))) {
-    console.error('usage: capture-website.ts --case <' + CASES.join('|') + '>[+<case>...] [--evidence-root <dir>]');
+    console.error(
+      'usage: capture-website.ts --case <' + CASES.join('|') + '>[+<case>...] [--evidence-root <dir>]\n' +
+      '       capture-website.ts --case ecommerce [--records <name>] [--prep-only] [--page-variant <name>] [--fixture <name>]',
+    );
     return 2;
   }
   const caseNames = parts as CaseName[];
   if (caseNames.includes('rewrite') && caseNames.length > 1) {
     console.error('capture-website.ts: --case rewrite runs alone');
+    return 2;
+  }
+  if (caseNames.includes('ecommerce') && caseNames.length > 1) {
+    console.error('capture-website.ts: --case ecommerce runs alone');
+    return 2;
+  }
+  const ecom: EcomOptions = {
+    records: argValue(args, '--records'),
+    prepOnly: args.includes('--prep-only'),
+    pageVariant: argValue(args, '--page-variant'),
+    fixture: argValue(args, '--fixture'),
+  };
+  const ecomFlags: readonly string[] = [
+    ...(ecom.records === null ? [] : ['--records']),
+    ...(ecom.prepOnly ? ['--prep-only'] : []),
+    ...(ecom.pageVariant === null ? [] : ['--page-variant']),
+    ...(ecom.fixture === null ? [] : ['--fixture']),
+  ];
+  if (caseNames[0] !== 'ecommerce' && ecomFlags.length > 0) {
+    console.error('capture-website.ts: ' + ecomFlags.join(', ') + ' apply to --case ecommerce only');
+    return 2;
+  }
+  if (ecom.prepOnly && ecom.pageVariant !== null) {
+    console.error('capture-website.ts: --prep-only and --page-variant do not combine');
     return 2;
   }
   const rewrite = caseNames[0] === 'rewrite';
@@ -782,7 +1143,7 @@ async function main(): Promise<number> {
   const evidenceDir = path.join(evidenceRoot, caseNames.map((c) => c + '-' + CASE_PIN[c]).join('+'));
   let status = 0;
   try {
-    await capture(caseNames, evidenceRoot, evidenceDir);
+    await capture(caseNames, evidenceRoot, evidenceDir, ecom, ecom.records ?? ecom.pageVariant ?? 'good');
   } catch (error) {
     console.error(error instanceof Error ? error.stack ?? error.message : String(error));
     status = 1;

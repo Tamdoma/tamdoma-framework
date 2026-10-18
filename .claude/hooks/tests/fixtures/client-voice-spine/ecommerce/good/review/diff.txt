@@ -1,0 +1,126 @@
+diff --git 1/before/category-pages/camp-kitchen.md 2/after/category-pages/camp-kitchen.md
+index c389439..a651fc2 100644
+--- 1/before/category-pages/camp-kitchen.md
++++ 2/after/category-pages/camp-kitchen.md
+@@ -24,7 +24,7 @@ Three products: camp meals, a cooler and a full cooking kit. Each listing says w
+ 
+ We sell the kit we actually cook on at camp, not the widest catalogue. If you drive to your campsite and cook real meals there, this category is for you.
+ 
+-The box list is the promise. Every listing says what ships, down to the sale unit. If a bundle ships in two parcels, the page says so before checkout.
++The box list is the promise, down to the sale unit. If a bundle ships in two parcels, the page says so before checkout.
+ 
+ <!-- section: product-guide -->
+ ## Camp Kitchen Products
+diff --git 1/before/product-pages/camp-kit.md 2/after/product-pages/camp-kit.md
+index 692b0c9..95e8156 100644
+--- 1/before/product-pages/camp-kit.md
++++ 2/after/product-pages/camp-kit.md
+@@ -22,7 +22,7 @@ Add to Cart
+ <!-- section: product-description -->
+ ## About Camp Kitchen Kit
+ 
+-Everything you need to cook a real meal, nothing you don't. The box list is the promise:
++What ships in the box:
+ 
+ - Two-burner stove, 8,000 BTU per burner
+ - Nesting cook set: 2 pots, 1 pan, 4 bowls, 4 cups
+@@ -32,7 +32,7 @@ Everything you need to cook a real meal, nothing you don't. The box list is the
+ 
+ The utensils are steel, not coated, so nothing flakes into a pan. The stove packs into the cook set.
+ 
+-If it ships in two parcels, we say so. This one does. The table frame travels separately, so the kit leaves Bozeman, MT in two parcels.
++If it ships in two parcels, we say so. This one does: the table frame travels separately from Bozeman, MT.
+ 
+ > "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought." (Customer review)
+ 
+@@ -43,16 +43,10 @@ Add food and cold storage with the [Pantry Pack](/products/pantry-pack/) and the
+ 
+ | Attribute | Detail |
+ |-----------|--------|
+-| Stove | Two burners, 8,000 BTU per burner |
+ | Stove weight | 4.2 kg |
+-| Cook set | 2 pots, 1 pan, 4 bowls, 4 cups |
+ | Cook set material | Hard-anodised aluminium |
+-| Prep table | Folding, 60 x 40 cm |
+ | Table load | 15 kg |
+-| Utensils | Steel utensil roll |
+-| Dish tub | Collapsible |
+ | Bundle | Frame ships in a second parcel |
+-| Ships | Two parcels from Bozeman, MT |
+ 
+ <!-- section: cta -->
+ Order the kit and the whole camp kitchen is on its way, in two parcels.
+diff --git 1/before/product-pages/cooler-tote.md 2/after/product-pages/cooler-tote.md
+index 68b7adf..9d27989 100644
+--- 1/before/product-pages/cooler-tote.md
++++ 2/after/product-pages/cooler-tote.md
+@@ -22,17 +22,15 @@ Add to Cart
+ <!-- section: product-description -->
+ ## About Cooler Tote
+ 
+-The tote has a stiff base, a welded liner and a lid that opens flat. You reach the bottom without unpacking the whole bag. The base is rigid, so it stands when loaded.
++The lid opens flat, so you reach the bottom without unpacking the whole bag. The base is rigid, so it stands when loaded.
+ 
+ The liner is welded and leak-proof, and it drains at one corner. Carry it by the shoulder strap or either of the two grab handles.
+ 
+-Plan on overnight. Ice keeps overnight in a car in summer, and no longer than that.
+-
+ Store the tote at 4-8 °C.
+ 
+ Ships from Bozeman, MT in one parcel.
+ 
+-Pair it with the [Pantry Pack](/products/pantry-pack/) or the [Camp Kitchen Kit](/products/camp-kit/), or see the full [Camp Kitchen](/categories/camp-kitchen/) range.
++Bring the [Pantry Pack](/products/pantry-pack/) for meals that need no fridge, cook on the [Camp Kitchen Kit](/products/camp-kit/), or browse all of [Camp Kitchen](/categories/camp-kitchen/).
+ 
+ <!-- section: specifications -->
+ ## Specifications
+@@ -42,14 +40,10 @@ Pair it with the [Pantry Pack](/products/pantry-pack/) or the [Camp Kitchen Kit]
+ | Capacity | 28 litres |
+ | Empty weight | 1.4 kg |
+ | Outer | 600D recycled polyester |
+-| Liner | Welded, leak-proof, drains at one corner |
+-| Base | Rigid, stands when loaded |
+-| Carry | Shoulder strap and two grab handles |
+ | Storage | Store at 4-8 °C |
+-| Ships | One parcel from Bozeman, MT |
+ 
+ <!-- section: cta -->
+-Need cold food for a weekend in the car? Add the tote to your cart.
++Need ice to last the night in the car? Add the tote to your cart.
+ 
+ Add to Cart
+ 
+diff --git 1/before/product-pages/pantry-pack.md 2/after/product-pages/pantry-pack.md
+index 03efdb0..f13bd7d 100644
+--- 1/before/product-pages/pantry-pack.md
++++ 2/after/product-pages/pantry-pack.md
+@@ -22,7 +22,7 @@ Add to Cart
+ <!-- section: product-description -->
+ ## About Pantry Pack
+ 
+-One sale unit is a case of 24 pouches. The pouches are resealable, with no tins and no glass. They stay shelf stable for 18 months sealed.
++The pouches are resealable, with no tins and no glass. They stay shelf stable for 18 months sealed.
+ 
+ Everything cooks with boiling water only. The case is built around what gets eaten at camp: breakfast grain pouches, bean and rice dinners, noodle dinners and trail snacks.
+ 
+@@ -30,19 +30,17 @@ Ships from Bozeman, MT in one parcel.
+ 
+ > "I got exactly what the page said, right down to the pouch count." (Customer review, after a four-day trip with the pantry pack)
+ 
+-Pair it with the [Cooler Tote](/products/cooler-tote/) or the [Camp Kitchen Kit](/products/camp-kit/), or see the full [Camp Kitchen](/categories/camp-kitchen/) range.
++Boil the water on the [Camp Kitchen Kit](/products/camp-kit/) stove, keep chilled food in the [Cooler Tote](/products/cooler-tote/), or browse all of [Camp Kitchen](/categories/camp-kitchen/).
+ 
+ <!-- section: specifications -->
+ ## Specifications
+ 
+ | Attribute | Detail |
+ |-----------|--------|
+-| Sale unit | Case of 24 pouches |
+ | Pouches per case | 24 |
+ | Shelf life | 18 months sealed |
+ | Weight | 3.1 kg per case |
+ | Storage | Ambient dry goods |
+-| Ships | One parcel from Bozeman, MT |
+ 
+ <!-- section: cta -->
+ Order a case and know what is in the box before you leave.

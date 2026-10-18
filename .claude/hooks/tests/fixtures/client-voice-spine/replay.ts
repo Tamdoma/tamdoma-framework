@@ -12,6 +12,7 @@ import type { SessionRecord, TierCheck, TranscriptEntry } from '../../../../work
 
 export const landingRoot: string = path.join(import.meta.dir, 'landing');
 export const websiteRoot: string = path.join(import.meta.dir, 'website');
+export const ecommerceRoot: string = path.join(import.meta.dir, 'ecommerce');
 export const WORKSPACE_REL = 'artifacts/workspaces/landing-pages';
 export const PROJECT_REL = `${WORKSPACE_REL}/deliverables/writing/landing-page-copy/month-end-close-review`;
 
@@ -33,6 +34,7 @@ export const caseDir = (caseName: string): string => path.join(landingRoot, case
 export const readText = (...parts: string[]): string => fs.readFileSync(path.join(...parts), 'utf8');
 
 export const websiteCaseDir = (caseName: string): string => path.join(websiteRoot, caseName);
+export const ecommerceCaseDir = (caseName: string): string => path.join(ecommerceRoot, caseName);
 
 /** One recorded session under a case folder holding meta.json and NN-label/ session folders. */
 export function sessionAt(recordingDir: string, dirName: string): RecordedSession {

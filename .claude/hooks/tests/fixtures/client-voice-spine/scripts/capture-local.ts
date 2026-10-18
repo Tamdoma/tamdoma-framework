@@ -78,7 +78,7 @@ import {
   WRITE_BATCH_LOG_DIR_REL,
   WS_REL,
 } from './capture-website';
-import { pinLabel, reviewHandoff } from './capture-review';
+import { LANE_CONFIG, pinLabel, reviewHandoff } from './capture-review';
 
 const SPINE: string = path.join(ROOT, '.claude/hooks/tests/fixtures/client-voice-spine');
 const WEBSITE: string = path.join(SPINE, 'website');
@@ -534,7 +534,7 @@ async function review(state: RunState): Promise<void> {
   record(root, copyRoot, path.join(reviewDir, 'before'));
 
   const reviewRel = HANDOFF_DIR_REL + '/review-website-001.json';
-  const handoff = reviewHandoff(root, 'website', reviewRel);
+  const handoff = reviewHandoff(LANE_CONFIG['website'], root, 'website', reviewRel);
   state.outcomes.push(
     await runSession(consumer, TARGET, {
       label: 's6-review',

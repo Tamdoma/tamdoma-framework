@@ -1,0 +1,18 @@
+{
+  "session_id": "b94ced9f-7603-4f8c-8046-95e77889e4c0",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-909647cf-website-writing-brief-jdWlFx-ecommerce-sonnet-5-5-high-consumer/b94ced9f-7603-4f8c-8046-95e77889e4c0.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "c67c5821-3058-4476-872d-79b68e354c22",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a480a22f41eaf4171",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-909647cf-website-writing-brief-jdWlFx-ecommerce-sonnet-5-5-high-consumer/b94ced9f-7603-4f8c-8046-95e77889e4c0/subagents/agent-a480a22f41eaf4171.jsonl",
+  "last_assistant_message": "DONE\nLog: /.spec/workspaces/website/logs/writing/write-batch/2026-10-18-ecommerce-writing-r1-b1.md\nCoverage: complete",
+  "background_tasks": [],
+  "session_crons": []
+}

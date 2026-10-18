@@ -89,7 +89,7 @@ import {
   type UserOverlay,
 } from './capture-shared';
 import { createReplayConsumer, type ReplayConsumer } from '../../../../../workflow/scripts/lib/satellite-replay-consumer';
-import { checkChildTier, launchSkillSession } from '../../../../../workflow/scripts/lib/session-trace';
+import { checkChildTier, launchSkillSession, type TierCheck } from '../../../../../workflow/scripts/lib/session-trace';
 import { readTranscript } from '../../../../../workflow/scripts/lib/phase-capture';
 import type { ResolverReport } from '../../../../../hooks/types/contracts';
 
@@ -162,6 +162,7 @@ interface SessionStageOutcome {
   model_usage: SessionOutcome['model_usage'];
   claude_result: string;
   record: SessionOutcome['record'];
+  tier: TierCheck;
   report: ResolverReport;
   operatorValues: UserOverlay;
   research_after: string | null;
@@ -363,6 +364,7 @@ async function runDirectStage(run: CaseRun, spec: StageSpec): Promise<StageOutco
     model_usage: parsed.modelUsage ?? null,
     claude_result: claudeResult,
     record: session,
+    tier,
     report,
     operatorValues: spec.operatorValues,
     research_after: null,
@@ -435,6 +437,7 @@ const sessionOutcome = (outcome: SessionStageOutcome): SessionOutcome => ({
   model_usage: outcome.model_usage,
   claude_result: outcome.claude_result,
   record: outcome.record,
+  tier: outcome.tier,
 });
 
 const stageDir = (caseDir: string, index: number, outcome: StageOutcome): string =>

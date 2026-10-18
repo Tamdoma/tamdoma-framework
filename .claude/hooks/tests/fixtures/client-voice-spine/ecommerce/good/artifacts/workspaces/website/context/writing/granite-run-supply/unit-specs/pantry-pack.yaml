@@ -1,0 +1,82 @@
+unit_id: "pantry-pack"
+unit_type: "product-page"
+content_origin: authored
+prep_run: "ecommerce-prep-001"
+output_relpath: "product-pages/pantry-pack.md"
+route: "/products/pantry-pack/"
+
+inputs:
+  seo:
+    title: "Pantry Pack"
+    description: "Shelf-stable camp meals in one case: breakfast grain, bean and rice dinners, noodle dinners and trail snacks. Boiling water only."
+    keywords: ["camp pantry pack", "camp food pack", "shelf stable camping meals"]
+
+  business:
+    name: "Granite Run Supply"
+
+  voice:
+    sources: ["/.spec/shared/business/brand/voice.md"]
+    neutral_draft_approval: null
+
+  voc:
+    research_path: "/.spec/shared/business/voc/research.md"
+    no_customer_words_approval: null
+
+  sections:
+    - "product-title"
+    - "product-description"
+    - "specifications"
+    - "cta"
+
+  content_research: null
+
+  internal_links:
+    - to_route: "/categories/camp-kitchen/"
+      anchor_text: "Camp Kitchen"
+    - to_route: "/products/cooler-tote/"
+      anchor_text: "Cooler Tote"
+    - to_route: "/products/camp-kit/"
+      anchor_text: "Camp Kitchen Kit"
+
+  product_name: "Pantry Pack"
+  product_category: "Camp Kitchen"
+  product_description_brief: "Shelf-stable camp meals, sold by the case of 24 pouches. Boil water, open a pouch, eat. Nothing needs a fridge."
+  product_features:
+    - "One sale unit is a case of 24 pouches"
+    - "Shelf stable for 18 months sealed"
+    - "Resealable pouches, no tins and no glass"
+    - "Cooks with boiling water only"
+    - "Built around what gets eaten at camp: breakfast grain pouches, bean and rice dinners, noodle dinners and trail snacks"
+  product_specifications:
+    Pouches per case: "24"
+    Shelf life: "18 months sealed"
+    Weight: "3.1 kg per case"
+    Storage: "ambient dry goods"
+  product_price: "USD 96.00 per case"
+
+  purchase_facts:
+    sale_quantity:
+      state: known
+      value: "case of 24 pouches"
+      source: "supplier spec sheet 2026-09"
+    storage_handling:
+      state: not_applicable
+      reason: "ambient dry goods; supplier declares no storage constraint"
+    bundle_fulfilment:
+      state: not_applicable
+      reason: "single item, no bundle components"
+  shipping: "Ships from Bozeman, MT in one parcel."
+
+  target_word_count: null
+
+source:
+  path: "/.temp/ecommerce-inputs/ia/ia.md"
+  section: "Page Inventory: Pantry Pack | /products/pantry-pack/ | PRODUCT"
+  notes: "Record /.spec/shared/business/products/sample-products/pantry-pack.md. Its description says 'Nine shelf-stable meals ... two people eat well for four days', which conflicts with the sale unit (case of 24 pouches, supplier spec sheet) and carries no spec-sheet source. Both claims, the per-type pouch counts and 'swap any pouch for a second of another kind' are left out. Do not add a meal count or serving claim."
+
+status: pending
+reason: null
+
+batch:
+  batch_id: 1
+  sequence: 1
