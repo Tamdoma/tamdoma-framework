@@ -1,0 +1,18 @@
+{
+  "session_id": "03cbecea-fcdc-4f1d-996f-8118c37aea84",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-action/03cbecea-fcdc-4f1d-996f-8118c37aea84.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/.temp/proof-34b/consumer-action",
+  "prompt_id": "8e30e3a4-46e9-4039-9abf-1c739ee667bb",
+  "permission_mode": "auto",
+  "agent_id": "a57eb959b43b02834",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework--temp-proof-34b-consumer-action/03cbecea-fcdc-4f1d-996f-8118c37aea84/subagents/agent-a57eb959b43b02834.jsonl",
+  "last_assistant_message": "DONE\nLog: .temp/proof-34b/spine/logs/dev-extract-batch-b1.log.md",
+  "background_tasks": [],
+  "session_crons": []
+}

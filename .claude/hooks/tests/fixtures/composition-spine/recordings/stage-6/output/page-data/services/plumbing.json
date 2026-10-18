@@ -13,25 +13,13 @@
         "content": "Leak tracing, pipe repair and fixture replacement by licensed plumbers."
       }
     ],
-    "rows": [
-      [
-        "Drain",
-        "2 inch"
-      ],
-      [
-        "Vent",
-        "Through roof"
-      ]
-    ],
     "items": [
-      {
-        "service": "Leak tracing",
-        "price": "$50"
-      },
-      {
-        "service": "Pipe replacement",
-        "price": "$120"
-      }
+      { "service": "Leak tracing", "price": "$50" },
+      { "service": "Pipe replacement", "price": "$120" }
+    ],
+    "rows": [
+      ["Drain", "2 inch"],
+      ["Vent", "Through roof"]
     ]
   },
   "trust-stats": {
@@ -40,18 +28,9 @@
     "component": "comp-section-stats",
     "blocks": [],
     "stats": [
-      {
-        "value": "Licensed",
-        "label": "Harrison plumbers"
-      },
-      {
-        "value": "Same-week",
-        "label": "Appointments"
-      },
-      {
-        "value": "Written",
-        "label": "Parts list every visit"
-      }
+      { "value": "Licensed", "label": "Harrison plumbers" },
+      { "value": "Same-week", "label": "Appointments" },
+      { "value": "Written", "label": "Parts list every visit" }
     ]
   },
   "service-extras": {
@@ -78,18 +57,18 @@
     ],
     "images": [
       {
-        "slot": "image",
+        "slot": "licensed-crew",
+        "src": "/public/crew.png",
+        "alt": "Licensed crew at work",
+        "source": "composition",
+        "caption": "Crew from the Harrison shop on a licensed call"
+      },
+      {
+        "slot": "service-promise",
         "src": "/public/heater.png",
         "alt": "Replaced water heater",
         "source": "composition",
         "caption": "New 50-gallon heater in a Harrison basement"
-      },
-      {
-        "slot": "gallery",
-        "src": "/public/heater.png",
-        "alt": "Replaced water heater",
-        "source": "composition",
-        "caption": "Replaced water heater after a basement swap in Harrison"
       }
     ]
   },
@@ -98,12 +77,9 @@
     "parseStatus": "structured",
     "component": "comp-section-cta",
     "blocks": [
-      {
-        "heading": "Schedule Plumbing Service",
-        "content": "Call today for same-week plumbing appointments in Harrison."
-      }
+      { "heading": "Ready When You Are" }
     ],
-    "headline": "Ready When You Are",
+    "headline": "Schedule Plumbing Service",
     "body": "Call today for same-week plumbing appointments in Harrison.",
     "ctaText": "Book a plumber",
     "ctaHref": "/contact/"
