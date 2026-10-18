@@ -81,7 +81,11 @@ Enumerate the forms the build renders from the composition maps under
 - **Form-bearing marker:** a section is form-bearing when its `binding.props`
   (or declared component props) carries a bound `action` prop — a submission
   endpoint — with its paired submit prop, per the composition contract's "form
-  CTA needs a submit-label prop and an action" rule. Record the form's
+  CTA needs a submit-label prop and an action" rule. A deferred composition
+  binds the literal provider marker `action: { literal: "formspark" }` before
+  a form ID exists, and that marker counts as the bound `action` prop here —
+  the same token Gate 12 admits and wiring replaces with the provisioned
+  endpoint. Record the form's
   rendered route: the composition's `page` route for custom maps, and each
   `pages[]` member's projected route for template maps.
 - **Alternate provider:** a form section explicitly marked for a provider
