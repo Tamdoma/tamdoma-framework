@@ -50,7 +50,9 @@ Run:
 bun .claude/skills/test-verify/scripts/check-writing-pages.ts "$ARGUMENTS"
 ```
 
-The script prints `{"findings":[...]}`. Each finding names `page`, `unit_id`, `check` (`authoring-label-leak`, `structure`, `section-missing` or `proper-noun-source`), `kind` and `detail`. Exit 0 means no findings, exit 1 means findings, exit 2 is a usage error or unreadable input named on stderr and is a `HALT:` outcome.
+Route selection: when the write handoff's `skill` is `write-draft-landing-copy`, the same script reads the landing deliverable directory (`outputs.deliverable_dir`) through the landing census: required files `landing-page.md`, `disclaimer.md`, `privacy-policy.md`, `prep/section-sequence.md`; a missing file is a `section-missing` finding naming it.
+
+The script prints `{"findings":[...]}`. Manifest findings name `page`, `unit_id`, `check` (`authoring-label-leak`, `structure`, `section-missing` or `proper-noun-source`), `kind` and `detail`; landing findings carry `page`, `section` and `producer` in place of `unit_id`, with the same `check`, `kind` and `detail`. Exit 0 means no findings, exit 1 means findings, exit 2 is a usage error or unreadable input named on stderr and is a `HALT:` outcome.
 
 Cross-reference:
 - For each required IA or wireframe section, verify the written output contains a corresponding section with real copy.
@@ -75,3 +77,5 @@ Repairs mapping (route `content-writing-verify`):
 Resolve each failing page to its write-content batch unit through the verified phase handoff's manifest/assignments refs: read `inputs.manifest_path` when declared, else derive `<inputs.output_path>/manifest.yaml` per the write-content `manifest_path_pattern` (the live handoff shape carries no manifest ref on the non-batch path, so this derivation is explicit). Read `inputs.batch_assignments_path` when declared, else `_batch-assignments.yaml` in the directory the unit `spec_path`s share. Match the flagged page on the manifest unit's `path` or `route`; the unit supplies `unit_id`, `path`, and `spec_path`.
 
 A FAIL finding that names no batch unit is unmappable: record it with `kind: unmappable`, emit exits 1 with the finding named, and no repairs file is written.
+
+Landing findings (`producer: write-draft-landing-copy`) name the producer and skip unit resolution: `copy-verify` is not in `ROUTE_KINDS`, so no findings.json or repairs.json is written for them.

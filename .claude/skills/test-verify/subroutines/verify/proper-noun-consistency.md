@@ -52,6 +52,12 @@ Cross-reference:
 - FAIL when a surface is unresolved or the resolved source-record-key sets diverge.
 - HALT with `NO_ACTIVE_WORKSPACE` when Blueprint-mode workspace context is required and cannot be resolved.
 
+## Landing branch
+
+When the write handoff's `skill` is `write-draft-landing-copy`, the evidence sources are the evidence inputs the writer declares on the write handoff's `inputs` (`campaign_brief_path`, `testimonials_path`, `voc_research_path`, `approved_copy_path`, `voice_path`), plus `/.spec/shared/business/customers/testimonials.md` when present, plus `proper_noun_evidence_path`. A source that yields no records is skipped.
+
+The landing spec index marks `landing-page.md` as authored and `disclaimer.md` and `privacy-policy.md` as preserved. Landing findings name `page`, `section` and `producer` (`write-draft-landing-copy`) with no `unit_id`, and the batch-unit resolution paragraph below does not apply to them: `copy-verify` is not in `ROUTE_KINDS`, so no repairs file is written. Missing native evidence on a page that carries named proof is a `proper-noun-source`/`violations` finding naming the page, not a `HALT:`.
+
 PASS threshold:
 - PASS only when every compared proper-noun surface resolves to evidence and both phases agree on source-record keys, or when one phase has no proper-noun surface to compare.
 
