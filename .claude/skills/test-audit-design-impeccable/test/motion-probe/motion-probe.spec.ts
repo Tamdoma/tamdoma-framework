@@ -4,7 +4,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { itemVisibilityExpr } from '../../kit/scripts/lib/motion-probe.mjs';
+import {
+  clickSnapExpr, effectExpr, itemVisibilityExpr, reachSnapExpr, reachSnapExprSync,
+} from '../../kit/scripts/lib/motion-probe.mjs';
 
 // bun test also matches *.spec.ts; the Playwright API cannot register
 // under Bun, so the suite below is skipped there (same boundary pattern
@@ -134,6 +136,169 @@ test('disconnected: button with no handler leaves the panel hidden', async ({ pa
   expect(reduced).toBe(false);
   expect(jsOff).toBe(false);
   observed.disconnected = { [item.id]: { before, after, reduced_motion: reduced, js_off: jsOff } };
+});
+
+// ---------------------------------------------------------------------------
+// motion-probe-scroll (#272): the probe's own positioning expressions must
+// place each control instantly — a page's scroll-behavior:smooth must never
+// leave a mid-scroll snapshot to the effect judgment. The expressions under
+// test are the probe's own exports, never copies. Cases marked [synthetic]
+// are labelled synthetic per the leaf design; the recorded case is the
+// mini-blueprint variant recording itself, served unmodified.
+// ---------------------------------------------------------------------------
+
+// run.js copies test/ into a scratch root and symlinks the real kit/ into
+// it, so the recordings path resolves through the kit symlink in both a
+// direct in-tree run and a copied fixture-root run.
+const REAL_KIT = fs.realpathSync(path.resolve(HERE, '..', '..', 'kit'));
+const RECORDED_PAGE = path.resolve(REAL_KIT, '..', '..', '..', 'workflow', 'scripts', 'recordings',
+  'variant-count-proofs', 'cases', 'mini-blueprint', 'plan', 'variant-01-first-batch.html');
+
+// Synthetic page: static smooth scrolling on the root (works with JS off,
+// unlike the recorded page's script-added .page class), a nested smooth
+// scroller, and offscreen FAQ panels hidden with visibility:hidden so only
+// the `visible` effect field can flip — the #272 false-negative channel.
+// FAQ buttons are position:fixed so a driver click never pre-scrolls.
+const SYNTHETIC_PAGE = `<!doctype html>
+<html><head><meta charset="utf-8"><title>synthetic smooth-scroll</title><style>
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: sans-serif; }
+.spacer { height: 1400px; }
+#nested { height: 300px; overflow: auto; scroll-behavior: smooth; border: 1px solid #ccc; }
+.nested-spacer { height: 900px; }
+.faq-panel { visibility: hidden; padding: 8px; background: #eee; }
+.ctl { position: fixed; top: 8px; z-index: 10; padding: 8px; }
+#root-btn { right: 8px; }
+#nested-btn { right: 96px; }
+#inert-btn { left: 8px; }
+</style></head><body>
+<button class="ctl" id="root-btn" onclick="document.getElementById('root-panel').style.visibility='visible'">FAQ</button>
+<button class="ctl" id="nested-btn" onclick="document.getElementById('nested-panel').style.visibility='visible'">FAQ2</button>
+<button class="ctl" id="inert-btn">Inert</button>
+<div class="spacer"></div>
+<div id="root-panel" class="faq-panel">Root FAQ answer.</div>
+<div class="spacer"></div>
+<div id="nested"><div class="nested-spacer"></div><div id="nested-panel" class="faq-panel">Nested FAQ answer.</div><div class="nested-spacer"></div></div>
+<div class="spacer"></div>
+<div id="sync-marker" class="spacer"></div>
+<div class="spacer"></div>
+</body></html>`;
+
+type SnapState = { visible: boolean; scroll_y?: number };
+type EffectState = {
+  found: boolean; visible: boolean; class: string | null;
+  hidden_attr: boolean | null; aria_expanded: string | null; focus: string | null;
+};
+type ClickSnapResult = { snap: SnapState; wait_ms: number; effect: EffectState };
+
+// The recorded bytes and the synthetic page ride the fixture-server origin
+// through route fulfillment, so the spec needs no serve.mjs change and the
+// recording is never copied. External fetches are aborted for determinism.
+async function installSmoothRoutes(page: Page): Promise<void> {
+  await page.route('**/variant-01-first-batch.html', (route) => route.fulfill({
+    body: fs.readFileSync(RECORDED_PAGE), contentType: 'text/html',
+  }));
+  await page.route('**/smooth-scroll.html', (route) => route.fulfill({
+    body: SYNTHETIC_PAGE, contentType: 'text/html',
+  }));
+  await page.route('**/assets/**', (route) => route.fulfill({ body: '', contentType: 'image/svg+xml' }));
+  await page.route(/fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.tailwindcss\.com/, (route) => route.abort());
+}
+
+// The probe's verbatim effect judgment: snapshot before, click, snapshot
+// after, compare without focus (probeControls deletes focus identically).
+async function probeClick(page: Page, target: string, control: string): Promise<{ effect: boolean; res: ClickSnapResult }> {
+  const before = JSON.parse(await page.evaluate(effectExpr(target, control))) as EffectState;
+  const effBefore = { ...before };
+  delete effBefore.focus;
+  await page.click(control);
+  const res = JSON.parse(await page.evaluate(clickSnapExpr(target, control, JSON.stringify(effBefore)))) as ClickSnapResult;
+  const effAfter = { ...res.effect };
+  delete effAfter.focus;
+  return { effect: JSON.stringify(effAfter) !== JSON.stringify(effBefore), res };
+}
+
+// The page's own smooth scrolling is part of the scenario: request the
+// offset without a behavior so CSS smooth applies, then poll the settled
+// offset so the control measurement really starts there (review F1).
+async function settleScroll(page: Page, y: number, containerId?: string): Promise<void> {
+  const el = containerId
+    ? `document.getElementById(${JSON.stringify(containerId)})`
+    : 'document.documentElement';
+  await page.evaluate(`${el}.scrollTo({ top: ${y} })`);
+  await expect.poll(async () => (await page.evaluate(`${el}.scrollTop`)) === y, { timeout: 10000 }).toBe(true);
+}
+
+test.describe('motion-probe smooth-scroll positioning', () => {
+  // Default mode: the file-level serial config would skip every later case
+  // after one failure, hiding each case's own verdict.
+  test.describe.configure({ mode: 'default' });
+  test.beforeEach(async ({ page }) => {
+    await installSmoothRoutes(page);
+  });
+
+  test('recorded real case: details menu reports its effect under smooth scrolling', async ({ page }) => {
+    await page.goto('/variant-01-first-batch.html');
+    const { effect, res } = await probeClick(page, '.menu-panel', '.menu-toggle');
+    expect(effect).toBe(true);
+    expect(res.effect.visible).toBe(true);
+    expect(res.snap.visible).toBe(true);
+  });
+
+  test('[synthetic] root-smooth FAQ reports its effect from either starting position', async ({ page }) => {
+    for (const startY of [0, 800]) {
+      await page.goto('/smooth-scroll.html');
+      await settleScroll(page, startY);
+      const { effect, res } = await probeClick(page, '#root-panel', '#root-btn');
+      expect(effect, `startY ${startY}`).toBe(true);
+      expect(res.snap.visible).toBe(true);
+    }
+  });
+
+  test('[synthetic] nested smooth scroller FAQ reports its effect from either container offset', async ({ page }) => {
+    for (const startY of [0, 800]) {
+      await page.goto('/smooth-scroll.html');
+      await settleScroll(page, startY, 'nested');
+      const { effect, res } = await probeClick(page, '#nested-panel', '#nested-btn');
+      expect(effect, `startY ${startY}`).toBe(true);
+      expect(res.snap.visible).toBe(true);
+    }
+  });
+
+  test('[synthetic] inert button still reports no effect', async ({ page }) => {
+    await page.goto('/smooth-scroll.html');
+    const { effect } = await probeClick(page, '#root-panel', '#inert-btn');
+    expect(effect).toBe(false);
+  });
+
+  test('[synthetic] js-off sync path positions instantly', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 360, height: 800 }, javaScriptEnabled: false });
+    try {
+      const page = await context.newPage();
+      await installSmoothRoutes(page);
+      await page.goto('/smooth-scroll.html');
+      const res = JSON.parse(await page.evaluate(reachSnapExprSync('#sync-marker', true))) as SnapState;
+      expect(res.visible).toBe(true);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('[synthetic] async reach path positions instantly', async ({ page }) => {
+    await page.goto('/smooth-scroll.html');
+    const res = JSON.parse(await page.evaluate(reachSnapExpr('#sync-marker', true))) as { snap: SnapState };
+    expect(res.snap.visible).toBe(true);
+  });
+
+  test('positioning expressions use instant behavior', () => {
+    for (const expr of [
+      reachSnapExpr('#t', true),
+      clickSnapExpr('#t', '#c', '{}'),
+      reachSnapExprSync('#t', true),
+    ]) {
+      expect(expr).toContain('behavior: "instant"');
+    }
+  });
 });
 
 test.afterAll(() => {

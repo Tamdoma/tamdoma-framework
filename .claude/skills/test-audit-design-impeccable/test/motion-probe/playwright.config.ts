@@ -32,7 +32,7 @@ export default defineConfig({
       env: { ...process.env, ...launchOptionsEnv() }
     },
     viewport: { width: 360, height: 800 },
-    trace: process.env.TAMDOMA_DIAGNOSTIC_RERUN === '1' ? 'on' : 'off',
+    trace: 'on',
     video: 'off'
   },
   projects: [
