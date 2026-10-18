@@ -2,15 +2,15 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { createTempProjectRoot } from './harness/temp-project-root';
-import type { ConsumerRoutingInputs, ProducerDeliverableBinding } from '../validation/validate-producer-consumer-bindings';
-import type { InputManifest, ProducesConsumerBinding } from '../types/contracts';
+import type { ConsumerProducerWalkCheckInput, ConsumerRoutingInputs, ProducerConsumerBindingCheckInput, ProducerDeliverableBinding } from '../validation/validate-producer-consumer-bindings';
+import type { InputManifest, ProducesConsumerBinding, ProducesEntry } from '../types/contracts';
 
 import { afterAll, test, expect } from 'bun:test';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 const project = createTempProjectRoot('producer-consumer-bindings-');
 const tempRoot = project.root;
-for (const subtree of [['workspaces'], ['skills'], ['extensions'], ['schemas']]) {
+for (const subtree of [['workspaces'], ['skills'], ['extensions'], ['schemas'], ['workflow']]) {
   fs.cpSync(
     path.join(sourceRoot, '.claude', ...subtree),
     path.join(tempRoot, '.claude', ...subtree),
@@ -19,11 +19,15 @@ for (const subtree of [['workspaces'], ['skills'], ['extensions'], ['schemas']])
 }
 
 const {
+  checkConsumerProducerWalk,
   checkProducerConsumerBindings,
   scanLiveProducerConsumerBindings
 } = require('../validation/validate-producer-consumer-bindings') as typeof import('../validation/validate-producer-consumer-bindings');
 const { parseBlueprintPhases } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
-const { getSkillContract, invalidateCache } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
+const { getSkillByName, getSkillContract, invalidateCache } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
+const { listAvailableBlueprints } = require('../infrastructure/blueprint-resolution') as typeof import('../infrastructure/blueprint-resolution');
+const { ReceivingContractError, resolveReceivingManifest, resolveSubroutinePath } = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
+const { loadSkillDependencies } = require('../infrastructure/handoff-resolver') as typeof import('../infrastructure/handoff-resolver');
 
 const SYNTHETIC_WORKSPACE = '__workspace-producer-consumer__';
 const SYNTHETIC_BLUEPRINT = 'producer-consumer-bindings-fixture';
@@ -50,9 +54,7 @@ const consumerManifests: Record<string, InputManifest | null> = {
   'dev-build-astro': {
     required: [
       { key: 'output_path', type: 'path' },
-      { key: 'project_name', type: 'string' }
-    ],
-    optional: [
+      { key: 'project_name', type: 'string' },
       { key: 'meta_mapping_path', type: 'path' },
       { key: 'schema_recommendations_path', type: 'path' }
     ]
@@ -300,11 +302,406 @@ test('registry parse preserves the partner shared-state binding', () => {
 test('live blueprints bind declared producer deliverables to consumer inputs', () => {
   removeSyntheticFixture();
   const result = scanLiveProducerConsumerBindings();
+  // Walk findings report known mid-chain producer gaps (landing composition
+  // ia_path/content_path; technical-seo-fix redirect-rebuild inputs). They
+  // are census data with full naming, asserted in the walk reporting test
+  // below; this test keeps the hard contract violations at zero.
   expect(result.violations.length === 0, `Expected live producer-consumer scan to pass, got ${JSON.stringify(result.violations, null, 2)}`).toBeTruthy();
   expect(result.compositionFailures.length === 0, `Expected live all-selectable composition to pass, got ${JSON.stringify(result.compositionFailures, null, 2)}`).toBeTruthy();
 });
 
+// ---------------------------------------------------------------------------
+// Consumer-to-producer walk direction (producer-walk-check leaf).
+//
+// Pure cases inject walk rows; the receiving-manifest selector is a stub
+// returning per-phase manifests, so no fixture contract is consulted.
+// Live cases read the real blueprint folders, registry and
+// skill-dependencies.yaml through scanLiveProducerConsumerBindings.
+// ---------------------------------------------------------------------------
+
+type WalkManifestStub = Record<string, InputManifest>;
+
+function stubSelector(manifests: WalkManifestStub) {
+  return (skill: string, route: string | null): InputManifest | null =>
+    manifests[`${skill}#${route ?? 'none'}`] ?? null;
+}
+
+function walkCase(
+  blueprint: string,
+  phases: Array<{ name: string; skill: string; route?: string | null; inputs?: Record<string, unknown> }>,
+  manifests: WalkManifestStub,
+  deps: Record<string, unknown>,
+  bindings: unknown[] = []
+) {
+  return checkConsumerProducerWalk({
+    blueprint,
+    phases,
+    dependencyRegistry: { input_producers: deps as never },
+    skillRoutes: {
+      'test-producer': ['default'],
+      'test-consumer': ['default', 'check'],
+      'test-consumer-two': ['default']
+    },
+    receivingManifest: stubSelector(manifests),
+    producerBindings: bindings as never
+  });
+}
+
+const REQUIRED_SINGLETON = (key: string, pathClass?: 'write-destination'): InputManifest => ({
+  required: [{ key, type: 'path', ...(pathClass ? { path_class: pathClass } : {}) }]
+});
+
+test('walk: producer in a later phase only fails as PRODUCER_PHASE_AFTER with full naming', () => {
+  const phases = [
+    { name: 'consumer-phase', skill: 'test-consumer', route: 'default', inputs: {} },
+    { name: 'producer-phase', skill: 'test-producer', route: null }
+  ];
+  const result = walkCase(
+    'fixture-blueprint',
+    phases,
+    { 'test-consumer#default': REQUIRED_SINGLETON('audit_pack') },
+    { audit_pack: { producer_skill: 'test-producer' } }
+  );
+  const finding = result.walkFindings.find((entry) => entry.code === 'PRODUCER_PHASE_AFTER');
+  expect(finding, `expected PRODUCER_PHASE_AFTER, got ${JSON.stringify(result, null, 2)}`).toBeTruthy();
+  expect(finding).toEqual(expect.objectContaining({
+    blueprint: 'fixture-blueprint',
+    phase: 'consumer-phase',
+    route: 'default',
+    key: 'audit_pack',
+    producer: 'test-producer',
+    edge: 'producer-only-later'
+  }));
+  // A non-excluded active-lane producer edge is what fails the check.
+  expect(result.blockedFindings).toEqual([finding]);
+});
+
+test('walk: producer absent from the walk fails as PRODUCER_PHASE_MISSING with full naming', () => {
+  const phases = [{ name: 'consumer-phase', skill: 'test-consumer', route: 'check', inputs: {} }];
+  const result = walkCase(
+    'fixture-blueprint',
+    phases,
+    { 'test-consumer#check': REQUIRED_SINGLETON('ghost_path') },
+    { ghost_path: { producer_skill: 'test-ghost-producer' } }
+  );
+  const finding = result.walkFindings.find((entry) => entry.code === 'PRODUCER_PHASE_MISSING');
+  expect(finding, `expected PRODUCER_PHASE_MISSING, got ${JSON.stringify(result, null, 2)}`).toBeTruthy();
+  expect(finding).toEqual(expect.objectContaining({
+    blueprint: 'fixture-blueprint',
+    phase: 'consumer-phase',
+    route: 'check',
+    key: 'ghost_path',
+    producer: 'test-ghost-producer',
+    edge: 'missing-producer'
+  }));
+  expect(result.blockedFindings).toEqual([finding]);
+});
+
+test('walk: a produces consumer input the route manifest does not declare is CONSUMER_INPUT_UNDECLARED with route naming', () => {
+  const phases = [{ name: 'consumer-phase', skill: 'test-consumer', route: 'check', inputs: {} }];
+  const result = walkCase(
+    'fixture-blueprint',
+    phases,
+    { 'test-consumer#check': REQUIRED_SINGLETON('audit_pack') },
+    { audit_pack: { producer_skill: 'test-producer' } },
+    [{
+      producerSkill: 'test-producer',
+      deliverableKey: 'audit_pack',
+      consumers: [{ skill: 'test-consumer', input: 'misspelled_pack' }]
+    }]
+  );
+  const violation = result.violations.find((entry) => entry.code === 'CONSUMER_INPUT_UNDECLARED');
+  expect(violation, `expected CONSUMER_INPUT_UNDECLARED, got ${JSON.stringify(result, null, 2)}`).toBeTruthy();
+  expect(violation).toEqual(expect.objectContaining({
+    blueprint: 'fixture-blueprint',
+    phase: 'consumer-phase',
+    route: 'check',
+    key: 'misspelled_pack',
+    producer: 'test-producer',
+    edge: 'wrong-key'
+  }));
+});
+
+test('walk: a phase route the skill does not declare is CONSUMER_ROUTE_UNKNOWN with full naming', () => {
+  const phases = [{ name: 'consumer-phase', skill: 'test-consumer', route: 'bogus', inputs: {} }];
+  const result = walkCase(
+    'fixture-blueprint',
+    phases,
+    {},
+    {},
+    [{
+      producerSkill: 'test-producer',
+      deliverableKey: 'audit_pack',
+      consumers: [{ skill: 'test-consumer', input: 'audit_pack' }]
+    }]
+  );
+  const violation = result.violations.find((entry) => entry.code === 'CONSUMER_ROUTE_UNKNOWN');
+  expect(violation, `expected CONSUMER_ROUTE_UNKNOWN, got ${JSON.stringify(result, null, 2)}`).toBeTruthy();
+  expect(violation).toEqual(expect.objectContaining({
+    blueprint: 'fixture-blueprint',
+    phase: 'consumer-phase',
+    route: 'bogus',
+    producer: 'test-producer',
+    edge: 'wrong-route'
+  }));
+});
+
+test('walk: operator/business inputs, output destinations and phase-bound inputs pass', () => {
+  const phases = [
+    { name: 'producer-phase', skill: 'test-producer', route: null },
+    { name: 'consumer-phase', skill: 'test-consumer', route: 'check', inputs: { bound_path: '/x' } }
+  ];
+  const manifests: WalkManifestStub = {
+    'test-consumer#check': {
+      required: [
+        { key: 'bound_path', type: 'path' },
+        { key: 'shared_business', type: 'path' },
+        { key: 'output_path', type: 'path', path_class: 'write-destination' },
+        { key: 'produced_path', type: 'path' }
+      ]
+    }
+  };
+  const result = walkCase('fixture-blueprint', phases, manifests, {
+    shared_business: { producer_skill: null, shared_business_mode: 'exact' },
+    produced_path: { producer_skill: 'test-producer' }
+  });
+  expect(result.violations, JSON.stringify(result.violations)).toEqual([]);
+  expect(result.walkFindings, JSON.stringify(result.walkFindings)).toEqual([]);
+  const byKey = Object.fromEntries(result.classes.map((entry) => [entry.key, entry.class]));
+  expect(byKey).toEqual(expect.objectContaining({
+    bound_path: 'phase-bound',
+    shared_business: 'operator-business',
+    output_path: 'output-destination',
+    produced_path: 'producer'
+  }));
+});
+
+test('walk: mutually exclusive blueprint variants are never combined into one requirement set', () => {
+  const manifests: WalkManifestStub = {
+    'test-consumer#check': {
+      variants: [
+        {
+          when: { blueprint: ['fixture-landing'] },
+          required: [{ key: 'landing_copy_path', type: 'path' }]
+        },
+        {
+          when: { blueprint: ['fixture-website'] },
+          required: [{ key: 'ia_path', type: 'path' }, { key: 'content_path', type: 'path' }]
+        }
+      ]
+    }
+  };
+  const landingPhases = [{ name: 'consumer-phase', skill: 'test-consumer', route: 'check', inputs: {} }];
+  const deps = {
+    landing_copy_path: { producer_skill: 'test-producer' },
+    ia_path: { producer_skill: 'test-producer' },
+    content_path: { producer_skill: 'test-producer' }
+  };
+  const landing = walkCase('fixture-landing', landingPhases, manifests, deps);
+  expect(landing.violations, JSON.stringify(landing.violations)).toEqual([]);
+  const landingKeys = landing.classes.map((entry) => entry.key).sort();
+  expect(landingKeys).toEqual(['landing_copy_path']);
+
+  const website = walkCase('fixture-website', landingPhases, manifests, deps);
+  const websiteKeys = website.classes.map((entry) => entry.key).sort();
+  expect(websiteKeys).toEqual(['content_path', 'ia_path']);
+});
+
+test('walk: required keys with no modelled source are listed by name and counted, never violations', () => {
+  const manifests: WalkManifestStub = {
+    'test-consumer#check': {
+      required: [
+        { key: 'opaque_path', type: 'path' },
+        { key: 'another_unmodelled', type: 'string' }
+      ]
+    }
+  };
+  const result = walkCase('fixture-blueprint',
+    [{ name: 'consumer-phase', skill: 'test-consumer', route: 'check', inputs: {} }],
+    manifests, {});
+  expect(result.unmodelledCount).toBe(2);
+  const keys = result.unmodelled.map((entry) => entry.key).sort();
+  expect(keys).toEqual(['another_unmodelled', 'opaque_path']);
+  expect(result.unmodelled.every((entry) =>
+    entry.blueprint === 'fixture-blueprint' && entry.phase === 'consumer-phase' && entry.route === 'check')).toBeTruthy();
+  expect(result.violations).toEqual([]);
+  expect(result.walkFindings).toEqual([]);
+});
+
+test('walk: an undetermined when branch is evaluated alone, not merged into the active set', () => {
+  const manifests: WalkManifestStub = {
+    'test-consumer#check': {
+      required: [{ key: 'produced_path', type: 'path' }],
+      variants: [
+        {
+          when: { consent_mode: 'explicit' },
+          required: [{ key: 'consent_path', type: 'path' }]
+        }
+      ]
+    }
+  };
+  const result = walkCase('fixture-blueprint',
+    [{ name: 'consumer-phase', skill: 'test-consumer', route: 'check', inputs: {} }],
+    manifests,
+    {
+      produced_path: { producer_skill: 'test-producer' },
+      consent_path: { producer_skill: 'test-ghost-producer' }
+    });
+  // consent_mode cannot be evaluated statically; the branch is still checked
+  // and its producer gap is reported as a finding, never merged into the
+  // always-active requirement set.
+  const keys = result.classes.map((entry) => entry.key).sort();
+  expect(keys).toEqual(['consent_path', 'produced_path']);
+  expect(result.walkFindings.find((entry) => entry.key === 'consent_path' && entry.code === 'PRODUCER_PHASE_MISSING')).toBeTruthy();
+  // A branch that cannot be active at runtime reports but never blocks.
+  expect(result.blockedFindings.find((entry) => entry.key === 'consent_path')).toBeUndefined();
+});
+
+test('live: every shipped blueprint resolves and the walk scan reports its classes', () => {
+  removeSyntheticFixture();
+  const folderCount = fs.readdirSync(path.join(tempRoot, '.claude', 'workspaces'))
+    .filter((workspace) => fs.existsSync(path.join(tempRoot, '.claude', 'workspaces', workspace, 'blueprints')))
+    .flatMap((workspace) => fs.readdirSync(path.join(tempRoot, '.claude', 'workspaces', workspace, 'blueprints')))
+    .filter((name) => name.endsWith('.md') && !name.startsWith('_')).length;
+  const result = scanLiveProducerConsumerBindings();
+  expect(result.coveredBlueprints.length >= folderCount,
+    `expected coverage of ${folderCount} folder blueprints, got ${JSON.stringify(result.coveredBlueprints)}`).toBeTruthy();
+  expect(result.coveredBlueprints).toContain('landing-pages/advertising-landing-page');
+  expect(result.violations, JSON.stringify(result.violations, null, 2)).toEqual([]);
+  expect(result.compositionFailures, JSON.stringify(result.compositionFailures, null, 2)).toEqual([]);
+  expect(result.unmodelledCount === result.unmodelled.length,
+    `unmodelledCount ${result.unmodelledCount} must equal the listed entries ${result.unmodelled.length}`).toBeTruthy();
+  for (const entry of result.unmodelled) {
+    expect(entry.key.length > 0 && entry.phase.length > 0,
+      `unmodelled entry must name key and phase: ${JSON.stringify(entry)}`).toBeTruthy();
+  }
+  for (const finding of result.walkFindings) {
+    expect(finding.blueprint.length > 0 && finding.phase.length > 0 && finding.key.length > 0,
+      `walk finding must carry full naming: ${JSON.stringify(finding)}`).toBeTruthy();
+  }
+  // The repository gate: only excluded out-of-chart gaps may survive as
+  // operator findings; any other producer edge fails the check.
+  expect(result.blockedFindings, JSON.stringify(result.blockedFindings, null, 2)).toEqual([]);
+  expect(result.operatorFindings.map((finding) => [finding.blueprint, finding.phase, finding.key].join(' | ')).sort()).toEqual([
+    'landing-pages/advertising-landing-page | design-components | content_path',
+    'landing-pages/advertising-landing-page | mockups-refine | content_path',
+    'website/technical-seo-fix | redirect-rebuild | analytics_config_path',
+    'website/technical-seo-fix | redirect-rebuild | component_library_path',
+    'website/technical-seo-fix | redirect-rebuild | composition_maps_path'
+  ]);
+  // Emit the census through the check surface: names, count and excluded
+  // operator findings must appear in the check's own output on success.
+  console.log(JSON.stringify({
+    unmodelledCount: result.unmodelledCount,
+    unmodelled: result.unmodelled,
+    operatorFindings: result.operatorFindings,
+    blockedFindings: result.blockedFindings
+  }));
+});
+
 afterAll(() => {
   cleanupFixture();
+});
+
+test('live: walk receiving contracts preserve absent manifests and reject missing receiving files', () => {
+  removeSyntheticFixture();
+  const result: ReturnType<typeof scanLiveProducerConsumerBindings> = scanLiveProducerConsumerBindings();
+  const batchPhases: string[] = ['mockups', 'composition-maps'];
+  expect(result.classes.filter((entry) => entry.blueprint === 'landing-pages/advertising-landing-page'
+    && batchPhases.includes(entry.phase))).toEqual([]);
+
+  const entry: string = getSkillByName('write-draft-landing-copy')!.routes!.prep[0];
+  const receivingPath: string = resolveSubroutinePath('write-draft-landing-copy', entry);
+  const contents: string = fs.readFileSync(receivingPath, 'utf8');
+  fs.unlinkSync(receivingPath);
+  try {
+    expect(() => scanLiveProducerConsumerBindings()).toThrow(ReceivingContractError);
+  } finally {
+    fs.writeFileSync(receivingPath, contents, 'utf8');
+  }
+});
+
+test('walk: landing execution needs an earlier prep occurrence of its producer skill', () => {
+  removeSyntheticFixture();
+  const phases: NonNullable<ReturnType<typeof parseBlueprintPhases>> = parseBlueprintPhases('landing-pages/advertising-landing-page')!;
+  const receivingManifest = (skill: string, route: string | null): InputManifest | null => {
+    const resolved: ReturnType<typeof resolveReceivingManifest> = resolveReceivingManifest(skill, route);
+    return resolved.kind === 'manifest' ? resolved.manifest : null;
+  };
+  const input: Omit<ConsumerProducerWalkCheckInput, 'phases'> = {
+    blueprint: 'landing-pages/advertising-landing-page',
+    dependencyRegistry: loadSkillDependencies(),
+    skillRoutes: {},
+    receivingManifest
+  };
+  const missingPrep: ReturnType<typeof checkConsumerProducerWalk> = checkConsumerProducerWalk({
+    ...input,
+    phases: phases.filter((phase) => phase.name !== 'copy-prep')
+  });
+  expect(missingPrep.walkFindings).toContainEqual(expect.objectContaining({
+    code: 'PRODUCER_PHASE_AFTER',
+    blueprint: input.blueprint,
+    phase: 'copy-execution',
+    route: 'execution',
+    key: 'section_sequence_path',
+    producer: 'write-draft-landing-copy',
+    edge: 'producer-only-later'
+  }));
+  const healthy: ReturnType<typeof checkConsumerProducerWalk> = checkConsumerProducerWalk({ ...input, phases });
+  expect(healthy.walkFindings.filter((finding) => finding.phase === 'copy-execution'
+    && finding.key === 'section_sequence_path')).toEqual([]);
+
+  const concurrent: NonNullable<ReturnType<typeof parseBlueprintPhases>> = phases.map((phase) =>
+    phase.name === 'copy-execution' ? { ...phase, parallel_with: 'copy-prep' } : phase);
+  const sameSlot: ReturnType<typeof checkConsumerProducerWalk> = checkConsumerProducerWalk({ ...input, phases: concurrent });
+  expect(sameSlot.walkFindings).toContainEqual(expect.objectContaining({
+    phase: 'copy-execution', key: 'section_sequence_path', code: 'PRODUCER_PHASE_AFTER'
+  }));
+});
+
+test('bindings: website assembly keeps its blueprint-variant-required schema binding', () => {
+  removeSyntheticFixture();
+  const manifest: InputManifest = getSkillByName('dev-build-astro')!.inputs!;
+  const declaration: ProducesEntry =
+    getSkillContract('test-audit-technical-seo')!.produces!.find((entry) => entry.key === 'schema-recommendations')!;
+  const phases: NonNullable<ReturnType<typeof parseBlueprintPhases>> = parseBlueprintPhases('website/local-business-website')!;
+  const phase: (typeof phases)[number] = phases.find((entry) => entry.skill === 'dev-assemble-batch')!;
+  const binding: ProducerDeliverableBinding = {
+    producerSkill: 'test-audit-technical-seo',
+    deliverableKey: declaration.key,
+    consumers: declaration.consumers!
+  };
+  const routing: ConsumerRoutingInputs = {
+    blueprint: 'website/local-business-website',
+    phase: phase.name,
+    inputs: phase.inputs!
+  };
+  const input: Omit<ProducerConsumerBindingCheckInput, 'routingInputs'> = {
+    producerBindings: [binding],
+    consumerManifests: { 'dev-assemble-batch': manifest }
+  };
+  const missing: ReturnType<typeof checkProducerConsumerBindings> = checkProducerConsumerBindings({
+    ...input,
+    routingInputs: {
+      'dev-assemble-batch': [{
+        ...routing,
+        inputs: Object.fromEntries(Object.entries(routing.inputs).filter(([key]) => key !== 'schema_recommendations_path'))
+      }]
+    }
+  });
+  expect(missing.violations).toContainEqual(expect.objectContaining({
+    code: 'BLUEPRINT_KEY_MISSING',
+    blueprint: routing.blueprint,
+    phase: phase.name,
+    consumerSkill: 'dev-assemble-batch',
+    expectedInput: 'schema_recommendations_path'
+  }));
+  expect(checkProducerConsumerBindings({
+    ...input, routingInputs: { 'dev-assemble-batch': [routing] }
+  }).violations).toEqual([]);
+  expect(checkProducerConsumerBindings({
+    ...input,
+    routingInputs: { 'dev-assemble-batch': [{ ...routing, blueprint: 'landing-pages/advertising-landing-page', inputs: {} }] }
+  }).violations).toEqual([]);
 });
 

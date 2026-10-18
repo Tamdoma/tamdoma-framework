@@ -101,6 +101,8 @@ import {
   LATE_PLACE,
 } from './fixtures/client-voice-spine/scripts/capture-local';
 import { parseLocalFacts, placesWithoutEntries, type AreaEntry, type LocalFacts } from '../../skills/write-research-voc/scripts/check-local-facts';
+import { checkWritingPages, readWritingPagesInput } from '../../skills/test-verify/scripts/check-writing-pages';
+import { readLandingCensus } from '../../skills/_shared/libraries/landing-census';
 
 const repoRoot: string = path.resolve(import.meta.dir, '../../..');
 const SKILLS = '.claude/skills';
@@ -1964,6 +1966,301 @@ describe('landing verify (replayed)', () => {
       expect(staged).toContain(file);
     }
     expect(fs.existsSync(path.join(verifyCase, PROJECT_REL, 'prep', 'section-sequence.md'))).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// producer-walk-check combined landing chain proof (done-criterion 5).
+//
+// Replays, with no model run, the settled chain the walk sensor proves:
+// blueprint-derived drafts through real draft() + admission for copy-prep,
+// copy-execution, copy-verify, composition-maps-prep and
+// composition-maps-finalize (plus the recorded composition-maps batch handoff
+// through admission); the fresh prep/execution recording through the real
+// landing census and both landing writing checks; the fresh copy-verify and
+// composition recordings' provenance; and Gate 0 + Gate 12 replayed against
+// the same census. No campaign brief stands in for a wireframe and no IA or
+// writer manifest is fabricated: composition drafts carry landing_copy_path
+// and never ia_path/content_path.
+// ---------------------------------------------------------------------------
+
+describe('landing chain proof (producer-walk-check)', () => {
+  const chainSourceRoot = path.resolve(__dirname, '../../..');
+  const chainProject = createTempProjectRoot('landing-chain-proof-');
+  const chainRoot = chainProject.root;
+  for (const subtree of [['skills'], ['workspaces'], ['extensions'], ['schemas'], ['workflow']]) {
+    fs.cpSync(
+      path.join(chainSourceRoot, '.claude', ...subtree),
+      path.join(chainRoot, '.claude', ...subtree),
+      { recursive: true }
+    );
+  }
+
+  const { draft, loadSkillDependencies } =
+    require('../infrastructure/handoff-resolver') as typeof import('../infrastructure/handoff-resolver');
+  const { validateHandoffSchema, createHandoffValidationContext } =
+    require('../validation/validate-handoff-schema') as typeof import('../validation/validate-handoff-schema');
+  const { parseBlueprintPhases } =
+    require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
+  const { seedWorkspaceState, resolvedEffectivePhases } =
+    require('./harness/state-fixtures') as typeof import('./harness/state-fixtures');
+  const { resetRepoRootCache } =
+    require('../../skills/_shared/libraries/repo-paths') as typeof import('../../skills/_shared/libraries/repo-paths');
+  resetRepoRootCache();
+
+  const CHAIN_BP = 'landing-pages/advertising-landing-page';
+  const CHAIN_BP_SHORT = 'advertising-landing-page';
+  const CHAIN_WS = 'landing-pages';
+  const COPY_PROJECT = 'month-end-close-review';
+  const COMP_PROJECT = 'offer-a';
+  const WORK_DELIV = `/.spec/workspaces/${CHAIN_WS}/deliverables`;
+
+  const HAPPY_ARTIFACTS = path.join(chainSourceRoot, '.claude/hooks/tests/fixtures/client-voice-spine/landing/happy/artifacts/workspaces/landing-pages');
+  const HAPPY_DELIV = path.join(HAPPY_ARTIFACTS, `deliverables/writing/landing-page-copy/${COPY_PROJECT}`);
+  const COMP_RECORDING = path.join(chainSourceRoot, '.claude/hooks/tests/fixtures/composition-spine/recordings/landing');
+  const COMP_MAP_SRC = path.join(chainSourceRoot, '.claude/hooks/tests/fixtures/declared-surfaces/recordings/components/output/_component-map.json');
+  const TOKENS_SRC = path.join(chainSourceRoot, '.claude/hooks/tests/fixtures/declared-surfaces/recordings/design-system/output/tokens.yaml');
+  const BUSINESS_SRC = path.join(chainSourceRoot, '.claude/hooks/tests/fixtures/client-voice-spine/landing/happy/artifacts/business');
+  const dependencyRegistry = loadSkillDependencies(path.join(chainRoot, '.claude/workflow/skill-dependencies.yaml'));
+
+  const chainPhases = (() => {
+    const phases = parseBlueprintPhases(CHAIN_BP);
+    if (phases === null) throw new Error(`${CHAIN_BP} has no phases`);
+    return phases;
+  })();
+
+  function chainStage(relTarget: string, srcAbs: string): void {
+    const dest = path.join(chainRoot, relTarget);
+    if (fs.statSync(srcAbs).isDirectory()) {
+      fs.cpSync(srcAbs, dest, { recursive: true });
+    } else {
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.copyFileSync(srcAbs, dest);
+    }
+  }
+
+  let staged = false;
+  function stageChain(): void {
+    if (staged) return;
+    staged = true;
+    chainStage('.spec/shared/business', BUSINESS_SRC);
+    chainStage(`${WORK_DELIV}/writing/landing-page-copy/${COPY_PROJECT}`, HAPPY_DELIV);
+    chainStage(`${WORK_DELIV}/writing/landing-page-copy/${COMP_PROJECT}`, HAPPY_DELIV);
+    chainStage(`${WORK_DELIV}/design/components/${COMP_PROJECT}/_component-map.json`, COMP_MAP_SRC);
+    chainStage(`${WORK_DELIV}/design/systems/${COMP_PROJECT}/tokens.yaml`, TOKENS_SRC);
+    chainStage(`.spec/workspaces/${CHAIN_WS}/orchestrator/handoffs`,
+      path.join(HAPPY_ARTIFACTS, 'orchestrator/handoffs'));
+    fs.mkdirSync(path.join(chainRoot, WORK_DELIV, 'design', 'compositions', COMP_PROJECT), { recursive: true });
+  }
+
+  const { resetWorkspaceCache } =
+    require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+
+  function seedChainPhase(phaseName: string): void {
+    // Later describes in this file create their own temp roots at load time,
+    // which leaves CLAUDE_PROJECT_DIR pointed elsewhere when these tests run.
+    // Repoint it to the chain root before resolving.
+    process.env.CLAUDE_PROJECT_DIR = chainRoot;
+    process.env.TAMDOMA_TEST_SPEC_ROOT = path.join(chainRoot, '.spec');
+    resetRepoRootCache();
+    resetWorkspaceCache();
+    const index = chainPhases.findIndex((candidate) => candidate.name === phaseName);
+    seedWorkspaceState({
+      workspace: CHAIN_WS,
+      mode: 'blueprint',
+      blueprint: CHAIN_BP_SHORT,
+      phase: phaseName,
+      currentPhaseIndex: index,
+      selectedExtensionIds: [],
+    });
+  }
+
+  function runChainDraft(input: Parameters<typeof draft>[0]) {
+    return draft({ dependencyRegistry, ...input });
+  }
+
+  function admitChainHandoff(handoff: ParsedHandoff | Record<string, unknown>, skill: string): void {
+    const context = createHandoffValidationContext(() => resolvedEffectivePhases(CHAIN_BP, chainPhases));
+    const result = validateHandoffSchema(
+      { ...handoff, user_confirmation: { proceed: true } } as Parameters<typeof validateHandoffSchema>[0],
+      skill,
+      context,
+    );
+    expect(result.errors, JSON.stringify(result.errors)).toEqual([]);
+    expect(result.valid).toBe(true);
+  }
+
+  test('blueprint-derived drafts for the chain phases resolve and pass admission', () => {
+    stageChain();
+    const copyOverlay = (objective: string) => ({
+      objective,
+      outputs: {
+        deliverable_dir: `${WORK_DELIV}/writing/landing-page-copy/${COPY_PROJECT}/`,
+        log_path: `.spec/workspaces/${CHAIN_WS}/logs/writing/write-draft-landing-copy/chain-${COPY_PROJECT}.md`,
+      },
+    });
+    const verifyOverlay = {
+      objective: 'Verify the written landing page copy covers every section of the prepared section sequence.',
+      inputs: {
+        phase_handoff_path: `/.spec/workspaces/${CHAIN_WS}/orchestrator/handoffs/landing-happy-copy-execution-001.json`,
+        previous_phase_handoff_path: `/.spec/workspaces/${CHAIN_WS}/orchestrator/handoffs/landing-happy-copy-prep-001.json`,
+        proper_noun_evidence_path: '/.spec/shared/business/business/info.md',
+      },
+      outputs: { log_path: `.spec/workspaces/${CHAIN_WS}/logs/testing/test-verify/chain-copy-verify.md` },
+    };
+    const compOverlay = (phaseName: string) => ({
+      objective: `Chain draft for ${phaseName}`,
+      inputs: { output_path: `${WORK_DELIV}/design/compositions/${COMP_PROJECT}/` },
+      outputs: {
+        deliverable_dir: `${WORK_DELIV}/design/compositions/${COMP_PROJECT}/`,
+        log_path: `.spec/workspaces/${CHAIN_WS}/logs/design/design-create-compositions/chain-${phaseName}.md`,
+      },
+    });
+
+    const cases: Array<{ phase: string; skill: string; project: string; overlay: Record<string, unknown> }> = [
+      { phase: 'copy-prep', skill: 'write-draft-landing-copy', project: COPY_PROJECT, overlay: copyOverlay('Chain copy-prep') },
+      { phase: 'copy-execution', skill: 'write-draft-landing-copy', project: COPY_PROJECT, overlay: copyOverlay('Chain copy-execution') },
+      { phase: 'copy-verify', skill: 'test-verify', project: COPY_PROJECT, overlay: verifyOverlay },
+      { phase: 'composition-maps-prep', skill: 'design-create-compositions', project: COMP_PROJECT, overlay: compOverlay('composition-maps-prep') },
+      { phase: 'composition-maps-finalize', skill: 'design-create-compositions', project: COMP_PROJECT, overlay: compOverlay('composition-maps-finalize') },
+    ];
+
+    for (const chainCase of cases) {
+      seedChainPhase(chainCase.phase);
+      const report = runChainDraft({
+        skillName: chainCase.skill,
+        mode: 'blueprint',
+        blueprint: CHAIN_BP_SHORT,
+        phase: chainCase.phase,
+        workspace: CHAIN_WS,
+        project: chainCase.project,
+        blueprintPhases: chainPhases,
+        blueprintBindings: { offer_slug: chainCase.project },
+        userOverlay: chainCase.overlay,
+      });
+      expect(report.status, `${chainCase.phase} missing: ${JSON.stringify(report.missing_fields)}`).toBe('RESOLVED');
+      admitChainHandoff(report.draft_handoff, chainCase.skill);
+      const inputs = report.draft_handoff.inputs || {};
+      if (chainCase.phase === 'composition-maps-prep' || chainCase.phase === 'composition-maps-finalize') {
+        expect(inputs.landing_copy_path, `${chainCase.phase} must draft landing_copy_path`)
+          .toBe(`${WORK_DELIV}/writing/landing-page-copy/${COMP_PROJECT}/`);
+        expect(inputs.ia_path, 'landing composition never drafts an IA path').toBeUndefined();
+        expect(inputs.content_path, 'landing composition never drafts a writer manifest path').toBeUndefined();
+      }
+      if (chainCase.phase === 'copy-execution') {
+        expect(inputs.section_sequence_path)
+          .toBe(`${WORK_DELIV}/writing/landing-page-copy/${COPY_PROJECT}/prep/section-sequence.md`);
+        expect(inputs.wireframe_path, 'no campaign brief or wireframe may be drafted').toBeUndefined();
+      }
+    }
+  });
+
+  test('the recorded composition-maps batch handoff passes admission', () => {
+    stageChain();
+    seedChainPhase('composition-maps');
+    const recorded = JSON.parse(fs.readFileSync(path.join(COMP_RECORDING, 'compose', 'handoff.json'), 'utf8')) as Record<string, unknown>;
+    const handoff = {
+      ...recorded,
+      inputs: {
+        ...(recorded.inputs as Record<string, unknown>),
+        output_path: `${WORK_DELIV}/design/compositions/${COMP_PROJECT}/`,
+        manifest_path: `${WORK_DELIV}/design/compositions/${COMP_PROJECT}/manifest.yaml`,
+        batch_assignments_path: `${WORK_DELIV}/design/compositions/${COMP_PROJECT}/_batch-assignments.yaml`,
+      },
+    };
+    admitChainHandoff(handoff, 'design-compose-batch');
+  });
+
+  test('the fresh prep and execution recording passes the real census and both writing checks', () => {
+    stageChain();
+    const census = readLandingCensus(HAPPY_DELIV);
+    expect(census.basePage).toBe('landing-page.md');
+    expect(census.legalPages.map((page) => page.file)).toEqual(['disclaimer.md', 'privacy-policy.md']);
+    expect(census.sections.length).toBeGreaterThan(0);
+    expect(census.variantPages).toEqual([]);
+
+    // Both landing writing checks: verify/content-writing-coverage and
+    // verify/proper-noun-consistency run through checkWritingPages on the
+    // real landing input read the gate sees (write outputs.deliverable_dir).
+    const writeHandoffPath = path.join(chainRoot, '.spec', 'chain-write-handoff.json');
+    fs.writeFileSync(writeHandoffPath, JSON.stringify({
+      $schema: 'handoff-v1',
+      skill: 'write-draft-landing-copy',
+      inputs: {
+        campaign_brief_path: '/.spec/shared/business/campaigns/brief.md',
+        voc_research_path: '/.spec/shared/business/voc/research.md',
+        approved_copy_path: '/.spec/shared/business/brand/approved-copy.md',
+        voice_path: '/.spec/shared/business/brand/voice.md',
+        testimonials_path: '/.spec/shared/business/customers/testimonials.md',
+      },
+      outputs: { deliverable_dir: HAPPY_DELIV + '/' },
+    }));
+    const gateHandoffPath = path.join(chainRoot, '.spec', 'chain-gate-handoff.json');
+    fs.writeFileSync(gateHandoffPath, JSON.stringify({
+      $schema: 'handoff-v1',
+      inputs: { phase_handoff_path: writeHandoffPath, proper_noun_evidence_path: '/.spec/shared/business/business/info.md' },
+    }));
+    expect(checkWritingPages(readWritingPagesInput(gateHandoffPath))).toEqual([]);
+  });
+
+  test('the fresh verify and composition recordings name the copy they consumed', () => {
+    stageChain();
+    const verifyMeta = JSON.parse(readText(caseDir('verify'), 'meta.json')) as { consumed_copy_recording: string };
+    expect(verifyMeta.consumed_copy_recording).toBe('landing/happy');
+    const compMeta = JSON.parse(fs.readFileSync(path.join(COMP_RECORDING, 'meta.json'), 'utf8')) as { consumed_copy_recording: string };
+    expect(compMeta.consumed_copy_recording).toBe('client-voice-spine/landing/happy');
+    expect(compMeta.blueprint).toBe(CHAIN_BP);
+  });
+
+  test('Gate 0 and Gate 12 replay against the same census; planned pages match the census', () => {
+    stageChain();
+    const finalizeOut = path.join(COMP_RECORDING, 'finalize', 'output');
+    const census = readLandingCensus(HAPPY_DELIV);
+
+    const gate0 = Bun.spawnSync({
+      cmd: [
+        'bun', path.join(chainSourceRoot, '.claude/skills/_shared/scripts/family-membership.ts'), 'check',
+        '--compositions', finalizeOut,
+        '--landing-census', HAPPY_DELIV,
+        '--offer-slug', COMP_PROJECT,
+      ],
+      cwd: chainSourceRoot,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    expect(gate0.exitCode, `Gate 0 replay stderr: ${gate0.stderr.toString()}`).toBe(0);
+
+    const gate12 = Bun.spawnSync({
+      cmd: [
+        'bun', path.join(chainSourceRoot, '.claude/skills/design-create-compositions/scripts/check-candidate-bindings.js'),
+        path.join(finalizeOut, 'custom', 'landing-page.json'),
+        HAPPY_DELIV,
+        COMP_MAP_SRC,
+        finalizeOut,
+        '-',
+        '--landing-census', HAPPY_DELIV,
+        '--offer-slug', COMP_PROJECT,
+      ],
+      cwd: chainSourceRoot,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    expect(gate12.exitCode, `Gate 12 replay stderr: ${gate12.stderr.toString()}`).toBe(0);
+
+    const planYaml = yaml.load(fs.readFileSync(path.join(COMP_RECORDING, 'prep', 'output', '_composition-plan.yaml'), 'utf8')) as {
+      plan?: {
+        custom_pages?: { pages?: { slug: string; url: string; content_file?: string; content_sources?: string[] }[] };
+        template_types?: { count?: number };
+        secondary_pages?: { pages?: string[] };
+      };
+    };
+    const plan = planYaml.plan ?? {};
+    const custom = plan.custom_pages?.pages ?? [];
+    const kebab = (name: string): string => name.toLowerCase().replace(/\(.*\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    expect(custom.map((page) => [page.slug, page.url])).toEqual([['landing-page', '/offer-a']]);
+    expect(custom[0]?.content_sources ?? []).toEqual(census.sections.map(kebab));
+    expect((plan.secondary_pages?.pages ?? []).sort()).toEqual(census.legalPages.map((page) => page.file.replace(/\.md$/, '')).sort());
+    expect(plan.template_types?.count ?? 0).toBe(0);
   });
 });
 
