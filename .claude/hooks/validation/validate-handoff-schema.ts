@@ -42,8 +42,11 @@ import {
   resolveRouteEntries,
   resolveSubroutinePath,
   subroutineFileExists,
-  substituteTemplateSegments
+  substituteTemplateSegments,
+  ReceivingContractError,
+  resolveReceivingManifest
 } from '../infrastructure/subroutine-registry';
+import type { ReceivingManifest } from '../infrastructure/subroutine-registry';
 import type { DeclaredOutputShape } from '../infrastructure/subroutine-registry';
 import {
   activeApplicableRefs,
@@ -1410,45 +1413,6 @@ function manifestShapeError(manifest: InputManifest, skill: string): string | nu
 interface ValidationMessages {
   errors: string[];
   warnings: string[];
-}
-
-class ReceivingContractError extends Error {
-  readonly code = 'RECEIVING_CONTRACT_UNLOADABLE';
-
-  constructor(readonly skill: string, readonly route: string, readonly file: string, cause: string) {
-    super(`RECEIVING_CONTRACT_UNLOADABLE: ${skill} ${route} ${file}: ${cause}`);
-    this.name = 'ReceivingContractError';
-  }
-}
-
-type ReceivingManifest =
-  | { kind: 'manifest'; manifest: InputManifest; file: string }
-  | { kind: 'none' };
-
-function skillReceivingManifest(skill: string): ReceivingManifest {
-  const info = getSkillByName(skill);
-  return info?.inputs ? { kind: 'manifest', manifest: info.inputs, file: info.path } : { kind: 'none' };
-}
-
-/**
- * The receiving procedure's own declared inputs: the route's first entry when the
- * route lists subroutines, else SKILL.md. A first entry without inputs falls back
- * to SKILL.md. Throws ReceivingContractError when the first entry cannot load.
- */
-function resolveReceivingManifest(skill: string, route: string | null): ReceivingManifest {
-  const entry = route === null ? undefined : getSkillByName(skill)?.routes?.[route]?.[0];
-  if (route === null || entry === undefined) return skillReceivingManifest(skill);
-  const read = readSubroutineInputs(skill, entry);
-  switch (read.kind) {
-    case 'inputs':
-      return { kind: 'manifest', manifest: read.manifest, file: resolveSubroutinePath(skill, entry) };
-    case 'no-inputs':
-      return skillReceivingManifest(skill);
-    case 'missing':
-      throw new ReceivingContractError(skill, route, read.file, 'receiving procedure file is missing');
-    case 'unparseable':
-      throw new ReceivingContractError(skill, route, read.file, read.cause);
-  }
 }
 
 function validateManifestInputs(

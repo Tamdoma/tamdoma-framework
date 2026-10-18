@@ -13,12 +13,15 @@ inputs:
     - key: component_map
       type: path
       description: "Path to _component-map.json"
-    - key: ia_pages
+    - key: ia_path
       type: path
       description: "Path to the IA architecture.md whose page table carries pageType classifications"
     - key: content_path
       type: path
       description: "Path to writer deliverables root containing manifest.yaml and written page files"
+    - key: design_system_path
+      type: path
+      description: "Path to design system with tokens.yaml; declared background names that string background/bodyBackground values resolve to"
   optional:
     - key: unit_specs_path
       type: path
@@ -51,7 +54,7 @@ Invoke during Step 5 of design-create-compositions (Round 3, sequential). Runs a
 |-------|------|----------|-------------|
 | `output_path` | string | Yes | Path to composition deliverables directory |
 | `component_map` | object | Yes | Parsed `_component-map.json` |
-| `ia_pages` | array | Yes | All pages from IA with pageType classifications |
+| `ia_path` | path | Yes | Path to the IA architecture.md; its page table carries the pageType classifications |
 | `content_path` | string | Yes | Writer deliverables root containing `manifest.yaml` and written page files |
 | `unit_specs_path` | string | No | Writer-copy unit specs used to resolve `propsSource` bindings against `canonical_section_props` |
 | `component_root` | path | No | Component root a matched map entry resolves under: `<project>/src/components`, or `<project>/src/offers/<slug>/components` when `offer_slug` is bound |
@@ -69,7 +72,7 @@ bun .claude/skills/_shared/scripts/family-membership.ts check --compositions <ou
 
 - `--compositions` is `output_path` (the dir carrying `custom/` and `templates/`)
 - `--writer-manifest` is `manifest.yaml` under `content_path`
-- `--secondary` is a file of one writer `unit_id` per line, built from `ia_pages` rows with `pageType: SECONDARY` (stage it under `output_path` if it does not already exist)
+- `--secondary` is a file of one writer `unit_id` per line, built from `ia_path`'s page rows with `pageType: SECONDARY` (stage it under `output_path` if it does not already exist)
 
 Exit 0 prints `{families, custom, secondary}` on stdout. Exit 1 prints a JSON error list `{error, unit, producer, detail}[]` on stderr — any error is a **HALT** naming the error and routing to its producer:
 
@@ -303,11 +306,10 @@ An unreferenced id or an unresolvable page file -> `HALT: ORPHAN_SECTION: [page,
 Run the candidate-binding check over every composition file and every member page:
 
 ```
-bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <content_path> <component_map> <asset_root> <ia_pages> --component-root <component_root> [--mockup <file>]
+bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <content_path> <component_map> <asset_root> <ia_path> --component-root <component_root> [--mockup <file>]
 ```
 
-Once per composition file (each `custom/[slug].json` and `templates/[type].json`); `<content_path>` is the writer deliverables root, `<component_map>` is `_component-map.json`, `<asset_root>` is the filesystem root bound media values must exist beneath after the `/.spec/` or `/public/` prefix gate (a missing file fails `unresolved-ref`), `<component_root>` is the bound component root from the `component_root` input, and `<ia_pages>` is the IA `architecture.md` path whose site tree supplies the known route set for link resolution (pass `-` when no IA file applies). A `matched` map entry's `astroComponent` resolves under `<component_root>` — never the map's folder; entries whose `status` is not `matched` are never read, and a `matched` entry that is empty, names a directory or a missing file, or has no bound `--component-root` reports `props-unavailable` as `<component>:unreadable` instead of reading a file. `--mockup` binds the composition unit's approved mockup markup: read `mockup_path` from `manifest.yaml` under `output_path` on the unit whose `path` equals this composition's relative path, resolve it repo-rooted, and pass it; `null` or absent means omit the flag (template units always carry `null`), and the flag is valid only on single-page compositions.
-
+Once per composition file (each `custom/[slug].json` and `templates/[type].json`); `<content_path>` is the writer deliverables root, `<component_map>` is `_component-map.json`, `<asset_root>` is the filesystem root bound media values must exist beneath after the `/.spec/` or `/public/` prefix gate (a missing file fails `unresolved-ref`), `<component_root>` is the bound component root from the `component_root` input, and `<ia_path>` is the IA `architecture.md` path whose site tree supplies the known route set for link resolution (pass `-` when no IA file applies). A `matched` map entry's `astroComponent` resolves under `<component_root>` — never the map's folder; entries whose `status` is not `matched` are never read, and a `matched` entry that is empty, names a directory or a missing file, or has no bound `--component-root` reports `props-unavailable` as `<component>:unreadable` instead of reading a file. `--mockup` binds the composition unit's approved mockup markup: read `mockup_path` from `manifest.yaml` under `output_path` on the unit whose `path` equals this composition's relative path, resolve it repo-rooted, and pass it; `null` or absent means omit the flag (template units always carry `null`), and the flag is valid only on single-page compositions.
 
 Rules:
 
@@ -322,7 +324,7 @@ Any finding -> **HALT** listing every finding line. Findings are never HALT-skip
 Run the same binding CLI with the action-function flags over every composition file and every member page:
 
 ```
-bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <content_path> <component_map> <asset_root> <ia_pages> --component-root <component_root> [--phone V] [--email V] [--forms-config P] [--intake-root R] [--mockup F]
+bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <content_path> <component_map> <asset_root> <ia_path> --component-root <component_root> [--phone V] [--email V] [--forms-config P] [--intake-root R] [--mockup F]
 ```
 
 Beyond the Gate 12 rules, the CLI emits findings under rules `placeholder-target` (blank or placeholder link/form-action target), `contact-mismatch` (phone/email props and `tel:`/`mailto:` hrefs disagreeing with the business source), `action-missing` (a `cta`-role section showing no action prop, target suffixed `condition-resolved` when a conditional section's sources are present), `form-provenance` (a wired form action matching zero or 2+ `forms.yaml` entries on its page route + action — an entry matches when its `source` normalizes to the page route and its `action` equals the wired value — or a matched entry whose `source_ref` provision receipt does not resolve under `--intake-root`), and fragment `unresolved-ref` (a `#frag` or `/route/#frag` target whose anchor is missing on a known page).

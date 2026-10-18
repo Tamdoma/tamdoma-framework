@@ -1,0 +1,59 @@
+{
+  "$schema": "composition-v1",
+  "page": "/",
+  "pageType": "CUSTOM",
+  "title": "Spine Plumbing Co — Harrison's Plumber",
+  "bodyBackground": "base",
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-section-content",
+      "variant": "base",
+      "rationale": "Home hero intro: the writer hero section renders as the opening content block.",
+      "content_source": "hero",
+      "shape": "body-prose",
+      "binding": {
+        "consumer_id": "hero",
+        "sources": ["hero"],
+        "component": "comp-section-content",
+        "props": { "blocks": { "ref": "hero" } },
+        "shown": ["blocks"]
+      }
+    },
+    {
+      "order": 2,
+      "component": "comp-section-content",
+      "variant": "base",
+      "rationale": "Service overview: the writer services section lists the three service lines.",
+      "content_source": "services",
+      "shape": "list-items",
+      "binding": {
+        "consumer_id": "services",
+        "sources": ["services"],
+        "component": "comp-section-content",
+        "props": { "blocks": { "ref": "services" } },
+        "shown": ["blocks"]
+      }
+    },
+    {
+      "order": 3,
+      "component": "comp-section-cta",
+      "variant": "base",
+      "rationale": "Terminal CTA binds the writer cta section's heading, body and its /contact/ link target.",
+      "content_source": "cta",
+      "shape": "cta",
+      "binding": {
+        "consumer_id": "cta",
+        "sources": ["cta"],
+        "component": "comp-section-cta",
+        "props": {
+          "headline": { "ref": "cta" },
+          "body": { "ref": "cta" },
+          "ctaText": { "ref": "cta" },
+          "ctaHref": { "ref": "cta" }
+        },
+        "shown": ["headline", "body", "ctaText", "ctaHref"]
+      }
+    }
+  ]
+}

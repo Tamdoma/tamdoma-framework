@@ -109,6 +109,11 @@ inputs:
       type: path
       description: "Path to composition maps directory."
   variants:
+produces:
+  - key: component_map
+    output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/design/components/[project]/_component-map.json"
+    format: file
+    description: "_component-map.json — component-map-v1 mapping every comp-* ID to source, status, category, and astroComponent"
 routes:
   default:
     - phases/whole-skill-default

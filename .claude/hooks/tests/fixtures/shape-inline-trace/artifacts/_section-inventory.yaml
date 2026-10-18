@@ -1,10 +1,30 @@
 version: 1
-sampled_from: _sample-list.yaml
+sampled_pages: [homepage, about, service-a, location-a, product-a]
 total_shapes: 5
-total_unique: 11
+total_unique: 5
+variant_sections:
+  - section_id: hero
+    source: variant
+    position: 1
+    html_pattern: "section > h1 + p"
+    background: ""
+    decorations: []
+    wrapper: null
+    motion_attributes: []
+    code: []   # carried .hero selector is defined but not applied to any variant element
+  - section_id: cards
+    source: variant
+    position: 2
+    html_pattern: "section > div.cards > article"
+    background: ""
+    decorations: []
+    wrapper: grid
+    motion_attributes: []
+    code: [".cards"]
 shapes:
   - type: hero
     frequency: 1
+    stem_total: 2
     page_types: [CUSTOM]
     section_ids: [hero]
     variant_match: comp-section-hero
@@ -13,6 +33,7 @@ shapes:
     best_sample: { from_page: homepage, heading: null, word_count: 0 }
   - type: story
     frequency: 1
+    stem_total: 2
     page_types: [CUSTOM]
     section_ids: [story]
     variant_match: null
@@ -39,12 +60,15 @@ shapes:
     best_sample: { from_page: location-a, heading: null, word_count: 0 }
   - type: pdp-layout
     frequency: 1
+    stem_total: 1
     page_types: [PRODUCT]
     section_ids: [product-detail]
     variant_match: null
     status: unmatched
     source: content
     best_sample: { from_page: product-a, heading: null, word_count: 0 }
+# E-commerce Coverage Contract injection (ecommerce_page_types: [{token: product, url: /products/a/}])
+injected_shapes:
   - type: product-specs
     status: needs-creation
     source: content
@@ -70,24 +94,4 @@ shapes:
     source: content
     variant_match: null
     notes: "required by ecommerce coverage contract row 14"
-variant_sections:
-  - section_id: hero
-    section_type: hero
-    position: 1
-    html_pattern: "section > h1 + p (no class on section)"
-    motion_attributes: []
-    code: []
-    background: ""
-    decorations: []
-    wrapper: null
-    source: variant
-  - section_id: cards
-    section_type: cards
-    position: 2
-    html_pattern: "section > div.cards > article"
-    motion_attributes: []
-    code: [".cards"]
-    background: ""
-    decorations: []
-    wrapper: grid
-    source: variant
+# Row 1 (pdp-layout) is already present from product-a content shape; not re-injected.

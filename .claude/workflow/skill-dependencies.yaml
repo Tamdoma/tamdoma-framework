@@ -8,7 +8,7 @@
 
 schema_version: 2
 version: 1.0.0
-last_updated: '2026-10-14'
+last_updated: '2026-10-17'
 input_producers:
   analytics_config_path:
     description: Analytics configuration YAML (GTM container, GA4 config, consent mode, custom events)
@@ -85,6 +85,11 @@ input_producers:
       requiresImage, imageTreatment), and _component-notes.md.
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/design/components/[project]/
     prerequisite: chosen_variant_path
+    producer_skill: design-create-components
+  component_map:
+    description: _component-map.json — component-map-v1 mapping every comp-* ID to source, status, category, and astroComponent
+    format: file
+    output_path_pattern: /.spec/workspaces/[workspace]/deliverables/design/components/[project]/_component-map.json
     producer_skill: design-create-components
   composition_maps_path:
     description: Per-page composition JSON files

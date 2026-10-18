@@ -1,0 +1,11 @@
+{
+  "objective": "Validate the composition deliverables for the Spine Fixture Plumbing site. Run every composition-validator gate in order over the staged templates/service.json and custom/home.json, write the validation report to _composition-notes.md and the vocabulary manifest to _vocabulary-manifest.json under output_path, and record the run in the handoff log.",
+  "inputs": {
+    "output_path": "/.spec/workspaces/website/deliverables/design/compositions/spine/",
+    "component_root": "/.spec/workspaces/website/deliverables/design/components/spine/component-library/"
+  },
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/website/deliverables/design/compositions/spine/",
+    "log_path": "/.spec/workspaces/website/logs/design/design-create-compositions/2026-10-18-spine-compositions-finalize.md"
+  }
+}
