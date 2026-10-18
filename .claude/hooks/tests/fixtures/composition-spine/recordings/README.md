@@ -45,9 +45,8 @@ write; stale session leases are cleared by the driver before launch.
   session (draft binds landing_copy_path + offer_slug; output:
   _composition-notes.md with Gates 0, 12, 13 passing and
   _vocabulary-manifest.json). Staged inputs: recorded copy under
-  landing-page-copy/offer-a/, the landing-inputs component map (recorded
-  declared-surfaces map plus comp-section-form), recorded design-system
-  tokens.
+  landing-page-copy/offer-a/, the unchanged recorded declared-surfaces
+  component map, and recorded design-system tokens.
 
 ## Caveats
 
