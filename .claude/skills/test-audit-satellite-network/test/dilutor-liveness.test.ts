@@ -145,6 +145,40 @@ function distinctUrls(manifest: DilutorsFile): string[] {
 }
 
 describe('check-dilutor-liveness', () => {
+  test('fixture stub remains available when an earlier parallel process exits', async () => {
+    const childCode: string = `
+      import { ensureDilutorLivenessStub, DILUTOR_LIVENESS_ORIGIN } from ${JSON.stringify(join(import.meta.dir, 'dilutor-liveness-stub.ts'))};
+      ensureDilutorLivenessStub();
+      console.log('ready');
+      await Bun.stdin.text();
+      const response = await fetch(DILUTOR_LIVENESS_ORIGIN + '/authority');
+      if (response.status !== 200) throw new Error('Unexpected stub status: ' + response.status);
+    `;
+    const owner: Bun.Subprocess<'pipe', 'pipe', 'pipe'> = Bun.spawn([process.execPath, '-e', childCode], {
+      stdin: 'pipe', stdout: 'pipe', stderr: 'pipe'
+    });
+    try {
+      await owner.stdout.getReader().read();
+      const borrower: Bun.Subprocess<'pipe', 'pipe', 'pipe'> = Bun.spawn([process.execPath, '-e', childCode], {
+        stdin: 'pipe', stdout: 'pipe', stderr: 'pipe'
+      });
+      try {
+        await borrower.stdout.getReader().read();
+        owner.stdin.end();
+        expect(await owner.exited).toBe(0);
+        borrower.stdin.end();
+        const borrowerError: string = await new Response(borrower.stderr).text();
+        expect(await borrower.exited, borrowerError).toBe(0);
+      } finally {
+        borrower.stdin.end();
+        await borrower.exited;
+      }
+    } finally {
+      owner.stdin.end();
+      await owner.exited;
+    }
+  });
+
   test('reads a manifest written by the real network-plan allocator', async () => {
     const { linkPlan, dilutors } = allocateSiteLinks(allocateArgs);
     expect(linkPlan.schema_version).toBe('0.2.0');
