@@ -11212,7 +11212,9 @@ test.each(["bring_up", "bring_up_head", "review_deploy", "go_live"] as const)("%
   const fixture: Fixture = await createFixture(`media-kit-drift-${phase}`);
   if (phase === "bring_up" || phase === "bring_up_head") {
     await runPrep(repoRelativePath(fixture.prepHandoffPath));
-    await nonDryBringUpHandoff(fixture);
+    const handoff: { inputs: { dry_run?: boolean } } = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8"));
+    delete handoff.inputs.dry_run;
+    await writeJson(fixture.bringUpHandoffPath, handoff);
     await installUploadSpawnStub();
     await commitFixtureProject(fixture, "site");
     const entry: string = path.join(fixture.projectRoot, "media-worker.mjs");
