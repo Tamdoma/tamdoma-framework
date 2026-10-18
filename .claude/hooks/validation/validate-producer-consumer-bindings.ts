@@ -4,7 +4,7 @@ import { getSkillByName, getSkillInputs, getSkillRegistry } from '../infrastruct
 import { batchParentFromContent } from '../infrastructure/frontmatter-utils';
 import { listAvailableBlueprints } from '../infrastructure/blueprint-resolution';
 import { repoRoot } from '../infrastructure/paths';
-import { formatInvalidSelection, parseAllSelectablePhases } from '../infrastructure/phase-actor';
+import { computePhaseSlots, formatInvalidSelection, parseAllSelectablePhases, type ParsedPhase, type PhaseSlot } from '../infrastructure/phase-actor';
 import { loadSkillDependencies } from '../infrastructure/handoff-resolver';
 import { resolveReceivingManifest } from '../infrastructure/subroutine-registry';
 import type {
@@ -94,6 +94,7 @@ export interface WalkPhaseInput {
   skill: string;
   actor?: 'user' | 'system' | 'skill' | null;
   route?: string | null;
+  parallel_with?: string | null;
   inputs?: Record<string, unknown>;
 }
 
@@ -287,8 +288,18 @@ export function checkConsumerProducerWalk(input: ConsumerProducerWalkCheckInput)
   const classes: WalkInputClassification[] = [];
   const registryEntries = input.dependencyRegistry.input_producers ?? {};
   const phaseSkills = input.phases.map((phase) => phase.skill);
+  const slots: PhaseSlot[] = computePhaseSlots(input.phases.map((phase): ParsedPhase => ({
+    ...phase,
+    actor: phase.actor ?? null,
+    checkpoint: false,
+    scope: null,
+    parallelizable: false,
+    parallel_with: phase.parallel_with ?? null
+  })));
+  const slotIndices: Map<number, number> = new Map(slots.flatMap((slot) =>
+    slot.phaseIndices.map((index): [number, number] => [index, slot.index])));
 
-  for (const phase of input.phases) {
+  for (const [consumingIndex, phase] of input.phases.entries()) {
     if (phase.actor === 'user' || phase.actor === 'system') {
       continue;
     }
@@ -386,10 +397,9 @@ export function checkConsumerProducerWalk(input: ConsumerProducerWalkCheckInput)
           continue;
         }
         const producers = Array.isArray(producer) ? producer : [producer];
-        const producerIndex = producers
-          .map((candidate) => phaseSkills.indexOf(candidate))
-          .find((index) => index >= 0);
-        const consumingIndex = phaseSkills.indexOf(phase.skill);
+        const candidateIndices: number[] = phaseSkills.flatMap((skill, index) => producers.includes(skill) ? [index] : []);
+        const producerIndex: number | undefined = candidateIndices.find((index) =>
+          slotIndices.get(index)! < slotIndices.get(consumingIndex)!) ?? candidateIndices[0];
         if (producerIndex === undefined) {
           for (const candidate of producers) {
             if (phaseSkills.includes(candidate)) continue;
@@ -408,7 +418,7 @@ export function checkConsumerProducerWalk(input: ConsumerProducerWalkCheckInput)
           continue;
         }
         const producerSkill = phaseSkills[producerIndex];
-        if (producerIndex > consumingIndex) {
+        if (slotIndices.get(producerIndex)! >= slotIndices.get(consumingIndex)!) {
           walkFindings.push({
             code: 'PRODUCER_PHASE_AFTER',
             ...named,
@@ -474,8 +484,8 @@ function skillRoutesFromRegistry(): Record<string, string[] | null> {
   ]));
 }
 
-function normalizeWalkPhase(phase: { name: string; skill: string; route?: string | null; actor?: 'user' | 'system' | 'skill' | null; inputs?: Record<string, unknown> }): WalkPhaseInput {
-  return { name: phase.name, skill: phase.skill, route: phase.route ?? null, actor: phase.actor ?? null, inputs: phase.inputs };
+function normalizeWalkPhase(phase: ParsedPhase): WalkPhaseInput {
+  return { name: phase.name, skill: phase.skill, route: phase.route ?? null, actor: phase.actor ?? null, parallel_with: phase.parallel_with, inputs: phase.inputs };
 }
 
 export function scanLiveProducerConsumerBindings(): ProducerConsumerBindingScanResult {
