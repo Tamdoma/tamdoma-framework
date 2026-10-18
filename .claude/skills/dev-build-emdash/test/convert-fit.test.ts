@@ -83,6 +83,22 @@ test("two components under one registry key are a ROLE_COMPONENT_FORK finding", 
   expect(fork?.detail).toContain("comp-split-body");
 });
 
+test("a recorded worker.uploads finding keeps the static runtime until old upload links keep working", async () => {
+  const projectDir = await copyFixture("fixture", os.tmpdir());
+  scratchParents.push(path.dirname(projectDir));
+  const overlay = path.join(HERE, "negative", "write-profile", "WORKER_UPLOADS", "files");
+  await Bun.write(
+    path.join(projectDir, "inputs", "deploy.yaml"),
+    await Bun.file(path.join(overlay, "inputs", "deploy.yaml")).text(),
+  );
+  const finding = collect(projectDir).find((entry) => entry.code === "WORKER_UPLOADS");
+  expect(finding).toBeDefined();
+  expect(finding?.detail).toContain("fixture-uploads");
+  expect(finding?.fix).toContain("keep the static runtime");
+  expect(finding?.fix).toContain("old upload links");
+  expect(finding?.fix).not.toContain("remove");
+});
+
 test("two different hero components are the same finding under the hero key", async () => {
   const projectDir = await copyFixture("fixture", os.tmpdir());
   scratchParents.push(path.dirname(projectDir));

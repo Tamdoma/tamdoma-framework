@@ -176,7 +176,7 @@ test("AC1 import guard: verified launch.json halts pointing to L10, rerun passes
   expect(halted.message).toContain("L10");
   expect(halted.message.toLowerCase()).toContain("join");
 
-  // Rerun passes once worker.runtime: emdash is written.
+  // Rerun passes once prep has written worker.runtime: emdash.
   const deployRaw = loadYaml(await readFile(fix.deployConfigPath, "utf8")) as Record<string, unknown>;
   const worker = deployRaw["worker"] as Record<string, unknown>;
   worker["runtime"] = "emdash";
@@ -222,12 +222,13 @@ test("AC2 static pass: no emdash packages, no Cloudflare API, no OAuth reads", a
   expect(out).not.toContain("SENTINEL-GARBAGE-SECRET-u2");
 });
 
-test("AC3 complete: writes runtime, review off, preflight.json, prints callback and verified-email note", async () => {
+test("AC3 complete: deploy.yaml byte-identical, preflight.json reports config, prints callback and verified-email note", async () => {
   const fix = await setupCompleteFixture();
-  // Review block present -> mode off.
+  // Review block present -> preflight.json reports its existing mode.
   const deployRaw = loadYaml(await readFile(fix.deployConfigPath, "utf8")) as Record<string, unknown>;
   deployRaw["review"] = { mode: "on", wrapper_path: "src/review-wrapper.ts" };
   await writeFile(fix.deployConfigPath, dumpYaml(deployRaw, { lineWidth: 120, noRefs: true }));
+  const configBefore = await readFile(fix.deployConfigPath, "utf8");
 
   const logs: string[] = [];
   console.log = ((...args: unknown[]): void => {
@@ -241,15 +242,13 @@ test("AC3 complete: writes runtime, review off, preflight.json, prints callback 
   expect(result.evidencePath).toBe(path.join(fix.evidenceDir, "preflight.json"));
   expect(result.deployConfigPath).toBe(fix.deployConfigPath);
 
-  const written = loadYaml(await readFile(fix.deployConfigPath, "utf8")) as {
-    worker: { runtime?: string };
-    review?: { mode?: string };
-  };
-  expect(written.worker.runtime).toBe("emdash");
-  expect(written.review?.mode).toBe("off");
+  expect(await readFile(fix.deployConfigPath, "utf8")).toBe(configBefore);
 
   expect(existsSync(result.evidencePath)).toBe(true);
   const evidenceRaw = await readFile(result.evidencePath, "utf8");
+  const evidence = JSON.parse(evidenceRaw) as { runtime?: string; reviewMode?: string };
+  expect(evidence.runtime).toBe("static");
+  expect(evidence.reviewMode).toBe("on");
   expect(evidenceRaw).toContain(expectedCallback);
   expect(evidenceRaw).not.toContain(SENDER_VALUE);
   expect(evidenceRaw).not.toContain(ADMIN_VALUE);
@@ -264,19 +263,46 @@ test("AC3 complete: writes runtime, review off, preflight.json, prints callback 
   expect(out).not.toContain(FOOTER_VALUE);
 });
 
-test("AC3 review absent stays absent", async () => {
+test("AC3 review absent stays absent and reviewMode is omitted", async () => {
   const fix = await setupCompleteFixture();
+  const configBefore = await readFile(fix.deployConfigPath, "utf8");
+  const logs: string[] = [];
+  console.log = ((...args: unknown[]): void => {
+    logs.push(args.map(String).join(" "));
+  }) as typeof console.log;
+  const result = await runLaunchPreflight(fix);
+  expect(await readFile(fix.deployConfigPath, "utf8")).toBe(configBefore);
+  const evidence = JSON.parse(await readFile(result.evidencePath, "utf8")) as {
+    runtime?: string;
+    reviewMode?: string;
+  };
+  expect(evidence.runtime).toBe("static");
+  expect(evidence.reviewMode).toBeUndefined();
+});
+
+test("conversion failing after a passing preflight leaves deploy.yaml byte-identical", async () => {
+  const fix = await setupCompleteFixture();
+  const configBefore = await readFile(fix.deployConfigPath, "utf8");
   const logs: string[] = [];
   console.log = ((...args: unknown[]): void => {
     logs.push(args.map(String).join(" "));
   }) as typeof console.log;
   await runLaunchPreflight(fix);
-  const written = loadYaml(await readFile(fix.deployConfigPath, "utf8")) as {
-    worker: { runtime?: string };
-    review?: unknown;
-  };
-  expect(written.worker.runtime).toBe("emdash");
-  expect(written.review).toBeUndefined();
+  expect(await readFile(fix.deployConfigPath, "utf8")).toBe(configBefore);
+
+  await applyUnfitBreaks(fix.projectRoot);
+  const proc = Bun.spawnSync([
+    process.execPath,
+    path.join(import.meta.dir, "..", "scripts", "write-profile.ts"),
+    "--project", fix.projectRoot,
+    "--deploy-config", fix.deployConfigPath,
+    "--analytics-config", path.join(fix.projectRoot, "inputs", "analytics-config.yaml"),
+    "--registry", fix.registryPath,
+    "--composition-maps", fix.compositionMapsDir,
+  ], { stdout: "pipe", stderr: "pipe", env: { ...process.env } });
+  expect(proc.exitCode).toBe(1);
+  expect(proc.stdout.toString() + "\n" + proc.stderr.toString()).toContain("CONVERT_UNFIT");
+  expect(await readFile(fix.deployConfigPath, "utf8")).toBe(configBefore);
 });
 
 test("fit check: findings refuse once, deploy config and evidence byte-unchanged", async () => {

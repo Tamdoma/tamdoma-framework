@@ -9,7 +9,7 @@
   "hero": {
     "sectionId": "hero",
     "parseStatus": "structured",
-    "component": "comp-hero-location",
+    "component": "comp-hero",
     "eyebrow": "Locations",
     "heading": "North Town",
     "subheadline": "Serving North Town since 2010.",

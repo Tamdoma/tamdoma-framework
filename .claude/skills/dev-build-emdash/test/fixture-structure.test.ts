@@ -226,7 +226,7 @@ test('C6 page-map routes match src/pages', () => {
 
 test('U10 fixture comp-* components are static-shaped and used by pages', () => {
   const comps: string[] = [
-    'comp-hero.astro', 'comp-hero-location.astro', 'comp-section-intro.astro',
+    'comp-hero.astro', 'comp-section-intro.astro',
     'comp-section-body.astro', 'comp-section-gallery.astro', 'comp-section-faq.astro',
     'comp-contact-form.astro', 'comp-section-cta.astro'
   ];
@@ -250,7 +250,7 @@ test('U10 fixture comp-* components are static-shaped and used by pages', () => 
   }
   expect(about.includes('../data/pages/about.json')).toBe(true);
   const loc: string = readFileSync(path.join(FIX, 'src', 'pages', 'locations', '[slug].astro'), 'utf8');
-  for (const comp of ['comp-hero-location', 'comp-section-body', 'comp-section-faq']) {
+  for (const comp of ['comp-hero', 'comp-section-body', 'comp-section-faq']) {
     expect(loc.includes(comp)).toBe(true);
   }
   expect(loc.includes('../../data/locations/')).toBe(true);

@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import northTown from '../../data/locations/north-town.json';
-import CompHeroLocation from '../../components/comp-hero-location.astro';
+import CompHero from '../../components/comp-hero.astro';
 import CompSectionBody from '../../components/comp-section-body.astro';
 export function getStaticPaths() {
   return [{params: {slug: 'north-town'}}];
@@ -9,6 +9,6 @@ export function getStaticPaths() {
 const data = northTown;
 ---
 <BaseLayout title={data.meta.title} description={data.meta.description}>
-<CompHeroLocation eyebrow={data.hero.eyebrow} heading={data.hero.heading} subheadline={data.hero.subheadline} body={data.hero.body} ctaText={data.hero.ctaText} ctaHref={data.hero.ctaHref} />
+<CompHero eyebrow={data.hero.eyebrow} heading={data.hero.heading} subheadline={data.hero.subheadline} body={data.hero.body} ctaText={data.hero.ctaText} ctaHref={data.hero.ctaHref} />
 <CompSectionBody heading={data.story.heading} body={data.story.body} blocks={data.story.blocks} />
 </BaseLayout>

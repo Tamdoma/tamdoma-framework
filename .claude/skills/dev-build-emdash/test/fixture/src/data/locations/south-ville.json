@@ -8,7 +8,7 @@
   "hero": {
     "sectionId": "hero",
     "parseStatus": "structured",
-    "component": "comp-hero-location",
+    "component": "comp-hero",
     "eyebrow": "Locations",
     "heading": "South Ville",
     "subheadline": "Serving South Ville since 2012.",

@@ -1284,7 +1284,7 @@ test("owned-region manifest matches lifecycle ownership and resolves every schem
       path: ["review"],
       presence: "optional",
       owner: "review_deploy",
-      writers: ["review_deploy", "go_live"],
+      writers: ["review_deploy", "go_live", "prep"],
     },
     emdash_resources: {
       path: ["worker", "emdash", "resources"],
@@ -6026,6 +6026,35 @@ describe("emdash prep", () => {
     expect(config.worker.artifact_authority).toEqual({ mode: "canonical_build_closure" });
     expect(config.worker.emdash?.resources).toBeUndefined();
     expect(existsSync(path.join(fixture.logsDir, "workers-prep.json"))).toBe(true);
+  });
+
+  test("emdash prep turns a preserved review block's mode off keeping other fields, and absent stays absent", async () => {
+    for (const seed of ["on", "off", "absent"] as const) {
+      const fixture = await createFixture("emdash-prep-review-" + seed);
+      await runPrep(repoRelativePath(fixture.prepHandoffPath));
+      if (seed !== "absent") {
+        const seeded = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+        await writeYaml(fixture.projectConfigPath, {
+          ...seeded,
+          review: { mode: seed, wrapper_path: "lens-review-worker.mjs", probe_evidence_path: "logs/review-probe.json" },
+        });
+      }
+      await writeEmdashPrepHandoff(fixture);
+      await writeEmdashWorkerEntry(fixture.projectRoot);
+      await runPrep(repoRelativePath(fixture.prepHandoffPath));
+      const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+      expect(validateWithSchema(projectDeploySchema, config)).toBe(true);
+      expect(config.worker.runtime).toBe("emdash");
+      if (seed === "absent") {
+        expect(config.review).toBeUndefined();
+      } else {
+        expect(config.review).toEqual({
+          mode: "off",
+          wrapper_path: "lens-review-worker.mjs",
+          probe_evidence_path: "logs/review-probe.json",
+        });
+      }
+    }
   });
 
   test("project schema rejects runtime emdash without worker.emdash", async () => {
