@@ -2276,8 +2276,8 @@ function readBackChecks(assertions: RealAssert[], readBack: unknown): void {
 // triage problems per dispatch. A declare leg whose forms.yaml output went
 // unwritten leaves a checker problem naming the dispatch and the obligation.
 export function declareSensorProblems(bc: BlueprintConsumer, caseName: string): string[] {
-  const stateRel = '.spec/orchestrator/.hook-state.json';
-  if (!consumerExists(bc, stateRel)) return [];
+  const stateRel: string = '.spec/workspaces/' + bc.workspace + '/orchestrator/.hook-state.json';
+  if (!consumerExists(bc, stateRel)) return ['declare sensor state missing: ' + stateRel];
   const state = JSON.parse(consumerRead(bc, stateRel)) as {
     triage_problems?: Record<string, { location?: string; dispatch?: string; obligation?: string }>;
   };
