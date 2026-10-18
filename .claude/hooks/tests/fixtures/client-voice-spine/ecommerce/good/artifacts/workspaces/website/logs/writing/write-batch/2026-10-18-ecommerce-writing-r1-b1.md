@@ -28,16 +28,25 @@ inventory:
 
 # Write batch ecommerce-writing-r1-b1
 
-Four units written in create mode: one category page and three product pages.
+All four units were created. Mode for every unit: create.
 
 ## Reads
 
-Each unit spec, plus the two shared source_paths entries in order: `/.spec/shared/business/brand/voice.md` then `/.spec/shared/business/voc/research.md`. No other files were read. The manifest and batch assignments were not touched.
+- /.spec/shared/business/brand/voice.md (voice, approved by Priya Raman on 2026-10-01; no approved-copy file in source_paths, so no exact-wording lines apply)
+- /.spec/shared/business/voc/research.md
+- The four unit specs under /.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/
 
-## Notes
+No neutral-draft approval was used. Voice sources were present for every unit.
 
-- Voice: approved by Priya Raman on 2026-10-01 (voice description, not exact wording; no approved copy). Pages follow her plain, specific style and use her recorded phrases ("box list is the promise", "if it ships in two parcels, we say so").
-- Customer words: two recorded review quotes used verbatim (pantry-pack, camp-kit). The recorded support question about tote storage has no recorded answer and was not used.
-- Facts: every number, price, spec and parcel count comes from the unit specs. Claims the specs flagged as unsourced (meal counts, serving claims, bottle and box fit, "cook for a week", crate fit) were left out.
-- camp-kitchen H1 uses `category_name` "Camp Kitchen"; the work item title "Camp Kitchen Gear" is the SEO title.
-- Sections follow each spec's `sections` list. Schema markup notes sit in Handoff Notes after the METADATA delimiter.
+## Decisions
+
+- Category H1 uses `category_name` ("Camp Kitchen") verbatim per the render-ready contract. The work item title "Camp Kitchen Gear" is the SEO title only.
+- Purchase facts with `state: known` appear verbatim in visible copy: "case of 24 pouches" (pantry-pack), "one tote per order" and "store at 4-8 °C" (cooler-tote), "one kit per order" and "frame ships in a second parcel" (camp-kit). `not_applicable` facts are not surfaced.
+- Claims the specs flag as not on the supplier spec sheet (nine meals, serving counts, tote fit claims, "for four", crate sizing) were left out. The brief line "holds a day of chilled food" on the cooler tote was also left out under the voice rule on capacity claims.
+- Customer quotes are used only as recorded in voc/research.md: the pouch-count review on pantry-pack, the two-boxes review on camp-kit and the category page, the storage question on cooler-tote.
+- Product pages carry one spec internal link each. Cross-links to the other two products use the batch work item routes.
+- Sections follow each spec's section list. Filter, sort, grid, reviews, cross-sell and FAQ sections were not written. Schema markup notes are in each page's Handoff Notes.
+
+## Open
+
+- Cart and shop CTA targets are not in the specs.

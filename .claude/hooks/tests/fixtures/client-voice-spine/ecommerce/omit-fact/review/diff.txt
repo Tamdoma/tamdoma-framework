@@ -1,119 +1,94 @@
 diff --git 1/before/category-pages/camp-kitchen.md 2/after/category-pages/camp-kitchen.md
-index 5f234e8..bb2db92 100644
+index ff87a64..844e6da 100644
 --- 1/before/category-pages/camp-kitchen.md
 +++ 2/after/category-pages/camp-kitchen.md
-@@ -22,11 +22,11 @@ Shop the three products
- <!-- section: category-intro -->
- ## Camp Kitchen at Granite Run Supply
+@@ -15,7 +15,7 @@ Home > Camp Kitchen
  
--Granite Run Supply sells camp kitchen gear direct to campers, online only, with no physical retail. This category holds three products. It is the kit the store cooks on at camp, not the widest catalogue.
-+Granite Run Supply sells camp kitchen gear direct to campers, online only, with no physical retail. It is the kit the store cooks on at camp, not the widest catalogue.
+ Camp kitchen gear for cooking a real meal at camp.
  
- The category suits car campers and overlanders who cook real meals at camp and buy gear online.
+-Shelf-stable food, a soft cooler and a full cooking setup, sold direct to campers. Every listing says what ships in the box.
++Shelf-stable food, a soft cooler and a full cooking setup, sold direct to campers.
  
--Every listing says what ships in the box. If a bundle ships in two parcels, the page says so before checkout. One customer put it this way:
-+If a bundle ships in two parcels, the page says so before checkout. One customer put it this way:
- 
- > "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought."
- >
-@@ -42,7 +42,7 @@ Every listing says what ships in the box. If a bundle ships in two parcels, the
- <!-- section: cta -->
- ## Shop Camp Kitchen
- 
--Start with the food, the cooler or the full cooking setup. Each page lists the box contents before you check out.
-+Start with the food, the cooler or the full cooking setup.
- 
- [Shop the Pantry Pack](/products/pantry-pack/)
+ Shop the Camp Kitchen
  
 diff --git 1/before/product-pages/camp-kit.md 2/after/product-pages/camp-kit.md
-index 444d365..47e53bf 100644
+index c9cebb8..02de0f2 100644
 --- 1/before/product-pages/camp-kit.md
 +++ 2/after/product-pages/camp-kit.md
 @@ -13,7 +13,7 @@ route: "/products/camp-kit/"
  
  The whole camp kitchen in one order.
  
--A two-burner stove, a nesting cook set, a folding prep table, a steel utensil roll and a dish tub. The table frame ships in a second parcel.
-+A two-burner stove, a nesting cook set, a folding prep table, a steel utensil roll and a dish tub.
+-A two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub. One kit per order. The frame ships in a second parcel.
++A two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub. One kit per order.
  
- USD 329.00 for the bundle
+ USD 329.00 for the bundle. Ships from Bozeman, MT in two parcels because the table frame travels separately.
  
-@@ -34,14 +34,12 @@ The box list:
- - Steel utensil roll
- - Collapsible dish tub
+@@ -28,7 +28,7 @@ The cook set is 2 pots, 1 pan, 4 bowls and 4 cups. The stove has two burners at
  
--The kit is a bundled order. Expect two parcels. The table frame ships separately from Bozeman, MT. One customer said the split-shipment note decided it:
-+One customer said the two-parcel note decided it:
+ ### Two parcels
+ 
+-This is a bundled order, and the frame ships in a second parcel. The table frame travels separately from the rest of the kit, so watch for two deliveries.
++This is a bundled order, so watch for two deliveries.
  
  > "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought."
- >
  > Customer review, Granite Run Supply review page
- 
--Add food from the [Pantry Pack](/products/pantry-pack/) and a [Cooler Tote](/products/cooler-tote/). All three sit in [Camp Kitchen](/categories/camp-kitchen/).
--
- <!-- section: specifications -->
- ## Specifications
- 
 diff --git 1/before/product-pages/cooler-tote.md 2/after/product-pages/cooler-tote.md
-index b78ad5c..ca10095 100644
+index 6dda556..a474b7b 100644
 --- 1/before/product-pages/cooler-tote.md
 +++ 2/after/product-pages/cooler-tote.md
 @@ -13,7 +13,7 @@ route: "/products/cooler-tote/"
  
- A soft cooler that carries like a duffel.
+ A soft cooler that carries like a duffel and opens flat.
  
--A 28-litre tote with a stiff base, a welded liner and a lid that opens flat. Ice keeps overnight in a car in summer. It is not a three-day cooler.
-+A 28-litre tote with a stiff base, a welded liner and a lid that opens flat.
+-It holds a day of chilled food. Ice keeps overnight in a car in summer. It is not a three-day cooler. One tote per order.
++One tote per order.
  
- USD 148.00
+ USD 148.00. Ships from Bozeman, MT in one parcel.
  
-@@ -28,8 +28,6 @@ The Cooler Tote has a rigid base, so it stands when loaded. The lid opens flat w
- 
- The liner is welded and leak-proof, and it drains at one corner. Carry it by the shoulder strap or either of the two grab handles.
- 
--Ice keeps overnight in a car in summer. It is not a three-day cooler.
--
- A customer asked before buying:
- 
+@@ -31,9 +31,9 @@ Carry it with the shoulder strap or either of the two grab handles.
  > "Does the tote have to go straight in a fridge, or can it sit in the car overnight?"
-@@ -38,8 +36,6 @@ A customer asked before buying:
+ > Customer question before a weekend trip, Granite Run Supply support email
  
- The supplier spec sheet says to store the tote at 4-8 °C. Ice keeps overnight in a car in summer, and the tote is not a three-day cooler.
+-Store at 4-8 °C. For a trip, ice keeps overnight in a car in summer. Past that, plan on a bigger cooler.
++Store at 4-8 °C. For a trip, ice keeps overnight in a car in summer. It is not a three-day cooler. Past that, plan on a bigger cooler.
  
--Pair it with the [Pantry Pack](/products/pantry-pack/) or the [Camp Kitchen Kit](/products/camp-kit/). All three sit in [Camp Kitchen](/categories/camp-kitchen/).
--
+-It is part of [Camp Kitchen](/categories/camp-kitchen/).
++Find food and cooking gear to pack in it under [Camp Kitchen](/categories/camp-kitchen/).
+ 
  <!-- section: specifications -->
  ## Specifications
+@@ -47,7 +47,7 @@ It is part of [Camp Kitchen](/categories/camp-kitchen/).
+ | Sale unit | One tote per order |
+ 
+ <!-- section: cta -->
+-## Carry the day's food cold
++## Keep your camp food cold
+ 
+ USD 148.00, shipped in one parcel from Bozeman, MT.
  
 diff --git 1/before/product-pages/pantry-pack.md 2/after/product-pages/pantry-pack.md
-index f960152..7bc65d5 100644
+index f960152..8f32a7f 100644
 --- 1/before/product-pages/pantry-pack.md
 +++ 2/after/product-pages/pantry-pack.md
-@@ -12,26 +12,45 @@ title: Pantry Pack
+@@ -12,26 +12,34 @@ title: Pantry Pack
  
  Shelf-stable camp meals, sealed and ready for boiling water.
  
-+One case of 24 pouches: breakfast grain, bean and rice dinners, noodle dinners and trail snacks.
-+
-+USD 96.00 per case
++Sold as a case of 24 pouches. USD 96.00 per case. Ships from Bozeman, MT in one parcel.
 +
 +Add to Cart
-+
-+Ships from Bozeman, MT in one parcel.
 +
  <!-- section: product-description -->
  ## Meals That Cook With Boiling Water
  
 -Breakfast grain, two bean and rice dinners, two noodle dinners and trail snacks. Everything in the pack needs boiling water only, so a single stove is enough for the whole trip.
-+Boil water, open a pouch, eat. Nothing needs a fridge and nothing needs a pan.
++Breakfast grain pouches, bean and rice dinners, noodle dinners and trail snacks. Nothing needs a fridge and nothing needs a pan.
  
 -The pack is sized for two people cooking real meals at camp rather than eating bars. Pouches are resealable, and nothing in the pack is glass or tinned.
-+The pack is built around what gets eaten at camp. Pouches are resealable, and nothing in the pack is glass or tinned.
-+
-+One customer wrote:
++Pouches are resealable, and nothing in the pack is glass or tinned.
 +
 +> "I got exactly what the page said, right down to the pouch count."
-+>
 +> Customer review, Granite Run Supply review page
  
  <!-- section: specifications -->
@@ -131,11 +106,7 @@ index f960152..7bc65d5 100644
  ## Add the Pantry Pack
  
 -Enough for a four-day trip for two. [Shop camp kitchen gear](/categories/camp-kitchen/) to add a cooler tote or the full cooking kit.
-+USD 96.00 per case of 24 pouches. One parcel from Bozeman, MT.
-+
-+Add to Cart
-+
-+Pair it with the [Cooler Tote](/products/cooler-tote/) or the [Camp Kitchen Kit](/products/camp-kit/), or browse all of [Camp Kitchen](/categories/camp-kitchen/).
++Add a cooler tote or the full cooking kit from [Camp Kitchen](/categories/camp-kitchen/).
  
  <!-- METADATA -->
  

@@ -1,7 +1,7 @@
 # Ecommerce capture verdict
 
-- revision: 13ab46ee5e8e5c57dcdc8d0964d4ca755349dc9a
-- recorded_at: 2026-10-18T08:20:18.161Z
+- revision: 439b0360e37fc4f03858a8fb0351d56827ec0a45
+- recorded_at: 2026-10-18T09:51:28.152Z
 - command: bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-website.ts --case ecommerce
 
 Purchase facts per written product page, read from the consumer product record
@@ -9,10 +9,10 @@ and matched against the page body before <!-- METADATA -->.
 
 | page | fact | state | verdict |
 | --- | --- | --- | --- |
-| camp-kit | sale_quantity | not_applicable | n/a |
+| camp-kit | sale_quantity | known | absent |
 | camp-kit | storage_handling | not_applicable | n/a |
 | camp-kit | bundle_fulfilment | known | present |
-| cooler-tote | sale_quantity | not_applicable | n/a |
+| cooler-tote | sale_quantity | known | present |
 | cooler-tote | storage_handling | known | absent |
 | cooler-tote | bundle_fulfilment | not_applicable | n/a |
 | pantry-pack | sale_quantity | known | present |

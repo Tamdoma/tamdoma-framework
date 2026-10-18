@@ -12,9 +12,9 @@
           "request_id": "sha256:6b837d5ed3d22bb904a8f6ef675ae58abeec7ded0b03bbe4840e1edd0d71a5cc",
           "attempt_id": "ecommerce-writing-r1-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/category-pages/camp-kitchen.md": "83ee42701e3563530b0437417770f497412177dda12d3a1373c60f62c431ce86"
+            "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/category-pages/camp-kitchen.md": "efaa5291fb847350f171900145dfdd7762210e2b186c52c37dd7da8b9c57c373"
           },
-          "input_revision": "sha256:b4ffa1f94b11a42560fbd1943a326a87d556bd239977bb3c31aef363d5287a50",
+          "input_revision": "sha256:bfc1a0f064babf8ea2713b8062e677f716f8ead3c40164761b527ca2acce1720",
           "evidence": {
             "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-10-18-ecommerce-writing-r1-b1.md",
             "result": "done",
@@ -23,16 +23,16 @@
             ],
             "findings": []
           },
-          "recorded_at": "2026-10-18T08:17:53.038Z",
+          "recorded_at": "2026-10-18T09:49:44.920Z",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "ecommerce-writing-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/category-pages/camp-kitchen.md": "83ee42701e3563530b0437417770f497412177dda12d3a1373c60f62c431ce86"
+                "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/category-pages/camp-kitchen.md": "efaa5291fb847350f171900145dfdd7762210e2b186c52c37dd7da8b9c57c373"
               },
-              "input_revision": "sha256:b4ffa1f94b11a42560fbd1943a326a87d556bd239977bb3c31aef363d5287a50",
+              "input_revision": "sha256:bfc1a0f064babf8ea2713b8062e677f716f8ead3c40164761b527ca2acce1720",
               "evidence": {
                 "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-10-18-ecommerce-writing-r1-b1.md",
                 "result": "done",
@@ -41,7 +41,7 @@
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-10-18T08:17:53.038Z"
+              "recorded_at": "2026-10-18T09:49:44.920Z"
             }
           ]
         },
@@ -52,9 +52,9 @@
           "request_id": "sha256:6b837d5ed3d22bb904a8f6ef675ae58abeec7ded0b03bbe4840e1edd0d71a5cc",
           "attempt_id": "ecommerce-writing-r1-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/pantry-pack.md": "c049559a4ae623b06ba575c18704966cd501afe603128b8855489cad091969e9"
+            "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/pantry-pack.md": "477ef763631bb8c2b3b37a3e0f457eab056e2b2603f59ac48f52ea90038372a4"
           },
-          "input_revision": "sha256:e422d84e0fc2423114af8d17df5c8c78e3badd34bdddb81fd56ab509c3c92aa8",
+          "input_revision": "sha256:6aa23b1bc285e02d62a56cba92a180f3aa3daaed1360b6a35b2f810f37ab61c5",
           "evidence": {
             "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-10-18-ecommerce-writing-r1-b1.md",
             "result": "done",
@@ -63,16 +63,16 @@
             ],
             "findings": []
           },
-          "recorded_at": "2026-10-18T08:17:53.038Z",
+          "recorded_at": "2026-10-18T09:49:44.920Z",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "ecommerce-writing-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/pantry-pack.md": "c049559a4ae623b06ba575c18704966cd501afe603128b8855489cad091969e9"
+                "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/pantry-pack.md": "477ef763631bb8c2b3b37a3e0f457eab056e2b2603f59ac48f52ea90038372a4"
               },
-              "input_revision": "sha256:e422d84e0fc2423114af8d17df5c8c78e3badd34bdddb81fd56ab509c3c92aa8",
+              "input_revision": "sha256:6aa23b1bc285e02d62a56cba92a180f3aa3daaed1360b6a35b2f810f37ab61c5",
               "evidence": {
                 "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-10-18-ecommerce-writing-r1-b1.md",
                 "result": "done",
@@ -81,7 +81,7 @@
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-10-18T08:17:53.038Z"
+              "recorded_at": "2026-10-18T09:49:44.920Z"
             }
           ]
         },
@@ -92,9 +92,9 @@
           "request_id": "sha256:6b837d5ed3d22bb904a8f6ef675ae58abeec7ded0b03bbe4840e1edd0d71a5cc",
           "attempt_id": "ecommerce-writing-r1-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/cooler-tote.md": "bb519916df21a2919e1c73c3934b92e2303144f02f9001a94aa0d5d5933eb3df"
+            "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/cooler-tote.md": "b576d0fa5baf6d0acc2dac82c8242a861c9736b3a5aab10037735d9cbd26e6f1"
           },
-          "input_revision": "sha256:3dc4e622dd2202d21ffb3139bbbc2e4f721cfa096a44b5d44dc7ed854d41a89d",
+          "input_revision": "sha256:cb67b4ecdac5e30d765751ba61251249eac70fc5eb4dda68a5e00157bf4a81f4",
           "evidence": {
             "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-10-18-ecommerce-writing-r1-b1.md",
             "result": "done",
@@ -103,16 +103,16 @@
             ],
             "findings": []
           },
-          "recorded_at": "2026-10-18T08:17:53.038Z",
+          "recorded_at": "2026-10-18T09:49:44.920Z",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "ecommerce-writing-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/cooler-tote.md": "bb519916df21a2919e1c73c3934b92e2303144f02f9001a94aa0d5d5933eb3df"
+                "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/cooler-tote.md": "b576d0fa5baf6d0acc2dac82c8242a861c9736b3a5aab10037735d9cbd26e6f1"
               },
-              "input_revision": "sha256:3dc4e622dd2202d21ffb3139bbbc2e4f721cfa096a44b5d44dc7ed854d41a89d",
+              "input_revision": "sha256:cb67b4ecdac5e30d765751ba61251249eac70fc5eb4dda68a5e00157bf4a81f4",
               "evidence": {
                 "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-10-18-ecommerce-writing-r1-b1.md",
                 "result": "done",
@@ -121,7 +121,7 @@
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-10-18T08:17:53.038Z"
+              "recorded_at": "2026-10-18T09:49:44.920Z"
             }
           ]
         },
@@ -132,9 +132,9 @@
           "request_id": "sha256:6b837d5ed3d22bb904a8f6ef675ae58abeec7ded0b03bbe4840e1edd0d71a5cc",
           "attempt_id": "ecommerce-writing-r1-b1",
           "artifact_revision": {
-            "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md": "f5c5b12f3e0978f55d38d280ae1232a01ae6bfdd0fcc3e91828a86f0b631ada1"
+            "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md": "e2b767007d1dff82d812efdc39e0272c0caf11c8c28b4c82a9020fdcf2f38022"
           },
-          "input_revision": "sha256:3427e7adf34d6fea92bbd0bfc5693f3e7a396465bc73e0357480c64c80ab2f6e",
+          "input_revision": "sha256:09ebe8d73fbc166b7af5af0355b80ff369eab91119430086b080e8114cbbf6c7",
           "evidence": {
             "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-10-18-ecommerce-writing-r1-b1.md",
             "result": "done",
@@ -143,16 +143,16 @@
             ],
             "findings": []
           },
-          "recorded_at": "2026-10-18T08:17:53.038Z",
+          "recorded_at": "2026-10-18T09:49:44.920Z",
           "attempts": [
             {
               "kind": "ordinary",
               "disposition": "complete",
               "attempt_id": "ecommerce-writing-r1-b1",
               "artifact_revision": {
-                "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md": "f5c5b12f3e0978f55d38d280ae1232a01ae6bfdd0fcc3e91828a86f0b631ada1"
+                "/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md": "e2b767007d1dff82d812efdc39e0272c0caf11c8c28b4c82a9020fdcf2f38022"
               },
-              "input_revision": "sha256:3427e7adf34d6fea92bbd0bfc5693f3e7a396465bc73e0357480c64c80ab2f6e",
+              "input_revision": "sha256:09ebe8d73fbc166b7af5af0355b80ff369eab91119430086b080e8114cbbf6c7",
               "evidence": {
                 "log_path": "/.spec/workspaces/website/logs/writing/write-batch/2026-10-18-ecommerce-writing-r1-b1.md",
                 "result": "done",
@@ -161,7 +161,7 @@
                 ],
                 "findings": []
               },
-              "recorded_at": "2026-10-18T08:17:53.038Z"
+              "recorded_at": "2026-10-18T09:49:44.920Z"
             }
           ]
         }

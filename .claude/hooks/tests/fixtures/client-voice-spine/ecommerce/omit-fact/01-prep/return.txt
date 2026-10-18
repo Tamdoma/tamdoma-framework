@@ -1,16 +1,20 @@
 DONE
 Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-18-granite-run-supply-prep.md
 
-Prep ran in full: unit specs, manifest, and `_batch-assignments.yaml` published after the fit check passed (exit 0).
+**What was done**
+- **Specs:** I wrote 4 unit specs: `camp-kitchen` (category-page), `pantry-pack`, `cooler-tote` and `camp-kit` (product-page). They are in `/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/`. I also wrote `internal-links.yaml` there.
+- **Voice and customer words:**
+  - The only voice source is `brand/voice.md`, because `brand/approved-copy.md` does not exist.
+  - `check-voc-research.ts` printed `usable`, so `voc/research.md` is in every spec.
+- **Purchase facts:** `check-purchase-facts.ts` exited 0 for all three product records.
+- **Manifest:** `/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/manifest.yaml` has 4 pending units in 1 batch.
+- **Batch fit:** `batch-lane.ts fit ... write-batch` exited 0. I published the candidate as `unit-specs/_batch-assignments.yaml`, so the candidate file no longer exists.
+- **Log:** the log's frontmatter parses with `parseLogFacts`.
 
-- **Units:** four specs, one category page (`camp-kitchen`) and three product pages (`pantry-pack`, `cooler-tote`, `camp-kit`). The manifest has them all pending in one batch.
-- **Gates:** the voice source is `voice.md` only, because there is no `approved-copy.md`. The voice-of-customer check returned `usable`. Display labels came from the IA, so nothing halted.
-- **Purchase facts:** each product spec carries `purchase_facts` (sale unit, storage, bundle fulfilment) and a `shipping_note`. The writers can't read the product records, and the product wireframe needs the sale unit and the two-parcel notice.
-- **Unreconciled claims left out:** I dropped these from the specs and logged them as warnings. The voice file bars quantity or capacity words the supplier spec sheet doesn't carry.
-  - **`pantry-pack`:** the record says "nine meals", "two people for four days", and two bean and rice dinners and two noodle dinners. It also says the sale unit is a case of 24 pouches, so the two don't reconcile.
-  - **`cooler-tote`:** the record says what it holds (two 2-litre bottles plus a lidded box, a day of food for four). The spec sheet only carries 28 litres.
-  - **`camp-kit`:** the record says the kit fits one plastic crate and the table folds to the crate's length.
-  - The owner needs to confirm these before they go back in.
-- **Other gaps:** there is no category-level record, so the `camp-kitchen` description points came from the catalog overview, the business info and the product records. `content_research` is `null` on all four specs because the handoff gave no research path.
+**Needs your attention**
+1. **Pantry Pack record conflict.** The record says "Nine shelf-stable meals ... two people eat well for four days". The supplier-sourced sale unit is a case of 24 pouches. The voice file bans quantity claims the supplier sheet doesn't carry, so I left the nine-meal, serving and trip-length counts out of the spec. `source.notes` tells the writer not to state them. The owner should fix the record.
+2. **No `content_research`.** It is `null` on all 4 specs (info-level gap).
+3. **Category hierarchy has one level.** `category_hierarchy` is `["Camp Kitchen"]` because the IA and catalog overview define no parent category.
+4. **Link map is derived from the wireframes.** The IA has no link map, so `internal-links.yaml` links the category to each product and each product back to the category.
 
-Specs, links map, batch assignments and manifest are under `/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/` and `/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/`.
+I did not check that `team/overview.md` exists. The spec rules only require it for homepage, about and similar page types, and the ecommerce spec template has no team block.

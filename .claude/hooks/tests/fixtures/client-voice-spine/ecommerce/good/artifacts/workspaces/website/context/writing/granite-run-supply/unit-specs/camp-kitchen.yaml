@@ -41,25 +41,23 @@ inputs:
   category_name: "Camp Kitchen"
   category_hierarchy: ["Camp Kitchen"]
   category_description_points:
-    - "Audience: car campers and overlanders who cook real meals at camp and buy gear online."
-    - "Three products: Pantry Pack, Cooler Tote, Camp Kitchen Kit."
-    - "Store position: Granite Run Supply sells the kit it actually cooks on at camp, not the widest catalogue."
-    - "Store position: every listing says what ships in the box, down to the sale unit."
-    - "Store position: if a bundle ships in two parcels, the page says so before checkout."
-    - "Pantry Pack (USD 96.00 per case): shelf-stable camp meals sold by the case of 24 pouches. Cooks with boiling water only. Ships in one parcel."
-    - "Cooler Tote (USD 148.00): 28-litre soft cooler that carries like a duffel and opens flat. Ice keeps overnight in a car in summer; it is not a three-day cooler. Ships in one parcel."
-    - "Camp Kitchen Kit (USD 329.00): two-burner stove, nesting cook set, folding prep table, utensil roll and dish tub in one order. The table frame ships in a second parcel."
+    - "Granite Run Supply sells camp kitchen gear direct to campers, online only. One category, three products."
+    - "The store sells the kit the owner cooks on at camp, not the widest catalogue."
+    - "Every listing says what ships in the box, down to the sale unit. If a bundle ships in two parcels, the page says so before checkout."
+    - "Pantry Pack (/products/pantry-pack/): USD 96.00. Shelf-stable camp meals sold as a case of 24 pouches. Cooks with boiling water only."
+    - "Cooler Tote (/products/cooler-tote/): USD 148.00. A 28-litre soft cooler that carries like a duffel and opens flat. Ice keeps overnight in a car in summer. It is not a three-day cooler."
+    - "Camp Kitchen Kit (/products/camp-kit/): USD 329.00. Two-burner stove, nesting cook set, folding prep table, utensil roll and dish tub in one order. The table frame ships in a second parcel."
 
   target_word_count: null
 
 source:
   path: "/.temp/ecommerce-inputs/ia/ia.md"
   section: "Page Inventory: Camp Kitchen | /categories/camp-kitchen/ | CATEGORY"
-  notes: "Product facts taken from /.spec/shared/business/products/sample-products/*.md. Category keyword in IA: camp kitchen gear."
-
-status: pending
-reason: null
+  notes: "IA and catalog overview give a single category level, so category_hierarchy holds only the current category. Per-product points above are copied from the product records (/.spec/shared/business/products/sample-products/) because category writers may not read other specs."
 
 batch:
   batch_id: 1
   sequence: 0
+
+status: pending
+reason: null

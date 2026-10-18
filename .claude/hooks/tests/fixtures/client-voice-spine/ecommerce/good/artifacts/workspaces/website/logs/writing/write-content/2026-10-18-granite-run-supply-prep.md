@@ -10,49 +10,46 @@ inventory:
   - /.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/internal-links.yaml
   - /.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/_batch-assignments.yaml
   - /.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/manifest.yaml
-local_plans: []
+local_plans:
+  - prep/extract-unit-specs
+  - prep/init-manifest
 ---
 
-# Prep log: granite-run-supply
+# Prep log: granite-run-supply (ecommerce-prep-001)
 
-Route: prep (`prep/extract-unit-specs`, then `prep/init-manifest`). Handoff `ecommerce-prep-001`. Scope ECOMMERCE.
+Route: prep only. Scope: ECOMMERCE. No pages written.
 
 ## Result
 
-4 unit specs, internal links map, manifest and published `_batch-assignments.yaml`. No pages written (prep only).
+- 4 unit specs: 1 category-page (camp-kitchen), 3 product-page (pantry-pack, cooler-tote, camp-kit). All `status: pending`, `prep_run: ecommerce-prep-001`.
+- Voice sources: `/.spec/shared/business/brand/voice.md` only. No `approved-copy.md` exists.
+- Customer words: `check-voc-research.ts` returned `usable`. `voc.research_path` set on every spec.
+- Purchase facts: copied verbatim from the three product records. `check-purchase-facts.ts` exit 0 for all three.
+- Manifest: `/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/manifest.yaml`, 4 units, 1 batch.
+- Batch fit: `batch-lane.ts fit` exit 0 (`batch=1 pages=3 size=63535`). Candidate published as `_batch-assignments.yaml`. A stale placeholder candidate (`batches: []`) was replaced before the check.
 
-- category-page: camp-kitchen
-- product-page: pantry-pack, cooler-tote, camp-kit
+## DATA GAPS
 
-## Voice and customer words
-
-- Step 0: `brand/approved-copy.md` does not exist. `voice_sources` = `[/.spec/shared/business/brand/voice.md]`. `neutral_draft_approval` = null (not needed).
-- Step 0b: `check-voc-research.ts` returned `usable`. `voc.research_path` = `/.spec/shared/business/voc/research.md`, `no_customer_words_approval` = null.
-
-## Checks
-
-- Step 2.6b canonical entity enumeration: no violations.
-- Step 2.6d render-ready labels: all four units have IA page names (Pantry Pack, Cooler Tote, Camp Kitchen Kit, Camp Kitchen). No halt.
-- `team/overview.md` absent. Not required: product and category pages are not in the in-scope content types for the team rule.
-- Step 5b area facts: skipped (ECOMMERCE scope, no `facts/local.md`).
-- `batch-lane.ts fit`: exit 0, `batch=1 pages=3 size=62319`. Candidate published as `_batch-assignments.yaml` (1 batch, 4 units, contiguous).
-
-## Data gaps
-
-- info camp-kitchen (category-page) inputs.content_research: null, no `content_research_path` given.
-- info pantry-pack (product-page) inputs.content_research: null, same reason.
-- info cooler-tote (product-page) inputs.content_research: null, same reason.
-- info camp-kit (product-page) inputs.content_research: null, same reason.
+- info camp-kitchen (category-page) inputs.content_research: no data source available
+- info pantry-pack (product-page) inputs.content_research: no data source available
+- info cooler-tote (product-page) inputs.content_research: no data source available
+- info camp-kit (product-page) inputs.content_research: no data source available
 
 ## Decisions
 
-- Product specs carry each record's `purchase_facts` block verbatim (state, value, source) plus a `shipping` line, so writers need not read product records. Sale quantity, storage and bundle fulfilment already appear in `product_features` and `product_specifications`.
-- Internal links: the IA has no link map. Each product links to its category and the two sibling products. The category links to all three products. Anchor text is the IA page name.
-- Category `category_hierarchy` is `["Camp Kitchen"]`: the IA has one top-level category and no parent label.
+- `inputs.team` omitted: the ecommerce spec template has no team block and `team/overview.md` is required only for the in-scope content types, which exclude product and category pages. No `team/` folder exists.
+- `category_hierarchy` holds only `["Camp Kitchen"]`. IA and catalog overview give one category level.
+- Category spec carries one short per-product point (price, sale unit, key facts) copied from the product records, because category writers may not read product specs.
+- Area facts (Step 5b) skipped: ecommerce scope, no `facts/local.md`.
+- Core pages (homepage, about, contact) and legal pages are not in the IA inventory, so no specs were made. `core-pages/` and `legal-pages/` directories were created per the always-create rule.
 
-## Record conflicts left out of specs (owner review suggested)
+## Source conflicts for writers
 
-- Pantry Pack record description says "Nine shelf-stable meals ... two people eat well for four days". The sale unit is a case of 24 pouches (supplier spec sheet). The nine-meal and serving claims have no spec-sheet source and contradict the unit. Left out, along with per-type pouch counts and "swap any pouch for a second of another kind". Voice file bars quantity claims the spec sheet does not carry.
-- Cooler Tote record fit claims (two 2-litre bottles plus a small lidded box, a day of prepped ingredients for four) have no spec-sheet source. Left out. Capacity is the 28 litres only. The "overnight in a car, not a three-day cooler" limit is kept.
-- Camp Kitchen Kit record "cook on for a week" and "fit one plastic crate" size claims have no spec-sheet source. Left out.
-- Cooler Tote storage "store at 4-8 °C" is carried as recorded. The VOC question asks whether the tote must go in a fridge or can sit in a car overnight. The record does not say what the 4-8 °C applies to. Writers must not expand it.
+- pantry-pack: the record description says "Nine shelf-stable meals" and "two people eat well for four days". The supplier sale unit is a case of 24 pouches, and the brand voice bars quantity claims the spec sheet lacks. Both claims were left out of the spec. Owner should confirm.
+- cooler-tote: the "two 2-litre bottles" and "four people" fit claims are not in the spec sheet and were left out.
+- camp-kit: "cook set for four", "fits one plastic crate" and "the setup we cook on for a week" are not in the spec sheet and were left out.
+
+## Approvals
+
+- `neutral_draft_approval`: not needed, voice source exists.
+- `no_customer_words_approval`: not needed, VOC research usable.

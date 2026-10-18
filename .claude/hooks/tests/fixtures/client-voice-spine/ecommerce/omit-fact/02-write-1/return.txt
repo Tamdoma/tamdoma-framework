@@ -1,5 +1,3 @@
 DONE
 Log: /.spec/workspaces/website/logs/writing/write-batch/2026-10-18-ecommerce-writing-r1-b1.md
 Coverage: complete
-
-The first Write attempt failed with `EACCES` on the root-level `/.spec` path. I wrote all five files under the project directory instead, at `.spec/...` in `<consumer>/`. The log's `outputs` and `inventory` fields still list the `/.spec/...` handoff paths.

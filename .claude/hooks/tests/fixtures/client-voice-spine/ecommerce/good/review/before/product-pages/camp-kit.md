@@ -3,7 +3,7 @@ created: 2026-10-18
 skill: write-content
 status: draft
 business: "Granite Run Supply"
-page_type: product
+page_type: "product"
 slug: "camp-kit"
 route: "/products/camp-kit/"
 ---
@@ -13,36 +13,38 @@ route: "/products/camp-kit/"
 
 The whole camp kitchen in one order.
 
-A two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub. The table frame ships in a second parcel.
+A two-burner stove, a nesting cook set, a folding prep table, a utensil roll and a dish tub. One kit per order. The frame ships in a second parcel.
 
-USD 329.00 for the bundle
+USD 329.00
 
 Add to Cart
 
 <!-- section: product-description -->
 ## About Camp Kitchen Kit
 
-Everything you need to cook a real meal, nothing you don't. The box list is the promise:
+Two parcels, stated up front: the frame ships in a second parcel. That is the frame of the folding prep table. Everything else ships in the first.
 
-- Two-burner stove, 8,000 BTU per burner
-- Nesting cook set: 2 pots, 1 pan, 4 bowls, 4 cups
-- Folding prep table, 60 x 40 cm
-- Steel utensil roll
-- Collapsible dish tub
+> "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought."
+>
+> Customer review
 
-The utensils are steel, not coated, so nothing flakes into a pan. The stove packs into the cook set.
+### What is in the kit
 
-If it ships in two parcels, we say so. This one does. The table frame travels separately, so the kit leaves Bozeman, MT in two parcels.
+- Two-burner stove, 8,000 BTU per burner. It packs into the cook set.
+- Nesting cook set: 2 pots, 1 pan, 4 bowls, 4 cups.
+- Folding prep table, 60 x 40 cm.
+- Steel utensil roll. The utensils are steel, not coated, so nothing flakes into a pan.
+- Collapsible dish tub.
 
-> "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought." (Customer review)
-
-Add food and cold storage with the [Pantry Pack](/products/pantry-pack/) and the [Cooler Tote](/products/cooler-tote/), or see the full [Camp Kitchen](/categories/camp-kitchen/) range.
+Part of [Camp Kitchen](/categories/camp-kitchen/).
 
 <!-- section: specifications -->
 ## Specifications
 
 | Attribute | Detail |
 |-----------|--------|
+| Sale unit | One kit per order |
+| Delivery | Frame ships in a second parcel |
 | Stove | Two burners, 8,000 BTU per burner |
 | Stove weight | 4.2 kg |
 | Cook set | 2 pots, 1 pan, 4 bowls, 4 cups |
@@ -51,18 +53,21 @@ Add food and cold storage with the [Pantry Pack](/products/pantry-pack/) and the
 | Table load | 15 kg |
 | Utensils | Steel utensil roll |
 | Dish tub | Collapsible |
-| Bundle | Frame ships in a second parcel |
-| Ships | Two parcels from Bozeman, MT |
+| Price | USD 329.00 |
 
 <!-- section: cta -->
-Order the kit and the whole camp kitchen is on its way, in two parcels.
+## Add Camp Kitchen Kit to Your Order
+
+One kit per order for USD 329.00. The frame ships in a second parcel.
 
 Add to Cart
+
+Also in [Camp Kitchen](/categories/camp-kitchen/): [Pantry Pack](/products/pantry-pack/) and [Cooler Tote](/products/cooler-tote/).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
-- Completed: product-title, product-description, specifications, cta. Schema notes below.
-- Decisions: the two-parcel shipment is stated in the hero, description, specifications and CTA, per the owner's rule and the warehouse packing note in the spec. "Cook on for a week" and crate-fit claims are left out per the spec's source notes. The customer quote is from voc/research.md, used as recorded.
-- Open: no review data, no variants. Schema markup notes for development: Product (name, description, brand, sku, image); Offer (price 329.00, priceCurrency USD, availability, url); AggregateRating (ratingValue, reviewCount) when reviews exist; Breadcrumb (Camp Kitchen).
+- Completed: product-title, product-description, specifications, cta.
+- Decisions: Sale unit "one kit per order" and bundle fulfilment "frame ships in a second parcel" stated verbatim from purchase_facts, shown in the hero, description, specifications and CTA. "Table frame" wording comes from the spec notes. The record's "for four", "sized to fit one plastic crate" and "the setup we cook on for a week" claims are left out, as the spec directs. Storage is `not_applicable`, so it is not surfaced. Links to Pantry Pack and Cooler Tote use batch manifest routes, since the spec carries one internal link.
+- Open: no review data or variants in the spec. Schema markup notes for developer handoff: Product (name, description, brand, sku, image), Offer (price 329.00, priceCurrency USD, availability, url), AggregateRating only when reviews exist, Breadcrumb (Camp Kitchen > Camp Kitchen Kit). Cart link target is not in the spec.

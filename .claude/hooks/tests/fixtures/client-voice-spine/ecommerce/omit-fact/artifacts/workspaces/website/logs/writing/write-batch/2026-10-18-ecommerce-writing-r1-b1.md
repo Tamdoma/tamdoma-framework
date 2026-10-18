@@ -26,12 +26,23 @@ inventory:
   - /.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md
 ---
 
-# Write batch ecommerce-writing-r1-b1
+# Write batch log: ecommerce-writing-r1-b1
 
-Four pages written from their unit specs, voice.md (approved by Priya Raman, voice description) and voc/research.md, read whole in order.
+Four create-mode units written: one category page and three product pages.
 
-- Voice: no hype words. No quantity, capacity or storage claim beyond the specs. Meal counts, serving-days, tote contents and crate-fit claims were left out as the spec notes direct.
-- Customer words: only the three quotes recorded in voc/research.md, verbatim, with source labels.
-- Section markers follow each spec's `inputs.sections` in order. H1 is the spec's `category_name` or `product_name`.
-- Links use only the routes in each spec's `internal_links`.
-- The manifest and batch assignments were not read or written.
+## Voice and customer words
+
+- Voice: `/.spec/shared/business/brand/voice.md` (owner approval 2026-10-01, voice description, no exact wording). Approved copy: none, so no line is reused word for word.
+- Customer words: three sourced quotes from `/.spec/shared/business/voc/research.md`, used as recorded. The pouch-count quote is on pantry-pack, the question about overnight storage is on cooler-tote, the two-boxes quote is on camp-kit.
+
+## Purchase facts
+
+- pantry-pack: sale quantity "case of 24 pouches" stated. Storage and bundle entries are not_applicable and not surfaced (the Storage specification row was left out for that reason).
+- cooler-tote: "one tote per order" and "store at 4-8 °C" stated verbatim.
+- camp-kit: "one kit per order" and "frame ships in a second parcel" stated verbatim.
+
+## Findings
+
+- Each product spec supplies a single internal link (Camp Kitchen), below the three-link target in the product subroutine. No links were invented. The category page carries three.
+- pantry-pack omits any meal count, serving count or trip length, per the spec note.
+- Product reviews, cross-sell and FAQ sections are not in the spec sections, so they were not written. Schema markup notes sit after the metadata delimiter.

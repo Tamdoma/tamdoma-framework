@@ -6,8 +6,9 @@ price: "USD 329.00"
 route: /products/camp-kit/
 purchase_facts:
   sale_quantity:
-    state: not_applicable
-    reason: "one kit; no pack or case quantity sold"
+    state: known
+    value: "one kit per order"
+    source: "supplier spec sheet 2026-09"
   storage_handling:
     state: not_applicable
     reason: "dry gear only; supplier declares no storage constraint"
