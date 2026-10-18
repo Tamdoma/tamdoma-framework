@@ -1,0 +1,68 @@
+{
+  "version": 2,
+  "sections": {
+    "hero": {
+      "canonicalDataKey": "hero",
+      "pages": [
+        "landing-page"
+      ],
+      "source": "wireframe"
+    },
+    "problem": {
+      "canonicalDataKey": "problem",
+      "pages": [
+        "landing-page"
+      ],
+      "source": "wireframe"
+    },
+    "solution": {
+      "canonicalDataKey": "solution",
+      "pages": [
+        "landing-page"
+      ],
+      "source": "wireframe"
+    },
+    "benefits": {
+      "canonicalDataKey": "benefits",
+      "pages": [
+        "landing-page"
+      ],
+      "source": "wireframe"
+    },
+    "mechanism": {
+      "canonicalDataKey": "mechanism",
+      "pages": [
+        "landing-page"
+      ],
+      "source": "wireframe"
+    },
+    "proof": {
+      "canonicalDataKey": "proof",
+      "pages": [
+        "landing-page"
+      ],
+      "source": "wireframe"
+    },
+    "form": {
+      "canonicalDataKey": "form",
+      "pages": [
+        "landing-page"
+      ],
+      "source": "wireframe"
+    },
+    "faq": {
+      "canonicalDataKey": "faq",
+      "pages": [
+        "landing-page"
+      ],
+      "source": "wireframe"
+    },
+    "final-cta": {
+      "canonicalDataKey": "final-cta",
+      "pages": [
+        "landing-page"
+      ],
+      "source": "wireframe"
+    }
+  }
+}

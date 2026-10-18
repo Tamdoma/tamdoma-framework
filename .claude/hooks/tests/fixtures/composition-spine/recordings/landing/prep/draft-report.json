@@ -1,0 +1,41 @@
+{
+  "status": "RESOLVED",
+  "draft_handoff": {
+    "$schema": "handoff-v1",
+    "id": "c5820e76-ffed-4846-9f1d-ab45d7f7a08e",
+    "mode": "blueprint",
+    "skill": "design-create-compositions",
+    "inputs": {
+      "component_map": "/.spec/workspaces/landing-pages/deliverables/design/components/offer-a/_component-map.json",
+      "output_path": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/"
+    },
+    "outputs": {
+      "deliverable_dir": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/",
+      "log_path": "/.spec/workspaces/landing-pages/logs/design/design-create-compositions/landing-compositions-prep.md"
+    },
+    "blueprint": "advertising-landing-page",
+    "phase": "composition-maps-prep",
+    "objective": "Plan the composition for the offer-a landing page. Read the landing census under landing_copy_path, plan the base page landing-page on /offer-a as CUSTOM with the two legal pages SECONDARY and zero template types, and write _composition-plan.yaml, manifest.yaml and the published _batch-assignments.yaml under output_path.",
+    "route": "prep"
+  },
+  "resolved_fields": [
+    {
+      "key": "component_map",
+      "status": "RESOLVED",
+      "source": "canonical_path",
+      "verification_required": true,
+      "value": "/.spec/workspaces/landing-pages/deliverables/design/components/offer-a/_component-map.json"
+    }
+  ],
+  "ambiguous_fields": [],
+  "missing_fields": [],
+  "verification_actions": [
+    {
+      "key": "component_map",
+      "action": "glob",
+      "target": "/.spec/workspaces/landing-pages/deliverables/design/components/offer-a/_component-map.json",
+      "reason": "canonical path-backed input must be verified before spawn"
+    }
+  ],
+  "orchestrator_next_steps": []
+}

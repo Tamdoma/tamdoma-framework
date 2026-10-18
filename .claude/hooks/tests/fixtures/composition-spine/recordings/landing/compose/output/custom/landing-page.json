@@ -1,0 +1,217 @@
+{
+  "$schema": "composition-v1",
+  "page": "/offer-a",
+  "pageType": "CUSTOM",
+  "title": "Free Month-End Close Review for Independent Restaurants | Ledgerline",
+  "bodyBackground": "canvas",
+  "svgSymbols": [],
+  "globalDecorations": [],
+  "sections": [
+    {
+      "order": 1,
+      "component": "comp-hero-home",
+      "variant": "base",
+      "rationale": "Hero headline, subheadline, button and click trigger lead the page. Base variant because no photo is available in batch mode. The button targets the on-page form section.",
+      "content_source": "hero",
+      "shape": "hero",
+      "binding": {
+        "consumer_id": "hero",
+        "sources": ["hero"],
+        "component": "comp-hero-home",
+        "props": {
+          "heading": { "ref": "hero" },
+          "body": { "ref": "hero" },
+          "ctaText": { "ref": "hero" },
+          "ctaHref": { "literal": "#form-section" }
+        },
+        "shown": ["heading", "body", "ctaText", "ctaHref"]
+      },
+      "background": "",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 2,
+      "component": "comp-section-content",
+      "variant": "base",
+      "rationale": "Problem statement is narrative prose, so it takes the prose path of the content section.",
+      "content_source": "problem",
+      "shape": "body-prose",
+      "binding": {
+        "consumer_id": "problem",
+        "sources": ["problem"],
+        "component": "comp-section-content",
+        "props": {
+          "body": { "ref": "problem#problem-statement" }
+        },
+        "shown": ["body"]
+      },
+      "background": "",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 3,
+      "component": "comp-section-content",
+      "variant": "base",
+      "rationale": "Solution headline and copy are short prose. A paper surface separates the offer from the problem.",
+      "content_source": "solution",
+      "shape": "body-prose",
+      "binding": {
+        "consumer_id": "solution",
+        "sources": ["solution"],
+        "component": "comp-section-content",
+        "props": {
+          "heading": { "ref": "solution#headline" },
+          "body": { "ref": "solution#copy" }
+        },
+        "shown": ["heading", "body"]
+      },
+      "background": "paper",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 4,
+      "component": "comp-section-content",
+      "variant": "base",
+      "rationale": "Three benefits render as prose in order. The component map has no feature-list component, so the content section carries them.",
+      "content_source": "benefits",
+      "shape": "body-prose",
+      "binding": {
+        "consumer_id": "benefits",
+        "sources": ["benefits"],
+        "component": "comp-section-content",
+        "props": {
+          "body": { "ref": ["benefits#primary-benefit", "benefits#benefit-2", "benefits#benefit-3"] }
+        },
+        "shown": ["body"]
+      },
+      "background": "",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 5,
+      "component": "comp-section-content",
+      "variant": "base",
+      "rationale": "Three numbered steps render as a prose list. The component map has no process-steps component.",
+      "content_source": "mechanism",
+      "shape": "body-prose",
+      "binding": {
+        "consumer_id": "mechanism",
+        "sources": ["mechanism"],
+        "component": "comp-section-content",
+        "props": {
+          "heading": { "ref": "mechanism#headline" },
+          "body": { "ref": "mechanism#steps" }
+        },
+        "shown": ["heading", "body"]
+      },
+      "background": "paper",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 6,
+      "component": "comp-section-content",
+      "variant": "base",
+      "rationale": "Proof mixes the founder About paragraph, two facts, the service line and two testimonials. The stats component needs value plus label pairs, which this copy does not have, so the content section renders the slices in writer order with the About paragraph first and largest per the writer notes.",
+      "content_source": "proof",
+      "shape": "body-prose",
+      "binding": {
+        "consumer_id": "proof",
+        "sources": ["proof"],
+        "component": "comp-section-content",
+        "props": {
+          "heading": { "ref": "proof#headline" },
+          "body": {
+            "ref": [
+              "proof#founder-story",
+              "proof#stats",
+              "proof#what-ledgerline-does-for-its-clients",
+              "proof#what-clients-say-about-working-with-ledgerline"
+            ]
+          }
+        },
+        "shown": ["heading", "body"]
+      },
+      "background": "",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 7,
+      "component": "comp-section-form",
+      "variant": "base",
+      "rationale": "Offer form with four fields, placed after proof and before the FAQ per the writer notes. Missing action: no form-integration endpoint is named in the batch inputs, so action is left unbound and delivery is unverified. The form-integration stage must supply it.",
+      "content_source": "form",
+      "shape": "form",
+      "binding": {
+        "consumer_id": "form",
+        "sources": ["form"],
+        "component": "comp-section-form",
+        "props": {
+          "heading": { "ref": "form#form-headline" },
+          "body": { "ref": "form#lead-in" },
+          "fields": { "ref": "form#form-fields" },
+          "submitLabel": { "ref": "form#submit-button" }
+        },
+        "shown": ["heading", "body", "fields", "submitLabel"]
+      },
+      "background": "paper",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 8,
+      "component": "comp-section-content",
+      "variant": "base",
+      "rationale": "Five objection questions with answers render as prose in writer order. The component map has no FAQ component.",
+      "content_source": "faq",
+      "shape": "body-prose",
+      "binding": {
+        "consumer_id": "faq",
+        "sources": ["faq"],
+        "component": "comp-section-content",
+        "props": {
+          "body": {
+            "ref": [
+              "faq#is-it-really-free",
+              "faq#what-do-i-get-back",
+              "faq#how-much-of-my-books-does-the-review-cover",
+              "faq#my-bookkeeper-already-does-my-books",
+              "faq#which-pos-systems-do-you-work-with"
+            ]
+          }
+        },
+        "shown": ["body"]
+      },
+      "background": "",
+      "decorations": [],
+      "wrapper": null
+    },
+    {
+      "order": 9,
+      "component": "comp-section-cta",
+      "variant": "base",
+      "rationale": "Writer-authored final CTA section, not added by the composer. The button uses the same label as the hero and form and targets the on-page form section.",
+      "content_source": "final-cta",
+      "shape": "cta",
+      "binding": {
+        "consumer_id": "final-cta",
+        "sources": ["final-cta"],
+        "component": "comp-section-cta",
+        "props": {
+          "heading": { "ref": "final-cta#headline" },
+          "ctaText": { "ref": "final-cta#cta" },
+          "ctaHref": { "literal": "#form-section" }
+        },
+        "shown": ["heading", "ctaText", "ctaHref"]
+      },
+      "background": "",
+      "decorations": [],
+      "wrapper": null
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "status": "RESOLVED",
+  "draft_handoff": {
+    "$schema": "handoff-v1",
+    "id": "5765d7fa-3974-486f-a8cc-baaee6813f8c",
+    "mode": "blueprint",
+    "skill": "design-create-compositions",
+    "inputs": {
+      "output_path": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/",
+      "component_map": "/.spec/workspaces/landing-pages/deliverables/design/components/offer-a/_component-map.json",
+      "design_system_path": "/.spec/workspaces/landing-pages/deliverables/design/systems/offer-a/tokens.yaml"
+    },
+    "outputs": {
+      "deliverable_dir": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/",
+      "log_path": "/.spec/workspaces/landing-pages/logs/design/design-create-compositions/landing-compositions-finalize.md"
+    },
+    "blueprint": "advertising-landing-page",
+    "phase": "composition-maps-finalize",
+    "objective": "Validate the landing composition deliverables under output_path. Run every composition-validator gate over the composed landing page, write the validation report to _composition-notes.md and the vocabulary manifest to _vocabulary-manifest.json under output_path, and record the run in the handoff log.",
+    "route": "finalize"
+  },
+  "resolved_fields": [
+    {
+      "key": "output_path",
+      "status": "RESOLVED",
+      "source": "user_overlay",
+      "verification_required": true,
+      "value": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/"
+    },
+    {
+      "key": "component_map",
+      "status": "RESOLVED",
+      "source": "canonical_path",
+      "verification_required": true,
+      "value": "/.spec/workspaces/landing-pages/deliverables/design/components/offer-a/_component-map.json"
+    },
+    {
+      "key": "design_system_path",
+      "status": "RESOLVED",
+      "source": "canonical_path",
+      "verification_required": true,
+      "value": "/.spec/workspaces/landing-pages/deliverables/design/systems/offer-a/tokens.yaml"
+    }
+  ],
+  "ambiguous_fields": [],
+  "missing_fields": [],
+  "verification_actions": [
+    {
+      "key": "output_path",
+      "action": "glob",
+      "target": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/",
+      "reason": "user overlay path-backed input must be verified before spawn"
+    },
+    {
+      "key": "component_map",
+      "action": "glob",
+      "target": "/.spec/workspaces/landing-pages/deliverables/design/components/offer-a/_component-map.json",
+      "reason": "canonical path-backed input must be verified before spawn"
+    },
+    {
+      "key": "design_system_path",
+      "action": "glob",
+      "target": "/.spec/workspaces/landing-pages/deliverables/design/systems/offer-a/tokens.yaml",
+      "reason": "canonical path-backed input must be verified before spawn"
+    }
+  ],
+  "orchestrator_next_steps": []
+}

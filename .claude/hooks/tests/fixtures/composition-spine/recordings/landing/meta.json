@@ -1,0 +1,57 @@
+{
+  "case": "landing",
+  "consumed_copy_recording": "client-voice-spine/landing/happy",
+  "capture_command": "bun .claude/hooks/tests/fixtures/composition-spine/scripts/capture-landing-composition.ts",
+  "source_revision": "a76a358ec621439f6b51a2f256f2457215bcc7e2",
+  "recorded_at": "2026-10-18T04:25:03.744Z",
+  "claude_version": "2.1.302 (Claude Code)",
+  "blueprint": "landing-pages/advertising-landing-page",
+  "workspace": "landing-pages",
+  "project": "offer-a",
+  "artifact_root": ".spec/workspaces/landing-pages/deliverables/design/compositions/offer-a",
+  "case_wall_ms": 291048,
+  "sessions": [
+    {
+      "label": "prep",
+      "skill": "design-create-compositions",
+      "phase": "composition-maps-prep",
+      "handoff_rel": ".spec/workspaces/landing-pages/orchestrator/handoffs/landing-compositions-prep.json",
+      "operator_values": "prep/operator-values.json",
+      "session_id": "e1b4cdf0-c424-4538-920f-b93d51c1ad00",
+      "wall_ms": 92090,
+      "total_cost_usd": 0.5317032,
+      "expected_child": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    },
+    {
+      "label": "compose",
+      "skill": "design-compose-batch",
+      "phase": "composition-maps",
+      "handoff_rel": ".spec/workspaces/landing-pages/orchestrator/handoffs/landing-compositions-r1-b1.json",
+      "operator_values": null,
+      "session_id": "6390ad82-1149-49e4-9eed-477cb66be811",
+      "wall_ms": 66063,
+      "total_cost_usd": 0.4592156,
+      "expected_child": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    },
+    {
+      "label": "finalize",
+      "skill": "design-create-compositions",
+      "phase": "composition-maps-finalize",
+      "handoff_rel": ".spec/workspaces/landing-pages/orchestrator/handoffs/landing-compositions-finalize.json",
+      "operator_values": "finalize/operator-values.json",
+      "session_id": "8fa282b4-3e1b-4e9c-9127-fbbbda33e4ba",
+      "wall_ms": 132131,
+      "total_cost_usd": 1.0178594,
+      "expected_child": {
+        "model": "claude-opus-5-5",
+        "effort": "medium"
+      }
+    }
+  ]
+}

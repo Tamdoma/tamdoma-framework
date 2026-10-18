@@ -1,0 +1,19 @@
+blueprint: advertising-landing-page
+skill: design-create-compositions
+status: in_progress
+units:
+  - unit_id: landing-page
+    unit_type: custom
+    path: custom/landing-page.json
+    route: /offer-a
+    content_sources: [hero, problem, solution, benefits, mechanism, proof, form, faq, final-cta]
+    content_files:
+      - "/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/offer-a/landing-page.md"
+    members: null
+    component_map_path: "/.spec/workspaces/landing-pages/deliverables/design/components/offer-a/_component-map.json"
+    tokens_path: "/.spec/workspaces/landing-pages/deliverables/design/systems/offer-a/tokens.yaml"
+    wireframe_path: null
+    mockup_path: null
+    design_evidence_path: null
+    assignment_manifest_path: null
+    status: pending

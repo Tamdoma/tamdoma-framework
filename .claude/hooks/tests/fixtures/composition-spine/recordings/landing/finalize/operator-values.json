@@ -1,0 +1,10 @@
+{
+  "objective": "Validate the landing composition deliverables under output_path. Run every composition-validator gate over the composed landing page, write the validation report to _composition-notes.md and the vocabulary manifest to _vocabulary-manifest.json under output_path, and record the run in the handoff log.",
+  "inputs": {
+    "output_path": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/"
+  },
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/",
+    "log_path": "/.spec/workspaces/landing-pages/logs/design/design-create-compositions/landing-compositions-finalize.md"
+  }
+}

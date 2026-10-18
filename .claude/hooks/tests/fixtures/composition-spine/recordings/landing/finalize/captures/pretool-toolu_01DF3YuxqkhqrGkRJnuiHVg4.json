@@ -1,0 +1,17 @@
+{
+  "session_id": "8fa282b4-3e1b-4e9c-9127-fbbbda33e4ba",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-open-blueprint-walk-landing-composition-landing-composition-implementation-capture-evidence-landing-compositions-sonnet-5-5-high-consumer/8fa282b4-3e1b-4e9c-9127-fbbbda33e4ba.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "fa215754-aa61-4554-8a58-0f6492724109",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "design-create-compositions",
+    "args": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-compositions-finalize.json"
+  },
+  "tool_use_id": "toolu_01DF3YuxqkhqrGkRJnuiHVg4"
+}

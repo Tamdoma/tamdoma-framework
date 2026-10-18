@@ -1,0 +1,113 @@
+{
+  "duration_api_ms": 88708,
+  "stop_reason": "end_turn",
+  "session_id": "e1b4cdf0-c424-4538-920f-b93d51c1ad00",
+  "total_cost_usd": 0.5317032,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 704,
+    "cache_read_input_tokens": 66174,
+    "output_tokens": 681,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 704,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 569,
+        "cache_read_input_tokens": 33087,
+        "cache_creation_input_tokens": 704,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 704
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 4,
+      "outputTokens": 681,
+      "cacheReadInputTokens": 66174,
+      "cacheCreationInputTokens": 704,
+      "webSearchRequests": 0,
+      "costUSD": 0.0162514,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-opus-5-5": {
+      "inputTokens": 22,
+      "outputTokens": 5578,
+      "cacheReadInputTokens": 588319,
+      "cacheCreationInputTokens": 57228,
+      "webSearchRequests": 0,
+      "costUSD": 0.5154518,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 770,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 2,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The `design-create-compositions` skill finished, and its batch check passed. It wrote the plan for `offer-a`: one custom page (`landing-page` on `/offer-a`), two secondary pages (`disclaimer`, `privacy-policy`) and no template types.\n\nLog: `/.spec/workspaces/landing-pages/logs/design/design-create-compositions/landing-compositions-prep.md`\n\nFiles are in `/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/`:\n- `_composition-plan.yaml` lists 9 components. Only 1 of them can take an image.\n- `manifest.yaml` has one `custom` unit. Its `content_sources` are `[hero, problem, solution, benefits, mechanism, proof, form, faq, final-cta]`.\n- `_batch-assignments.yaml` has one batch, `[landing-page]`.\n\nThe skill reported three problems:\n1. **F1:** The handoff had no `landing_copy_path`. The skill used the path the blueprint defines, `/.spec/workspaces/landing-pages/deliverables/writing/landing-page-copy/offer-a/`. It took `offer_slug` from `blueprint_bindings` in the workspace state.\n2. **F2:** `read-landing-census.ts` fails with \"landing-page.md is absent\" when given a path starting `/.spec/...`. It only worked with the path relative to the working directory.\n3. **F3:** There is no `_component-library.html` next to the component map, so `design_evidence_path` is null. The composer step will have no approved component evidence to decide which props to show.\n\nI didn't run anything beyond the skill. F3 is the one most likely to affect the next step.",
+  "ttft_ms": 2396,
+  "type": "result",
+  "duration_ms": 89945,
+  "uuid": "0e1c3662-ba3a-480b-af5a-3a2d2ae81166",
+  "ttft_stream_ms": 1644,
+  "time_to_request_ms": 69,
+  "first_content_frame_ms": 1644,
+  "queued_turn_count": 0,
+  "result_index": 0
+}

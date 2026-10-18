@@ -1,0 +1,19 @@
+plan:
+  custom_pages:
+    count: 1
+    pages:
+      - slug: landing-page
+        url: /offer-a
+        content_file: landing-page.md
+    batches:
+      - [landing-page]
+  template_types:
+    count: 0
+    types: []
+  secondary_pages:
+    count: 2
+    pages: [disclaimer, privacy-policy]
+  component_inventory:
+    total: 9
+    image_eligible: 1
+    categories: {content-blocks: 4, heroes-banners: 2, navigation: 2, data-display: 1}

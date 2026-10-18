@@ -1,0 +1,10 @@
+{
+  "objective": "Plan the composition for the offer-a landing page. Read the landing census under landing_copy_path, plan the base page landing-page on /offer-a as CUSTOM with the two legal pages SECONDARY and zero template types, and write _composition-plan.yaml, manifest.yaml and the published _batch-assignments.yaml under output_path.",
+  "inputs": {
+    "output_path": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/"
+  },
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/landing-pages/deliverables/design/compositions/offer-a/",
+    "log_path": "/.spec/workspaces/landing-pages/logs/design/design-create-compositions/landing-compositions-prep.md"
+  }
+}

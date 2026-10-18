@@ -1,0 +1,28 @@
+{
+  "argv": [
+    "claude",
+    "-p",
+    "--output-format",
+    "json",
+    "--model",
+    "claude-sonnet-5-5",
+    "--effort",
+    "high",
+    "Invoke the Skill tool with skill \"design-create-compositions\" and args \"/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-compositions-prep.json\". Then stop.",
+    "--dangerously-skip-permissions"
+  ],
+  "cwd": "<consumer>",
+  "session_id": "e1b4cdf0-c424-4538-920f-b93d51c1ad00",
+  "dispatches": [
+    {
+      "session_id": "e1b4cdf0-c424-4538-920f-b93d51c1ad00",
+      "skill": "design-create-compositions",
+      "handoff_path": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-compositions-prep.json",
+      "tool_use_id": "toolu_01Y4QDWLNu9acLYfzMiR9e3E",
+      "agent_id": "af5ebd5cbe0febf02",
+      "child_transcript_path": "transcript-child.jsonl",
+      "dispatched_at": "2026-10-18T04:20:16.917Z",
+      "stopped_at": "2026-10-18T04:21:40.840Z"
+    }
+  ]
+}
