@@ -230,3 +230,13 @@ test("serveMediaRange streams the window and cancels the source before it ends",
   // the body resolves; streaming stops at the window (9 chunks of 129 bytes).
   expect(windowFetch.pulls).toBeLessThan(chunks);
 });
+
+test("ranged GET preserves the window Content-Length through workerd", async () => {
+  for (const [, origin] of allBoots) {
+    const response: Response = await mediaFetch(origin, { Range: "bytes=1000-1999" });
+    expect(response.status).toBe(206);
+    const body: Uint8Array = new Uint8Array(await response.arrayBuffer());
+    expect(response.headers.get("content-length")).toBe("1000");
+    expect(body).toEqual((await clipBytes()).slice(1000, 2000));
+  }
+});
