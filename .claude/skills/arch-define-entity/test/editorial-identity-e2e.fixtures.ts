@@ -198,13 +198,12 @@ export async function buildNetworkInputs(net: RunNet): Promise<void> {
   const obsPath = join(net.root, 'pool-observations.json');
   writeJson(obsPath, { ...fixtureObs, network_id: net.networkId });
   const mod = await import(join(WORKTREE, '.claude/skills/arch-discover-providers/scripts/build-pools.ts'));
-  const invoke = (argv: string[], out: string[]): void => {
+  const invoke = async (argv: string[], out: string[]): Promise<void> => {
     const errs: string[] = [];
-    const code = mod.main(argv, (chunk: string) => out.push(chunk), (chunk: string) => errs.push(chunk));
+    const code = await mod.main(argv, (chunk: string) => out.push(chunk), (chunk: string) => errs.push(chunk));
     if (code !== 0) throw new Error('BUILD_POOLS_FAILED: exit ' + code + ' ' + errs.join('').trim());
   };
-  invoke(['--network-config', net.configPath, '--observations', obsPath, '--output-dir', join(net.artifactRoot, '00-network')], []);
-  invoke(['--network-config', net.configPath, '--output-dir', join(net.artifactRoot, '00-network'), '--check'], []);
+  await invoke(['--network-config', net.configPath, '--observations', obsPath, '--output-dir', join(net.artifactRoot, '00-network')], []);
 }
 
 // Fresh plans run fitted: seed the eligibility artifact through the producer
@@ -213,6 +212,10 @@ export async function buildNetworkInputs(net: RunNet): Promise<void> {
 export async function seedEligible(net: RunNet): Promise<void> {
   const { writeAllEligible } = await import(join(WORKTREE, '.claude/skills/arch-discover-providers/test/fit-helpers.ts'));
   await writeAllEligible(net.configPath, join(net.artifactRoot, '00-network'), join(net.controlRoot, 'ledger.json'), FROZEN);
+  const mod = await import(join(WORKTREE, '.claude/skills/arch-discover-providers/scripts/build-pools.ts'));
+  const errs: string[] = [];
+  const code = await mod.main(['--network-config', net.configPath, '--output-dir', join(net.artifactRoot, '00-network'), '--check'], () => undefined, (chunk: string) => errs.push(chunk));
+  if (code !== 0) throw new Error('BUILD_POOLS_FAILED: exit ' + code + ' ' + errs.join('').trim());
 }
 
 export function contentDir(net: RunNet, siteId: string): string {

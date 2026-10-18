@@ -93,7 +93,18 @@ export interface BoundFitInput {
 // when the caller names an existing one, absent for a fresh network.
 export async function boundFitInput(networkConfig: string, outputDir: string, ledgerPath: string): Promise<BoundFitInput> {
   const configRaw: unknown = JSON.parse(readFileSync(networkConfig, 'utf8'));
-  const config = configRaw as SatelliteNetworkConfig & { dilutor_count_range: { min: number; max: number } };
+  const raw = configRaw as SatelliteNetworkConfig & {
+    dilutor_count_range?: { min: number; max: number };
+    per_site_overrides?: SatelliteNetworkConfig['per_site_overrides'];
+  };
+  // Same D2 default build-pools' parity gate previews under: a config that never
+  // provisioned dilutors or overrides draws zero counts and no overrides. The
+  // binding still hashes the file's bytes.
+  const config = {
+    ...raw,
+    dilutor_count_range: raw.dilutor_count_range ?? { min: 0, max: 0 },
+    per_site_overrides: raw.per_site_overrides ?? []
+  } as SatelliteNetworkConfig & { dilutor_count_range: { min: number; max: number } };
   const artifactRoot = dirname(outputDir);
   const ledger = existsSync(ledgerPath) ? (JSON.parse(readFileSync(ledgerPath, 'utf8')) as NetworkLedger) : null;
   const preview = await previewSiteDraws({

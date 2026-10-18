@@ -166,7 +166,7 @@ describe('page-records end-to-end (plan C9)', () => {
       process.chdir(runRoot);
 
       let poolStderr = '';
-      const poolCode = buildPoolsMain(
+      const poolCode = await buildPoolsMain(
         [
           '--network-config', configPath,
           '--observations', join(FIXTURES, '00-network', 'pool-observations.json'),
@@ -326,14 +326,14 @@ describe('pool-build negatives (plan C9 criterion 4)', () => {
 
   // Every negative mutates a clone of the valid fixture observations, then
   // runs the real build-pools.main against the real fixture config.
-  function expectHalt(mutate: (doc: ObsDoc) => void, expected: { code: string; matches: RegExp[] }): void {
+  async function expectHalt(mutate: (doc: ObsDoc) => void, expected: { code: string; matches: RegExp[] }): Promise<void> {
     const dir = mkdtempSync(join(tmpdir(), 'page-records-neg-'));
     try {
       const doc = structuredClone(readJson<ObsDoc>(OBS_PATH));
       mutate(doc);
       writeFileSync(join(dir, 'observations.json'), JSON.stringify(doc));
       let stderr = '';
-      const code = buildPoolsMain(
+      const code = await buildPoolsMain(
         [
           '--network-config', CONFIG_PATH,
           '--observations', join(dir, 'observations.json'),
@@ -350,8 +350,8 @@ describe('pool-build negatives (plan C9 criterion 4)', () => {
     }
   }
 
-  test('dangling article group names the child slug and group', () => {
-    expectHalt((doc) => {
+  test('dangling article group names the child slug and group', async () => {
+    await expectHalt((doc) => {
       doc.page_records.push({
         subject: 'orphan plumbing topic', title: 'Orphan Plumbing Topic',
         slug: 'orphan-plumbing-topic', group: 'Missing Group', page_kind: 'article', route_key: 'default', ...SRC
@@ -359,26 +359,26 @@ describe('pool-build negatives (plan C9 criterion 4)', () => {
     }, { code: 'POOLS_SCHEMA_INVALID', matches: [/orphan-plumbing-topic/, /Missing Group/, /dangling/] });
   });
 
-  test('duplicate record title halts case-insensitively', () => {
-    expectHalt((doc) => {
+  test('duplicate record title halts case-insensitively', async () => {
+    await expectHalt((doc) => {
       doc.page_records[9].title = doc.page_records[0].title.toUpperCase();
     }, { code: 'POOLS_SCHEMA_INVALID', matches: [/record title duplicates/i] });
   });
 
-  test('formulaic record title halts POOLS_SCHEMA_INVALID', () => {
-    expectHalt((doc) => {
+  test('formulaic record title halts POOLS_SCHEMA_INVALID', async () => {
+    await expectHalt((doc) => {
       doc.page_records[0].title = 'Top 7 Water Heaters';
     }, { code: 'POOLS_SCHEMA_INVALID', matches: [/formulaic pattern: Top 7 Water Heaters/] });
   });
 
-  test('reserved record slug halts POOLS_SCHEMA_INVALID', () => {
-    expectHalt((doc) => {
+  test('reserved record slug halts POOLS_SCHEMA_INVALID', async () => {
+    await expectHalt((doc) => {
       doc.page_records[0].slug = 'sitemap';
     }, { code: 'POOLS_SCHEMA_INVALID', matches: [/sitemap/, /reserved/] });
   });
 
-  test('combined records below summed need names file plus have plus need', () => {
-    expectHalt((doc) => {
+  test('combined records below summed need names file plus have plus need', async () => {
+    await expectHalt((doc) => {
       const groups = ['Water Heaters', 'Drain Care', 'Emergency Leaks'];
       doc.page_records = [
         ...groups.map((group, index) => ({
@@ -396,8 +396,8 @@ describe('pool-build negatives (plan C9 criterion 4)', () => {
     }, { code: 'POOL_COUNT_INSUFFICIENT', matches: [/page-records\.json/, /have 12/, /need 39/] });
   });
 
-  test('topic_hub group below minimum names group plus have plus need', () => {
-    expectHalt((doc) => {
+  test('topic_hub group below minimum names group plus have plus need', async () => {
+    await expectHalt((doc) => {
       doc.page_records.push({
         subject: 'isolated sewer group', title: 'Isolated Sewer Group',
         slug: 'isolated-sewer-group', group: 'Sewer Lines', page_kind: 'topic_hub', route_key: 'default', ...SRC

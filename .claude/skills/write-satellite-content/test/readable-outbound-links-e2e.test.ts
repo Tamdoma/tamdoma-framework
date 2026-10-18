@@ -280,10 +280,10 @@ describe('readable-outbound-links e2e', () => {
     const out: string[] = [];
     const errs: string[] = [];
     const outputDir = path.join(repo.artifact, '00-network');
-    const buildCode = buildPoolsMain(['--network-config', path.join(repo.control, 'satellite-network-config.json'), '--observations', path.join(FIXTURES, 'pool-observations.json'), '--output-dir', outputDir], (c) => out.push(c), (c) => errs.push(c));
+    const buildCode = await buildPoolsMain(['--network-config', path.join(repo.control, 'satellite-network-config.json'), '--observations', path.join(FIXTURES, 'pool-observations.json'), '--output-dir', outputDir], (c) => out.push(c), (c) => errs.push(c));
     capture('build-pools exit=' + buildCode, errs.join('') + out.join(''));
     expect(buildCode, errs.join('')).toBe(0);
-    const checkCode = buildPoolsMain(['--network-config', path.join(repo.control, 'satellite-network-config.json'), '--output-dir', outputDir, '--check'], (c) => out.push(c), (c) => errs.push(c));
+    const checkCode = await buildPoolsMain(['--network-config', path.join(repo.control, 'satellite-network-config.json'), '--output-dir', outputDir, '--check'], (c) => out.push(c), (c) => errs.push(c));
     capture('build-pools --check exit=' + checkCode, errs.join('') + out.slice(-3).join(''));
     expect(checkCode).toBe(0);
     const citations = JSON.parse(fs.readFileSync(path.join(outputDir, 'citations.json'), 'utf8')) as { citations: { url: string; title: string }[] };

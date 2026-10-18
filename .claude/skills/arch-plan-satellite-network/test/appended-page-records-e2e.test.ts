@@ -269,7 +269,7 @@ async function withSandbox<T>(label: string, fn: (s: Sandbox) => Promise<T>): Pr
 // Frozen pools + ledger + first plan; every site is affected on the first run.
 async function buildNetwork(s: Sandbox): Promise<void> {
   let poolStderr = '';
-  const poolCode = buildPoolsMain(
+  const poolCode = await buildPoolsMain(
     [
       '--network-config', s.configPath,
       '--observations', join(s.runRoot, 'observations.json'),

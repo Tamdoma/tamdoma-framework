@@ -1055,7 +1055,9 @@ function buildResearchOutputs(consumer: ReplayConsumer, paths: ConsumerPaths): v
   const outDir = path.join(paths.artifactRoot, '00-network');
   const recorded = path.join(consumer.root, RECORDED_00_REL);
   const poolsCheck = spawnBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--check', '--network-config', paths.configPath, '--output-dir', outDir], consumer.root);
-  if (poolsCheck.code !== 0) {
+  // Exit 4 is the eligibility verdict (MISSING/STALE/INVALID dilutor-eligibility.json):
+  // print-plan seeds that artifact after this step, so the pool bytes are good.
+  if (poolsCheck.code !== 0 && poolsCheck.code !== 4) {
     runBun([RESEARCH_SCRIPTS + '/build-pools.ts', '--network-config', paths.configPath, '--observations', path.join(recorded, 'pool-observations.json'), '--output-dir', outDir], consumer.root, 'build-pools');
   }
   const rankingScratch = path.join(consumer.root, '.temp', 'live-replay', 'operator-ranking.json');

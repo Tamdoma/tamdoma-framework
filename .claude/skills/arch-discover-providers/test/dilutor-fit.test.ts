@@ -43,7 +43,7 @@ for (const rel of ['provider-observations.json', 'pool-observations.json', 'oper
     { minProviders: 8, operatorRanking: JSON.parse(readFileSync(join(net00, 'operator-ranking.json'), 'utf8')) }
   );
   writeFileSync(join(net00, 'providers.json'), stableJsonForHash(providers as never), 'utf8');
-  const code = buildPoolsMain(
+  const code = await buildPoolsMain(
     ['--network-config', configPath, '--observations', join(net00, 'pool-observations.json'), '--output-dir', net00],
     () => undefined,
     (chunk) => { stderr += chunk; }
