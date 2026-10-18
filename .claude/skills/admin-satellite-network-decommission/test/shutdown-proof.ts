@@ -476,7 +476,8 @@ const invalidConfigRefreshCase = async (fixtureSource: string): Promise<void> =>
   check("invalid-config.code", errorCode === "INVALID_NETWORK_CONFIG", { code: errorCode });
   check("invalid-config.ledger-unchanged", (await readFile(ledgerPath, "utf8")) === committedLedger, {});
   check("invalid-config.status-unchanged", (await readFile(statusPath, "utf8")) === priorStatus, {});
-  check("invalid-config.no-partial-write", !(await stat(path.join(dirs.networkRoot, "STATUS.html.tmp"))).catch(() => null), {});
+  const tempLeftovers = (await readdir(dirs.networkRoot)).filter((name) => name.startsWith("STATUS.html.tmp"));
+  check("invalid-config.no-partial-write", tempLeftovers.length === 0, { leftovers: tempLeftovers });
 };
 
 export interface ProofStep {
