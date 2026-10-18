@@ -6,7 +6,8 @@ import path from "node:path";
 import { dump as dumpYaml, load as loadYaml } from "js-yaml";
 import { CodedError, recoverGateClose, runLaunch, runLaunchPreflight, toRepoRelativePath } from "../scripts/launch-core";
 import type { LaunchDeps, LaunchJson } from "../scripts/launch-core";
-import { runBringUp as runBringUpReal, runPrep as runPrepReal } from "../../dev-cf-workers-deploy/scripts/deploy-core";
+import { checkLiveness as checkLivenessReal, runBringUp as runBringUpReal, runPrep as runPrepReal } from "../../dev-cf-workers-deploy/scripts/deploy-core";
+import { DeployHalt } from "../../dev-cf-workers-deploy/scripts/libraries/halt-codes";
 import type { BringUpDependencies, ProjectDeployConfig } from "../../dev-cf-workers-deploy/scripts/libraries/contracts";
 import { wranglerAnswer, wranglerProc } from "../../dev-cf-workers-deploy/test/wrangler-replay";
 import { accessHeaders, emdashHeadersValue } from "../../dev-cf-workers-deploy/scripts/libraries/access-gate";
@@ -118,6 +119,7 @@ interface FetchCall {
   method: string;
   hasAccess: boolean;
   hasAuth: boolean;
+  redirect: string | null;
 }
 interface StubCalls {
   order: string[];
@@ -128,6 +130,7 @@ interface StubCalls {
   claimHeaders: Record<string, string>;
   claimOpts: ClaimSetupOpts | null;
   importInput: RunSiteImportInput | null;
+  livenessRoutes: string[] | null;
   sleeps: number[];
   fetchCalls: FetchCall[];
 }
@@ -140,6 +143,7 @@ const newCalls = (): StubCalls => ({
   claimHeaders: {},
   claimOpts: null,
   importInput: null,
+  livenessRoutes: null,
   sleeps: [],
   fetchCalls: [],
 });
@@ -168,6 +172,7 @@ const stubClientFor = (fixture: SequenceFixture, calls: StubCalls, overrides: Cl
   return client as unknown as CfRestClient;
 };
 interface FetchOverrides {
+  livenessStatus?: number;
   setupStatusStep?: string;
   authMeRole?: number;
   tokenScopes?: string[][];
@@ -191,7 +196,14 @@ const stubFetchFor = (fixture: SequenceFixture, calls: StubCalls, overrides: Fet
     const hasAccess: boolean = typeof headers["CF-Access-Client-Id"] === "string" && headers["CF-Access-Client-Id"] !== "";
     const authVal: unknown = headers["Authorization"];
     const hasAuth: boolean = typeof authVal === "string" && (authVal as string).startsWith("Bearer ");
-    calls.fetchCalls.push({ url: urlStr, method, hasAccess, hasAuth });
+    calls.fetchCalls.push({ url: urlStr, method, hasAccess, hasAuth, redirect: init?.redirect ?? null });
+    if (urlStr === base + "/" && method === "GET") {
+      const livenessStatus: number = overrides.livenessStatus ?? 200;
+      if (livenessStatus === 302) {
+        return new Response("", { status: 302, headers: { Location: "https://team.cloudflareaccess.com/cdn-cgi/access/login/fixture" } });
+      }
+      return new Response("<html><title>ok</title></html>", { status: livenessStatus, headers: { "content-type": "text/html" } });
+    }
     if (urlStr === base + "/_emdash/api/setup/status" && method === "GET") {
       const step: string = overrides.setupStatusStep ?? "start";
       return new Response(JSON.stringify({ success: true, data: { step } }), { status: 200 });
@@ -337,8 +349,13 @@ const stubDepsFor = (fixture: SequenceFixture, calls: StubCalls, client: CfRestC
     await writeFile(recordPath, JSON.stringify(record, null, 2) + String.fromCharCode(10));
     return { app_ids_absent: record.app_ids, token_absent: true, closed_at: closedAt };
   };
+  const checkLiveness: LaunchDeps["checkLiveness"] = async (baseUrl, routes, phase, opts) => {
+    calls.order.push("checkLiveness");
+    calls.livenessRoutes = [...routes];
+    return checkLivenessReal(baseUrl, routes, phase, { ...opts, fetch: fetchImpl });
+  };
   const createCfRestClient = (): CfRestClient => client;
-  return { runEmdashPreflight, openGate, proveGate, closeGate, runPrep, runBringUp, runSiteImport, claimSetup, createCfRestClient: createCfRestClient as unknown as LaunchDeps["createCfRestClient"], fetch: fetchImpl, sleep: sleepImpl, commitExactFiles, listHeadFiles };
+  return { runEmdashPreflight, openGate, proveGate, closeGate, runPrep, runBringUp, runSiteImport, claimSetup, checkLiveness, createCfRestClient: createCfRestClient as unknown as LaunchDeps["createCfRestClient"], fetch: fetchImpl, sleep: sleepImpl, commitExactFiles, listHeadFiles };
 };
 const listFilesRecursive = async (dir: string): Promise<string[]> => {
   const out: string[] = [];
@@ -362,7 +379,7 @@ test("runLaunch orders stubs and passes gated headers", async () => {
   const fetchImpl = stubFetchFor(fixture, calls);
   const deps = stubDepsFor(fixture, calls, client, fetchImpl);
   const result = await runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps);
-  expect(calls.order).toEqual(["runEmdashPreflight", "runPrep", "openGate", "proveGate", "commitExactFiles", "runBringUp", "claimSetup", "runSiteImport", "closeGate"]);
+  expect(calls.order).toEqual(["runEmdashPreflight", "runPrep", "openGate", "proveGate", "commitExactFiles", "runBringUp", "claimSetup", "runSiteImport", "checkLiveness", "closeGate"]);
   expect(calls.commitFiles).toEqual(fixture.writtenPaths);
   const expectedAccess = accessHeaders({ clientId: TEST_ACCESS_ID, clientSecret: TEST_ACCESS_SECRET });
   expect(calls.bringUpHeaders).toEqual(expectedAccess);
@@ -396,6 +413,64 @@ const gitStdout = async (args: string[], cwd: string): Promise<string> => {
   }
   return stdout;
 };
+test("post-import liveness runs between verified import and gate close and persists config-sync smoke", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  const result = await runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps);
+
+  const importIdx: number = calls.order.indexOf("runSiteImport");
+  const livenessIdx: number = calls.order.indexOf("checkLiveness");
+  const closeIdx: number = calls.order.indexOf("closeGate");
+  expect(livenessIdx).toBeGreaterThan(importIdx);
+  expect(livenessIdx).toBeLessThan(closeIdx);
+  expect(calls.livenessRoutes).toEqual(["/"]);
+  const livenessFetch = calls.fetchCalls.find((call) => call.url === fixture.baseUrl + "/" && call.method === "GET");
+  expect(livenessFetch).toBeDefined();
+  expect(livenessFetch?.hasAccess).toBe(true);
+  expect(livenessFetch?.redirect).toBe("manual");
+  const launchJson = JSON.parse(await readFile(result.launchJsonPath, "utf8")) as LaunchJson;
+  expect(launchJson.liveness?.status_code).toBe(200);
+  const deployYaml = loadYaml(await readFile(fixture.deployConfigPath, "utf8")) as { go_live?: { config_sync_smoke?: { smoke_target?: string; workers_dev_post_go_live?: string } } };
+  expect(deployYaml.go_live?.config_sync_smoke?.smoke_target).toBe(fixture.baseUrl + "/");
+});
+
+test("a liveness login redirect halts before gate close", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls, { livenessStatus: 302 });
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl);
+  const outcome = await runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps).then(
+    () => ({ ok: true as const }),
+    (reason: unknown) => ({ ok: false as const, error: reason }),
+  );
+  expect(outcome.ok).toBe(false);
+  if (!outcome.ok) {
+    expect(outcome.error).toBeInstanceOf(DeployHalt);
+    expect((outcome.error as DeployHalt).code).toBe("LIVENESS_HTTP_ERROR");
+  }
+  expect(calls.order.indexOf("runSiteImport")).toBeGreaterThan(-1);
+  expect(calls.order.includes("closeGate")).toBe(false);
+});
+
+test("a gate proof failure leaves no bring-up and no Builds write", async () => {
+  const fixture = await setupFixture();
+  const calls = newCalls();
+  const client = stubClientFor(fixture, calls);
+  const fetchImpl = stubFetchFor(fixture, calls);
+  const deps = stubDepsFor(fixture, calls, client, fetchImpl, { failProveCall: true });
+  const error = await captureCoded(async () => runLaunch({ projectRoot: fixture.projectRoot, registryPath: fixture.registryPath, deployConfigPath: fixture.deployConfigPath, evidenceDir: fixture.evidenceDir, handoffDir: fixture.handoffDir, conversionReceiptPath: fixture.conversionReceiptPath }, deps));
+  expect(error.code).toBe("PROVE_CALL_FAILED");
+  const proveIdx: number = calls.order.indexOf("proveGate");
+  expect(proveIdx).toBeGreaterThan(-1);
+  expect(calls.order.includes("runBringUp")).toBe(false);
+  expect(calls.order.indexOf("claimSetup")).toBe(-1);
+  expect(calls.order.includes("checkLiveness")).toBe(false);
+});
+
 test("runLaunch commits tracked removed paths", async () => {
   const fixture = await setupFixture();
   const calls = newCalls();
