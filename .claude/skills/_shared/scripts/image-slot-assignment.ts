@@ -18,8 +18,10 @@
 //   image-slot-assignment.ts assign --compositions <dir> --writer-manifest <file> --secondary <file> --pool-map <file>
 //   image-slot-assignment.ts check  --compositions <dir> [--data <dir>] [--pool-map <file>]
 //
-// assign prints {manifest_path, assigned, gaps} and exits 0 always (gaps are
-// data). check prints the SlotGap[] JSON; exit 0 on empty, 1 on non-empty.
+// assign prints {manifest_path, assigned, gaps} and exits 0 on success (gaps
+// are data). Missing reviewed CUSTOM fill bytes exit 1 with
+// SITE_MEDIA_DERIVATIVE_MISSING:<page>:<section>:<slot>:<source_path> on stderr.
+// check prints the SlotGap[] JSON; exit 0 on empty, 1 on non-empty.
 // Missing required flag -> usage exit 2. Unreadable input -> exit 1 with the
 // path on stderr.
 import { createHash } from 'node:crypto';
@@ -329,7 +331,7 @@ export const assignImageSlots = (input: AssignInput): AssignmentManifest => {
             const rel = decl.fill.startsWith('/') ? decl.fill.slice(1) : decl.fill;
             const relSet = new Set(eligible.map((e) => e.source_path));
             if (relSet.has(rel)) claimed.add(decl.slot + '|' + rel);
-            if (bytes === null) continue;
+            if (bytes === null) throw new Error('SITE_MEDIA_DERIVATIVE_MISSING:' + page + ':' + sectionId + ':' + decl.slot + ':' + decl.fill);
             slots.push({
               page,
               section: sectionId,

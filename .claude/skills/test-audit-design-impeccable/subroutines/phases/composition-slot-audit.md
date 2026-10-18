@@ -103,7 +103,7 @@ Run the startup contract, mint the run directory, and resolve the inputs table. 
 bun .claude/skills/_shared/scripts/image-slot-assignment.ts assign --compositions <compositions_dir> --pool-map <pool_map_path>
 ```
 
-Append `--writer-manifest <writer_manifest_path>` and `--secondary <secondary_path>` only when the input resolves; when neither resolves, call `assign` without them — template slots then surface as gaps through `check`, never fabricated. `assign` writes the manifest to `assignment_manifest_path` and prints `{manifest_path, assigned, gaps}`; exit 0 always. An exit 1 (unreadable input) halts `VALIDATION_BLOCKED: anti-ai-design-smell: <stderr>`. The audit proceeds on this output: `check` (the checklist's Image slots row) reads the written manifest.
+Append `--writer-manifest <writer_manifest_path>` and `--secondary <secondary_path>` only when the input resolves; when neither resolves, call `assign` without them — template slots then surface as gaps through `check`, never fabricated. On success, `assign` writes the manifest to `assignment_manifest_path`, prints `{manifest_path, assigned, gaps}`, and exits 0 even when gaps exist. Missing reviewed CUSTOM fill bytes exit 1 with `SITE_MEDIA_DERIVATIVE_MISSING:<page>:<section>:<slot>:<source_path>` on stderr; HALT with that named failure, preserving page, section, slot and source path. An exit 1 from unreadable input halts `VALIDATION_BLOCKED: anti-ai-design-smell: <stderr>`. After a successful assignment, `check` (the checklist's Image slots row) reads the written manifest.
 
 ### Step 1: Run the Checklist
 
@@ -153,6 +153,7 @@ Run directory: [run_dir]
 
 ## HALT Conditions
 
+- `HALT: SITE_MEDIA_DERIVATIVE_MISSING:<page>:<section>:<slot>:<source_path>`
 - `HALT: MISSING_INPUT: <key>`
 - `HALT: VALIDATION_BLOCKED: anti-ai-design-smell: <reason>`
 - `HALT: VALIDATION_FAIL: anti-ai-design-smell`

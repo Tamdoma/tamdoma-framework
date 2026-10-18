@@ -101,7 +101,7 @@ The written `site-media-map.json` is `site-media-map-v1`:
 }
 ```
 
-- `entries` is keyed by `source_identity`: pool `source_path`, bundle `delivered_path`, and video `use_id` for the group record.
+- `entries` is keyed by `source_identity`: pool `source_path`, bundle `delivered_path`, the verbatim reviewed assignment `media_path` (repo-relative, sharing its `delivered_path` url), and video `use_id` for the group record.
 - `url` values are site-root-relative planned destinations (`/media/photos/…`, `/media/videos/<use_id>-<hash8>/…`, `/media/brand/…`); with `offer_slug` bound they carry the `/offers/<slug>/` prefix.
 - `files[]` `url_path` is the same destination without the leading slash, for `public/`-relative checks.
 - Two identities with equal bytes and extension share one `url`; clashing basenames with different bytes get `-<hash8>` disambiguation. The map is deterministic: identical inputs produce byte-identical output.
