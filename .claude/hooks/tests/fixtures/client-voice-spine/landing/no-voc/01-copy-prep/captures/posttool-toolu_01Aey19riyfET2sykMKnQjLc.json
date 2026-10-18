@@ -1,0 +1,25 @@
+{
+  "session_id": "3174cbad-fdf4-45a7-9467-7f8e69f61c4c",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-aed064f7-run-vREJcn-landing-writing-brief-BfUwew-stop-sonnet-5-5-high-neutral-sonnet-5-5-high-no-voc-sonnet-5-5-high-no-voc-approved-sonnet-5-5-high-consumer/3174cbad-fdf4-45a7-9467-7f8e69f61c4c.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "82a4b433-924d-44a4-9fe7-71a57709b0d3",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PostToolUse",
+  "tool_name": "Skill",
+  "tool_input": {
+    "skill": "write-draft-landing-copy",
+    "args": "/.spec/workspaces/landing-pages/orchestrator/handoffs/landing-no-voc-copy-prep-001.json"
+  },
+  "tool_response": {
+    "success": true,
+    "commandName": "write-draft-landing-copy",
+    "status": "forked",
+    "agentId": "a2c0738e928757eab",
+    "result": "HALT: NO_CUSTOMER_WORDS\n\nThe prep route stopped at the customer-words check. I wrote no prep deliverables.\n\n- **Empty research:** `check-voc-research.ts` printed `empty` for `/.spec/shared/business/voc/research.md`. The file has `entries: []`.\n- **Wrong business:** That file is scoped to a different business: a glimmerfold heliograph lantern offer for the Thrennish Tidewarden Guild in Ossendrift Hollow. It has nothing on Ledgerline's month-end close review.\n- **No exception:** The handoff has no `inputs.no_customer_words_approval`, so drafting without customer words isn't allowed.\n- **Other checks:** The handoff, the voice source (`approved-copy.md`) and the campaign, audience and conversion files all passed.\n\nTo unblock, do one of these:\n1. Run `write-research-voc` for the Ledgerline offer, then rerun prep.\n2. Add `no_customer_words_approval` to the handoff (who approved, when, why), then rerun. Prep would then use only the two quotes in `testimonials.md`.\n\nThe log is `/.spec/workspaces/landing-pages/logs/writing/write-draft-landing-copy/2026-10-18-month-end-close-review-no-voc-prep.md`. It records `result: PARTIAL` with the four prep subroutines as unrun. I chose PARTIAL because the log rules say unrun work requires it, and a FAILED result needs complete coverage."
+  },
+  "tool_use_id": "toolu_01Aey19riyfET2sykMKnQjLc",
+  "duration_ms": 23116
+}

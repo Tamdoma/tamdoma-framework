@@ -1,70 +1,60 @@
 # VOC Synthesis: Ledgerline free month-end close review
 
-## Source Status
+**VOC status: absent.** `/.spec/shared/business/voc/research.md` has `entries: []` (check script stdout: `empty`). The file's scope is also a different business (Glimmerfold heliograph lantern recalibration, Quillmere Lantern Annex), so it carries nothing for Ledgerline. Drafting without customer words was approved: operator, 2026-10-18.
 
-**VOC research: ABSENT.**
+Method: Joanna Wiebe's voice-of-customer method (how customers describe the problem, the outcome they want, what they tried, what made them act, what held them back). With no customer quotes, none of those can be filled from customer language. Everything below comes from the campaign brief, audience and conversion files, and is marked as brief-derived. It is not customer wording and must not appear in quotation marks on the page as if a customer said it.
 
-- `check-voc-research.ts` on `/.spec/shared/business/voc/research.md` printed `empty`. The file has `entries: []`.
-- That file is also scoped to a different business (Quillmere Lantern Annex, Glimmerfold heliograph lantern recalibration). It would not apply to Ledgerline even if it held quotes.
-- Approval to draft without customer words: "operator, 2026-10-09, approved drafting without customer words for the landing fixture run" (handoff `inputs.no_customer_words_approval`).
-- The only customer words on record are two testimonials in `/.spec/shared/business/customers/testimonials.md`. Both are about Ledgerline's ongoing service, not the free review.
-- Every other item below comes from the campaign brief, audience notes, business info or approved copy. Those are the client's words and brief inputs, not customer words. No quotation is invented. No customer-voiced objections exist, so objections are labeled hypotheses.
-
-Method: Joanna Wiebe's voice-of-customer method (how customers describe the problem, the outcome they want, what they tried, what made them act, what held them back). With no VOC research, only the problem and outcome parts can be partly answered. "What they tried" and "what made them act" are not covered by any record.
+Sources present: campaign brief, audience, conversion, approved copy (client voice), business info, testimonials file (two short quotes, not in the handoff inputs, see Sticky Phrases). Sources absent: VOC research entries, `voice.md`.
 
 ## Pain Points
 
-Ranked by how directly the campaign states them. Frequency cannot be ranked because there is no VOC data.
+1. Never knowing real food cost and labor percentages until the accountant calls in April (brief `primary_pain`). Highest severity: the owner finds out after the decisions are made.
+2. Doing the books on Sunday nights (brief `target_audience`). Time cost, repeated every month.
+3. Books done by the owner or a general bookkeeper who does not understand food and labor cost (audience file). The numbers exist but are not read in restaurant terms.
 
-1. **Real food cost and labor percentages arrive months late.** "never knowing real food cost and labor percentages until the accountant calls in April" (brief, `primary_pain`). Source type: brief.
-2. **Books are done by the owner on Sunday nights.** "still does the books on Sunday nights" (brief, `target_audience`). Source type: brief. Echoed by the testimonial "I got my Sundays back." (owner, two-location cafe, Portland OR).
-3. **The bookkeeper does not understand food and labor cost.** Audience notes: owners "paying a general bookkeeper who does not understand food and labor cost." Source type: audience notes.
-4. **Prime cost is unknown until the month is over.** Testimonial: "First time in six years I knew my prime cost before the month was over." (owner, taqueria, Austin TX). Source type: customer words.
+Reasoning: rank 1 is the campaign's named pain. Ranks 2 and 3 are the conditions that cause it. No frequency data exists.
 
 ## Desire Statements
 
-1. **Know the numbers while there is time to act.** Approved copy, exact wording: "They were the ones who knew their food cost on Tuesday, not in April." Source type: client voice.
-2. **Know prime cost before the month ends.** Testimonial 1. Source type: customer words.
-3. **Get Sundays back.** Testimonial 2. Source type: customer words.
-4. **Books closed on a schedule.** Approved copy, exact wording: "Your books, closed by the 10th. Every month." Source type: client voice. This describes the ongoing service, not this offer.
+1. Know food cost and labor percentages while the month can still be acted on. Brief-derived. The approved About paragraph (exact wording) says the same outcome in the client's voice, so it is a client line, not a customer one.
+2. Get a clear list of what was wrong and what it cost (the offer itself: a one-page list).
+3. Stop spending Sunday nights on the books (brief-derived, supported only by the testimonials file, see below).
 
-Specific to this offer, the stated outcome is "a one-page list of what was wrong and what it cost" for one past month (brief). Nothing on record says what owners want from the review in their own words.
+Reasoning: no emotional-intensity ranking is possible without customer words. Order follows the offer's actual deliverable.
 
 ## Objection Patterns
 
-All items are hypotheses from the brief and audience notes. None is a customer quote. Ranked by likelihood of blocking the form submit.
+1. "I'm handing a month of my books to a stranger." Highest block (conversion file `friction`). Rebuttal angle: before the form, say exactly what Ledgerline needs, what comes back, and that it is one past month and free. Records are silent on confidentiality, delivery method and follow-up contact, so those cannot be asserted (see section-sequence open items).
+2. "My bookkeeper/accountant already does this." Inferred from the audience file, no source quote. Rebuttal angle: the review is for what a general bookkeeper misses (food and labor cost in restaurant terms), and costs nothing to compare against.
+3. "Free means a sales pitch." Inferred, no source. Rebuttal angle: state what the review delivers (one page, what was wrong, what it cost). Do not promise no follow-up unless the owner supplies it.
 
-1. **"What's the catch with a free review?"** Blocks because the form asks for personal and business details. Rebuttal angle: state exactly what the review is and what comes back: one past month reconciled, one page listing what was wrong and what it cost. Do not claim "no obligation", "no sales call" or "no credit card". No record supports them.
-2. **"I already have a bookkeeper."** Source: audience notes (general bookkeeper who does not understand food and labor cost). Rebuttal angle: Ledgerline works with restaurants only. The review looks at food and labor cost, which the audience notes say the general bookkeeper misses. Do not claim anything about replacing or working beside the current bookkeeper.
-3. **"What do I have to send, and how long does it take?"** Source: the form asks for POS system. Rebuttal angle: name the POS systems Ledgerline works with (Toast, Square, Clover). The records do not state turnaround time or what files the owner must provide. See open gaps.
-4. **"Is this a real company?"** Rebuttal angle: facts from info.md (founded 2019 by Priya Raman, a former restaurant controller, about 140 independent restaurants in 22 states) and the exact-wording about paragraph.
+Reasoning: only objection 1 is in the records. 2 and 3 are common for free offers and flagged as inferred so the writer treats them as hypotheses.
 
 ## Sticky Phrases
 
-Ranked by reuse in hero, proof, CTA and FAQ. Each is used as recorded.
+No customer phrases exist. Do not invent any.
 
-1. **"I got my Sundays back."** (owner, two-location cafe, Portland OR; customer words). Match to the Sunday-night pain. Placement: proof section, or beside the problem section's Sunday-night line. Present as what a client says about Ledgerline, never as a result of the free review.
-2. **"knew my prime cost before the month was over"** (owner, taqueria, Austin TX; customer words, part of the full testimonial). Placement: proof section after mechanism. Prefer the full sentence as recorded. Same limit: about Ledgerline's service, not the review.
-3. **"Your books, closed by the 10th. Every month."** (approved copy, exact wording, client voice). Use whole or not at all. Placement: a Ledgerline descriptor line near the form or in the proof section. It promises the monthly service, so it should not be the headline promise of a one-month review.
-4. **"knew their food cost on Tuesday, not in April"** (inside the exact-wording about paragraph, client voice). Exact wording applies to the paragraph, so use the paragraph whole. Placement: proof or "who runs this" block before the form.
-5. **"until the accountant calls in April"** (brief, `primary_pain`). Placement: problem section. Not customer words.
+Client-voice lines (approved copy, Priya Raman, owner, 2026-09-22), not customer words:
+
+1. "Your books, closed by the 10th. Every month." Exact wording. Describes what Ledgerline does monthly, not what the free review gives. Placement: a supporting line in the solution or mechanism section, never the promise of the review.
+2. About paragraph (exact wording, use whole or not at all). Placement: proof or the section answering "who am I handing this to".
+
+Testimonials file (`/.spec/shared/business/customers/testimonials.md`, marked FIXTURE, never publish): two role-attributed quotes about ongoing service results ("prime cost before the month was over", "got my Sundays back"). They are not about the free review. Placement and handling are in `trust-signal-plan.md`.
 
 ## Synthesis Notes
 
-- **Primary emotional driver:** not knowing the numbers until it is too late to act, plus the cost in weekend hours (Sunday nights).
-- **Language register:** plain owner-operator talk. Food cost, labor, prime cost, books, Sunday, April. Short sentences. No finance jargon beyond what the sources already use.
-- **Trust gap:** no customer words about this review. The two testimonials are role-attributed only (no names), are about the ongoing service, and no guarantee, case study or result for the review is on record. The offer is free, so the trust cost is the form, which asks name, restaurant, POS system and email.
-- **Unexploited angle:** the contrast already in approved copy, "Tuesday, not April", applied to the review: one past month shows what was wrong and what it cost, in dollars the owner can act on. Anchor it on the Sunday-night routine the owner already has.
-- **Open gaps (no record, so no claim):** review turnaround time, what the owner must send, what happens after the review, how restaurant data is handled, whether there is any follow-up contact. The FAQ cannot answer these until the client supplies them.
+- Primary emotional driver: loss of control over money already spent (finding out in April). Brief-derived.
+- Language register: plain, operator-to-operator, restaurant terms (food cost, labor, prime cost, POS). Taken from approved copy and the brief, not from customers.
+- Trust gap: a stranger gets a month of the owner's books. The only available trust assets are a founder background, 140 independent restaurants in 22 states, three POS integrations and two testimonials.
+- Unexploited angle: the review reads one past month, so the owner can check Ledgerline's list against what they already know. Low risk, easy to verify.
+- Recommended before execution: if customer words can be gathered later (client reviews, owner communities), rerun `write-research-voc` and revise the headline, objections and FAQ.
 
-## Proper Noun Allowlist
+### Proper Noun Allowlist
 
-Names and attributions taken from sources only.
+| Name | Source | Use |
+|------|--------|-----|
+| Ledgerline | business info, brief | The business |
+| Priya Raman | approved copy approval line; business info (founder, former restaurant controller, founded 2019) | Owner and founder attribution |
+| Toast, Square, Clover | business info ("Works with Toast, Square and Clover POS data") | POS systems named in the form and mechanism |
 
-| Name or attribution | Source | Allowed use |
-|---|---|---|
-| Ledgerline | info.md | Business name |
-| Priya Raman, owner, founded Ledgerline in 2019, former restaurant controller | info.md, approved-copy.md | Founder/about block |
-| Toast, Square, Clover | info.md ("Works with ... POS data") | Compatibility text only. No logos on record. |
-| "owner, taqueria, Austin TX" | testimonials.md | Attribution for testimonial 1 |
-| "owner, two-location cafe, Portland OR" | testimonials.md | Attribution for testimonial 2 |
+No customer names, credentials or affiliations are on record. Testimonial attribution is role only (owner, taqueria, Austin TX; owner, two-location cafe, Portland OR). Business info claims: about 140 independent restaurants, 22 states. Pricing ($450 per month per location) is on record but stays off the page: the offer is free and the page asks only for the form.

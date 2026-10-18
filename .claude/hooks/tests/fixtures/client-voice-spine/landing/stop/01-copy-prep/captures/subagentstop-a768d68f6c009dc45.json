@@ -1,0 +1,18 @@
+{
+  "session_id": "5df97c75-f72b-4403-9dbd-92f514735b2c",
+  "transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-aed064f7-run-vREJcn-landing-writing-brief-BfUwew-stop-sonnet-5-5-high-neutral-sonnet-5-5-high-no-voc-sonnet-5-5-high-no-voc-approved-sonnet-5-5-high-consumer/5df97c75-f72b-4403-9dbd-92f514735b2c.jsonl",
+  "cwd": "<consumer>",
+  "prompt_id": "9164179e-b5ff-499c-a634-adb8fb58e050",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a768d68f6c009dc45",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "SubagentStop",
+  "stop_hook_active": false,
+  "agent_transcript_path": "/home/ivan/.claude/projects/-var-tmp-akr-1000-6855-aed064f7-run-vREJcn-landing-writing-brief-BfUwew-stop-sonnet-5-5-high-neutral-sonnet-5-5-high-no-voc-sonnet-5-5-high-no-voc-approved-sonnet-5-5-high-consumer/5df97c75-f72b-4403-9dbd-92f514735b2c/subagents/agent-a768d68f6c009dc45.jsonl",
+  "last_assistant_message": "HALT: MISSING_VOICE_SOURCE. I wrote no prep files.\n\n- `/.spec/shared/business/brand/` is empty. Neither `approved-copy.md` nor `voice.md` exists.\n- The handoff has no `inputs.neutral_draft_approval`, so the neutral-draft exception doesn't apply.\n- I didn't run the VOC check or the four prep steps.\n- The log says `result: PARTIAL`, but nothing was produced. The log contract rejects `FAILED` when residue is listed, so I used `PARTIAL`. The log body states the halt.\n\nTo unblock, do one of these, then rerun route `prep`:\n1. Add `approved-copy.md` or `voice.md` under `/.spec/shared/business/brand/`, with an approval line naming the approver, date and scope.\n2. Add `inputs.neutral_draft_approval` to the handoff, naming who approved a plain neutral draft and when.\n\nLog: `/.spec/workspaces/landing-pages/logs/writing/write-draft-landing-copy/2026-10-18-month-end-close-review-stop-prep.md`",
+  "background_tasks": [],
+  "session_crons": []
+}

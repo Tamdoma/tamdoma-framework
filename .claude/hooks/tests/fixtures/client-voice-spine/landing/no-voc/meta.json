@@ -1,27 +1,24 @@
 {
   "case": "no-voc",
-  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts --case happy+stop+neutral+no-voc+no-voc-approved",
-  "source_revision": "50babe689401addae1543f8f250ef2755c7cddd6",
-  "recorded_at": "2026-10-09T08:15:35.465Z",
-  "claude_version": "2.1.294 (Claude Code)",
-  "parent": {
-    "model": "claude-sonnet-5-5",
-    "effort": "high"
-  },
+  "capture_command": "bun .claude/hooks/tests/fixtures/client-voice-spine/scripts/capture-landing.ts --case stop+neutral+no-voc+no-voc-approved",
+  "source_revision": "33c7e262534b6207c2e32ec9fb96764eba6c9eca",
+  "recorded_at": "2026-10-18T00:35:35.812Z",
+  "claude_version": "2.1.302 (Claude Code)",
+  "blueprint": "advertising-landing-page",
   "artifact_root": ".spec (recorded under artifacts/)",
   "workspace": "landing-pages",
   "project": "month-end-close-review",
-  "wireframe_path_note": "copy-prep wireframe_path is the campaign brief path (plan N8); copy-execution uses the prep section-sequence.md",
-  "case_wall_ms": 27782,
+  "case_wall_ms": 30223,
   "sessions": [
     {
       "label": "copy-prep",
       "skill": "write-draft-landing-copy",
-      "route": "prep",
+      "phase": "copy-prep",
       "handoff_rel": ".spec/workspaces/landing-pages/orchestrator/handoffs/landing-no-voc-copy-prep-001.json",
-      "session_id": "bd5c59ca-65a4-4b9c-963a-27f9fa2bb03f",
-      "wall_ms": 27679,
-      "total_cost_usd": 0.24108809999999997,
+      "operator_values": "01-copy-prep/operator-values.json",
+      "session_id": "3174cbad-fdf4-45a7-9467-7f8e69f61c4c",
+      "wall_ms": 30031,
+      "total_cost_usd": 0.24221979999999999,
       "expected_child": {
         "model": "claude-sonnet-5-5",
         "effort": "high"
