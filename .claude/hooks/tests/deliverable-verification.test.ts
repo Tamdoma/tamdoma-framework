@@ -229,12 +229,20 @@ test('unit log outputs resolve relative to the handoff output_dir', () => {
 
   const result = runDeliverableVerification(
     logPath,
-    { skill: 'x', mode: 'direct', inputs: { output_dir: path.relative(process.cwd(), outdir) }, outputs: { log_path: logPath } },
+    {
+      skill: 'x',
+      mode: 'direct',
+      inputs: { output_dir: path.relative(process.cwd(), outdir) },
+      work: { items: [{ unit_id: 'site-1/home' }] },
+      outputs: { log_path: logPath }
+    },
     'x'
   );
 
   expect(rel.endsWith(unitRel)).toBe(true);
+  expect(result.unknown).toEqual([]);
   expect(result.failed).toEqual([]);
+  expect(result.passed).toBe(true);
 });
 
 test('missing handoff output is a structured failure', () => {
