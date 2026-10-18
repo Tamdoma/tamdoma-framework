@@ -543,12 +543,16 @@ export async function runPlan(cli: PlanCli): Promise<string> {
   // input and is excluded.
   const ideasInput: Record<string, CycleIdea[]> = {};
   for (const siteId of affected) ideasInput[siteId] = effectiveIdeas(ledger, siteId);
+  const fitPath: string = join(cli.artifactRoot, '00-network', 'dilutor-eligibility.json');
   const inputHash = sha256(stableJsonForHash({
     config: configRaw,
     pools,
     citations,
     providers,
-    ideas: ideasInput
+    ideas: ideasInput,
+    ...((ledger.update_cycles ?? []).length === 0 ? {
+      dilutor_eligibility_sha256: existsSync(fitPath) ? sha256(readFileSync(fitPath)) : null
+    } : {})
   } as never));
 
   const entryFor = (status: 'completed' | 'failed', outputHash: string, deliverables: string[], error: string | null, siteId: string | null): PhaseLogEntry => ({
