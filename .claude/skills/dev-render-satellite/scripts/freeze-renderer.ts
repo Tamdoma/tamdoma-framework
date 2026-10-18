@@ -123,11 +123,14 @@ async function main(): Promise<number> {
 
 	// Closure files must be committable: an ignore rule masking a frozen file
 	// drops it from every clone while the closure hash still lists it, so the
-	// bundle crashes resolving assets/.claude/... after its chdir. Check
-	// tracked status (or addability) through git check-ignore.
+	// bundle crashes resolving assets/.claude/... after its chdir. A masked
+	// path stays masked after git add -f (check-ignore answers the rule, not
+	// the index), so the failure set is ignored AND not yet tracked; once the
+	// operator force-adds it, the re-run passes.
+	const versionGitPrefix = path.join("renderers", RENDERER_VERSION);
 	const ignored = spawnSync(
 		"git",
-		["check-ignore", ...Object.keys(closure).map((rel) => path.join("renderers", RENDERER_VERSION, rel))],
+		["check-ignore", ...Object.keys(closure).map((rel) => path.join(versionGitPrefix, rel))],
 		{ encoding: "utf8", cwd: SKILL_DIR },
 	);
 	if (ignored.status !== 0 && ignored.status !== 1) {
@@ -136,9 +139,19 @@ async function main(): Promise<number> {
 		);
 		return 1;
 	}
-	if (ignored.status === 0 && ignored.stdout.trim() !== "") {
+	const tracked = spawnSync(
+		"git",
+		["ls-files", versionGitPrefix],
+		{ encoding: "utf8", cwd: SKILL_DIR },
+	);
+	const trackedSet = new Set(tracked.stdout.trim().split("\n"));
+	const masked = ignored.stdout
+		.trim()
+		.split("\n")
+		.filter((name) => name !== "" && !trackedSet.has(name));
+	if (masked.length > 0) {
 		console.error(
-			`HALT: FREEZE_IGNORED_FILES: gitignore masks frozen files; git add -f them or fix the rule:\n${ignored.stdout.trim()}`,
+			`HALT: FREEZE_IGNORED_FILES: gitignore masks frozen files; git add -f them or fix the rule:\n${masked.join("\n")}`,
 		);
 		return 1;
 	}
