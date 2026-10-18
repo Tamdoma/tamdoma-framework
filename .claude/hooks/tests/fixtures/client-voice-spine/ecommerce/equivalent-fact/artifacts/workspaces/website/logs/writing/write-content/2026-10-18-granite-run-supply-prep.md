@@ -2,21 +2,11 @@
 skill: write-content
 result: DONE
 coverage: complete
-units:
-  - unit_id: camp-kitchen
-    result: done
-    outputs: ["/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/camp-kitchen.yaml"]
-  - unit_id: pantry-pack
-    result: done
-    outputs: ["/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/pantry-pack.yaml"]
-    findings: ["Record description says 'Nine shelf-stable meals' while purchase fact is a case of 24 pouches; meal count and serving claim left out of the spec brief."]
-  - unit_id: cooler-tote
-    result: done
-    outputs: ["/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/cooler-tote.yaml"]
-  - unit_id: camp-kit
-    result: done
-    outputs: ["/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/camp-kit.yaml"]
 inventory:
+  - /.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/camp-kitchen.yaml
+  - /.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/pantry-pack.yaml
+  - /.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/cooler-tote.yaml
+  - /.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/camp-kit.yaml
   - /.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/internal-links.yaml
   - /.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/_batch-assignments.yaml
   - /.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/manifest.yaml
@@ -25,35 +15,25 @@ local_plans:
   - prep/init-manifest
 ---
 
-# Prep log: granite-run-supply
+# Prep log: granite-run-supply (ecommerce-prep-001)
 
-Handoff: ecommerce-prep-001. Route: prep. Scope: ECOMMERCE.
+## Executed
+- Step 0: voice sources resolved to `/.spec/shared/business/brand/voice.md`. `brand/approved-copy.md` does not exist, so it is not listed. No neutral-draft approval used.
+- Step 0b: `check-voc-research.ts` returned `usable`. Every spec carries `voc.research_path` `/.spec/shared/business/voc/research.md`.
+- Wireframes (category, product), IA, and meta-mapping read once. 4 specs written: 1 category-page, 3 product-page.
+- Step 2.9: all three product records exist and carry complete `purchase_facts`. `check-purchase-facts.ts` exited 0 for pantry-pack, cooler-tote, camp-kit.
+- Manifest initialised with 4 pending units, 1 batch. `batch-lane.ts fit` exited 0 (`batch=1 pages=3 size=63591`). The candidate was published as `_batch-assignments.yaml`. It replaced a placeholder candidate (`batches: []`) that existed before this run.
 
-## Result
-
-- 4 unit specs written: 1 category-page (camp-kitchen), 3 product-page (pantry-pack, cooler-tote, camp-kit). Prep run id `ecommerce-prep-001` on each.
-- Voice sources: `/.spec/shared/business/brand/voice.md` only. No `approved-copy.md` exists. No neutral draft approval needed.
-- Customer words: `check-voc-research.ts` returned `usable`. `voc/research.md` set as `inputs.voc.research_path` on every spec.
-- Purchase facts: copied verbatim from each product record. `check-purchase-facts.ts` exit 0 for all three product specs.
-- `internal-links.yaml` written: category to 3 products, each product back to the category.
-- Manifest written at the deliverable dir with `blueprint: ecommerce-website`, 4 pending units, 1 batch.
-- `batch-lane.ts fit` exit 0 (`batch=1 pages=3 size=63535`). Candidate renamed to `_batch-assignments.yaml`.
-- Directories created: core-pages, legal-pages, product-pages, category-pages.
+## Skipped by contract
+- Step 2.6c (local framing), Step 5b (area facts), Step 2.8 (legal): not local scope, no legal pages in the IA.
+- `inputs.team`: the ecommerce spec template carries none, and `team/overview.md` is required only for the local and national content types listed in the skill. No team file exists.
 
 ## Data gaps
+- info camp-kitchen, pantry-pack, cooler-tote, camp-kit (`inputs.content_research`): null, no `content_research_path` handed off.
+- info camp-kitchen `category_hierarchy`: the catalog has one category and no parent, so the hierarchy is `["Camp Kitchen"]`.
 
-- info `content_research` is null on all 4 specs (no `content_research_path` in the handoff).
-- warning pantry-pack: record description says "Nine shelf-stable meals" and a two-people-four-days serving claim, while the supplier-sourced sale quantity is a case of 24 pouches. Neither claim is carried by the supplier spec sheet. Both were left out of `product_description_brief` and flagged in `source.notes`. Owner should confirm or correct the record.
-- info `category_hierarchy` for camp-kitchen is `["Camp Kitchen"]`. No root or parent exists in the IA or catalog overview.
-- `inputs.team` omitted. `team/overview.md` is absent, and the HALT applies only to in-scope local and national types, not product or category pages.
-- Step 5b area facts skipped: not local scope.
-
-## Decisions
-
-- Category product entries are carried as prose in `category_description_points`, not a structured product array, to stay clear of `CANONICAL_SOURCE_VIOLATION` (IA owns category membership).
-- Each product's "Ships from Bozeman, MT in N parcel(s)" line from the record's Price section was appended to `product_description_brief`.
-- `product_price` uses the record frontmatter price.
-
-## Prep-failed units
-
-None.
+## Observations for the operator
+- The pantry-pack record says "Nine shelf-stable meals ... two people eat well for four days" while its supplier-sourced sale unit is a case of 24 pouches. The `Nine` and `two people ... four days` claims carry no supplier source. Copied verbatim into `product_description_brief`. The voice file bars quantity claims the spec sheet does not carry, so the writer or reviewer should resolve this.
+- The cooler-tote record says "store at 4-8 °C" (supplier spec) while the cooler-tote customer question asks whether it can sit in a car overnight. The record also says ice keeps overnight in a car in summer. Both are carried as written.
+- The IA carries no explicit link map. `internal_links` follow the wireframe contracts: the category links to each product, each product links back to the category.
+- Meta-mapping descriptions were copied as given.

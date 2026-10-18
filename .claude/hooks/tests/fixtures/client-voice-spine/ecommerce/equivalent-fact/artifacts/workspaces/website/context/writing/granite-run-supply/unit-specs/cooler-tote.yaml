@@ -17,6 +17,7 @@ inputs:
   voice:
     sources: ["/.spec/shared/business/brand/voice.md"]
     neutral_draft_approval: null
+
   voc:
     research_path: "/.spec/shared/business/voc/research.md"
     no_customer_words_approval: null
@@ -49,7 +50,10 @@ inputs:
 
   product_name: "Cooler Tote"
   product_category: "Camp Kitchen"
-  product_description_brief: "A soft cooler that holds a day of chilled food and carries like a duffel. Stiff base, welded liner, and a lid that opens flat so you can reach the bottom without unpacking the whole bag. It holds two 2-litre bottles upright plus a small lidded box, or a full day of prepped ingredients for four people. Ice keeps overnight in a car in summer; it is not a three-day cooler and the product page says so. Ships from Bozeman, MT in one parcel."
+  product_description_brief: |-
+    A soft cooler that holds a day of chilled food and carries like a duffel. Stiff base, welded liner, and a lid that opens flat so you can reach the bottom without unpacking the whole bag.
+
+    It holds two 2-litre bottles upright plus a small lidded box, or a full day of prepped ingredients for four people. Ice keeps overnight in a car in summer; it is not a three-day cooler and the product page says so.
   product_features:
     - "Welded leak-proof liner, drains at one corner"
     - "Rigid base so it stands when loaded"
@@ -61,6 +65,7 @@ inputs:
     Outer: "600D recycled polyester"
     Storage: "store at 4-8 °C"
   product_price: "USD 148.00"
+
   target_word_count: null
 
 source:
@@ -68,9 +73,9 @@ source:
   section: "Page Inventory: Cooler Tote | /products/cooler-tote/ | PRODUCT"
   notes: null
 
+status: pending
+reason: null
+
 batch:
   batch_id: 1
   sequence: 2
-
-status: pending
-reason: null

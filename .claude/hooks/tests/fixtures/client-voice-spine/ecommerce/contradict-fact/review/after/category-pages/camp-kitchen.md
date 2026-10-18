@@ -11,53 +11,40 @@ route: "/categories/camp-kitchen/"
 <!-- section: hero -->
 # Camp Kitchen
 
-Three products, each listed down to what ships in the box.
-
-Pantry food, a cooler tote and a full cooking kit for car campers and overlanders who cook real meals at camp.
-
-Shop the three products below.
-
 Home > Camp Kitchen
+
+Camp kitchen gear for cooking a real meal at camp, with nothing you don't need.
+
+Three products. The box list is the promise.
+
+[Shop the Pantry Pack](/products/pantry-pack/)
 
 <!-- section: category-intro -->
 ## Camp Kitchen at Granite Run Supply
 
-Granite Run Supply is an online camp-kitchen store. We sell direct to campers, with no physical retail.
+Granite Run Supply sells camp kitchen gear direct to campers.
 
-The range is the kit Priya Raman actually cooks on at camp, not the widest catalogue. She buys and tests every product we sell.
-
-### The box list is the promise
-
-Every listing says what ships in the box, down to the sale unit. One customer put it this way: "I got exactly what the page said, right down to the pouch count."
-
-### If it ships in two parcels, we say so
-
-If a bundle ships in two parcels, the page says so before checkout. Another customer wrote: "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought."
+We sell the kit we actually cook on at camp, not the widest catalogue. Every listing says what ships in the box, down to the sale unit. If something ships in two parcels, the listing says so.
 
 <!-- section: product-guide -->
-## Choose Your Camp Kitchen Gear
+## Camp Kitchen Products
 
 ### [Pantry Pack](/products/pantry-pack/)
-
-USD 96.00 per case. Shelf-stable camp meals in pouches, cooked with boiling water only. The sale unit is a case of 24 pouches. Ships from Bozeman, MT in one parcel.
+USD 96.00 per case. Shelf-stable camp meals that need boiling water only. One sale unit is a case of 24 pouches. Ships from Bozeman, MT in one parcel.
 
 ### [Cooler Tote](/products/cooler-tote/)
-
 USD 148.00. A 28-litre soft cooler that carries like a duffel and opens flat. Ice keeps overnight in a car in summer. It is not a three-day cooler. Store at 4-8 °C. Ships from Bozeman, MT in one parcel.
 
 ### [Camp Kitchen Kit](/products/camp-kit/)
-
-USD 329.00 for the bundle. A two-burner stove, a nesting cook set, a folding prep table, a steel utensil roll and a dish tub. One kit per order. The table frame ships in a second parcel.
+USD 329.00 for the bundle. A two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub. One kit per order. The frame ships in a second parcel.
 
 <!-- section: cta -->
-## Start With the Gear You Cook On
-
-Pick a product above and read the full box list before you buy. Start with the [Pantry Pack](/products/pantry-pack/), the [Cooler Tote](/products/cooler-tote/) or the [Camp Kitchen Kit](/products/camp-kit/).
+Pick the piece you are missing, or start with the [Camp Kitchen Kit](/products/camp-kit/).
 
 <!-- METADATA -->
 
 ## Handoff Notes
 
 - Completed: hero, category-intro, product-guide, cta.
-- Decisions: Hook and value proposition lead the hero, breadcrumb follows as plain text because the spec gives a hierarchy but no home route. Customer quotes used verbatim from voc/research.md. Product prices, sale units and parcel counts come only from the unit spec. No subcategories, filters or related categories exist in the spec, so none were written.
-- Open: product grid data source and sort order are not in the spec. Breadcrumb schema: Home > Camp Kitchen.
+- Decisions: H1 is category_name verbatim ("Camp Kitchen"). Product guide uses only the prices, sale units, parcel counts and storage limit in the spec's description points. Voice phrases ("The box list is the promise") are adapted from voice.md tone, not exact wording. No customer quote used on this page.
+- Open: spec provides no subcategories, filter or sort guidance, or related categories, so those parts are not written. Spec lists three internal links, below the subroutine's three-link minimum only if the hero link is not counted; the hero link and cta link repeat existing routes.

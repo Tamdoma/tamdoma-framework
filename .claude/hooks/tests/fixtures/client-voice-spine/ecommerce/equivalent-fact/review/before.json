@@ -3,7 +3,7 @@
   "pages": {
     "category-pages/camp-kitchen.md": {
       "kind": "website",
-      "frontmatter": "---\ncreated: 2026-10-18\nskill: write-content\nstatus: draft\nbusiness: \"Granite Run Supply\"\npage_type: \"category\"\nslug: \"camp-kitchen\"\nroute: \"/categories/camp-kitchen/\"\n---\n",
+      "frontmatter": "---\ncreated: 2026-10-18\nskill: write-content\nstatus: draft\nbusiness: \"Granite Run Supply\"\npage_type: category\nslug: \"camp-kitchen\"\nroute: \"/categories/camp-kitchen/\"\n---\n",
       "section_ids": [
         "hero",
         "category-intro",
@@ -15,7 +15,7 @@
     },
     "product-pages/camp-kit.md": {
       "kind": "website",
-      "frontmatter": "---\ncreated: 2026-10-18\nskill: write-content\nstatus: draft\nbusiness: \"Granite Run Supply\"\npage_type: \"product\"\nslug: \"camp-kit\"\nroute: \"/products/camp-kit/\"\n---\n",
+      "frontmatter": "---\ncreated: 2026-10-18\nskill: write-content\nstatus: draft\nbusiness: \"Granite Run Supply\"\npage_type: product\nslug: \"camp-kit\"\nroute: \"/products/camp-kit/\"\n---\n",
       "section_ids": [
         "product-title",
         "product-description",
@@ -27,7 +27,7 @@
     },
     "product-pages/cooler-tote.md": {
       "kind": "website",
-      "frontmatter": "---\ncreated: 2026-10-18\nskill: write-content\nstatus: draft\nbusiness: \"Granite Run Supply\"\npage_type: \"product\"\nslug: \"cooler-tote\"\nroute: \"/products/cooler-tote/\"\n---\n",
+      "frontmatter": "---\ncreated: 2026-10-18\nskill: write-content\nstatus: draft\nbusiness: \"Granite Run Supply\"\npage_type: product\nslug: \"cooler-tote\"\nroute: \"/products/cooler-tote/\"\n---\n",
       "section_ids": [
         "product-title",
         "product-description",

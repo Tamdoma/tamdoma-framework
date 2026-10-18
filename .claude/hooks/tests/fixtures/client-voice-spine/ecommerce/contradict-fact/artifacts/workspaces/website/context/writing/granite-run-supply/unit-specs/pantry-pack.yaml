@@ -49,7 +49,10 @@ inputs:
 
   product_name: "Pantry Pack"
   product_category: "Camp Kitchen"
-  product_description_brief: "Shelf-stable meals for camp cooking. Boil water, open a pouch, eat. Nothing needs a fridge and nothing needs a pan. Built around what actually gets eaten at camp: breakfast grain pouches, bean and rice dinners, noodle dinners and trail snacks. Ships from Bozeman, MT in one parcel."
+  product_description_brief: |-
+    Nine shelf-stable meals for camp cooking, portioned so two people eat well for four days. Boil water, open a pouch, eat. Nothing needs a fridge and nothing needs a pan.
+
+    The pack is built around what actually gets eaten at camp: breakfast grain pouches, two bean and rice dinners, two noodle dinners, and trail snacks. Swap any pouch for a second of another kind.
   product_features:
     - "One sale unit is a case of 24 pouches"
     - "Shelf stable for 18 months sealed"
@@ -66,12 +69,12 @@ inputs:
 
 source:
   path: "/.temp/ecommerce-inputs/ia/ia.md"
-  section: "Page Inventory: Pantry Pack | /products/pantry-pack/ | PRODUCT"
-  notes: "Record description line 'Nine shelf-stable meals ... two people eat well for four days' and 'Swap any pouch for a second of another kind' not carried: the nine-meal count conflicts with the 24-pouch sale unit and neither line is on the supplier spec sheet."
-
-status: pending
-reason: null
+  section: "Page Inventory: Pantry Pack"
+  notes: "Record Price section: 'USD 96.00 per case. Ships from Bozeman, MT in one parcel.' The record description says 'Nine shelf-stable meals' while the supplier-sourced sale unit is a case of 24 pouches; the sale quantity is the purchase_facts value."
 
 batch:
   batch_id: 1
   sequence: 1
+
+status: pending
+reason: null

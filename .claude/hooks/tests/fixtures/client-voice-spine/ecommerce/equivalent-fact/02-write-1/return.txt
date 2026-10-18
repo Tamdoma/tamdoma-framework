@@ -1,8 +1,3 @@
 DONE
 Log: /.spec/workspaces/website/logs/writing/write-batch/2026-10-18-ecommerce-writing-r1-b1.md
 Coverage: complete
-
-I wrote all four pages (camp-kitchen, pantry-pack, cooler-tote, camp-kit) and the log. The files sit under the consumer directory's `.spec/` tree, because the handoff paths are repo-rooted. The log's `outputs` and `inventory` list the repo-rooted paths.
-
-- **Link count:** each product spec gave only one internal link (Camp Kitchen), so the product pages miss the 3-link target. I did not invent links.
-- **Cooler tote:** the owner should confirm how the 4-8 °C storage fact relates to the "sit in the car overnight" answer. The page only states what the spec says.

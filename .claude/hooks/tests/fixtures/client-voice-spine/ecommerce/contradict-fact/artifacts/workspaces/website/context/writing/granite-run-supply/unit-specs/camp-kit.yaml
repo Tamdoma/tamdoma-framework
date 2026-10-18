@@ -50,7 +50,10 @@ inputs:
 
   product_name: "Camp Kitchen Kit"
   product_category: "Camp Kitchen"
-  product_description_brief: "The whole camp kitchen in one order: a two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub. It is the setup the store cooks on for a week, sized to fit one plastic crate in the truck. The stove packs into the cook set and the table folds to the length of the crate. Utensils are steel, not coated, so nothing flakes into a pan. Ships from Bozeman, MT in two parcels because the table frame travels separately."
+  product_description_brief: |-
+    The whole camp kitchen in one order: a two-burner stove, a nesting cook set for four, a folding prep table, a utensil roll and a dish tub. It is the setup we cook on for a week, sized to fit one plastic crate in the truck.
+
+    The stove packs into the cook set and the table folds to the length of the crate. Utensils are steel, not coated, so nothing flakes into a pan.
   product_features:
     - "Two-burner stove, 8,000 BTU per burner"
     - "Nesting cook set: 2 pots, 1 pan, 4 bowls, 4 cups"
@@ -68,12 +71,12 @@ inputs:
 
 source:
   path: "/.temp/ecommerce-inputs/ia/ia.md"
-  section: "Page Inventory: Camp Kitchen Kit | /products/camp-kit/ | PRODUCT"
-  notes: null
-
-status: pending
-reason: null
+  section: "Page Inventory: Camp Kitchen Kit"
+  notes: "Record Price section: 'USD 329.00 for the bundle. Ships from Bozeman, MT in two parcels because the table frame travels separately.'"
 
 batch:
   batch_id: 1
   sequence: 3
+
+status: pending
+reason: null

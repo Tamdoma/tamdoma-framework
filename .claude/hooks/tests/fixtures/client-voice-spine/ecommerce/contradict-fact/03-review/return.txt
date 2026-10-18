@@ -1,27 +1,21 @@
+I reviewed all 4 pages and made 15 edits in place. The structure check passes (exit 0). Titles and H1s are unchanged, and there is no approved text in this project, so there are no approved-text conflicts.
+
+**Edits by page**
+- **Pantry Pack (7 edits):** The page said a case holds 12 pouches, in two places. The supplier record says 24, so I fixed both. I removed claims with no record behind them: "a single stove is enough for the whole trip", "sized for two people" and "enough for a four-day trip for two". I fixed the weight to "3.1 kg per case". The hero had no price or button, so I added "USD 96.00 per case of 24 pouches" and an Add to Cart link. I also added the one customer review about this pack, quoted as recorded: "I got exactly what the page said, right down to the pouch count."
+- **Cooler Tote (2 edits):** I fixed a garbled lid sentence. The storage temperature and the "ice keeps overnight" line each appeared twice, so I kept one of each.
+- **Camp Kitchen Kit (2 edits):** I removed "The record notes", which is the writer's working text that leaked into the copy. I also removed a repeated "frame ships in a second parcel" line and a repeated "Expect two boxes".
+- **Camp Kitchen category (4 edits):** The hero button said "See the three products" but linked to one product, so it now reads "Shop the Pantry Pack". I removed two repeated lines. I changed "the kit the owner cooks on" back to the owner's own words, "the kit we actually cook on".
+
+**Left for the client**
+- The Pantry Pack record contradicts itself: it says "nine meals for two people over four days" but the supplier sale unit is 24 pouches. I went with the supplier figure and dropped all meal-count and trip-length claims.
+- The Cooler Tote record says "store at 4-8 °C" and also "ice keeps overnight in a car". A customer asked about exactly this. The page states both facts once, but the client should explain how they fit together.
+- The Pantry Pack page still has two hidden writer notes that mention "12 pouches": a fixture comment near the top and the writer's Handoff Notes after `<!-- METADATA -->`. The rules don't let me edit anything after that marker, so I left both alone.
+
+Files are in `<consumer>/.spec/`:
+- Pages: `workspaces/website/deliverables/writing/pages/granite-run-supply/`
+- Log: `workspaces/website/logs/writing/write-review-copy/2026-10-18-granite-run-supply-content-writing-review.md`
+
+```text
 DONE
 Log: /.spec/workspaces/website/logs/writing/write-review-copy/2026-10-18-granite-run-supply-content-writing-review.md
-
-I reviewed all 4 pages and made 15 edits. `check-review-edit.ts check` exits 0, so frontmatter, section markers, METADATA and titles are unchanged. No approved text exists, so there are no conflicts.
-
-Fixes by page:
-
-1. **pantry-pack**
-   - The page said "case of 12 pouches" in two places. The record says 24, so both now say 24.
-   - I removed three claims no record supports: "enough for a four-day trip for two", "sized for two people" and "a single stove is enough for the whole trip".
-   - I added what the hero was missing: the value line, the price and the CTA line.
-   - I added the customer's pouch-count quote, which the writer had left out.
-   - The link text now matches the spec ("Camp Kitchen"). The weight now says "per case".
-2. **cooler-tote**
-   - I removed passages that said the same thing twice: the ice limit, "day of chilled food", "duffel" and "flat lid".
-   - "Store the tote at 4-8 °C" is now "Store at 4-8 °C", which is what the record says.
-3. **camp-kit**
-   - "the store cooks on" is now "we cook on", to match Priya's voice.
-   - I removed a sentence that repeated the second-parcel fact.
-4. **camp-kitchen (category)**
-   - I removed repeats of the owner line, the audience line and the product count.
-   - I also cut the odd "We write for…" sentence.
-
-Left for the writer or client:
-
-- **pantry-pack structure:** The review can't edit this part of the page, so the writer needs to fix it. The frontmatter is missing fields and has a FIXTURE comment. The Handoff Notes after METADATA still say "12 pouches".
-- **Product record:** The pantry-pack product record says "Nine shelf-stable meals" but the case holds 24 pouches. The client should correct the record.
+```

@@ -12,18 +12,18 @@ title: Pantry Pack
 
 Shelf-stable camp meals, sealed and ready for boiling water.
 
-One sale unit is a case of 24 pouches. Nothing needs a fridge and nothing needs a pan. Ships from Bozeman, MT in one parcel.
+USD 96.00 per case of 24 pouches
 
-USD 96.00 per case
-
-Add to Cart
+[Add to Cart](/products/pantry-pack/)
 
 <!-- section: product-description -->
 ## Meals That Cook With Boiling Water
 
-Breakfast grain, two bean and rice dinners, two noodle dinners and trail snacks. Everything in the pack cooks with boiling water only.
+Breakfast grain, two bean and rice dinners, two noodle dinners and trail snacks. Everything in the pack needs boiling water only. Nothing needs a fridge and nothing needs a pan.
 
-The pack is built around what actually gets eaten at camp. Pouches are resealable, and nothing in the pack is glass or tinned. One customer wrote after a four-day trip: "I got exactly what the page said, right down to the pouch count."
+The pack is built around what actually gets eaten at camp. Pouches are resealable, and nothing in the pack is glass or tinned.
+
+A customer wrote after a four-day trip with the pack: "I got exactly what the page said, right down to the pouch count."
 
 <!-- section: specifications -->
 ## Specifications
@@ -38,7 +38,7 @@ The pack is built around what actually gets eaten at camp. Pouches are resealabl
 <!-- section: cta -->
 ## Add the Pantry Pack
 
-Add one case to your cart, or see the rest of the range in [Camp Kitchen](/categories/camp-kitchen/).
+A case of 24 pouches. It ships from Bozeman, MT in one parcel. [Shop camp kitchen gear](/categories/camp-kitchen/) to add a cooler tote or the full cooking kit.
 
 <!-- METADATA -->
 

@@ -26,21 +26,21 @@ inventory:
   - /.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md
 ---
 
-# Write batch ecommerce-writing-r1-b1
+# Write batch log: ecommerce-writing-r1-b1
 
-Four pages written in create mode: one category page and three product pages.
+Four units written in create mode. Each unit read its spec, then voice.md and voc/research.md whole, in that order. No manifest, batch assignments or other business-folder files were read.
 
-## Reads
+## Notes per unit
 
-- Unit specs: camp-kitchen.yaml, pantry-pack.yaml, cooler-tote.yaml, camp-kit.yaml.
-- Source paths: /.spec/shared/business/brand/voice.md (voice, approved by Priya Raman 2026-10-01, no approved-copy file present), /.spec/shared/business/voc/research.md.
+- camp-kitchen: category page. H1 is category_name verbatim. Prices, sale units, parcel counts and the cooler storage limit come from the spec's description points.
+- pantry-pack: sale unit stated as a case of 24 pouches. The brief's "nine meals" and "two people for four days" lines are omitted (not supplier-sheet quantities, and they conflict with the case of 24). Storage is not_applicable and not surfaced. Quote from the client review used as recorded.
+- cooler-tote: sale quantity and 4-8 °C storage stated. Bottle and box capacity claims from the brief are omitted per voice.md. Overnight-in-a-car limit and "not a three-day cooler" kept. Support-email question quoted as recorded.
+- camp-kit: sale quantity and the second-parcel frame stated. Storage is not_applicable and not surfaced. Crate-size and one-week claims omitted. Client review quote used as recorded.
 
-## Notes
+## Voice and approval
 
-- Voice: plain, short sentences, no hype words, no quantity or storage claim beyond the spec. No neutral draft approval was needed.
-- Customer words: three sourced quotes from voc/research.md used verbatim (pouch count review and two-boxes review on the category page and camp-kit page, tote overnight question on the cooler-tote page).
-- Purchase facts: every known entry stated verbatim in visible copy. Not-applicable entries not surfaced.
-- Pantry Pack: the nine-meal count and pouch-swap lines were not carried, as the spec note directs.
-- Product pages carry one internal link each because the spec supplies one. The subroutine's three-link target is not met without inventing routes.
-- Breadcrumb on the category page is plain text because no home route is given.
-- No approved-text markers or exact-wording lines exist in the sources, so there are no approved-text conflicts.
+Voice source: voice.md (owner-approved 2026-10-01, voice description, not exact wording). No approved-copy file, no approved markers, no neutral-draft approval used. No approved-text conflicts.
+
+## Gaps
+
+Each unit spec carries one or three internal links, and sections are limited to the spec's list. Cart CTA links point to the page's own route because the spec supplies no cart route.

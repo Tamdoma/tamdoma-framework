@@ -17,6 +17,7 @@ inputs:
   voice:
     sources: ["/.spec/shared/business/brand/voice.md"]
     neutral_draft_approval: null
+
   voc:
     research_path: "/.spec/shared/business/voc/research.md"
     no_customer_words_approval: null
@@ -40,13 +41,15 @@ inputs:
   category_name: "Camp Kitchen"
   category_hierarchy: ["Camp Kitchen"]
   category_description_points:
-    - "Granite Run Supply sells camp kitchen gear direct to campers online: one category, three products."
-    - "The store sells the kit the owner actually cooks on at camp, not the widest catalogue."
+    - "Granite Run Supply sells camp kitchen gear direct to campers: one category, three products."
+    - "The store sells the kit it actually cooks on at camp, not the widest catalogue."
     - "Every listing says what ships in the box, down to the sale unit."
     - "If a bundle ships in two parcels, the page says so before checkout."
-    - "Pantry Pack: shelf-stable camp meals sold as a case of 24 pouches, cooked with boiling water only, USD 96.00."
-    - "Cooler Tote: a 28-litre soft cooler that carries like a duffel; ice keeps overnight in a car in summer, not three days; store at 4-8 °C; USD 148.00."
-    - "Camp Kitchen Kit: two-burner stove, nesting cook set, folding prep table, utensil roll and dish tub in one order; the frame ships in a second parcel; USD 329.00."
+    - "Audience: car campers and overlanders who cook real meals at camp and buy gear online."
+    - "Pantry Pack: shelf-stable camp meals, sold as a case of 24 pouches. Price USD 96.00. Boiling water only."
+    - "Cooler Tote: a 28-litre soft cooler that carries like a duffel and opens flat. Price USD 148.00. Ice keeps overnight in a car in summer; it is not a three-day cooler. Store at 4-8 °C."
+    - "Camp Kitchen Kit: two-burner stove, nesting cook set for four, folding prep table, utensil roll and dish tub, one kit per order. Price USD 329.00. The frame ships in a second parcel."
+
   target_word_count: null
 
 source:
@@ -54,9 +57,9 @@ source:
   section: "Page Inventory: Camp Kitchen | /categories/camp-kitchen/ | CATEGORY"
   notes: null
 
+status: pending
+reason: null
+
 batch:
   batch_id: 1
   sequence: 0
-
-status: pending
-reason: null

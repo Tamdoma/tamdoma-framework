@@ -26,25 +26,16 @@ inventory:
   - /.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/product-pages/camp-kit.md
 ---
 
-# Write batch ecommerce-writing-r1-b1
+# Write batch log: ecommerce-writing-r1-b1
 
-All four units were written in create mode.
+Four units written in create mode. Voice source: `/.spec/shared/business/brand/voice.md` (owner-approved voice description, no exact wording). Customer words: `/.spec/shared/business/voc/research.md`. Two recorded quotes used as written (pantry-pack, camp-kit).
 
-## Inputs read
+## Purchase facts
 
-- Unit specs: camp-kitchen, pantry-pack, cooler-tote, camp-kit.
-- Voice: /.spec/shared/business/brand/voice.md (owner Priya Raman, approved 2026-10-01, voice description, no exact wording, approved copy none).
-- Customer words: /.spec/shared/business/voc/research.md.
+- pantry-pack: sale unit (case of 24 pouches) stated. Other facts not_applicable, not surfaced.
+- cooler-tote: sale unit (one tote per order) and storage (4-8 °C) stated. Bundle not_applicable.
+- camp-kit: sale unit (one kit per order) and second-parcel frame stated. Storage not_applicable.
 
-## Notes per unit
+## Claims left out
 
-- camp-kitchen: H1 is category_name. Facts come only from category_description_points. No subcategory, filter or related-category data in the spec, so those sections were not written.
-- pantry-pack: wrote only "case of 24 pouches", as the spec note directs. Left out the record's meal count, serving claim and the "swap any pouch" line. One recorded client review quoted as recorded.
-- cooler-tote: known purchase facts stated verbatim ("one tote per order", "store at 4-8 °C"). One recorded support-email question quoted as recorded. Limit stated plainly: overnight in a car in summer, not three days.
-- camp-kit: known purchase facts stated verbatim ("one kit per order", "frame ships in a second parcel"). One recorded client review quoted as recorded.
-
-## Flags
-
-- Product pages carry one internal link each (Camp Kitchen). The spec supplies no more, so the 3-link target is unmet. No link was invented.
-- No neutral-draft or no-customer-words approval was used. Voice and customer words both applied.
-- Cooler-tote: owner should confirm how the 4-8 °C storage fact relates to the car-overnight answer.
+Spec briefs carried claims the voice file bars as not on the supplier spec sheet: pantry-pack "nine meals", pouch-type counts, serving claim; cooler-tote bottle-and-box load and "four people for a day"; camp-kit "a week" and crate fit. Each unit's Handoff Notes lists the omission.

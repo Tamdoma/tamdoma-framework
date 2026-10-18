@@ -1,73 +1,83 @@
 diff --git 1/before/category-pages/camp-kitchen.md 2/after/category-pages/camp-kitchen.md
-index df17d1d..e41c874 100644
+index 23f77ad..782817f 100644
 --- 1/before/category-pages/camp-kitchen.md
 +++ 2/after/category-pages/camp-kitchen.md
-@@ -15,14 +15,14 @@ Home > Camp Kitchen
- 
- Everything you need to cook a real meal at camp, nothing you don't.
- 
--Three products, each listed down to the sale unit: shelf-stable meals, a soft cooler and a full cooking kit.
-+Three products: shelf-stable meals, a soft cooler and a full cooking kit.
- 
--[Shop Camp Kitchen gear](/products/camp-kit/)
-+[Shop the Camp Kitchen Kit](/products/camp-kit/)
- 
+@@ -22,11 +22,11 @@ Shop Camp Kitchen
  <!-- section: category-intro -->
  ## Camp Kitchen at Granite Run Supply
  
--Granite Run Supply sells camp kitchen gear direct to campers online. This category holds three products. We sell the kit we actually cook on at camp, not the widest catalogue.
-+Granite Run Supply sells camp kitchen gear direct to campers online. We sell the kit we actually cook on at camp, not the widest catalogue.
+-Granite Run Supply sells camp kitchen gear direct to campers. This category holds three products, not the widest catalogue. It is the kit we actually cook on.
++Granite Run Supply sells camp kitchen gear direct to campers. It is not the widest catalogue.
  
- Every listing says what ships in the box, down to the sale unit. The box list is the promise. If a bundle ships in two parcels, the page says so before checkout.
+ It is built for car campers and overlanders who cook real meals at camp and buy gear online. That means food that stores without a fridge, a cooler you can carry and open flat, and a stove and cook set that pack down together.
  
+-The box list is the promise. Each page names what ships and the unit you buy. If a bundle ships in two parcels, the page says so before checkout.
++The box list is the promise. If a bundle ships in two parcels, the page says so before checkout.
+ 
+ <!-- section: product-guide -->
+ ## Browse Camp Kitchen
 diff --git 1/before/product-pages/camp-kit.md 2/after/product-pages/camp-kit.md
-index da49191..e265519 100644
+index 6331f90..a6cd3af 100644
 --- 1/before/product-pages/camp-kit.md
 +++ 2/after/product-pages/camp-kit.md
-@@ -22,7 +22,7 @@ Add to Cart
+@@ -22,9 +22,9 @@ Add to Cart
  <!-- section: product-description -->
  ## About Camp Kitchen Kit
  
--This is the setup the owner cooks on for a week. It is sized to fit one plastic crate in the truck. The stove packs into the cook set and the table folds to the length of the crate.
-+This is the setup we cook on for a week. It is sized to fit one plastic crate in the truck. The stove packs into the cook set and the table folds to the length of the crate.
+-This is the setup we cook on. The stove packs into the cook set and the table folds flat. Utensils are steel, not coated, so nothing flakes into a pan.
++This is the setup we cook on. The stove packs into the cook set and the table folds. Utensils are steel, not coated, so nothing flakes into a pan.
  
- ### What is in the box
- - Two-burner stove, 8,000 BTU per burner
-@@ -33,7 +33,7 @@ This is the setup the owner cooks on for a week. It is sized to fit one plastic
- Utensils are steel, not coated, so nothing flakes into a pan.
+-The box list is the promise. If it ships in two parcels, we say so: the frame ships in a second parcel.
++The box list is the promise. If it ships in two parcels, we say so.
  
- ### Ships in two parcels
--The frame ships in a second parcel because the table frame travels separately. Ships from Bozeman, MT. Expect two boxes, not one.
-+The table frame travels separately, so the kit ships from Bozeman, MT in two parcels. Expect two boxes, not one.
+ > "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought."
+ > Customer review, Granite Run Supply review page
+@@ -36,13 +36,11 @@ The box list is the promise. If it ships in two parcels, we say so: the frame sh
+ 2 pots, 1 pan, 4 bowls and 4 cups, in hard-anodised aluminium.
  
- A customer who had been surprised by a split shipment from another store wrote in a review: "Nobody else tells you the bundle arrives in two boxes. That was the reason I bought."
+ ### Folding prep table
+-60 x 40 cm, with a 15 kg load.
++60 x 40 cm. Table load: 15 kg.
+ 
+ ### Steel utensil roll and collapsible dish tub
+ Utensils and cleanup in the same order.
+ 
+-Back to [Camp Kitchen](/categories/camp-kitchen/).
+-
+ <!-- section: specifications -->
+ ## Specifications
+ 
+@@ -61,7 +59,7 @@ Back to [Camp Kitchen](/categories/camp-kitchen/).
+ <!-- section: cta -->
+ ## Order the Camp Kitchen Kit
+ 
+-USD 329.00 for one kit. The frame ships in a second parcel. Browse the rest of [Camp Kitchen](/categories/camp-kitchen/).
++USD 329.00 for one kit. Browse the rest of [Camp Kitchen](/categories/camp-kitchen/).
+ 
+ Add to Cart
  
 diff --git 1/before/product-pages/cooler-tote.md 2/after/product-pages/cooler-tote.md
-index 02fd990..cc8a18d 100644
+index 458cf16..c3845e6 100644
 --- 1/before/product-pages/cooler-tote.md
 +++ 2/after/product-pages/cooler-tote.md
-@@ -13,7 +13,7 @@ route: "/products/cooler-tote/"
+@@ -22,7 +22,7 @@ Add to Cart
+ <!-- section: product-description -->
+ ## About Cooler Tote
  
- A day of chilled food in a soft cooler that carries like a duffel.
+-The lid opens flat, so you reach the bottom without unpacking the whole bag. The base is rigid, so the tote stands when loaded.
++The lid opens flat, so you reach the bottom without unpacking the whole bag.
  
--28 litres, a stiff base, a welded liner and a lid that opens flat. Ice keeps overnight in a car in summer. It is not a three-day cooler.
-+28 litres, a stiff base, a welded liner and a lid that opens flat.
+ Store at 4-8 °C.
  
- USD 148.00
+@@ -38,11 +38,6 @@ No lid flop.
+ ### Shoulder strap and two grab handles
+ Carry it like a duffel.
  
-@@ -28,14 +28,10 @@ The lid opens flat, so you can reach the bottom without unpacking the whole bag.
- Two 2-litre bottles upright plus a small lidded box, or a full day of prepped ingredients for four people.
- 
- ### How long ice lasts
--Ice keeps overnight in a car in summer. It does not keep ice for three days.
+-### How long ice lasts
+-Ice keeps overnight in a car in summer. It is not a three-day cooler.
 -
--A customer asked before a weekend trip: "Does the tote have to go straight in a fridge, or can it sit in the car overnight?" Store the tote at 4-8 °C. For overnight in a car in summer, ice keeps, as above.
-+A customer asked before a weekend trip: "Does the tote have to go straight in a fridge, or can it sit in the car overnight?" Ice keeps overnight in a car in summer. It does not keep ice for three days. Store the tote at 4-8 °C.
+-Back to [Camp Kitchen](/categories/camp-kitchen/).
+-
+ <!-- section: specifications -->
+ ## Specifications
  
- ### Built to carry and drain
- - Welded leak-proof liner that drains at one corner
--- Rigid base
--- Lid that opens flat, no lid flop
- - Shoulder strap and two grab handles
- 
- One tote per order. Ships from Bozeman, MT in one parcel. Back to [Camp Kitchen](/categories/camp-kitchen/).

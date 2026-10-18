@@ -12,17 +12,17 @@
     "--dangerously-skip-permissions"
   ],
   "cwd": "<consumer>",
-  "session_id": "ec36f4e5-b911-4f54-94f5-ed498b401e1a",
+  "session_id": "178a4166-0318-4eec-be52-6be55dcb4d40",
   "dispatches": [
     {
-      "session_id": "ec36f4e5-b911-4f54-94f5-ed498b401e1a",
+      "session_id": "178a4166-0318-4eec-be52-6be55dcb4d40",
       "skill": "write-content",
       "handoff_path": "/.spec/workspaces/website/orchestrator/handoffs/ecommerce-prep-001.json",
-      "tool_use_id": "toolu_01LGBz52ahDG24WB6n6tznLw",
-      "agent_id": "a6e8540b519db55c1",
+      "tool_use_id": "toolu_013LDDnA2w6mugS5MLj8BugT",
+      "agent_id": "afda9192548cccbb4",
       "child_transcript_path": "transcript-child.jsonl",
-      "dispatched_at": "2026-10-18T10:07:00.340Z",
-      "stopped_at": "2026-10-18T10:08:53.948Z"
+      "dispatched_at": "2026-10-18T10:31:26.833Z",
+      "stopped_at": "2026-10-18T10:32:58.450Z"
     }
   ]
 }

@@ -1,17 +1,14 @@
 DONE
 Log: /.spec/workspaces/website/logs/writing/write-content/2026-10-18-granite-run-supply-prep.md
 
-Prep is complete. `batch-lane.ts fit` passed (`batch=1 pages=3 size=63535`), so the candidate was published as `_batch-assignments.yaml`. I did not validate the log's frontmatter with the log-facts parser, because it needs a context argument I didn't set up.
+I wrote 4 unit specs (1 category page, 3 product pages), the internal links map and the manifest, and published `_batch-assignments.yaml` after the fit check passed. `batch-lane.ts fit` exited 0 with one batch of 4 units. The manifest has all 4 units pending.
 
-- **Specs:** 4 unit specs (1 category page, 3 product pages) plus `internal-links.yaml`, under `/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/`.
-- **Manifest:** `/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/manifest.yaml`, 4 pending units in 1 batch.
-- **Voice and customer words:** The only voice source is `voice.md`, since there is no `approved-copy.md`. The customer-words check returned `usable`, so no approvals were needed.
-- **Purchase facts:** `check-purchase-facts.ts` exited 0 for all three product specs.
-- **No halts:** No unit was marked failed, and no HALT fired.
+- **Product records:** All three product records carry complete `purchase_facts`. `check-purchase-facts.ts` exited 0 for each.
+- **Customer words:** `check-voc-research.ts` returned `usable`, so every spec points at `voc/research.md`.
+- **Voice:** Only `voice.md` is listed as a voice source, because `brand/approved-copy.md` doesn't exist.
+- **Placeholder replaced:** The batch candidate that existed before this run was a placeholder (`batches: []`). I overwrote it.
+- **Skipped steps:** The local framing, area facts and legal steps don't apply here. The ecommerce spec template has no team block, so I didn't add one.
+- **Pantry pack record:** It says "Nine shelf-stable meals ... two people eat well for four days", but its supplier-sourced sale unit is a case of 24 pouches. The voice file bars quantity claims the spec sheet doesn't carry. I copied the description verbatim, so the writer or reviewer needs to resolve it. It's noted in the log.
+- **Internal links:** The IA has no link map. I followed the wireframe contracts: the category links to each product, and each product links back to the category.
 
-**Decision for you:** The Pantry Pack record's description says "Nine shelf-stable meals" and gives a two-people-four-days serving claim. Its supplier-sourced sale unit is a case of 24 pouches. I left the meal count and serving claim out of that spec's description and flagged it in `source.notes`. Priya should confirm or correct the record.
-
-**Smaller gaps:**
-- `content_research` is null on all four specs, because the handoff gave no research path.
-- `category_hierarchy` for Camp Kitchen is just `["Camp Kitchen"]`, since no parent exists in the IA.
-- `inputs.team` is omitted, because `team/overview.md` is absent and the HALT only applies to local and national page types.
+Specs and the published batch file are in `/.spec/workspaces/website/context/writing/granite-run-supply/unit-specs/`. The manifest is `/.spec/workspaces/website/deliverables/writing/pages/granite-run-supply/manifest.yaml`.
