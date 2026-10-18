@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -107,6 +107,40 @@ test('required gallery images cannot have blank media targets', () => {
     expect(result.stderr).toBe('');
     expect(result.status).toBe(1);
     expect(result.stdout).toContain('gallery unresolved-ref images[0].url=');
+  });
+});
+
+test('canonical published SectionImage targets and aliases resolve without checking metadata as paths', () => {
+  withLandingFixture((root: string): void => {
+    const file: string = join(root, 'data/landing.json');
+    const page: { sections: { gallery: { images: { slot: string; alt: string; source: string }[] } } } =
+      JSON.parse(readFileSync(file, 'utf8'));
+    const image: { slot: string; src: string; alt: string; source: string; treatment: { objectFit: string } } = {
+      slot: page.sections.gallery.images[0].slot,
+      src: '/media/photos/ledgerline-desk.png',
+      alt: page.sections.gallery.images[0].alt,
+      source: page.sections.gallery.images[0].source,
+      treatment: { objectFit: 'cover' },
+    };
+    const asset: string = join(root, 'public/media/photos/ledgerline-desk.png');
+    mkdirSync(join(root, 'public/media/photos'), { recursive: true });
+    cpSync(join(root, 'public/photos/ledgerline-desk.png'), asset);
+    writeFileSync(file, JSON.stringify({
+      ...page,
+      sections: {
+        ...page.sections,
+        gallery: { ...page.sections.gallery, images: [image], image },
+      },
+    }));
+    const valid: SpawnSyncReturns<string> = checkLanding(root);
+    expect(valid.stderr).toBe('');
+    expect(valid.stdout).toBe('');
+    expect(valid.status).toBe(0);
+    rmSync(asset);
+    const missing: SpawnSyncReturns<string> = checkLanding(root);
+    expect(missing.stderr).toBe('');
+    expect(missing.status).toBe(1);
+    expect(missing.stdout).toContain('unresolved-ref images[0].src=');
   });
 });
 
