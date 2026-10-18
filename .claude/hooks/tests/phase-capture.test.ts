@@ -34,7 +34,7 @@ import type { SessionRecord } from '../../workflow/scripts/lib/session-trace';
 const REPO = join(import.meta.dir, '..', '..', '..');
 const WS_REL = '.spec/workspaces/landing-pages';
 const HANDOFF_REL = WS_REL + '/orchestrator/handoffs/landing-research-001.json';
-const PREP_HANDOFF_REL = WS_REL + '/orchestrator/handoffs/landing-prep-missing-copy-prep-001.json';
+const EXEC_HANDOFF_REL = WS_REL + '/orchestrator/handoffs/landing-execution-missing-copy-execution-001.json';
 const BUSINESS_REL = '.spec/shared/business';
 
 const LANDING_TARGET = { workspace: 'landing-pages', blueprint: 'advertising-landing-page', bindings: { offer_slug: 'month-end-close-review' } };
@@ -84,19 +84,14 @@ const RESEARCH_VALUES = {
   },
 };
 
-const PREP_VALUES_NO_WIREFRAME = {
-  objective: 'Prepare the landing page conversion brief for the Ledgerline free month-end close review.',
-  route: 'prep',
-  inputs: {
-    offer_description: "a free month-end close review. Ledgerline reconciles one past month of the restaurant's books and sends back a one-page list of what was wrong and what it cost.",
-    target_audience: 'the owner-operator of one or two independent restaurants who still does the books on Sunday nights.',
-    primary_pain: 'never knowing real food cost and labor percentages until the accountant calls in April.',
-    cta_goal: 'form submit (name, restaurant, POS system, email).',
-    output_path: '/' + WS_REL + '/deliverables/writing/landing-page-copy/' + PROJECT,
-  },
+// Mirrors the recorded execution-missing operator-values.json: the execution
+// route carries only outputs; every input resolves from the blueprint.
+const EXEC_VALUES_NO_PREP = {
+  objective: 'Write the Ledgerline free month-end close review landing page copy from the prepared packet.',
+  route: 'execution',
   outputs: {
     deliverable_dir: '/' + WS_REL + '/deliverables/writing/landing-page-copy/' + PROJECT + '/',
-    log_path: '/' + WS_REL + '/logs/writing/write-draft-landing-copy/' + date() + '-' + PROJECT + '-prep.md',
+    log_path: '/' + WS_REL + '/logs/writing/write-draft-landing-copy/' + date() + '-' + PROJECT + '-execution-missing-execution.md',
   },
 };
 
@@ -184,25 +179,35 @@ describe('phase-capture captureStage', () => {
     }
   });
 
-  test('copy-prep draft without the wireframe ask-user value stops MISSING before launch, naming the field', async () => {
-    seed(consumer, [BUSINESS_REL + '/voc/research.md', WS_REL + '/deliverables/writing/landing-page-copy/' + PROJECT + '/']);
+  test('copy-execution draft without the prep packet stops MISSING before launch, naming the field', async () => {
+    // The execution handoff resolves section_sequence_path from the skill's
+    // produces declaration; the business inputs exist, the prep packet does
+    // not, so the draft reports it MISSING and no session launches. Mirrors
+    // the recorded execution-missing case.
+    seed(consumer, [
+      BUSINESS_REL + '/voc/research.md',
+      BUSINESS_REL + '/campaigns/brief.md',
+      BUSINESS_REL + '/goals/audience.md',
+      BUSINESS_REL + '/goals/conversion.md',
+      WS_REL + '/deliverables/writing/landing-page-copy/' + PROJECT + '/',
+    ]);
     const calls = { launch: [] as unknown[] };
     const spec: StageSpec = {
-      label: 'copy-prep',
+      label: 'copy-execution',
       skill: 'write-draft-landing-copy',
-      phase: 'copy-prep',
+      phase: 'copy-execution',
       project: PROJECT,
-      handoffRel: PREP_HANDOFF_REL,
-      operatorValues: PREP_VALUES_NO_WIREFRAME,
+      handoffRel: EXEC_HANDOFF_REL,
+      operatorValues: EXEC_VALUES_NO_PREP,
       stageArtifacts: [],
     };
     const result = await captureStage(consumer, LANDING_TARGET, spec, { launch: fakeLaunch(calls) });
     expect(result.status).toBe('stopped');
     expect(result.report.status).toBe('MISSING');
     const names = result.report.missing_fields.map((f) => f.key);
-    expect(names).toContain('wireframe_path');
+    expect(names).toContain('section_sequence_path');
     expect(calls.launch.length).toBe(0);
-    expect(existsSync(join(consumer.root, PREP_HANDOFF_REL))).toBe(false);
+    expect(existsSync(join(consumer.root, EXEC_HANDOFF_REL))).toBe(false);
   });
 
   test('an ambiguous draft never launches (synthetic report through the launch gate)', async () => {
@@ -221,8 +226,8 @@ describe('phase-capture captureStage', () => {
       skill: 'write-draft-landing-copy',
       phase: 'copy-prep',
       project: PROJECT,
-      handoffRel: PREP_HANDOFF_REL,
-      operatorValues: PREP_VALUES_NO_WIREFRAME,
+      handoffRel: EXEC_HANDOFF_REL,
+      operatorValues: EXEC_VALUES_NO_PREP,
       stageArtifacts: [],
     };
     const result = await captureStage(consumer, LANDING_TARGET, spec, { launch: fakeLaunch(calls), draft: () => ambiguousReport });

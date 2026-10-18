@@ -80,13 +80,13 @@ const cases: LaneCase[] = [
     },
     prose: (target) => ({
       file: path.join(target, 'landing-page.md'),
-      from: "It's Sunday night. You run one or two restaurants, and you're back in the books.",
-      to: "It's Sunday night. You run one or two restaurants, and you are back in the books again.",
+      from: "It's Sunday night. The restaurant is closed, you're tired, and you're still doing the books.",
+      to: "It's Sunday night. The restaurant is closed, you're tired, and you are still doing the books.",
     }),
     brk: (target) => ({
       file: path.join(target, 'landing-page.md'),
-      from: '### Page Title\nFree Month-End Close Review for Independent Restaurants',
-      to: '### Page Title\nFree Close Review for Independent Restaurants',
+      from: '**Page Title:** Free Month-End Close Review for Independent Restaurants',
+      to: '**Page Title:** Free Close Review for Independent Restaurants',
     }),
     finding: 'REVIEW_EDIT_FINDING page_title_changed landing-page.md',
   },
