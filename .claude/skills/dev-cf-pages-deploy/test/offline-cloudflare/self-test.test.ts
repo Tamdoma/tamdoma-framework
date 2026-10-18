@@ -114,8 +114,11 @@ describe("offline cloudflare seam", () => {
     expect(version.stdout).toContain("4.54.0");
     expect(version.exitCode).toBe(0);
 
+    // whoami has no production caller since account-access; it fails
+    // recording-missing rather than replaying the retained refusal recording.
     const whoami = await wrangler(installed, ["whoami", "--json"]);
-    expect(JSON.parse(whoami.stdout).account_id).toBe("acc-1");
+    expect(whoami.exitCode).not.toBe(0);
+    expect(whoami.stderr).toContain("recording-missing");
 
     const configPath = join(installed.bin_dir, "..", "wrangler.toml");
     await writeFile(configPath, 'name = "net-worker-1"\ncompatibility_date = "2026-06-14"\n');
@@ -188,14 +191,12 @@ describe("offline cloudflare seam", () => {
     expect(unmatched.some((call) => call.kind === "dns" && call.detail.includes("nowhere.invalid"))).toBe(true);
   });
 
-  test("wrangler delete removes a worker", async () => {
+  test("wrangler delete has no production caller and fails recording-missing", async () => {
     const installed = await install("delete");
-    const configPath = join(installed.bin_dir, "..", "wrangler.toml");
-    await writeFile(configPath, 'name = "net-worker-1"\n');
-    await wrangler(installed, ["deploy", "--config", configPath]);
     const deleted = await wrangler(installed, ["delete", "--name", "net-worker-1"]);
-    expect(deleted.exitCode).toBe(0);
-    expect(await readOfflineWorkers(installed)).toHaveLength(0);
+    expect(deleted.exitCode).not.toBe(0);
+    expect(deleted.stderr).toContain("recording-missing");
+    expect(await readOfflineWorkers(installed)).toHaveLength(1);
   });
 
   test("argv --preload loads the offline transport from a path with space, #, % and +", async () => {
