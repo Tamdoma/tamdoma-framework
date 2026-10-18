@@ -290,8 +290,13 @@ const readCrawlArtifacts = (crawlRoot: string, binding: RunBinding): CrawlArtifa
   if (manifest.run_id !== binding.runId) {
     throw new Error(`Crawl run manifest field 'run_id' mismatch: ${JSON.stringify({ runDir: crawlRoot, expected: binding.runId, found: manifest.run_id ?? null })}`);
   }
-  const manifestOrigin = new URL(manifest.site).origin;
   const targetOrigin = new URL(binding.targetUrl).origin;
+  let manifestOrigin: string | null = null;
+  try {
+    manifestOrigin = new URL(manifest.site).origin;
+  } catch {
+    manifestOrigin = null;
+  }
   if (manifestOrigin !== targetOrigin) {
     throw new Error(`Crawl run manifest field 'site' mismatch: ${JSON.stringify({ runDir: crawlRoot, expected: binding.targetUrl, found: manifest.site })}`);
   }
