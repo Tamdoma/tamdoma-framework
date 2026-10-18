@@ -20,6 +20,7 @@ import {
   type NetworkLedger,
   type PhaseLogEntry,
   type PlanConfig,
+  type SatelliteHostingPoolEntry,
   type SiteLedger
 } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
@@ -59,6 +60,25 @@ interface InitUpdateCycle {
   sites: InitCycleSite[];
 }
 
+// One hosting account frozen per site on the fresh path: the label pinned into
+// the config and the pool account_id it resolves to.
+interface HostingAssignment {
+  site_id: string;
+  cf_hosting_label: string;
+  account_id: string;
+}
+
+function groupByAccount<T extends { site_id: string; account_id: string | undefined }>(assignments: T[]): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const assignment of assignments) {
+    if (assignment.account_id === undefined) continue;
+    const group = groups.get(assignment.account_id);
+    if (group === undefined) groups.set(assignment.account_id, [assignment]);
+    else group.push(assignment);
+  }
+  return groups;
+}
+
 const USAGE = 'bun init.ts --config <path> --control-root <dir> --artifact-root <dir> [--now <iso>] [--handoff-network-id <id>]';
 
 function parseFlags(args: string[]): Record<string, string> {
@@ -90,7 +110,7 @@ export async function runInit(cli: InitCli): Promise<string> {
   const now = cli.now ?? new Date().toISOString();
   const config = JSON.parse(await readFile(cli.config, 'utf8')) as unknown;
   assertValidSatelliteConfig(config, cli.config);
-  const configHash = sha256(stableJsonForHash(config as never));
+  let configHash = sha256(stableJsonForHash(config as never));
   const networkId = config.network_id;
 
   if (cli.handoffNetworkId !== undefined && cli.handoffNetworkId !== networkId) {
@@ -106,6 +126,20 @@ export async function runInit(cli: InitCli): Promise<string> {
     if (recordedHash !== configHash) {
       throw new Error('HALT: CONFIG_HASH_MISMATCH: ' + ledgerPath + ': recorded ' + recordedHash + ' != config ' + configHash);
     }
+    // Non-blocking: an existing ledger may already share accounts across sites.
+    // Surface it on stderr and leave the write path alone.
+    const pool = config.infrastructure?.cf_hosting_pool ?? [];
+    const ledgerAssignments = ledger.sites.map((site) => {
+      const pooled = site.cf_hosting_label === undefined
+        ? undefined
+        : pool.find((entry) => entry.cf_hosting_label === site.cf_hosting_label);
+      return { site_id: site.site_id, account_id: pooled?.account_id ?? site.cf_account_id };
+    });
+    for (const [accountId, shared] of groupByAccount(ledgerAssignments)) {
+      if (shared.length >= 2) {
+        process.stderr.write('INIT_HOSTING_SHARING: account ' + accountId + ': ' + shared.map((site) => site.site_id).join(',') + '\n');
+      }
+    }
     const configSiteIds = new Set(config.sites.map((site) => site.site_id));
     const tracked = ledger.sites.filter((site) => configSiteIds.has(site.site_id));
     const allTerminal = tracked.length === config.sites.length
@@ -117,6 +151,57 @@ export async function runInit(cli: InitCli): Promise<string> {
     }
     return ledgerPath;
   }
+
+  // Freeze one distinct hosting account per site into the config before hashing,
+  // so the ledger, the phase-log input_hash and the persona seeds all hash the
+  // labeled config every later consumer reads back.
+  const pool = config.infrastructure?.cf_hosting_pool ?? [];
+  const distinctPoolAccounts = new Set(pool.map((entry) => entry.account_id));
+  if (distinctPoolAccounts.size < config.sites.length) {
+    throw new Error('HALT: INIT_HOSTING_POOL_EXHAUSTED: ' + networkId + ': infrastructure.cf_hosting_pool has '
+      + distinctPoolAccounts.size + ' distinct account_id for ' + config.sites.length + ' sites');
+  }
+  const pinned = new Map<string, SatelliteHostingPoolEntry>();
+  const reservedAccounts = new Set<string>();
+  for (const site of config.sites) {
+    const label = config.per_site_overrides.find((override) => override.site_id === site.site_id)?.overrides.cf_hosting_label;
+    if (label === undefined) continue;
+    const entry = pool.find((candidate) => candidate.cf_hosting_label === label);
+    if (entry === undefined) {
+      throw new Error('HALT: INVALID_HOSTING_LABEL: ' + site.site_id + ': ' + label + ' is not in infrastructure.cf_hosting_pool');
+    }
+    pinned.set(site.site_id, entry);
+    reservedAccounts.add(entry.account_id);
+  }
+  const hosting: HostingAssignment[] = config.sites.map((site) => {
+    const explicit = pinned.get(site.site_id);
+    if (explicit !== undefined) {
+      return { site_id: site.site_id, cf_hosting_label: explicit.cf_hosting_label, account_id: explicit.account_id };
+    }
+    const fresh = pool.find((entry) => !reservedAccounts.has(entry.account_id));
+    if (fresh === undefined) {
+      throw new Error('HALT: INIT_HOSTING_POOL_EXHAUSTED: ' + site.site_id + ': no unreserved account_id left in infrastructure.cf_hosting_pool');
+    }
+    reservedAccounts.add(fresh.account_id);
+    return { site_id: site.site_id, cf_hosting_label: fresh.cf_hosting_label, account_id: fresh.account_id };
+  });
+  for (const [accountId, shared] of groupByAccount(hosting)) {
+    if (shared.length < 2) continue;
+    throw new Error('HALT: INIT_HOSTING_ACCOUNT_COLLISION: account ' + accountId + ': '
+      + shared.map((assignment) => assignment.site_id + ' (' + assignment.cf_hosting_label + ')').join(', '));
+  }
+  const labeledConfig = structuredClone(config);
+  for (const assignment of hosting) {
+    const override = labeledConfig.per_site_overrides.find((entry) => entry.site_id === assignment.site_id);
+    if (override === undefined) {
+      labeledConfig.per_site_overrides.push({ site_id: assignment.site_id, overrides: { cf_hosting_label: assignment.cf_hosting_label } });
+    } else {
+      override.overrides.cf_hosting_label = assignment.cf_hosting_label;
+    }
+  }
+  assertValidSatelliteConfig(labeledConfig, cli.config);
+  await writeJsonAtomic(cli.config, labeledConfig);
+  configHash = sha256(stableJsonForHash(labeledConfig as never));
 
   const sites: SiteLedger[] = config.sites.map((site) => {
     const domain = effectiveSiteDomain(config, site.site_id);
