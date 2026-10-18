@@ -204,11 +204,11 @@ function completeFor(dispatch: SkillDispatch, logPath: string, effortEvidence?: 
   });
 }
 
-function skillInvocation(skillName: string | null, opts: { phase?: string; handoffPath?: string | null } = {}): NormalizedInvocation {
+function skillInvocation(skillName: string | null, opts: { phase?: string; handoffPath?: string | null; handoffSkill?: string } = {}): NormalizedInvocation {
   const handoff: ParsedHandoff | null = opts.handoffPath || opts.phase !== undefined
     ? {
         id: 'inv-handoff',
-        skill: skillName ?? '',
+        skill: opts.handoffSkill ?? skillName ?? '',
         mode: opts.phase !== undefined ? 'blueprint' : 'direct',
         ...(opts.phase !== undefined ? { phase: opts.phase } : {}),
         inputs: {},
@@ -381,6 +381,76 @@ describe('verification-gate-failure effort failures', () => {
     expect(message).toContain('dev-a');
     expect(message).not.toContain('sess-1:t2');
     expect(message).not.toContain(SKILL);
+  });
+});
+
+// --------------------------------------------------------------------------
+// Checker complaints: the rerun exemption must see the worker a slot
+// dispatch renders (handoff.skill), not only the invoked slot name. Seeded
+// via the same recordDeliverableOutcome path that wrote the live complaint
+// the replay deadlocked on: worker skill + phase + dispatch handoff.
+// --------------------------------------------------------------------------
+
+function seedCheckerComplaint(over: { skill?: string; phase?: string; dispatch?: string } = {}): string {
+  const id = 'checker-complaint-' + Math.random().toString(36).slice(2, 8);
+  mutateHookStateStrict((state) => {
+    state.triage_problems = state.triage_problems || {};
+    state.triage_problems[id] = {
+      problem_id: id,
+      kind: 'checker',
+      location: 'checker:deliverable-verification:' + id,
+      obligation: 'seo/site-2/04-content/pages/x.md',
+      phase: over.phase ?? 'content-writing',
+      skill: over.skill ?? 'write-satellite-batch',
+      dispatch: over.dispatch ?? '.spec/handoffs/b4.json',
+      effect: 'verification failed (placeholder text): x.md',
+      recommendation: 'fix',
+      evidence: 'verification of /.spec/writing/logs/b4.md failed',
+      uncertainty: '',
+      evidence_revision: 'rev-' + id,
+      scope: { obligations: ['seo/site-2/04-content/pages/x.md'], artifact_revision: 'rev-' + id },
+      acceptable: true,
+    };
+  });
+  return id;
+}
+
+describe('verification-gate-failure checker complaints', () => {
+  test('open complaint blocks an unrelated skill', () => {
+    seedCheckerComplaint();
+    const result = rule.run(skillInvocation('dev-c'), PRE_CTX);
+    expect(result.blocks.length).toBe(1);
+    expect(result.blocks[0].code).toBe('verification-gate');
+    expect(result.blocks[0].message).toContain('Checker complaint');
+  });
+
+  test('complaint admits a direct rerun of its worker skill in the same phase', () => {
+    seedCheckerComplaint();
+    const result = rule.run(skillInvocation('write-satellite-batch', { phase: 'content-writing' }), PRE_CTX);
+    expect(result.blocks.length).toBe(0);
+  });
+
+  test('complaint admits a slot rerun rendering the complained worker', () => {
+    seedCheckerComplaint();
+    // meta-batch-slot-N is the invoked skill; the handoff it renders names
+    // write-satellite-batch as handoff.skill. Before the handoff-skill
+    // candidate this reroute was blocked and the batch lane deadlocked.
+    const result = rule.run(skillInvocation('meta-batch-slot-6', {
+      phase: 'content-writing',
+      handoffPath: '.spec/handoffs/b4.json',
+      handoffSkill: 'write-satellite-batch',
+    }), PRE_CTX);
+    expect(result.blocks.length).toBe(0);
+  });
+
+  test('complaint still blocks a slot rerender in a different phase', () => {
+    seedCheckerComplaint({ phase: 'content-writing' });
+    const result = rule.run(skillInvocation('meta-batch-slot-6', {
+      phase: 'reviewed-render',
+      handoffPath: '.spec/handoffs/b4.json',
+      handoffSkill: 'write-satellite-batch',
+    }), PRE_CTX);
+    expect(result.blocks.length).toBe(1);
   });
 });
 
