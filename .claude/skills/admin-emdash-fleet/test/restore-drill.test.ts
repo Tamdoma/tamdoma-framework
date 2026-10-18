@@ -296,6 +296,7 @@ const input = (overrides: Partial<DrillInput> = {}): DrillInput => ({
   buildCommand: "bun run build",
   workersDevSubdomain: SUBDOMAIN,
   runId: RUN_ID,
+  location: "eeur",
   ...overrides,
 });
 
@@ -499,6 +500,31 @@ describe("criterion 1 and 2: the drill", () => {
     world.store.set(`${BACKUP_BUCKET}/_runner/backup/${WORKER}.json`, Buffer.from(JSON.stringify(runRecord(RUN_ID, { status: "failed", manifest_key: null, error: { code: "X", message: "y" } }))));
     await expect(runDrill(makeDeps(), input({ runId: undefined }))).rejects.toBeInstanceOf(DeployHalt);
     expect(repoRunner.calls.filter((args) => args.includes("create"))).toEqual([]);
+  });
+});
+
+describe("d1-location (criterion 3)", () => {
+  test("the drill creates its D1 with --location <hint> and records the hint in the evidence", async () => {
+    const evidence = await runDrill(makeDeps(), input());
+
+    expect(evidence.status).toBe("passed");
+    const createArgs = repoRunner.calls.find((args) => args[0] === "d1" && args[1] === "create");
+    expect(createArgs).toEqual(["d1", "create", DRILL, "--location", "eeur"]);
+    expect(readEvidence().d1_location).toBe("eeur");
+  });
+
+  test("an input with no location halts INVALID_CONFIG naming worker.emdash.location before the manifest read and every create", async () => {
+    const error = await runDrill(makeDeps(), input({ location: undefined })).then(
+      () => { throw new Error("expected location refusal"); },
+      (caught: Error) => caught,
+    );
+
+    expect(error).toBeInstanceOf(DeployHalt);
+    expect((error as DeployHalt).code).toBe("INVALID_CONFIG");
+    expect((error as DeployHalt).message).toContain("worker.emdash.location");
+    expect(repoRunner.calls).toEqual([]);
+    expect(gitCalls).toEqual([]);
+    expect(readEvidence().error?.code).toBe("INVALID_CONFIG");
   });
 });
 
