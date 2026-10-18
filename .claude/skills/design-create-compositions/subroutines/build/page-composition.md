@@ -213,7 +213,7 @@ Write to `output_path/custom/[slug].json`:
 }
 ```
 
-Every `cta`-role section (a `shape: "cta"` section or one whose `content_atoms` carry `role: 'cta'`) binds an action prop: `ctaHref`/`href`/`link` for a link CTA (a real route or a real same-page fragment such as `#form-cta`), `action`/`submit*` for a form component — Gate 13's `action-missing` rule fails a cta-role section whose `shown` lists none. A needs-creation map entry's declared fields are its starting contract, not its ceiling: the composition defines the action prop the component build implements.
+Every `cta`-role section (a `shape: "cta"` section or one whose `content_atoms` carry `role: 'cta'`) binds an action prop: `ctaHref`/`href`/`link` for a link CTA (a real route or a real same-page fragment such as `#form-cta`), `action`/`submit*` for a form component — Gate 13's `action-missing` rule fails a cta-role section whose `shown` lists none. A needs-creation map entry's declared fields are its starting contract, not its ceiling: the composition defines the action prop the component build implements. A prop listed in `shown` always carries a value in `props` (`blank-shown` fails otherwise); when the copy gives no form delivery endpoint, the form `action` binds a literal self-post (`/<offer_slug>` or `/<offer_slug>#<form anchor>`) and delivery stays `UNVERIFIED`, never an unbound shown prop.
 
 `content_source` accepts three forms: a single writer section ID, an ordered non-empty list of writer section IDs rendered in list order, or the literal `"props"` for a props-only section fed by its resolved `props`. Multi-source and props-only sections declare a `consumer` field for their consumer ID; a single-source section defaults to its bare source ID.
 
