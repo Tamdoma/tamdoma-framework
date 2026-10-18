@@ -1091,7 +1091,7 @@ async function runAstroPhase(bc: BlueprintConsumer, spec: {
       launchError = (error as Error).message;
     }
     acceptOpenCheckerProblems(bc);
-    if (record === null || await waitForConsumerFile(bc, spec.logRel.startsWith('/') ? spec.logRel : '/' + spec.logRel, 15)) break;
+    if (record === null || await waitForConsumerFile(bc, logRel, 15)) break;
     // No run log landed: the session's Skill call was blocked by a late
     // checker complaint accepted above. Retry the dispatch once.
   }
