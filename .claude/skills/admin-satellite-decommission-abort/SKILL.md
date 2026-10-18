@@ -33,7 +33,7 @@ The command receives `network_id` as `$ARGUMENTS`.
 ## Process
 
 1. Require network state `tearing_down` or `cooldown`.
-2. Invoke `admin-satellite-network-decommission` with action `abort`. Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and invoke through the `Skill` tool with the handoff path as the argument.
+2. Invoke `admin-satellite-network-decommission` with action `abort`. Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` using `--mode direct` and invoke through the `Skill` tool with the handoff path as the argument.
 3. Preserve the teardown audit trail.
 4. Regenerate STATUS.html after the transition. Draft that refresh handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` using `--mode direct` and invoke through the `Skill` tool with the handoff path as the argument. A refresh failure is its own failure: report it with the reported code, keep the recorded teardown outcome, and never repeat teardown for a refresh-only failure.
 
