@@ -11,9 +11,14 @@ import { assertTransition, transitionSite, updateLedgerAtomic, updateSite } from
 import { renderProjectName } from "../scripts/libraries/project-name";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
 import { parseWranglerVersion } from "../scripts/libraries/wrangler-runner";
-import { runPerPitchDeploy, runPerSiteDeploy, updateDeployIndex } from "../scripts/deploy-core";
-import { requestCloudflareWorkersApi } from "../../_shared/libraries/cf-workers-deploy";
-import { createFixture, createRendererFixture } from "./_helpers/site-fixture";
+import { runPerPitchDeploy, runPerSiteDeploy, runSingleSiteDeploy, reconcilePendingSite, updateDeployIndex } from "../scripts/deploy-core";
+import { requestCloudflareWorkersApi, renderWorkersStaticAssetsConfig } from "../../_shared/libraries/cf-workers-deploy";
+import { createFixture, createRendererFixture, type Fixture } from "./_helpers/site-fixture";
+import { treeHash } from "../../_shared/libraries/tree-hash";
+import { buildRecordFileHash, currentBuildInputHashes, writeBuildRecord } from "../../_shared/libraries/build-record";
+import { updateNetworkLedger } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
+import { BUILD_DIST_PATH, BUILD_REPORT_PATH } from "../scripts/libraries/paths";
+import type { DeployPending } from "../scripts/libraries/contracts";
 
 let lookupImpl: (hostname: string, options?: unknown) => Promise<unknown[]> = async () => [{ address: "203.0.113.1", family: 4 }];
 mock.module("node:dns/promises", () => ({ lookup: (hostname: string, options?: unknown) => lookupImpl(hostname, options) }));
@@ -1036,4 +1041,283 @@ test("pitch deploy rejects workers.dev host whose first label differs from proje
   process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
   await expect(runPerPitchDeploy(handoffPath)).rejects.toThrow("INVALID_HANDOFF");
   expect(existsSync(path.join(pitchRoot, "deploy", "wrangler.jsonc"))).toBe(false);
+});
+
+// url-serving leaf (brief criterion 1): the satellite caller emits
+// html_handling "drop-trailing-slash" while the shared writer's unset input
+// keeps pitch and the Workers deploy skill byte-identical.
+test("satellite wrangler config carries drop-trailing-slash assets handling", async () => {
+  const fixture = await createRendererFixture("url-serving-config", { dryRun: true });
+  await runPerSiteDeploy(fixture.handoffPath);
+  const config = JSON.parse(await readFile(path.join(fixture.siteRoot, "09-deploy", "wrangler.jsonc"), "utf8")) as {
+    routes: Array<{ pattern: string; custom_domain: boolean }>;
+    workers_dev: boolean;
+    assets: Record<string, string>;
+  };
+  expect(config.assets).toEqual({
+    directory: path.join(fixture.siteRoot, "07-build", "dist"),
+    not_found_handling: "404-page",
+    html_handling: "drop-trailing-slash",
+  });
+  expect(config.routes).toEqual([{ pattern: "site-1.example.test", custom_domain: true }]);
+  expect(config.workers_dev).toBe(false);
+  // The unset input emits no html_handling: pitch and dev-cf-workers-deploy
+  // callers pass nothing and stay byte-identical.
+  const unset = renderWorkersStaticAssetsConfig({
+    workerName: "probe",
+    compatibilityDate: "2026-06-14",
+    assetsDirectory: "/tmp/dist",
+    customDomains: [],
+    workersDev: true,
+  });
+  expect("html_handling" in unset.assets).toBe(false);
+  expect(unset.assets).toEqual({ directory: "/tmp/dist", not_found_handling: "404-page" });
+});
+
+// url-serving leaf (brief criterion 5): a two-page emitted site lets the
+// smoke URL be told apart from the liveness fetch of "/".
+const SMOKED_PAGES: Record<string, string> = {
+  "/": '<!doctype html><title>site-1</title><link rel="canonical" href="https://site-1.example.test/"><a href="/about">About</a>',
+  "/about": '<!doctype html><title>about</title><link rel="canonical" href="https://site-1.example.test/about"><a href="/">Home</a>',
+};
+
+const writeSmokedSite = async (fixture: Fixture): Promise<void> => {
+  const dist = path.join(fixture.siteRoot, "07-build", "dist");
+  await mkdir(path.join(dist, "about"), { recursive: true });
+  await writeFile(path.join(dist, "index.html"), SMOKED_PAGES["/"]);
+  await writeFile(path.join(dist, "about", "index.html"), SMOKED_PAGES["/about"]);
+  await writeFile(
+    path.join(dist, "sitemap.xml"),
+    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+      + '  <url><loc>https://site-1.example.test/</loc></url>\n'
+      + '  <url><loc>https://site-1.example.test/about</loc></url>\n'
+      + '</urlset>\n',
+  );
+  const distHash = await treeHash(dist, []);
+  await writeFile(path.join(fixture.siteRoot, BUILD_REPORT_PATH), `${JSON.stringify({ output_dist_hash: distHash }, null, 2)}\n`);
+  await writeBuildRecord(fixture.siteRoot, {
+    _schema_version: "1.0.0",
+    site_id: "site-1",
+    renderer_version: "1.0.0",
+    site_url: "https://site-1.example.test",
+    dist_tree_hash: distHash,
+    input_hashes: await currentBuildInputHashes(fixture.siteRoot),
+    built_at: "2026-05-09T00:00:00.000Z",
+  });
+  await updateNetworkLedger(fixture.ledgerPath, (ledger) => ({
+    ...ledger,
+    phase_log: [
+      {
+        phase: "site-render",
+        site_id: "site-1",
+        started_at: "2026-05-09T00:00:00.000Z",
+        completed_at: "2026-05-09T00:00:01.000Z",
+        status: "completed",
+        input_hash: "",
+        output_hash: distHash,
+        deliverables: [],
+        error: null,
+      },
+    ],
+  }));
+};
+
+// Local HTTP answers for the deployed site: 200 with the emitted bytes per
+// path, or the given override. requests records site-host fetches so smoke
+// coverage is observable.
+const serveSmokedSite = (overrides: Record<string, { status: number; html?: string; location?: string }> = {}) => {
+  const requests: string[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+    if (url.hostname === "api.cloudflare.com") {
+      if (url.pathname.includes("/workers/scripts")) {
+        const count = Number(process.env.WRANGLER_PROJECT_COUNT ?? "0");
+        return new Response(JSON.stringify({ success: true, result: Array.from({ length: count }, (_, index) => ({ id: `existing-${index}` })) }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ success: true, result: { status: "active" } }), { status: 200 });
+    }
+    if (url.hostname !== "site-1.example.test") return new Response("unexpected host", { status: 500 });
+    requests.push(url.pathname);
+    const override = overrides[url.pathname];
+    if (override !== undefined) {
+      return new Response(override.html ?? "", {
+        status: override.status,
+        headers: { "content-type": "text/html", ...(override.location === undefined ? {} : { location: override.location }) },
+      });
+    }
+    const html = SMOKED_PAGES[url.pathname];
+    if (html === undefined) return new Response("missing", { status: 404 });
+    return new Response(html, { status: 200, headers: { "content-type": "text/html" } });
+  }) as typeof fetch;
+  return requests;
+};
+
+const deployErrorAt = async (siteRoot: string): Promise<{ error_code: string; error_message: string } | null> => {
+  for (const entry of await readdir(siteRoot)) {
+    if (!entry.startsWith("09-deploy")) continue;
+    const text = await readFile(path.join(siteRoot, entry, "deploy_error.json"), "utf8").catch(() => null);
+    if (text !== null) return JSON.parse(text) as { error_code: string; error_message: string };
+  }
+  return null;
+};
+
+// url-serving leaf (brief criterion 5): the per-site success path records
+// smoke evidence and a redirecting emitted URL stops it before live.
+test("per-site deploy records url smoke evidence and a redirect halts before live", async () => {
+  const green = await createRendererFixture("url-smoke-green");
+  await writeSmokedSite(green);
+  process.env.PATH = `${green.binDir}${path.delimiter}${process.env.PATH}`;
+  const seen = serveSmokedSite();
+  const log = await runPerSiteDeploy(green.handoffPath);
+  const ledger = JSON.parse(await readFile(green.ledgerPath, "utf8")) as { sites: Array<{ current_state: string }> };
+  expect(ledger.sites[0].current_state).toBe("live");
+  expect(log.url_smoke).toMatchObject({ skipped: false, urls_checked: 2 });
+  expect(seen).toContain("/about");
+
+  const red = await createRendererFixture("url-smoke-red");
+  await writeSmokedSite(red);
+  process.env.PATH = `${red.binDir}${path.delimiter}${process.env.PATH}`;
+  serveSmokedSite({ "/about": { status: 307, location: "https://site-1.example.test/about" } });
+  await expect(runPerSiteDeploy(red.handoffPath)).rejects.toThrow("URL_SMOKE_FAILED");
+  const redLedger = JSON.parse(await readFile(red.ledgerPath, "utf8")) as { sites: Array<{ current_state: string }> };
+  expect(redLedger.sites[0].current_state).toBe("deploying");
+  const deployError = await deployErrorAt(red.siteRoot);
+  expect(deployError?.error_code).toBe("URL_SMOKE_FAILED");
+  expect(deployError?.error_message).toContain("/about");
+  expect(deployError?.error_message).toContain("307");
+});
+
+// url-serving leaf (brief criterion 5): a finished attempt's saved receipt is
+// reused only with url smoke evidence; without it the smoke reruns.
+const seedFinishedAttempt = async (fixture: Fixture, withSmoke: boolean): Promise<DeployPending> => {
+  const pending: DeployPending = {
+    attempt_id: "attempt-url-smoke",
+    prior_state: "domain_ready",
+    previous_version_id: null,
+    attempted_dist_tree_hash: await treeHash(path.join(fixture.siteRoot, BUILD_DIST_PATH), []),
+    attempted_build_record_hash: await buildRecordFileHash(fixture.siteRoot),
+    worker_name: "test-network-2026-q2-site-1",
+    started_at: "2026-05-09T00:00:00.000Z",
+    uploaded_version_id: null,
+  };
+  await mkdir(path.join(fixture.siteRoot, "09-deploy"), { recursive: true });
+  await writeFile(path.join(fixture.siteRoot, "09-deploy", "deploy_pending.json"), `${JSON.stringify(pending, null, 2)}\n`);
+  const priorLog = {
+    _schema_version: "1.1.0",
+    _deploy_run_id: "deploy-prior-url-smoke",
+    _deployer_skill_version: "1.0.0",
+    _wrangler_version: "4.54.0",
+    _deploy_log_parser_version: "1.0.0",
+    site_id: "site-1",
+    network_id: "test-network-2026-q2",
+    dry_run: false,
+    cf_hosting_label: "pool-a",
+    cf_account_id: "acc-1",
+    cf_account_id_env: "CF_TEST_ACCOUNT_ID",
+    cf_api_token_env: "CF_TEST_API_TOKEN",
+    hosting_platform: "cloudflare_workers",
+    cf_pages_project_name: null,
+    cf_worker_name: "test-network-2026-q2-site-1",
+    _deployment_id: "812cb61d-1f28-499b-a4ff-2dd591675a3c",
+    cf_pages_preview_url: null,
+    domain: "site-1.example.test",
+    live_url: "https://site-1.example.test/",
+    _deployed_dist_tree_hash: pending.attempted_dist_tree_hash,
+    _deployed_build_record_hash: pending.attempted_build_record_hash,
+    deploy_at_planned: null,
+    deploy_at_actual: "2026-05-09T00:00:00.000Z",
+    quota_check: { project_count: 1, hard_limit: 25, warn_threshold_pct: 80, warning: null },
+    liveness_check: { skipped: false, attempts: 1, status_code: 200, url: "https://site-1.example.test/", title: "site-1", duration_seconds: 0 },
+    ...(withSmoke ? { url_smoke: { skipped: false, urls_checked: 2, duration_seconds: 1 } } : {}),
+    wrangler_invocations: [],
+    iso_timestamp: "2026-05-09T00:00:00.000Z",
+  };
+  await writeFile(path.join(fixture.siteRoot, "09-deploy", "deploy_log.json"), `${JSON.stringify(priorLog, null, 2)}\n`);
+  return pending;
+};
+
+test("a saved receipt is reused only with url smoke evidence", async () => {
+  const evidence = await createRendererFixture("receipt-with-smoke");
+  await writeSmokedSite(evidence);
+  process.env.PATH = `${evidence.binDir}${path.delimiter}${process.env.PATH}`;
+  await seedFinishedAttempt(evidence, true);
+  const seenWith = serveSmokedSite();
+  await runSingleSiteDeploy(evidence.handoffPath, { network: true });
+  const withLedger = JSON.parse(await readFile(evidence.ledgerPath, "utf8")) as { sites: Array<{ current_state: string }> };
+  expect(withLedger.sites[0].current_state).toBe("live");
+  expect(seenWith.filter((request) => request === "/about")).toHaveLength(0);
+
+  const missing = await createRendererFixture("receipt-without-smoke");
+  await writeSmokedSite(missing);
+  process.env.PATH = `${missing.binDir}${path.delimiter}${process.env.PATH}`;
+  const pending = await seedFinishedAttempt(missing, false);
+  const seenWithout = serveSmokedSite({ "/about": { status: 307, location: "https://site-1.example.test/about" } });
+  await expect(runSingleSiteDeploy(missing.handoffPath, { network: true })).rejects.toThrow("URL_SMOKE_FAILED");
+  expect(seenWithout).toContain("/about");
+  const withoutLedger = JSON.parse(await readFile(missing.ledgerPath, "utf8")) as { sites: Array<{ current_state: string }> };
+  expect(withoutLedger.sites[0].current_state).toBe("deploying");
+  expect(existsSync(path.join(missing.siteRoot, "09-deploy", "deploy_pending.json"))).toBe(true);
+  // Reconciling an activated pending hits the same finish path: the recorded
+  // active version matches uploaded_version_id, then the smoke still halts.
+  process.env.WRANGLER_REPLAY_CASE = "p1-deployments-status-deployed";
+  await expect(reconcilePendingSite(missing.handoffPath, { ...pending, uploaded_version_id: "1b473161-d513-4ea6-9eac-b33bae0b8ea8" })).rejects.toThrow("URL_SMOKE_FAILED");
+  delete process.env.WRANGLER_REPLAY_CASE;
+});
+
+// url-serving leaf (brief criterion 5): a saved liveness follow-up rerun also
+// runs the smoke before reaching live.
+test("the liveness follow-up rerun runs the smoke before live", async () => {
+  const fixture = await createRendererFixture("follow-up-smoke");
+  await writeSmokedSite(fixture);
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  await mkdir(path.join(fixture.siteRoot, "09-deploy"), { recursive: true });
+  const skippedLog = {
+    _schema_version: "1.1.0",
+    _deploy_run_id: "deploy-prior-skipped",
+    _deployer_skill_version: "1.0.0",
+    _wrangler_version: "4.54.0",
+    _deploy_log_parser_version: "1.0.0",
+    site_id: "site-1",
+    network_id: "test-network-2026-q2",
+    dry_run: false,
+    cf_hosting_label: "pool-a",
+    cf_account_id: "acc-1",
+    cf_account_id_env: "CF_TEST_ACCOUNT_ID",
+    cf_api_token_env: "CF_TEST_API_TOKEN",
+    hosting_platform: "cloudflare_workers",
+    cf_pages_project_name: null,
+    cf_worker_name: "test-network-2026-q2-site-1",
+    _deployment_id: "812cb61d-1f28-499b-a4ff-2dd591675a3c",
+    cf_pages_preview_url: null,
+    domain: "site-1.example.test",
+    live_url: "https://site-1.example.test/",
+    _deployed_dist_tree_hash: await treeHash(path.join(fixture.siteRoot, BUILD_DIST_PATH), []),
+    deploy_at_planned: null,
+    deploy_at_actual: "2026-05-09T00:00:00.000Z",
+    quota_check: { project_count: 1, hard_limit: 25, warn_threshold_pct: 80, warning: null },
+    liveness_check: { skipped: true, reason: "operator requested liveness follow-up" },
+    url_smoke: { skipped: true, reason: "operator requested liveness follow-up" },
+    wrangler_invocations: [],
+    iso_timestamp: "2026-05-09T00:00:00.000Z",
+  };
+  await writeFile(path.join(fixture.siteRoot, "09-deploy", "deploy_log.json"), `${JSON.stringify(skippedLog, null, 2)}\n`);
+  await updateNetworkLedger(fixture.ledgerPath, (ledger) => ({
+    ...ledger,
+    sites: ledger.sites.map((site) => ({ ...site, current_state: "deploying" })),
+    phase_log: [...ledger.phase_log, {
+      phase: "09-deploy",
+      site_id: "site-1",
+      started_at: "2026-05-09T00:00:00.000Z",
+      completed_at: "2026-05-09T00:00:01.000Z",
+      status: "failed",
+      input_hash: "",
+      output_hash: "",
+      deliverables: [],
+      error: "LIVENESS_SKIPPED",
+    }],
+  }));
+  serveSmokedSite({ "/about": { status: 307, location: "https://site-1.example.test/about" } });
+  await expect(runPerSiteDeploy(fixture.handoffPath)).rejects.toThrow("URL_SMOKE_FAILED");
+  const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { sites: Array<{ current_state: string }> };
+  expect(ledger.sites[0].current_state).toBe("deploying");
 });

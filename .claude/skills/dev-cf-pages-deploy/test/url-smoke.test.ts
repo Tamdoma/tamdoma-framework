@@ -1,0 +1,151 @@
+import { afterEach, expect, test } from "bun:test";
+import { cp, mkdtemp, readdir, readFile, rm, writeFile } from "fs/promises";
+import os from "os";
+import path from "path";
+import { checkUrlSmoke } from "../subroutines/validation/url-smoke";
+import type { NetworkConfig } from "../scripts/libraries/contracts";
+
+// Real renderer output (fixture-network site-1 dist, 18 pages) with its
+// emitted site origin rewritten to the smoke origin so local answers can use
+// the file bytes unchanged.
+const SOURCE_DIST = path.resolve(
+  import.meta.dir,
+  "../../../workspaces/seo/satellite-network/test/fixture-network/sites/site-1/07-build/dist",
+);
+const ORIGIN = "https://smoke.test";
+const SOURCE_ORIGIN = "https://valleyrouteplumbing.example";
+
+const config: NetworkConfig = {
+  network_id: "smoke-test",
+  infrastructure: { cf_hosting_pool: [] },
+};
+
+const roots: string[] = [];
+afterEach(async () => {
+  for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
+});
+
+const walkFiles = async (dir: string): Promise<string[]> => {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const files: string[] = [];
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) files.push(...(await walkFiles(full)));
+    else files.push(full);
+  }
+  return files;
+};
+
+const makeDist = async (name: string): Promise<string> => {
+  const root = await mkdtemp(path.join(os.tmpdir(), `url-smoke-${name}-`));
+  roots.push(root);
+  const dist = path.join(root, "dist");
+  await cp(SOURCE_DIST, dist, { recursive: true });
+  for (const file of await walkFiles(dist)) {
+    const text = await readFile(file, "utf8").catch(() => null);
+    if (text === null || !text.includes(SOURCE_ORIGIN)) continue;
+    await writeFile(file, text.replaceAll(SOURCE_ORIGIN, "smoke.test"));
+  }
+  return dist;
+};
+
+// Local HTTP answers: every emitted URL on the smoke host is served the real
+// dist bytes; overrides fake the pre-fix redirect or a doctored page.
+type Override = { status: number; html?: string; location?: string };
+
+const serveDist = (dist: string, overrides: Record<string, Override> = {}) => {
+  const seen: string[] = [];
+  const fetcher = async (input: RequestInfo | URL): Promise<Response> => {
+    const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+    if (url.hostname !== "smoke.test") {
+      return new Response("unexpected host", { status: 500 });
+    }
+    seen.push(`${url.origin}${url.pathname}`);
+    const override = overrides[url.pathname];
+    if (override !== undefined) {
+      return new Response(override.html ?? "", {
+        status: override.status,
+        headers: {
+          "content-type": "text/html",
+          ...(override.location === undefined ? {} : { location: override.location }),
+        },
+      });
+    }
+    const file = url.pathname === "/"
+      ? path.join(dist, "index.html")
+      : path.join(dist, url.pathname.slice(1), "index.html");
+    const html = await readFile(file, "utf8").catch(() => null);
+    if (html === null) return new Response("missing", { status: 404 });
+    return new Response(html, { status: 200, headers: { "content-type": "text/html" } });
+  };
+  return { fetch: fetcher as typeof fetch, seen };
+};
+
+// Expected emitted set derived from the dist itself: every <dir>/index.html
+// becomes a page route; 404.html is a file name, not a route.
+const expectedRoutes = async (dist: string): Promise<string[]> => {
+  const files = await walkFiles(dist);
+  return files
+    .filter((file) => file.endsWith(`${path.sep}index.html`))
+    .map((file) => {
+      const rel = path.relative(dist, path.dirname(file)).split(path.sep).join("/");
+      return rel === "" ? "/" : `/${rel}`;
+    })
+    .sort();
+};
+
+test("the smoke fetches every emitted page URL exactly once", async () => {
+  const dist = await makeDist("coverage");
+  const { fetch, seen } = serveDist(dist);
+  const result = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config }, { fetch });
+  expect(result.skipped).toBe(false);
+  const routes = await expectedRoutes(dist);
+  expect(routes.length).toBeGreaterThan(10);
+  expect([...new Set(seen)].sort()).toEqual(routes.map((route) => `${ORIGIN}${route}`).sort());
+  expect(seen).toHaveLength(routes.length);
+});
+
+test("a redirecting emitted URL halts the smoke naming the URL and status", async () => {
+  const dist = await makeDist("redirect");
+  const broken = "/custom-shower-systems-and-body-sprays/pie-allen";
+  const { fetch } = serveDist(dist, {
+    [broken]: { status: 307, location: `${ORIGIN}${broken}` },
+  });
+  const error = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config }, { fetch }).then(
+    () => { throw new Error("expected the smoke to halt"); },
+    (thrown) => thrown as Error,
+  );
+  expect(error.message).toContain("URL_SMOKE_FAILED");
+  expect(error.message).toContain(broken);
+  expect(error.message).toContain("307");
+});
+
+test("a page whose canonical is not itself halts the smoke", async () => {
+  const dist = await makeDist("canonical");
+  const page = "/products-we-use";
+  const file = path.join(dist, "products-we-use", "index.html");
+  const doctored = (await readFile(file, "utf8")).replace(
+    `<link rel="canonical" href="${ORIGIN}${page}">`,
+    `<link rel="canonical" href="${ORIGIN}/other-page">`,
+  );
+  const { fetch } = serveDist(dist, { [page]: { status: 200, html: doctored } });
+  const error = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config }, { fetch }).then(
+    () => { throw new Error("expected the smoke to halt"); },
+    (thrown) => thrown as Error,
+  );
+  expect(error.message).toContain("URL_SMOKE_FAILED");
+  expect(error.message).toContain(page);
+});
+
+test("a dist with no emitted page URLs halts the smoke", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "url-smoke-empty-"));
+  roots.push(root);
+  const dist = path.join(root, "dist");
+  await cp(path.join(SOURCE_DIST, "404.html"), path.join(dist, "404.html"));
+  const { fetch } = serveDist(dist);
+  const error = await checkUrlSmoke({ distPath: dist, origin: ORIGIN, config }, { fetch }).then(
+    () => { throw new Error("expected the smoke to halt"); },
+    (thrown) => thrown as Error,
+  );
+  expect(error.message).toContain("URL_SMOKE_EMPTY");
+});
