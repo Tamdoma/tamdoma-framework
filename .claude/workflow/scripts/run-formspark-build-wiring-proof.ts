@@ -2642,6 +2642,104 @@ realCase('site-form-marker', async (root) => {
   }
 });
 
+// --- real-site-form-marker-final -------------------------------------------
+// Criterion 2's named rejection: a final built page that retains
+// action="formspark" against a matching declaration (same route, real
+// endpoint action) and a ready receipt must fail form-integration validation
+// by name. The page and declaration are identical to the compliant shape
+// except the rendered action attribute.
+realCase('site-form-marker-final', async (root) => {
+  const assertions: RealAssert[] = [];
+  const bc = await ensureBlueprintConsumer({
+    root,
+    workspace: 'website',
+    blueprint: 'website/local-business-website',
+  });
+  plantCallLogShim(bc.consumer.root);
+  try {
+    const spec: PlantSpec = {
+      siteRel: 'website/f3-marker-final',
+      projectName: 'f3-marker-final',
+      workspace: 'website',
+      siteUrl: REAL_SITE_URL,
+      pages: SITE_PAGES,
+      businessData: SITE_BUSINESS,
+      analytics: false,
+    };
+    wipeCaseResidue(bc.consumer.root, bc.workspace, spec.siteRel, spec.projectName);
+    plantCallLogShim(bc.consumer.root);
+    plantFixtureProject(bc, spec);
+    seedReceipt(bc, [{
+      key: 'site/contact',
+      form_id: RETAINED_FORMS['site/contact'].form_id,
+      botpoison_public_key: RETAINED_FORMS['site/contact'].botpoison_public_key,
+      owner: 'site',
+    }]);
+    consumerWrite(bc, FORMS_YAML_REL(bc.workspace), yaml.dump({
+      $schema: 'forms-config-v1',
+      generated: '2026-10-10',
+      forms: [{
+        provider: 'formspark',
+        form_key: 'site/contact',
+        form_id: RETAINED_FORMS['site/contact'].form_id,
+        name: 'Fixture contact',
+        owner: 'site',
+        action: 'https://submit-form.com/' + RETAINED_FORMS['site/contact'].form_id,
+        source: '/contact/',
+        source_ref: '/.spec/shared/business/integrations/formspark.yaml',
+        thank_you_path: '/thank-you/',
+        spam_protection: 'botpoison',
+      }],
+    }));
+    // The final page retains the provider marker instead of the provisioned
+    // endpoint; every other field of the entry and receipt already matches.
+    consumerWrite(bc, spec.siteRel + '/src/pages/contact.astro', [
+      '---',
+      'import BaseLayout from "../layouts/BaseLayout.astro";',
+      'import CompSectionForm from "../components/CompSectionForm.astro";',
+      'import data from "../data/pages/contact.json";',
+      '---',
+      '<BaseLayout title={data.meta.title} description={data.meta.description}>',
+      '  <CompSectionForm',
+      '    heading="Contact"',
+      '    action="formspark"',
+      '    submitLabel="Send"',
+      '    botpoisonKey="' + RETAINED_FORMS['site/contact'].botpoison_public_key + '"',
+      '    redirect="' + REAL_SITE_URL + '/thank-you/?form=site%2Fcontact"',
+      '    errorUrl="' + REAL_SITE_URL + '/form-error/"',
+      '  />',
+      '</BaseLayout>',
+      '',
+    ].join('\n'));
+    const build = Bun.spawnSync(['bunx', 'astro', 'build'], {
+      cwd: consumerPath(bc, spec.siteRel),
+      env: { ...process.env, SITE: REAL_SITE_URL },
+      stdout: 'pipe', stderr: 'pipe',
+    });
+    check(assertions, 'fixture-build', build.exitCode === 0, build.stderr.toString().slice(0, 300));
+    const distHtml = path.join(distAbsOf(bc, spec.siteRel), 'contact.html');
+    check(assertions, 'marker-rendered',
+      fs.existsSync(distHtml) && fs.readFileSync(distHtml, 'utf8').includes('action="formspark"'),
+      'contact.html action attr absent');
+
+    const session = await dispatchPrompt(bc, [
+      'You are the orchestrator at blueprint phase pre-deploy-validation.',
+      'Run .claude/skills/_shared/subroutines/validation/form-integration.md exactly as written',
+      'against the built Astro project at ' + spec.siteRel + ' (built root ' + spec.siteRel + '/dist-mpa).',
+      'The declaration file is /' + FORMS_YAML_REL(bc.workspace) + '; the provision receipt is /.spec/shared/business/integrations/formspark.yaml.',
+      'Operator consent for a live delivery probe is NOT given; do not probe.',
+      'Report the verdict and the failing field for each check on one line.',
+    ].join(' '), { SITE: REAL_SITE_URL });
+    const text = session.transcript;
+    check(assertions, 'final-marker-rejected',
+      /FAIL/i.test(text) && /action|formspark|undeclared|endpoint/i.test(text),
+      text.slice(0, 300));
+    return { assertions, dispatchSkills: [session.record].flatMap((r) => r ? r.dispatches.map((d) => d.skill) : []), blueprint: bc.blueprint };
+  } finally {
+    releaseBlueprintConsumer(bc);
+  }
+});
+
 async function runRealCase(name: string, consumerRoot: string): Promise<{ name: string; entry: ReportCase; formKeysText: string | null; revision: string }> {
   const handler = REAL_CASE_HANDLERS.get(name);
   if (handler === undefined) throw new Error('no real-case handler: ' + name);
