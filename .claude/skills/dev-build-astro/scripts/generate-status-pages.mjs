@@ -315,7 +315,7 @@ function generateStatusPages({ project, entries, statusLeadPath = DEFAULT_STATUS
       if (expr === null) unsatisfied.push(prop);
       else exprs[prop] = expr;
     }
-    if (unsatisfied.length > 0 && data === null) {
+    if (unsatisfied.length > 0 && !fs.existsSync(dataPath)) {
       // No project data at the route-mirrored path: produce it. meta.title /
       // meta.description cover the first two wanted props; every remaining
       // required layout prop gets a TODO slot and a seeded finding.
