@@ -356,10 +356,16 @@ Any finding -> **HALT** listing every finding line. Findings are never HALT-skip
 
 ### Gate 13: Action Function
 
-Run the same binding CLI with the action-function flags over every composition file and every member page:
+Reuse Gate 12's selected input shape over every composition file and every member page, adding the action-function flags. On website blueprints:
 
 ```
 bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <content_path> <component_map> <asset_root> <ia_path> --component-root <component_root> [--phone V] [--email V] [--forms-config P] [--intake-root R] [--mockup F]
+```
+
+On `blueprint: advertising-landing-page`, retain the census flags and the `-` IA positional:
+
+```
+bun .claude/skills/design-create-compositions/scripts/check-candidate-bindings.js <composition> <landing_copy_path> <component_map> <output_path> - --landing-census <landing_copy_path> --offer-slug <offer_slug> [--component-root <component_root>] [--phone V] [--email V] [--forms-config P] [--intake-root R] [--mockup F]
 ```
 
 Beyond the Gate 12 rules, the CLI emits findings under rules `placeholder-target` (blank or placeholder link/form-action target), `contact-mismatch` (phone/email props and `tel:`/`mailto:` hrefs disagreeing with the business source), `action-missing` (a `cta`-role section showing no action prop, target suffixed `condition-resolved` when a conditional section's sources are present), `form-provenance` (a wired form action matching zero or 2+ `forms.yaml` entries on its page route + action — an entry matches when its `source` normalizes to the page route and its `action` equals the wired value — or a matched entry whose `source_ref` provision receipt does not resolve under `--intake-root`), and fragment `unresolved-ref` (a `#frag` or `/route/#frag` target whose anchor is missing on a known page).
