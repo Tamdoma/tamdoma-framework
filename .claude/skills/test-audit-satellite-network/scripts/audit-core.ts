@@ -1196,7 +1196,7 @@ async function probeDilutorUrl(url: string, citedBy: string[]): Promise<DilutorE
   return { url, final_url: attempt.final_url, status: attempt.status, outcome, reason, cited_by: citedBy, attempts };
 }
 
-async function probeDilutorUrls(cited: Map<string, string[]>, concurrency: number, origin: string | undefined): Promise<DilutorEvidenceRow[]> {
+async function probeDilutorUrls(cited: Map<string, string[]>, concurrency: number): Promise<DilutorEvidenceRow[]> {
   const entries = [...cited];
   const rows: DilutorEvidenceRow[] = [];
   let next = 0;
@@ -1205,8 +1205,7 @@ async function probeDilutorUrls(cited: Map<string, string[]>, concurrency: numbe
       const index = next;
       next += 1;
       const [url, slugs] = entries[index];
-      const target = origin === undefined ? url : `${origin}${new URL(url).pathname}${new URL(url).search}`;
-      rows[index] = await probeDilutorUrl(target, slugs).then((row) => ({ ...row, url }));
+      rows[index] = await probeDilutorUrl(url, slugs);
     }
   };
   const workerCount = Math.min(Math.max(concurrency, 1), entries.length);
@@ -1216,12 +1215,7 @@ async function probeDilutorUrls(cited: Map<string, string[]>, concurrency: numbe
 
 async function checkDilutorLiveness(siteRoot: string, config: AuditConfig): Promise<CheckResult> {
   const cited = citedDilutorUrls(dilutorsManifest(join(siteRoot, '04-content', 'dilutors.json')));
-  // AUDIT_SATELLITE_DILUTOR_LIVENESS_ORIGIN is the fixture seam (same
-  // env-override family as the recorded tool versions): when set, each probed
-  // URL's origin is rebased onto it while the manifest's path and query stay,
-  // so fixtures carrying recorded public URLs answer under fixture control.
-  // Production runs never set it and manifest URLs are probed as written.
-  const rows = await probeDilutorUrls(cited, config.dilutor_liveness_concurrency ?? 4, process.env.AUDIT_SATELLITE_DILUTOR_LIVENESS_ORIGIN);
+  const rows = await probeDilutorUrls(cited, config.dilutor_liveness_concurrency ?? 4);
   const live = rows.length > 0 && rows.every((row) => row.outcome === 'live');
   const checkResult: CheckResult = {
     id: 'check-dilutor-liveness',
