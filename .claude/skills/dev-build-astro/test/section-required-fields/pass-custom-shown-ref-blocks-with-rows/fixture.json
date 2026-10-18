@@ -1,0 +1,65 @@
+{
+  "kind": "custom",
+  "slug": "about",
+  "expectStatus": "pass",
+  "composition": {
+    "$schema": "composition-v1",
+    "page": "/about/",
+    "pageType": "CUSTOM",
+    "sections": [
+      {
+        "order": 1,
+        "component": "comp-section-content",
+        "shape": "body-prose",
+        "content_source": "story",
+        "binding": {
+          "consumer_id": "story",
+          "sources": [
+            "story"
+          ],
+          "component": "comp-section-content",
+          "props": {
+            "heading": {
+              "ref": "story"
+            },
+            "body": {
+              "ref": "story"
+            }
+          },
+          "shown": [
+            "heading",
+            "body"
+          ]
+        }
+      }
+    ]
+  },
+  "data": {
+    "meta": {
+      "title": "About"
+    },
+    "sections": {
+      "story": {
+        "sectionId": "story",
+        "parseStatus": "structured",
+        "component": "comp-section-content",
+        "blocks": [
+          {
+            "heading": "Our Story",
+            "content": "Founded in 2010, the shop grew from one van to a full crew."
+          }
+        ],
+        "rows": [
+          [
+            "Drain",
+            "2 inch"
+          ],
+          [
+            "Vent",
+            "Through roof"
+          ]
+        ]
+      }
+    }
+  }
+}
